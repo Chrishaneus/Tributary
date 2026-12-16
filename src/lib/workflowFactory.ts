@@ -51,3 +51,18 @@ export function toWorkflow(meta: WorkflowMeta, nodes: FlowNode[], edges: Edge[])
     })) as WorkflowEdge[],
   };
 }
+
+/** Approximate space a node takes on the canvas, with a margin. */
+const NODE_BOX = { width: 240, height: 100 };
+/** Horizontal step between a node and the one placed after it. */
+export const COLUMN_GAP = 280;
+
+const overlaps = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+  Math.abs(a.x - b.x) < NODE_BOX.width && Math.abs(a.y - b.y) < NODE_BOX.height;
+
+/** Moves a position down until it doesn't overlap any existing node. */
+export function freeSpot(preferred: { x: number; y: number }, existing: { position: { x: number; y: number } }[]) {
+  const spot = { ...preferred };
+  for (let i = 0; i < 200 && existing.some((n) => overlaps(n.position, spot)); i++) spot.y += NODE_BOX.height + 10;
+  return spot;
+}

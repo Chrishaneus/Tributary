@@ -26,7 +26,16 @@
   import type { NodeKind, Preset, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/types.ts";
   import { UndoHistory } from "#lib/undo.svelte.ts";
   import { hasErrors, validateWorkflow } from "#lib/validate.ts";
-  import { makeNode, newWorkflowId, starterWorkflow, toWorkflow, type WorkflowMeta } from "#lib/workflowFactory.ts";
+  import {
+    COLUMN_GAP,
+    freeSpot,
+    makeNode,
+    newWorkflowId,
+    shortId,
+    starterWorkflow,
+    toWorkflow,
+    type WorkflowMeta,
+  } from "#lib/workflowFactory.ts";
 
   interface Props {
     presets: Preset[];
@@ -159,10 +168,22 @@
     flash(`Loaded preset "${preset.name}". Save to keep your changes.`);
   }
 
+  /**
+   * Adds a node. Dropped nodes go where they were dropped. Clicked ones go next to the selected node
+   * (and are connected to it) or in the middle of the view, moved down until they don't overlap anything.
+   */
   function addNode(kind: NodeKind, position?: { x: number; y: number }) {
-    const pos = position ?? flow.screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
-    const node = makeNode(kind, pos, defaultModel);
+    const from = position ? undefined : selected;
+    const preferred =
+      position ??
+      (from
+        ? { x: from.position.x + COLUMN_GAP, y: from.position.y }
+        : flow.screenToFlowPosition({ x: window.innerWidth / 2 - 110, y: window.innerHeight / 2 - 35 }));
+    const node = makeNode(kind, position ? preferred : freeSpot(preferred, nodes), defaultModel);
     nodes = [...nodes.map((n) => ({ ...n, selected: false })), { ...node, selected: true }];
+    // An If node has two outputs, so picking the branch is left to the user.
+    const connect = from && kind !== "trigger" && from.data.kind !== "output" && from.data.kind !== "condition";
+    if (connect) edges = [...edges, { id: `e-${shortId()}`, source: from.id, target: node.id }];
     selectedId = node.id;
   }
 

@@ -20,7 +20,7 @@
 
 <aside class="sidebar">
   <div class="section-title">Nodes</div>
-  <p class="hint">Drag onto the canvas, or click to add.</p>
+  <p class="hint">Drag onto the canvas, or click to add next to the selected node.</p>
   <div class="palette">
     {#each KINDS as kind (kind)}
       {@const meta = NODE_META[kind]}

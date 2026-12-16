@@ -186,3 +186,20 @@ test("marks unsaved changes and asks before discarding them", async ({ page }) =
   await page.locator(".list li button.icon").click();
   await expect(page.locator(".list li")).toHaveCount(0);
 });
+
+test("places a clicked node next to the selected node and connects it", async ({ page }) => {
+  await page.locator(".wf-node", { hasText: "Claude" }).click();
+  await page.locator(".palette-item", { hasText: "Template" }).click();
+  await expect(page.locator(".wf-node")).toHaveCount(4);
+  await expect(page.locator(".svelte-flow__edge")).toHaveCount(3);
+
+  // No two nodes overlap.
+  const boxes = await page.locator(".wf-node").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const [a, b] = [boxes[i], boxes[j]];
+      const overlap = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      expect(overlap).toBe(false);
+    }
+  }
+});
