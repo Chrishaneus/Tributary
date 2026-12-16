@@ -1,0 +1,86 @@
+import Anthropic from "@anthropic-ai/sdk";
+import type { ClaudeConfig } from "../shared/types";
+
+// Resolves credentials from ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, or an `ant auth login` profile.
+const client = new Anthropic();
+
+// Models that accept the server-side refusal fallback (`fallbacks: "default"`).
+const FALLBACK_MODELS = new Set([
+  "claude-fable-5-2",
+  "claude-fable-5-1",
+  "claude-opus-5-5",
+  "claude-opus-5",
+  "claude-sonnet-5-5",
+]);
+
+export interface ClaudeResult {
+  text: string;
+  meta: Record<string, unknown>;
+}
+
+/**
+ * Runs one Claude step. Streams text through `onText` and returns the final text.
+ * Adaptive thinking is on; how much the model thinks is set by `effort`.
+ */
+export async function runClaude(
+  config: ClaudeConfig,
+  prompt: string,
+  system: string,
+  onText: (delta: string) => void,
+  signal: AbortSignal,
+): Promise<ClaudeResult> {
+  const useFallback = FALLBACK_MODELS.has(config.model);
+
+  const stream = client.beta.messages.stream(
+    {
+      model: config.model,
+      max_tokens: config.maxTokens,
+      ...(system.trim() ? { system } : {}),
+      messages: [{ role: "user", content: prompt }],
+      thinking: { type: "adaptive" },
+      output_config: { effort: config.effort },
+      ...(useFallback
+        ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
+        : {}),
+    },
+    { signal },
+  );
+
+  stream.on("text", onText);
+  const message = await stream.finalMessage();
+
+  if (message.stop_reason === "refusal") {
+    const category = message.stop_details?.category ?? "unspecified";
+    throw new Error(`Claude declined this request (category: ${category}).`);
+  }
+
+  const text = message.content
+    .filter((block) => block.type === "text")
+    .map((block) => block.text)
+    .join("");
+
+  return {
+    text,
+    meta: {
+      model: message.model,
+      stopReason: message.stop_reason,
+      truncated: message.stop_reason === "max_tokens",
+      inputTokens: message.usage.input_tokens,
+      outputTokens: message.usage.output_tokens,
+    },
+  };
+}
+
+/** Turns SDK errors into short messages for the UI. */
+export function describeClaudeError(err: unknown): string {
+  if (err instanceof Anthropic.AuthenticationError) {
+    return "Claude authentication failed. Run `ant auth login` or set ANTHROPIC_API_KEY, then restart the server.";
+  }
+  if (err instanceof Anthropic.PermissionDeniedError) return `Claude permission denied: ${err.message}`;
+  if (err instanceof Anthropic.NotFoundError) return `Claude model or resource not found: ${err.message}`;
+  if (err instanceof Anthropic.RateLimitError) return "Claude rate limit reached. Try again shortly.";
+  if (err instanceof Anthropic.BadRequestError) return `Claude rejected the request: ${err.message}`;
+  if (err instanceof Anthropic.APIError) return `Claude API error ${err.status ?? ""}: ${err.message}`;
+  if (err instanceof Error) return err.message;
+  return String(err);
+}
