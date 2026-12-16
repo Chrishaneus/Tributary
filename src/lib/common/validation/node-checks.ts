@@ -229,6 +229,12 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       break;
     }
+    case "limit": {
+      const c = data.config;
+      if (!Number.isInteger(c.take) || c.take < 1) at("error", "Keep at least 1 item.");
+      if (!Number.isInteger(c.skip) || c.skip < 0) at("error", "Skip must be a whole number, 0 or more.");
+      break;
+    }
     case "split": {
       const c = data.config;
       if (c.mode === "separator" && !c.separator) at("error", "Enter the separator to split on.");

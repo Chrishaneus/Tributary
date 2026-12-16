@@ -36,6 +36,7 @@
     "split",
     "filter",
     "sort",
+    "limit",
     "json",
     "extract",
     "merge",

@@ -21,6 +21,7 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   switch: { mode: ["equals", "contains"] },
   extract: { pattern: ["emails", "urls", "numbers", "custom"] },
   sort: { order: ["asc", "desc"], compareAs: ["auto", "text", "number", "date"] },
+  limit: { from: ["start", "end"] },
 };
 
 const NODE_ID = /^[\w-]{1,80}$/;

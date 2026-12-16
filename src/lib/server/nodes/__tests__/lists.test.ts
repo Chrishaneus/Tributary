@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { sortItems } from "#lib/server/nodes/lists.ts";
-import type { SortConfig } from "#lib/common/types.ts";
+import { limitItems, sortItems } from "#lib/server/nodes/lists.ts";
+import type { LimitConfig, SortConfig } from "#lib/common/types.ts";
 
 const sort = (patch: Partial<SortConfig>, items: unknown[]) =>
   JSON.parse(sortItems({ field: "", order: "asc", compareAs: "auto", ...patch }, JSON.stringify(items)).output);
@@ -26,5 +26,21 @@ describe("Sort node", () => {
 
   it("explains when the input isn't a list", () => {
     expect(() => sort({}, {} as unknown as unknown[])).toThrow(/Sort needs a JSON list/);
+  });
+});
+
+describe("Limit node", () => {
+  const limit = (patch: Partial<LimitConfig>) =>
+    JSON.parse(limitItems({ take: 2, skip: 0, from: "start", ...patch }, JSON.stringify([1, 2, 3, 4, 5])).output);
+
+  it("keeps items from the start or the end, keeping their order", () => {
+    expect(limit({})).toEqual([1, 2]);
+    expect(limit({ from: "end" })).toEqual([4, 5]);
+  });
+
+  it("skips items first", () => {
+    expect(limit({ skip: 1 })).toEqual([2, 3]);
+    expect(limit({ skip: 1, from: "end" })).toEqual([3, 4]);
+    expect(limit({ skip: 9 })).toEqual([]);
   });
 });

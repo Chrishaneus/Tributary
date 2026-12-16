@@ -1,7 +1,7 @@
 // List nodes that reorder or reduce a JSON list: Sort, Limit and Aggregate.
 
 import { getPath } from "#lib/common/json.ts";
-import type { SortConfig } from "#lib/common/types.ts";
+import type { LimitConfig, SortConfig } from "#lib/common/types.ts";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import { listOutput, parseList } from "#lib/server/nodes/data.ts";
 
@@ -51,4 +51,15 @@ export function sortItems(config: SortConfig, input: string): NodeResult {
     return c * direction;
   });
   return { output: listOutput(order.map((i) => items[i])), meta: { items: items.length, comparedAs: compareAs } };
+}
+
+/** Keeps `take` items from the start or end of a list, after skipping `skip` from that same end. */
+export function limitItems(config: LimitConfig, input: string): NodeResult {
+  const items = parseList(input, "Limit");
+  const ordered = config.from === "end" ? [...items].reverse() : items;
+  const kept = ordered.slice(config.skip, config.skip + config.take);
+  return {
+    output: listOutput(config.from === "end" ? kept.reverse() : kept),
+    meta: { kept: kept.length, total: items.length },
+  };
 }

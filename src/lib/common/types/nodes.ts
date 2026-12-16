@@ -19,6 +19,7 @@ export type NodeKind =
   | "split"
   | "filter"
   | "sort"
+  | "limit"
   | "json"
   | "extract"
   | "wait"
@@ -238,6 +239,16 @@ export interface SortConfig {
   compareAs: "auto" | "text" | "number" | "date";
 }
 
+/** Keeps part of a JSON list. */
+export interface LimitConfig {
+  /** How many items to keep. */
+  take: number;
+  /** How many items to skip first. */
+  skip: number;
+  /** Count from the start or the end of the list. */
+  from: "start" | "end";
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
@@ -259,6 +270,7 @@ export interface NodeConfigMap {
   json: JsonConfig;
   wait: WaitConfig;
   merge: MergeConfig;
+  limit: LimitConfig;
   sort: SortConfig;
   filter: FilterConfig;
   output: OutputConfig;
