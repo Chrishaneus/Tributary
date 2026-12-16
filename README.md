@@ -51,10 +51,9 @@ Open <http://localhost:5173>.
 | `npm start` | Runs the build on <http://localhost:3000> |
 | `npm run typecheck` | Type-checks the app with `svelte-check` |
 
-`npm start` reads `.env` and defaults to `HOST=127.0.0.1`, `PORT=3000` and
-`ORIGIN=http://localhost:<PORT>`. Open the app at the `ORIGIN` address: SvelteKit rejects requests that
-change data when they come from any other origin. If you serve the app under a different address, set
-`ORIGIN` to match.
+`npm start` reads `.env` and defaults to `HOST=127.0.0.1` and `PORT=3000`. The app works under whichever
+address you open it at, such as `localhost` or `127.0.0.1`. Behind a reverse proxy, set `ORIGIN` to the
+public address (for example `https://workflows.example.com`).
 
 ## Keyboard shortcuts
 

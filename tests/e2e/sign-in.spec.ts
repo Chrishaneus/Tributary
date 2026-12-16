@@ -33,3 +33,11 @@ test("sends a Content Security Policy", async ({ request }) => {
   expect(csp).toContain("script-src 'self'");
   expect(csp).toContain("frame-ancestors 'none'");
 });
+
+test("signs in when opened at 127.0.0.1", async ({ page }) => {
+  const base = BASE.replace("localhost", "127.0.0.1");
+  await page.goto(base + "/");
+  await page.locator('input[name="password"]').fill("e2e-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(`${base}/`);
+});

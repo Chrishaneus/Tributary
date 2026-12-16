@@ -296,3 +296,14 @@ test("closes the Workflow menu when clicking elsewhere", async ({ page }) => {
   await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
   await expect(page.getByRole("menuitem", { name: "New" })).toBeHidden();
 });
+
+test("works when opened at 127.0.0.1 as well as localhost", async ({ page, baseURL }) => {
+  await page.goto(baseURL!.replace("localhost", "127.0.0.1"));
+  await page.locator(".wf-name").fill("Loopback test");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".list li")).toHaveText([/Loopback test/]);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator(".list li button.icon").click();
+  await expect(page.locator(".list li")).toHaveCount(0);
+  await expect(page.locator(".status-text")).not.toContainText("failed");
+});

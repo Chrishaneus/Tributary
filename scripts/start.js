@@ -1,12 +1,32 @@
 // Starts the production build with local-only defaults.
 // Values from the real environment win, then .env, then these defaults.
 import { existsSync } from "node:fs";
+import { createServer } from "node:http";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
 process.env.HOST ||= "127.0.0.1"; // HTTP nodes can reach anything this machine can: stay local.
 process.env.PORT ||= "3000";
-// adapter-node assumes https unless told otherwise, which breaks same-origin checks on plain http.
-process.env.ORIGIN ||= `http://localhost:${process.env.PORT}`;
 
-await import("../build/index.js");
+if (process.env.ORIGIN) {
+  // A fixed public address (for example behind a reverse proxy): use adapter-node's own server.
+  await import("../build/index.js");
+} else {
+  // Without ORIGIN, take the origin from the address the browser used, so http://localhost:3000 and
+  // http://127.0.0.1:3000 both pass SvelteKit's same-origin checks. adapter-node assumes https when no
+  // protocol header is present, so plain-HTTP requests are marked as http here.
+  process.env.PROTOCOL_HEADER ||= "x-forwarded-proto";
+  process.env.HOST_HEADER ||= "host";
+  const { handler } = await import("../build/handler.js");
+  const protocolHeader = process.env.PROTOCOL_HEADER.toLowerCase();
+  const server = createServer((req, res) => {
+    req.headers[protocolHeader] ??= "http";
+    handler(req, res);
+  });
+  server.listen(Number(process.env.PORT), process.env.HOST, () => {
+    console.log(`Listening on http://${process.env.HOST}:${process.env.PORT}`);
+  });
+  const stop = () => server.close(() => process.exit(0));
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+}
