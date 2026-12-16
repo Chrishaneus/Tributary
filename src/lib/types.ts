@@ -2,7 +2,8 @@
 
 import type { Issue } from "#lib/validate.ts";
 
-export type NodeKind = "trigger" | "claude" | "http" | "git" | "template" | "condition" | "split" | "json" | "output";
+export type NodeKind =
+  "trigger" | "claude" | "http" | "git" | "browser" | "template" | "condition" | "split" | "json" | "output";
 
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
@@ -83,6 +84,20 @@ export interface GitConfig {
   tokenSecret: string;
 }
 
+export interface BrowserConfig {
+  url: string;
+  /** text: rendered page text; html: the page's HTML; selector: text of matching elements; links: the page's links. */
+  action: "text" | "html" | "selector" | "links";
+  /** CSS selector for the "selector" action. */
+  selector: string;
+  /** Optional CSS selector to wait for before reading the page. */
+  waitFor: string;
+  /** Extra attempts after a failure (0 = none). */
+  retries: number;
+  /** Seconds before an attempt is stopped (0 = no limit beyond the 30-second page load). */
+  timeoutSeconds: number;
+}
+
 export interface SplitConfig {
   /** lines: one item per line; separator: split on `separator`; json: the input is already a JSON array. */
   mode: "lines" | "separator" | "json";
@@ -105,6 +120,7 @@ export interface NodeConfigMap {
   claude: ClaudeConfig;
   http: HttpConfig;
   git: GitConfig;
+  browser: BrowserConfig;
   template: TemplateConfig;
   condition: ConditionConfig;
   split: SplitConfig;

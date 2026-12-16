@@ -30,6 +30,11 @@ export const variables = defineEnvVars({
         .map((h) => h.trim().toLowerCase())
         .filter(Boolean),
   },
+  CHROMIUM_PATH: {
+    description:
+      "Chromium executable for Browser nodes. Empty uses the one from `npx playwright-core install chromium`.",
+    schema: (value) => value || undefined,
+  },
   DEFAULT_CLAUDE_MODEL: {
     description: "Model used by new Claude nodes.",
     schema: (value) => value || DEFAULT_MODEL,

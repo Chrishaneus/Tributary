@@ -50,6 +50,10 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       tokenSecret: "GITHUB_TOKEN",
     },
   },
+  browser: {
+    label: "Browser",
+    config: { url: "{{input}}", action: "text", selector: "", waitFor: "", retries: 0, timeoutSeconds: 0 },
+  },
   template: { label: "Template", config: { template: "{{input}}", forEach: false } },
   condition: {
     label: "If",
@@ -65,6 +69,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   claude: { title: "Claude", description: "Ask Claude to process the input", color: "#d97757", icon: "✦" },
   http: { title: "HTTP request", description: "Call an external URL or API", color: "#3b82f6", icon: "⇄" },
   git: { title: "Git", description: "Read or write GitHub and GitLab", color: "#f97316", icon: "⎇" },
+  browser: { title: "Browser", description: "Open a page in a real browser", color: "#06b6d4", icon: "◎" },
   template: { title: "Template", description: "Reshape text with placeholders", color: "#8b5cf6", icon: "{ }" },
   condition: { title: "If", description: "Branch on the input's content", color: "#10b981", icon: "⑂" },
   split: { title: "Split", description: "Turn text into a list of items", color: "#ec4899", icon: "☰" },

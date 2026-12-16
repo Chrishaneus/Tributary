@@ -13,6 +13,8 @@ import { getPath } from "#lib/json.ts";
 import { hasErrors, validateWorkflow } from "#lib/validate.ts";
 import { describeClaudeError, runClaude } from "./claude";
 import { guardedFetch } from "./netguard";
+import { CHROMIUM_PATH } from "$app/env/private";
+import { runBrowser } from "./nodes/browser";
 import { runGit } from "./nodes/git";
 import { netPolicy } from "./policy";
 import { htmlToText } from "./htmlText";
@@ -188,6 +190,17 @@ async function executeNode(
       );
       return { output: result.text, meta: result.meta };
     }
+    case "browser": {
+      const c = data.config;
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
+      const result = await runBrowser(
+        { url: fill(c.url), action: c.action, selector: fill(c.selector), waitFor: fill(c.waitFor) },
+        signal,
+        netPolicy(),
+        CHROMIUM_PATH,
+      );
+      return { output: result.text, meta: result.meta };
+    }
     case "template":
       return { output: renderTemplate(data.config.template, input, outputs, vars) };
     case "condition": {
@@ -250,7 +263,7 @@ async function executeWithRetries(
   vars?: ItemVars,
 ): Promise<NodeResult> {
   const { data } = node;
-  const settings = data.kind === "claude" || data.kind === "http" ? data.config : undefined;
+  const settings = data.kind === "claude" || data.kind === "http" || data.kind === "browser" ? data.config : undefined;
   const retries = settings?.retries ?? 0;
   const timeoutMs = (settings?.timeoutSeconds ?? 0) * 1000;
 

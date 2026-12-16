@@ -30,6 +30,8 @@ function templatedText(node: Workflow["nodes"][number]): string[] {
       const c = data.config;
       return [c.baseUrl, c.repo, c.path, c.ref, c.number, c.title, c.body];
     }
+    case "browser":
+      return [data.config.url, data.config.selector, data.config.waitFor];
     case "template":
       return [data.config.template];
     case "condition":
@@ -79,7 +81,7 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
     const { data } = node;
     const at = (severity: Issue["severity"], message: string) => issues.push({ nodeId: node.id, severity, message });
 
-    if (data.kind === "claude" || data.kind === "http") {
+    if (data.kind === "claude" || data.kind === "http" || data.kind === "browser") {
       const { retries, timeoutSeconds } = data.config;
       if (!Number.isInteger(retries) || retries < 0 || retries > MAX_RETRIES) {
         at("error", `Retries must be a whole number from 0 to ${MAX_RETRIES}.`);
@@ -174,6 +176,14 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
         if (c.baseUrl.trim() && !/^https?:\/\//i.test(c.baseUrl.trim()) && !c.baseUrl.trim().startsWith("{{")) {
           at("error", "The API URL must start with http:// or https://.");
         }
+        break;
+      }
+      case "browser": {
+        const c = data.config;
+        const url = c.url.trim();
+        if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{"))
+          at("error", "The URL must start with http:// or https://.");
+        if (c.action === "selector" && !c.selector.trim()) at("error", "Enter a CSS selector.");
         break;
       }
       case "split": {

@@ -13,7 +13,8 @@ passes its output to the next. Claude is the default AI step.
   node can also return JSON that matches a schema you give it (structured outputs), and can use web search
   and web fetch, which run on Anthropic's servers.
 - **Other nodes**: manual trigger, HTTP request, Git (GitHub and GitLab: read files, list issues, get pull
-  requests with their diff, create issues, comment), text template, if/else branch, split (text to a list),
+  requests with their diff, create issues, comment), Browser (opens a page in headless Chromium and reads its
+  text, HTML, matching elements or links), text template, if/else branch, split (text to a list),
   JSON (pick a field), and output.
 - **Live runs**: each node shows whether it is running, done, skipped or failed, with a preview of its output.
   Final results show up in the side panel, ready to copy.
@@ -36,6 +37,9 @@ Connect Claude with **one** of these:
 
 - `ant auth login`: browser sign-in to a Claude Console account (no key needed), or
 - set `ANTHROPIC_API_KEY` in `.env` (create a key at <https://platform.claude.com>).
+
+For Browser nodes, install Chromium once with `npx playwright-core install chromium`, or set `CHROMIUM_PATH`
+to a Chromium you already have. The Docker image doesn't include a browser.
 
 Then start the app:
 

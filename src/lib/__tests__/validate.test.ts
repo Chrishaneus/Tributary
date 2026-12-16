@@ -176,3 +176,14 @@ it("checks Git node settings", () => {
     "error: Creating issues and comments needs a token secret.",
   ]);
 });
+
+it("checks Browser node settings", () => {
+  const wf = workflow(
+    [node("t", "trigger"), node("b", "browser", { url: "example.com", action: "selector", selector: "" })],
+    [edge("t", "b")],
+  );
+  expect(messages(wf, "b")).toEqual([
+    "error: The URL must start with http:// or https://.",
+    "error: Enter a CSS selector.",
+  ]);
+});

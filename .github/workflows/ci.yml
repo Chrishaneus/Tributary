@@ -16,8 +16,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
+      # Chromium is needed by the Browser node tests and the browser tests.
       - run: npx playwright install --with-deps chromium
+      - run: npm test
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()

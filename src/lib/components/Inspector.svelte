@@ -368,6 +368,53 @@
       be read without one. Creating issues and comments needs a token that may write to the repository.
     </p>
     {@render placeholderHelp()}
+  {:else if data.kind === "browser"}
+    {@const browser = data.config}
+    <div class="field">
+      <Label for={fid("page-url")}>Page URL</Label>
+      <Input id={fid("page-url")} value={browser.url} oninput={(e) => set({ url: value(e) })} />
+    </div>
+    <div class="field">
+      <Label for={fid("browser-action")}>Read</Label>
+      <Choice
+        id={fid("browser-action")}
+        value={browser.action}
+        options={[
+          { value: "text", label: "The page's text" },
+          { value: "html", label: "The page's HTML" },
+          { value: "selector", label: "Text of matching elements" },
+          { value: "links", label: "The page's links" },
+        ]}
+        onchange={(v) => set({ action: v })}
+      />
+    </div>
+    {#if browser.action === "selector"}
+      <div class="field">
+        <Label for={fid("selector")}>CSS selector</Label>
+        <Input
+          id={fid("selector")}
+          class="mono"
+          value={browser.selector}
+          oninput={(e) => set({ selector: value(e) })}
+          placeholder="article h2"
+        />
+      </div>
+    {/if}
+    <div class="field">
+      <Label for={fid("wait-for")}>Wait for (optional)</Label>
+      <Input
+        id={fid("wait-for")}
+        class="mono"
+        value={browser.waitFor}
+        oninput={(e) => set({ waitFor: value(e) })}
+        placeholder=".results"
+      />
+    </div>
+    <p class="hint">
+      Opens the page in headless Chromium, so pages that build their content with JavaScript work too. "Wait for" waits
+      until an element matching the selector appears. Matching elements and links come out as JSON lists.
+    </p>
+    {@render placeholderHelp()}
   {:else if data.kind === "template"}
     {@const template = data.config}
     <div class="field">
@@ -472,7 +519,7 @@
     {/if}
   {/if}
 
-  {#if data.kind === "claude" || data.kind === "http"}
+  {#if data.kind === "claude" || data.kind === "http" || data.kind === "browser"}
     {@const reliability = data.config}
     <div class="row">
       <div class="field">
@@ -499,9 +546,9 @@
       </div>
     </div>
     <p class="hint">
-      Retries wait 1, 2, 4… seconds between attempts. A timeout of 0 means {data.kind === "http"
-        ? "the 30-second default"
-        : "no limit"}.
+      Retries wait 1, 2, 4… seconds between attempts. A timeout of 0 means {data.kind === "claude"
+        ? "no limit"
+        : "the 30-second default"}.
     </p>
   {/if}
 
