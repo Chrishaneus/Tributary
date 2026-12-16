@@ -24,7 +24,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
   },
   http: {
     label: "HTTP request",
-    config: { method: "GET", url: "https://", headers: "{}", body: "", retries: 0, timeoutSeconds: 0, forEach: false },
+    config: { method: "GET", url: "https://", headers: "{}", body: "", retries: 0, timeoutSeconds: 0, forEach: false, extractText: false },
   },
   template: { label: "Template", config: { template: "{{input}}", forEach: false } },
   condition: {

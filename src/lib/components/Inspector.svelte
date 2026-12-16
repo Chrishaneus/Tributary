@@ -211,6 +211,14 @@
         <textarea rows="5" value={http.body} oninput={(e) => set({ body: value(e) })}></textarea>
       </label>
     {/if}
+    <label class="checkbox">
+      <input
+        type="checkbox"
+        checked={http.extractText ?? false}
+        onchange={(e) => set({ extractText: (e.currentTarget as HTMLInputElement).checked })}
+      />
+      Convert HTML pages to readable text
+    </label>
     {@render placeholderHelp()}
     <p class="hint">
       For API keys and tokens, write <code>{"{{secret.NAME}}"}</code> and set <code>SECRET_NAME</code> in

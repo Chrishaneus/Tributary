@@ -421,3 +421,14 @@ it("reports each node's input when it starts", async () => {
   expect(start.input.startsWith("<xxx")).toBe(true);
   expect(start.input).toMatch(/… \(5002 more characters\)$/);
 });
+
+it("converts HTML responses to text when asked", async () => {
+  const fetchMock = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response("<html><title>T</title><p>Body</p></html>", { headers: { "content-type": "text/html" } }));
+  const r = recorder();
+  const wf = workflow([node("t", "trigger"), node("h", "http", { url: "https://x.test", extractText: true }), node("o", "output")], [edge("t", "h"), edge("h", "o")]);
+  await runWorkflow(wf, "", r.emit, signal());
+  expect(r.end().outputs.o).toBe("T\n\nBody");
+  fetchMock.mockRestore();
+});

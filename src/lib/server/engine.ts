@@ -14,6 +14,7 @@ import { hasErrors, validateWorkflow } from "#lib/validate.ts";
 import { HTTP_ALLOWED_HOSTS, HTTP_BLOCK_PRIVATE } from "$app/env/private";
 import { describeClaudeError, runClaude } from "./claude";
 import { guardedFetch } from "./netguard";
+import { htmlToText } from "./htmlText";
 import { fillSecrets } from "./secrets";
 
 const HTTP_DEFAULT_TIMEOUT_MS = 30_000;
@@ -112,6 +113,11 @@ async function runHttp(
   const truncated = text.length > HTTP_MAX_CHARS;
   if (truncated) text = text.slice(0, HTTP_MAX_CHARS);
   if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}: ${text.slice(0, 300)}`);
+  const isHtml = /html/i.test(res.headers.get("content-type") ?? "") || /^\s*<(!doctype html|html)/i.test(text);
+  if (config.extractText && isHtml) {
+    const extracted = htmlToText(text);
+    return { text: extracted, meta: { status: res.status, truncated, htmlChars: text.length, textChars: extracted.length } };
+  }
   return { text, meta: { status: res.status, truncated, totalChars: truncated ? undefined : text.length } };
 }
 
