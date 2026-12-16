@@ -14,7 +14,9 @@ describe("pricing", () => {
   });
 
   it("returns null for unknown models", () => {
-    expect(estimateCost({ model: "x", inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 })).toBeNull();
+    expect(
+      estimateCost({ model: "x", inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 }),
+    ).toBeNull();
   });
 
   it("totals real calls, skips mocked ones and flags unknown models", () => {
@@ -25,7 +27,13 @@ describe("pricing", () => {
       undefined,
       { branch: "true" },
     ]);
-    expect(totals).toMatchObject({ calls: 2, inputTokens: 3010, outputTokens: 510, cacheReadTokens: 2000, partial: true });
+    expect(totals).toMatchObject({
+      calls: 2,
+      inputTokens: 3010,
+      outputTokens: 510,
+      cacheReadTokens: 2000,
+      partial: true,
+    });
     expect(totals.cost).toBeCloseTo((1000 * 2 + 2000 * 0.1 + 500 * 10) / 1e6);
   });
 

@@ -49,7 +49,8 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
   }
 
   for (const node of workflow.nodes) {
-    if (ids.has(node.id)) issues.push({ nodeId: node.id, severity: "error", message: `Two nodes share the id "${node.id}".` });
+    if (ids.has(node.id))
+      issues.push({ nodeId: node.id, severity: "error", message: `Two nodes share the id "${node.id}".` });
     ids.add(node.id);
   }
 

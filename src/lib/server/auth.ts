@@ -4,7 +4,8 @@ export const SESSION_COOKIE = "workflow_session";
 export const SESSION_DAYS = 30;
 
 const key = (password: string) => createHash("sha256").update(`session-key:${password}`).digest();
-const sign = (password: string, expires: number) => createHmac("sha256", key(password)).update(String(expires)).digest("base64url");
+const sign = (password: string, expires: number) =>
+  createHmac("sha256", key(password)).update(String(expires)).digest("base64url");
 
 /** A session value: its expiry time and a signature that only someone who knows the password can make. */
 export function createSession(password: string, now = Date.now()): { value: string; expires: Date } {

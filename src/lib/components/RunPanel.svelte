@@ -124,13 +124,17 @@
       <p class="hint">Save the workflow to start it from other systems with a webhook.</p>
     {:else if webhook}
       <p class="hint">
-        Send a POST with a JSON body. Its <code>input</code> field becomes the run input, and the reply lists the
-        results when the run finishes. Saved changes apply to the next call.
+        Send a POST with a JSON body. Its <code>input</code> field becomes the run input, and the reply lists the results
+        when the run finishes. Saved changes apply to the next call.
       </p>
       <pre>{curl}</pre>
       <div class="row">
         <button class="secondary" onclick={() => navigator.clipboard.writeText(curl)}>Copy command</button>
-        <button class="secondary" onclick={() => ontogglewebhook(true)} title="Make a new token; the old one stops working">
+        <button
+          class="secondary"
+          onclick={() => ontogglewebhook(true)}
+          title="Make a new token; the old one stops working"
+        >
           New token
         </button>
         <button class="secondary" onclick={() => ontogglewebhook(false)}>Turn off</button>

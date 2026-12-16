@@ -49,9 +49,18 @@ describe("runClaude", () => {
   });
 
   it("resumes a paused turn with the assistant content and container, then joins the text", async () => {
-    const paused = [{ type: "text", text: "Searching… " }, { type: "server_tool_use", id: "s1", name: "web_search", input: {} }];
+    const paused = [
+      { type: "text", text: "Searching… " },
+      { type: "server_tool_use", id: "s1", name: "web_search", input: {} },
+    ];
     replies.push(
-      { model: "m", stop_reason: "pause_turn", content: paused, container: { id: "ctr_1" }, usage: { ...usage, server_tool_use: { web_search_requests: 1 } } },
+      {
+        model: "m",
+        stop_reason: "pause_turn",
+        content: paused,
+        container: { id: "ctr_1" },
+        usage: { ...usage, server_tool_use: { web_search_requests: 1 } },
+      },
       { model: "m", stop_reason: "end_turn", content: [{ type: "text", text: "Found it." }], usage },
     );
     const result = await run(config({ webSearch: true }));

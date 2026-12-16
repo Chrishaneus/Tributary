@@ -40,8 +40,8 @@
     <textarea rows="2" value={current.input} oninput={(e) => update({ input: value(e) })}></textarea>
   </label>
   <p class="hint">
-    Minute, hour, day of month, month, day of week, in the server's time zone. Scheduled runs only happen while
-    the server is running, and their results go to History.
+    Minute, hour, day of month, month, day of week, in the server's time zone. Scheduled runs only happen while the
+    server is running, and their results go to History.
     {#if !isSaved}Save the workflow to start the schedule.{:else}Save to apply changes.{/if}
   </p>
 </details>

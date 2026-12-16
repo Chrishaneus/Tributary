@@ -1,0 +1,8 @@
+build/
+.svelte-kit/
+node_modules/
+data/
+test-results/
+playwright-report/
+package-lock.json
+IMPROVEMENTS.md

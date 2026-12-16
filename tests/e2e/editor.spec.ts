@@ -89,7 +89,10 @@ test("turns on a webhook and starts the workflow from outside the editor", async
   const url = command.match(/curl -X POST (\S+)/)![1];
   const token = command.match(/Bearer ([\w-]+)/)![1];
 
-  const res = await request.post(url, { headers: { authorization: `Bearer ${token}` }, data: { input: "Notes to summarize" } });
+  const res = await request.post(url, {
+    headers: { authorization: `Bearer ${token}` },
+    data: { input: "Notes to summarize" },
+  });
   expect(res.status()).toBe(200);
   const body = await res.json();
   expect(body.ok).toBe(true);
@@ -153,7 +156,9 @@ test("exports a workflow and imports it back as a new workflow", async ({ page }
   await expect(page.locator(".wf-node")).toHaveCount(5);
   await expect(page.locator(".status-text")).toContainText("Imported");
 
-  await page.locator('input[type="file"]').setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from('{"nodes": 1}') });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from('{"nodes": 1}') });
   await expect(page.locator(".status-text")).toContainText("Import failed: nodes must be a list.");
 });
 
@@ -230,7 +235,9 @@ test("tidies up the layout so nothing overlaps", async ({ page }) => {
   // Drop three nodes in the same spot, connected in a row.
   for (const kind of ["Template", "Template", "Output"]) {
     await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
-    await page.locator(".palette-item", { hasText: kind }).dragTo(page.locator(".svelte-flow__pane"), { targetPosition: { x: 300, y: 300 } });
+    await page
+      .locator(".palette-item", { hasText: kind })
+      .dragTo(page.locator(".svelte-flow__pane"), { targetPosition: { x: 300, y: 300 } });
   }
   await page.getByRole("button", { name: "Tidy up" }).click();
   await page.waitForTimeout(400);

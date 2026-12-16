@@ -79,7 +79,13 @@ export function copyNodes(nodes: FlowNode[], edges: Edge[], ids: Set<string>): C
     nodes: nodes.filter((n) => ids.has(n.id)).map(({ id, type, position, data }) => ({ id, type, position, data })),
     edges: edges
       .filter((e) => ids.has(e.source) && ids.has(e.target))
-      .map(({ id, source, target, sourceHandle, targetHandle }) => ({ id, source, target, sourceHandle, targetHandle })),
+      .map(({ id, source, target, sourceHandle, targetHandle }) => ({
+        id,
+        source,
+        target,
+        sourceHandle,
+        targetHandle,
+      })),
   });
 }
 

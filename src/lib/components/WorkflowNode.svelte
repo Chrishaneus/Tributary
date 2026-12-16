@@ -10,9 +10,7 @@
   const meta = $derived(NODE_META[data.kind]);
   const run = $derived(runState[id]);
   const issues = $derived(nodeIssues[id] ?? []);
-  const issueLevel = $derived(
-    issues.some((i) => i.severity === "error") ? "error" : issues.length ? "warning" : null,
-  );
+  const issueLevel = $derived(issues.some((i) => i.severity === "error") ? "error" : issues.length ? "warning" : null);
   const subtitle = $derived.by(() => {
     const perItem = (data.config as { forEach?: boolean }).forEach ? " · per item" : "";
     if (data.kind === "claude") return data.config.model + perItem;
@@ -24,11 +22,7 @@
   });
 </script>
 
-<div
-  class="wf-node {run ? `status-${run.status}` : ''}"
-  class:selected
-  style:--accent={meta.color}
->
+<div class="wf-node {run ? `status-${run.status}` : ''}" class:selected style:--accent={meta.color}>
   {#if data.kind !== "trigger"}
     <Handle type="target" position={Position.Left} />
   {/if}
@@ -43,8 +37,10 @@
       <span
         class="wf-node-issue {issueLevel}"
         title={issues.map((i) => i.message).join("\n")}
-        aria-label="{issues.length} problem{issues.length === 1 ? '' : 's'}">!</span
+        aria-label="{issues.length} problem{issues.length === 1 ? '' : 's'}"
       >
+        !
+      </span>
     {/if}
     {#if run}
       <span class="wf-node-status {run.status}" title={run.error ?? run.status}></span>

@@ -29,10 +29,22 @@ describe("parseWorkflow", () => {
   it.each([
     ["not an object", "nope", /must be an object/],
     ["missing nodes", { name: "W", edges: [] }, /nodes must be a list/],
-    ["unknown node kind", { ...base(), nodes: [{ id: "x", data: { kind: "shell", config: {} } }] }, /kind must be one of/],
+    [
+      "unknown node kind",
+      { ...base(), nodes: [{ id: "x", data: { kind: "shell", config: {} } }] },
+      /kind must be one of/,
+    ],
     ["bad node id", { ...base(), nodes: [{ id: "a b", data: { kind: "output", config: {} } }] }, /may only contain/],
-    ["wrong setting type", { ...base(), nodes: [{ id: "c", data: { kind: "claude", config: { maxTokens: "9" } } }] }, /maxTokens must be a number/],
-    ["value not allowed", { ...base(), nodes: [{ id: "c", data: { kind: "claude", config: { effort: "huge" } } }] }, /effort must be one of/],
+    [
+      "wrong setting type",
+      { ...base(), nodes: [{ id: "c", data: { kind: "claude", config: { maxTokens: "9" } } }] },
+      /maxTokens must be a number/,
+    ],
+    [
+      "value not allowed",
+      { ...base(), nodes: [{ id: "c", data: { kind: "claude", config: { effort: "huge" } } }] },
+      /effort must be one of/,
+    ],
     ["bad edge", { ...base(), edges: [{ id: "e", source: 1, target: "c" }] }, /edges\[0\]\.source must be text/],
     ["blank name", { ...base(), name: "  " }, /name must not be empty/],
   ])("rejects %s", (_label, body, message) => {

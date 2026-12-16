@@ -62,8 +62,8 @@
 
   {#snippet placeholderHelp()}
     <p class="hint">
-      Use <code>{"{{input}}"}</code> for the output of connected nodes, or <code>{"{{node.<id>}}"}</code> for
-      any earlier node.
+      Use <code>{"{{input}}"}</code> for the output of connected nodes, or <code>{"{{node.<id>}}"}</code> for any earlier
+      node.
     </p>
   {/snippet}
 
@@ -75,8 +75,7 @@
         rows="6"
         value={trigger.sampleInput}
         oninput={(e) => set({ sampleInput: value(e) })}
-        placeholder="Used when you run without typing an input"
-      ></textarea>
+        placeholder="Used when you run without typing an input"></textarea>
     </label>
   {:else if data.kind === "claude"}
     {@const claude = data.config}
@@ -108,8 +107,7 @@
         rows="3"
         value={claude.system}
         oninput={(e) => set({ system: value(e) })}
-        placeholder="Optional: role and rules for Claude"
-      ></textarea>
+        placeholder="Optional: role and rules for Claude"></textarea>
     </label>
     <label>
       Prompt
@@ -164,8 +162,7 @@
       Fetch web pages
     </label>
     <p class="hint">
-      These run on Anthropic's servers, up to 5 uses each per run. Searches are billed per use on top of
-      tokens.
+      These run on Anthropic's servers, up to 5 uses each per run. Searches are billed per use on top of tokens.
     </p>
     <label>
       Output
@@ -184,7 +181,9 @@
           placeholder={'{"type": "object", "properties": {"urgency": {"type": "string", "enum": ["urgent", "routine"]}}, "required": ["urgency"], "additionalProperties": false}'}
         ></textarea>
       </label>
-      <p class="hint">Claude's reply will be JSON matching this schema. Read a field with an If node in "JSON field" mode.</p>
+      <p class="hint">
+        Claude's reply will be JSON matching this schema. Read a field with an If node in "JSON field" mode.
+      </p>
     {/if}
   {:else if data.kind === "http"}
     {@const http = data.config}
@@ -286,8 +285,8 @@
       {/if}
     </div>
     <p class="hint">
-      Outputs a JSON list. Blank items are dropped. Connect it to a node with "Run once per item" turned on to
-      process each item.
+      Outputs a JSON list. Blank items are dropped. Connect it to a node with "Run once per item" turned on to process
+      each item.
     </p>
   {:else if data.kind === "json"}
     {@const pick = data.config}

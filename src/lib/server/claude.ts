@@ -84,9 +84,7 @@ export async function runClaude(
           effort: config.effort,
           ...(schema ? { format: { type: "json_schema" as const, schema } } : {}),
         },
-        ...(useFallback
-          ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
-          : {}),
+        ...(useFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
       },
       { signal },
     );
@@ -98,7 +96,7 @@ export async function runClaude(
     } catch (err) {
       // The SDK raises a plain Error (not an APIError) when it finds no credentials at all.
       if (!(err instanceof Anthropic.APIError) && !signal.aborted) {
-        throw new Error(`${(err as Error).message}\n\n${CREDENTIALS_HINT}`);
+        throw new Error(`${(err as Error).message}\n\n${CREDENTIALS_HINT}`, { cause: err });
       }
       throw err;
     }

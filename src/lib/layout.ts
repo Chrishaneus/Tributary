@@ -35,7 +35,9 @@ export function autoLayout(
     const weight = (id: string) => {
       const parents = edges.filter((e) => e.target === id && row.has(e.source)).map((e) => row.get(e.source)!);
       // Nodes without placed inputs keep their current top-to-bottom order.
-      return parents.length ? parents.reduce((a, b) => a + b, 0) / parents.length : byId.get(id)!.position.y / ROW_HEIGHT;
+      return parents.length
+        ? parents.reduce((a, b) => a + b, 0) / parents.length
+        : byId.get(id)!.position.y / ROW_HEIGHT;
     };
     // Ties (for example both branches of an If) keep their current top-to-bottom order.
     const sorted = [...ids].sort((a, b) => weight(a) - weight(b) || byId.get(a)!.position.y - byId.get(b)!.position.y);

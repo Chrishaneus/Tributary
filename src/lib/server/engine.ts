@@ -31,20 +31,12 @@ export type ItemVars = { item: string; index: string };
  * Replaces `{{input}}`, `{{node.<id>}}`, and (in "once per item" mode) `{{item}}` and `{{index}}`.
  * Unknown node ids become empty strings; `{{item}}` outside that mode is left as written.
  */
-export function renderTemplate(
-  template: string,
-  input: string,
-  outputs: Map<string, string>,
-  vars?: ItemVars,
-): string {
-  return template.replace(
-    /\{\{\s*(input|item|index|node\.([\w-]+))\s*\}\}/g,
-    (match, key: string, nodeId?: string) => {
-      if (key === "input") return input;
-      if (key === "item" || key === "index") return vars ? vars[key] : match;
-      return outputs.get(nodeId ?? "") ?? "";
-    },
-  );
+export function renderTemplate(template: string, input: string, outputs: Map<string, string>, vars?: ItemVars): string {
+  return template.replace(/\{\{\s*(input|item|index|node\.([\w-]+))\s*\}\}/g, (match, key: string, nodeId?: string) => {
+    if (key === "input") return input;
+    if (key === "item" || key === "index") return vars ? vars[key] : match;
+    return outputs.get(nodeId ?? "") ?? "";
+  });
 }
 
 export function evaluateCondition(config: ConditionConfig, input: string): boolean {
@@ -53,10 +45,13 @@ export function evaluateCondition(config: ConditionConfig, input: string): boole
     try {
       parsed = JSON.parse(input);
     } catch {
-      throw new Error("The input is not JSON, so the field can't be read. Set the upstream Claude node's output to JSON.");
+      throw new Error(
+        "The input is not JSON, so the field can't be read. Set the upstream Claude node's output to JSON.",
+      );
     }
     const value = getPath(parsed, config.field);
-    const actual = value === undefined || value === null ? "" : typeof value === "object" ? JSON.stringify(value) : String(value);
+    const actual =
+      value === undefined || value === null ? "" : typeof value === "object" ? JSON.stringify(value) : String(value);
     return config.caseSensitive ? actual === config.value : actual.toLowerCase() === config.value.toLowerCase();
   }
   const haystack = config.caseSensitive ? input : input.toLowerCase();
@@ -96,14 +91,16 @@ async function runHttp(
     try {
       headers = JSON.parse(renderTemplate(config.headers, input, outputs, vars));
     } catch {
-      throw new Error("Headers must be a JSON object, for example {\"Accept\": \"application/json\"}");
+      throw new Error('Headers must be a JSON object, for example {"Accept": "application/json"}');
     }
     headers = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k, fillSecrets(String(v))]));
   }
   const body = config.method === "GET" ? undefined : fillSecrets(renderTemplate(config.body, input, outputs, vars));
 
   // A node-level timeout, when set, arrives through `signal`; otherwise use the default.
-  const timeout = AbortSignal.timeout(config.timeoutSeconds > 0 ? config.timeoutSeconds * 1000 + 1000 : HTTP_DEFAULT_TIMEOUT_MS);
+  const timeout = AbortSignal.timeout(
+    config.timeoutSeconds > 0 ? config.timeoutSeconds * 1000 + 1000 : HTTP_DEFAULT_TIMEOUT_MS,
+  );
   const res = await guardedFetch(
     url,
     { method: config.method, headers, body, signal: AbortSignal.any([signal, timeout]) },
@@ -117,7 +114,10 @@ async function runHttp(
   const isHtml = /html/i.test(res.headers.get("content-type") ?? "") || /^\s*<(!doctype html|html)/i.test(text);
   if (config.extractText && isHtml) {
     const extracted = htmlToText(text);
-    return { text: extracted, meta: { status: res.status, truncated, receivedChars, keptChars: HTTP_MAX_CHARS, textChars: extracted.length } };
+    return {
+      text: extracted,
+      meta: { status: res.status, truncated, receivedChars, keptChars: HTTP_MAX_CHARS, textChars: extracted.length },
+    };
   }
   return { text, meta: { status: res.status, truncated, receivedChars, keptChars: HTTP_MAX_CHARS } };
 }
@@ -253,7 +253,9 @@ const ITEM_CONCURRENCY = 3;
 /** Whether a node is set to run once per item of a JSON list input. */
 export function runsPerItem(node: WorkflowNode): boolean {
   const { kind, config } = node.data;
-  return (kind === "claude" || kind === "http" || kind === "template") && Boolean((config as { forEach?: boolean }).forEach);
+  return (
+    (kind === "claude" || kind === "http" || kind === "template") && Boolean((config as { forEach?: boolean }).forEach)
+  );
 }
 
 /**
@@ -294,7 +296,8 @@ async function executeForEach(
   };
   await Promise.all(Array.from({ length: Math.min(ITEM_CONCURRENCY, items.length) }, worker));
 
-  const sum = (key: string) => metas.reduce((total, m) => total + (typeof m?.[key] === "number" ? (m[key] as number) : 0), 0);
+  const sum = (key: string) =>
+    metas.reduce((total, m) => total + (typeof m?.[key] === "number" ? (m[key] as number) : 0), 0);
   const model = metas.find((m) => typeof m?.model === "string")?.model;
   return {
     output: JSON.stringify(results, null, 2),

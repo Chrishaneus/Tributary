@@ -56,7 +56,11 @@ export function createRunRecorder(workflow: Workflow, input: string, trigger: Ru
           record.nodes[event.nodeId] = { status: "skipped" };
           break;
         case "node-error":
-          record.nodes[event.nodeId] = { status: "error", input: record.nodes[event.nodeId]?.input, error: event.error };
+          record.nodes[event.nodeId] = {
+            status: "error",
+            input: record.nodes[event.nodeId]?.input,
+            error: event.error,
+          };
           break;
         case "run-end":
           record.ok = event.ok;
@@ -85,7 +89,10 @@ export async function listRuns(workflowId: string): Promise<RunSummary[]> {
   const dir = dirFor(workflowId);
   let files: string[];
   try {
-    files = (await readdir(dir)).filter((f) => f.endsWith(".json")).sort().reverse();
+    files = (await readdir(dir))
+      .filter((f) => f.endsWith(".json"))
+      .sort()
+      .reverse();
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw err;
@@ -93,9 +100,12 @@ export async function listRuns(workflowId: string): Promise<RunSummary[]> {
   const runs = await Promise.all(
     files.map(async (f) => {
       try {
-        const { nodes: _n, outputs: _o, input: _i, ...summary } = JSON.parse(
-          await readFile(path.join(dir, f), "utf8"),
-        ) as RunRecord;
+        const {
+          nodes: _n,
+          outputs: _o,
+          input: _i,
+          ...summary
+        } = JSON.parse(await readFile(path.join(dir, f), "utf8")) as RunRecord;
         return summary;
       } catch {
         return null; // A damaged record is left out rather than breaking the list.

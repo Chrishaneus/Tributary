@@ -1,6 +1,7 @@
 import { runWorkflow } from "#lib/api.ts";
 import type { RunLogEntry } from "#lib/flow.ts";
 import { resetRunState, runState } from "#lib/runState.svelte.ts";
+import { dateTimeOf, timeOf } from "#lib/format.ts";
 import { truncationNote } from "#lib/truncation.ts";
 import type { RunEvent, RunRecord, Workflow } from "#lib/types.ts";
 
@@ -58,17 +59,18 @@ export class RunSession {
     }
     this.outputs = record.outputs;
     const missing = Object.keys(record.nodes).filter((id) => !currentNodeIds.includes(id)).length;
-    const started = new Date(record.startedAt);
     this.log = [
       {
-        time: started.toLocaleTimeString(),
-        text: `Showing a past run (${record.trigger}) from ${started.toLocaleString()}${
+        time: timeOf(record.startedAt),
+        text: `Showing a past run (${record.trigger}) from ${dateTimeOf(record.startedAt)}${
           record.input ? `, input: ${record.input.slice(0, 80)}` : ""
         }`,
         kind: "info",
       },
       ...(record.error ? [{ time: "", text: `It stopped: ${record.error}`, kind: "error" as const }] : []),
-      ...(missing ? [{ time: "", text: `${missing} node(s) from that run no longer exist.`, kind: "info" as const }] : []),
+      ...(missing
+        ? [{ time: "", text: `${missing} node(s) from that run no longer exist.`, kind: "info" as const }]
+        : []),
     ];
   }
 
@@ -118,7 +120,12 @@ export class RunSession {
         this.#write(`${label} skipped`);
         break;
       case "node-error":
-        runState[event.nodeId] = { status: "error", input: runState[event.nodeId]?.input, output: "", error: event.error };
+        runState[event.nodeId] = {
+          status: "error",
+          input: runState[event.nodeId]?.input,
+          output: "",
+          error: event.error,
+        };
         this.#write(`${label}: ${event.error}`, "error");
         break;
       case "run-end":

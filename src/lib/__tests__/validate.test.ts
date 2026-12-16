@@ -9,7 +9,10 @@ const messages = (wf: ReturnType<typeof workflow>, nodeId?: string) =>
 
 describe("validateWorkflow", () => {
   it("accepts a well-formed workflow", () => {
-    const wf = workflow([node("t", "trigger"), node("c", "claude"), node("o", "output")], [edge("t", "c"), edge("c", "o")]);
+    const wf = workflow(
+      [node("t", "trigger"), node("c", "claude"), node("o", "output")],
+      [edge("t", "c"), edge("c", "o")],
+    );
     expect(validateWorkflow(wf)).toEqual([]);
   });
 
@@ -18,12 +21,18 @@ describe("validateWorkflow", () => {
   });
 
   it("reports loops", () => {
-    const wf = workflow([node("t", "trigger"), node("a", "template"), node("b", "template")], [edge("t", "a"), edge("a", "b"), edge("b", "a")]);
+    const wf = workflow(
+      [node("t", "trigger"), node("a", "template"), node("b", "template")],
+      [edge("t", "a"), edge("a", "b"), edge("b", "a")],
+    );
     expect(messages(wf).join()).toMatch(/loop/);
   });
 
   it("warns about nodes with nothing connected, and errors for outputs and If nodes", () => {
-    const wf = workflow([node("t", "trigger"), node("tpl", "template"), node("o", "output"), node("if", "condition", { value: "x" })], []);
+    const wf = workflow(
+      [node("t", "trigger"), node("tpl", "template"), node("o", "output"), node("if", "condition", { value: "x" })],
+      [],
+    );
     expect(messages(wf, "tpl")).toEqual([expect.stringMatching(/^warning: Nothing is connected/)]);
     expect(messages(wf, "o")).toEqual([expect.stringMatching(/^error: Nothing is connected/)]);
     expect(messages(wf, "if")[0]).toMatch(/^error: Nothing is connected/);
@@ -31,7 +40,12 @@ describe("validateWorkflow", () => {
 
   it("checks {{node.<id>}} references", () => {
     const wf = workflow(
-      [node("t", "trigger"), node("a", "template", { template: "{{node.missing}}" }), node("b", "template", { template: "{{node.c}}" }), node("c", "output")],
+      [
+        node("t", "trigger"),
+        node("a", "template", { template: "{{node.missing}}" }),
+        node("b", "template", { template: "{{node.c}}" }),
+        node("c", "output"),
+      ],
       [edge("t", "a"), edge("a", "b"), edge("b", "c")],
     );
     expect(messages(wf, "a")).toEqual(["error: {{node.missing}} refers to a node that doesn't exist."]);
@@ -39,7 +53,10 @@ describe("validateWorkflow", () => {
   });
 
   it("checks Claude settings", () => {
-    const wf = workflow([node("t", "trigger"), node("c", "claude", { prompt: " ", model: "", maxTokens: 0 })], [edge("t", "c")]);
+    const wf = workflow(
+      [node("t", "trigger"), node("c", "claude", { prompt: " ", model: "", maxTokens: 0 })],
+      [edge("t", "c")],
+    );
     expect(messages(wf, "c")).toEqual([
       "error: The prompt is empty.",
       "error: Choose a model.",
@@ -64,8 +81,14 @@ describe("validateWorkflow", () => {
   });
 
   it("checks If nodes", () => {
-    const wf = workflow([node("t", "trigger"), node("if", "condition", { mode: "regex", value: "(" })], [edge("t", "if")]);
-    expect(messages(wf, "if")).toEqual(["error: The regular expression is not valid.", "warning: Neither branch is connected."]);
+    const wf = workflow(
+      [node("t", "trigger"), node("if", "condition", { mode: "regex", value: "(" })],
+      [edge("t", "if")],
+    );
+    expect(messages(wf, "if")).toEqual([
+      "error: The regular expression is not valid.",
+      "warning: Neither branch is connected.",
+    ]);
   });
 
   it("warns when there is no trigger", () => {
@@ -83,7 +106,10 @@ describe("presets", async () => {
 describe("JSON output checks", () => {
   it("requires a valid object schema when a Claude node outputs JSON", () => {
     const check = (jsonSchema: string) =>
-      messages(workflow([node("t", "trigger"), node("c", "claude", { outputFormat: "json", jsonSchema })], [edge("t", "c")]), "c");
+      messages(
+        workflow([node("t", "trigger"), node("c", "claude", { outputFormat: "json", jsonSchema })], [edge("t", "c")]),
+        "c",
+      );
     expect(check("")).toEqual(["error: JSON output needs a JSON schema."]);
     expect(check("{nope")).toEqual(["error: The JSON schema is not valid JSON."]);
     expect(check('{"type":"string"}')[0]).toMatch(/top level must be/);
@@ -91,13 +117,19 @@ describe("JSON output checks", () => {
   });
 
   it("requires a field name for JSON field conditions", () => {
-    const wf = workflow([node("t", "trigger"), node("if", "condition", { mode: "field", value: "x" }), node("o", "output")], [edge("t", "if"), edge("if", "o", "true")]);
+    const wf = workflow(
+      [node("t", "trigger"), node("if", "condition", { mode: "field", value: "x" }), node("o", "output")],
+      [edge("t", "if"), edge("if", "o", "true")],
+    );
     expect(messages(wf, "if")).toEqual(["error: Enter the JSON field to compare, for example urgency."]);
   });
 });
 
 it("checks retry and timeout settings", () => {
-  const wf = workflow([node("t", "trigger"), node("h", "http", { url: "https://x.test", retries: 9, timeoutSeconds: -1 })], [edge("t", "h")]);
+  const wf = workflow(
+    [node("t", "trigger"), node("h", "http", { url: "https://x.test", retries: 9, timeoutSeconds: -1 })],
+    [edge("t", "h")],
+  );
   expect(messages(wf, "h")).toEqual([
     "error: Retries must be a whole number from 0 to 5.",
     "error: Timeout must be from 0 to 3600 seconds.",
@@ -106,16 +138,26 @@ it("checks retry and timeout settings", () => {
 
 it("warns when {{item}} and per-item mode don't go together", () => {
   const wf = workflow(
-    [node("t", "trigger"), node("a", "template", { forEach: true, template: "same" }), node("b", "template", { template: "{{item}}" })],
+    [
+      node("t", "trigger"),
+      node("a", "template", { forEach: true, template: "same" }),
+      node("b", "template", { template: "{{item}}" }),
+    ],
     [edge("t", "a"), edge("t", "b")],
   );
   expect(messages(wf, "a")).toEqual([expect.stringMatching(/^warning: Runs once per item but never uses/)]);
-  expect(messages(wf, "b")).toEqual([expect.stringMatching(/^warning: \{\{item\}\} and \{\{index\}\} are only filled in/)]);
+  expect(messages(wf, "b")).toEqual([
+    expect.stringMatching(/^warning: \{\{item\}\} and \{\{index\}\} are only filled in/),
+  ]);
 });
 
 it("only allows secrets in HTTP request nodes", () => {
   const wf = workflow(
-    [node("t", "trigger"), node("c", "claude", { prompt: "key {{secret.X}}" }), node("h", "http", { url: "https://x.test/{{secret.X}}" })],
+    [
+      node("t", "trigger"),
+      node("c", "claude", { prompt: "key {{secret.X}}" }),
+      node("h", "http", { url: "https://x.test/{{secret.X}}" }),
+    ],
     [edge("t", "c"), edge("t", "h")],
   );
   expect(messages(wf, "c")).toEqual(["error: {{secret.…}} only works in HTTP request nodes."]);

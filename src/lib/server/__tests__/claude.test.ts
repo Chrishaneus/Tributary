@@ -6,7 +6,12 @@ describe("fallbacksIn", () => {
   it("lists each model hand-over in the reply", () => {
     const content = [
       { type: "text", text: "partial" },
-      { type: "fallback", from: { model: "claude-opus-5-5" }, to: { model: "claude-opus-4-8" }, trigger: { type: "refusal" } },
+      {
+        type: "fallback",
+        from: { model: "claude-opus-5-5" },
+        to: { model: "claude-opus-4-8" },
+        trigger: { type: "refusal" },
+      },
       { type: "text", text: "rest" },
     ] as unknown as Anthropic.Beta.BetaContentBlock[];
     expect(fallbacksIn(content)).toEqual([{ from: "claude-opus-5-5", to: "claude-opus-4-8" }]);

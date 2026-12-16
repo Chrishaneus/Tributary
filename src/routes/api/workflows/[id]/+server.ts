@@ -28,7 +28,11 @@ export const PUT: RequestHandler = async ({ params, request }) => {
     // The webhook token is only changed through /webhook, never by saving from the editor.
     const existing = await getWorkflow(params.id);
     const { webhook: _ignored, ...fields } = workflow;
-    const saved = await saveWorkflow({ ...fields, id: params.id, ...(existing?.webhook ? { webhook: existing.webhook } : {}) });
+    const saved = await saveWorkflow({
+      ...fields,
+      id: params.id,
+      ...(existing?.webhook ? { webhook: existing.webhook } : {}),
+    });
     syncSchedule(saved);
     return json(saved);
   });

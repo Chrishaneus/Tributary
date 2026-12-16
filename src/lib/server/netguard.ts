@@ -43,8 +43,7 @@ function category(address: string): "link-local" | "private" | "public" {
   return "public";
 }
 
-const hostAllowed = (host: string, allowed: string[]) =>
-  allowed.some((a) => host === a || host.endsWith(`.${a}`));
+const hostAllowed = (host: string, allowed: string[]) => allowed.some((a) => host === a || host.endsWith(`.${a}`));
 
 type Lookup = (host: string) => Promise<{ address: string }[]>;
 const defaultLookup: Lookup = (host) => dnsLookup(host, { all: true });
@@ -106,7 +105,9 @@ export async function guardedFetch(
       body = undefined;
     }
     if (url.origin !== origin) {
-      headers = Object.fromEntries(Object.entries(headers).filter(([k]) => !SENSITIVE_HEADERS.includes(k.toLowerCase())));
+      headers = Object.fromEntries(
+        Object.entries(headers).filter(([k]) => !SENSITIVE_HEADERS.includes(k.toLowerCase())),
+      );
     }
   }
 }

@@ -369,19 +369,40 @@
       onclick={() => (showSidebar = !showSidebar)}
       title={showSidebar ? "Hide nodes and presets" : "Show nodes and presets"}
       aria-label="Toggle the left panel"
-      aria-expanded={showSidebar}>☰</button
+      aria-expanded={showSidebar}
     >
+      ☰
+    </button>
     <div class="brand"><span class="brand-mark">✦</span> Workflows</div>
     <input class="wf-name" bind:value={meta.name} aria-label="Workflow name" />
     {#if dirty}<span class="dirty" title="Save to keep your changes">● Unsaved changes</span>{/if}
     <span class="status-text">{status}</span>
     <div class="topbar-actions">
-      <button class="secondary icon-button" onclick={undo} disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
-      <button class="secondary icon-button" onclick={redo} disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+      <button
+        class="secondary icon-button"
+        onclick={undo}
+        disabled={!history.canUndo}
+        title="Undo (Ctrl+Z)"
+        aria-label="Undo"
+      >
+        ↶
+      </button>
+      <button
+        class="secondary icon-button"
+        onclick={redo}
+        disabled={!history.canRedo}
+        title="Redo (Ctrl+Shift+Z)"
+        aria-label="Redo"
+      >
+        ↷
+      </button>
       <details class="menu" bind:this={workflowMenu}>
         <summary class="secondary">Workflow ▾</summary>
         <div class="menu-items" role="menu">
-          <button role="menuitem" onclick={() => menu(() => confirmDiscard() && loadWorkflow(starterWorkflow(defaultModel)))}>
+          <button
+            role="menuitem"
+            onclick={() => menu(() => confirmDiscard() && loadWorkflow(starterWorkflow(defaultModel)))}
+          >
             New
           </button>
           <button role="menuitem" onclick={() => menu(duplicate)}>Duplicate</button>
@@ -415,21 +436,23 @@
         onclick={() => (showPanel = !showPanel)}
         title={showPanel ? "Hide the side panel" : "Show the side panel"}
         aria-label="Toggle the right panel"
-        aria-expanded={showPanel}>⇥</button
+        aria-expanded={showPanel}
       >
+        ⇥
+      </button>
     </div>
   </header>
 
   {#if showSidebar}
-  <Sidebar
-    {saved}
-    currentId={meta.id}
-    onaddnode={(kind) => addNode(kind)}
-    onopen={(wf) => confirmDiscard() && loadWorkflow(wf)}
-    ondelete={removeSaved}
-  >
-    <PresetList {presets} onopen={openPreset} />
-  </Sidebar>
+    <Sidebar
+      {saved}
+      currentId={meta.id}
+      onaddnode={(kind) => addNode(kind)}
+      onopen={(wf) => confirmDiscard() && loadWorkflow(wf)}
+      ondelete={removeSaved}
+    >
+      <PresetList {presets} onopen={openPreset} />
+    </Sidebar>
   {/if}
 
   <main class="canvas" ondragover={(e) => e.preventDefault()} ondrop={onDrop}>
@@ -458,37 +481,37 @@
   </main>
 
   {#if showPanel}
-  <aside class="panel">
-    {#if selected}
-      {#key selected.id}
-        <Inspector
-          nodeId={selected.id}
-          data={selected.data}
-          onchange={(data) => updateNodeData(selected.id, data)}
-          ondelete={() => deleteNode(selected.id)}
-        />
-      {/key}
-    {:else}
-      <RunPanel
-        workflowId={meta.id}
-        {isSaved}
-        webhook={meta.webhook}
-        ontogglewebhook={toggleWebhook}
-        {issues}
-        onselectnode={selectNode}
-        bind:input={runInput}
-        bind:description={meta.description}
-        running={session.running}
-        onrun={run}
-        onstop={() => session.stop()}
-        log={session.log}
-        outputs={session.outputs}
-        {nodes}
-      >
-        <ScheduleSettings bind:schedule={meta.schedule} {isSaved} />
-        <RunHistory workflowId={meta.id} {isSaved} refreshKey={session.version} onopen={showRun} />
-      </RunPanel>
-    {/if}
-  </aside>
+    <aside class="panel">
+      {#if selected}
+        {#key selected.id}
+          <Inspector
+            nodeId={selected.id}
+            data={selected.data}
+            onchange={(data) => updateNodeData(selected.id, data)}
+            ondelete={() => deleteNode(selected.id)}
+          />
+        {/key}
+      {:else}
+        <RunPanel
+          workflowId={meta.id}
+          {isSaved}
+          webhook={meta.webhook}
+          ontogglewebhook={toggleWebhook}
+          {issues}
+          onselectnode={selectNode}
+          bind:input={runInput}
+          bind:description={meta.description}
+          running={session.running}
+          onrun={run}
+          onstop={() => session.stop()}
+          log={session.log}
+          outputs={session.outputs}
+          {nodes}
+        >
+          <ScheduleSettings bind:schedule={meta.schedule} {isSaved} />
+          <RunHistory workflowId={meta.id} {isSaved} refreshKey={session.version} onopen={showRun} />
+        </RunPanel>
+      {/if}
+    </aside>
   {/if}
 </div>

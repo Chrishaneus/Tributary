@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { fillSecrets } from "../secrets";
 
 describe("fillSecrets", () => {
@@ -10,7 +10,9 @@ describe("fillSecrets", () => {
   });
 
   it("names a missing secret without showing any value", () => {
-    expect(() => fillSecrets("{{secret.MISSING}}", env)).toThrow("The secret MISSING isn't set. Add SECRET_MISSING=… to .env or the environment.");
+    expect(() => fillSecrets("{{secret.MISSING}}", env)).toThrow(
+      "The secret MISSING isn't set. Add SECRET_MISSING=… to .env or the environment.",
+    );
     expect(() => fillSecrets("{{secret.EMPTY}}", env)).toThrow(/EMPTY isn't set/);
   });
 

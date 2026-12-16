@@ -32,8 +32,7 @@ const json = (method: string, body: unknown, contentType = "application/json") =
   new Request(`${BASE}/api/x`, { method, headers: { "content-type": contentType }, body: JSON.stringify(body) });
 
 // Endpoints are called directly with the parts of the SvelteKit event they use.
-const call = <T>(handler: unknown, event: Record<string, unknown>) =>
-  (handler as (e: unknown) => Promise<T>)(event);
+const call = <T>(handler: unknown, event: Record<string, unknown>) => (handler as (e: unknown) => Promise<T>)(event);
 
 /** Returns the HTTP status an endpoint answers with, whether it returns or throws. */
 async function statusOf(fn: () => Promise<Response>): Promise<number> {
@@ -49,7 +48,14 @@ const wf = {
   id: "ignored",
   name: "Saved",
   description: "",
-  nodes: [{ id: "t", type: "workflow", position: { x: 0, y: 0 }, data: { kind: "trigger", label: "T", config: { sampleInput: "s" } } }],
+  nodes: [
+    {
+      id: "t",
+      type: "workflow",
+      position: { x: 0, y: 0 },
+      data: { kind: "trigger", label: "T", config: { sampleInput: "s" } },
+    },
+  ],
   edges: [],
 };
 
@@ -75,8 +81,12 @@ describe("/api/workflows", () => {
   });
 
   it("rejects bodies that aren't JSON or aren't workflows", async () => {
-    expect(await statusOf(() => call(one.PUT, { params: { id: "x" }, request: json("PUT", wf, "text/plain") }))).toBe(415);
-    expect(await statusOf(() => call(one.PUT, { params: { id: "x" }, request: json("PUT", { name: "no nodes" }) }))).toBe(400);
+    expect(await statusOf(() => call(one.PUT, { params: { id: "x" }, request: json("PUT", wf, "text/plain") }))).toBe(
+      415,
+    );
+    expect(
+      await statusOf(() => call(one.PUT, { params: { id: "x" }, request: json("PUT", { name: "no nodes" }) })),
+    ).toBe(400);
   });
 });
 
@@ -84,7 +94,10 @@ describe("/api/run", () => {
   it("streams run events as newline-delimited JSON", async () => {
     const res = await call<Response>(run.POST, { request: json("POST", { workflow: wf, input: "hello" }) });
     expect(res.headers.get("content-type")).toContain("application/x-ndjson");
-    const events = (await res.text()).trim().split("\n").map((line) => JSON.parse(line));
+    const events = (await res.text())
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
     expect(events[0].type).toBe("run-start");
     expect(events.at(-1)).toMatchObject({ type: "run-end", ok: true });
     expect(events).toContainEqual({ type: "node-end", nodeId: "t", output: "hello" });
@@ -168,7 +181,9 @@ describe("webhooks", async () => {
 
   it("runs a saved workflow when called with its token", async () => {
     await call(one.PUT, { params: { id: "hooked" }, request: json("PUT", echoWorkflow) });
-    const enabled = await (await call<Response>(toggle.POST, { params: { id: "hooked" }, request: json("POST", { enabled: true }) })).json();
+    const enabled = await (
+      await call<Response>(toggle.POST, { params: { id: "hooked" }, request: json("POST", { enabled: true }) })
+    ).json();
     const token = enabled.webhook.token as string;
     expect(token).toMatch(/^[\w-]{32}$/);
 
@@ -189,7 +204,10 @@ describe("webhooks", async () => {
 
   it("keeps the token when the workflow is saved from the editor, and drops it when turned off", async () => {
     const before = await (await call<Response>(one.GET, { params: { id: "hooked" } })).json();
-    await call(one.PUT, { params: { id: "hooked" }, request: json("PUT", { ...echoWorkflow, webhook: { token: "forged" } }) });
+    await call(one.PUT, {
+      params: { id: "hooked" },
+      request: json("PUT", { ...echoWorkflow, webhook: { token: "forged" } }),
+    });
     const after = await (await call<Response>(one.GET, { params: { id: "hooked" } })).json();
     expect(after.webhook.token).toBe(before.webhook.token);
 
@@ -198,13 +216,18 @@ describe("webhooks", async () => {
   });
 
   it("can't be turned on for an unsaved workflow", async () => {
-    expect(await statusOf(() => call(toggle.POST, { params: { id: "unsaved" }, request: json("POST", { enabled: true }) }))).toBe(404);
+    expect(
+      await statusOf(() => call(toggle.POST, { params: { id: "unsaved" }, request: json("POST", { enabled: true }) })),
+    ).toBe(404);
   });
 
   it("is exempt from the cross-site check", async () => {
     const resolve = vi.fn(async () => new Response("ok"));
     const res = await call<Response>(handle, {
-      event: { url: new URL("/api/hooks/x", BASE), request: new Request(`${BASE}/api/hooks/x`, { method: "POST", headers: { origin: "https://zapier.example" } }) },
+      event: {
+        url: new URL("/api/hooks/x", BASE),
+        request: new Request(`${BASE}/api/hooks/x`, { method: "POST", headers: { origin: "https://zapier.example" } }),
+      },
       resolve,
     });
     expect(res.status).toBe(200);
@@ -217,7 +240,9 @@ describe("history of saved workflows", async () => {
 
   it("records editor runs of saved workflows, not of unsaved ones", async () => {
     await call(one.PUT, { params: { id: "with-history" }, request: json("PUT", wf) });
-    const res = await call<Response>(run.POST, { request: json("POST", { workflow: { ...wf, id: "with-history" }, input: "hi" }) });
+    const res = await call<Response>(run.POST, {
+      request: json("POST", { workflow: { ...wf, id: "with-history" }, input: "hi" }),
+    });
     const runId = JSON.parse((await res.text()).split("\n")[0]).runId;
 
     const list = await (await call<Response>(runs.GET, { params: { id: "with-history" } })).json();
@@ -227,7 +252,9 @@ describe("history of saved workflows", async () => {
     const record = await (await call<Response>(oneRun.GET, { params: { id: "with-history", runId } })).json();
     expect(record.nodes.t).toEqual({ status: "success", input: "", output: "hi" });
 
-    await (await call<Response>(run.POST, { request: json("POST", { workflow: { ...wf, id: "never-saved" } }) })).text();
+    await (
+      await call<Response>(run.POST, { request: json("POST", { workflow: { ...wf, id: "never-saved" } }) })
+    ).text();
     expect(await (await call<Response>(runs.GET, { params: { id: "never-saved" } })).json()).toEqual([]);
   });
 

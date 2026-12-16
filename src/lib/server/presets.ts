@@ -141,7 +141,8 @@ export const PRESETS: Preset[] = [
       }),
       node("reply", "claude", X * 3, 220, "Draft reply", {
         system: "You are a friendly, concise support agent.",
-        prompt: "Draft a helpful reply to this customer. Do not promise anything you cannot verify.\n\nTicket:\n{{node.trigger}}",
+        prompt:
+          "Draft a helpful reply to this customer. Do not promise anything you cannot verify.\n\nTicket:\n{{node.trigger}}",
         effort: "low",
       }),
       node("out-escalate", "output", X * 4, 0, "Escalation", { label: "Escalation note" }),
@@ -197,12 +198,7 @@ export const PRESETS: Preset[] = [
       node("out-review", "output", X * 2, 180, "Review", { label: "Review" }),
       node("out-fix", "output", X * 3, 0, "Fixed code", { label: "Fixed code" }),
     ],
-    edges: [
-      edge("trigger", "review"),
-      edge("review", "fix"),
-      edge("review", "out-review"),
-      edge("fix", "out-fix"),
-    ],
+    edges: [edge("trigger", "review"), edge("review", "fix"), edge("review", "out-review"), edge("fix", "out-fix")],
   },
   {
     id: "preset-translate",

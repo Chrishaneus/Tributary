@@ -27,7 +27,8 @@ function decodeEntities(text: string): string {
   });
 }
 
-const BLOCK = "p|div|section|article|header|footer|main|aside|nav|li|ul|ol|table|tr|h[1-6]|blockquote|pre|br|hr|dd|dt|figure|figcaption";
+const BLOCK =
+  "p|div|section|article|header|footer|main|aside|nav|li|ul|ol|table|tr|h[1-6]|blockquote|pre|br|hr|dd|dt|figure|figcaption";
 
 /**
  * Turns an HTML page into readable text: the title, then the body text with paragraphs on their own
@@ -45,7 +46,7 @@ export function htmlToText(html: string): string {
     .replace(new RegExp(`<\\/?(${BLOCK})\\b[^>]*>`, "gi"), "\n")
     .replace(/<[^>]+>/g, "");
   text = decodeEntities(text)
-    .replace(/[ \t\f\v ]+/g, " ")
+    .replace(/[ \t\f\v\u00a0]+/g, " ")
     .replace(/ *\n */g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();

@@ -44,12 +44,12 @@ npm run dev
 
 Open <http://localhost:5173>.
 
-| Script | What it does |
-| --- | --- |
-| `npm run dev` | Starts the app with live reload |
-| `npm run build` | Builds a Node server into `build/` |
-| `npm start` | Runs the build on <http://localhost:3000> |
-| `npm run typecheck` | Type-checks the app with `svelte-check` |
+| Script              | What it does                              |
+| ------------------- | ----------------------------------------- |
+| `npm run dev`       | Starts the app with live reload           |
+| `npm run build`     | Builds a Node server into `build/`        |
+| `npm start`         | Runs the build on <http://localhost:3000> |
+| `npm run typecheck` | Type-checks the app with `svelte-check`   |
 
 `npm start` reads `.env` and defaults to `HOST=127.0.0.1` and `PORT=3000`. The app works under whichever
 address you open it at, such as `localhost` or `127.0.0.1`. Behind a reverse proxy, set `ORIGIN` to the
@@ -57,14 +57,14 @@ public address (for example `https://workflows.example.com`).
 
 ## Keyboard shortcuts
 
-| Keys | Action |
-| --- | --- |
-| Ctrl+Enter | Run the workflow |
-| Ctrl+S | Save |
-| Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) | Undo / redo |
-| Ctrl+C / Ctrl+V | Copy / paste the selected nodes |
-| Delete or Backspace | Delete the selected nodes or connections |
-| Escape | Deselect |
+| Keys                              | Action                                   |
+| --------------------------------- | ---------------------------------------- |
+| Ctrl+Enter                        | Run the workflow                         |
+| Ctrl+S                            | Save                                     |
+| Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) | Undo / redo                              |
+| Ctrl+C / Ctrl+V                   | Copy / paste the selected nodes          |
+| Delete or Backspace               | Delete the selected nodes or connections |
+| Escape                            | Deselect                                 |
 
 On a Mac, use Cmd instead of Ctrl.
 
@@ -114,15 +114,15 @@ the server's time zone and only run while the server is running. Results go to t
 
 ## Presets
 
-| Preset | What it does |
-| --- | --- |
-| Summarize text | Text → summary with key points and action items |
-| Blog post pipeline | Topic → outline → draft → social posts |
-| Product descriptions | One product per line → a description for each, written in parallel |
-| Support ticket triage | Classifies a ticket, then drafts a reply or an escalation note |
-| Web page digest | Fetches a URL and extracts the main points |
-| Code review | Reviews a snippet for bugs, then suggests fixed code |
-| Translate and localize | Translates text, then checks the translation in a second pass |
+| Preset                 | What it does                                                       |
+| ---------------------- | ------------------------------------------------------------------ |
+| Summarize text         | Text → summary with key points and action items                    |
+| Blog post pipeline     | Topic → outline → draft → social posts                             |
+| Product descriptions   | One product per line → a description for each, written in parallel |
+| Support ticket triage  | Classifies a ticket, then drafts a reply or an escalation note     |
+| Web page digest        | Fetches a URL and extracts the main points                         |
+| Code review            | Reviews a snippet for bugs, then suggests fixed code               |
+| Translate and localize | Translates text, then checks the translation in a second pass      |
 
 Opening a preset loads a copy. Save it to keep your changes. Presets are defined in
 [src/lib/server/presets.ts](src/lib/server/presets.ts).

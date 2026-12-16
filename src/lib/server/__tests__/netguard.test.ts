@@ -22,9 +22,15 @@ describe("assertAllowed", () => {
   });
 
   it("resolves hostnames when blocking private addresses", async () => {
-    await expect(assertAllowed(new URL("http://intranet.test"), strict, resolvesTo("192.168.1.5"))).rejects.toThrow(/private/);
-    await expect(assertAllowed(new URL("http://site.test"), strict, resolvesTo("93.184.216.34"))).resolves.toBeUndefined();
-    await expect(assertAllowed(new URL("http://sneaky.test"), strict, resolvesTo("169.254.169.254"))).rejects.toThrow(/link-local/);
+    await expect(assertAllowed(new URL("http://intranet.test"), strict, resolvesTo("192.168.1.5"))).rejects.toThrow(
+      /private/,
+    );
+    await expect(
+      assertAllowed(new URL("http://site.test"), strict, resolvesTo("93.184.216.34")),
+    ).resolves.toBeUndefined();
+    await expect(assertAllowed(new URL("http://sneaky.test"), strict, resolvesTo("169.254.169.254"))).rejects.toThrow(
+      /link-local/,
+    );
   });
 
   it("doesn't resolve hostnames when blocking is off", async () => {
@@ -59,7 +65,12 @@ describe("guardedFetch", () => {
       .mockResolvedValueOnce(new Response("done"));
     const res = await guardedFetch(
       "https://ok.test/",
-      { method: "POST", headers: { Authorization: "Bearer x", Accept: "text/plain" }, body: "b", signal: new AbortController().signal },
+      {
+        method: "POST",
+        headers: { Authorization: "Bearer x", Accept: "text/plain" },
+        body: "b",
+        signal: new AbortController().signal,
+      },
       open,
     );
     expect(await res.text()).toBe("done");

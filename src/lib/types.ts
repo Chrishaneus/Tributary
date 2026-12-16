@@ -2,15 +2,7 @@
 
 import type { Issue } from "#lib/validate.ts";
 
-export type NodeKind =
-  | "trigger"
-  | "claude"
-  | "http"
-  | "template"
-  | "condition"
-  | "split"
-  | "json"
-  | "output";
+export type NodeKind = "trigger" | "claude" | "http" | "template" | "condition" | "split" | "json" | "output";
 
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
@@ -194,4 +186,6 @@ export type RunSummary = Omit<RunRecord, "nodes" | "outputs" | "input">;
 export const INPUT_PREVIEW_CHARS = 20_000;
 
 export const previewOf = (text: string) =>
-  text.length > INPUT_PREVIEW_CHARS ? `${text.slice(0, INPUT_PREVIEW_CHARS)}\n… (${text.length - INPUT_PREVIEW_CHARS} more characters)` : text;
+  text.length > INPUT_PREVIEW_CHARS
+    ? `${text.slice(0, INPUT_PREVIEW_CHARS)}\n… (${text.length - INPUT_PREVIEW_CHARS} more characters)`
+    : text;
