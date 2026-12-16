@@ -35,6 +35,7 @@
     "approval",
     "split",
     "filter",
+    "sort",
     "json",
     "extract",
     "merge",

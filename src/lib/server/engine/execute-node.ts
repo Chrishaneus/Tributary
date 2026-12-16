@@ -16,6 +16,7 @@ import { waitForApproval } from "#lib/server/approvals.ts";
 import { runCode } from "#lib/server/nodes/code.ts";
 import { sendEmail } from "#lib/server/nodes/email.ts";
 import { extractMatches } from "#lib/server/nodes/extract.ts";
+import { sortItems } from "#lib/server/nodes/lists.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Runs a single node on its input. */
@@ -166,6 +167,8 @@ export async function executeNode(
       return pickJson(data.config, input);
     case "merge":
       return mergeInputs(data.config, inputs);
+    case "sort":
+      return sortItems(data.config, input);
     case "filter":
       return filterItems(data.config, input);
     case "wait":

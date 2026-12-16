@@ -18,6 +18,7 @@ export type NodeKind =
   | "approval"
   | "split"
   | "filter"
+  | "sort"
   | "json"
   | "extract"
   | "wait"
@@ -228,6 +229,15 @@ export interface ExtractConfig {
   unique: boolean;
 }
 
+/** Sorts a JSON list by its items or one field. */
+export interface SortConfig {
+  /** Field to sort by (dot-separated); empty sorts by the items themselves. */
+  field: string;
+  order: "asc" | "desc";
+  /** auto: numbers when every value is a number, otherwise text. */
+  compareAs: "auto" | "text" | "number" | "date";
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
@@ -249,6 +259,7 @@ export interface NodeConfigMap {
   json: JsonConfig;
   wait: WaitConfig;
   merge: MergeConfig;
+  sort: SortConfig;
   filter: FilterConfig;
   output: OutputConfig;
 }
