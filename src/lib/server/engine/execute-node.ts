@@ -6,7 +6,7 @@ import type { Emit, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
 import { runBrowser } from "#lib/server/nodes/browser.ts";
 import { evaluateCondition } from "#lib/server/nodes/condition.ts";
 import { filterItems, mergeInputs, pickJson, splitItems } from "#lib/server/nodes/data.ts";
-import { runGit } from "#lib/server/nodes/git.ts";
+import { runGit } from "#lib/server/nodes/git/index.ts";
 import { runHttp } from "#lib/server/nodes/http.ts";
 import { netPolicy } from "#lib/server/security/network-policy.ts";
 import type { WorkflowNode } from "#lib/shared/types.ts";
