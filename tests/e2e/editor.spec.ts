@@ -72,3 +72,27 @@ test("lists problems, blocks the run, and selects the node when a problem is cli
   await expect(page.locator(".inspector .issues li.error")).toHaveCount(1);
   await page.screenshot({ path: "test-results/problems.png" });
 });
+
+test("turns on a webhook and starts the workflow from outside the editor", async ({ page, request }) => {
+  await page.getByRole("button", { name: /Summarize text/ }).click();
+  await page.locator(".wf-name").fill("Webhook test");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".list li")).toHaveText([/Webhook test/]);
+
+  await page.locator(".webhook summary").click();
+  await page.getByRole("button", { name: "Turn on webhook" }).click();
+  const command = await page.locator(".webhook pre").innerText();
+  const url = command.match(/curl -X POST (\S+)/)![1];
+  const token = command.match(/Bearer ([\w-]+)/)![1];
+
+  const res = await request.post(url, { headers: { authorization: `Bearer ${token}` }, data: { input: "Notes to summarize" } });
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+  expect(body.ok).toBe(true);
+  expect(body.results.Summary).toContain("[mock claude-opus-5-5]");
+
+  // Clean up.
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator(".list li button.icon").click();
+  await expect(page.locator(".list li")).toHaveCount(0);
+});

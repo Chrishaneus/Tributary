@@ -16,6 +16,12 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(wf),
     }).then((r) => json<Workflow>(r)),
+  setWebhook: (id: string, enabled: boolean) =>
+    fetch(`/api/workflows/${encodeURIComponent(id)}/webhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled }),
+    }).then((r) => json<{ webhook: { token: string } | null }>(r)),
   deleteWorkflow: async (id: string) => {
     const res = await fetch(`/api/workflows/${encodeURIComponent(id)}`, { method: "DELETE" });
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);

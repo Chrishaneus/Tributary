@@ -137,3 +137,74 @@ describe("/api/models", () => {
     expect(await res.json()).toEqual({ models: [{ id: "m", label: "M" }], source: "builtin" });
   });
 });
+
+describe("webhooks", async () => {
+  const hook = await import("../hooks/[id]/+server");
+  const toggle = await import("../workflows/[id]/webhook/+server");
+
+  const echoWorkflow = {
+    name: "Echo",
+    nodes: [
+      { id: "t", data: { kind: "trigger", config: {} } },
+      { id: "tpl", data: { kind: "template", config: { template: "got {{input}}" } } },
+      { id: "o", data: { kind: "output", config: { label: "Reply" } } },
+    ],
+    edges: [
+      { id: "e1", source: "t", target: "tpl" },
+      { id: "e2", source: "tpl", target: "o" },
+    ],
+  };
+  const callHook = (id: string, token: string | null, body: unknown) =>
+    call<Response>(hook.POST, {
+      params: { id },
+      request: new Request(`${BASE}/api/hooks/${id}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(body),
+      }),
+    });
+
+  it("runs a saved workflow when called with its token", async () => {
+    await call(one.PUT, { params: { id: "hooked" }, request: json("PUT", echoWorkflow) });
+    const enabled = await (await call<Response>(toggle.POST, { params: { id: "hooked" }, request: json("POST", { enabled: true }) })).json();
+    const token = enabled.webhook.token as string;
+    expect(token).toMatch(/^[\w-]{32}$/);
+
+    const res = await callHook("hooked", token, { input: "ping" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, results: { Reply: "got ping" } });
+
+    // A body without an "input" field is passed in as JSON text.
+    expect((await (await callHook("hooked", token, { a: 1 })).json()).results.Reply).toBe('got {"a":1}');
+  });
+
+  it("answers 404 for a wrong or missing token, or an unknown workflow", async () => {
+    expect(await statusOf(() => callHook("hooked", "wrong", { input: "x" }))).toBe(404);
+    expect(await statusOf(() => callHook("hooked", null, { input: "x" }))).toBe(404);
+    expect(await statusOf(() => callHook("nope", "x", {}))).toBe(404);
+    expect(await statusOf(() => callHook("../bad", "x", {}))).toBe(404);
+  });
+
+  it("keeps the token when the workflow is saved from the editor, and drops it when turned off", async () => {
+    const before = await (await call<Response>(one.GET, { params: { id: "hooked" } })).json();
+    await call(one.PUT, { params: { id: "hooked" }, request: json("PUT", { ...echoWorkflow, webhook: { token: "forged" } }) });
+    const after = await (await call<Response>(one.GET, { params: { id: "hooked" } })).json();
+    expect(after.webhook.token).toBe(before.webhook.token);
+
+    await call(toggle.POST, { params: { id: "hooked" }, request: json("POST", { enabled: false }) });
+    expect(await statusOf(() => callHook("hooked", before.webhook.token, { input: "x" }))).toBe(404);
+  });
+
+  it("can't be turned on for an unsaved workflow", async () => {
+    expect(await statusOf(() => call(toggle.POST, { params: { id: "unsaved" }, request: json("POST", { enabled: true }) }))).toBe(404);
+  });
+
+  it("is exempt from the cross-site check", async () => {
+    const resolve = vi.fn(async () => new Response("ok"));
+    const res = await call<Response>(handle, {
+      event: { url: new URL("/api/hooks/x", BASE), request: new Request(`${BASE}/api/hooks/x`, { method: "POST", headers: { origin: "https://zapier.example" } }) },
+      resolve,
+    });
+    expect(res.status).toBe(200);
+  });
+});

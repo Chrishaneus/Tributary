@@ -76,7 +76,11 @@
 
   const initial = untrack(() => starterWorkflow(defaultModel));
 
-  let meta = $state({ id: initial.id, name: initial.name, description: initial.description });
+  let meta = $state<{ id: string; name: string; description: string; webhook?: { token: string } }>({
+    id: initial.id,
+    name: initial.name,
+    description: initial.description,
+  });
   let nodes = $state.raw<FlowNode[]>(initial.nodes as FlowNode[]);
   let edges = $state.raw<Edge[]>(initial.edges as Edge[]);
   let selectedId = $state<string | null>(null);
@@ -127,7 +131,7 @@
   async function loadWorkflow(source: Workflow) {
     // Presets and saved workflows live in $state proxies; take a plain copy before editing.
     const wf = $state.snapshot(source) as Workflow;
-    meta = { id: wf.id, name: wf.name, description: wf.description };
+    meta = { id: wf.id, name: wf.name, description: wf.description, webhook: wf.webhook };
     nodes = wf.nodes as FlowNode[];
     edges = wf.edges as Edge[];
     selectedId = null;
@@ -177,6 +181,19 @@
       flash("Saved");
     } catch (err) {
       flash(`Save failed: ${(err as Error).message}`);
+    }
+  }
+
+  const isSaved = $derived(saved.some((w) => w.id === meta.id));
+
+  async function toggleWebhook(enabled: boolean) {
+    try {
+      const { webhook } = await api.setWebhook(meta.id, enabled);
+      meta.webhook = webhook ?? undefined;
+      saved = saved.map((w) => (w.id === meta.id ? { ...w, webhook: webhook ?? undefined } : w));
+      flash(enabled ? "Webhook on. Anyone with the URL and token can run this workflow." : "Webhook off");
+    } catch (err) {
+      flash(`Couldn't change the webhook: ${(err as Error).message}`);
     }
   }
 
@@ -329,6 +346,10 @@
       {/key}
     {:else}
       <RunPanel
+        workflowId={meta.id}
+        {isSaved}
+        webhook={meta.webhook}
+        ontogglewebhook={toggleWebhook}
         {issues}
         onselectnode={selectNode}
         bind:input={runInput}

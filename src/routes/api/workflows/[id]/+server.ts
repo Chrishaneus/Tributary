@@ -22,7 +22,12 @@ export const GET: RequestHandler = ({ params }) =>
 
 export const PUT: RequestHandler = async ({ params, request }) => {
   const workflow = workflowOr400(await readJson<unknown>(request));
-  return withValidId(async () => json(await saveWorkflow({ ...workflow, id: params.id })));
+  return withValidId(async () => {
+    // The webhook token is only changed through /webhook, never by saving from the editor.
+    const existing = await getWorkflow(params.id);
+    const { webhook: _ignored, ...fields } = workflow;
+    return json(await saveWorkflow({ ...fields, id: params.id, ...(existing?.webhook ? { webhook: existing.webhook } : {}) }));
+  });
 };
 
 export const DELETE: RequestHandler = ({ params }) =>

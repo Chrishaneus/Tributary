@@ -424,3 +424,25 @@ export async function runWorkflow(
   }
   emit({ type: "run-end", ok: true, outputs: finalOutputs });
 }
+
+export interface RunSummary {
+  ok: boolean;
+  /** Output results keyed by the output node's result label (or its id when labels repeat). */
+  results: Record<string, string>;
+  error?: string;
+}
+
+/** Runs a workflow without streaming and returns the final results, for webhook calls. */
+export async function runToCompletion(workflow: Workflow, input: string, signal: AbortSignal): Promise<RunSummary> {
+  let end: Extract<RunEvent, { type: "run-end" }> | undefined;
+  await runWorkflow(workflow, input, (event) => {
+    if (event.type === "run-end") end = event;
+  }, signal);
+  const results: Record<string, string> = {};
+  for (const [nodeId, output] of Object.entries(end?.outputs ?? {})) {
+    const node = workflow.nodes.find((n) => n.id === nodeId);
+    const label = node?.data.kind === "output" ? (node.data.config as { label: string }).label : "";
+    results[label && !(label in results) ? label : nodeId] = output;
+  }
+  return { ok: end?.ok ?? false, results, ...(end?.error ? { error: end.error } : {}) };
+}

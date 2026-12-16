@@ -16,6 +16,10 @@
     nodes: { id: string; data: WorkflowNodeData }[];
     issues: Issue[];
     onselectnode: (id: string) => void;
+    workflowId: string;
+    isSaved: boolean;
+    webhook?: { token: string };
+    ontogglewebhook: (enabled: boolean) => void;
   }
 
   let {
@@ -29,7 +33,20 @@
     nodes,
     issues,
     onselectnode,
+    workflowId,
+    isSaved,
+    webhook,
+    ontogglewebhook,
   }: Props = $props();
+
+  const hookUrl = $derived(
+    typeof location === "undefined" ? "" : `${location.origin}/api/hooks/${encodeURIComponent(workflowId)}`,
+  );
+  const curl = $derived(
+    webhook
+      ? `curl -X POST ${hookUrl} \\\n  -H "Authorization: Bearer ${webhook.token}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"input": "Hello"}'`
+      : "",
+  );
 
   const labelOf = (id: string) => nodes.find((n) => n.id === id)?.data.label ?? id;
   const errorCount = $derived(issues.filter((i) => i.severity === "error").length);
@@ -92,6 +109,29 @@
       · about {formatDollars(usage.cost)}{#if usage.partial}, plus calls to models without a known price{/if}
     </div>
   {/if}
+
+  <details class="webhook">
+    <summary class="section-title">Webhook</summary>
+    {#if !isSaved}
+      <p class="hint">Save the workflow to start it from other systems with a webhook.</p>
+    {:else if webhook}
+      <p class="hint">
+        Send a POST with a JSON body. Its <code>input</code> field becomes the run input, and the reply lists the
+        results when the run finishes. Saved changes apply to the next call.
+      </p>
+      <pre>{curl}</pre>
+      <div class="row">
+        <button class="secondary" onclick={() => navigator.clipboard.writeText(curl)}>Copy command</button>
+        <button class="secondary" onclick={() => ontogglewebhook(true)} title="Make a new token; the old one stops working">
+          New token
+        </button>
+        <button class="secondary" onclick={() => ontogglewebhook(false)}>Turn off</button>
+      </div>
+    {:else}
+      <p class="hint">Let other systems start this workflow with an HTTP request and a secret token.</p>
+      <button class="secondary" onclick={() => ontogglewebhook(true)}>Turn on webhook</button>
+    {/if}
+  </details>
 
   {#if log.length > 0}
     <div class="section-title">Run log</div>

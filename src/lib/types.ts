@@ -129,6 +129,8 @@ export interface Workflow {
   nodes: WorkflowNode[];
   edges: WorkflowEdge[];
   updatedAt?: string;
+  /** Present when the workflow can be started by POST /api/hooks/<id> with this token. */
+  webhook?: { token: string };
 }
 
 export interface Preset extends Workflow {

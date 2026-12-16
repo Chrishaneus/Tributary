@@ -1,3 +1,4 @@
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Workflow } from "#lib/types.ts";
@@ -36,6 +37,22 @@ export async function saveWorkflow(workflow: Workflow): Promise<Workflow> {
   const saved = { ...workflow, updatedAt: new Date().toISOString() };
   await writeFile(fileFor(workflow.id), JSON.stringify(saved, null, 2));
   return saved;
+}
+
+/** Turns the webhook on (with a new random token) or off, and saves the workflow. */
+export async function setWebhook(id: string, enabled: boolean): Promise<Workflow | null> {
+  const workflow = await getWorkflow(id);
+  if (!workflow) return null;
+  const { webhook: _old, ...rest } = workflow;
+  return saveWorkflow(enabled ? { ...rest, webhook: { token: randomBytes(24).toString("base64url") } } : rest);
+}
+
+/** Compares a presented token with the workflow's webhook token in constant time. */
+export function webhookTokenMatches(workflow: Workflow, presented: string | null): boolean {
+  if (!workflow.webhook || !presented) return false;
+  const expected = Buffer.from(workflow.webhook.token);
+  const actual = Buffer.from(presented);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
 export async function deleteWorkflow(id: string): Promise<void> {

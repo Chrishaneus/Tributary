@@ -74,6 +74,22 @@ Claude nodes use adaptive thinking, with the effort setting controlling how much
 models that support it, a request Claude declines is retried on a fallback model on the server
 (`fallbacks: "default"`).
 
+## Webhooks
+
+A saved workflow can be started from another system. Open **Webhook** in the side panel and turn it on to
+get a URL and a secret token:
+
+```bash
+curl -X POST http://localhost:5173/api/hooks/<workflow-id> \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"input": "Hello"}'
+```
+
+The `input` field becomes the run input; a body without one is passed in as JSON text. The reply comes
+when the run finishes, with each output's result under its label. **New token** replaces the token, and
+**Turn off** disables the URL.
+
 ## Presets
 
 | Preset | What it does |
