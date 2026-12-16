@@ -16,7 +16,7 @@ test("asks for the password, then opens the editor, and signs out", async ({ pag
   await expect(page).toHaveURL(`${BASE}/`);
   await expect(page.locator(".wf-node")).toHaveCount(3);
 
-  await page.getByText("Workflow ▾").click();
+  await page.getByRole("button", { name: "Workflow", exact: true }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(`${BASE}/login`);
   await page.goto(BASE + "/");

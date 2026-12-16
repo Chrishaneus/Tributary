@@ -1,4 +1,8 @@
 <script lang="ts">
+  import Section from "#lib/components/Section.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { Label } from "#lib/components/ui/label/index.js";
+  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { Snippet } from "svelte";
   import type { NodeDataOf, WorkflowNodeData } from "#lib/types.ts";
   import type { RunLogEntry } from "#lib/flow.ts";
@@ -64,19 +68,25 @@
 </script>
 
 <div class="run-panel">
-  <label>
-    Description
-    <textarea rows="2" bind:value={description} placeholder="What does this workflow do?"></textarea>
-  </label>
+  <div class="field">
+    <Label for="wf-description">Description</Label>
+    <Textarea id="wf-description" rows={2} bind:value={description} placeholder="What does this workflow do?" />
+  </div>
 
-  <label>
-    Run input
-    <textarea rows="5" bind:value={input} placeholder="Leave empty to use the trigger's sample input"></textarea>
-  </label>
+  <div class="field">
+    <Label for="run-input">Run input</Label>
+    <Textarea
+      id="run-input"
+      class="mono"
+      rows={5}
+      bind:value={input}
+      placeholder="Leave empty to use the trigger's sample input"
+    />
+  </div>
   {#if running}
-    <button class="secondary" onclick={onstop}>■ Stop</button>
+    <Button variant="outline" size="lg" onclick={onstop}>■ Stop</Button>
   {:else}
-    <button class="primary" onclick={onrun} disabled={errorCount > 0}>▶ Run workflow</button>
+    <Button size="lg" class="font-semibold" onclick={onrun} disabled={errorCount > 0}>▶ Run workflow</Button>
   {/if}
 
   {#if issues.length > 0}
@@ -85,7 +95,13 @@
       {#each issues as issue, i (i)}
         <li class={issue.severity}>
           {#if issue.nodeId}
-            <button class="link" onclick={() => onselectnode(issue.nodeId!)}>{labelOf(issue.nodeId)}</button>:
+            <Button
+              variant="link"
+              class="h-auto p-0 font-semibold text-inherit underline"
+              onclick={() => onselectnode(issue.nodeId!)}
+            >
+              {labelOf(issue.nodeId)}
+            </Button>:
           {/if}
           {issue.message}
         </li>
@@ -102,7 +118,7 @@
       <div class="result">
         <div class="result-head">
           <strong>{n.data.config.label || n.data.label}</strong>
-          <button class="link" onclick={() => navigator.clipboard.writeText(outputs[n.id])}>Copy</button>
+          <Button variant="ghost" size="xs" onclick={() => navigator.clipboard.writeText(outputs[n.id])}>Copy</Button>
         </div>
         <pre>{outputs[n.id]}</pre>
       </div>
@@ -118,8 +134,7 @@
     </div>
   {/if}
 
-  <details class="webhook">
-    <summary class="section-title">Webhook</summary>
+  <Section title="Webhook" class="webhook">
     {#if !isSaved}
       <p class="hint">Save the workflow to start it from other systems with a webhook.</p>
     {:else if webhook}
@@ -128,22 +143,25 @@
         when the run finishes. Saved changes apply to the next call.
       </p>
       <pre>{curl}</pre>
-      <div class="row">
-        <button class="secondary" onclick={() => navigator.clipboard.writeText(curl)}>Copy command</button>
-        <button
-          class="secondary"
+      <div class="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onclick={() => navigator.clipboard.writeText(curl)}>Copy command</Button>
+        <Button
+          variant="outline"
+          size="sm"
           onclick={() => ontogglewebhook(true)}
           title="Make a new token; the old one stops working"
         >
           New token
-        </button>
-        <button class="secondary" onclick={() => ontogglewebhook(false)}>Turn off</button>
+        </Button>
+        <Button variant="outline" size="sm" onclick={() => ontogglewebhook(false)}>Turn off</Button>
       </div>
     {:else}
       <p class="hint">Let other systems start this workflow with an HTTP request and a secret token.</p>
-      <button class="secondary" onclick={() => ontogglewebhook(true)}>Turn on webhook</button>
+      <Button variant="outline" size="sm" class="self-start" onclick={() => ontogglewebhook(true)}>
+        Turn on webhook
+      </Button>
     {/if}
-  </details>
+  </Section>
 
   {@render children?.()}
 

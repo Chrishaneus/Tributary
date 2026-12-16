@@ -11,7 +11,15 @@
   } from "@xyflow/svelte";
   import "@xyflow/svelte/dist/style.css";
   import { tick, untrack } from "svelte";
+  import ChevronDown from "@lucide/svelte/icons/chevron-down";
+  import PanelLeft from "@lucide/svelte/icons/panel-left";
+  import PanelRight from "@lucide/svelte/icons/panel-right";
+  import Redo2 from "@lucide/svelte/icons/redo-2";
+  import Undo2 from "@lucide/svelte/icons/undo-2";
   import { api } from "#lib/api.ts";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
+  import { Input } from "#lib/components/ui/input/index.js";
   import Inspector from "#lib/components/Inspector.svelte";
   import PresetList from "#lib/components/PresetList.svelte";
   import RunHistory from "#lib/components/RunHistory.svelte";
@@ -310,13 +318,7 @@
   }
 
   let importInput: HTMLInputElement;
-  let workflowMenu: HTMLDetailsElement;
-
-  /** Closes the Workflow menu, then runs the chosen action. */
-  function menu(action: () => unknown) {
-    workflowMenu.open = false;
-    action();
-  }
+  let signOutForm = $state<HTMLFormElement>();
 
   /** Opens a workflow file as a new, unsaved workflow. */
   async function importWorkflow(file: File) {
@@ -354,67 +356,72 @@
   }
 </script>
 
-<svelte:window
-  onkeydown={onKeydown}
-  onclick={(e) => {
-    // Close the Workflow menu when clicking anywhere else.
-    if (workflowMenu?.open && !workflowMenu.contains(e.target as Node)) workflowMenu.open = false;
-  }}
-/>
+<svelte:window onkeydown={onKeydown} />
 
 <div class="app" class:no-sidebar={!showSidebar} class:no-panel={!showPanel}>
   <header class="topbar">
-    <button
-      class="secondary icon-button"
+    <Button
+      variant="outline"
+      size="icon"
       onclick={() => (showSidebar = !showSidebar)}
       title={showSidebar ? "Hide nodes and presets" : "Show nodes and presets"}
       aria-label="Toggle the left panel"
       aria-expanded={showSidebar}
     >
-      ☰
-    </button>
+      <PanelLeft />
+    </Button>
     <div class="brand"><span class="brand-mark">✦</span> Workflows</div>
-    <input class="wf-name" bind:value={meta.name} aria-label="Workflow name" />
+    <Input
+      class="wf-name border-transparent bg-transparent shadow-none hover:border-input focus-visible:border-ring dark:bg-transparent"
+      bind:value={meta.name}
+      aria-label="Workflow name"
+    />
     {#if dirty}<span class="dirty" title="Save to keep your changes">● Unsaved changes</span>{/if}
     <span class="status-text">{status}</span>
     <div class="topbar-actions">
-      <button
-        class="secondary icon-button"
+      <Button
+        variant="outline"
+        size="icon"
         onclick={undo}
         disabled={!history.canUndo}
         title="Undo (Ctrl+Z)"
         aria-label="Undo"
       >
-        ↶
-      </button>
-      <button
-        class="secondary icon-button"
+        <Undo2 />
+      </Button>
+      <Button
+        variant="outline"
+        size="icon"
         onclick={redo}
         disabled={!history.canRedo}
         title="Redo (Ctrl+Shift+Z)"
         aria-label="Redo"
       >
-        ↷
-      </button>
-      <details class="menu" bind:this={workflowMenu}>
-        <summary class="secondary">Workflow ▾</summary>
-        <div class="menu-items" role="menu">
-          <button
-            role="menuitem"
-            onclick={() => menu(() => confirmDiscard() && loadWorkflow(starterWorkflow(defaultModel)))}
-          >
+        <Redo2 />
+      </Button>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger>
+          {#snippet child({ props })}
+            <Button variant="outline" {...props}>Workflow <ChevronDown /></Button>
+          {/snippet}
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Content align="end" class="min-w-40">
+          <DropdownMenu.Item onSelect={() => confirmDiscard() && loadWorkflow(starterWorkflow(defaultModel))}>
             New
-          </button>
-          <button role="menuitem" onclick={() => menu(duplicate)}>Duplicate</button>
-          <button role="menuitem" onclick={() => menu(() => importInput.click())}>Import…</button>
-          <button role="menuitem" onclick={() => menu(() => downloadWorkflow(currentWorkflow()))}>Export</button>
+          </DropdownMenu.Item>
+          <DropdownMenu.Item onSelect={duplicate}>Duplicate</DropdownMenu.Item>
+          <DropdownMenu.Separator />
+          <DropdownMenu.Item onSelect={() => importInput.click()}>Import…</DropdownMenu.Item>
+          <DropdownMenu.Item onSelect={() => downloadWorkflow(currentWorkflow())}>Export</DropdownMenu.Item>
           {#if signInEnabled}
-            <form method="POST" action="/logout">
-              <button role="menuitem" type="submit">Sign out</button>
-            </form>
+            <DropdownMenu.Separator />
+            <DropdownMenu.Item onSelect={() => signOutForm?.requestSubmit()}>Sign out</DropdownMenu.Item>
           {/if}
-        </div>
-      </details>
+        </DropdownMenu.Content>
+      </DropdownMenu.Root>
+      {#if signInEnabled}
+        <form method="POST" action="/logout" bind:this={signOutForm} hidden></form>
+      {/if}
       <input
         type="file"
         accept=".json,application/json"
@@ -425,21 +432,22 @@
           if (file) importWorkflow(file);
         }}
       />
-      <button class="secondary" onclick={save} title="Save (Ctrl+S)">Save</button>
+      <Button variant="outline" onclick={save} title="Save (Ctrl+S)">Save</Button>
       {#if session.running}
-        <button class="secondary" onclick={() => session.stop()}>■ Stop</button>
+        <Button variant="outline" onclick={() => session.stop()}>■ Stop</Button>
       {:else}
-        <button class="primary" onclick={run} title="Run (Ctrl+Enter)">▶ Run</button>
+        <Button class="font-semibold" onclick={run} title="Run (Ctrl+Enter)">▶ Run</Button>
       {/if}
-      <button
-        class="secondary icon-button"
+      <Button
+        variant="outline"
+        size="icon"
         onclick={() => (showPanel = !showPanel)}
         title={showPanel ? "Hide the side panel" : "Show the side panel"}
         aria-label="Toggle the right panel"
         aria-expanded={showPanel}
       >
-        ⇥
-      </button>
+        <PanelRight />
+      </Button>
     </div>
   </header>
 
@@ -473,7 +481,7 @@
     >
       <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
       <Panel position="top-right">
-        <button class="secondary" onclick={tidyUp} title="Arrange the nodes left to right">Tidy up</button>
+        <Button variant="outline" size="sm" onclick={tidyUp} title="Arrange the nodes left to right">Tidy up</Button>
       </Panel>
       <Controls />
       <MiniMap pannable zoomable nodeColor={(n) => NODE_META[(n.data as WorkflowNodeData).kind].color} />

@@ -53,11 +53,11 @@ test("saves, reopens and deletes a workflow", async ({ page }) => {
   await expect(page.locator(".list li")).toHaveText([/E2E workflow/]);
 
   await page.reload();
-  await page.locator(".list li button.link", { hasText: "E2E workflow" }).click();
+  await page.locator(".list li .saved-name", { hasText: "E2E workflow" }).click();
   await expect(page.locator(".wf-name")).toHaveValue("E2E workflow");
 
   page.once("dialog", (dialog) => dialog.accept());
-  await page.locator(".list li button.icon").click();
+  await page.locator(".list li .delete-saved").click();
   await expect(page.locator(".list li")).toHaveCount(0);
 });
 
@@ -71,7 +71,7 @@ test("lists problems, blocks the run, and selects the node when a problem is cli
   await expect(page.getByRole("button", { name: "▶ Run workflow" })).toBeDisabled();
   await expect(page.locator(".wf-node .wf-node-issue.error")).toHaveCount(1);
 
-  await page.locator(".run-panel .issues .link").click();
+  await page.locator(".run-panel .issues button").click();
   await expect(page.locator(".inspector-kind")).toHaveText("Output");
   await expect(page.locator(".inspector .issues li.error")).toHaveCount(1);
   await page.screenshot({ path: "test-results/problems.png" });
@@ -83,7 +83,7 @@ test("turns on a webhook and starts the workflow from outside the editor", async
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".list li")).toHaveText([/Webhook test/]);
 
-  await page.locator(".webhook summary").click();
+  await page.getByRole("button", { name: "Webhook", exact: true }).click();
   await page.getByRole("button", { name: "Turn on webhook" }).click();
   const command = await page.locator(".webhook pre").innerText();
   const url = command.match(/curl -X POST (\S+)/)![1];
@@ -100,7 +100,7 @@ test("turns on a webhook and starts the workflow from outside the editor", async
 
   // Clean up.
   page.once("dialog", (dialog) => dialog.accept());
-  await page.locator(".list li button.icon").click();
+  await page.locator(".list li .delete-saved").click();
   await expect(page.locator(".list li")).toHaveCount(0);
 });
 
@@ -113,28 +113,28 @@ test("keeps a history of runs and shows a past run on the canvas", async ({ page
   await page.getByRole("button", { name: "▶ Run", exact: true }).click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
 
-  await page.locator(".history summary").click();
+  await page.getByRole("button", { name: "History", exact: true }).click();
   await expect(page.locator(".runs li")).toHaveCount(1);
   await expect(page.locator(".runs li")).toContainText("editor");
 
   await page.reload();
   await expect(page.locator(".wf-node.status-success")).toHaveCount(0);
-  await page.locator(".list li button.link", { hasText: "History test" }).click();
-  await page.locator(".history summary").click();
-  await page.locator(".runs li button.link").click();
+  await page.locator(".list li .saved-name", { hasText: "History test" }).click();
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  await page.locator(".runs li .run-link").click();
   await expect(page.locator(".wf-node.status-success")).toHaveCount(3);
   await expect(page.locator(".result pre")).toContainText("[mock claude-opus-5-5]");
   await expect(page.locator(".log li").first()).toContainText("Showing a past run");
 
   page.once("dialog", (dialog) => dialog.accept());
-  await page.locator(".list li button.icon").click();
+  await page.locator(".list li .delete-saved").click();
   await expect(page.locator(".list li")).toHaveCount(0);
 });
 
 test("checks the schedule pattern as you type", async ({ page }) => {
-  await page.locator(".schedule summary").click();
+  await page.getByRole("button", { name: "Schedule", exact: true }).click();
   await expect(page.locator(".schedule")).toContainText("Next:");
-  await page.locator(".schedule input:not([type])").fill("every morning");
+  await page.locator("#schedule-cron").fill("every morning");
   await expect(page.locator(".schedule .error-text")).toContainText("isn't a valid cron pattern");
   await expect(page.locator(".schedule")).toContainText("Save the workflow to start the schedule.");
 });
@@ -142,13 +142,13 @@ test("checks the schedule pattern as you type", async ({ page }) => {
 test("exports a workflow and imports it back as a new workflow", async ({ page }) => {
   await page.getByRole("button", { name: /Code review/ }).click();
   const downloadPromise = page.waitForEvent("download");
-  await page.getByText("Workflow ▾").click();
+  await page.getByRole("button", { name: "Workflow", exact: true }).click();
   await page.getByRole("menuitem", { name: "Export" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("Code-review.workflow.json");
   const file = await download.path();
 
-  await page.getByText("Workflow ▾").click();
+  await page.getByRole("button", { name: "Workflow", exact: true }).click();
   await page.getByRole("menuitem", { name: "New" }).click();
   await expect(page.locator(".wf-node")).toHaveCount(3);
   await page.locator('input[type="file"]').setInputFiles(file);
@@ -194,7 +194,7 @@ test("marks unsaved changes and asks before discarding them", async ({ page }) =
   await expect(page.locator(".wf-name")).toHaveValue("Summarize text");
 
   page.once("dialog", (dialog) => dialog.accept());
-  await page.locator(".list li button.icon").click();
+  await page.locator(".list li .delete-saved").click();
   await expect(page.locator(".list li")).toHaveCount(0);
 });
 
@@ -225,7 +225,7 @@ test("copies and pastes nodes, and duplicates the workflow", async ({ page }) =>
   await page.keyboard.press("Control+v");
   await expect(page.locator(".wf-node")).toHaveCount(5);
 
-  await page.getByText("Workflow ▾").click();
+  await page.getByRole("button", { name: "Workflow", exact: true }).click();
   await page.getByRole("menuitem", { name: "Duplicate" }).click();
   await expect(page.locator(".wf-name")).toHaveValue("Untitled workflow (copy)");
   await expect(page.locator(".wf-node")).toHaveCount(5);
@@ -255,8 +255,8 @@ test("shows what a node received after a run", async ({ page }) => {
   await page.getByRole("button", { name: "▶ Run", exact: true }).click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await page.locator(".wf-node-label", { hasText: /^Claude$/ }).click();
-  await page.locator(".inspector summary", { hasText: "Input" }).click();
-  await expect(page.locator(".inspector details pre").first()).toHaveText("my question");
+  await page.getByRole("button", { name: /^Input/ }).click();
+  await expect(page.locator(".input-preview pre")).toHaveText("my question");
 });
 
 test("keyboard shortcuts save, run, delete and deselect", async ({ page }) => {
@@ -278,7 +278,7 @@ test("keyboard shortcuts save, run, delete and deselect", async ({ page }) => {
   await expect(page.locator(".wf-node")).toHaveCount(2);
 
   page.once("dialog", (dialog) => dialog.accept());
-  await page.locator(".list li button.icon").click();
+  await page.locator(".list li .delete-saved").click();
   await expect(page.locator(".list li")).toHaveCount(0);
 });
 
@@ -298,9 +298,11 @@ test("hides and shows the side columns, and starts with the palette hidden on na
 });
 
 test("closes the Workflow menu when clicking elsewhere", async ({ page }) => {
-  await page.getByText("Workflow ▾").click();
+  await page.getByRole("button", { name: "Workflow", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "New" })).toBeVisible();
-  await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
+  // The open menu blocks pointer events on the page behind it, so click by position.
+  const pane = (await page.locator(".svelte-flow__pane").boundingBox())!;
+  await page.mouse.click(pane.x + 20, pane.y + 20);
   await expect(page.getByRole("menuitem", { name: "New" })).toBeHidden();
 });
 
@@ -310,7 +312,7 @@ test("works when opened at 127.0.0.1 as well as localhost", async ({ page, baseU
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".list li")).toHaveText([/Loopback test/]);
   page.once("dialog", (dialog) => dialog.accept());
-  await page.locator(".list li button.icon").click();
+  await page.locator(".list li .delete-saved").click();
   await expect(page.locator(".list li")).toHaveCount(0);
   await expect(page.locator(".status-text")).not.toContainText("failed");
 });

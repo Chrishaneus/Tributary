@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Section from "#lib/components/Section.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
   import { api } from "#lib/api.ts";
   import type { RunSummary } from "#lib/types.ts";
 
@@ -34,8 +36,7 @@
     run.finishedAt ? `${((Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000).toFixed(1)} s` : "";
 </script>
 
-<details class="history" bind:open>
-  <summary class="section-title">History</summary>
+<Section title="History" class="history" bind:open>
   {#if !isSaved}
     <p class="hint">Save the workflow to keep a history of its runs.</p>
   {:else if error}
@@ -46,14 +47,14 @@
     <ul class="runs">
       {#each runs as run (run.id)}
         <li>
-          <button class="link" onclick={() => onopen(run.id)}>
+          <Button variant="ghost" size="xs" class="run-link" onclick={() => onopen(run.id)}>
             <span class="run-status {run.ok ? 'ok' : 'failed'}">{run.ok ? "✓" : "✕"}</span>
             {when(run.startedAt)}
-          </button>
+          </Button>
           <small>{run.trigger} · {seconds(run)}</small>
         </li>
       {/each}
     </ul>
     <p class="hint">The last 50 runs are kept. Click one to show it on the canvas.</p>
   {/if}
-</details>
+</Section>

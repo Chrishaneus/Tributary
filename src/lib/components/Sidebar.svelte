@@ -1,4 +1,6 @@
 <script lang="ts">
+  import X from "@lucide/svelte/icons/x";
+  import { Button } from "#lib/components/ui/button/index.js";
   import type { Snippet } from "svelte";
   import { NODE_META } from "#lib/defaults.ts";
   import type { NodeKind, Workflow } from "#lib/types.ts";
@@ -24,8 +26,9 @@
   <div class="palette">
     {#each KINDS as kind (kind)}
       {@const meta = NODE_META[kind]}
-      <button
-        class="palette-item"
+      <Button
+        variant="outline"
+        class="palette-item h-auto w-full justify-start whitespace-normal py-2 text-left font-normal"
         draggable="true"
         title={meta.description}
         ondragstart={(e) => {
@@ -39,7 +42,7 @@
           <strong>{meta.title}</strong>
           <small>{meta.description}</small>
         </span>
-      </button>
+      </Button>
     {/each}
   </div>
 
@@ -52,10 +55,25 @@
   <ul class="list">
     {#each saved as wf (wf.id)}
       <li class:active={wf.id === currentId}>
-        <button class="link" onclick={() => onopen(wf)} title={wf.description}>{wf.name}</button>
-        <button class="icon" onclick={() => ondelete(wf)} title="Delete workflow" aria-label="Delete {wf.name}">
-          ×
-        </button>
+        <Button
+          variant="ghost"
+          size="sm"
+          class="saved-name h-auto min-w-0 flex-1 justify-start truncate px-1 font-normal"
+          onclick={() => onopen(wf)}
+          title={wf.description}
+        >
+          {wf.name}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          class="delete-saved"
+          onclick={() => ondelete(wf)}
+          title="Delete workflow"
+          aria-label="Delete {wf.name}"
+        >
+          <X />
+        </Button>
       </li>
     {/each}
   </ul>

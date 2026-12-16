@@ -1,4 +1,9 @@
 <script lang="ts">
+  import Section from "#lib/components/Section.svelte";
+  import { Checkbox } from "#lib/components/ui/checkbox/index.js";
+  import { Input } from "#lib/components/ui/input/index.js";
+  import { Label } from "#lib/components/ui/label/index.js";
+  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import { describeSchedule } from "#lib/schedule.ts";
   import type { Workflow } from "#lib/types.ts";
 
@@ -16,32 +21,37 @@
   const value = (e: Event) => (e.currentTarget as HTMLInputElement).value;
 </script>
 
-<details class="schedule">
-  <summary class="section-title">Schedule</summary>
-  <label class="checkbox">
-    <input
-      type="checkbox"
+<Section title="Schedule" class="schedule">
+  <div class="check">
+    <Checkbox
+      id="schedule-enabled"
       checked={current.enabled}
-      onchange={(e) => update({ enabled: (e.currentTarget as HTMLInputElement).checked })}
+      onCheckedChange={(v) => update({ enabled: v === true })}
     />
-    Run on a schedule
-  </label>
-  <label>
-    Cron pattern
-    <input value={current.cron} oninput={(e) => update({ cron: value(e) })} placeholder="0 9 * * 1-5" />
-  </label>
+    <Label for="schedule-enabled">Run on a schedule</Label>
+  </div>
+  <div class="field">
+    <Label for="schedule-cron">Cron pattern</Label>
+    <Input
+      id="schedule-cron"
+      class="mono"
+      value={current.cron}
+      oninput={(e) => update({ cron: value(e) })}
+      placeholder="0 9 * * 1-5"
+    />
+  </div>
   {#if "error" in check}
     <p class="hint error-text">{check.error}</p>
   {:else}
     <p class="hint">Next: {check.next.map((d) => d.toLocaleString()).join(" · ")}</p>
   {/if}
-  <label>
-    Input for scheduled runs
-    <textarea rows="2" value={current.input} oninput={(e) => update({ input: value(e) })}></textarea>
-  </label>
+  <div class="field">
+    <Label for="schedule-input">Input for scheduled runs</Label>
+    <Textarea id="schedule-input" rows={2} value={current.input} oninput={(e) => update({ input: value(e) })} />
+  </div>
   <p class="hint">
     Minute, hour, day of month, month, day of week, in the server's time zone. Scheduled runs only happen while the
     server is running, and their results go to History.
     {#if !isSaved}Save the workflow to start the schedule.{:else}Save to apply changes.{/if}
   </p>
-</details>
+</Section>

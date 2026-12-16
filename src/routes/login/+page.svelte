@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { Input } from "#lib/components/ui/input/index.js";
+  import { Label } from "#lib/components/ui/label/index.js";
   import type { PageProps } from "./$types";
 
   let { data, form }: PageProps = $props();
@@ -9,13 +12,12 @@
 <main class="login">
   <form method="POST">
     <div class="brand"><span class="brand-mark">✦</span> Workflows</div>
-    <label>
-      Password
-      <!-- svelte-ignore a11y_autofocus -->
-      <input type="password" name="password" autocomplete="current-password" required autofocus />
-    </label>
+    <div class="field">
+      <Label for="password">Password</Label>
+      <Input id="password" type="password" name="password" autocomplete="current-password" required autofocus />
+    </div>
     <input type="hidden" name="next" value={data.next} />
     {#if form?.wrong}<p class="error-text">That password isn't right.</p>{/if}
-    <button class="primary" type="submit">Sign in</button>
+    <Button type="submit" class="font-semibold">Sign in</Button>
   </form>
 </main>

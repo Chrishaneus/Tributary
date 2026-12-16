@@ -140,6 +140,7 @@ src/
     api/workflows/                  List, read, save and delete saved workflows
   lib/
     Editor.svelte, components/      Svelte 5 UI on a Svelte Flow canvas
+    components/ui/                  shadcn-svelte components (generated; not linted or reformatted)
     server/engine.ts                Runs a workflow graph in order
     server/claude.ts                Anthropic SDK calls
     server/presets.ts               Preset workflows
@@ -152,6 +153,10 @@ data/runs/                          Run history, one folder per workflow (git-ig
 ```
 
 Modules in `src/lib` are imported as `#lib/...`, the subpath imports declared in `package.json`.
+
+The interface uses [shadcn-svelte](https://www.shadcn-svelte.com) components with Tailwind CSS 4. Add more
+with `npx shadcn-svelte@latest add <component>`; `components.json` already points them at `#lib`. The
+theme colors are the CSS variables at the top of `src/app.css`.
 
 ## Security notes
 

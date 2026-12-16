@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button } from "#lib/components/ui/button/index.js";
   import type { Preset } from "#lib/types.ts";
 
   let { presets, onopen }: { presets: Preset[]; onopen: (preset: Preset) => void } = $props();
@@ -13,10 +14,15 @@
       <div>
         <div class="preset-category">{category}</div>
         {#each presets.filter((p) => p.category === category) as preset (preset.id)}
-          <button class="preset" onclick={() => onopen(preset)} title={preset.description}>
+          <Button
+            variant="outline"
+            class="preset h-auto w-full flex-col items-start gap-0.5 whitespace-normal py-2 text-left font-normal"
+            onclick={() => onopen(preset)}
+            title={preset.description}
+          >
             <strong>{preset.name}</strong>
             <small>{preset.description}</small>
-          </button>
+          </Button>
         {/each}
       </div>
     {/each}

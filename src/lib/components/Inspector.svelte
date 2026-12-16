@@ -1,11 +1,19 @@
 <script lang="ts">
+  import ChevronRight from "@lucide/svelte/icons/chevron-right";
+  import Choice from "#lib/components/Choice.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { Checkbox } from "#lib/components/ui/checkbox/index.js";
+  import * as Collapsible from "#lib/components/ui/collapsible/index.js";
+  import { Input } from "#lib/components/ui/input/index.js";
+  import { Label } from "#lib/components/ui/label/index.js";
+  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import { NODE_META } from "#lib/defaults.ts";
-  import type { Effort, WorkflowNodeData } from "#lib/types.ts";
   import { nodeIssues } from "#lib/issues.svelte.ts";
-  import { MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/validate.ts";
   import { loadModels, modelList } from "#lib/modelList.svelte.ts";
   import { runState } from "#lib/runState.svelte.ts";
   import { truncationNote } from "#lib/truncation.ts";
+  import type { Effort, WorkflowNodeData } from "#lib/types.ts";
+  import { MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/validate.ts";
 
   interface Props {
     nodeId: string;
@@ -29,6 +37,10 @@
   const showCustomModel = $derived(
     customModel || (data.kind === "claude" && !modelList.models.some((m) => m.id === data.config.model)),
   );
+  const modelOptions = $derived([
+    ...modelList.models.map((m) => ({ value: m.id, label: m.label })),
+    { value: CUSTOM, label: "Other model id…" },
+  ]);
 
   function set(patch: object) {
     // The fields shown for this kind only set that kind's settings.
@@ -36,7 +48,22 @@
   }
 
   const value = (e: Event) => (e.currentTarget as HTMLInputElement).value;
+  /** A field id unique to this node, so labels point at the right input. */
+  const fid = (name: string) => `${nodeId}-${name}`;
 </script>
+
+{#snippet placeholderHelp()}
+  <p class="hint">
+    Use <code>{"{{input}}"}</code> for the output of connected nodes, or <code>{"{{node.<id>}}"}</code> for any earlier node.
+  </p>
+{/snippet}
+
+{#snippet check(name: string, label: string, checked: boolean, onchecked: (value: boolean) => void)}
+  <div class="check">
+    <Checkbox id={fid(name)} {checked} onCheckedChange={(v) => onchecked(v === true)} />
+    <Label for={fid(name)}>{label}</Label>
+  </div>
+{/snippet}
 
 <div class="inspector">
   <div class="inspector-head">
@@ -55,77 +82,85 @@
     </ul>
   {/if}
 
-  <label>
-    Name
-    <input value={data.label} oninput={(e) => onchange({ ...data, label: value(e) })} />
-  </label>
-
-  {#snippet placeholderHelp()}
-    <p class="hint">
-      Use <code>{"{{input}}"}</code> for the output of connected nodes, or <code>{"{{node.<id>}}"}</code> for any earlier
-      node.
-    </p>
-  {/snippet}
+  <div class="field">
+    <Label for={fid("name")}>Name</Label>
+    <Input id={fid("name")} value={data.label} oninput={(e) => onchange({ ...data, label: value(e) })} />
+  </div>
 
   {#if data.kind === "trigger"}
     {@const trigger = data.config}
-    <label>
-      Sample input
-      <textarea
-        rows="6"
+    <div class="field">
+      <Label for={fid("sample")}>Sample input</Label>
+      <Textarea
+        id={fid("sample")}
+        class="mono"
+        rows={6}
         value={trigger.sampleInput}
         oninput={(e) => set({ sampleInput: value(e) })}
-        placeholder="Used when you run without typing an input"></textarea>
-    </label>
+        placeholder="Used when you run without typing an input"
+      />
+    </div>
   {:else if data.kind === "claude"}
     {@const claude = data.config}
-    <label>
-      Model
-      <select
+    <div class="field">
+      <Label for={fid("model")}>Model</Label>
+      <Choice
+        id={fid("model")}
         value={showCustomModel ? CUSTOM : claude.model}
-        onchange={(e) => {
-          const v = value(e);
+        options={modelOptions}
+        onchange={(v) => {
           customModel = v === CUSTOM;
           set({ model: customModel ? "" : v });
         }}
-      >
-        {#each modelList.models as m (m.id)}
-          <option value={m.id}>{m.label}</option>
-        {/each}
-        <option value={CUSTOM}>Other model id…</option>
-      </select>
-    </label>
+      />
+    </div>
     {#if showCustomModel}
-      <label>
-        Model id
-        <input value={claude.model} oninput={(e) => set({ model: value(e) })} placeholder="claude-…" />
-      </label>
+      <div class="field">
+        <Label for={fid("model-id")}>Model id</Label>
+        <Input
+          id={fid("model-id")}
+          value={claude.model}
+          oninput={(e) => set({ model: value(e) })}
+          placeholder="claude-…"
+        />
+      </div>
     {/if}
-    <label>
-      System prompt
-      <textarea
-        rows="3"
+    <div class="field">
+      <Label for={fid("system")}>System prompt</Label>
+      <Textarea
+        id={fid("system")}
+        class="mono"
+        rows={3}
         value={claude.system}
         oninput={(e) => set({ system: value(e) })}
-        placeholder="Optional: role and rules for Claude"></textarea>
-    </label>
-    <label>
-      Prompt
-      <textarea rows="8" value={claude.prompt} oninput={(e) => set({ prompt: value(e) })}></textarea>
+        placeholder="Optional: role and rules for Claude"
+      />
+    </div>
+    <div class="field">
+      <Label for={fid("prompt")}>Prompt</Label>
+      <Textarea
+        id={fid("prompt")}
+        class="mono"
+        rows={8}
+        value={claude.prompt}
+        oninput={(e) => set({ prompt: value(e) })}
+      />
       {@render placeholderHelp()}
-    </label>
+    </div>
     <div class="row">
-      <label>
-        Effort
-        <select value={claude.effort} onchange={(e) => set({ effort: value(e) as Effort })}>
-          {#each EFFORTS as effort (effort)}
-            <option>{effort}</option>
-          {/each}
-        </select>
-      </label>
-      <label>
-        Max tokens
-        <input
+      <div class="field">
+        <Label for={fid("effort")}>Effort</Label>
+        <Choice
+          id={fid("effort")}
+          value={claude.effort}
+          options={EFFORTS.map((e) => ({ value: e, label: e }))}
+          onchange={(v) => set({ effort: v })}
+        />
+      </div>
+      <div class="field">
+        <Label for={fid("max-tokens")}>Max tokens</Label>
+        <Input
+          id={fid("max-tokens")}
           type="number"
           min="256"
           max="128000"
@@ -133,54 +168,42 @@
           value={claude.maxTokens}
           oninput={(e) => set({ maxTokens: Number(value(e)) })}
         />
-      </label>
+      </div>
     </div>
     <p class="hint">Higher effort lets Claude think longer: better on hard tasks, slower and costlier.</p>
-    <label class="checkbox">
-      <input
-        type="checkbox"
-        checked={claude.showThinking}
-        onchange={(e) => set({ showThinking: (e.currentTarget as HTMLInputElement).checked })}
-      />
-      Show a summary of Claude's thinking while it works
-    </label>
+    {@render check("thinking", "Show a summary of Claude's thinking while it works", claude.showThinking, (v) =>
+      set({ showThinking: v }),
+    )}
     <div class="section-title">Tools</div>
-    <label class="checkbox">
-      <input
-        type="checkbox"
-        checked={claude.webSearch}
-        onchange={(e) => set({ webSearch: (e.currentTarget as HTMLInputElement).checked })}
-      />
-      Web search
-    </label>
-    <label class="checkbox">
-      <input
-        type="checkbox"
-        checked={claude.webFetch}
-        onchange={(e) => set({ webFetch: (e.currentTarget as HTMLInputElement).checked })}
-      />
-      Fetch web pages
-    </label>
+    {@render check("web-search", "Web search", claude.webSearch, (v) => set({ webSearch: v }))}
+    {@render check("web-fetch", "Fetch web pages", claude.webFetch, (v) => set({ webFetch: v }))}
     <p class="hint">
       These run on Anthropic's servers, up to 5 uses each per run. Searches are billed per use on top of tokens.
     </p>
-    <label>
-      Output
-      <select value={claude.outputFormat} onchange={(e) => set({ outputFormat: value(e) })}>
-        <option value="text">Text</option>
-        <option value="json">JSON matching a schema</option>
-      </select>
-    </label>
+    <div class="field">
+      <Label for={fid("output-format")}>Output</Label>
+      <Choice
+        id={fid("output-format")}
+        value={claude.outputFormat}
+        options={[
+          { value: "text", label: "Text" },
+          { value: "json", label: "JSON matching a schema" },
+        ]}
+        onchange={(v) => set({ outputFormat: v })}
+      />
+    </div>
     {#if claude.outputFormat === "json"}
-      <label>
-        JSON schema
-        <textarea
-          rows="8"
+      <div class="field">
+        <Label for={fid("schema")}>JSON schema</Label>
+        <Textarea
+          id={fid("schema")}
+          class="mono"
+          rows={8}
           value={claude.jsonSchema}
           oninput={(e) => set({ jsonSchema: value(e) })}
           placeholder={'{"type": "object", "properties": {"urgency": {"type": "string", "enum": ["urgent", "routine"]}}, "required": ["urgency"], "additionalProperties": false}'}
-        ></textarea>
-      </label>
+        />
+      </div>
       <p class="hint">
         Claude's reply will be JSON matching this schema. Read a field with an If node in "JSON field" mode.
       </p>
@@ -188,37 +211,39 @@
   {:else if data.kind === "http"}
     {@const http = data.config}
     <div class="row">
-      <label style="flex: 0 0 96px">
-        Method
-        <select value={http.method} onchange={(e) => set({ method: value(e) })}>
-          {#each ["GET", "POST", "PUT", "DELETE"] as method (method)}
-            <option>{method}</option>
-          {/each}
-        </select>
-      </label>
-      <label>
-        URL
-        <input value={http.url} oninput={(e) => set({ url: value(e) })} />
-      </label>
+      <div class="field" style="flex: 0 0 104px">
+        <Label for={fid("method")}>Method</Label>
+        <Choice
+          id={fid("method")}
+          value={http.method}
+          options={(["GET", "POST", "PUT", "DELETE"] as const).map((m) => ({ value: m, label: m }))}
+          onchange={(v) => set({ method: v })}
+        />
+      </div>
+      <div class="field">
+        <Label for={fid("url")}>URL</Label>
+        <Input id={fid("url")} value={http.url} oninput={(e) => set({ url: value(e) })} />
+      </div>
     </div>
-    <label>
-      Headers (JSON)
-      <textarea rows="3" value={http.headers} oninput={(e) => set({ headers: value(e) })}></textarea>
-    </label>
-    {#if http.method !== "GET"}
-      <label>
-        Body
-        <textarea rows="5" value={http.body} oninput={(e) => set({ body: value(e) })}></textarea>
-      </label>
-    {/if}
-    <label class="checkbox">
-      <input
-        type="checkbox"
-        checked={http.extractText ?? false}
-        onchange={(e) => set({ extractText: (e.currentTarget as HTMLInputElement).checked })}
+    <div class="field">
+      <Label for={fid("headers")}>Headers (JSON)</Label>
+      <Textarea
+        id={fid("headers")}
+        class="mono"
+        rows={3}
+        value={http.headers}
+        oninput={(e) => set({ headers: value(e) })}
       />
-      Convert HTML pages to readable text
-    </label>
+    </div>
+    {#if http.method !== "GET"}
+      <div class="field">
+        <Label for={fid("body")}>Body</Label>
+        <Textarea id={fid("body")} class="mono" rows={5} value={http.body} oninput={(e) => set({ body: value(e) })} />
+      </div>
+    {/if}
+    {@render check("extract", "Convert HTML pages to readable text", http.extractText ?? false, (v) =>
+      set({ extractText: v }),
+    )}
     {@render placeholderHelp()}
     <p class="hint">
       For API keys and tokens, write <code>{"{{secret.NAME}}"}</code> and set <code>SECRET_NAME</code> in
@@ -226,42 +251,51 @@
     </p>
   {:else if data.kind === "template"}
     {@const template = data.config}
-    <label>
-      Template
-      <textarea rows="8" value={template.template} oninput={(e) => set({ template: value(e) })}></textarea>
+    <div class="field">
+      <Label for={fid("template")}>Template</Label>
+      <Textarea
+        id={fid("template")}
+        class="mono"
+        rows={8}
+        value={template.template}
+        oninput={(e) => set({ template: value(e) })}
+      />
       {@render placeholderHelp()}
-    </label>
+    </div>
   {:else if data.kind === "condition"}
     {@const condition = data.config}
     <div class="row">
-      <label style="flex: 0 0 130px">
-        Input…
-        <select value={condition.mode} onchange={(e) => set({ mode: value(e) })}>
-          <option value="contains">contains</option>
-          <option value="equals">equals</option>
-          <option value="regex">matches regex</option>
-          <option value="field">JSON field equals</option>
-        </select>
-      </label>
+      <div class="field" style="flex: 0 0 150px">
+        <Label for={fid("mode")}>Input…</Label>
+        <Choice
+          id={fid("mode")}
+          value={condition.mode}
+          options={[
+            { value: "contains", label: "contains" },
+            { value: "equals", label: "equals" },
+            { value: "regex", label: "matches regex" },
+            { value: "field", label: "JSON field equals" },
+          ]}
+          onchange={(v) => set({ mode: v })}
+        />
+      </div>
       {#if condition.mode === "field"}
-        <label>
-          Field
-          <input value={condition.field} oninput={(e) => set({ field: value(e) })} placeholder="urgency" />
-        </label>
+        <div class="field">
+          <Label for={fid("field")}>Field</Label>
+          <Input
+            id={fid("field")}
+            value={condition.field}
+            oninput={(e) => set({ field: value(e) })}
+            placeholder="urgency"
+          />
+        </div>
       {/if}
-      <label>
-        Value
-        <input value={condition.value} oninput={(e) => set({ value: value(e) })} />
-      </label>
+      <div class="field">
+        <Label for={fid("value")}>Value</Label>
+        <Input id={fid("value")} value={condition.value} oninput={(e) => set({ value: value(e) })} />
+      </div>
     </div>
-    <label class="checkbox">
-      <input
-        type="checkbox"
-        checked={condition.caseSensitive}
-        onchange={(e) => set({ caseSensitive: (e.currentTarget as HTMLInputElement).checked })}
-      />
-      Case sensitive
-    </label>
+    {@render check("case", "Case sensitive", condition.caseSensitive, (v) => set({ caseSensitive: v }))}
     <p class="hint">
       The input passes through unchanged to the true or false branch.{#if condition.mode === "field"}
         Use dots for nested fields, for example <code>customer.tier</code>.{/if}
@@ -269,19 +303,24 @@
   {:else if data.kind === "split"}
     {@const split = data.config}
     <div class="row">
-      <label>
-        Split the input
-        <select value={split.mode} onchange={(e) => set({ mode: value(e) })}>
-          <option value="lines">into lines</option>
-          <option value="separator">on a separator</option>
-          <option value="json">from a JSON list</option>
-        </select>
-      </label>
+      <div class="field">
+        <Label for={fid("split-mode")}>Split the input</Label>
+        <Choice
+          id={fid("split-mode")}
+          value={split.mode}
+          options={[
+            { value: "lines", label: "into lines" },
+            { value: "separator", label: "on a separator" },
+            { value: "json", label: "from a JSON list" },
+          ]}
+          onchange={(v) => set({ mode: v })}
+        />
+      </div>
       {#if split.mode === "separator"}
-        <label style="flex: 0 0 110px">
-          Separator
-          <input value={split.separator} oninput={(e) => set({ separator: value(e) })} />
-        </label>
+        <div class="field" style="flex: 0 0 110px">
+          <Label for={fid("separator")}>Separator</Label>
+          <Input id={fid("separator")} value={split.separator} oninput={(e) => set({ separator: value(e) })} />
+        </div>
       {/if}
     </div>
     <p class="hint">
@@ -290,37 +329,23 @@
     </p>
   {:else if data.kind === "json"}
     {@const pick = data.config}
-    <label>
-      Field
-      <input value={pick.path} oninput={(e) => set({ path: value(e) })} placeholder="items.0.title" />
-    </label>
-    <label class="checkbox">
-      <input
-        type="checkbox"
-        checked={pick.pretty}
-        onchange={(e) => set({ pretty: (e.currentTarget as HTMLInputElement).checked })}
-      />
-      Indent objects and lists
-    </label>
+    <div class="field">
+      <Label for={fid("path")}>Field</Label>
+      <Input id={fid("path")} value={pick.path} oninput={(e) => set({ path: value(e) })} placeholder="items.0.title" />
+    </div>
+    {@render check("pretty", "Indent objects and lists", pick.pretty, (v) => set({ pretty: v }))}
     <p class="hint">Use dots for nested fields and numbers for list positions. Leave empty to keep the whole value.</p>
   {:else if data.kind === "output"}
     {@const output = data.config}
-    <label>
-      Result label
-      <input value={output.label} oninput={(e) => set({ label: value(e) })} />
-    </label>
+    <div class="field">
+      <Label for={fid("result-label")}>Result label</Label>
+      <Input id={fid("result-label")} value={output.label} oninput={(e) => set({ label: value(e) })} />
+    </div>
   {/if}
 
   {#if data.kind === "claude" || data.kind === "http" || data.kind === "template"}
-    <label class="checkbox">
-      <input
-        type="checkbox"
-        checked={(data.config as { forEach?: boolean }).forEach ?? false}
-        onchange={(e) => set({ forEach: (e.currentTarget as HTMLInputElement).checked })}
-      />
-      Run once per item
-    </label>
-    {#if (data.config as { forEach?: boolean }).forEach}
+    {@render check("for-each", "Run once per item", data.config.forEach ?? false, (v) => set({ forEach: v }))}
+    {#if data.config.forEach}
       <p class="hint">
         The input must be a JSON list, for example from a Split node. Use <code>{"{{item}}"}</code> and
         <code>{"{{index}}"}</code> in the fields above. The output is a JSON list of the results.
@@ -331,26 +356,28 @@
   {#if data.kind === "claude" || data.kind === "http"}
     {@const reliability = data.config}
     <div class="row">
-      <label>
-        Retries
-        <input
+      <div class="field">
+        <Label for={fid("retries")}>Retries</Label>
+        <Input
+          id={fid("retries")}
           type="number"
           min="0"
           max={MAX_RETRIES}
           value={reliability.retries ?? 0}
           oninput={(e) => set({ retries: Number(value(e)) })}
         />
-      </label>
-      <label>
-        Timeout (seconds)
-        <input
+      </div>
+      <div class="field">
+        <Label for={fid("timeout")}>Timeout (seconds)</Label>
+        <Input
+          id={fid("timeout")}
           type="number"
           min="0"
           max={MAX_TIMEOUT_SECONDS}
           value={reliability.timeoutSeconds ?? 0}
           oninput={(e) => set({ timeoutSeconds: Number(value(e)) })}
         />
-      </label>
+      </div>
     </div>
     <p class="hint">
       Retries wait 1, 2, 4… seconds between attempts. A timeout of 0 means {data.kind === "http"
@@ -360,10 +387,14 @@
   {/if}
 
   {#if run?.input !== undefined && run.status !== "pending" && run.status !== "skipped"}
-    <details class="inspector-output" open={!run.output && !run.error}>
-      <summary class="section-title">Input{run.input ? "" : " (empty)"}</summary>
-      {#if run.input}<pre>{run.input}</pre>{/if}
-    </details>
+    <Collapsible.Root class="inspector-output input-preview" open={!run.output && !run.error}>
+      <Collapsible.Trigger class="collapsible-trigger section-title">
+        <ChevronRight class="chevron size-3.5" />Input{run.input ? "" : " (empty)"}
+      </Collapsible.Trigger>
+      <Collapsible.Content class="collapsible-content">
+        {#if run.input}<pre>{run.input}</pre>{/if}
+      </Collapsible.Content>
+    </Collapsible.Root>
   {/if}
 
   {#if run && (run.output || run.error)}
@@ -380,10 +411,14 @@
         <p class="hint">Answered by <code>{run.meta.model}</code> after the requested model declined.</p>
       {/if}
       {#if run.thinking}
-        <details>
-          <summary class="hint">Thinking summary</summary>
-          <pre class="thinking">{run.thinking}</pre>
-        </details>
+        <Collapsible.Root>
+          <Collapsible.Trigger class="collapsible-trigger hint">
+            <ChevronRight class="chevron size-3.5" />Thinking summary
+          </Collapsible.Trigger>
+          <Collapsible.Content class="collapsible-content">
+            <pre class="thinking">{run.thinking}</pre>
+          </Collapsible.Content>
+        </Collapsible.Root>
       {/if}
       {#if run.error}
         <pre class="error">{run.error}</pre>
@@ -393,5 +428,5 @@
     </div>
   {/if}
 
-  <button class="danger" onclick={ondelete}>Delete node</button>
+  <Button variant="destructive" class="mt-2" onclick={ondelete}>Delete node</Button>
 </div>
