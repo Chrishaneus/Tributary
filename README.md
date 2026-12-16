@@ -28,6 +28,7 @@ passes its output to the next. Claude is the default AI step.
 | Manual trigger | Starts a run with the run input, or its sample input                                                      |
 | Claude         | Asks Claude; text or JSON output, web search and fetch, thinking summaries                                |
 | Agent          | Claude works on a task over several turns with tools: HTTP requests, a browser, read-only git, web search |
+| Classify       | Claude picks one of your categories (or "other"); the run takes that category's branch                    |
 | HTTP request   | Calls a URL; can convert HTML to readable text                                                            |
 | Git            | GitHub or GitLab: read a file, list issues, get a pull request with its diff, create an issue, comment    |
 | Slack message  | Posts a message to a channel through an incoming webhook, then passes its input on                        |

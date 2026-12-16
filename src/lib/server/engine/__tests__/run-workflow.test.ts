@@ -66,6 +66,28 @@ describe("runWorkflow", () => {
     expect(r.statusOf("no")).toBe("node-skip");
   });
 
+  it("takes the branch of the category a Classify node picks, passing the input through", async () => {
+    runClaude.mockResolvedValue({ text: '{"reason":"asks how","category":"question"}', meta: {} });
+    const r = recorder();
+    const wf = workflow(
+      [
+        node("t", "trigger"),
+        node("c", "classify", { categories: ["question", "bug"] }),
+        node("q", "output"),
+        node("b", "output"),
+        node("o", "output"),
+      ],
+      [edge("t", "c"), edge("c", "q", "category:question"), edge("c", "b", "category:bug"), edge("c", "o", "other")],
+    );
+    await runWorkflow(wf, "How do I export?", r.emit, signal());
+    expect(r.statusOf("b")).toBe("node-skip");
+    expect(r.statusOf("o")).toBe("node-skip");
+    expect(r.end().outputs).toEqual({ q: "How do I export?" });
+    expect(r.events).toContainEqual(
+      expect.objectContaining({ type: "node-end", nodeId: "c", meta: expect.objectContaining({ reason: "asks how" }) }),
+    );
+  });
+
   it("skips everything downstream of a skipped node", async () => {
     const r = recorder();
     const wf = workflow(

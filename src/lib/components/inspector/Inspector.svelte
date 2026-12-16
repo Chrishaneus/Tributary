@@ -36,6 +36,7 @@
   import FileSettings from "#lib/components/inspector/settings/FileSettings.svelte";
   import DatabaseSettings from "#lib/components/inspector/settings/DatabaseSettings.svelte";
   import AgentSettings from "#lib/components/inspector/settings/AgentSettings.svelte";
+  import ClassifySettings from "#lib/components/inspector/settings/ClassifySettings.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -60,6 +61,7 @@
   /** The settings fields of each node kind. */
   const SETTINGS: { [K in NodeKind]: Component<SettingsProps<K>> } = {
     trigger: TriggerSettings,
+    classify: ClassifySettings,
     agent: AgentSettings,
     claude: ClaudeSettings,
     http: HttpSettings,

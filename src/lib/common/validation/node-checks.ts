@@ -1,5 +1,5 @@
 import { referencedNodeIds, upstreamOf } from "#lib/common/graph.ts";
-import { branchesOf } from "#lib/common/branches.ts";
+import { branchesOf, OTHER_CATEGORY } from "#lib/common/branches.ts";
 import { checkJsonSchema } from "#lib/common/json.ts";
 import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
 import type { Issue } from "#lib/common/validation.ts";
@@ -43,7 +43,7 @@ export function checkNodeWiring(
 
   if (data.kind !== "trigger" && !hasInput) {
     at(
-      data.kind === "output" || data.kind === "condition" || data.kind === "switch" ? "error" : "warning",
+      ["output", "condition", "switch", "classify"].includes(data.kind) ? "error" : "warning",
       "Nothing is connected to this node's input, so it runs with empty input.",
     );
   }
@@ -57,7 +57,7 @@ export function checkNodeWiring(
     if (outgoing.some((e) => !e.sourceHandle || !ids.has(e.sourceHandle))) {
       at("error", "A connection starts from a branch that no longer exists. Reconnect it to one of the branches.");
     }
-    if ((data.kind === "switch" || data.kind === "approval") && outgoing.length === 0) {
+    if (data.kind !== "condition" && outgoing.length === 0) {
       at("warning", "None of the branches is connected.");
     }
   }
@@ -91,6 +91,21 @@ export function checkNodeWiring(
 export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "nodes" | "edges">, at: Report): void {
   const { data } = node;
   switch (data.kind) {
+    case "classify": {
+      const c = data.config;
+      if (!c.text.trim()) at("error", "Enter what to classify.");
+      if (!c.model.trim()) at("error", "Choose a model.");
+      if (c.categories.length === 0) at("error", "Add at least one category.");
+      const seen = new Set<string>();
+      for (const name of c.categories) {
+        const key = name.trim().toLowerCase();
+        if (!key) at("error", "A category is empty.");
+        else if (key === OTHER_CATEGORY) at("error", `"${OTHER_CATEGORY}" is added for you; remove it from the list.`);
+        else if (seen.has(key)) at("error", `The category "${name}" is listed twice.`);
+        seen.add(key);
+      }
+      break;
+    }
     case "agent": {
       const c = data.config;
       if (!c.task.trim()) at("error", "Enter the task.");

@@ -4,6 +4,7 @@ export type NodeKind =
   | "trigger"
   | "claude"
   | "agent"
+  | "classify"
   | "http"
   | "git"
   | "slack"
@@ -334,8 +335,21 @@ export interface AgentConfig {
   webFetch: boolean;
 }
 
+/** Claude sorts the input into one of the listed categories, and the run takes that category's branch. */
+export interface ClassifyConfig {
+  model: string;
+  /** What to classify; placeholders work. */
+  text: string;
+  /** One branch each, plus "other" when none fits. */
+  categories: string[];
+  /** Optional guidance, such as what each category means. */
+  instructions: string;
+  effort: Effort;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
+  classify: ClassifyConfig;
   agent: AgentConfig;
   claude: ClaudeConfig;
   http: HttpConfig;

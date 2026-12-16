@@ -18,7 +18,7 @@ export function node<K extends NodeKind>(id: string, kind: K, config: Partial<No
   };
 }
 
-export function edge(source: string, target: string, sourceHandle?: "true" | "false"): WorkflowEdge {
+export function edge(source: string, target: string, sourceHandle?: string): WorkflowEdge {
   return { id: `${source}-${target}-${sourceHandle ?? ""}`, source, target, sourceHandle: sourceHandle ?? null };
 }
 

@@ -4,6 +4,8 @@ import type { Workflow } from "#lib/common/types.ts";
 export function templatedText(node: Workflow["nodes"][number]): string[] {
   const { data } = node;
   switch (data.kind) {
+    case "classify":
+      return [data.config.text, data.config.instructions];
     case "agent":
       return [data.config.task, data.config.system];
     case "database":

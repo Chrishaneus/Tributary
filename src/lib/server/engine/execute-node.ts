@@ -22,6 +22,8 @@ import { dateTime } from "#lib/server/nodes/date-time.ts";
 import { runFile } from "#lib/server/nodes/files.ts";
 import { parseParams, runQuery } from "#lib/server/nodes/database.ts";
 import { runAgent } from "#lib/server/agent/run-agent.ts";
+import { classify } from "#lib/server/nodes/classify.ts";
+import { categoryHandle, OTHER_CATEGORY } from "#lib/common/branches.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Runs a single node on its input. */
@@ -41,6 +43,17 @@ export async function executeNode(
     case "trigger": {
       const cfg = data.config;
       return { output: ctx.triggerInput !== undefined && ctx.triggerInput !== "" ? ctx.triggerInput : cfg.sampleInput };
+    }
+    case "classify": {
+      const c = data.config;
+      const { category, reason, meta } = await classify(
+        c,
+        renderTemplate(c.text, input, ctx.outputs, vars),
+        renderTemplate(c.instructions, input, ctx.outputs, vars),
+        signal,
+      );
+      const branch = category === OTHER_CATEGORY ? OTHER_CATEGORY : categoryHandle(category);
+      return { output: input, meta: { ...meta, category, reason, branch }, branch };
     }
     case "agent": {
       const c = data.config;

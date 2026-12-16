@@ -326,3 +326,29 @@ it("checks Agent node settings", () => {
   expect(messages(wf, "b")).toEqual(["warning: No tools are switched on, so a Claude node would do the same."]);
   expect(messages(wf, "c").some((m) => m.includes("secret"))).toBe(true);
 });
+
+it("checks Classify node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("a", "classify", { categories: [] }),
+      node("b", "classify", { categories: ["Bug", "bug", "Other", ""] }),
+      node("c", "classify", { categories: ["x"] }),
+      node("d", "output"),
+    ],
+    [edge("t", "a"), edge("t", "b"), edge("t", "c"), edge("c", "d", "category:y")],
+  );
+  expect(messages(wf, "a")).toEqual([
+    "warning: None of the branches is connected.",
+    "error: Add at least one category.",
+  ]);
+  expect(messages(wf, "b")).toEqual([
+    "warning: None of the branches is connected.",
+    'error: The category "bug" is listed twice.',
+    'error: "other" is added for you; remove it from the list.',
+    "error: A category is empty.",
+  ]);
+  expect(messages(wf, "c")).toEqual([
+    "error: A connection starts from a branch that no longer exists. Reconnect it to one of the branches.",
+  ]);
+});
