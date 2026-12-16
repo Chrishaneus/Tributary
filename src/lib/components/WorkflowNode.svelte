@@ -1,9 +1,9 @@
 <script lang="ts">
   import { Handle, Position, type NodeProps } from "@xyflow/svelte";
-  import { NODE_META } from "../../shared/defaults";
-  import type { ClaudeConfig, HttpConfig } from "../../shared/types";
-  import { runState } from "../runState.svelte";
-  import type { FlowNode } from "../types";
+  import { NODE_META } from "#lib/defaults.ts";
+  import type { ClaudeConfig, HttpConfig } from "#lib/types.ts";
+  import { runState } from "#lib/runState.svelte.ts";
+  import type { FlowNode } from "#lib/flow.ts";
 
   let { id, data, selected }: NodeProps<FlowNode> = $props();
 

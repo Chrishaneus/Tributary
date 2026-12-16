@@ -7,7 +7,7 @@ import type {
   RunEvent,
   Workflow,
   WorkflowNode,
-} from "../shared/types";
+} from "#lib/types.ts";
 import { describeClaudeError, runClaude } from "./claude";
 
 const HTTP_TIMEOUT_MS = 30_000;

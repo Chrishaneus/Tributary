@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { Workflow } from "../shared/types";
+import type { Workflow } from "#lib/types.ts";
 
 const DIR = path.resolve("data/workflows");
 const ID_PATTERN = /^[a-zA-Z0-9_-]{1,80}$/;

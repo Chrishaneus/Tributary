@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { NODE_META } from "../../shared/defaults";
-  import type { NodeKind, Workflow } from "../../shared/types";
-  import { DRAG_MIME } from "../types";
+  import { NODE_META } from "#lib/defaults.ts";
+  import type { NodeKind, Workflow } from "#lib/types.ts";
+  import { DRAG_MIME } from "#lib/flow.ts";
 
   interface Props {
     saved: Workflow[];

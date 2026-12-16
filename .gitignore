@@ -4,3 +4,5 @@ dist/
 .env.*
 !.env.example
 data/workflows/*.json
+.svelte-kit/
+build/

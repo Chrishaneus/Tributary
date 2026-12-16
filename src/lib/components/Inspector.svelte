@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { NODE_META } from "../../shared/defaults";
+  import { NODE_META } from "#lib/defaults.ts";
   import type {
     ClaudeConfig,
     ConditionConfig,
@@ -9,8 +9,8 @@
     TemplateConfig,
     TriggerConfig,
     WorkflowNodeData,
-  } from "../../shared/types";
-  import { runState } from "../runState.svelte";
+  } from "#lib/types.ts";
+  import { runState } from "#lib/runState.svelte.ts";
 
   interface Props {
     nodeId: string;

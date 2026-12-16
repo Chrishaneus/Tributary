@@ -4,27 +4,29 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "concurrently -n server,web -c blue,green \"npm:dev:server\" \"npm:dev:web\"",
-    "dev:server": "tsx watch server/index.ts",
-    "dev:web": "vite",
-    "build": "npm run typecheck && vite build",
-    "start": "NODE_ENV=production tsx server/index.ts",
-    "typecheck": "svelte-check --tsconfig ./tsconfig.json && tsc -p tsconfig.server.json"
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "node scripts/start.js",
+    "prepare": "svelte-kit sync || echo ''",
+    "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
-    "@xyflow/svelte": "^2.1.0",
-    "express": "^5.3.0"
+    "@xyflow/svelte": "^2.1.0"
   },
   "devDependencies": {
+    "@sveltejs/adapter-node": "^6.0.7",
+    "@sveltejs/kit": "^3.5.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
-    "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
-    "concurrently": "^10.1.0",
     "svelte": "^5.61.1",
     "svelte-check": "^4.8.1",
-    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "vite": "^8.4.4"
+  },
+  "imports": {
+    "#lib": "./src/lib",
+    "#lib/*": "./src/lib/*"
   }
 }

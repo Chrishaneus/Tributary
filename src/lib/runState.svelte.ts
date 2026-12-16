@@ -1,4 +1,4 @@
-import type { NodeStatus } from "../shared/types";
+import type { NodeStatus } from "#lib/types.ts";
 
 export interface NodeRunState {
   status: NodeStatus;

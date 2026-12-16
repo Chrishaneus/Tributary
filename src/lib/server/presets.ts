@@ -1,5 +1,5 @@
-import { NODE_DEFAULTS } from "../shared/defaults";
-import type { NodeConfigMap, NodeKind, Preset, WorkflowEdge, WorkflowNode } from "../shared/types";
+import { NODE_DEFAULTS } from "#lib/defaults.ts";
+import type { NodeConfigMap, NodeKind, Preset, WorkflowEdge, WorkflowNode } from "#lib/types.ts";
 
 function node<K extends NodeKind>(
   id: string,

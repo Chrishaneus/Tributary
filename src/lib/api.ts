@@ -1,16 +1,14 @@
-import type { Preset, RunEvent, Workflow } from "../shared/types";
+import type { RunEvent, Workflow } from "#lib/types.ts";
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `${res.status} ${res.statusText}`);
+    throw new Error(body.message ?? `${res.status} ${res.statusText}`);
   }
   return res.json() as Promise<T>;
 }
 
 export const api = {
-  health: () => fetch("/api/health").then((r) => json<{ ok: boolean; defaultModel: string }>(r)),
-  presets: () => fetch("/api/presets").then((r) => json<Preset[]>(r)),
   listWorkflows: () => fetch("/api/workflows").then((r) => json<Workflow[]>(r)),
   saveWorkflow: (wf: Workflow) =>
     fetch(`/api/workflows/${encodeURIComponent(wf.id)}`, {

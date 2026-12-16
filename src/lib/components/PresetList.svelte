@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Preset } from "../../shared/types";
+  import type { Preset } from "#lib/types.ts";
 
   let { presets, onopen }: { presets: Preset[]; onopen: (preset: Preset) => void } = $props();
 

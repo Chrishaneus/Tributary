@@ -1,8 +1,17 @@
 import Anthropic from "@anthropic-ai/sdk";
-import type { ClaudeConfig } from "../shared/types";
+import { ANTHROPIC_API_KEY } from "$app/env/private";
+import type { ClaudeConfig } from "#lib/types.ts";
 
-// Resolves credentials from ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, or an `ant auth login` profile.
-const client = new Anthropic();
+let client: Anthropic | undefined;
+
+/**
+ * Creates the client on first use. A key in .env (read by SvelteKit) wins; otherwise the SDK
+ * resolves credentials itself: ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, or an `ant auth login` profile.
+ */
+function getClient(): Anthropic {
+  client ??= new Anthropic(ANTHROPIC_API_KEY ? { apiKey: ANTHROPIC_API_KEY } : {});
+  return client;
+}
 
 // Models that accept the server-side refusal fallback (`fallbacks: "default"`).
 const FALLBACK_MODELS = new Set([
@@ -34,7 +43,7 @@ export async function runClaude(
 ): Promise<ClaudeResult> {
   const useFallback = FALLBACK_MODELS.has(config.model);
 
-  const stream = client.beta.messages.stream(
+  const stream = getClient().beta.messages.stream(
     {
       model: config.model,
       max_tokens: config.maxTokens,

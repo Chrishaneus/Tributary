@@ -9,8 +9,8 @@
     type Edge,
   } from "@xyflow/svelte";
   import "@xyflow/svelte/dist/style.css";
-  import { onMount, tick } from "svelte";
-  import { DEFAULT_MODEL, NODE_DEFAULTS, NODE_META } from "../shared/defaults";
+  import { tick, untrack } from "svelte";
+  import { NODE_DEFAULTS, NODE_META } from "#lib/defaults.ts";
   import type {
     ClaudeConfig,
     NodeKind,
@@ -20,15 +20,23 @@
     WorkflowEdge,
     WorkflowNode,
     WorkflowNodeData,
-  } from "../shared/types";
-  import { api, runWorkflow } from "./api";
-  import Inspector from "./components/Inspector.svelte";
-  import PresetList from "./components/PresetList.svelte";
-  import RunPanel from "./components/RunPanel.svelte";
-  import Sidebar from "./components/Sidebar.svelte";
-  import WorkflowNodeView from "./components/WorkflowNode.svelte";
-  import { resetRunState, runState } from "./runState.svelte";
-  import { DRAG_MIME, type FlowNode, type RunLogEntry } from "./types";
+  } from "#lib/types.ts";
+  import { api, runWorkflow } from "#lib/api.ts";
+  import Inspector from "#lib/components/Inspector.svelte";
+  import PresetList from "#lib/components/PresetList.svelte";
+  import RunPanel from "#lib/components/RunPanel.svelte";
+  import Sidebar from "#lib/components/Sidebar.svelte";
+  import WorkflowNodeView from "#lib/components/WorkflowNode.svelte";
+  import { resetRunState, runState } from "#lib/runState.svelte.ts";
+  import { DRAG_MIME, type FlowNode, type RunLogEntry } from "#lib/flow.ts";
+
+  interface Props {
+    presets: Preset[];
+    saved: Workflow[];
+    defaultModel: string;
+  }
+
+  let { presets, saved: initialSaved, defaultModel }: Props = $props();
 
   const nodeTypes = { workflow: WorkflowNodeView };
   const flow = useSvelteFlow();
@@ -64,15 +72,14 @@
     };
   }
 
-  const initial = starterWorkflow(DEFAULT_MODEL);
+  const initial = untrack(() => starterWorkflow(defaultModel));
 
-  let defaultModel = $state(DEFAULT_MODEL);
   let meta = $state({ id: initial.id, name: initial.name, description: initial.description });
   let nodes = $state.raw<FlowNode[]>(initial.nodes as FlowNode[]);
   let edges = $state.raw<Edge[]>(initial.edges as Edge[]);
   let selectedId = $state<string | null>(null);
-  let saved = $state<Workflow[]>([]);
-  let presets = $state<Preset[]>([]);
+  // Starts from the server-loaded list, then tracks saves and deletes made on this page.
+  let saved = $state<Workflow[]>(untrack(() => initialSaved));
   let status = $state("");
 
   let runInput = $state("");
@@ -82,15 +89,6 @@
   let abortController: AbortController | null = null;
 
   const selected = $derived(nodes.find((n) => n.id === selectedId));
-
-  onMount(() => {
-    api
-      .health()
-      .then((h) => (defaultModel = h.defaultModel))
-      .catch(() => (status = "Can't reach the server. Is `npm run dev` running?"));
-    api.listWorkflows().then((list) => (saved = list)).catch(() => {});
-    api.presets().then((list) => (presets = list)).catch(() => {});
-  });
 
   function flash(text: string) {
     status = text;

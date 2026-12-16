@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { OutputConfig, WorkflowNodeData } from "../../shared/types";
-  import type { RunLogEntry } from "../types";
+  import type { OutputConfig, WorkflowNodeData } from "#lib/types.ts";
+  import type { RunLogEntry } from "#lib/flow.ts";
 
   interface Props {
     input: string;
