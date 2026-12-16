@@ -30,6 +30,10 @@ export interface ClaudeConfig {
   jsonSchema: string;
   /** Stream a summary of Claude's reasoning to the canvas. */
   showThinking: boolean;
+  /** Let Claude search the web (Anthropic-hosted tool). */
+  webSearch: boolean;
+  /** Let Claude fetch web pages whose URLs appear in the prompt or search results (Anthropic-hosted tool). */
+  webFetch: boolean;
 }
 
 export interface HttpConfig {

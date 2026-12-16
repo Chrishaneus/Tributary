@@ -156,6 +156,27 @@
       />
       Show a summary of Claude's thinking while it works
     </label>
+    <div class="section-title">Tools</div>
+    <label class="checkbox">
+      <input
+        type="checkbox"
+        checked={claude.webSearch}
+        onchange={(e) => set({ webSearch: (e.currentTarget as HTMLInputElement).checked })}
+      />
+      Web search
+    </label>
+    <label class="checkbox">
+      <input
+        type="checkbox"
+        checked={claude.webFetch}
+        onchange={(e) => set({ webFetch: (e.currentTarget as HTMLInputElement).checked })}
+      />
+      Fetch web pages
+    </label>
+    <p class="hint">
+      These run on Anthropic's servers, up to 5 uses each per run. Searches are billed per use on top of
+      tokens.
+    </p>
     <label>
       Output
       <select value={claude.outputFormat} onchange={(e) => set({ outputFormat: value(e) })}>

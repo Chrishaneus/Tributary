@@ -15,6 +15,8 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       outputFormat: "text",
       jsonSchema: "",
       showThinking: false,
+      webSearch: false,
+      webFetch: false,
     },
   },
   http: {

@@ -24,6 +24,9 @@ const FALLBACK_MODELS = new Set([
   "claude-sonnet-5-5",
 ]);
 
+/** How many times a paused server-tool turn is resumed before giving up. */
+const MAX_RESUMES = 5;
+
 const CREDENTIALS_HINT =
   "To connect Claude: run `ant auth login`, or set ANTHROPIC_API_KEY in .env, then restart the server.";
 
@@ -48,49 +51,82 @@ export async function runClaude(
   if (MOCK_CLAUDE) return runMock(config, prompt, schema, onText, onThinking, signal);
 
   const useFallback = FALLBACK_MODELS.has(config.model);
+  // Anthropic-hosted tools: they run on Anthropic's servers, so this server never fetches for Claude.
+  const tools: Anthropic.Beta.BetaToolUnion[] = [
+    ...(config.webSearch ? [{ type: "web_search_20260318" as const, name: "web_search" as const, max_uses: 5 }] : []),
+    ...(config.webFetch ? [{ type: "web_fetch_20260318" as const, name: "web_fetch" as const, max_uses: 5 }] : []),
+  ];
 
-  const stream = getClient().beta.messages.stream(
-    {
-      model: config.model,
-      max_tokens: config.maxTokens,
-      // The system prompt is the part that repeats across runs, so it's marked for caching. Prompts
-      // shorter than the model's minimum cacheable length are simply not cached.
-      ...(system.trim()
-        ? { system: [{ type: "text" as const, text: system, cache_control: { type: "ephemeral" as const } }] }
-        : {}),
-      messages: [{ role: "user", content: prompt }],
-      // Thinking text is omitted by default; "summarized" returns a readable summary to stream.
-      thinking: { type: "adaptive", ...(config.showThinking ? { display: "summarized" as const } : {}) },
-      output_config: {
-        effort: config.effort,
-        ...(schema ? { format: { type: "json_schema" as const, schema } } : {}),
+  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: prompt }];
+  const blocks: Anthropic.Beta.BetaContentBlock[] = [];
+  const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, webSearches: 0, webFetches: 0 };
+  let container: string | undefined;
+  let message: Anthropic.Beta.BetaMessage | undefined;
+
+  // A server-tool turn can pause; resend it unchanged so the server resumes. Capped at a few resumes.
+  for (let turn = 0; turn <= MAX_RESUMES; turn++) {
+    const stream = getClient().beta.messages.stream(
+      {
+        model: config.model,
+        max_tokens: config.maxTokens,
+        // The system prompt is the part that repeats across runs, so it's marked for caching. Prompts
+        // shorter than the model's minimum cacheable length are simply not cached.
+        ...(system.trim()
+          ? { system: [{ type: "text" as const, text: system, cache_control: { type: "ephemeral" as const } }] }
+          : {}),
+        messages,
+        ...(tools.length ? { tools } : {}),
+        // Web tools filter results in a container; a resumed turn must reuse it.
+        ...(container ? { container } : {}),
+        // Thinking text is omitted by default; "summarized" returns a readable summary to stream.
+        thinking: { type: "adaptive", ...(config.showThinking ? { display: "summarized" as const } : {}) },
+        output_config: {
+          effort: config.effort,
+          ...(schema ? { format: { type: "json_schema" as const, schema } } : {}),
+        },
+        ...(useFallback
+          ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
+          : {}),
       },
-      ...(useFallback
-        ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
-        : {}),
-    },
-    { signal },
-  );
+      { signal },
+    );
 
-  stream.on("text", onText);
-  if (config.showThinking) stream.on("thinking", (delta) => onThinking(delta));
-  let message;
-  try {
-    message = await stream.finalMessage();
-  } catch (err) {
-    // The SDK raises a plain Error (not an APIError) when it finds no credentials at all.
-    if (!(err instanceof Anthropic.APIError) && !signal.aborted) {
-      throw new Error(`${(err as Error).message}\n\n${CREDENTIALS_HINT}`);
+    stream.on("text", onText);
+    if (config.showThinking) stream.on("thinking", (delta) => onThinking(delta));
+    try {
+      message = await stream.finalMessage();
+    } catch (err) {
+      // The SDK raises a plain Error (not an APIError) when it finds no credentials at all.
+      if (!(err instanceof Anthropic.APIError) && !signal.aborted) {
+        throw new Error(`${(err as Error).message}\n\n${CREDENTIALS_HINT}`);
+      }
+      throw err;
     }
-    throw err;
+
+    blocks.push(...message.content);
+    usage.input += message.usage.input_tokens;
+    usage.output += message.usage.output_tokens;
+    usage.cacheRead += message.usage.cache_read_input_tokens ?? 0;
+    usage.cacheWrite += message.usage.cache_creation_input_tokens ?? 0;
+    usage.webSearches += message.usage.server_tool_use?.web_search_requests ?? 0;
+    usage.webFetches += message.usage.server_tool_use?.web_fetch_requests ?? 0;
+    container = message.container?.id ?? container;
+
+    if (message.stop_reason !== "pause_turn") break;
+    messages.push({ role: "assistant", content: message.content as Anthropic.Beta.BetaContentBlockParam[] });
   }
 
+  if (!message) throw new Error("Claude returned no response.");
+  if (message.stop_reason === "pause_turn") {
+    throw new Error(`Claude was still using web tools after ${MAX_RESUMES} resumes. Try a narrower prompt.`);
+  }
   if (message.stop_reason === "refusal") {
     const category = message.stop_details?.category ?? "unspecified";
     throw new Error(`Claude declined this request (category: ${category}).`);
   }
 
-  const text = message.content
+  // With web tools, text arrives in several blocks around the tool calls; the answer is all of it.
+  const text = blocks
     .filter((block) => block.type === "text")
     .map((block) => block.text)
     .join("");
@@ -103,7 +139,7 @@ export async function runClaude(
     }
   }
 
-  const fallbacks = fallbacksIn(message.content);
+  const fallbacks = fallbacksIn(blocks);
 
   return {
     text,
@@ -112,10 +148,12 @@ export async function runClaude(
       ...(fallbacks.length ? { fallbacks } : {}),
       stopReason: message.stop_reason,
       truncated: message.stop_reason === "max_tokens",
-      inputTokens: message.usage.input_tokens,
-      outputTokens: message.usage.output_tokens,
-      cacheReadTokens: message.usage.cache_read_input_tokens ?? 0,
-      cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
+      inputTokens: usage.input,
+      outputTokens: usage.output,
+      cacheReadTokens: usage.cacheRead,
+      cacheWriteTokens: usage.cacheWrite,
+      ...(usage.webSearches ? { webSearches: usage.webSearches } : {}),
+      ...(usage.webFetches ? { webFetches: usage.webFetches } : {}),
     },
   };
 }

@@ -10,7 +10,8 @@ passes its output to the next. Claude is the default AI step.
 - **Node canvas**: drag and drop nodes, connect them, pan and zoom, and pick a node to edit its settings.
 - **Claude nodes**: prompt templates, an optional system prompt, a model picker (Claude Opus 5.5 by
   default), an effort level, and a max-token limit. Output streams into the canvas as it is written. A Claude
-  node can also return JSON that matches a schema you give it (structured outputs).
+  node can also return JSON that matches a schema you give it (structured outputs), and can use web search
+  and web fetch, which run on Anthropic's servers.
 - **Other nodes**: manual trigger, HTTP request, text template, if/else branch, and output.
 - **Live runs**: each node shows whether it is running, done, skipped or failed, with a preview of its output.
   Final results show up in the side panel, ready to copy.
