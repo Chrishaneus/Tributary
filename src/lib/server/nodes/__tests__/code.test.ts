@@ -39,10 +39,11 @@ describe("Code node", () => {
     await expect(runCode("while (true) {}", "", 1)).rejects.toThrow(
       "The code ran longer than 1 seconds and was stopped.",
     );
-    await expect(runCode("const a = []; while (true) a.push(new Array(1e5).fill(1));", "", 10)).rejects.toThrow(
-      /more than 32 MB/,
-    );
-  });
+    // Each step keeps a new 1 MB string, so the 32 MB limit is reached in about 30 steps.
+    await expect(
+      runCode('const kept = []; const mb = "x".repeat(1e6); while (true) kept.push(mb + kept.length);', "", 10),
+    ).rejects.toThrow(/more than 32 MB/);
+  }, 20_000);
 
   it("runs as a step in a workflow", async () => {
     const r = recorder();
