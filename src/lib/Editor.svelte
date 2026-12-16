@@ -28,12 +28,15 @@
   import { hasErrors, validateWorkflow } from "#lib/validate.ts";
   import {
     COLUMN_GAP,
+    copyNodes,
     freeSpot,
     makeNode,
     newWorkflowId,
+    pasteClip,
     shortId,
     starterWorkflow,
     toWorkflow,
+    type Clip,
     type WorkflowMeta,
   } from "#lib/workflowFactory.ts";
 
@@ -118,6 +121,40 @@
   const undo = () => restore(history.undo());
   const redo = () => restore(history.redo());
 
+  // Copy and paste within the editor. Each paste lands a little further down and to the right.
+  let clipboard: Clip | null = null;
+  let pasteCount = 0;
+
+  function copySelection(): boolean {
+    const ids = new Set(nodes.filter((n) => n.selected || n.id === selectedId).map((n) => n.id));
+    if (ids.size === 0) return false;
+    clipboard = copyNodes(nodes, edges, ids);
+    pasteCount = 0;
+    flash(`Copied ${ids.size} node${ids.size === 1 ? "" : "s"}`);
+    return true;
+  }
+
+  function paste() {
+    if (!clipboard) return;
+    pasteCount++;
+    const pasted = pasteClip(clipboard, 40 * pasteCount);
+    nodes = [...nodes.map((n) => ({ ...n, selected: false })), ...pasted.nodes];
+    edges = [...edges, ...pasted.edges];
+    selectedId = pasted.nodes.length === 1 ? pasted.nodes[0].id : null;
+  }
+
+  /** Opens a copy of the current workflow, without its webhook and with its schedule off. */
+  function duplicate() {
+    const { webhook: _token, schedule, ...wf } = currentWorkflow();
+    loadWorkflow({
+      ...wf,
+      id: newWorkflowId(),
+      name: `${wf.name} (copy)`,
+      ...(schedule ? { schedule: { ...schedule, enabled: false } } : {}),
+    });
+    flash("Opened a copy. Save to keep it.");
+  }
+
   function onKeydown(e: KeyboardEvent) {
     const target = e.target as HTMLElement;
     // Text fields keep their own undo.
@@ -130,6 +167,13 @@
     } else if (mod && e.key.toLowerCase() === "y") {
       e.preventDefault();
       redo();
+    } else if (mod && e.key.toLowerCase() === "c") {
+      if (copySelection()) e.preventDefault();
+    } else if (mod && e.key.toLowerCase() === "v") {
+      if (clipboard) {
+        e.preventDefault();
+        paste();
+      }
     }
   }
 
@@ -294,6 +338,7 @@
         }}
       />
       <button class="secondary" onclick={() => downloadWorkflow(currentWorkflow())}>Export</button>
+      <button class="secondary" onclick={duplicate}>Duplicate</button>
       <button class="secondary" onclick={save}>Save</button>
       {#if session.running}
         <button class="secondary" onclick={() => session.stop()}>■ Stop</button>

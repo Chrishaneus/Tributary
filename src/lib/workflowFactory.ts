@@ -66,3 +66,48 @@ export function freeSpot(preferred: { x: number; y: number }, existing: { positi
   for (let i = 0; i < 200 && existing.some((n) => overlaps(n.position, spot)); i++) spot.y += NODE_BOX.height + 10;
   return spot;
 }
+
+/** Nodes and the connections between them, copied from the canvas. */
+export interface Clip {
+  nodes: FlowNode[];
+  edges: Edge[];
+}
+
+/** Copies the given nodes and every connection that runs between two of them. */
+export function copyNodes(nodes: FlowNode[], edges: Edge[], ids: Set<string>): Clip {
+  return structuredClone({
+    nodes: nodes.filter((n) => ids.has(n.id)).map(({ id, type, position, data }) => ({ id, type, position, data })),
+    edges: edges
+      .filter((e) => ids.has(e.source) && ids.has(e.target))
+      .map(({ id, source, target, sourceHandle, targetHandle }) => ({ id, source, target, sourceHandle, targetHandle })),
+  });
+}
+
+/**
+ * Makes a pasteable copy of a clip: new ids, positions moved by `offset`, and `{{node.<id>}}` references
+ * between the copied nodes pointed at the new copies.
+ */
+export function pasteClip(clip: Clip, offset: number): Clip {
+  const newIds = new Map(clip.nodes.map((n) => [n.id, `${n.data.kind}-${shortId()}`]));
+  const renameRefs = (data: FlowNode["data"]) =>
+    JSON.parse(
+      JSON.stringify(data).replace(/\{\{\s*node\.([\w-]+)\s*\}\}/g, (match, id: string) =>
+        newIds.has(id) ? `{{node.${newIds.get(id)}}}` : match,
+      ),
+    ) as FlowNode["data"];
+  return {
+    nodes: clip.nodes.map((n) => ({
+      ...n,
+      id: newIds.get(n.id)!,
+      position: { x: n.position.x + offset, y: n.position.y + offset },
+      data: renameRefs(n.data),
+      selected: true,
+    })),
+    edges: clip.edges.map((e) => ({
+      ...e,
+      id: `e-${shortId()}`,
+      source: newIds.get(e.source)!,
+      target: newIds.get(e.target)!,
+    })),
+  };
+}

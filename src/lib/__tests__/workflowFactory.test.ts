@@ -28,3 +28,30 @@ describe("workflow factory", () => {
     expect(Object.keys(wf.nodes[0]).sort()).toEqual(["data", "id", "position", "type"]);
   });
 });
+
+describe("copy and paste", async () => {
+  const { copyNodes, pasteClip } = await import("../workflowFactory");
+  const a = { ...makeNode("trigger", { x: 0, y: 0 }, "m"), id: "a" };
+  const b = { ...makeNode("template", { x: 280, y: 0 }, "m"), id: "b" };
+  b.data = { ...b.data, config: { template: "{{node.a}} and {{node.outside}}", forEach: false } };
+  const c = { ...makeNode("output", { x: 560, y: 0 }, "m"), id: "c" };
+  const edges = [
+    { id: "ab", source: "a", target: "b" },
+    { id: "bc", source: "b", target: "c" },
+  ];
+
+  it("copies only connections between copied nodes", () => {
+    const clip = copyNodes([a, b, c], edges, new Set(["a", "b"]));
+    expect(clip.nodes.map((n) => n.id)).toEqual(["a", "b"]);
+    expect(clip.edges.map((e) => e.id)).toEqual(["ab"]);
+  });
+
+  it("pastes with new ids, an offset, rewired connections and updated references", () => {
+    const pasted = pasteClip(copyNodes([a, b, c], edges, new Set(["a", "b"])), 40);
+    const [pa, pb] = pasted.nodes;
+    expect(pa.id).not.toBe("a");
+    expect(pa.position).toEqual({ x: 40, y: 40 });
+    expect(pasted.edges[0]).toMatchObject({ source: pa.id, target: pb.id });
+    expect((pb.data.config as { template: string }).template).toBe(`{{node.${pa.id}}} and {{node.outside}}`);
+  });
+});

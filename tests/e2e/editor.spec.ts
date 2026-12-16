@@ -203,3 +203,18 @@ test("places a clicked node next to the selected node and connects it", async ({
     }
   }
 });
+
+test("copies and pastes nodes, and duplicates the workflow", async ({ page }) => {
+  await page.locator(".wf-node", { hasText: "Claude" }).click();
+  await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
+  await page.locator(".wf-node", { hasText: "Claude" }).click();
+  await page.keyboard.press("Control+c");
+  await page.keyboard.press("Control+v");
+  await expect(page.locator(".wf-node")).toHaveCount(4);
+  await page.keyboard.press("Control+v");
+  await expect(page.locator(".wf-node")).toHaveCount(5);
+
+  await page.getByRole("button", { name: "Duplicate", exact: true }).click();
+  await expect(page.locator(".wf-name")).toHaveValue("Untitled workflow (copy)");
+  await expect(page.locator(".wf-node")).toHaveCount(5);
+});
