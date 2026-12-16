@@ -9,7 +9,7 @@ import { filterItems, mergeInputs, pickJson, splitItems } from "#lib/server/node
 import { runGit } from "#lib/server/nodes/git/index.ts";
 import { runHttp } from "#lib/server/nodes/http.ts";
 import { netPolicy } from "#lib/server/security/network-policy.ts";
-import { postToSlack } from "#lib/server/nodes/slack.ts";
+import { postChatMessage } from "#lib/server/nodes/chat-webhook.ts";
 import { readFeed } from "#lib/server/nodes/rss.ts";
 import { chooseBranch } from "#lib/server/nodes/switch.ts";
 import { waitForApproval } from "#lib/server/approvals.ts";
@@ -72,7 +72,7 @@ export async function executeNode(
     }
     case "slack": {
       const text = renderTemplate(data.config.text, input, ctx.outputs, vars);
-      await postToSlack(text, data.config.webhookSecret, signal, netPolicy());
+      await postChatMessage("slack", text, data.config.webhookSecret, signal, netPolicy());
       return { output: input, meta: { sent: text } };
     }
     case "git": {

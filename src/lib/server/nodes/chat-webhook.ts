@@ -1,0 +1,56 @@
+import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { fillSecrets } from "#lib/server/security/secrets.ts";
+
+/** Chat services that take messages through a webhook URL. */
+export type ChatService = "slack";
+
+interface ServiceInfo {
+  name: string;
+  /** The JSON body the service expects for a plain message. */
+  payload: (text: string) => unknown;
+  /** Longest message the service accepts, if it has a limit. */
+  maxLength?: number;
+}
+
+const SERVICES: Record<ChatService, ServiceInfo> = {
+  slack: { name: "Slack", payload: (text) => ({ text }) },
+};
+
+/**
+ * Posts a message to a chat service's incoming webhook. The webhook URL is a secret, so it's read from
+ * SECRET_<name> and never appears in errors, run logs or history.
+ */
+export async function postChatMessage(
+  service: ChatService,
+  text: string,
+  webhookSecret: string,
+  signal: AbortSignal,
+  policy: NetPolicy,
+): Promise<void> {
+  const info = SERVICES[service];
+  if (!text.trim()) throw new Error("The message is empty.");
+  if (info.maxLength && text.length > info.maxLength) {
+    throw new Error(`${info.name} messages can be at most ${info.maxLength} characters; this one has ${text.length}.`);
+  }
+  const url = fillSecrets(`{{secret.${webhookSecret.trim()}}}`);
+  if (!/^https:\/\//i.test(url)) throw new Error(`SECRET_${webhookSecret} must be an https:// webhook URL.`);
+
+  const res = await guardedFetch(
+    url,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(info.payload(text)),
+      signal,
+    },
+    policy,
+  );
+  if (!res.ok) {
+    const reply = (await res.text()).slice(0, 200);
+    const hint =
+      res.status === 401 || res.status === 403 || res.status === 404
+        ? " Check that the webhook URL is still active."
+        : "";
+    throw new Error(`${info.name} answered ${res.status}.${hint} ${reply}`.trim());
+  }
+}

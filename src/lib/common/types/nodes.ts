@@ -151,13 +151,16 @@ export interface OutputConfig {
   label: string;
 }
 
-/** Posts a message to Slack through an incoming webhook. */
-export interface SlackConfig {
-  /** The message; Slack formatting (mrkdwn) works. */
+/** A message posted to a chat service's incoming webhook (Slack, Discord, Teams). */
+export interface ChatWebhookConfig {
+  /** The message; placeholders work. */
   text: string;
   /** Secret holding the webhook URL: "SLACK_WEBHOOK_URL" reads SECRET_SLACK_WEBHOOK_URL. */
   webhookSecret: string;
 }
+
+/** Posts a message to Slack through an incoming webhook. Slack formatting (mrkdwn) works. */
+export type SlackConfig = ChatWebhookConfig;
 
 /** Reads an RSS or Atom feed into a JSON list of items. */
 export interface RssConfig {
