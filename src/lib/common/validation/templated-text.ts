@@ -29,6 +29,8 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
       return [];
     case "output":
       return [data.config.label];
+    case "slack":
+      return [data.config.text];
     case "trigger":
       return [];
   }

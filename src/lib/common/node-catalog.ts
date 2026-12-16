@@ -35,6 +35,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       extractText: false,
     },
   },
+  slack: { label: "Slack", config: { text: "{{input}}", webhookSecret: "SLACK_WEBHOOK_URL" } },
   git: {
     label: "Git",
     config: {
@@ -74,6 +75,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   trigger: { title: "Manual trigger", description: "Starts the workflow with an input", color: "#f59e0b", icon: "▶" },
   claude: { title: "Claude", description: "Ask Claude to process the input", color: "#d97757", icon: "✦" },
   http: { title: "HTTP request", description: "Call an external URL or API", color: "#3b82f6", icon: "⇄" },
+  slack: { title: "Slack message", description: "Post a message to a Slack channel", color: "#a855f7", icon: "#" },
   git: { title: "Git", description: "Read or write GitHub and GitLab", color: "#f97316", icon: "⎇" },
   browser: { title: "Browser", description: "Open a page in a real browser", color: "#06b6d4", icon: "◎" },
   template: { title: "Template", description: "Reshape text with placeholders", color: "#8b5cf6", icon: "{ }" },

@@ -200,3 +200,14 @@ it("checks Filter node settings like an If node's", () => {
     "warning: The output isn't connected to anything.",
   ]);
 });
+
+it("checks Slack node settings", () => {
+  const wf = workflow(
+    [node("t", "trigger"), node("s", "slack", { text: " ", webhookSecret: "bad name" })],
+    [edge("t", "s")],
+  );
+  expect(messages(wf, "s")).toEqual([
+    "error: Enter the message.",
+    "error: The webhook secret name may only contain letters, digits and _.",
+  ]);
+});

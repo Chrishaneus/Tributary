@@ -12,10 +12,7 @@ passes its output to the next. Claude is the default AI step.
   default), an effort level, and a max-token limit. Output streams into the canvas as it is written. A Claude
   node can also return JSON that matches a schema you give it (structured outputs), and can use web search
   and web fetch, which run on Anthropic's servers.
-- **Other nodes**: manual trigger, HTTP request, Git (GitHub and GitLab: read files, list issues, get pull
-  requests with their diff, create issues, comment), Browser (opens a page in headless Chromium and reads its
-  text, HTML, matching elements or links), text template, if/else branch, split (text to a list),
-  JSON (pick a field), Filter (keep the list items that match), Merge (combine several inputs), Wait (pause before passing the input on), and output.
+- **Other nodes**: triggers, HTTP, Git, Slack, a browser, branching, lists and more. See [Nodes](#nodes).
 - **Live runs**: each node shows whether it is running, done, skipped or failed, with a preview of its output.
   Final results show up in the side panel, ready to copy.
 - **Presets**: ready-made workflows to start from (see below).
@@ -23,6 +20,25 @@ passes its output to the next. Claude is the default AI step.
   **Import** opens a file as a new workflow.
 - **Run history**: the last 50 runs of each saved workflow (from the editor, webhooks or schedules) are
   kept in `data/runs/`. Open one from **History** to see its results on the canvas.
+
+## Nodes
+
+| Node           | What it does                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------ |
+| Manual trigger | Starts a run with the run input, or its sample input                                                   |
+| Claude         | Asks Claude; text or JSON output, web search and fetch, thinking summaries                             |
+| HTTP request   | Calls a URL; can convert HTML to readable text                                                         |
+| Git            | GitHub or GitLab: read a file, list issues, get a pull request with its diff, create an issue, comment |
+| Slack message  | Posts a message to a channel through an incoming webhook, then passes its input on                     |
+| Browser        | Opens a page in headless Chromium and reads its text, HTML, matching elements or links                 |
+| Template       | Builds text from placeholders                                                                          |
+| If             | Sends its input down the true or false branch                                                          |
+| Split          | Turns text into a JSON list                                                                            |
+| Filter         | Keeps the list items that match                                                                        |
+| JSON           | Picks a field from JSON                                                                                |
+| Merge          | Combines several inputs into one                                                                       |
+| Wait           | Pauses before passing its input on                                                                     |
+| Output         | Collects a result                                                                                      |
 
 ## Getting started
 

@@ -22,6 +22,7 @@
     "claude",
     "http",
     "git",
+    "slack",
     "browser",
     "template",
     "condition",

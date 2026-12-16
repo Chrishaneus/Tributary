@@ -5,6 +5,7 @@ export type NodeKind =
   | "claude"
   | "http"
   | "git"
+  | "slack"
   | "browser"
   | "template"
   | "condition"
@@ -145,10 +146,19 @@ export interface OutputConfig {
   label: string;
 }
 
+/** Posts a message to Slack through an incoming webhook. */
+export interface SlackConfig {
+  /** The message; Slack formatting (mrkdwn) works. */
+  text: string;
+  /** Secret holding the webhook URL: "SLACK_WEBHOOK_URL" reads SECRET_SLACK_WEBHOOK_URL. */
+  webhookSecret: string;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
   http: HttpConfig;
+  slack: SlackConfig;
   git: GitConfig;
   browser: BrowserConfig;
   template: TemplateConfig;
