@@ -1,15 +1,16 @@
 import { error } from "@sveltejs/kit";
 import { runWorkflow } from "#lib/server/engine.ts";
-import { readJson } from "#lib/server/http.ts";
-import type { RunEvent, Workflow } from "#lib/types.ts";
+import { readJson, workflowOr400 } from "#lib/server/http.ts";
+import type { RunEvent } from "#lib/types.ts";
 import type { RequestHandler } from "./$types";
 
 /** Runs a workflow and streams RunEvents back as newline-delimited JSON. */
 export const POST: RequestHandler = async ({ request }) => {
-  const { workflow, input } = await readJson<{ workflow: Workflow; input?: string }>(request);
-  if (!workflow || !Array.isArray(workflow.nodes) || !Array.isArray(workflow.edges)) {
-    error(400, "Missing workflow");
-  }
+  const payload = await readJson<{ workflow?: unknown; input?: unknown }>(request);
+  if (payload.workflow === undefined) error(400, "Missing workflow");
+  if (payload.input !== undefined && typeof payload.input !== "string") error(400, "input must be text.");
+  const workflow = workflowOr400(payload.workflow);
+  const input = payload.input as string | undefined;
 
   const encoder = new TextEncoder();
   // Stops the run when the browser disconnects or the user presses Stop.

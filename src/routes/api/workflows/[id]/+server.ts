@@ -1,7 +1,6 @@
 import { error, json } from "@sveltejs/kit";
-import { readJson } from "#lib/server/http.ts";
+import { readJson, workflowOr400 } from "#lib/server/http.ts";
 import { deleteWorkflow, getWorkflow, InvalidIdError, saveWorkflow } from "#lib/server/storage.ts";
-import type { Workflow } from "#lib/types.ts";
 import type { RequestHandler } from "./$types";
 
 /** Turns a bad id into a 400 instead of a server error. */
@@ -22,11 +21,8 @@ export const GET: RequestHandler = ({ params }) =>
   });
 
 export const PUT: RequestHandler = async ({ params, request }) => {
-  const body = await readJson<Workflow>(request);
-  if (!body?.name || !Array.isArray(body.nodes) || !Array.isArray(body.edges)) {
-    error(400, "A workflow needs a name, nodes and edges.");
-  }
-  return withValidId(async () => json(await saveWorkflow({ ...body, id: params.id })));
+  const workflow = workflowOr400(await readJson<unknown>(request));
+  return withValidId(async () => json(await saveWorkflow({ ...workflow, id: params.id })));
 };
 
 export const DELETE: RequestHandler = ({ params }) =>

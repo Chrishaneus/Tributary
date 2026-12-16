@@ -1,0 +1,101 @@
+import { NODE_DEFAULTS } from "#lib/defaults.ts";
+import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/types.ts";
+
+/** A request body that isn't a valid workflow. The message says which field is wrong. */
+export class SchemaError extends Error {}
+
+/** Settings that only accept a fixed set of values. */
+const ALLOWED: Record<string, readonly string[]> = {
+  effort: ["low", "medium", "high", "xhigh", "max"],
+  method: ["GET", "POST", "PUT", "DELETE"],
+  mode: ["contains", "equals", "regex"],
+};
+
+const NODE_ID = /^[\w-]{1,80}$/;
+const MAX_NODES = 500;
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function str(v: unknown, field: string, fallback?: string): string {
+  if (v === undefined && fallback !== undefined) return fallback;
+  if (typeof v !== "string") throw new SchemaError(`${field} must be text.`);
+  return v;
+}
+
+function num(v: unknown, field: string): number {
+  if (typeof v !== "number" || !Number.isFinite(v)) throw new SchemaError(`${field} must be a number.`);
+  return v;
+}
+
+/**
+ * Checks a node's settings against its kind's defaults: every setting must have the same type as its
+ * default, missing settings get the default, and unknown settings are dropped.
+ */
+function parseConfig(kind: NodeKind, raw: unknown, field: string): WorkflowNodeData["config"] {
+  if (!isObject(raw)) throw new SchemaError(`${field} must be an object.`);
+  const defaults = NODE_DEFAULTS[kind].config as unknown as Record<string, unknown>;
+  const config: Record<string, unknown> = {};
+  for (const [key, fallback] of Object.entries(defaults)) {
+    const value = raw[key] ?? fallback;
+    if (typeof value !== typeof fallback) throw new SchemaError(`${field}.${key} must be a ${typeof fallback}.`);
+    if (ALLOWED[key] && !ALLOWED[key].includes(value as string)) {
+      throw new SchemaError(`${field}.${key} must be one of: ${ALLOWED[key].join(", ")}.`);
+    }
+    config[key] = value;
+  }
+  return config as unknown as WorkflowNodeData["config"];
+}
+
+function parseNode(raw: unknown, i: number): WorkflowNode {
+  const field = `nodes[${i}]`;
+  if (!isObject(raw)) throw new SchemaError(`${field} must be an object.`);
+  const id = str(raw.id, `${field}.id`);
+  if (!NODE_ID.test(id)) throw new SchemaError(`${field}.id may only contain letters, digits, _ and -.`);
+  const position = isObject(raw.position) ? raw.position : {};
+  const data = raw.data;
+  if (!isObject(data)) throw new SchemaError(`${field}.data must be an object.`);
+  const kind = data.kind;
+  if (typeof kind !== "string" || !(kind in NODE_DEFAULTS)) {
+    throw new SchemaError(`${field}.data.kind must be one of: ${Object.keys(NODE_DEFAULTS).join(", ")}.`);
+  }
+  return {
+    id,
+    type: "workflow",
+    position: { x: num(position.x ?? 0, `${field}.position.x`), y: num(position.y ?? 0, `${field}.position.y`) },
+    data: {
+      kind: kind as NodeKind,
+      label: str(data.label, `${field}.data.label`, NODE_DEFAULTS[kind as NodeKind].label),
+      config: parseConfig(kind as NodeKind, data.config ?? {}, `${field}.data.config`),
+    },
+  };
+}
+
+function parseEdge(raw: unknown, i: number): WorkflowEdge {
+  const field = `edges[${i}]`;
+  if (!isObject(raw)) throw new SchemaError(`${field} must be an object.`);
+  const handle = (v: unknown, name: string) => (v === undefined || v === null ? null : str(v, `${field}.${name}`));
+  return {
+    id: str(raw.id, `${field}.id`),
+    source: str(raw.source, `${field}.source`),
+    target: str(raw.target, `${field}.target`),
+    sourceHandle: handle(raw.sourceHandle, "sourceHandle"),
+    targetHandle: handle(raw.targetHandle, "targetHandle"),
+  };
+}
+
+/** Parses an untrusted request body into a Workflow, or throws SchemaError. */
+export function parseWorkflow(raw: unknown): Workflow {
+  if (!isObject(raw)) throw new SchemaError("The workflow must be an object.");
+  if (!Array.isArray(raw.nodes)) throw new SchemaError("nodes must be a list.");
+  if (!Array.isArray(raw.edges)) throw new SchemaError("edges must be a list.");
+  if (raw.nodes.length > MAX_NODES) throw new SchemaError(`A workflow can have at most ${MAX_NODES} nodes.`);
+  const name = str(raw.name, "name", "Untitled workflow").trim();
+  if (!name) throw new SchemaError("name must not be empty.");
+  return {
+    id: str(raw.id, "id", ""),
+    name,
+    description: str(raw.description, "description", ""),
+    nodes: raw.nodes.map(parseNode),
+    edges: raw.edges.map(parseEdge),
+  };
+}

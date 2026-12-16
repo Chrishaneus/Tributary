@@ -111,3 +111,18 @@ describe("hooks.server handle", () => {
     expect((await handleRequest(event("POST", "/api/run"))).status).toBe(200);
   });
 });
+
+describe("request bodies", () => {
+  it("answers 400 with the reason when a workflow is malformed", async () => {
+    const bad = { ...wf, nodes: [{ id: "t", data: { kind: "trigger", config: { sampleInput: 5 } } }] };
+    try {
+      await call(one.PUT, { params: { id: "x" }, request: json("PUT", bad) });
+      expect.unreachable();
+    } catch (err) {
+      expect(isHttpError(err) && err.status).toBe(400);
+      expect(isHttpError(err) && err.body.message).toMatch(/sampleInput must be a string/);
+    }
+    expect(await statusOf(() => call(run.POST, { request: json("POST", { workflow: bad }) }))).toBe(400);
+    expect(await statusOf(() => call(run.POST, { request: json("POST", { workflow: wf, input: 3 }) }))).toBe(400);
+  });
+});

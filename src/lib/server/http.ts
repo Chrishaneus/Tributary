@@ -1,4 +1,6 @@
 import { error } from "@sveltejs/kit";
+import type { Workflow } from "#lib/types.ts";
+import { parseWorkflow, SchemaError } from "./schema";
 
 /**
  * Reads a JSON request body. Requiring the JSON content type means a cross-site page
@@ -12,5 +14,15 @@ export async function readJson<T>(request: Request): Promise<T> {
     return (await request.json()) as T;
   } catch {
     error(400, "The request body is not valid JSON");
+  }
+}
+
+/** Parses a workflow from a request body, answering 400 with the reason if it isn't valid. */
+export function workflowOr400(raw: unknown): Workflow {
+  try {
+    return parseWorkflow(raw);
+  } catch (err) {
+    if (err instanceof SchemaError) error(400, err.message);
+    throw err;
   }
 }
