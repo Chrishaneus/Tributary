@@ -11,6 +11,7 @@
     WorkflowNodeData,
   } from "#lib/types.ts";
   import { nodeIssues } from "#lib/issues.svelte.ts";
+  import { MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/validate.ts";
   import { loadModels, modelList } from "#lib/modelList.svelte.ts";
   import { runState } from "#lib/runState.svelte.ts";
 
@@ -267,6 +268,37 @@
       Result label
       <input value={output.label} oninput={(e) => set({ label: value(e) })} />
     </label>
+  {/if}
+
+  {#if data.kind === "claude" || data.kind === "http"}
+    {@const reliability = data.config as ClaudeConfig | HttpConfig}
+    <div class="row">
+      <label>
+        Retries
+        <input
+          type="number"
+          min="0"
+          max={MAX_RETRIES}
+          value={reliability.retries ?? 0}
+          oninput={(e) => set({ retries: Number(value(e)) })}
+        />
+      </label>
+      <label>
+        Timeout (seconds)
+        <input
+          type="number"
+          min="0"
+          max={MAX_TIMEOUT_SECONDS}
+          value={reliability.timeoutSeconds ?? 0}
+          oninput={(e) => set({ timeoutSeconds: Number(value(e)) })}
+        />
+      </label>
+    </div>
+    <p class="hint">
+      Retries wait 1, 2, 4… seconds between attempts. A timeout of 0 means {data.kind === "http"
+        ? "the 30-second default"
+        : "no limit"}.
+    </p>
   {/if}
 
   {#if run && (run.output || run.error)}

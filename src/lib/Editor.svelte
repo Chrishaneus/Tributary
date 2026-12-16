@@ -223,6 +223,10 @@
           log(`${labelOf(event.nodeId)}: ${hop.from} declined, so ${hop.to} answered instead`, "info");
         }
         break;
+      case "node-retry":
+        runState[event.nodeId] = { status: "running", output: "" };
+        log(`${labelOf(event.nodeId)} failed (${event.error}). Retry ${event.attempt}…`, "error");
+        break;
       case "node-skip":
         runState[event.nodeId] = { status: "skipped", output: "" };
         log(`${labelOf(event.nodeId)} skipped`);

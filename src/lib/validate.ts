@@ -18,6 +18,8 @@ export interface Issue {
 }
 
 const MAX_TOKENS_LIMIT = 128_000;
+export const MAX_RETRIES = 5;
+export const MAX_TIMEOUT_SECONDS = 3600;
 
 /** Text fields of a node that may contain placeholders. */
 function templatedText(node: Workflow["nodes"][number]): string[] {
@@ -76,6 +78,16 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
   for (const node of workflow.nodes) {
     const { data } = node;
     const at = (severity: Issue["severity"], message: string) => issues.push({ nodeId: node.id, severity, message });
+
+    if (data.kind === "claude" || data.kind === "http") {
+      const { retries, timeoutSeconds } = data.config as ClaudeConfig | HttpConfig;
+      if (!Number.isInteger(retries) || retries < 0 || retries > MAX_RETRIES) {
+        at("error", `Retries must be a whole number from 0 to ${MAX_RETRIES}.`);
+      }
+      if (!Number.isFinite(timeoutSeconds) || timeoutSeconds < 0 || timeoutSeconds > MAX_TIMEOUT_SECONDS) {
+        at("error", `Timeout must be from 0 to ${MAX_TIMEOUT_SECONDS} seconds.`);
+      }
+    }
     const hasInput = workflow.edges.some((e) => e.target === node.id);
 
     if (data.kind !== "trigger" && !hasInput) {

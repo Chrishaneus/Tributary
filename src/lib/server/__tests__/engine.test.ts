@@ -285,3 +285,46 @@ describe("parallel branches", () => {
     expect(r.end()).toMatchObject({ ok: false, error: "branch failed" });
   });
 });
+
+describe("retries and timeouts", () => {
+  it("retries a failed node, then succeeds", async () => {
+    vi.useFakeTimers();
+    runClaude.mockRejectedValueOnce(new Error("flaky")).mockResolvedValueOnce({ text: "ok", meta: {} });
+    const r = recorder();
+    const wf = workflow([node("t", "trigger"), node("c", "claude", { retries: 2 }), node("o", "output")], [edge("t", "c"), edge("c", "o")]);
+    const done = runWorkflow(wf, "x", r.emit, signal());
+    await vi.advanceTimersByTimeAsync(1000);
+    await done;
+    vi.useRealTimers();
+    expect(r.events).toContainEqual({ type: "node-retry", nodeId: "c", attempt: 1, error: "flaky" });
+    expect(r.end()).toMatchObject({ ok: true, outputs: { o: "ok" } });
+  });
+
+  it("gives up after the last retry", async () => {
+    vi.useFakeTimers();
+    runClaude.mockRejectedValue(new Error("down"));
+    const r = recorder();
+    const wf = workflow([node("t", "trigger"), node("c", "claude", { retries: 2 })], [edge("t", "c")]);
+    const done = runWorkflow(wf, "x", r.emit, signal());
+    await vi.advanceTimersByTimeAsync(1000 + 2000);
+    await done;
+    vi.useRealTimers();
+    expect(runClaude).toHaveBeenCalledTimes(3);
+    expect(r.end()).toMatchObject({ ok: false, error: "down" });
+  });
+
+  it("stops an attempt that runs past the timeout", async () => {
+    vi.useFakeTimers();
+    runClaude.mockImplementation(
+      (_c, _p, _s, _t, sig: AbortSignal) =>
+        new Promise((_, reject) => sig.addEventListener("abort", () => reject(new Error("aborted")))),
+    );
+    const r = recorder();
+    const wf = workflow([node("t", "trigger"), node("c", "claude", { timeoutSeconds: 2 })], [edge("t", "c")]);
+    const done = runWorkflow(wf, "x", r.emit, signal());
+    await vi.advanceTimersByTimeAsync(2000);
+    await done;
+    vi.useRealTimers();
+    expect(r.end()).toMatchObject({ ok: false, error: "Timed out after 2 seconds." });
+  });
+});

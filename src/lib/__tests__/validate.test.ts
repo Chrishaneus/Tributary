@@ -95,3 +95,11 @@ describe("JSON output checks", () => {
     expect(messages(wf, "if")).toEqual(["error: Enter the JSON field to compare, for example urgency."]);
   });
 });
+
+it("checks retry and timeout settings", () => {
+  const wf = workflow([node("t", "trigger"), node("h", "http", { url: "https://x.test", retries: 9, timeoutSeconds: -1 })], [edge("t", "h")]);
+  expect(messages(wf, "h")).toEqual([
+    "error: Retries must be a whole number from 0 to 5.",
+    "error: Timeout must be from 0 to 3600 seconds.",
+  ]);
+});

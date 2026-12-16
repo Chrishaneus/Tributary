@@ -34,6 +34,10 @@ export interface ClaudeConfig {
   webSearch: boolean;
   /** Let Claude fetch web pages whose URLs appear in the prompt or search results (Anthropic-hosted tool). */
   webFetch: boolean;
+  /** Extra attempts after a failure (0 = none). */
+  retries: number;
+  /** Seconds before an attempt is stopped (0 = no limit). */
+  timeoutSeconds: number;
 }
 
 export interface HttpConfig {
@@ -41,6 +45,10 @@ export interface HttpConfig {
   url: string;
   headers: string; // JSON object as text
   body: string;
+  /** Extra attempts after a failure (0 = none). */
+  retries: number;
+  /** Seconds before an attempt is stopped (0 = the 30-second default). */
+  timeoutSeconds: number;
 }
 
 export interface TemplateConfig {
@@ -114,5 +122,6 @@ export type RunEvent =
   | { type: "node-thinking"; nodeId: string; text: string }
   | { type: "node-end"; nodeId: string; output: string; meta?: Record<string, unknown> }
   | { type: "node-skip"; nodeId: string }
+  | { type: "node-retry"; nodeId: string; attempt: number; error: string }
   | { type: "node-error"; nodeId: string; error: string }
   | { type: "run-end"; ok: boolean; outputs: Record<string, string>; error?: string; issues?: Issue[] };

@@ -17,11 +17,13 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       showThinking: false,
       webSearch: false,
       webFetch: false,
+      retries: 0,
+      timeoutSeconds: 0,
     },
   },
   http: {
     label: "HTTP request",
-    config: { method: "GET", url: "https://", headers: "{}", body: "" },
+    config: { method: "GET", url: "https://", headers: "{}", body: "", retries: 0, timeoutSeconds: 0 },
   },
   template: { label: "Template", config: { template: "{{input}}" } },
   condition: {

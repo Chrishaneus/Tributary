@@ -13,7 +13,9 @@ import { getPath } from "#lib/json.ts";
 import { hasErrors, validateWorkflow } from "#lib/validate.ts";
 import { describeClaudeError, runClaude } from "./claude";
 
-const HTTP_TIMEOUT_MS = 30_000;
+const HTTP_DEFAULT_TIMEOUT_MS = 30_000;
+/** Wait before retry n is 1 s, 2 s, 4 s, … */
+const RETRY_BASE_DELAY_MS = 1000;
 const HTTP_MAX_CHARS = 500_000;
 
 type Emit = (event: RunEvent) => void;
@@ -68,7 +70,8 @@ async function runHttp(
   }
   const body = config.method === "GET" ? undefined : renderTemplate(config.body, input, outputs);
 
-  const timeout = AbortSignal.timeout(HTTP_TIMEOUT_MS);
+  // A node-level timeout, when set, arrives through `signal`; otherwise use the default.
+  const timeout = AbortSignal.timeout(config.timeoutSeconds > 0 ? config.timeoutSeconds * 1000 + 1000 : HTTP_DEFAULT_TIMEOUT_MS);
   const res = await fetch(url, {
     method: config.method,
     headers,
@@ -133,6 +136,50 @@ async function executeNode(
   }
 }
 
+class NodeTimeoutError extends Error {}
+
+/**
+ * Runs a node, applying its timeout and retry settings. Retries wait 1 s, 2 s, 4 s, … between attempts.
+ * A cancelled run is never retried.
+ */
+async function executeWithRetries(
+  node: WorkflowNode,
+  input: string,
+  outputs: Map<string, string>,
+  triggerInput: string | undefined,
+  emit: Emit,
+  signal: AbortSignal,
+): Promise<NodeResult> {
+  const { data } = node;
+  const settings = data.kind === "claude" || data.kind === "http" ? (data.config as ClaudeConfig | HttpConfig) : undefined;
+  const retries = settings?.retries ?? 0;
+  const timeoutMs = (settings?.timeoutSeconds ?? 0) * 1000;
+
+  for (let attempt = 0; ; attempt++) {
+    const timeout = timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined;
+    const attemptSignal = timeout ? AbortSignal.any([signal, timeout]) : signal;
+    try {
+      return await executeNode(node, input, outputs, triggerInput, emit, attemptSignal);
+    } catch (err) {
+      if (signal.aborted) throw err;
+      const error = timeout?.aborted ? new NodeTimeoutError(`Timed out after ${timeoutMs / 1000} seconds.`) : err;
+      if (attempt >= retries) throw error;
+      emit({ type: "node-retry", nodeId: node.id, attempt: attempt + 1, error: describeClaudeError(error) });
+      await sleep(RETRY_BASE_DELAY_MS * 2 ** attempt, signal);
+    }
+  }
+}
+
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(new Error("Run cancelled."));
+    });
+  });
+}
+
 /**
  * Runs a workflow and reports progress through `emit`.
  * Each node starts as soon as everything feeding into it has finished, so independent branches run
@@ -176,7 +223,7 @@ export async function runWorkflow(
 
   function start(node: WorkflowNode, input: string) {
     emit({ type: "node-start", nodeId: node.id });
-    const task = executeNode(node, input, outputs, triggerInput, emit, runSignal).then(
+    const task = executeWithRetries(node, input, outputs, triggerInput, emit, runSignal).then(
       (result) => {
         outputs.set(node.id, result.output);
         if (result.branch) branchTaken.set(node.id, result.branch);
