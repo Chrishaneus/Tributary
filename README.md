@@ -80,7 +80,7 @@ server/         Express API: workflow engine, Claude client, storage, presets
   index.ts      Routes; POST /api/run streams run events as newline-delimited JSON
   engine.ts     Runs a workflow graph in order
   claude.ts     Anthropic SDK calls
-src/            React web app (React Flow canvas)
+src/            Svelte 5 web app (Svelte Flow canvas)
 shared/         Types and node defaults shared by the server and the web app
 data/workflows/ Saved workflows (git-ignored)
 ```

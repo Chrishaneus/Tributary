@@ -1,0 +1,223 @@
+<script lang="ts">
+  import { NODE_META } from "../../shared/defaults";
+  import type {
+    ClaudeConfig,
+    ConditionConfig,
+    Effort,
+    HttpConfig,
+    OutputConfig,
+    TemplateConfig,
+    TriggerConfig,
+    WorkflowNodeData,
+  } from "../../shared/types";
+  import { runState } from "../runState.svelte";
+
+  interface Props {
+    nodeId: string;
+    data: WorkflowNodeData;
+    onchange: (data: WorkflowNodeData) => void;
+    ondelete: () => void;
+  }
+
+  let { nodeId, data, onchange, ondelete }: Props = $props();
+
+  const MODELS = [
+    { id: "claude-opus-5-5", label: "Claude Opus 5.5 (default)" },
+    { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5" },
+    { id: "claude-haiku-5-5", label: "Claude Haiku 5.5" },
+    { id: "claude-fable-5-2", label: "Claude Fable 5.2" },
+  ];
+  const EFFORTS: Effort[] = ["low", "medium", "high", "xhigh", "max"];
+  const CUSTOM = "__custom";
+
+  const meta = $derived(NODE_META[data.kind]);
+  const run = $derived(runState[nodeId]);
+
+  // Typed views of the config, one per node kind.
+  const trigger = $derived(data.config as TriggerConfig);
+  const claude = $derived(data.config as ClaudeConfig);
+  const http = $derived(data.config as HttpConfig);
+  const template = $derived(data.config as TemplateConfig);
+  const condition = $derived(data.config as ConditionConfig);
+  const output = $derived(data.config as OutputConfig);
+
+  /** Tracks "Other model id…" separately so an empty custom id doesn't snap back to a listed model. */
+  let customModel = $state(false);
+  const showCustomModel = $derived(customModel || !MODELS.some((m) => m.id === claude.model));
+
+  function set(patch: object) {
+    onchange({ ...data, config: { ...data.config, ...patch } as WorkflowNodeData["config"] });
+  }
+
+  const value = (e: Event) => (e.currentTarget as HTMLInputElement).value;
+</script>
+
+<div class="inspector">
+  <div class="inspector-head">
+    <span class="wf-node-icon" style:background={meta.color}>{meta.icon}</span>
+    <div>
+      <div class="inspector-kind">{meta.title}</div>
+      <div class="hint">id: <code>{nodeId}</code></div>
+    </div>
+  </div>
+
+  <label>
+    Name
+    <input value={data.label} oninput={(e) => onchange({ ...data, label: value(e) })} />
+  </label>
+
+  {#snippet placeholderHelp()}
+    <p class="hint">
+      Use <code>{"{{input}}"}</code> for the output of connected nodes, or <code>{"{{node.<id>}}"}</code> for
+      any earlier node.
+    </p>
+  {/snippet}
+
+  {#if data.kind === "trigger"}
+    <label>
+      Sample input
+      <textarea
+        rows="6"
+        value={trigger.sampleInput}
+        oninput={(e) => set({ sampleInput: value(e) })}
+        placeholder="Used when you run without typing an input"
+      ></textarea>
+    </label>
+  {:else if data.kind === "claude"}
+    <label>
+      Model
+      <select
+        value={showCustomModel ? CUSTOM : claude.model}
+        onchange={(e) => {
+          const v = value(e);
+          customModel = v === CUSTOM;
+          set({ model: customModel ? "" : v });
+        }}
+      >
+        {#each MODELS as m (m.id)}
+          <option value={m.id}>{m.label}</option>
+        {/each}
+        <option value={CUSTOM}>Other model id…</option>
+      </select>
+    </label>
+    {#if showCustomModel}
+      <label>
+        Model id
+        <input value={claude.model} oninput={(e) => set({ model: value(e) })} placeholder="claude-…" />
+      </label>
+    {/if}
+    <label>
+      System prompt
+      <textarea
+        rows="3"
+        value={claude.system}
+        oninput={(e) => set({ system: value(e) })}
+        placeholder="Optional: role and rules for Claude"
+      ></textarea>
+    </label>
+    <label>
+      Prompt
+      <textarea rows="8" value={claude.prompt} oninput={(e) => set({ prompt: value(e) })}></textarea>
+      {@render placeholderHelp()}
+    </label>
+    <div class="row">
+      <label>
+        Effort
+        <select value={claude.effort} onchange={(e) => set({ effort: value(e) as Effort })}>
+          {#each EFFORTS as effort (effort)}
+            <option>{effort}</option>
+          {/each}
+        </select>
+      </label>
+      <label>
+        Max tokens
+        <input
+          type="number"
+          min="256"
+          max="128000"
+          step="256"
+          value={claude.maxTokens}
+          oninput={(e) => set({ maxTokens: Number(value(e)) })}
+        />
+      </label>
+    </div>
+    <p class="hint">Higher effort lets Claude think longer: better on hard tasks, slower and costlier.</p>
+  {:else if data.kind === "http"}
+    <div class="row">
+      <label style="flex: 0 0 96px">
+        Method
+        <select value={http.method} onchange={(e) => set({ method: value(e) })}>
+          {#each ["GET", "POST", "PUT", "DELETE"] as method (method)}
+            <option>{method}</option>
+          {/each}
+        </select>
+      </label>
+      <label>
+        URL
+        <input value={http.url} oninput={(e) => set({ url: value(e) })} />
+      </label>
+    </div>
+    <label>
+      Headers (JSON)
+      <textarea rows="3" value={http.headers} oninput={(e) => set({ headers: value(e) })}></textarea>
+    </label>
+    {#if http.method !== "GET"}
+      <label>
+        Body
+        <textarea rows="5" value={http.body} oninput={(e) => set({ body: value(e) })}></textarea>
+      </label>
+    {/if}
+    {@render placeholderHelp()}
+  {:else if data.kind === "template"}
+    <label>
+      Template
+      <textarea rows="8" value={template.template} oninput={(e) => set({ template: value(e) })}></textarea>
+      {@render placeholderHelp()}
+    </label>
+  {:else if data.kind === "condition"}
+    <div class="row">
+      <label style="flex: 0 0 120px">
+        Input…
+        <select value={condition.mode} onchange={(e) => set({ mode: value(e) })}>
+          <option value="contains">contains</option>
+          <option value="equals">equals</option>
+          <option value="regex">matches regex</option>
+        </select>
+      </label>
+      <label>
+        Value
+        <input value={condition.value} oninput={(e) => set({ value: value(e) })} />
+      </label>
+    </div>
+    <label class="checkbox">
+      <input
+        type="checkbox"
+        checked={condition.caseSensitive}
+        onchange={(e) => set({ caseSensitive: (e.currentTarget as HTMLInputElement).checked })}
+      />
+      Case sensitive
+    </label>
+    <p class="hint">The input passes through unchanged to the true or false branch.</p>
+  {:else if data.kind === "output"}
+    <label>
+      Result label
+      <input value={output.label} oninput={(e) => set({ label: value(e) })} />
+    </label>
+  {/if}
+
+  {#if run && (run.output || run.error)}
+    <div class="inspector-output">
+      <div class="section-title">
+        Last run · {run.status}{#if typeof run.meta?.outputTokens === "number"}
+          · {run.meta.outputTokens} output tokens{/if}
+      </div>
+      {#if run.error}
+        <pre class="error">{run.error}</pre>
+      {:else}
+        <pre>{run.output}</pre>
+      {/if}
+    </div>
+  {/if}
+
+  <button class="danger" onclick={ondelete}>Delete node</button>
+</div>
