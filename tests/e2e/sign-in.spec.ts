@@ -26,3 +26,10 @@ test("asks for the password, then opens the editor, and signs out", async ({ pag
 test("refuses API calls without signing in", async ({ request }) => {
   expect((await request.get(`${BASE}/api/workflows`)).status()).toBe(401);
 });
+
+test("sends a Content Security Policy", async ({ request }) => {
+  const res = await request.get(`${BASE}/login`);
+  const csp = res.headers()["content-security-policy"];
+  expect(csp).toContain("script-src 'self'");
+  expect(csp).toContain("frame-ancestors 'none'");
+});

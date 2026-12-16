@@ -165,7 +165,8 @@ addresses (such as `169.254.169.254`), which are always refused. Before others c
   checked, and so is every redirect);
 - optionally set `HTTP_ALLOWED_HOSTS` (comma-separated) to allow only those hosts and their subdomains.
 
-Authorization and cookie headers are dropped when a redirect leaves the original site. A hostname whose DNS
+The app sends a Content Security Policy that only allows its own scripts and connections, and stops other
+sites from framing it. Authorization and cookie headers are dropped when a redirect leaves the original site. A hostname whose DNS
 answer changes between the check and the request (DNS rebinding) can still slip past
 `HTTP_BLOCK_PRIVATE`; `HTTP_ALLOWED_HOSTS` doesn't have that gap. Keep API keys in `.env`, which is git-ignored.
 

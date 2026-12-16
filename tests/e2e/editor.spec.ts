@@ -6,6 +6,10 @@ let pageErrors: string[] = [];
 test.beforeEach(async ({ page }) => {
   pageErrors = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
+  // Anything the Content Security Policy blocks shows up as a console error.
+  page.on("console", (msg) => {
+    if (msg.type() === "error" && /Content Security Policy/i.test(msg.text())) pageErrors.push(msg.text());
+  });
   await page.goto("/");
   await expect(page.locator(".wf-node")).toHaveCount(3);
 });
