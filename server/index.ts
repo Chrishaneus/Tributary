@@ -4,6 +4,7 @@ import path from "node:path";
 import { DEFAULT_MODEL } from "../shared/defaults";
 import type { RunEvent, Workflow } from "../shared/types";
 import { runWorkflow } from "./engine";
+import { PRESETS } from "./presets";
 import { deleteWorkflow, getWorkflow, InvalidIdError, listWorkflows, saveWorkflow } from "./storage";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
@@ -17,6 +18,10 @@ const HOST = process.env.HOST ?? "127.0.0.1";
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, defaultModel: process.env.DEFAULT_CLAUDE_MODEL ?? DEFAULT_MODEL });
+});
+
+app.get("/api/presets", (_req, res) => {
+  res.json(PRESETS);
 });
 
 app.get("/api/workflows", async (_req, res, next) => {

@@ -15,10 +15,11 @@ import {
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_MODEL, NODE_DEFAULTS, NODE_META } from "../shared/defaults";
-import type { ClaudeConfig, NodeKind, RunEvent, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "../shared/types";
+import type { ClaudeConfig, NodeKind, Preset, RunEvent, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "../shared/types";
 import { api, runWorkflow } from "./api";
 import { Inspector } from "./components/Inspector";
 import { RunPanel, type RunLogEntry } from "./components/RunPanel";
+import { PresetList } from "./components/PresetList";
 import { DRAG_MIME, Sidebar } from "./components/Sidebar";
 import { WorkflowNode as WorkflowNodeView, type FlowNode } from "./components/WorkflowNode";
 import { RunStateContext, type NodeRunState } from "./runState";
@@ -66,6 +67,7 @@ function Editor() {
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initial.edges as Edge[]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [saved, setSaved] = useState<Workflow[]>([]);
+  const [presets, setPresets] = useState<Preset[]>([]);
   const [status, setStatus] = useState("");
 
   const [runInput, setRunInput] = useState("");
@@ -78,6 +80,7 @@ function Editor() {
   useEffect(() => {
     api.health().then((h) => setDefaultModel(h.defaultModel)).catch(() => setStatus("Can't reach the server. Is `npm run dev` running?"));
     api.listWorkflows().then(setSaved).catch(() => {});
+    api.presets().then(setPresets).catch(() => {});
   }, []);
 
   const flash = (text: string) => {
@@ -108,6 +111,13 @@ function Editor() {
     },
     [flow, setNodes, setEdges],
   );
+
+  /** Opens a preset as a new, unsaved workflow so the preset itself never changes. */
+  const openPreset = (preset: Preset) => {
+    const { category: _category, ...wf } = structuredClone(preset);
+    loadWorkflow({ ...wf, id: `wf-${Date.now().toString(36)}` });
+    flash(`Loaded preset "${preset.name}". Save to keep your changes.`);
+  };
 
   const onConnect = useCallback(
     (c: Connection) => setEdges((eds) => addEdge({ ...c, id: `e-${shortId()}` }, eds)),
@@ -259,7 +269,9 @@ function Editor() {
           onAddNode={(kind) => addNode(kind)}
           onOpen={loadWorkflow}
           onDelete={removeSaved}
-        />
+        >
+          <PresetList presets={presets} onOpen={openPreset} />
+        </Sidebar>
 
         <main className="canvas" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
           <ReactFlow
