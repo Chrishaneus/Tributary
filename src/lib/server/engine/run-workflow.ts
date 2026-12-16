@@ -1,4 +1,4 @@
-import { describeClaudeError } from "#lib/server/claude/client.ts";
+import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { executeForEach, runsPerItem } from "#lib/server/engine/for-each.ts";
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
 import type { Emit, NodeInput } from "#lib/server/engine/types.ts";

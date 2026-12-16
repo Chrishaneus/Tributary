@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { ANTHROPIC_API_KEY, MOCK_CLAUDE } from "$app/env/private";
 import { checkJsonSchema } from "#lib/shared/json.ts";
-import { BUILTIN_MODELS, type ModelList } from "#lib/shared/models.ts";
+import { CREDENTIALS_HINT, fallbacksIn } from "#lib/server/claude/errors.ts";
+import { runMock } from "#lib/server/claude/mock.ts";
 import type { ClaudeConfig } from "#lib/shared/types.ts";
 
 let client: Anthropic | undefined;
@@ -10,7 +11,7 @@ let client: Anthropic | undefined;
  * Creates the client on first use. A key in .env (read by SvelteKit) wins; otherwise the SDK
  * resolves credentials itself: ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, or an `ant auth login` profile.
  */
-function getClient(): Anthropic {
+export function getClient(): Anthropic {
   client ??= new Anthropic(ANTHROPIC_API_KEY ? { apiKey: ANTHROPIC_API_KEY } : {});
   return client;
 }
@@ -26,9 +27,6 @@ const FALLBACK_MODELS = new Set([
 
 /** How many times a paused server-tool turn is resumed before giving up. */
 const MAX_RESUMES = 5;
-
-const CREDENTIALS_HINT =
-  "To connect Claude: run `ant auth login`, or set ANTHROPIC_API_KEY in .env, then restart the server.";
 
 export interface ClaudeResult {
   text: string;
@@ -160,91 +158,4 @@ function parseSchemaOrThrow(text: string): Record<string, unknown> {
   const { schema, problems } = checkJsonSchema(text);
   if (!schema || problems.length) throw new Error(problems[0] ?? "The JSON schema is not valid.");
   return schema;
-}
-
-/** Builds a placeholder value that matches a JSON Schema: the first enum value, empty text, 0, and so on. */
-function sampleFor(schema: unknown): unknown {
-  if (typeof schema !== "object" || schema === null) return null;
-  const s = schema as Record<string, unknown>;
-  if (Array.isArray(s.enum)) return s.enum[0];
-  switch (s.type) {
-    case "object":
-      return Object.fromEntries(
-        Object.entries((s.properties as Record<string, unknown>) ?? {}).map(([k, v]) => [k, sampleFor(v)]),
-      );
-    case "array":
-      return [];
-    case "string":
-      return "mock";
-    case "number":
-    case "integer":
-      return 0;
-    case "boolean":
-      return false;
-    default:
-      return null;
-  }
-}
-
-/** Fake Claude for demos and tests: streams a short reply that quotes the prompt, or sample JSON. */
-async function runMock(
-  config: ClaudeConfig,
-  prompt: string,
-  schema: Record<string, unknown> | undefined,
-  onText: (delta: string) => void,
-  onThinking: (delta: string) => void,
-  signal: AbortSignal,
-): Promise<ClaudeResult> {
-  if (config.showThinking) onThinking("Mock thinking: reading the prompt and planning a short reply.");
-  const text = schema ? JSON.stringify(sampleFor(schema)) : `[mock ${config.model}] ${prompt.slice(0, 200)}`;
-  for (const word of text.split(/(?<= )/)) {
-    if (signal.aborted) throw new Error("Run cancelled.");
-    onText(word);
-    await new Promise((r) => setTimeout(r, 5));
-  }
-  return { text, meta: { model: config.model, mock: true, outputTokens: text.split(" ").length } };
-}
-
-const MODEL_LIST_TTL_MS = 60 * 60 * 1000;
-let modelCache: { list: ModelList; at: number } | undefined;
-
-/**
- * Models this account can use, from the Models API, cached for an hour. Falls back to the built-in
- * list when there are no credentials, in mock mode, or when the API can't be reached.
- */
-export async function listModels(): Promise<ModelList> {
-  if (MOCK_CLAUDE) return { models: BUILTIN_MODELS, source: "builtin" };
-  if (modelCache && Date.now() - modelCache.at < MODEL_LIST_TTL_MS) return modelCache.list;
-  try {
-    const models = [];
-    for await (const model of getClient().models.list()) {
-      if (model.lifecycle === "active") models.push({ id: model.id, label: model.display_name });
-    }
-    if (models.length === 0) return { models: BUILTIN_MODELS, source: "builtin" };
-    modelCache = { list: { models, source: "api" }, at: Date.now() };
-    return modelCache.list;
-  } catch {
-    return { models: BUILTIN_MODELS, source: "builtin" };
-  }
-}
-
-/** One entry per model that declined and handed the request to a fallback model. */
-export function fallbacksIn(content: Anthropic.Beta.BetaContentBlock[]): { from: string; to: string }[] {
-  return content
-    .filter((block) => block.type === "fallback")
-    .map((block) => ({ from: block.from.model, to: block.to.model }));
-}
-
-/** Turns SDK errors into short messages for the UI. */
-export function describeClaudeError(err: unknown): string {
-  if (err instanceof Anthropic.AuthenticationError) {
-    return `Claude authentication failed. ${CREDENTIALS_HINT}`;
-  }
-  if (err instanceof Anthropic.PermissionDeniedError) return `Claude permission denied: ${err.message}`;
-  if (err instanceof Anthropic.NotFoundError) return `Claude model or resource not found: ${err.message}`;
-  if (err instanceof Anthropic.RateLimitError) return "Claude rate limit reached. Try again shortly.";
-  if (err instanceof Anthropic.BadRequestError) return `Claude rejected the request: ${err.message}`;
-  if (err instanceof Anthropic.APIError) return `Claude API error ${err.status ?? ""}: ${err.message}`;
-  if (err instanceof Error) return err.message;
-  return String(err);
 }

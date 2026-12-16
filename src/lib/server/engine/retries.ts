@@ -1,4 +1,4 @@
-import { describeClaudeError } from "#lib/server/claude/client.ts";
+import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { executeNode } from "#lib/server/engine/execute-node.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import type { ItemVars } from "#lib/server/engine/template.ts";

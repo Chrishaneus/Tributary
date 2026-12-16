@@ -4,10 +4,7 @@ import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.t
 
 // Claude calls are replaced with a fake that echoes the prompt, so tests cost nothing.
 const runClaude = vi.hoisted(() => vi.fn());
-vi.mock("#lib/server/claude/client.ts", () => ({
-  runClaude,
-  describeClaudeError: (err: unknown) => (err instanceof Error ? err.message : String(err)),
-}));
+vi.mock("#lib/server/claude/client.ts", () => ({ runClaude }));
 
 beforeEach(() => {
   runClaude.mockReset();

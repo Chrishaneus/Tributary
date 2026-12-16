@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
-import { fallbacksIn } from "#lib/server/claude/client.ts";
+import { fallbacksIn } from "#lib/server/claude/errors.ts";
 
 describe("fallbacksIn", () => {
   it("lists each model hand-over in the reply", () => {
