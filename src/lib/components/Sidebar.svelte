@@ -15,7 +15,7 @@
 
   let { saved, currentId, onaddnode, onopen, ondelete, children }: Props = $props();
 
-  const KINDS: NodeKind[] = ["trigger", "claude", "http", "template", "condition", "output"];
+  const KINDS: NodeKind[] = ["trigger", "claude", "http", "template", "condition", "split", "json", "output"];
 </script>
 
 <aside class="sidebar">

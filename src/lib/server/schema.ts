@@ -4,12 +4,12 @@ import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData }
 /** A request body that isn't a valid workflow. The message says which field is wrong. */
 export class SchemaError extends Error {}
 
-/** Settings that only accept a fixed set of values. */
-const ALLOWED: Record<string, readonly string[]> = {
-  effort: ["low", "medium", "high", "xhigh", "max"],
-  method: ["GET", "POST", "PUT", "DELETE"],
-  mode: ["contains", "equals", "regex", "field"],
-  outputFormat: ["text", "json"],
+/** Settings that only accept a fixed set of values, per node kind. */
+const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
+  claude: { effort: ["low", "medium", "high", "xhigh", "max"], outputFormat: ["text", "json"] },
+  http: { method: ["GET", "POST", "PUT", "DELETE"] },
+  condition: { mode: ["contains", "equals", "regex", "field"] },
+  split: { mode: ["lines", "separator", "json"] },
 };
 
 const NODE_ID = /^[\w-]{1,80}$/;
@@ -39,8 +39,9 @@ function parseConfig(kind: NodeKind, raw: unknown, field: string): WorkflowNodeD
   for (const [key, fallback] of Object.entries(defaults)) {
     const value = raw[key] ?? fallback;
     if (typeof value !== typeof fallback) throw new SchemaError(`${field}.${key} must be a ${typeof fallback}.`);
-    if (ALLOWED[key] && !ALLOWED[key].includes(value as string)) {
-      throw new SchemaError(`${field}.${key} must be one of: ${ALLOWED[key].join(", ")}.`);
+    const allowed = ALLOWED[kind]?.[key];
+    if (allowed && !allowed.includes(value as string)) {
+      throw new SchemaError(`${field}.${key} must be one of: ${allowed.join(", ")}.`);
     }
     config[key] = value;
   }

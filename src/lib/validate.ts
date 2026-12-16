@@ -5,6 +5,7 @@ import type {
   ConditionConfig,
   HttpConfig,
   OutputConfig,
+  SplitConfig,
   TemplateConfig,
   Workflow,
 } from "#lib/types.ts";
@@ -36,6 +37,8 @@ function templatedText(node: Workflow["nodes"][number]): string[] {
     case "template":
       return [(data.config as TemplateConfig).template];
     case "condition":
+    case "split":
+    case "json":
       return [];
     case "output":
       return [(data.config as OutputConfig).label];
@@ -135,6 +138,11 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
             at("error", 'Headers must be a JSON object, for example {"Accept": "application/json"}.');
           }
         }
+        break;
+      }
+      case "split": {
+        const c = data.config as SplitConfig;
+        if (c.mode === "separator" && !c.separator) at("error", "Enter the separator to split on.");
         break;
       }
       case "condition": {

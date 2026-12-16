@@ -2,6 +2,8 @@ import type {
   ClaudeConfig,
   ConditionConfig,
   HttpConfig,
+  JsonConfig,
+  SplitConfig,
   TemplateConfig,
   TriggerConfig,
   RunEvent,
@@ -131,9 +133,44 @@ async function executeNode(
       const branch = evaluateCondition(data.config as ConditionConfig, input) ? "true" : "false";
       return { output: input, meta: { branch }, branch };
     }
+    case "split":
+      return splitItems(data.config as SplitConfig, input);
+    case "json":
+      return pickJson(data.config as JsonConfig, input);
     case "output":
       return { output: input };
   }
+}
+
+/** Turns text into a JSON list of items. Blank items are dropped and whitespace is trimmed. */
+export function splitItems(config: SplitConfig, input: string): NodeResult {
+  let items: unknown[];
+  if (config.mode === "json") {
+    try {
+      items = JSON.parse(input);
+    } catch {
+      throw new Error("The input is not valid JSON.");
+    }
+    if (!Array.isArray(items)) throw new Error("The input is JSON but not a list.");
+  } else {
+    const parts = config.mode === "lines" ? input.split(/\r?\n/) : input.split(config.separator);
+    items = parts.map((p) => p.trim()).filter(Boolean);
+  }
+  return { output: JSON.stringify(items), meta: { items: items.length } };
+}
+
+/** Parses JSON input and returns one field. Text values come out as plain text, others as JSON. */
+export function pickJson(config: JsonConfig, input: string): NodeResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(input);
+  } catch {
+    throw new Error("The input is not valid JSON.");
+  }
+  const value = getPath(parsed, config.path);
+  if (value === undefined) throw new Error(`The input has no field "${config.path}".`);
+  if (typeof value === "string") return { output: value };
+  return { output: JSON.stringify(value, null, config.pretty ? 2 : undefined) };
 }
 
 class NodeTimeoutError extends Error {}

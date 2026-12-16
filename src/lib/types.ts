@@ -8,6 +8,8 @@ export type NodeKind =
   | "http"
   | "template"
   | "condition"
+  | "split"
+  | "json"
   | "output";
 
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
@@ -63,6 +65,19 @@ export interface ConditionConfig {
   caseSensitive: boolean;
 }
 
+export interface SplitConfig {
+  /** lines: one item per line; separator: split on `separator`; json: the input is already a JSON array. */
+  mode: "lines" | "separator" | "json";
+  separator: string;
+}
+
+export interface JsonConfig {
+  /** Dot-separated path to pick, for example "items.0.title". Empty keeps the whole value. */
+  path: string;
+  /** Format objects and lists with indentation. */
+  pretty: boolean;
+}
+
 export interface OutputConfig {
   label: string;
 }
@@ -73,6 +88,8 @@ export interface NodeConfigMap {
   http: HttpConfig;
   template: TemplateConfig;
   condition: ConditionConfig;
+  split: SplitConfig;
+  json: JsonConfig;
   output: OutputConfig;
 }
 

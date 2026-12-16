@@ -30,6 +30,8 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
     label: "If",
     config: { mode: "contains", value: "", field: "", caseSensitive: false },
   },
+  split: { label: "Split", config: { mode: "lines", separator: "," } },
+  json: { label: "JSON", config: { path: "", pretty: true } },
   output: { label: "Output", config: { label: "Result" } },
 };
 
@@ -39,5 +41,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   http: { title: "HTTP request", description: "Call an external URL or API", color: "#3b82f6", icon: "⇄" },
   template: { title: "Template", description: "Reshape text with placeholders", color: "#8b5cf6", icon: "{ }" },
   condition: { title: "If", description: "Branch on the input's content", color: "#10b981", icon: "⑂" },
+  split: { title: "Split", description: "Turn text into a list of items", color: "#ec4899", icon: "☰" },
+  json: { title: "JSON", description: "Pick a field from JSON", color: "#14b8a6", icon: "{·}" },
   output: { title: "Output", description: "Collects the final result", color: "#64748b", icon: "■" },
 };

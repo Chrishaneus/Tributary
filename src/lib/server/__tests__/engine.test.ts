@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderTemplate, runWorkflow } from "../engine";
+import type { SplitConfig } from "#lib/types.ts";
+import { pickJson, renderTemplate, runWorkflow, splitItems } from "../engine";
 import { edge, node, recorder, workflow } from "./helpers";
 
 // Claude calls are replaced with a fake that echoes the prompt, so tests cost nothing.
@@ -326,5 +327,27 @@ describe("retries and timeouts", () => {
     await done;
     vi.useRealTimers();
     expect(r.end()).toMatchObject({ ok: false, error: "Timed out after 2 seconds." });
+  });
+});
+
+describe("Split and JSON nodes", () => {
+  it.each([
+    [{ mode: "lines", separator: "" }, "a\n\n b \r\nc", ["a", "b", "c"]],
+    [{ mode: "separator", separator: ";" }, "x; y;;z", ["x", "y", "z"]],
+    [{ mode: "json", separator: "" }, '[1, {"a": 2}]', [1, { a: 2 }]],
+  ] as const)("splits %j", (config, input, expected) => {
+    expect(JSON.parse(splitItems(config as SplitConfig, input).output)).toEqual(expected);
+  });
+
+  it("rejects JSON that isn't a list", () => {
+    expect(() => splitItems({ mode: "json", separator: "" }, '{"a":1}')).toThrow(/not a list/);
+  });
+
+  it("picks fields from JSON", () => {
+    const input = '{"items": [{"title": "First"}], "count": 2}';
+    expect(pickJson({ path: "items.0.title", pretty: false }, input).output).toBe("First");
+    expect(pickJson({ path: "count", pretty: false }, input).output).toBe("2");
+    expect(pickJson({ path: "items", pretty: false }, input).output).toBe('[{"title":"First"}]');
+    expect(() => pickJson({ path: "nope", pretty: false }, input)).toThrow(/no field "nope"/);
   });
 });

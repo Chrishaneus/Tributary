@@ -5,7 +5,9 @@
     ConditionConfig,
     Effort,
     HttpConfig,
+    JsonConfig,
     OutputConfig,
+    SplitConfig,
     TemplateConfig,
     TriggerConfig,
     WorkflowNodeData,
@@ -263,6 +265,43 @@
       The input passes through unchanged to the true or false branch.{#if condition.mode === "field"}
         Use dots for nested fields, for example <code>customer.tier</code>.{/if}
     </p>
+  {:else if data.kind === "split"}
+    {@const split = data.config as SplitConfig}
+    <div class="row">
+      <label>
+        Split the input
+        <select value={split.mode} onchange={(e) => set({ mode: value(e) })}>
+          <option value="lines">into lines</option>
+          <option value="separator">on a separator</option>
+          <option value="json">from a JSON list</option>
+        </select>
+      </label>
+      {#if split.mode === "separator"}
+        <label style="flex: 0 0 110px">
+          Separator
+          <input value={split.separator} oninput={(e) => set({ separator: value(e) })} />
+        </label>
+      {/if}
+    </div>
+    <p class="hint">
+      Outputs a JSON list. Blank items are dropped. Connect it to a node with "Run once per item" turned on to
+      process each item.
+    </p>
+  {:else if data.kind === "json"}
+    {@const pick = data.config as JsonConfig}
+    <label>
+      Field
+      <input value={pick.path} oninput={(e) => set({ path: value(e) })} placeholder="items.0.title" />
+    </label>
+    <label class="checkbox">
+      <input
+        type="checkbox"
+        checked={pick.pretty}
+        onchange={(e) => set({ pretty: (e.currentTarget as HTMLInputElement).checked })}
+      />
+      Indent objects and lists
+    </label>
+    <p class="hint">Use dots for nested fields and numbers for list positions. Leave empty to keep the whole value.</p>
   {:else if data.kind === "output"}
     <label>
       Result label
