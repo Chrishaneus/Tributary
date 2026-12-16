@@ -11,13 +11,15 @@
     "prepare": "svelte-kit sync || echo ''",
     "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
     "@xyflow/svelte": "^2.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@sveltejs/adapter-node": "^6.0.7",
     "@sveltejs/kit": "^3.5.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",

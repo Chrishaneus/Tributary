@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { ANTHROPIC_API_KEY } from "$app/env/private";
+import { ANTHROPIC_API_KEY, MOCK_CLAUDE } from "$app/env/private";
 import type { ClaudeConfig } from "#lib/types.ts";
 
 let client: Anthropic | undefined;
@@ -41,6 +41,8 @@ export async function runClaude(
   onText: (delta: string) => void,
   signal: AbortSignal,
 ): Promise<ClaudeResult> {
+  if (MOCK_CLAUDE) return runMock(config, prompt, onText, signal);
+
   const useFallback = FALLBACK_MODELS.has(config.model);
 
   const stream = getClient().beta.messages.stream(
@@ -90,6 +92,22 @@ export async function runClaude(
       outputTokens: message.usage.output_tokens,
     },
   };
+}
+
+/** Fake Claude for demos and tests: streams a short reply that quotes the prompt. */
+async function runMock(
+  config: ClaudeConfig,
+  prompt: string,
+  onText: (delta: string) => void,
+  signal: AbortSignal,
+): Promise<ClaudeResult> {
+  const text = `[mock ${config.model}] ${prompt.slice(0, 200)}`;
+  for (const word of text.split(/(?<= )/)) {
+    if (signal.aborted) throw new Error("Run cancelled.");
+    onText(word);
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  return { text, meta: { model: config.model, mock: true, outputTokens: text.split(" ").length } };
 }
 
 /** Turns SDK errors into short messages for the UI. */

@@ -6,3 +6,5 @@ dist/
 data/workflows/*.json
 .svelte-kit/
 build/
+test-results/
+playwright-report/
