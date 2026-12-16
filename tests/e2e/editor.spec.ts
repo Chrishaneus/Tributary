@@ -131,3 +131,22 @@ test("checks the schedule pattern as you type", async ({ page }) => {
   await expect(page.locator(".schedule .error-text")).toContainText("isn't a valid cron pattern");
   await expect(page.locator(".schedule")).toContainText("Save the workflow to start the schedule.");
 });
+
+test("exports a workflow and imports it back as a new workflow", async ({ page }) => {
+  await page.getByRole("button", { name: /Code review/ }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("Code-review.workflow.json");
+  const file = await download.path();
+
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await expect(page.locator(".wf-node")).toHaveCount(3);
+  await page.locator('input[type="file"]').setInputFiles(file);
+  await expect(page.locator(".wf-name")).toHaveValue("Code review");
+  await expect(page.locator(".wf-node")).toHaveCount(5);
+  await expect(page.locator(".status-text")).toContainText("Imported");
+
+  await page.locator('input[type="file"]').setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from('{"nodes": 1}') });
+  await expect(page.locator(".status-text")).toContainText("Import failed: nodes must be a list.");
+});

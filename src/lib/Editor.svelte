@@ -207,6 +207,38 @@
     }
   }
 
+  /** Downloads the workflow as a JSON file. The webhook token is left out. */
+  function exportWorkflow() {
+    const { webhook: _token, ...wf } = currentWorkflow();
+    const blob = new Blob([JSON.stringify(wf, null, 2)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `${meta.name.replace(/[^\w.-]+/g, "-").replace(/^-|-$/g, "") || "workflow"}.workflow.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  let importInput: HTMLInputElement;
+
+  /** Opens a workflow file as a new, unsaved workflow. */
+  async function importWorkflow(file: File) {
+    try {
+      let raw: unknown;
+      try {
+        raw = JSON.parse(await file.text());
+      } catch {
+        throw new Error("the file isn't JSON");
+      }
+      const wf = await api.importWorkflow(raw);
+      await loadWorkflow({ ...wf, id: `wf-${Date.now().toString(36)}` });
+      flash(`Imported "${wf.name}". Save to keep it.`);
+    } catch (err) {
+      flash(`Import failed: ${(err as Error).message}`);
+    } finally {
+      importInput.value = "";
+    }
+  }
+
   async function removeSaved(wf: Workflow) {
     if (!confirm(`Delete "${wf.name}"? This can't be undone.`)) return;
     await api.deleteWorkflow(wf.id);
@@ -331,6 +363,18 @@
     <span class="status-text">{status}</span>
     <div class="topbar-actions">
       <button class="secondary" onclick={() => loadWorkflow(starterWorkflow(defaultModel))}>New</button>
+      <button class="secondary" onclick={() => importInput.click()}>Import</button>
+      <input
+        type="file"
+        accept=".json,application/json"
+        hidden
+        bind:this={importInput}
+        onchange={(e) => {
+          const file = (e.currentTarget as HTMLInputElement).files?.[0];
+          if (file) importWorkflow(file);
+        }}
+      />
+      <button class="secondary" onclick={exportWorkflow}>Export</button>
       <button class="secondary" onclick={save}>Save</button>
       {#if running}
         <button class="secondary" onclick={stop}>■ Stop</button>

@@ -17,7 +17,8 @@ passes its output to the next. Claude is the default AI step.
 - **Live runs**: each node shows whether it is running, done, skipped or failed, with a preview of its output.
   Final results show up in the side panel, ready to copy.
 - **Presets**: ready-made workflows to start from (see below).
-- **Saving**: workflows are saved as JSON files in `data/workflows/`.
+- **Saving**: workflows are saved as JSON files in `data/workflows/`. **Export** downloads one as a file;
+  **Import** opens a file as a new workflow.
 - **Run history**: the last 50 runs of each saved workflow (from the editor, webhooks or schedules) are
   kept in `data/runs/`. Open one from **History** to see its results on the canvas.
 

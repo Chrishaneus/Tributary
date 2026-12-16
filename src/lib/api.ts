@@ -25,6 +25,12 @@ export const api = {
   listRuns: (id: string) => fetch(`/api/workflows/${encodeURIComponent(id)}/runs`).then((r) => json<RunSummary[]>(r)),
   getRun: (id: string, runId: string) =>
     fetch(`/api/workflows/${encodeURIComponent(id)}/runs/${encodeURIComponent(runId)}`).then((r) => json<RunRecord>(r)),
+  importWorkflow: (raw: unknown) =>
+    fetch("/api/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(raw),
+    }).then((r) => json<Workflow>(r)),
   deleteWorkflow: async (id: string) => {
     const res = await fetch(`/api/workflows/${encodeURIComponent(id)}`, { method: "DELETE" });
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
