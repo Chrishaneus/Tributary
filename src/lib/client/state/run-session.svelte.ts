@@ -122,6 +122,9 @@ export class RunSession {
         this.#write(`${label} is waiting for approval: ${event.message.split("\n")[0].slice(0, 80)}`);
         this.waitingVersion++;
         break;
+      case "node-progress":
+        this.#write(`${label}: ${event.text}`);
+        break;
       case "node-skip":
         runState[event.nodeId] = { status: "skipped", output: "" };
         this.#write(`${label} skipped`);

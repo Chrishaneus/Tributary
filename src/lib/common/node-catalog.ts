@@ -4,6 +4,23 @@ export const DEFAULT_MODEL = "claude-opus-5-5";
 
 export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConfigMap[K] } } = {
   trigger: { label: "Manual trigger", config: { sampleInput: "" } },
+  agent: {
+    label: "Agent",
+    config: {
+      model: DEFAULT_MODEL,
+      system: "",
+      task: "{{input}}",
+      effort: "medium",
+      maxTokens: 16000,
+      maxTurns: 10,
+      httpTool: true,
+      pageTool: false,
+      gitTool: false,
+      gitTokenSecret: "GITHUB_TOKEN",
+      webSearch: false,
+      webFetch: false,
+    },
+  },
   claude: {
     label: "Claude",
     config: {
@@ -124,6 +141,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
 
 export const NODE_META: Record<NodeKind, { title: string; description: string; color: string; icon: string }> = {
   trigger: { title: "Manual trigger", description: "Starts the workflow with an input", color: "#f59e0b", icon: "▶" },
+  agent: { title: "Agent", description: "Let Claude use tools over several steps", color: "#c2410c", icon: "✧" },
   claude: { title: "Claude", description: "Ask Claude to process the input", color: "#d97757", icon: "✦" },
   http: { title: "HTTP request", description: "Call an external URL or API", color: "#3b82f6", icon: "⇄" },
   email: { title: "Email", description: "Send an email", color: "#3b82f6", icon: "✉" },
@@ -167,7 +185,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
 /** The node palette, by category, in the order the sidebar shows them. Every node kind appears once. */
 export const PALETTE: { title: string; kinds: NodeKind[] }[] = [
   { title: "Start", kinds: ["trigger"] },
-  { title: "AI", kinds: ["claude"] },
+  { title: "AI", kinds: ["claude", "agent"] },
   {
     title: "Connect",
     kinds: ["http", "git", "slack", "discord", "teams", "email", "browser", "rss", "database", "file"],

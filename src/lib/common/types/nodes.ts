@@ -3,6 +3,7 @@
 export type NodeKind =
   | "trigger"
   | "claude"
+  | "agent"
   | "http"
   | "git"
   | "slack"
@@ -311,8 +312,31 @@ export interface DatabaseConfig {
   maxRows: number;
 }
 
+/** Claude works on a task over several turns, calling tools, until it answers. */
+export interface AgentConfig {
+  model: string;
+  system: string;
+  /** The task; placeholders work. */
+  task: string;
+  effort: Effort;
+  /** Output tokens per turn. */
+  maxTokens: number;
+  /** Most turns (requests to Claude) before it must answer. */
+  maxTurns: number;
+  /** Tools that run in this app, under its network rules. */
+  httpTool: boolean;
+  pageTool: boolean;
+  gitTool: boolean;
+  /** Secret with the token git_read uses ("GITHUB_TOKEN" reads SECRET_GITHUB_TOKEN). */
+  gitTokenSecret: string;
+  /** Anthropic-hosted tools. */
+  webSearch: boolean;
+  webFetch: boolean;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
+  agent: AgentConfig;
   claude: ClaudeConfig;
   http: HttpConfig;
   email: EmailConfig;

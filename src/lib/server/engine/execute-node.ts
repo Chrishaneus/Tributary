@@ -21,6 +21,7 @@ import { convertCsv } from "#lib/server/nodes/csv.ts";
 import { dateTime } from "#lib/server/nodes/date-time.ts";
 import { runFile } from "#lib/server/nodes/files.ts";
 import { parseParams, runQuery } from "#lib/server/nodes/database.ts";
+import { runAgent } from "#lib/server/agent/run-agent.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Runs a single node on its input. */
@@ -40,6 +41,20 @@ export async function executeNode(
     case "trigger": {
       const cfg = data.config;
       return { output: ctx.triggerInput !== undefined && ctx.triggerInput !== "" ? ctx.triggerInput : cfg.sampleInput };
+    }
+    case "agent": {
+      const c = data.config;
+      const result = await runAgent(
+        c,
+        renderTemplate(c.task, input, ctx.outputs, vars),
+        renderTemplate(c.system, input, ctx.outputs, vars),
+        { signal, policy: netPolicy(), chromiumPath: CHROMIUM_PATH },
+        {
+          onText: (text) => (vars ? undefined : ctx.emit({ type: "node-delta", nodeId: node.id, text })),
+          onProgress: (text) => ctx.emit({ type: "node-progress", nodeId: node.id, text }),
+        },
+      );
+      return { output: result.text, meta: result.meta };
     }
     case "claude": {
       const cfg = data.config;

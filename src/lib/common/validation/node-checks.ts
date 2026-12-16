@@ -4,6 +4,7 @@ import { checkJsonSchema } from "#lib/common/json.ts";
 import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
 import type { Issue } from "#lib/common/validation.ts";
 import {
+  MAX_AGENT_TURNS,
   MAX_APPROVAL_MINUTES,
   MAX_CODE_SECONDS,
   MAX_DB_ROWS,
@@ -90,6 +91,21 @@ export function checkNodeWiring(
 export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "nodes" | "edges">, at: Report): void {
   const { data } = node;
   switch (data.kind) {
+    case "agent": {
+      const c = data.config;
+      if (!c.task.trim()) at("error", "Enter the task.");
+      if (!c.model.trim()) at("error", "Choose a model.");
+      if (!Number.isInteger(c.maxTurns) || c.maxTurns < 1 || c.maxTurns > MAX_AGENT_TURNS) {
+        at("error", `Allow between 1 and ${MAX_AGENT_TURNS} turns.`);
+      }
+      if (!Number.isInteger(c.maxTokens) || c.maxTokens < 1 || c.maxTokens > MAX_TOKENS_LIMIT) {
+        at("error", `Max tokens must be a whole number from 1 to ${MAX_TOKENS_LIMIT.toLocaleString("en")}.`);
+      }
+      if (!c.httpTool && !c.pageTool && !c.gitTool && !c.webSearch && !c.webFetch) {
+        at("warning", "No tools are switched on, so a Claude node would do the same.");
+      }
+      break;
+    }
     case "claude": {
       const c = data.config;
       if (!c.prompt.trim()) at("error", "The prompt is empty.");

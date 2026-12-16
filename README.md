@@ -23,22 +23,23 @@ passes its output to the next. Claude is the default AI step.
 
 ## Nodes
 
-| Node           | What it does                                                                                           |
-| -------------- | ------------------------------------------------------------------------------------------------------ |
-| Manual trigger | Starts a run with the run input, or its sample input                                                   |
-| Claude         | Asks Claude; text or JSON output, web search and fetch, thinking summaries                             |
-| HTTP request   | Calls a URL; can convert HTML to readable text                                                         |
-| Git            | GitHub or GitLab: read a file, list issues, get a pull request with its diff, create an issue, comment |
-| Slack message  | Posts a message to a channel through an incoming webhook, then passes its input on                     |
-| Browser        | Opens a page in headless Chromium and reads its text, HTML, matching elements or links                 |
-| Template       | Builds text from placeholders                                                                          |
-| If             | Sends its input down the true or false branch                                                          |
-| Split          | Turns text into a JSON list                                                                            |
-| Filter         | Keeps the list items that match                                                                        |
-| JSON           | Picks a field from JSON                                                                                |
-| Merge          | Combines several inputs into one                                                                       |
-| Wait           | Pauses before passing its input on                                                                     |
-| Output         | Collects a result                                                                                      |
+| Node           | What it does                                                                                              |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
+| Manual trigger | Starts a run with the run input, or its sample input                                                      |
+| Claude         | Asks Claude; text or JSON output, web search and fetch, thinking summaries                                |
+| Agent          | Claude works on a task over several turns with tools: HTTP requests, a browser, read-only git, web search |
+| HTTP request   | Calls a URL; can convert HTML to readable text                                                            |
+| Git            | GitHub or GitLab: read a file, list issues, get a pull request with its diff, create an issue, comment    |
+| Slack message  | Posts a message to a channel through an incoming webhook, then passes its input on                        |
+| Browser        | Opens a page in headless Chromium and reads its text, HTML, matching elements or links                    |
+| Template       | Builds text from placeholders                                                                             |
+| If             | Sends its input down the true or false branch                                                             |
+| Split          | Turns text into a JSON list                                                                               |
+| Filter         | Keeps the list items that match                                                                           |
+| JSON           | Picks a field from JSON                                                                                   |
+| Merge          | Combines several inputs into one                                                                          |
+| Wait           | Pauses before passing its input on                                                                        |
+| Output         | Collects a result                                                                                         |
 
 ## Getting started
 

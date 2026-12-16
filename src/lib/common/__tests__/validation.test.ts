@@ -311,3 +311,18 @@ it("keeps placeholders out of Database SQL", () => {
     "error: Don't put placeholders in the SQL; use $1, $2… (Postgres) or ? (SQLite) and list the values under Parameters.",
   ]);
 });
+
+it("checks Agent node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("a", "agent", { task: " ", maxTurns: 0 }),
+      node("b", "agent", { httpTool: false }),
+      node("c", "agent", { system: "Token: {{secret.KEY}}" }),
+    ],
+    [edge("t", "a"), edge("t", "b"), edge("t", "c")],
+  );
+  expect(messages(wf, "a")).toEqual(["error: Enter the task.", "error: Allow between 1 and 30 turns."]);
+  expect(messages(wf, "b")).toEqual(["warning: No tools are switched on, so a Claude node would do the same."]);
+  expect(messages(wf, "c").some((m) => m.includes("secret"))).toBe(true);
+});

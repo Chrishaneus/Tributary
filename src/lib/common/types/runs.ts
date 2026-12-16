@@ -25,6 +25,8 @@ export type RunEvent =
   | { type: "node-thinking"; nodeId: string; text: string }
   | { type: "node-end"; nodeId: string; output: string; meta?: Record<string, unknown> }
   | { type: "node-skip"; nodeId: string }
+  /** A step inside a node, such as an agent's tool call, for the run log. */
+  | { type: "node-progress"; nodeId: string; text: string }
   | { type: "node-waiting"; nodeId: string; approvalId: string; message: string }
   | { type: "node-retry"; nodeId: string; attempt: number; error: string }
   | { type: "node-error"; nodeId: string; error: string }

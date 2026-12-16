@@ -1,0 +1,142 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import type { AgentConfig } from "#lib/common/types.ts";
+
+const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key" }));
+vi.mock("$app/env/private", () => env);
+
+// A fake SDK client: each stream() call returns the next queued message.
+const requests: Record<string, unknown>[] = [];
+const replies: Record<string, unknown>[] = [];
+
+vi.mock("@anthropic-ai/sdk", () => {
+  class APIError extends Error {}
+  class Anthropic {
+    static APIError = APIError;
+    beta = {
+      messages: {
+        stream: (params: Record<string, unknown>) => {
+          requests.push(structuredClone(params));
+          const message = replies.shift();
+          return { on: () => {}, finalMessage: async () => message };
+        },
+      },
+    };
+  }
+  return { default: Anthropic };
+});
+
+// The HTTP tool's requests, answered without the network.
+const fetched: string[] = [];
+vi.mock("#lib/server/security/network-guard.ts", () => ({
+  guardedFetch: async (url: string) => {
+    fetched.push(url);
+    return new Response(`body of ${url}`, { status: 200, statusText: "OK", headers: { "content-type": "text/plain" } });
+  },
+}));
+
+const { runAgent } = await import("#lib/server/agent/run-agent.ts");
+
+const usage = { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+const config = (patch: Partial<AgentConfig> = {}): AgentConfig => ({ ...NODE_DEFAULTS.agent.config, ...patch });
+const toolUse = (id: string, input: unknown) => ({ type: "tool_use", id, name: "http_request", input });
+const answer = (text: string) => ({ model: "m", stop_reason: "end_turn", content: [{ type: "text", text }], usage });
+
+function run(cfg: AgentConfig) {
+  const progress: string[] = [];
+  const result = runAgent(
+    cfg,
+    "the task",
+    "",
+    { signal: new AbortController().signal, policy: { blockPrivate: true, allowedHosts: [] } as never },
+    { onText: () => {}, onProgress: (line) => progress.push(line) },
+  );
+  return { result, progress };
+}
+
+beforeEach(() => {
+  env.MOCK_CLAUDE = false;
+  requests.length = 0;
+  replies.length = 0;
+  fetched.length = 0;
+});
+
+describe("runAgent", () => {
+  it("runs a turn's tool calls and sends all their results back in one message", async () => {
+    const calls = [toolUse("t1", { url: "https://a.example" }), toolUse("t2", { url: "https://b.example" })];
+    replies.push({ model: "m", stop_reason: "tool_use", content: calls, usage }, answer("done"));
+
+    const { result, progress } = run(config());
+    const out = await result;
+
+    expect(fetched.sort()).toEqual(["https://a.example", "https://b.example"]);
+    expect(requests).toHaveLength(2);
+    const messages = requests[1].messages as { role: string; content: { tool_use_id: string; content: string }[] }[];
+    expect(messages).toHaveLength(3);
+    expect(messages[1]).toEqual({ role: "assistant", content: calls });
+    expect(messages[2].role).toBe("user");
+    expect(messages[2].content.map((r) => r.tool_use_id)).toEqual(["t1", "t2"]);
+    expect(messages[2].content[0].content).toContain("body of https://a.example");
+    expect(progress).toEqual(["http_request https://a.example", "http_request https://b.example"]);
+    expect(out.text).toBe("done");
+    expect(out.meta).toMatchObject({ turns: 2, inputTokens: 20, outputTokens: 10 });
+  });
+
+  it("answers invalid tool input with an error result instead of running the tool", async () => {
+    replies.push(
+      { model: "m", stop_reason: "tool_use", content: [toolUse("t1", { method: "GET" })], usage },
+      answer("ok"),
+    );
+
+    const out = await run(config()).result;
+
+    expect(fetched).toEqual([]);
+    const messages = requests[1].messages as { content: { is_error?: boolean; content: string }[] }[];
+    expect(messages[2].content[0]).toMatchObject({ is_error: true });
+    expect(messages[2].content[0].content).toContain('"url" is required');
+    expect(out.meta.toolCalls).toEqual([{ name: "http_request", ok: false }]);
+  });
+
+  it("switches tools off on the last allowed turn and asks for an answer", async () => {
+    replies.push(
+      { model: "m", stop_reason: "tool_use", content: [toolUse("t1", { url: "https://a.example" })], usage },
+      answer("final"),
+    );
+
+    const out = await run(config({ maxTurns: 2 })).result;
+
+    expect(requests[0]).not.toHaveProperty("tool_choice");
+    expect(requests[1].tool_choice).toEqual({ type: "none" });
+    const last = (requests[1].messages as { content: { type: string; text?: string }[] }[])[2].content.at(-1);
+    expect(last).toMatchObject({ type: "text" });
+    expect(last?.text).toMatch(/final answer/);
+    expect(out.text).toBe("final");
+  });
+
+  it("sends only the tools that are switched on", async () => {
+    replies.push(answer("a"));
+    await run(config({ httpTool: false, gitTool: true, webSearch: true })).result;
+    const names = (requests[0].tools as { name: string }[]).map((t) => t.name);
+    expect(names).toEqual(["git_read", "web_search"]);
+  });
+
+  it("fails when a tool call is cut off at Max tokens", async () => {
+    replies.push({ model: "m", stop_reason: "max_tokens", content: [toolUse("t1", { url: "https://a." })], usage });
+    await expect(run(config()).result).rejects.toThrow(/cut off at Max tokens/);
+    expect(fetched).toEqual([]);
+  });
+
+  it("fails on a refusal", async () => {
+    replies.push({ model: "m", stop_reason: "refusal", stop_details: { category: "cyber" }, content: [], usage });
+    await expect(run(config()).result).rejects.toThrow(/declined.*cyber/);
+  });
+
+  it("answers without calling Claude in mock mode", async () => {
+    env.MOCK_CLAUDE = true;
+    const { result, progress } = run(config());
+    const out = await result;
+    expect(requests).toHaveLength(0);
+    expect(out.text).toContain("the task");
+    expect(progress[0]).toMatch(/http_request/);
+  });
+});

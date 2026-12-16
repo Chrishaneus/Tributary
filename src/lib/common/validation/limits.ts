@@ -8,3 +8,4 @@ export const MAX_FEED_ITEMS = 100;
 export const MAX_APPROVAL_MINUTES = 7 * 24 * 60;
 export const MAX_CODE_SECONDS = 30;
 export const MAX_DB_ROWS = 1000;
+export const MAX_AGENT_TURNS = 30;
