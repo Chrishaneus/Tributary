@@ -31,6 +31,7 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
       return [data.config.label];
     case "slack":
     case "discord":
+    case "teams":
       return [data.config.text];
     case "rss":
       return [data.config.url];

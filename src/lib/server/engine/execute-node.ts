@@ -70,6 +70,11 @@ export async function executeNode(
       );
       return { output: input, meta: { to: sent.to, subject: fill(c.subject), messageId: sent.messageId } };
     }
+    case "teams": {
+      const text = renderTemplate(data.config.text, input, ctx.outputs, vars);
+      await postChatMessage("teams", text, data.config.webhookSecret, signal, netPolicy());
+      return { output: input, meta: { sent: text } };
+    }
     case "discord": {
       const text = renderTemplate(data.config.text, input, ctx.outputs, vars);
       await postChatMessage("discord", text, data.config.webhookSecret, signal, netPolicy());

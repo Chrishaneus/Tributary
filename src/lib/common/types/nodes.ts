@@ -7,6 +7,7 @@ export type NodeKind =
   | "git"
   | "slack"
   | "discord"
+  | "teams"
   | "email"
   | "browser"
   | "rss"
@@ -166,6 +167,9 @@ export type SlackConfig = ChatWebhookConfig;
 /** Posts a message to a Discord channel through a webhook. Discord markdown works; at most 2000 characters. */
 export type DiscordConfig = ChatWebhookConfig;
 
+/** Posts a message to a Teams channel through a Workflows webhook, as an Adaptive Card. Markdown works. */
+export type TeamsConfig = ChatWebhookConfig;
+
 /** Reads an RSS or Atom feed into a JSON list of items. */
 export interface RssConfig {
   url: string;
@@ -218,6 +222,7 @@ export interface NodeConfigMap {
   claude: ClaudeConfig;
   http: HttpConfig;
   email: EmailConfig;
+  teams: TeamsConfig;
   discord: DiscordConfig;
   slack: SlackConfig;
   git: GitConfig;

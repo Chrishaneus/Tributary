@@ -24,6 +24,7 @@
     "git",
     "slack",
     "discord",
+    "teams",
     "email",
     "browser",
     "rss",

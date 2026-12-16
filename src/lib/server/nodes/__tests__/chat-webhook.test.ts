@@ -74,3 +74,17 @@ describe("Discord node", () => {
     expect(api).not.toHaveBeenCalled();
   });
 });
+
+describe("Teams node", () => {
+  afterEach(() => delete process.env.SECRET_TEAMS_WEBHOOK_URL);
+
+  it("posts the message as an Adaptive Card", async () => {
+    process.env.SECRET_TEAMS_WEBHOOK_URL = "https://prod.workflows.test/hooks/1";
+    const api = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 202 }));
+    await postChatMessage("teams", "**Build** failed", "TEAMS_WEBHOOK_URL", signal(), open);
+    const body = JSON.parse(api.mock.calls[0][1]!.body as string);
+    expect(body.type).toBe("message");
+    expect(body.attachments[0].contentType).toBe("application/vnd.microsoft.card.adaptive");
+    expect(body.attachments[0].content.body).toEqual([{ type: "TextBlock", text: "**Build** failed", wrap: true }]);
+  });
+});

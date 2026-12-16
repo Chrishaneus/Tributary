@@ -2,7 +2,7 @@ import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard
 import { fillSecrets } from "#lib/server/security/secrets.ts";
 
 /** Chat services that take messages through a webhook URL. */
-export type ChatService = "slack" | "discord";
+export type ChatService = "slack" | "discord" | "teams";
 
 interface ServiceInfo {
   name: string;
@@ -16,6 +16,26 @@ const SERVICES: Record<ChatService, ServiceInfo> = {
   slack: { name: "Slack", payload: (text) => ({ text }) },
   // Discord rejects messages over 2000 characters, so they're refused here with a clearer reason.
   discord: { name: "Discord", payload: (content) => ({ content }), maxLength: 2000 },
+  // Teams webhooks made with the Workflows app ("Post to a channel when a webhook request is received")
+  // expect an Adaptive Card. Markdown in the text block is rendered.
+  teams: {
+    name: "Teams",
+    payload: (text) => ({
+      type: "message",
+      attachments: [
+        {
+          contentType: "application/vnd.microsoft.card.adaptive",
+          contentUrl: null,
+          content: {
+            $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
+            type: "AdaptiveCard",
+            version: "1.4",
+            body: [{ type: "TextBlock", text, wrap: true }],
+          },
+        },
+      ],
+    }),
+  },
 };
 
 /**
