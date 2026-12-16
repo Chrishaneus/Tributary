@@ -102,10 +102,13 @@ export async function runClaude(
     }
   }
 
+  const fallbacks = fallbacksIn(message.content);
+
   return {
     text,
     meta: {
       model: message.model,
+      ...(fallbacks.length ? { fallbacks } : {}),
       stopReason: message.stop_reason,
       truncated: message.stop_reason === "max_tokens",
       inputTokens: message.usage.input_tokens,
@@ -163,6 +166,13 @@ async function runMock(
     await new Promise((r) => setTimeout(r, 5));
   }
   return { text, meta: { model: config.model, mock: true, outputTokens: text.split(" ").length } };
+}
+
+/** One entry per model that declined and handed the request to a fallback model. */
+export function fallbacksIn(content: Anthropic.Beta.BetaContentBlock[]): { from: string; to: string }[] {
+  return content
+    .filter((block) => block.type === "fallback")
+    .map((block) => ({ from: block.from.model, to: block.to.model }));
 }
 
 /** Turns SDK errors into short messages for the UI. */

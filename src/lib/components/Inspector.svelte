@@ -259,6 +259,9 @@
           · {run.meta.outputTokens} output tokens{/if}{#if typeof run.meta?.cacheReadTokens === "number" && run.meta.cacheReadTokens > 0}
           · {run.meta.cacheReadTokens} tokens read from cache{/if}
       </div>
+      {#if Array.isArray(run.meta?.fallbacks) && run.meta.fallbacks.length}
+        <p class="hint">Answered by <code>{run.meta.model}</code> after the requested model declined.</p>
+      {/if}
       {#if run.thinking}
         <details>
           <summary class="hint">Thinking summary</summary>

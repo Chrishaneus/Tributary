@@ -219,6 +219,9 @@
           `${labelOf(event.nodeId)} finished${event.meta?.truncated ? " (output was cut off at the token limit)" : ""}`,
           event.meta?.truncated ? "error" : "success",
         );
+        for (const hop of (event.meta?.fallbacks ?? []) as { from: string; to: string }[]) {
+          log(`${labelOf(event.nodeId)}: ${hop.from} declined, so ${hop.to} answered instead`, "info");
+        }
         break;
       case "node-skip":
         runState[event.nodeId] = { status: "skipped", output: "" };
