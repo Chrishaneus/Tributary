@@ -10,6 +10,7 @@
     TriggerConfig,
     WorkflowNodeData,
   } from "#lib/types.ts";
+  import { nodeIssues } from "#lib/issues.svelte.ts";
   import { runState } from "#lib/runState.svelte.ts";
 
   interface Props {
@@ -32,6 +33,7 @@
 
   const meta = $derived(NODE_META[data.kind]);
   const run = $derived(runState[nodeId]);
+  const issues = $derived(nodeIssues[nodeId] ?? []);
 
   // Typed views of the config, one per node kind.
   const trigger = $derived(data.config as TriggerConfig);
@@ -60,6 +62,14 @@
       <div class="hint">id: <code>{nodeId}</code></div>
     </div>
   </div>
+
+  {#if issues.length > 0}
+    <ul class="issues">
+      {#each issues as issue, i (i)}
+        <li class={issue.severity}>{issue.message}</li>
+      {/each}
+    </ul>
+  {/if}
 
   <label>
     Name

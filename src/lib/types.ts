@@ -1,5 +1,7 @@
 // Types shared by the web app and the server.
 
+import type { Issue } from "#lib/validate.ts";
+
 export type NodeKind =
   | "trigger"
   | "claude"
@@ -100,4 +102,4 @@ export type RunEvent =
   | { type: "node-end"; nodeId: string; output: string; meta?: Record<string, unknown> }
   | { type: "node-skip"; nodeId: string }
   | { type: "node-error"; nodeId: string; error: string }
-  | { type: "run-end"; ok: boolean; outputs: Record<string, string>; error?: string };
+  | { type: "run-end"; ok: boolean; outputs: Record<string, string>; error?: string; issues?: Issue[] };

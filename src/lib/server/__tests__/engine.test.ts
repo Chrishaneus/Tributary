@@ -192,3 +192,14 @@ describe("runWorkflow", () => {
     });
   });
 });
+
+describe("runWorkflow validation", () => {
+  it("refuses to start when the workflow has errors, and returns the problems", async () => {
+    const r = recorder();
+    const wf = workflow([node("t", "trigger"), node("o", "output")], []);
+    await runWorkflow(wf, "x", r.emit, signal());
+    expect(r.events.some((e) => e.type === "node-start")).toBe(false);
+    expect(r.end().ok).toBe(false);
+    expect(r.end().issues).toContainEqual(expect.objectContaining({ nodeId: "o", severity: "error" }));
+  });
+});

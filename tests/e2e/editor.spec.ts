@@ -56,3 +56,19 @@ test("saves, reopens and deletes a workflow", async ({ page }) => {
   await page.locator(".list li button.icon").click();
   await expect(page.locator(".list li")).toHaveCount(0);
 });
+
+test("lists problems, blocks the run, and selects the node when a problem is clicked", async ({ page }) => {
+  await expect(page.locator(".issues li")).toHaveCount(0);
+  await page.locator(".palette-item", { hasText: "Output" }).click();
+  // Back to the run panel.
+  await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
+
+  await expect(page.locator(".run-panel .issues li.error")).toHaveText([/Nothing is connected/]);
+  await expect(page.getByRole("button", { name: "▶ Run workflow" })).toBeDisabled();
+  await expect(page.locator(".wf-node .wf-node-issue.error")).toHaveCount(1);
+
+  await page.locator(".run-panel .issues .link").click();
+  await expect(page.locator(".inspector-kind")).toHaveText("Output");
+  await expect(page.locator(".inspector .issues li.error")).toHaveCount(1);
+  await page.screenshot({ path: "test-results/problems.png" });
+});

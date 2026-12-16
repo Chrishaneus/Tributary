@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { OutputConfig, WorkflowNodeData } from "#lib/types.ts";
   import type { RunLogEntry } from "#lib/flow.ts";
+  import type { Issue } from "#lib/validate.ts";
 
   interface Props {
     input: string;
@@ -11,10 +12,25 @@
     log: RunLogEntry[];
     outputs: Record<string, string>;
     nodes: { id: string; data: WorkflowNodeData }[];
+    issues: Issue[];
+    onselectnode: (id: string) => void;
   }
 
-  let { input = $bindable(), description = $bindable(), running, onrun, onstop, log, outputs, nodes }: Props =
-    $props();
+  let {
+    input = $bindable(),
+    description = $bindable(),
+    running,
+    onrun,
+    onstop,
+    log,
+    outputs,
+    nodes,
+    issues,
+    onselectnode,
+  }: Props = $props();
+
+  const labelOf = (id: string) => nodes.find((n) => n.id === id)?.data.label ?? id;
+  const errorCount = $derived(issues.filter((i) => i.severity === "error").length);
 
   const outputNodes = $derived(nodes.filter((n) => n.data.kind === "output" && outputs[n.id] !== undefined));
 </script>
@@ -32,7 +48,24 @@
   {#if running}
     <button class="secondary" onclick={onstop}>■ Stop</button>
   {:else}
-    <button class="primary" onclick={onrun}>▶ Run workflow</button>
+    <button class="primary" onclick={onrun} disabled={errorCount > 0}>▶ Run workflow</button>
+  {/if}
+
+  {#if issues.length > 0}
+    <div class="section-title">Problems ({issues.length})</div>
+    <ul class="issues">
+      {#each issues as issue, i (i)}
+        <li class={issue.severity}>
+          {#if issue.nodeId}
+            <button class="link" onclick={() => onselectnode(issue.nodeId!)}>{labelOf(issue.nodeId)}</button>:
+          {/if}
+          {issue.message}
+        </li>
+      {/each}
+    </ul>
+    {#if errorCount > 0}
+      <p class="hint">Fix the errors to run the workflow. Warnings don't block a run.</p>
+    {/if}
   {/if}
 
   {#if outputNodes.length > 0}

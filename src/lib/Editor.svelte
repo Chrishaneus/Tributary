@@ -29,6 +29,8 @@
   import WorkflowNodeView from "#lib/components/WorkflowNode.svelte";
   import { resetRunState, runState } from "#lib/runState.svelte.ts";
   import { DRAG_MIME, type FlowNode, type RunLogEntry } from "#lib/flow.ts";
+  import { setNodeIssues } from "#lib/issues.svelte.ts";
+  import { hasErrors, validateWorkflow } from "#lib/validate.ts";
 
   interface Props {
     presets: Preset[];
@@ -89,6 +91,17 @@
   let abortController: AbortController | null = null;
 
   const selected = $derived(nodes.find((n) => n.id === selectedId));
+  const issues = $derived(validateWorkflow({ nodes: nodes as WorkflowNode[], edges: edges as WorkflowEdge[] }));
+  $effect(() => {
+    const current = issues;
+    // setNodeIssues reads the store it writes; untrack keeps that from re-running this effect.
+    untrack(() => setNodeIssues(current));
+  });
+
+  function selectNode(id: string) {
+    selectedId = id;
+    nodes = nodes.map((n) => ({ ...n, selected: n.id === id }));
+  }
 
   function flash(text: string) {
     status = text;
@@ -214,6 +227,11 @@
   }
 
   async function run() {
+    if (hasErrors(issues)) {
+      selectedId = null;
+      flash("Fix the problems listed in the side panel before running.");
+      return;
+    }
     const controller = new AbortController();
     abortController = controller;
     running = true;
@@ -294,6 +312,8 @@
       {/key}
     {:else}
       <RunPanel
+        {issues}
+        onselectnode={selectNode}
         bind:input={runInput}
         bind:description={meta.description}
         {running}

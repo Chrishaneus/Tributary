@@ -224,3 +224,23 @@ pre.error { color: #fca5a5; border-color: #7f1d1d; }
 .preset { display: block; width: 100%; text-align: left; padding: 8px 10px; margin-bottom: 4px; }
 .preset small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; line-height: 1.35; }
 .preset:hover { border-color: var(--brand); }
+
+/* Problems */
+.issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.issues li { padding: 6px 8px; border-radius: 6px; border-left: 3px solid; background: var(--bg); line-height: 1.4; }
+.issues li.error { border-color: var(--err); color: #fecaca; }
+.issues li.warning { border-color: var(--warn); color: #fde68a; }
+.issues .link { color: inherit; font-weight: 600; text-decoration: underline; }
+.wf-node-issue {
+  flex: 0 0 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #111;
+}
+.wf-node-issue.error { background: var(--err); }
+.wf-node-issue.warning { background: var(--warn); }
+button:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }

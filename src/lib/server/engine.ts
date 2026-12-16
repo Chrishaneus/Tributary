@@ -8,6 +8,8 @@ import type {
   Workflow,
   WorkflowNode,
 } from "#lib/types.ts";
+import { topologicalOrder } from "#lib/graph.ts";
+import { hasErrors, validateWorkflow } from "#lib/validate.ts";
 import { describeClaudeError, runClaude } from "./claude";
 
 const HTTP_TIMEOUT_MS = 30_000;
@@ -20,32 +22,6 @@ export function renderTemplate(template: string, input: string, outputs: Map<str
   return template.replace(/\{\{\s*(input|node\.([\w-]+))\s*\}\}/g, (_match, key: string, nodeId?: string) =>
     key === "input" ? input : (outputs.get(nodeId ?? "") ?? ""),
   );
-}
-
-/** Orders nodes so each runs after everything feeding into it. Throws on cycles. */
-function topologicalOrder(workflow: Workflow): WorkflowNode[] {
-  const inDegree = new Map(workflow.nodes.map((n) => [n.id, 0]));
-  for (const edge of workflow.edges) {
-    if (inDegree.has(edge.target) && inDegree.has(edge.source)) {
-      inDegree.set(edge.target, (inDegree.get(edge.target) ?? 0) + 1);
-    }
-  }
-  const byId = new Map(workflow.nodes.map((n) => [n.id, n]));
-  const queue = workflow.nodes.filter((n) => inDegree.get(n.id) === 0);
-  const order: WorkflowNode[] = [];
-  while (queue.length) {
-    const node = queue.shift()!;
-    order.push(node);
-    for (const edge of workflow.edges.filter((e) => e.source === node.id)) {
-      const remaining = (inDegree.get(edge.target) ?? 0) - 1;
-      inDegree.set(edge.target, remaining);
-      if (remaining === 0 && byId.has(edge.target)) queue.push(byId.get(edge.target)!);
-    }
-  }
-  if (order.length !== workflow.nodes.length) {
-    throw new Error("The workflow contains a loop. Remove the connection that points back to an earlier node.");
-  }
-  return order;
 }
 
 function evaluateCondition(config: ConditionConfig, input: string): boolean {
@@ -110,13 +86,19 @@ export async function runWorkflow(
   const branchTaken = new Map<string, string>();
   const finished = new Set<string>();
 
-  let order: WorkflowNode[];
-  try {
-    order = topologicalOrder(workflow);
-  } catch (err) {
-    emit({ type: "run-end", ok: false, outputs: {}, error: (err as Error).message });
+  const issues = validateWorkflow(workflow);
+  if (hasErrors(issues)) {
+    const errors = issues.filter((i) => i.severity === "error");
+    emit({
+      type: "run-end",
+      ok: false,
+      outputs: {},
+      error: `The workflow has ${errors.length} problem${errors.length === 1 ? "" : "s"} to fix first: ${errors[0].message}`,
+      issues,
+    });
     return;
   }
+  const order: WorkflowNode[] = topologicalOrder(workflow);
 
   for (const node of order) {
     if (signal.aborted) {

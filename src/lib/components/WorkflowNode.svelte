@@ -2,6 +2,7 @@
   import { Handle, Position, type NodeProps } from "@xyflow/svelte";
   import { NODE_META } from "#lib/defaults.ts";
   import type { ClaudeConfig, HttpConfig } from "#lib/types.ts";
+  import { nodeIssues } from "#lib/issues.svelte.ts";
   import { runState } from "#lib/runState.svelte.ts";
   import type { FlowNode } from "#lib/flow.ts";
 
@@ -9,6 +10,10 @@
 
   const meta = $derived(NODE_META[data.kind]);
   const run = $derived(runState[id]);
+  const issues = $derived(nodeIssues[id] ?? []);
+  const issueLevel = $derived(
+    issues.some((i) => i.severity === "error") ? "error" : issues.length ? "warning" : null,
+  );
   const subtitle = $derived.by(() => {
     if (data.kind === "claude") return (data.config as ClaudeConfig).model;
     if (data.kind === "http") {
@@ -34,6 +39,13 @@
       <div class="wf-node-label">{data.label}</div>
       <div class="wf-node-sub" title={subtitle}>{subtitle}</div>
     </div>
+    {#if issueLevel}
+      <span
+        class="wf-node-issue {issueLevel}"
+        title={issues.map((i) => i.message).join("\n")}
+        aria-label="{issues.length} problem{issues.length === 1 ? '' : 's'}">!</span
+      >
+    {/if}
     {#if run}
       <span class="wf-node-status {run.status}" title={run.error ?? run.status}></span>
     {/if}
