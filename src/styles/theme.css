@@ -1,0 +1,102 @@
+/* Theme tokens for shadcn-svelte and the app, plus base element styles. */
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * shadcn-svelte theme tokens, set to the app's dark palette. The app is dark only, so :root and .dark
+ * hold the same values.
+ */
+:root,
+.dark {
+  --radius: 0.5rem;
+  --background: #0f1115;
+  --foreground: #e6e8ee;
+  --card: #171a21;
+  --card-foreground: #e6e8ee;
+  --popover: #171a21;
+  --popover-foreground: #e6e8ee;
+  --primary: #d97757;
+  --primary-foreground: #1a0f0a;
+  --secondary: #1f232c;
+  --secondary-foreground: #e6e8ee;
+  --muted: #1f232c;
+  --muted-foreground: #8b93a7;
+  --accent: #2a2f3a;
+  --accent-foreground: #ffffff;
+  --destructive: #ef4444;
+  --border: #2a2f3a;
+  --input: #2a2f3a;
+  --ring: #d97757;
+
+  /* Names used by the app's own styles (canvas, nodes, panels). */
+  --bg: var(--background);
+  --surface: var(--card);
+  --surface-2: var(--secondary);
+  --text: var(--foreground);
+  --muted-text: var(--muted-foreground);
+  --brand: var(--primary);
+  --ok: #22c55e;
+  --err: #ef4444;
+  --warn: #f59e0b;
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-size: 14px;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    color: #f0b59e;
+  }
+  pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    max-height: 320px;
+    overflow: auto;
+  }
+  pre.error {
+    color: #fca5a5;
+    border-color: #7f1d1d;
+  }
+}
