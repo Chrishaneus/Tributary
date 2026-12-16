@@ -150,3 +150,29 @@ export type RunEvent =
   | { type: "node-retry"; nodeId: string; attempt: number; error: string }
   | { type: "node-error"; nodeId: string; error: string }
   | { type: "run-end"; ok: boolean; outputs: Record<string, string>; error?: string; issues?: Issue[] };
+
+/** What started a run. */
+export type RunTrigger = "editor" | "webhook" | "schedule";
+
+export interface NodeRecord {
+  status: NodeStatus;
+  output?: string;
+  error?: string;
+  meta?: Record<string, unknown>;
+}
+
+export interface RunRecord {
+  id: string;
+  workflowId: string;
+  workflowName: string;
+  trigger: RunTrigger;
+  startedAt: string;
+  finishedAt?: string;
+  input: string;
+  ok?: boolean;
+  error?: string;
+  outputs: Record<string, string>;
+  nodes: Record<string, NodeRecord>;
+}
+
+export type RunSummary = Omit<RunRecord, "nodes" | "outputs" | "input">;

@@ -1,5 +1,6 @@
 import { error, json } from "@sveltejs/kit";
 import { readJson, workflowOr400 } from "#lib/server/http.ts";
+import { deleteRuns } from "#lib/server/runs.ts";
 import { deleteWorkflow, getWorkflow, InvalidIdError, saveWorkflow } from "#lib/server/storage.ts";
 import type { RequestHandler } from "./$types";
 
@@ -33,5 +34,6 @@ export const PUT: RequestHandler = async ({ params, request }) => {
 export const DELETE: RequestHandler = ({ params }) =>
   withValidId(async () => {
     await deleteWorkflow(params.id);
+    await deleteRuns(params.id);
     return new Response(null, { status: 204 });
   });

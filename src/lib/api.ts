@@ -1,4 +1,4 @@
-import type { RunEvent, Workflow } from "#lib/types.ts";
+import type { RunEvent, RunRecord, RunSummary, Workflow } from "#lib/types.ts";
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -22,6 +22,9 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enabled }),
     }).then((r) => json<{ webhook: { token: string } | null }>(r)),
+  listRuns: (id: string) => fetch(`/api/workflows/${encodeURIComponent(id)}/runs`).then((r) => json<RunSummary[]>(r)),
+  getRun: (id: string, runId: string) =>
+    fetch(`/api/workflows/${encodeURIComponent(id)}/runs/${encodeURIComponent(runId)}`).then((r) => json<RunRecord>(r)),
   deleteWorkflow: async (id: string) => {
     const res = await fetch(`/api/workflows/${encodeURIComponent(id)}`, { method: "DELETE" });
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);

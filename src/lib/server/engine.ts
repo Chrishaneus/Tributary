@@ -433,11 +433,22 @@ export interface RunSummary {
 }
 
 /** Runs a workflow without streaming and returns the final results, for webhook calls. */
-export async function runToCompletion(workflow: Workflow, input: string, signal: AbortSignal): Promise<RunSummary> {
+export async function runToCompletion(
+  workflow: Workflow,
+  input: string,
+  signal: AbortSignal,
+  observe: Emit = () => {},
+): Promise<RunSummary> {
   let end: Extract<RunEvent, { type: "run-end" }> | undefined;
-  await runWorkflow(workflow, input, (event) => {
-    if (event.type === "run-end") end = event;
-  }, signal);
+  await runWorkflow(
+    workflow,
+    input,
+    (event) => {
+      observe(event);
+      if (event.type === "run-end") end = event;
+    },
+    signal,
+  );
   const results: Record<string, string> = {};
   for (const [nodeId, output] of Object.entries(end?.outputs ?? {})) {
     const node = workflow.nodes.find((n) => n.id === nodeId);

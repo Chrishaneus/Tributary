@@ -24,6 +24,7 @@
   import { api, runWorkflow } from "#lib/api.ts";
   import Inspector from "#lib/components/Inspector.svelte";
   import PresetList from "#lib/components/PresetList.svelte";
+  import RunHistory from "#lib/components/RunHistory.svelte";
   import RunPanel from "#lib/components/RunPanel.svelte";
   import Sidebar from "#lib/components/Sidebar.svelte";
   import WorkflowNodeView from "#lib/components/WorkflowNode.svelte";
@@ -93,6 +94,8 @@
   let runLog = $state<RunLogEntry[]>([]);
   let outputs = $state<Record<string, string>>({});
   let abortController: AbortController | null = null;
+  /** Bumped after each run so the history list reloads. */
+  let runsVersion = $state(0);
 
   const selected = $derived(nodes.find((n) => n.id === selectedId));
   const issues = $derived(validateWorkflow({ nodes: nodes as WorkflowNode[], edges: edges as WorkflowEdge[] }));
@@ -281,10 +284,37 @@
     } finally {
       running = false;
       abortController = null;
+      runsVersion++;
     }
   }
 
   const stop = () => abortController?.abort();
+
+  /** Shows a past run's node statuses and outputs on the canvas. */
+  async function showRun(runId: string) {
+    try {
+      const record = await api.getRun(meta.id, runId);
+      resetRunState();
+      for (const [id, n] of Object.entries(record.nodes)) {
+        runState[id] = { status: n.status, output: n.output ?? "", error: n.error, meta: n.meta };
+      }
+      outputs = record.outputs;
+      const missing = Object.keys(record.nodes).filter((id) => !nodes.some((n) => n.id === id)).length;
+      runLog = [
+        {
+          time: new Date(record.startedAt).toLocaleTimeString(),
+          text: `Showing a past run (${record.trigger}) from ${new Date(record.startedAt).toLocaleString()}${
+            record.input ? `, input: ${record.input.slice(0, 80)}` : ""
+          }`,
+          kind: "info",
+        },
+        ...(record.error ? [{ time: "", text: `It stopped: ${record.error}`, kind: "error" as const }] : []),
+        ...(missing ? [{ time: "", text: `${missing} node(s) from that run no longer exist.`, kind: "info" as const }] : []),
+      ];
+    } catch (err) {
+      flash(`Couldn't open the run: ${(err as Error).message}`);
+    }
+  }
 </script>
 
 <div class="app">
@@ -360,7 +390,9 @@
         log={runLog}
         {outputs}
         {nodes}
-      />
+      >
+        <RunHistory workflowId={meta.id} {isSaved} refreshKey={runsVersion} onopen={showRun} />
+      </RunPanel>
     {/if}
   </aside>
 </div>

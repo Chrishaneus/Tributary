@@ -96,3 +96,30 @@ test("turns on a webhook and starts the workflow from outside the editor", async
   await page.locator(".list li button.icon").click();
   await expect(page.locator(".list li")).toHaveCount(0);
 });
+
+test("keeps a history of runs and shows a past run on the canvas", async ({ page }) => {
+  await page.getByRole("button", { name: /Summarize text/ }).click();
+  await page.locator(".wf-name").fill("History test");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".list li")).toHaveText([/History test/]);
+
+  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+
+  await page.locator(".history summary").click();
+  await expect(page.locator(".runs li")).toHaveCount(1);
+  await expect(page.locator(".runs li")).toContainText("editor");
+
+  await page.reload();
+  await expect(page.locator(".wf-node.status-success")).toHaveCount(0);
+  await page.locator(".list li button.link", { hasText: "History test" }).click();
+  await page.locator(".history summary").click();
+  await page.locator(".runs li button.link").click();
+  await expect(page.locator(".wf-node.status-success")).toHaveCount(3);
+  await expect(page.locator(".result pre")).toContainText("[mock claude-opus-5-5]");
+  await expect(page.locator(".log li").first()).toContainText("Showing a past run");
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator(".list li button.icon").click();
+  await expect(page.locator(".list li")).toHaveCount(0);
+});

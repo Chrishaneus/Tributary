@@ -1,6 +1,7 @@
 import { error, json } from "@sveltejs/kit";
 import { runToCompletion } from "#lib/server/engine.ts";
 import { readJson, workflowOr400 } from "#lib/server/http.ts";
+import { createRunRecorder } from "#lib/server/runs.ts";
 import { getWorkflow, InvalidIdError, webhookTokenMatches } from "#lib/server/storage.ts";
 import type { RequestHandler } from "./$types";
 
@@ -27,6 +28,9 @@ export const POST: RequestHandler = async ({ params, request }) => {
       ? (body as { input: string }).input
       : JSON.stringify(body);
 
-  const summary = await runToCompletion(workflowOr400(workflow), input, request.signal);
+  const parsed = workflowOr400(workflow);
+  const recorder = createRunRecorder(parsed, input, "webhook");
+  const summary = await runToCompletion(parsed, input, request.signal, recorder.observe);
+  await recorder.save().catch((err) => console.error("Couldn't save the run to history:", err));
   return json(summary, { status: summary.ok ? 200 : 422 });
 };

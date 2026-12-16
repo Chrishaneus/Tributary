@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import type { OutputConfig, WorkflowNodeData } from "#lib/types.ts";
   import type { RunLogEntry } from "#lib/flow.ts";
   import { formatDollars, totalUsage } from "#lib/pricing.ts";
@@ -20,6 +21,8 @@
     isSaved: boolean;
     webhook?: { token: string };
     ontogglewebhook: (enabled: boolean) => void;
+    /** Shown above the run log, for example the run history. */
+    children?: Snippet;
   }
 
   let {
@@ -37,6 +40,7 @@
     isSaved,
     webhook,
     ontogglewebhook,
+    children,
   }: Props = $props();
 
   const hookUrl = $derived(
@@ -132,6 +136,8 @@
       <button class="secondary" onclick={() => ontogglewebhook(true)}>Turn on webhook</button>
     {/if}
   </details>
+
+  {@render children?.()}
 
   {#if log.length > 0}
     <div class="section-title">Run log</div>

@@ -8,3 +8,4 @@ data/workflows/*.json
 build/
 test-results/
 playwright-report/
+data/runs/

@@ -19,10 +19,12 @@ let tmp: string;
 
 beforeAll(async () => {
   tmp = await mkdtemp(path.join(tmpdir(), "workflows-"));
-  process.env.WORKFLOWS_DIR = tmp;
+  process.env.WORKFLOWS_DIR = path.join(tmp, "workflows");
+  process.env.RUNS_DIR = path.join(tmp, "runs");
 });
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
+  delete process.env.RUNS_DIR;
   await rm(tmp, { recursive: true, force: true });
 });
 
@@ -206,5 +208,36 @@ describe("webhooks", async () => {
       resolve,
     });
     expect(res.status).toBe(200);
+  });
+});
+
+describe("history of saved workflows", async () => {
+  const runs = await import("../workflows/[id]/runs/+server");
+  const oneRun = await import("../workflows/[id]/runs/[runId]/+server");
+
+  it("records editor runs of saved workflows, not of unsaved ones", async () => {
+    await call(one.PUT, { params: { id: "with-history" }, request: json("PUT", wf) });
+    const res = await call<Response>(run.POST, { request: json("POST", { workflow: { ...wf, id: "with-history" }, input: "hi" }) });
+    const runId = JSON.parse((await res.text()).split("\n")[0]).runId;
+
+    const list = await (await call<Response>(runs.GET, { params: { id: "with-history" } })).json();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ id: runId, ok: true, trigger: "editor" });
+
+    const record = await (await call<Response>(oneRun.GET, { params: { id: "with-history", runId } })).json();
+    expect(record.nodes.t).toEqual({ status: "success", output: "hi" });
+
+    await (await call<Response>(run.POST, { request: json("POST", { workflow: { ...wf, id: "never-saved" } }) })).text();
+    expect(await (await call<Response>(runs.GET, { params: { id: "never-saved" } })).json()).toEqual([]);
+  });
+
+  it("deletes the history with the workflow", async () => {
+    await call(one.DELETE, { params: { id: "with-history" } });
+    expect(await (await call<Response>(runs.GET, { params: { id: "with-history" } })).json()).toEqual([]);
+  });
+
+  it("answers 404 for unknown runs and 400 for bad ids", async () => {
+    expect(await statusOf(() => call(oneRun.GET, { params: { id: "with-history", runId: "nope" } }))).toBe(404);
+    expect(await statusOf(() => call(runs.GET, { params: { id: "../x" } }))).toBe(400);
   });
 });

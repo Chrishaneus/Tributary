@@ -32,6 +32,7 @@ export default defineConfig({
       PORT: String(PORT),
       MOCK_CLAUDE: "1",
       WORKFLOWS_DIR: "test-results/workflows",
+      RUNS_DIR: "test-results/runs",
     },
   },
 });

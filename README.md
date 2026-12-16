@@ -18,6 +18,8 @@ passes its output to the next. Claude is the default AI step.
   Final results show up in the side panel, ready to copy.
 - **Presets**: ready-made workflows to start from (see below).
 - **Saving**: workflows are saved as JSON files in `data/workflows/`.
+- **Run history**: the last 50 runs of each saved workflow (from the editor, webhooks or schedules) are
+  kept in `data/runs/`. Open one from **History** to see its results on the canvas.
 
 ## Getting started
 
@@ -126,6 +128,7 @@ src/
   hooks.server.ts                   Rejects cross-site API calls that change data
 scripts/start.js                    Production start with local-only defaults
 data/workflows/                     Saved workflows (git-ignored)
+data/runs/                          Run history, one folder per workflow (git-ignored)
 ```
 
 Modules in `src/lib` are imported as `#lib/...`, the subpath imports declared in `package.json`.
