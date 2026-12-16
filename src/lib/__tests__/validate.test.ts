@@ -192,3 +192,11 @@ it("checks Wait node settings", () => {
   const wf = workflow([node("t", "trigger"), node("w", "wait", { seconds: 99999 })], [edge("t", "w")]);
   expect(messages(wf, "w")).toEqual(["error: Wait between 0 and 3600 seconds."]);
 });
+
+it("checks Filter node settings like an If node's", () => {
+  const wf = workflow([node("t", "trigger"), node("f", "filter", { mode: "regex", value: "(" })], [edge("t", "f")]);
+  expect(messages(wf, "f")).toEqual([
+    "error: The regular expression is not valid.",
+    "warning: The output isn't connected to anything.",
+  ]);
+});

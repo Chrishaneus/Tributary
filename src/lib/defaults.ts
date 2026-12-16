@@ -62,6 +62,10 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
   split: { label: "Split", config: { mode: "lines", separator: "," } },
   json: { label: "JSON", config: { path: "", pretty: true } },
   wait: { label: "Wait", config: { seconds: 5 } },
+  filter: {
+    label: "Filter",
+    config: { mode: "contains", value: "", field: "", caseSensitive: false, keep: "matching" },
+  },
   merge: { label: "Merge", config: { mode: "object", separator: "\n\n" } },
   output: { label: "Output", config: { label: "Result" } },
 };
@@ -76,6 +80,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   condition: { title: "If", description: "Branch on the input's content", color: "#10b981", icon: "⑂" },
   split: { title: "Split", description: "Turn text into a list of items", color: "#ec4899", icon: "☰" },
   json: { title: "JSON", description: "Pick a field from JSON", color: "#14b8a6", icon: "{·}" },
+  filter: { title: "Filter", description: "Keep the list items that match", color: "#22c55e", icon: "⧩" },
   merge: { title: "Merge", description: "Combine several inputs into one", color: "#eab308", icon: "⋈" },
   wait: { title: "Wait", description: "Pause before passing the input on", color: "#a3a3a3", icon: "⏱" },
   output: { title: "Output", description: "Collects the final result", color: "#64748b", icon: "■" },

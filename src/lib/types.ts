@@ -11,6 +11,7 @@ export type NodeKind =
   | "template"
   | "condition"
   | "split"
+  | "filter"
   | "json"
   | "wait"
   | "merge"
@@ -109,6 +110,12 @@ export interface BrowserConfig {
   timeoutSeconds: number;
 }
 
+/** Keeps the items of a JSON list that pass the same tests as an If node. */
+export interface FilterConfig extends ConditionConfig {
+  /** Keep the items that match, or the ones that don't. */
+  keep: "matching" | "non-matching";
+}
+
 export interface MergeConfig {
   /**
    * object: a JSON object keyed by each input node's name; list: a JSON list of the inputs;
@@ -152,6 +159,7 @@ export interface NodeConfigMap {
   json: JsonConfig;
   wait: WaitConfig;
   merge: MergeConfig;
+  filter: FilterConfig;
   output: OutputConfig;
 }
 

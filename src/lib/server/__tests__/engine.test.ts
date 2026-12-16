@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SplitConfig } from "#lib/types.ts";
-import { mergeInputs, pickJson, renderTemplate, runWorkflow, splitItems } from "../engine";
+import { filterItems, mergeInputs, pickJson, renderTemplate, runWorkflow, splitItems } from "../engine";
 import { edge, node, recorder, workflow } from "./helpers";
 
 // Claude calls are replaced with a fake that echoes the prompt, so tests cost nothing.
@@ -578,5 +578,31 @@ describe("Merge node", () => {
     );
     await runWorkflow(wf, "x", r.emit, signal());
     expect(JSON.parse(r.end().outputs.o)).toEqual({ a: "A:x", b: "B:x" });
+  });
+});
+
+describe("Filter node", () => {
+  const base = { mode: "contains", value: "bug", field: "", caseSensitive: false, keep: "matching" } as const;
+
+  it("keeps text items that match, or the ones that don't", () => {
+    const input = JSON.stringify(["Fix BUG in login", "Add feature", "bug: crash"]);
+    expect(JSON.parse(filterItems(base, input).output)).toEqual(["Fix BUG in login", "bug: crash"]);
+    expect(JSON.parse(filterItems({ ...base, keep: "non-matching" }, input).output)).toEqual(["Add feature"]);
+    expect(filterItems(base, input).meta).toEqual({ kept: 2, total: 3 });
+  });
+
+  it("filters objects by a JSON field, such as issues by author", () => {
+    const issues = JSON.stringify([
+      { number: 1, author: "ann" },
+      { number: 2, author: "bo" },
+      { number: 3, author: "ann" },
+    ]);
+    const kept = JSON.parse(filterItems({ ...base, mode: "field", field: "author", value: "ann" }, issues).output);
+    expect(kept.map((i: { number: number }) => i.number)).toEqual([1, 3]);
+  });
+
+  it("explains when the input isn't a list", () => {
+    expect(() => filterItems(base, "plain")).toThrow(/needs a JSON list/);
+    expect(() => filterItems(base, '{"a":1}')).toThrow(/not a single value/);
   });
 });

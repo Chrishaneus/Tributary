@@ -26,6 +26,7 @@
     "template",
     "condition",
     "split",
+    "filter",
     "json",
     "merge",
     "wait",

@@ -3,6 +3,7 @@ import type {
   ConditionConfig,
   HttpConfig,
   JsonConfig,
+  FilterConfig,
   MergeConfig,
   SplitConfig,
   RunEvent,
@@ -222,12 +223,31 @@ async function executeNode(
       return pickJson(data.config, input);
     case "merge":
       return mergeInputs(data.config, inputs);
+    case "filter":
+      return filterItems(data.config, input);
     case "wait":
       await sleep(data.config.seconds * 1000, signal);
       return { output: input, meta: { waitedSeconds: data.config.seconds } };
     case "output":
       return { output: input };
   }
+}
+
+/** Keeps the items of a JSON list that pass (or fail) the If-node test in `config`. */
+export function filterItems(config: FilterConfig, input: string): NodeResult {
+  let items: unknown;
+  try {
+    items = JSON.parse(input);
+  } catch {
+    throw new Error("Filter needs a JSON list as input. Put a Split node before it.");
+  }
+  if (!Array.isArray(items)) throw new Error("Filter needs a JSON list as input, not a single value.");
+  const kept = items.filter((item) => {
+    // Text items are tested as text; objects as JSON, so "JSON field" mode can read their fields.
+    const passed = evaluateCondition(config, typeof item === "string" ? item : JSON.stringify(item));
+    return config.keep === "matching" ? passed : !passed;
+  });
+  return { output: JSON.stringify(kept, null, 2), meta: { kept: kept.length, total: items.length } };
 }
 
 /** JSON outputs go in as values, everything else as text. */

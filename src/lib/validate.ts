@@ -40,6 +40,7 @@ function templatedText(node: Workflow["nodes"][number]): string[] {
     case "json":
     case "wait":
     case "merge":
+    case "filter":
       return [];
     case "output":
       return [data.config.label];
@@ -207,6 +208,7 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
         if (c.mode === "separator" && !c.separator) at("error", "Enter the separator to split on.");
         break;
       }
+      case "filter":
       case "condition": {
         const c = data.config;
         if (c.mode === "regex") {
@@ -218,7 +220,11 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
         }
         if (c.mode === "field" && !c.field.trim()) at("error", "Enter the JSON field to compare, for example urgency.");
         if (!c.value) at("warning", "The value to compare against is empty.");
-        if (!workflow.edges.some((e) => e.source === node.id)) at("warning", "Neither branch is connected.");
+        if (!workflow.edges.some((e) => e.source === node.id))
+          at(
+            "warning",
+            data.kind === "condition" ? "Neither branch is connected." : "The output isn't connected to anything.",
+          );
         break;
       }
     }

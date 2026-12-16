@@ -501,6 +501,56 @@
     </div>
     {@render check("pretty", "Indent objects and lists", pick.pretty, (v) => set({ pretty: v }))}
     <p class="hint">Use dots for nested fields and numbers for list positions. Leave empty to keep the whole value.</p>
+  {:else if data.kind === "filter"}
+    {@const filter = data.config}
+    <div class="field">
+      <Label for={fid("keep")}>Keep the items that</Label>
+      <Choice
+        id={fid("keep")}
+        value={filter.keep}
+        options={[
+          { value: "matching", label: "match" },
+          { value: "non-matching", label: "don't match" },
+        ]}
+        onchange={(v) => set({ keep: v })}
+      />
+    </div>
+    <div class="row">
+      <div class="field" style="flex: 0 0 150px">
+        <Label for={fid("filter-mode")}>Item…</Label>
+        <Choice
+          id={fid("filter-mode")}
+          value={filter.mode}
+          options={[
+            { value: "contains", label: "contains" },
+            { value: "equals", label: "equals" },
+            { value: "regex", label: "matches regex" },
+            { value: "field", label: "JSON field equals" },
+          ]}
+          onchange={(v) => set({ mode: v })}
+        />
+      </div>
+      {#if filter.mode === "field"}
+        <div class="field">
+          <Label for={fid("filter-field")}>Field</Label>
+          <Input
+            id={fid("filter-field")}
+            value={filter.field}
+            oninput={(e) => set({ field: value(e) })}
+            placeholder="status"
+          />
+        </div>
+      {/if}
+      <div class="field">
+        <Label for={fid("filter-value")}>Value</Label>
+        <Input id={fid("filter-value")} value={filter.value} oninput={(e) => set({ value: value(e) })} />
+      </div>
+    </div>
+    {@render check("filter-case", "Case sensitive", filter.caseSensitive, (v) => set({ caseSensitive: v }))}
+    <p class="hint">
+      The input must be a JSON list, for example from a Split node or a Git node's issue list. The output is the list of
+      kept items.
+    </p>
   {:else if data.kind === "merge"}
     {@const merge = data.config}
     <div class="row">
