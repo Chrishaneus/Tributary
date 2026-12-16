@@ -235,6 +235,23 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       if (!Number.isInteger(c.skip) || c.skip < 0) at("error", "Skip must be a whole number, 0 or more.");
       break;
     }
+    case "datetime": {
+      const c = data.config;
+      if (!Number.isInteger(c.shiftAmount)) at("error", "Shift by a whole number.");
+      if (c.timeZone.trim()) {
+        try {
+          new Intl.DateTimeFormat("en", { timeZone: c.timeZone.trim() });
+        } catch {
+          at("error", `"${c.timeZone}" isn't a time zone. Use a name such as Europe/Oslo or America/New_York.`);
+        }
+      }
+      try {
+        new Intl.DateTimeFormat(c.locale.trim() || "en-US");
+      } catch {
+        at("error", `"${c.locale}" isn't a language code. Use one such as en-US or de-DE.`);
+      }
+      break;
+    }
     case "csv": {
       if (!data.config.delimiter) at("error", "Enter the separator, for example a comma.");
       break;

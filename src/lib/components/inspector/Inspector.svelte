@@ -32,6 +32,7 @@
   import LimitSettings from "#lib/components/inspector/settings/LimitSettings.svelte";
   import AggregateSettings from "#lib/components/inspector/settings/AggregateSettings.svelte";
   import CsvSettings from "#lib/components/inspector/settings/CsvSettings.svelte";
+  import DateTimeSettings from "#lib/components/inspector/settings/DateTimeSettings.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -71,6 +72,7 @@
     switch: SwitchSettings,
     condition: ConditionSettings,
     split: SplitSettings,
+    datetime: DateTimeSettings,
     csv: CsvSettings,
     aggregate: AggregateSettings,
     limit: LimitSettings,

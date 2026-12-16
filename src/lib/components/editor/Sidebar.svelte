@@ -39,6 +39,7 @@
     "limit",
     "aggregate",
     "csv",
+    "datetime",
     "json",
     "extract",
     "merge",

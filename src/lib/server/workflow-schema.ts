@@ -24,6 +24,11 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   limit: { from: ["start", "end"] },
   aggregate: { operation: ["count", "sum", "average", "min", "max", "distinct"] },
   csv: { direction: ["parse", "format"] },
+  datetime: {
+    source: ["now", "input"],
+    shiftUnit: ["minutes", "hours", "days", "weeks", "months"],
+    format: ["iso", "date", "time", "datetime", "weekday", "unix"],
+  },
 };
 
 const NODE_ID = /^[\w-]{1,80}$/;

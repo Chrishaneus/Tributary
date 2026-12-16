@@ -46,6 +46,7 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
     case "limit":
     case "aggregate":
     case "csv":
+    case "datetime":
     case "trigger":
       return [];
   }

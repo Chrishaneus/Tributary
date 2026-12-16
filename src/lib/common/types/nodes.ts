@@ -22,6 +22,7 @@ export type NodeKind =
   | "limit"
   | "aggregate"
   | "csv"
+  | "datetime"
   | "json"
   | "extract"
   | "wait"
@@ -270,6 +271,21 @@ export interface CsvConfig {
   header: boolean;
 }
 
+/** The current time or a date from the input, shifted and formatted. */
+export interface DateTimeConfig {
+  source: "now" | "input";
+  /** For JSON input: the field holding the date; empty reads the whole input. */
+  field: string;
+  /** Add (or, when negative, subtract) this many units. */
+  shiftAmount: number;
+  shiftUnit: "minutes" | "hours" | "days" | "weeks" | "months";
+  format: "iso" | "date" | "time" | "datetime" | "weekday" | "unix";
+  /** IANA time zone such as Europe/Oslo; empty uses the server's. */
+  timeZone: string;
+  /** Language for names of months and days, such as en-US or de-DE. */
+  locale: string;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
@@ -291,6 +307,7 @@ export interface NodeConfigMap {
   json: JsonConfig;
   wait: WaitConfig;
   merge: MergeConfig;
+  datetime: DateTimeConfig;
   csv: CsvConfig;
   aggregate: AggregateConfig;
   limit: LimitConfig;

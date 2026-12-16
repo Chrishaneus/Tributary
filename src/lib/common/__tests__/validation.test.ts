@@ -275,3 +275,14 @@ it("checks Extract node settings", () => {
   );
   expect(messages(wf, "x")).toEqual(["error: The regular expression is not valid."]);
 });
+
+it("checks Date and time node settings", () => {
+  const wf = workflow(
+    [node("t", "trigger"), node("d", "datetime", { timeZone: "Mars/Olympus", locale: "not a locale!" })],
+    [edge("t", "d")],
+  );
+  expect(messages(wf, "d")).toEqual([
+    'error: "Mars/Olympus" isn\'t a time zone. Use a name such as Europe/Oslo or America/New_York.',
+    'error: "not a locale!" isn\'t a language code. Use one such as en-US or de-DE.',
+  ]);
+});
