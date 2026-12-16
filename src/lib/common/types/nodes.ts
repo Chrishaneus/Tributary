@@ -9,6 +9,7 @@ export type NodeKind =
   | "browser"
   | "rss"
   | "template"
+  | "code"
   | "condition"
   | "switch"
   | "approval"
@@ -183,6 +184,13 @@ export interface ApprovalConfig {
   timeoutMinutes: number;
 }
 
+/** Runs a JavaScript snippet in a sandbox; what it returns is the output. */
+export interface CodeConfig {
+  code: string;
+  /** Seconds before the code is stopped. */
+  timeoutSeconds: number;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
@@ -191,6 +199,7 @@ export interface NodeConfigMap {
   git: GitConfig;
   rss: RssConfig;
   browser: BrowserConfig;
+  code: CodeConfig;
   template: TemplateConfig;
   approval: ApprovalConfig;
   switch: SwitchConfig;

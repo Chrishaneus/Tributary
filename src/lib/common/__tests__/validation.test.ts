@@ -253,3 +253,8 @@ it("checks Approval node settings", () => {
     "error: Wait between 1 and 10080 minutes.",
   ]);
 });
+
+it("checks Code node settings", () => {
+  const wf = workflow([node("t", "trigger"), node("c", "code", { code: " ", timeoutSeconds: 99 })], [edge("t", "c")]);
+  expect(messages(wf, "c")).toEqual(["error: Write some code.", "error: The time limit must be from 1 to 30 seconds."]);
+});

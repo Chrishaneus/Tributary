@@ -13,6 +13,7 @@ import { postToSlack } from "#lib/server/nodes/slack.ts";
 import { readFeed } from "#lib/server/nodes/rss.ts";
 import { chooseBranch } from "#lib/server/nodes/switch.ts";
 import { waitForApproval } from "#lib/server/approvals.ts";
+import { runCode } from "#lib/server/nodes/code.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Runs a single node on its input. */
@@ -95,6 +96,10 @@ export async function executeNode(
         netPolicy(),
         CHROMIUM_PATH,
       );
+      return { output: result.text, meta: result.meta };
+    }
+    case "code": {
+      const result = await runCode(data.config.code, input, data.config.timeoutSeconds);
       return { output: result.text, meta: result.meta };
     }
     case "template":

@@ -56,6 +56,13 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
     label: "Browser",
     config: { url: "{{input}}", action: "text", selector: "", waitFor: "", retries: 0, timeoutSeconds: 0 },
   },
+  code: {
+    label: "Code",
+    config: {
+      code: "// `input` is the text from the connected nodes; `data` is the same parsed as JSON (or null).\n// What you return becomes this node's output.\nreturn input.trim().toUpperCase();",
+      timeoutSeconds: 5,
+    },
+  },
   template: { label: "Template", config: { template: "{{input}}", forEach: false } },
   approval: {
     label: "Approval",
@@ -88,6 +95,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   git: { title: "Git", description: "Read or write GitHub and GitLab", color: "#f97316", icon: "⎇" },
   rss: { title: "RSS feed", description: "Read the newest items of a feed", color: "#fb923c", icon: "◉" },
   browser: { title: "Browser", description: "Open a page in a real browser", color: "#06b6d4", icon: "◎" },
+  code: { title: "Code", description: "Run a JavaScript snippet", color: "#64748b", icon: "</>" },
   template: { title: "Template", description: "Reshape text with placeholders", color: "#8b5cf6", icon: "{ }" },
   approval: { title: "Approval", description: "Wait for a person to approve", color: "#f43f5e", icon: "✋" },
   switch: { title: "Switch", description: "Branch on one of several values", color: "#0ea5e9", icon: "⑃" },

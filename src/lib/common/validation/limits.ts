@@ -6,3 +6,4 @@ export const MAX_WAIT_SECONDS = 3600;
 export const MAX_FEED_ITEMS = 100;
 /** One week. */
 export const MAX_APPROVAL_MINUTES = 7 * 24 * 60;
+export const MAX_CODE_SECONDS = 30;

@@ -5,6 +5,7 @@ import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
 import type { Issue } from "#lib/common/validation.ts";
 import {
   MAX_APPROVAL_MINUTES,
+  MAX_CODE_SECONDS,
   MAX_FEED_ITEMS,
   MAX_RETRIES,
   MAX_TIMEOUT_SECONDS,
@@ -178,6 +179,14 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       const { seconds } = data.config;
       if (!Number.isFinite(seconds) || seconds < 0 || seconds > MAX_WAIT_SECONDS) {
         at("error", `Wait between 0 and ${MAX_WAIT_SECONDS} seconds.`);
+      }
+      break;
+    }
+    case "code": {
+      const c = data.config;
+      if (!c.code.trim()) at("error", "Write some code.");
+      if (!Number.isFinite(c.timeoutSeconds) || c.timeoutSeconds < 1 || c.timeoutSeconds > MAX_CODE_SECONDS) {
+        at("error", `The time limit must be from 1 to ${MAX_CODE_SECONDS} seconds.`);
       }
       break;
     }

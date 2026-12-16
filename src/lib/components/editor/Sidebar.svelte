@@ -26,6 +26,7 @@
     "browser",
     "rss",
     "template",
+    "code",
     "condition",
     "switch",
     "approval",

@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
+import { runCode } from "#lib/server/nodes/code.ts";
+import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.ts";
+
+describe("Code node", () => {
+  it("returns text as it is, and other values as JSON", async () => {
+    expect((await runCode("return input.toUpperCase();", "hi", 5)).text).toBe("HI");
+    expect(JSON.parse((await runCode("return { n: data.items.length };", '{"items":[1,2,3]}', 5)).text)).toEqual({
+      n: 3,
+    });
+    expect((await runCode("return null;", "x", 5)).text).toBe("");
+  });
+
+  it("gives `data` as null when the input isn't JSON", async () => {
+    expect((await runCode("return String(data);", "plain", 5)).text).toBe("null");
+  });
+
+  it("captures console.log lines", async () => {
+    const result = await runCode('console.log("seen", 1, { a: 2 }); return "ok";', "", 5);
+    expect(result.meta).toEqual({ logs: ['seen 1 {"a":2}'] });
+  });
+
+  it("explains errors in the code", async () => {
+    await expect(runCode("return input.nope.deeper;", "x", 5)).rejects.toThrow(/^TypeError: /);
+    await expect(runCode("return (", "x", 5)).rejects.toThrow(/SyntaxError/);
+  });
+
+  it("can't reach Node, the network or files", async () => {
+    const result = await runCode(
+      "return [typeof process, typeof require, typeof fetch, typeof globalThis.Deno, typeof XMLHttpRequest].join(',');",
+      "",
+      5,
+    );
+    expect(result.text).toBe("undefined,undefined,undefined,undefined,undefined");
+  });
+
+  it("stops code that runs too long or uses too much memory", async () => {
+    await expect(runCode("while (true) {}", "", 1)).rejects.toThrow(
+      "The code ran longer than 1 seconds and was stopped.",
+    );
+    await expect(runCode("const a = []; while (true) a.push(new Array(1e5).fill(1));", "", 10)).rejects.toThrow(
+      /more than 32 MB/,
+    );
+  });
+
+  it("runs as a step in a workflow", async () => {
+    const r = recorder();
+    const wf = workflow(
+      [node("t", "trigger"), node("c", "code", { code: "return input.split(',').map(Number);" }), node("o", "output")],
+      [edge("t", "c"), edge("c", "o")],
+    );
+    await runWorkflow(wf, "1,2,3", r.emit, new AbortController().signal);
+    expect(JSON.parse(r.end().outputs.o)).toEqual([1, 2, 3]);
+  });
+});

@@ -23,6 +23,7 @@
   import RssSettings from "#lib/components/inspector/settings/RssSettings.svelte";
   import SwitchSettings from "#lib/components/inspector/settings/SwitchSettings.svelte";
   import ApprovalSettings from "#lib/components/inspector/settings/ApprovalSettings.svelte";
+  import CodeSettings from "#lib/components/inspector/settings/CodeSettings.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -53,6 +54,7 @@
     git: GitSettings,
     rss: RssSettings,
     browser: BrowserSettings,
+    code: CodeSettings,
     template: TemplateSettings,
     approval: ApprovalSettings,
     switch: SwitchSettings,
