@@ -152,29 +152,45 @@ the same Node server.
 
 ```
 src/
-  routes/
-    +page.svelte, +page.server.ts   The editor; loads presets and saved workflows on the server
-    api/run/+server.ts              POST: runs a workflow, streams events as newline-delimited JSON
-    api/workflows/                  List, read, save and delete saved workflows
+  routes/                     Pages and API endpoints (+page.svelte, api/**/+server.ts)
   lib/
-    Editor.svelte, components/      Svelte 5 UI on a Svelte Flow canvas
-    components/ui/                  shadcn-svelte components (generated; not linted or reformatted)
-    server/engine.ts                Runs a workflow graph in order
-    server/claude.ts                Anthropic SDK calls
-    server/presets.ts               Preset workflows
-    types.ts, defaults.ts           Shared by the server and the browser
-  env.ts                            Declares the environment variables the server reads
-  hooks.server.ts                   Rejects cross-site API calls that change data
-scripts/start.js                    Production start with local-only defaults
-data/workflows/                     Saved workflows (git-ignored)
-data/runs/                          Run history, one folder per workflow (git-ignored)
+    shared/                   Used by the browser and the server
+      types/                  Node, workflow and run types (import them from shared/types.ts)
+      validation/             Checks a workflow before it runs (limits, node checks)
+      node-catalog.ts         Each node kind's defaults, title, color and icon
+      graph.ts, layout.ts     Run order, Tidy up layout
+    client/                   Browser only
+      api.ts, files.ts        Calls to the API, import and export
+      editor/                 Keyboard shortcuts, clipboard, unsaved-change tracking
+      state/                  Reactive stores: run state, problems, model list, undo history
+    components/
+      editor/                 Editor, TopBar, Sidebar, SidePanel, the canvas node
+      inspector/              Node settings: one component per kind in settings/, shared fields
+      run/                    Run panel, schedule, history
+      common/                 Small shared components (Choice, Section)
+      ui/                     shadcn-svelte components (generated; not linted or reformatted)
+    server/                   Server only
+      engine/                 Runs workflows: scheduler, node dispatch, retries, per-item runs, templates
+      nodes/                  The work each node kind does (HTTP, Git, Browser, data, conditions)
+      claude/                 Anthropic SDK client, mock mode, model list, error messages
+      security/               Sign-in, network rules, secrets
+      storage/                Saved workflows and run history (JSON files)
+      presets/                One file per preset workflow
+      scheduler.ts            Cron schedules
+      workflow-schema.ts      Checks request bodies
+    testing/                  Builders for workflows in tests
+  styles/                     Theme, layout, canvas and panel stylesheets (imported by app.css)
+  env.ts                      Declares the environment variables the server reads
+  hooks.server.ts             Sign-in and cross-site checks; starts the scheduler
+scripts/start.js              Production start with local-only defaults
+data/workflows/, data/runs/   Saved workflows and run history (git-ignored)
 ```
 
 Modules in `src/lib` are imported as `#lib/...`, the subpath imports declared in `package.json`.
 
 The interface uses [shadcn-svelte](https://www.shadcn-svelte.com) components with Tailwind CSS 4. Add more
 with `npx shadcn-svelte@latest add <component>`; `components.json` already points them at `#lib`. The
-theme colors are the CSS variables at the top of `src/app.css`.
+theme colors are the CSS variables in `src/styles/theme.css`.
 
 ## Security notes
 

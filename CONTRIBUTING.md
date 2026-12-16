@@ -39,23 +39,30 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
 ## Where things go
 
 - **Server-only code** goes in `src/lib/server/`. SvelteKit refuses to bundle it for the browser.
-- **Code used by both sides** (types, validation, the graph helpers) goes in `src/lib/`. It must not
-  import from `src/lib/server/`.
+- **Browser-only code** goes in `src/lib/client/`, and reactive stores in `src/lib/client/state/`.
+- **Code used by both sides** (types, validation, the graph helpers) goes in `src/lib/shared/`. It must
+  not import from `src/lib/server/` or `src/lib/client/`.
 - **API endpoints** are `+server.ts` files under `src/routes/api/`. Endpoints that change data should
-  read their body with `readJson` and parse workflows with `workflowOr400` from `#lib/server/http.ts`.
+  read their body with `readJson` and parse workflows with `workflowOr400` from
+  `#lib/server/request-body.ts`.
+- **Names:** TypeScript modules use kebab-case (`run-session.svelte.ts`); Svelte components use
+  PascalCase (`RunPanel.svelte`). Tests sit in a `__tests__` folder next to the code they cover.
 - **UI components** from shadcn-svelte live in `src/lib/components/ui/`. They're generated: add or
   update them with `npx shadcn-svelte@latest add <name>` rather than editing them by hand.
 
 ## Adding a node kind
 
-1. Add its settings type and kind name in `src/lib/types.ts`.
-2. Add its defaults, title, color and icon in `src/lib/defaults.ts`, and add it to the palette in
-   `src/lib/components/Sidebar.svelte`.
-3. Run it in `executeNode` in `src/lib/server/engine.ts`.
-4. Check its settings in `src/lib/validate.ts`, and list any fixed-choice settings in `ALLOWED` in
-   `src/lib/server/schema.ts`.
-5. Add its fields to `src/lib/components/Inspector.svelte`.
-6. Add tests in `src/lib/server/__tests__/engine.test.ts`.
+1. Add its settings type and kind name in `src/lib/shared/types/nodes.ts`.
+2. Add its defaults, title, color and icon in `src/lib/shared/node-catalog.ts`, and add it to the palette
+   in `src/lib/components/editor/Sidebar.svelte`.
+3. Put the work it does in `src/lib/server/nodes/`, and call it from `executeNode` in
+   `src/lib/server/engine/execute-node.ts`.
+4. Check its settings in `checkNodeSettings` in `src/lib/shared/validation/node-checks.ts`, list text
+   fields that take placeholders in `src/lib/shared/validation/templated-text.ts`, and list any
+   fixed-choice settings in `ALLOWED` in `src/lib/server/workflow-schema.ts`.
+5. Add a settings component in `src/lib/components/inspector/settings/` and register it in `SETTINGS`
+   in `src/lib/components/inspector/Inspector.svelte`.
+6. Add tests in `src/lib/server/nodes/__tests__/`.
 
 Saved workflows from before the change keep working: missing settings are filled in from the defaults
 when a workflow is saved or run.
