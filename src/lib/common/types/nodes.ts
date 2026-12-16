@@ -21,6 +21,7 @@ export type NodeKind =
   | "sort"
   | "limit"
   | "aggregate"
+  | "csv"
   | "json"
   | "extract"
   | "wait"
@@ -259,6 +260,16 @@ export interface AggregateConfig {
   groupBy: string;
 }
 
+/** Converts between CSV text and a JSON list. */
+export interface CsvConfig {
+  /** parse: CSV text to a JSON list; format: a JSON list to CSV text. */
+  direction: "parse" | "format";
+  /** Field separator; \\t means a tab. */
+  delimiter: string;
+  /** The first row holds column names. */
+  header: boolean;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
@@ -280,6 +291,7 @@ export interface NodeConfigMap {
   json: JsonConfig;
   wait: WaitConfig;
   merge: MergeConfig;
+  csv: CsvConfig;
   aggregate: AggregateConfig;
   limit: LimitConfig;
   sort: SortConfig;

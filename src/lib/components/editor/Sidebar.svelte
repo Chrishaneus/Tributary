@@ -38,6 +38,7 @@
     "sort",
     "limit",
     "aggregate",
+    "csv",
     "json",
     "extract",
     "merge",

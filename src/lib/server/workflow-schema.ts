@@ -23,6 +23,7 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   sort: { order: ["asc", "desc"], compareAs: ["auto", "text", "number", "date"] },
   limit: { from: ["start", "end"] },
   aggregate: { operation: ["count", "sum", "average", "min", "max", "distinct"] },
+  csv: { direction: ["parse", "format"] },
 };
 
 const NODE_ID = /^[\w-]{1,80}$/;

@@ -17,6 +17,7 @@ import { runCode } from "#lib/server/nodes/code.ts";
 import { sendEmail } from "#lib/server/nodes/email.ts";
 import { extractMatches } from "#lib/server/nodes/extract.ts";
 import { aggregateItems, limitItems, sortItems } from "#lib/server/nodes/lists.ts";
+import { convertCsv } from "#lib/server/nodes/csv.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Runs a single node on its input. */
@@ -167,6 +168,8 @@ export async function executeNode(
       return pickJson(data.config, input);
     case "merge":
       return mergeInputs(data.config, inputs);
+    case "csv":
+      return convertCsv(data.config, input);
     case "aggregate":
       return aggregateItems(data.config, input);
     case "limit":

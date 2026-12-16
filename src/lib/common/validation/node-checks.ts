@@ -235,6 +235,10 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       if (!Number.isInteger(c.skip) || c.skip < 0) at("error", "Skip must be a whole number, 0 or more.");
       break;
     }
+    case "csv": {
+      if (!data.config.delimiter) at("error", "Enter the separator, for example a comma.");
+      break;
+    }
     case "split": {
       const c = data.config;
       if (c.mode === "separator" && !c.separator) at("error", "Enter the separator to split on.");
