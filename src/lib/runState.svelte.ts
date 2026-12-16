@@ -2,6 +2,8 @@ import type { NodeStatus } from "#lib/types.ts";
 
 export interface NodeRunState {
   status: NodeStatus;
+  /** What the node received, possibly shortened. */
+  input?: string;
   output: string;
   /** Summary of Claude's reasoning, when the node shows thinking. */
   thinking?: string;

@@ -357,6 +357,13 @@
     </p>
   {/if}
 
+  {#if run?.input !== undefined && run.status !== "pending" && run.status !== "skipped"}
+    <details class="inspector-output" open={!run.output && !run.error}>
+      <summary class="section-title">Input{run.input ? "" : " (empty)"}</summary>
+      {#if run.input}<pre>{run.input}</pre>{/if}
+    </details>
+  {/if}
+
   {#if run && (run.output || run.error)}
     <div class="inspector-output">
       <div class="section-title">

@@ -235,3 +235,12 @@ test("tidies up the layout so nothing overlaps", async ({ page }) => {
     }
   }
 });
+
+test("shows what a node received after a run", async ({ page }) => {
+  await page.locator(".run-panel textarea").nth(1).fill("my question");
+  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+  await page.locator(".wf-node-label", { hasText: /^Claude$/ }).click();
+  await page.locator(".inspector summary", { hasText: "Input" }).click();
+  await expect(page.locator(".inspector details pre").first()).toHaveText("my question");
+});

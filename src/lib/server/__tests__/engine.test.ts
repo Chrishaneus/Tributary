@@ -396,3 +396,12 @@ describe("run once per item", () => {
     expect(renderTemplate("{{item}}/{{index}}", "", new Map())).toBe("{{item}}/{{index}}");
   });
 });
+
+it("reports each node's input when it starts", async () => {
+  const r = recorder();
+  const wf = workflow([node("t", "trigger"), node("tpl", "template", { template: "<{{input}}>" }), node("o", "output")], [edge("t", "tpl"), edge("tpl", "o")]);
+  await runWorkflow(wf, "x".repeat(25_000), r.emit, signal());
+  const start = r.events.find((e) => e.type === "node-start" && e.nodeId === "o") as { input: string };
+  expect(start.input.startsWith("<xxx")).toBe(true);
+  expect(start.input).toMatch(/… \(5002 more characters\)$/);
+});

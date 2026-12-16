@@ -1,3 +1,4 @@
+import { previewOf } from "#lib/types.ts";
 import type {
   ClaudeConfig,
   ConditionConfig,
@@ -358,7 +359,7 @@ export async function runWorkflow(
   const incomingOf = (id: string) => workflow.edges.filter((e) => e.target === id);
 
   function start(node: WorkflowNode, input: string) {
-    emit({ type: "node-start", nodeId: node.id });
+    emit({ type: "node-start", nodeId: node.id, input: previewOf(input) });
     const execute = runsPerItem(node) ? executeForEach : executeWithRetries;
     const task = execute(node, input, outputs, triggerInput, emit, runSignal).then(
       (result) => {

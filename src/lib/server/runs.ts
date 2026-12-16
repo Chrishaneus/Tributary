@@ -42,16 +42,21 @@ export function createRunRecorder(workflow: Workflow, input: string, trigger: Ru
     observe(event: RunEvent) {
       switch (event.type) {
         case "node-start":
-          record.nodes[event.nodeId] = { status: "running" };
+          record.nodes[event.nodeId] = { status: "running", input: event.input };
           break;
         case "node-end":
-          record.nodes[event.nodeId] = { status: "success", output: clip(event.output), meta: event.meta };
+          record.nodes[event.nodeId] = {
+            status: "success",
+            input: record.nodes[event.nodeId]?.input,
+            output: clip(event.output),
+            meta: event.meta,
+          };
           break;
         case "node-skip":
           record.nodes[event.nodeId] = { status: "skipped" };
           break;
         case "node-error":
-          record.nodes[event.nodeId] = { status: "error", error: event.error };
+          record.nodes[event.nodeId] = { status: "error", input: record.nodes[event.nodeId]?.input, error: event.error };
           break;
         case "run-end":
           record.ok = event.ok;

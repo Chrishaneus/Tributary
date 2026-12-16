@@ -53,7 +53,7 @@ export class RunSession {
   show(record: RunRecord, currentNodeIds: string[]) {
     resetRunState();
     for (const [id, n] of Object.entries(record.nodes)) {
-      runState[id] = { status: n.status, output: n.output ?? "", error: n.error, meta: n.meta };
+      runState[id] = { status: n.status, input: n.input, output: n.output ?? "", error: n.error, meta: n.meta };
     }
     this.outputs = record.outputs;
     const missing = Object.keys(record.nodes).filter((id) => !currentNodeIds.includes(id)).length;
@@ -79,7 +79,7 @@ export class RunSession {
     const label = "nodeId" in event ? this.labelOf(event.nodeId) : "";
     switch (event.type) {
       case "node-start":
-        runState[event.nodeId] = { status: "running", output: "" };
+        runState[event.nodeId] = { status: "running", input: event.input, output: "" };
         this.#write(`${label} started`);
         break;
       case "node-delta": {
@@ -95,6 +95,7 @@ export class RunSession {
       case "node-end":
         runState[event.nodeId] = {
           status: "success",
+          input: runState[event.nodeId]?.input,
           output: event.output,
           thinking: runState[event.nodeId]?.thinking,
           meta: event.meta,
@@ -108,7 +109,7 @@ export class RunSession {
         }
         break;
       case "node-retry":
-        runState[event.nodeId] = { status: "running", output: "" };
+        runState[event.nodeId] = { status: "running", input: runState[event.nodeId]?.input, output: "" };
         this.#write(`${label} failed (${event.error}). Retry ${event.attempt}…`, "error");
         break;
       case "node-skip":
@@ -116,7 +117,7 @@ export class RunSession {
         this.#write(`${label} skipped`);
         break;
       case "node-error":
-        runState[event.nodeId] = { status: "error", output: "", error: event.error };
+        runState[event.nodeId] = { status: "error", input: runState[event.nodeId]?.input, output: "", error: event.error };
         this.#write(`${label}: ${event.error}`, "error");
         break;
       case "run-end":

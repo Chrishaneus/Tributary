@@ -144,7 +144,8 @@ export type NodeStatus = "pending" | "running" | "success" | "error" | "skipped"
 /** Events streamed from POST /api/run as newline-delimited JSON. */
 export type RunEvent =
   | { type: "run-start"; runId: string }
-  | { type: "node-start"; nodeId: string }
+  /** `input` is what the node received, shortened to INPUT_PREVIEW_CHARS. */
+  | { type: "node-start"; nodeId: string; input?: string }
   | { type: "node-delta"; nodeId: string; text: string }
   | { type: "node-thinking"; nodeId: string; text: string }
   | { type: "node-end"; nodeId: string; output: string; meta?: Record<string, unknown> }
@@ -158,6 +159,7 @@ export type RunTrigger = "editor" | "webhook" | "schedule";
 
 export interface NodeRecord {
   status: NodeStatus;
+  input?: string;
   output?: string;
   error?: string;
   meta?: Record<string, unknown>;
@@ -178,3 +180,9 @@ export interface RunRecord {
 }
 
 export type RunSummary = Omit<RunRecord, "nodes" | "outputs" | "input">;
+
+/** Node inputs longer than this are shortened in run events and history. */
+export const INPUT_PREVIEW_CHARS = 20_000;
+
+export const previewOf = (text: string) =>
+  text.length > INPUT_PREVIEW_CHARS ? `${text.slice(0, INPUT_PREVIEW_CHARS)}\n… (${text.length - INPUT_PREVIEW_CHARS} more characters)` : text;

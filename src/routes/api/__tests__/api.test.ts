@@ -225,7 +225,7 @@ describe("history of saved workflows", async () => {
     expect(list[0]).toMatchObject({ id: runId, ok: true, trigger: "editor" });
 
     const record = await (await call<Response>(oneRun.GET, { params: { id: "with-history", runId } })).json();
-    expect(record.nodes.t).toEqual({ status: "success", output: "hi" });
+    expect(record.nodes.t).toEqual({ status: "success", input: "", output: "hi" });
 
     await (await call<Response>(run.POST, { request: json("POST", { workflow: { ...wf, id: "never-saved" } }) })).text();
     expect(await (await call<Response>(runs.GET, { params: { id: "never-saved" } })).json()).toEqual([]);
