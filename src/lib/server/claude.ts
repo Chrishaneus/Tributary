@@ -51,7 +51,11 @@ export async function runClaude(
     {
       model: config.model,
       max_tokens: config.maxTokens,
-      ...(system.trim() ? { system } : {}),
+      // The system prompt is the part that repeats across runs, so it's marked for caching. Prompts
+      // shorter than the model's minimum cacheable length are simply not cached.
+      ...(system.trim()
+        ? { system: [{ type: "text" as const, text: system, cache_control: { type: "ephemeral" as const } }] }
+        : {}),
       messages: [{ role: "user", content: prompt }],
       thinking: { type: "adaptive" },
       output_config: {
@@ -103,6 +107,8 @@ export async function runClaude(
       truncated: message.stop_reason === "max_tokens",
       inputTokens: message.usage.input_tokens,
       outputTokens: message.usage.output_tokens,
+      cacheReadTokens: message.usage.cache_read_input_tokens ?? 0,
+      cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
     },
   };
 }

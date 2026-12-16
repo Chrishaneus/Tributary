@@ -248,7 +248,8 @@
     <div class="inspector-output">
       <div class="section-title">
         Last run · {run.status}{#if typeof run.meta?.outputTokens === "number"}
-          · {run.meta.outputTokens} output tokens{/if}
+          · {run.meta.outputTokens} output tokens{/if}{#if typeof run.meta?.cacheReadTokens === "number" && run.meta.cacheReadTokens > 0}
+          · {run.meta.cacheReadTokens} tokens read from cache{/if}
       </div>
       {#if run.error}
         <pre class="error">{run.error}</pre>
