@@ -128,6 +128,14 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
         at("error", "The SMTP secret name may only contain letters, digits and _.");
       break;
     }
+    case "discord": {
+      const c = data.config;
+      if (!c.text.trim()) at("error", "Enter the message.");
+      if (!/^[A-Za-z0-9_]+$/.test(c.webhookSecret)) {
+        at("error", "The webhook secret name may only contain letters, digits and _.");
+      }
+      break;
+    }
     case "slack": {
       const c = data.config;
       if (!c.text.trim()) at("error", "Enter the message.");

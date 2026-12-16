@@ -6,6 +6,7 @@ export type NodeKind =
   | "http"
   | "git"
   | "slack"
+  | "discord"
   | "email"
   | "browser"
   | "rss"
@@ -162,6 +163,9 @@ export interface ChatWebhookConfig {
 /** Posts a message to Slack through an incoming webhook. Slack formatting (mrkdwn) works. */
 export type SlackConfig = ChatWebhookConfig;
 
+/** Posts a message to a Discord channel through a webhook. Discord markdown works; at most 2000 characters. */
+export type DiscordConfig = ChatWebhookConfig;
+
 /** Reads an RSS or Atom feed into a JSON list of items. */
 export interface RssConfig {
   url: string;
@@ -214,6 +218,7 @@ export interface NodeConfigMap {
   claude: ClaudeConfig;
   http: HttpConfig;
   email: EmailConfig;
+  discord: DiscordConfig;
   slack: SlackConfig;
   git: GitConfig;
   rss: RssConfig;

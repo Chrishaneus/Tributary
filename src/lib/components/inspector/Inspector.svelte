@@ -25,6 +25,7 @@
   import ApprovalSettings from "#lib/components/inspector/settings/ApprovalSettings.svelte";
   import CodeSettings from "#lib/components/inspector/settings/CodeSettings.svelte";
   import EmailSettings from "#lib/components/inspector/settings/EmailSettings.svelte";
+  import DiscordSettings from "#lib/components/inspector/settings/DiscordSettings.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -52,6 +53,7 @@
     claude: ClaudeSettings,
     http: HttpSettings,
     email: EmailSettings,
+    discord: DiscordSettings,
     slack: SlackSettings,
     git: GitSettings,
     rss: RssSettings,

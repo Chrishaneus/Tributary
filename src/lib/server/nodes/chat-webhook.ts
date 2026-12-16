@@ -2,7 +2,7 @@ import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard
 import { fillSecrets } from "#lib/server/security/secrets.ts";
 
 /** Chat services that take messages through a webhook URL. */
-export type ChatService = "slack";
+export type ChatService = "slack" | "discord";
 
 interface ServiceInfo {
   name: string;
@@ -14,6 +14,8 @@ interface ServiceInfo {
 
 const SERVICES: Record<ChatService, ServiceInfo> = {
   slack: { name: "Slack", payload: (text) => ({ text }) },
+  // Discord rejects messages over 2000 characters, so they're refused here with a clearer reason.
+  discord: { name: "Discord", payload: (content) => ({ content }), maxLength: 2000 },
 };
 
 /**

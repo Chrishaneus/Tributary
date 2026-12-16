@@ -54,3 +54,23 @@ describe("Slack node", () => {
     );
   });
 });
+
+describe("Discord node", () => {
+  afterEach(() => delete process.env.SECRET_DISCORD_WEBHOOK_URL);
+
+  it("posts the message as Discord's `content` field", async () => {
+    process.env.SECRET_DISCORD_WEBHOOK_URL = "https://discord.test/api/webhooks/1/abc";
+    const api = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 204 }));
+    await postChatMessage("discord", "**Deploy** done", "DISCORD_WEBHOOK_URL", signal(), open);
+    expect(JSON.parse(api.mock.calls[0][1]!.body as string)).toEqual({ content: "**Deploy** done" });
+  });
+
+  it("refuses messages over Discord's 2000-character limit before sending", async () => {
+    process.env.SECRET_DISCORD_WEBHOOK_URL = "https://discord.test/api/webhooks/1/abc";
+    const api = vi.spyOn(globalThis, "fetch");
+    await expect(postChatMessage("discord", "x".repeat(2001), "DISCORD_WEBHOOK_URL", signal(), open)).rejects.toThrow(
+      "Discord messages can be at most 2000 characters; this one has 2001.",
+    );
+    expect(api).not.toHaveBeenCalled();
+  });
+});
