@@ -12,6 +12,8 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       prompt: "{{input}}",
       effort: "medium",
       maxTokens: 16000,
+      outputFormat: "text",
+      jsonSchema: "",
     },
   },
   http: {
@@ -21,7 +23,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
   template: { label: "Template", config: { template: "{{input}}" } },
   condition: {
     label: "If",
-    config: { mode: "contains", value: "", caseSensitive: false },
+    config: { mode: "contains", value: "", field: "", caseSensitive: false },
   },
   output: { label: "Output", config: { label: "Result" } },
 };

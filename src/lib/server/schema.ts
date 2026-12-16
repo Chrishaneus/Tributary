@@ -8,7 +8,8 @@ export class SchemaError extends Error {}
 const ALLOWED: Record<string, readonly string[]> = {
   effort: ["low", "medium", "high", "xhigh", "max"],
   method: ["GET", "POST", "PUT", "DELETE"],
-  mode: ["contains", "equals", "regex"],
+  mode: ["contains", "equals", "regex", "field"],
+  outputFormat: ["text", "json"],
 };
 
 const NODE_ID = /^[\w-]{1,80}$/;

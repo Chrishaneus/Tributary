@@ -79,3 +79,19 @@ describe("presets", async () => {
     expect(validateWorkflow(preset)).toEqual([]);
   });
 });
+
+describe("JSON output checks", () => {
+  it("requires a valid object schema when a Claude node outputs JSON", () => {
+    const check = (jsonSchema: string) =>
+      messages(workflow([node("t", "trigger"), node("c", "claude", { outputFormat: "json", jsonSchema })], [edge("t", "c")]), "c");
+    expect(check("")).toEqual(["error: JSON output needs a JSON schema."]);
+    expect(check("{nope")).toEqual(["error: The JSON schema is not valid JSON."]);
+    expect(check('{"type":"string"}')[0]).toMatch(/top level must be/);
+    expect(check('{"type":"object"}')).toEqual([]);
+  });
+
+  it("requires a field name for JSON field conditions", () => {
+    const wf = workflow([node("t", "trigger"), node("if", "condition", { mode: "field", value: "x" }), node("o", "output")], [edge("t", "if"), edge("if", "o", "true")]);
+    expect(messages(wf, "if")).toEqual(["error: Enter the JSON field to compare, for example urgency."]);
+  });
+});

@@ -9,6 +9,7 @@ import type {
   WorkflowNode,
 } from "#lib/types.ts";
 import { topologicalOrder } from "#lib/graph.ts";
+import { getPath } from "#lib/json.ts";
 import { hasErrors, validateWorkflow } from "#lib/validate.ts";
 import { describeClaudeError, runClaude } from "./claude";
 
@@ -24,7 +25,18 @@ export function renderTemplate(template: string, input: string, outputs: Map<str
   );
 }
 
-function evaluateCondition(config: ConditionConfig, input: string): boolean {
+export function evaluateCondition(config: ConditionConfig, input: string): boolean {
+  if (config.mode === "field") {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(input);
+    } catch {
+      throw new Error("The input is not JSON, so the field can't be read. Set the upstream Claude node's output to JSON.");
+    }
+    const value = getPath(parsed, config.field);
+    const actual = value === undefined || value === null ? "" : typeof value === "object" ? JSON.stringify(value) : String(value);
+    return config.caseSensitive ? actual === config.value : actual.toLowerCase() === config.value.toLowerCase();
+  }
   const haystack = config.caseSensitive ? input : input.toLowerCase();
   const needle = config.caseSensitive ? config.value : config.value.toLowerCase();
   switch (config.mode) {

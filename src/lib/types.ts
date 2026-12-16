@@ -24,6 +24,10 @@ export interface ClaudeConfig {
   prompt: string;
   effort: Effort;
   maxTokens: number;
+  /** "json" makes Claude answer with JSON that matches `jsonSchema` (structured outputs). */
+  outputFormat: "text" | "json";
+  /** JSON Schema text, used when outputFormat is "json". */
+  jsonSchema: string;
 }
 
 export interface HttpConfig {
@@ -38,8 +42,10 @@ export interface TemplateConfig {
 }
 
 export interface ConditionConfig {
-  mode: "contains" | "equals" | "regex";
+  /** "field" parses the input as JSON and compares one field (`field`, dot-separated path) to `value`. */
+  mode: "contains" | "equals" | "regex" | "field";
   value: string;
+  field: string;
   caseSensitive: boolean;
 }
 

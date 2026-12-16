@@ -28,7 +28,7 @@ test("loads a preset, edits a node and runs it to the end", async ({ page }) => 
   await page.locator(".inspector input").first().fill("Urgent check");
   await expect(page.locator(".wf-node", { hasText: "Urgent check" })).toHaveCount(1);
 
-  // Run with mocked Claude. The mock repeats the prompt, which contains "URGENT", so the urgent branch runs.
+  // Run with mocked Claude. For JSON output the mock picks the first enum value, "urgent", so the urgent branch runs.
   await page.getByRole("button", { name: "▶ Run", exact: true }).click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await expect(page.locator(".wf-node.status-success")).toHaveCount(5);

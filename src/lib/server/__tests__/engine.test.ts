@@ -203,3 +203,33 @@ describe("runWorkflow validation", () => {
     expect(r.end().issues).toContainEqual(expect.objectContaining({ nodeId: "o", severity: "error" }));
   });
 });
+
+describe("JSON output and JSON field conditions", () => {
+  it("branches on a field of Claude's JSON reply", async () => {
+    runClaude.mockResolvedValueOnce({ text: '{"urgency":"urgent","meta":{"tier":"gold"}}', meta: {} });
+    const r = recorder();
+    const wf = workflow(
+      [
+        node("t", "trigger"),
+        node("c", "claude", { outputFormat: "json", jsonSchema: '{"type":"object"}' }),
+        node("if", "condition", { mode: "field", field: "meta.tier", value: "GOLD" }),
+        node("yes", "output"),
+        node("no", "output"),
+      ],
+      [edge("t", "c"), edge("c", "if"), edge("if", "yes", "true"), edge("if", "no", "false")],
+    );
+    await runWorkflow(wf, "x", r.emit, signal());
+    expect(r.statusOf("yes")).toBe("node-end");
+    expect(r.statusOf("no")).toBe("node-skip");
+  });
+
+  it("explains when the input to a JSON field condition isn't JSON", async () => {
+    const r = recorder();
+    const wf = workflow(
+      [node("t", "trigger"), node("if", "condition", { mode: "field", field: "a", value: "b" }), node("o", "output")],
+      [edge("t", "if"), edge("if", "o", "true")],
+    );
+    await runWorkflow(wf, "plain text", r.emit, signal());
+    expect(r.end().error).toMatch(/not JSON/);
+  });
+});

@@ -1,4 +1,5 @@
 import { referencedNodeIds, topologicalOrder, upstreamOf, WorkflowLoopError } from "#lib/graph.ts";
+import { checkJsonSchema } from "#lib/json.ts";
 import type {
   ClaudeConfig,
   ConditionConfig,
@@ -101,6 +102,10 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
         if (!Number.isInteger(c.maxTokens) || c.maxTokens < 1 || c.maxTokens > MAX_TOKENS_LIMIT) {
           at("error", `Max tokens must be a whole number from 1 to ${MAX_TOKENS_LIMIT.toLocaleString("en")}.`);
         }
+        if (c.outputFormat === "json") {
+          if (!c.jsonSchema.trim()) at("error", "JSON output needs a JSON schema.");
+          else for (const problem of checkJsonSchema(c.jsonSchema).problems) at("error", problem);
+        }
         break;
       }
       case "http": {
@@ -129,6 +134,7 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
             at("error", "The regular expression is not valid.");
           }
         }
+        if (c.mode === "field" && !c.field.trim()) at("error", "Enter the JSON field to compare, for example urgency.");
         if (!c.value) at("warning", "The value to compare against is empty.");
         if (!workflow.edges.some((e) => e.source === node.id)) at("warning", "Neither branch is connected.");
         break;

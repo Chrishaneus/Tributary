@@ -9,7 +9,8 @@ passes its output to the next. Claude is the default AI step.
 
 - **Node canvas**: drag and drop nodes, connect them, pan and zoom, and pick a node to edit its settings.
 - **Claude nodes**: prompt templates, an optional system prompt, a model picker (Claude Opus 5.5 by
-  default), an effort level, and a max-token limit. Output streams into the canvas as it is written.
+  default), an effort level, and a max-token limit. Output streams into the canvas as it is written. A Claude
+  node can also return JSON that matches a schema you give it (structured outputs).
 - **Other nodes**: manual trigger, HTTP request, text template, if/else branch, and output.
 - **Live runs**: each node shows whether it is running, done, skipped or failed, with a preview of its output.
   Final results show up in the side panel, ready to copy.
@@ -57,7 +58,9 @@ Nodes run one at a time, each after everything that feeds into it. Text fields a
 - `{{input}}`: the output of all connected upstream nodes, joined by blank lines.
 - `{{node.<id>}}`: the output of a specific earlier node. A node's id is shown in its settings panel.
 
-An **If** node sends its input to either the `true` or the `false` handle. Nodes on the branch that isn't
+An **If** node sends its input to either the `true` or the `false` handle. It can test the text
+(contains, equals, regex) or one field of a JSON input, for example `urgency` from a Claude node with JSON
+output. Nodes on the branch that isn't
 taken are skipped. Loops are not allowed.
 
 Claude nodes use adaptive thinking, with the effort setting controlling how much the model thinks. For the

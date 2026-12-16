@@ -152,6 +152,25 @@
       </label>
     </div>
     <p class="hint">Higher effort lets Claude think longer: better on hard tasks, slower and costlier.</p>
+    <label>
+      Output
+      <select value={claude.outputFormat} onchange={(e) => set({ outputFormat: value(e) })}>
+        <option value="text">Text</option>
+        <option value="json">JSON matching a schema</option>
+      </select>
+    </label>
+    {#if claude.outputFormat === "json"}
+      <label>
+        JSON schema
+        <textarea
+          rows="8"
+          value={claude.jsonSchema}
+          oninput={(e) => set({ jsonSchema: value(e) })}
+          placeholder={'{"type": "object", "properties": {"urgency": {"type": "string", "enum": ["urgent", "routine"]}}, "required": ["urgency"], "additionalProperties": false}'}
+        ></textarea>
+      </label>
+      <p class="hint">Claude's reply will be JSON matching this schema. Read a field with an If node in "JSON field" mode.</p>
+    {/if}
   {:else if data.kind === "http"}
     <div class="row">
       <label style="flex: 0 0 96px">
@@ -186,14 +205,21 @@
     </label>
   {:else if data.kind === "condition"}
     <div class="row">
-      <label style="flex: 0 0 120px">
+      <label style="flex: 0 0 130px">
         Input…
         <select value={condition.mode} onchange={(e) => set({ mode: value(e) })}>
           <option value="contains">contains</option>
           <option value="equals">equals</option>
           <option value="regex">matches regex</option>
+          <option value="field">JSON field equals</option>
         </select>
       </label>
+      {#if condition.mode === "field"}
+        <label>
+          Field
+          <input value={condition.field} oninput={(e) => set({ field: value(e) })} placeholder="urgency" />
+        </label>
+      {/if}
       <label>
         Value
         <input value={condition.value} oninput={(e) => set({ value: value(e) })} />
@@ -207,7 +233,10 @@
       />
       Case sensitive
     </label>
-    <p class="hint">The input passes through unchanged to the true or false branch.</p>
+    <p class="hint">
+      The input passes through unchanged to the true or false branch.{#if condition.mode === "field"}
+        Use dots for nested fields, for example <code>customer.tier</code>.{/if}
+    </p>
   {:else if data.kind === "output"}
     <label>
       Result label

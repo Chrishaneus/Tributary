@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { ANTHROPIC_API_KEY, MOCK_CLAUDE } from "$app/env/private";
+import { checkJsonSchema } from "#lib/json.ts";
 import type { ClaudeConfig } from "#lib/types.ts";
 
 let client: Anthropic | undefined;
@@ -41,7 +42,8 @@ export async function runClaude(
   onText: (delta: string) => void,
   signal: AbortSignal,
 ): Promise<ClaudeResult> {
-  if (MOCK_CLAUDE) return runMock(config, prompt, onText, signal);
+  const schema = config.outputFormat === "json" ? parseSchemaOrThrow(config.jsonSchema) : undefined;
+  if (MOCK_CLAUDE) return runMock(config, prompt, schema, onText, signal);
 
   const useFallback = FALLBACK_MODELS.has(config.model);
 
@@ -52,7 +54,10 @@ export async function runClaude(
       ...(system.trim() ? { system } : {}),
       messages: [{ role: "user", content: prompt }],
       thinking: { type: "adaptive" },
-      output_config: { effort: config.effort },
+      output_config: {
+        effort: config.effort,
+        ...(schema ? { format: { type: "json_schema" as const, schema } } : {}),
+      },
       ...(useFallback
         ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
         : {}),
@@ -82,6 +87,14 @@ export async function runClaude(
     .map((block) => block.text)
     .join("");
 
+  if (schema && message.stop_reason !== "max_tokens") {
+    try {
+      JSON.parse(text);
+    } catch {
+      throw new Error("Claude's reply was not valid JSON.");
+    }
+  }
+
   return {
     text,
     meta: {
@@ -94,14 +107,45 @@ export async function runClaude(
   };
 }
 
-/** Fake Claude for demos and tests: streams a short reply that quotes the prompt. */
+function parseSchemaOrThrow(text: string): Record<string, unknown> {
+  const { schema, problems } = checkJsonSchema(text);
+  if (!schema || problems.length) throw new Error(problems[0] ?? "The JSON schema is not valid.");
+  return schema;
+}
+
+/** Builds a placeholder value that matches a JSON Schema: the first enum value, empty text, 0, and so on. */
+function sampleFor(schema: unknown): unknown {
+  if (typeof schema !== "object" || schema === null) return null;
+  const s = schema as Record<string, unknown>;
+  if (Array.isArray(s.enum)) return s.enum[0];
+  switch (s.type) {
+    case "object":
+      return Object.fromEntries(
+        Object.entries((s.properties as Record<string, unknown>) ?? {}).map(([k, v]) => [k, sampleFor(v)]),
+      );
+    case "array":
+      return [];
+    case "string":
+      return "mock";
+    case "number":
+    case "integer":
+      return 0;
+    case "boolean":
+      return false;
+    default:
+      return null;
+  }
+}
+
+/** Fake Claude for demos and tests: streams a short reply that quotes the prompt, or sample JSON. */
 async function runMock(
   config: ClaudeConfig,
   prompt: string,
+  schema: Record<string, unknown> | undefined,
   onText: (delta: string) => void,
   signal: AbortSignal,
 ): Promise<ClaudeResult> {
-  const text = `[mock ${config.model}] ${prompt.slice(0, 200)}`;
+  const text = schema ? JSON.stringify(sampleFor(schema)) : `[mock ${config.model}] ${prompt.slice(0, 200)}`;
   for (const word of text.split(/(?<= )/)) {
     if (signal.aborted) throw new Error("Run cancelled.");
     onText(word);

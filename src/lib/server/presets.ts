@@ -94,12 +94,26 @@ export const PRESETS: Preset[] = [
       }),
       node("classify", "claude", X, 100, "Classify urgency", {
         system:
-          "You triage customer support tickets. Reply with exactly one word: URGENT or ROUTINE. URGENT means money lost, security, outage, or legal risk.",
-        prompt: "Ticket:\n{{input}}",
+          "You triage customer support tickets. A ticket is urgent when it involves lost money, security, an outage, or legal risk. Otherwise it is routine.",
+        prompt: "Classify this ticket.\n\nTicket:\n{{input}}",
         effort: "low",
         maxTokens: 2000,
+        outputFormat: "json",
+        jsonSchema: JSON.stringify(
+          {
+            type: "object",
+            properties: {
+              urgency: { type: "string", enum: ["urgent", "routine"] },
+              reason: { type: "string", description: "One sentence explaining the classification." },
+            },
+            required: ["urgency", "reason"],
+            additionalProperties: false,
+          },
+          null,
+          2,
+        ),
       }),
-      node("is-urgent", "condition", X * 2, 100, "Is urgent?", { mode: "contains", value: "URGENT" }),
+      node("is-urgent", "condition", X * 2, 100, "Is urgent?", { mode: "field", field: "urgency", value: "urgent" }),
       node("escalate", "claude", X * 3, 0, "Escalation note", {
         prompt:
           "Write a short internal escalation note for the on-call lead: what happened, customer impact, and the next step to take.\n\nTicket:\n{{node.trigger}}",
