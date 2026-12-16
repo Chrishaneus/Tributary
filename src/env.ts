@@ -13,6 +13,10 @@ export const variables = defineEnvVars({
       "Set to 1 to replace Claude calls with fake streamed text: no credentials needed, nothing billed. For demos and tests.",
     schema: (value) => value === "1" || value === "true",
   },
+  APP_PASSWORD: {
+    description: "When set, the app asks for this password before showing anything. Webhooks keep using their tokens.",
+    schema: (value) => value || undefined,
+  },
   DEFAULT_CLAUDE_MODEL: {
     description: "Model used by new Claude nodes.",
     schema: (value) => value || DEFAULT_MODEL,

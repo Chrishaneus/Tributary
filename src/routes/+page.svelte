@@ -7,5 +7,10 @@
 </script>
 
 <SvelteFlowProvider>
-  <Editor presets={data.presets} saved={data.saved} defaultModel={data.defaultModel} />
+  <Editor
+    presets={data.presets}
+    saved={data.saved}
+    defaultModel={data.defaultModel}
+    signInEnabled={data.signInEnabled}
+  />
 </SvelteFlowProvider>

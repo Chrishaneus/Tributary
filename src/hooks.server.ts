@@ -1,6 +1,8 @@
-import { json } from "@sveltejs/kit";
+import { json, redirect } from "@sveltejs/kit";
 import type { Handle, ServerInit } from "@sveltejs/kit/hooks";
 import { building } from "$app/env";
+import { APP_PASSWORD } from "$app/env/private";
+import { isValidSession, SESSION_COOKIE } from "#lib/server/auth.ts";
 import { startScheduler } from "#lib/server/scheduler.ts";
 
 /** Starts scheduled workflows when the server starts (not while building). */
@@ -8,16 +10,25 @@ export const init: ServerInit = async () => {
   if (!building) await startScheduler();
 };
 
-/**
- * Rejects API calls that change data when they come from another site.
- * Browsers attach an Origin header to these requests; same-origin calls from this app pass.
- * Webhook calls are exempt: they come from other systems by design and carry a secret token instead.
- */
+/** Paths that work without signing in: the sign-in page itself, and webhooks (they carry a token). */
+const isPublic = (path: string) => path === "/login" || path.startsWith("/api/hooks/");
+
 export const handle: Handle = async ({ event, resolve }) => {
+  const path = event.url.pathname;
+
+  // Sign-in, when APP_PASSWORD is set.
+  if (APP_PASSWORD && !isPublic(path) && !isValidSession(APP_PASSWORD, event.cookies.get(SESSION_COOKIE))) {
+    if (path.startsWith("/api/")) return json({ message: "Sign in first." }, { status: 401 });
+    redirect(303, `/login?next=${encodeURIComponent(path + event.url.search)}`);
+  }
+
+  // Rejects API calls that change data when they come from another site. Browsers attach an Origin
+  // header to these requests; same-origin calls from this app pass. Webhook calls are exempt: they come
+  // from other systems by design and carry a secret token instead.
   const origin = event.request.headers.get("origin");
   if (
-    event.url.pathname.startsWith("/api/") &&
-    !event.url.pathname.startsWith("/api/hooks/") &&
+    path.startsWith("/api/") &&
+    !path.startsWith("/api/hooks/") &&
     event.request.method !== "GET" &&
     origin !== null &&
     origin !== event.url.origin

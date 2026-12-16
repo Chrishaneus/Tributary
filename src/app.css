@@ -305,3 +305,9 @@ details summary { cursor: pointer; }
   .brand { display: none; }
   .status-text, .dirty { display: none; }
 }
+
+/* Sign-in page */
+.login { display: grid; place-items: center; min-height: 100vh; }
+.login form { display: flex; flex-direction: column; gap: 14px; width: 300px; padding: 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.login .brand { font-size: 18px; margin-bottom: 4px; }
+.menu-items form { display: contents; }

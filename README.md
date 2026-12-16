@@ -156,7 +156,9 @@ Modules in `src/lib` are imported as `#lib/...`, the subpath imports declared in
 
 ## Security notes
 
-`npm start` only listens on `127.0.0.1` by default, and so does `npm run dev`. HTTP request nodes can reach anything the machine
+`npm start` only listens on `127.0.0.1` by default, and so does `npm run dev`. Set `APP_PASSWORD` to
+require a password for the editor and the API; webhooks keep using their own tokens. Sessions last 30
+days, and changing the password signs everyone out. HTTP request nodes can reach anything the machine
 running the server can reach, so don't expose the server publicly without adding authentication and URL
 restrictions. Keep API keys in `.env`, which is git-ignored.
 

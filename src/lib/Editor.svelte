@@ -46,9 +46,11 @@
     presets: Preset[];
     saved: Workflow[];
     defaultModel: string;
+    /** Shows Sign out when the app is protected with APP_PASSWORD. */
+    signInEnabled?: boolean;
   }
 
-  let { presets, saved: initialSaved, defaultModel }: Props = $props();
+  let { presets, saved: initialSaved, defaultModel, signInEnabled = false }: Props = $props();
 
   const nodeTypes = { workflow: WorkflowNodeView };
   const flow = useSvelteFlow();
@@ -385,6 +387,11 @@
           <button role="menuitem" onclick={() => menu(duplicate)}>Duplicate</button>
           <button role="menuitem" onclick={() => menu(() => importInput.click())}>Import…</button>
           <button role="menuitem" onclick={() => menu(() => downloadWorkflow(currentWorkflow()))}>Export</button>
+          {#if signInEnabled}
+            <form method="POST" action="/logout">
+              <button role="menuitem" type="submit">Sign out</button>
+            </form>
+          {/if}
         </div>
       </details>
       <input

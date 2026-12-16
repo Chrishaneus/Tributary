@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 4173;
+export const PASSWORD_PORT = 4174;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -22,17 +23,34 @@ export default defineConfig({
       },
     },
   ],
-  // Runs the production build with Claude mocked and a throwaway storage folder.
-  webServer: {
-    command: "npm run build && node scripts/start.js",
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: false,
-    timeout: 120_000,
-    env: {
-      PORT: String(PORT),
-      MOCK_CLAUDE: "1",
-      WORKFLOWS_DIR: "test-results/workflows",
-      RUNS_DIR: "test-results/runs",
+  // Runs the production build with Claude mocked and throwaway storage folders: once as is, and once
+  // with a password (for the sign-in tests).
+  webServer: [
+    {
+      command: "npm run build && node scripts/start.js",
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: {
+        PORT: String(PORT),
+        MOCK_CLAUDE: "1",
+        WORKFLOWS_DIR: "test-results/workflows",
+        RUNS_DIR: "test-results/runs",
+      },
     },
-  },
+    {
+      // Starts from the same build, once the first server (which builds it) is up.
+      command: `node -e "const t=setInterval(()=>fetch('http://localhost:${PORT}').then(()=>{clearInterval(t);import('./scripts/start.js')},()=>{}),300)"`,
+      url: `http://localhost:${PASSWORD_PORT}/login`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: {
+        PORT: String(PASSWORD_PORT),
+        MOCK_CLAUDE: "1",
+        APP_PASSWORD: "e2e-password",
+        WORKFLOWS_DIR: "test-results/workflows-password",
+        RUNS_DIR: "test-results/runs-password",
+      },
+    },
+  ],
 });
