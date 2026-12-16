@@ -17,6 +17,7 @@ import { hasErrors, validateWorkflow } from "#lib/validate.ts";
 import { HTTP_ALLOWED_HOSTS, HTTP_BLOCK_PRIVATE } from "$app/env/private";
 import { describeClaudeError, runClaude } from "./claude";
 import { guardedFetch } from "./netguard";
+import { fillSecrets } from "./secrets";
 
 const HTTP_DEFAULT_TIMEOUT_MS = 30_000;
 /** Wait before retry n is 1 s, 2 s, 4 s, … */
@@ -79,12 +80,17 @@ async function runHttp(
   signal: AbortSignal,
   vars?: ItemVars,
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
-  const url = renderTemplate(config.url, input, outputs, vars).trim();
-  if (!/^https?:\/\//i.test(url)) throw new Error(`URL must start with http:// or https:// (got "${url}")`);
+  // Secrets are filled in last, and error messages quote the URL as written, so values never show up
+  // in run logs or history.
+  const urlWithoutSecrets = renderTemplate(config.url, input, outputs, vars).trim();
+  if (!/^(https?:\/\/|\{\{\s*secret\.)/i.test(urlWithoutSecrets)) {
+    throw new Error(`URL must start with http:// or https:// (got "${urlWithoutSecrets}")`);
+  }
+  const url = fillSecrets(urlWithoutSecrets);
   try {
     new URL(url);
   } catch {
-    throw new Error(`"${url}" isn't a valid URL.`);
+    throw new Error(`"${urlWithoutSecrets}" isn't a valid URL.`);
   }
 
   let headers: Record<string, string> = {};
@@ -94,8 +100,9 @@ async function runHttp(
     } catch {
       throw new Error("Headers must be a JSON object, for example {\"Accept\": \"application/json\"}");
     }
+    headers = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k, fillSecrets(String(v))]));
   }
-  const body = config.method === "GET" ? undefined : renderTemplate(config.body, input, outputs, vars);
+  const body = config.method === "GET" ? undefined : fillSecrets(renderTemplate(config.body, input, outputs, vars));
 
   // A node-level timeout, when set, arrives through `signal`; otherwise use the default.
   const timeout = AbortSignal.timeout(config.timeoutSeconds > 0 ? config.timeoutSeconds * 1000 + 1000 : HTTP_DEFAULT_TIMEOUT_MS);

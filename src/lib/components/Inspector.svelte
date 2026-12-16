@@ -225,6 +225,10 @@
       </label>
     {/if}
     {@render placeholderHelp()}
+    <p class="hint">
+      For API keys and tokens, write <code>{"{{secret.NAME}}"}</code> and set <code>SECRET_NAME</code> in
+      <code>.env</code>. The value never appears in the workflow, the browser, or run history.
+    </p>
   {:else if data.kind === "template"}
     <label>
       Template

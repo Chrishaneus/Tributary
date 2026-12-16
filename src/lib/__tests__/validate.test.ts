@@ -112,3 +112,12 @@ it("warns when {{item}} and per-item mode don't go together", () => {
   expect(messages(wf, "a")).toEqual([expect.stringMatching(/^warning: Runs once per item but never uses/)]);
   expect(messages(wf, "b")).toEqual([expect.stringMatching(/^warning: \{\{item\}\} and \{\{index\}\} are only filled in/)]);
 });
+
+it("only allows secrets in HTTP request nodes", () => {
+  const wf = workflow(
+    [node("t", "trigger"), node("c", "claude", { prompt: "key {{secret.X}}" }), node("h", "http", { url: "https://x.test/{{secret.X}}" })],
+    [edge("t", "c"), edge("t", "h")],
+  );
+  expect(messages(wf, "c")).toEqual(["error: {{secret.…}} only works in HTTP request nodes."]);
+  expect(messages(wf, "h")).toEqual([]);
+});

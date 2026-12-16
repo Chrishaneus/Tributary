@@ -110,6 +110,11 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
       at("warning", '{{item}} and {{index}} are only filled in when "Run once per item" is on.');
     }
 
+    // Secrets are only filled in where they go to the called service, never into prompts or outputs.
+    if (data.kind !== "http" && templatedText(node).some((t) => /\{\{\s*secret\./.test(t))) {
+      at("error", "{{secret.…}} only works in HTTP request nodes.");
+    }
+
     // Placeholders must point at nodes that run earlier.
     const upstream = upstreamOf(workflow, node.id);
     for (const text of templatedText(node)) {

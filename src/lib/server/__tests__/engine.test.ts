@@ -183,6 +183,22 @@ describe("runWorkflow", () => {
       expect(r.end().error).toMatch(/must start with http/);
     });
 
+    it("sends secrets to the service but never shows them in events", async () => {
+      process.env.SECRET_API_KEY = "s3cret-value";
+      const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("nope", { status: 500, statusText: "Boom" }));
+      const r = recorder();
+      const wf = workflow(
+        [node("t", "trigger"), node("h", "http", { url: "https://api.test/?key={{secret.API_KEY}}", headers: '{"X-Key": "{{secret.API_KEY}}"}' })],
+        [edge("t", "h")],
+      );
+      await runWorkflow(wf, "", r.emit, signal());
+      expect(String(fetchMock.mock.calls[0][0])).toBe("https://api.test/?key=s3cret-value");
+      expect((fetchMock.mock.calls[0][1]!.headers as Record<string, string>)["X-Key"]).toBe("s3cret-value");
+      expect(JSON.stringify(r.events)).not.toContain("s3cret-value");
+      delete process.env.SECRET_API_KEY;
+      fetchMock.mockRestore();
+    });
+
     it("reports non-2xx responses as errors", async () => {
       const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("nope", { status: 404, statusText: "Not Found" }));
       const r = recorder();
