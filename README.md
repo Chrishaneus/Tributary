@@ -187,6 +187,11 @@ sites from framing it. Authorization and cookie headers are dropped when a redir
 answer changes between the check and the request (DNS rebinding) can still slip past
 `HTTP_BLOCK_PRIVATE`; `HTTP_ALLOWED_HOSTS` doesn't have that gap. Keep API keys in `.env`, which is git-ignored.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the checks to run, and the SvelteKit 3 conventions this
+project follows.
+
 ## License
 
 _No license chosen yet._
