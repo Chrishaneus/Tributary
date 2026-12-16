@@ -1,0 +1,81 @@
+<script lang="ts">
+  import type { FlowNode } from "#lib/client/flow.ts";
+  import type { RunSession } from "#lib/client/state/run-session.svelte.ts";
+  import type { WorkflowMeta } from "#lib/client/workflow-factory.ts";
+  import Inspector from "#lib/components/inspector/Inspector.svelte";
+  import RunHistory from "#lib/components/run/RunHistory.svelte";
+  import RunPanel from "#lib/components/run/RunPanel.svelte";
+  import ScheduleSettings from "#lib/components/run/ScheduleSettings.svelte";
+  import type { Workflow, WorkflowNodeData } from "#lib/shared/types.ts";
+  import type { Issue } from "#lib/shared/validation.ts";
+
+  interface Props {
+    /** The selected node, if any: its settings are shown instead of the run panel. */
+    selected: FlowNode | undefined;
+    meta: WorkflowMeta;
+    isSaved: boolean;
+    issues: Issue[];
+    nodes: FlowNode[];
+    session: RunSession;
+    runInput: string;
+    description: string;
+    schedule: Workflow["schedule"];
+    onnodechange: (id: string, data: WorkflowNodeData) => void;
+    onnodedelete: (id: string) => void;
+    onselectnode: (id: string) => void;
+    ontogglewebhook: (enabled: boolean) => void;
+    onrun: () => void;
+    onshowrun: (runId: string) => void;
+  }
+
+  let {
+    selected,
+    meta,
+    isSaved,
+    issues,
+    nodes,
+    session,
+    runInput = $bindable(),
+    description = $bindable(),
+    schedule = $bindable(),
+    onnodechange,
+    onnodedelete,
+    onselectnode,
+    ontogglewebhook,
+    onrun,
+    onshowrun,
+  }: Props = $props();
+</script>
+
+<aside class="panel">
+  {#if selected}
+    {#key selected.id}
+      <Inspector
+        nodeId={selected.id}
+        data={selected.data}
+        onchange={(data) => onnodechange(selected.id, data)}
+        ondelete={() => onnodedelete(selected.id)}
+      />
+    {/key}
+  {:else}
+    <RunPanel
+      workflowId={meta.id}
+      {isSaved}
+      webhook={meta.webhook}
+      {ontogglewebhook}
+      {issues}
+      {onselectnode}
+      bind:input={runInput}
+      bind:description
+      running={session.running}
+      {onrun}
+      onstop={() => session.stop()}
+      log={session.log}
+      outputs={session.outputs}
+      {nodes}
+    >
+      <ScheduleSettings bind:schedule {isSaved} />
+      <RunHistory workflowId={meta.id} {isSaved} refreshKey={session.version} onopen={onshowrun} />
+    </RunPanel>
+  {/if}
+</aside>

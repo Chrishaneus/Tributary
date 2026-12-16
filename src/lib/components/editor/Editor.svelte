@@ -11,20 +11,14 @@
   } from "@xyflow/svelte";
   import "@xyflow/svelte/dist/style.css";
   import { tick, untrack } from "svelte";
-  import ChevronDown from "@lucide/svelte/icons/chevron-down";
-  import PanelLeft from "@lucide/svelte/icons/panel-left";
-  import PanelRight from "@lucide/svelte/icons/panel-right";
-  import Redo2 from "@lucide/svelte/icons/redo-2";
-  import Undo2 from "@lucide/svelte/icons/undo-2";
   import { api } from "#lib/client/api.ts";
+  import { NodeClipboard } from "#lib/client/editor/clipboard.ts";
+  import { shortcutHandler } from "#lib/client/editor/keyboard.ts";
+  import { UnsavedChanges } from "#lib/client/editor/unsaved-changes.svelte.ts";
+  import SidePanel from "#lib/components/editor/SidePanel.svelte";
+  import TopBar from "#lib/components/editor/TopBar.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
-  import { Input } from "#lib/components/ui/input/index.js";
-  import Inspector from "#lib/components/inspector/Inspector.svelte";
   import PresetList from "#lib/components/editor/PresetList.svelte";
-  import RunHistory from "#lib/components/run/RunHistory.svelte";
-  import RunPanel from "#lib/components/run/RunPanel.svelte";
-  import ScheduleSettings from "#lib/components/run/ScheduleSettings.svelte";
   import Sidebar from "#lib/components/editor/Sidebar.svelte";
   import WorkflowNodeView from "#lib/components/editor/WorkflowNode.svelte";
   import { NODE_META } from "#lib/shared/node-catalog.ts";
@@ -38,15 +32,12 @@
   import { hasErrors, validateWorkflow } from "#lib/shared/validation.ts";
   import {
     COLUMN_GAP,
-    copyNodes,
     freeSpot,
     makeNode,
     newWorkflowId,
-    pasteClip,
     shortId,
     starterWorkflow,
     toWorkflow,
-    type Clip,
     type WorkflowMeta,
   } from "#lib/client/workflow-factory.ts";
 
@@ -120,46 +111,31 @@
   }
 
   // Unsaved changes: compare what Save would store with what was last loaded or saved.
-  const savable = () => {
+  const unsaved = new UnsavedChanges(() => {
     const { webhook: _w, ...wf } = currentWorkflow();
     return JSON.stringify(wf);
-  };
-  let baseline = $state(untrack(savable));
-  const dirty = $derived(savable() !== baseline);
-
-  /** Asks before throwing away unsaved changes. Returns true when it's fine to continue. */
-  const confirmDiscard = () => !dirty || confirm(`Discard the unsaved changes to "${meta.name}"?`);
-
-  $effect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
   });
+  const confirmDiscard = () => unsaved.confirmDiscard(meta.name);
 
   const undo = () => restore(history.undo());
   const redo = () => restore(history.redo());
 
-  // Copy and paste within the editor. Each paste lands a little further down and to the right.
-  let clipboard: Clip | null = null;
-  let pasteCount = 0;
+  const clipboard = new NodeClipboard();
 
   function copySelection(): boolean {
     const ids = new Set(nodes.filter((n) => n.selected || n.id === selectedId).map((n) => n.id));
-    if (ids.size === 0) return false;
-    clipboard = copyNodes(nodes, edges, ids);
-    pasteCount = 0;
-    flash(`Copied ${ids.size} node${ids.size === 1 ? "" : "s"}`);
-    return true;
+    const copied = clipboard.copy(nodes, edges, ids);
+    if (copied) flash(`Copied ${copied} node${copied === 1 ? "" : "s"}`);
+    return copied > 0;
   }
 
-  function paste() {
-    if (!clipboard) return;
-    pasteCount++;
-    const pasted = pasteClip(clipboard, 40 * pasteCount);
+  function paste(): boolean {
+    const pasted = clipboard.paste();
+    if (!pasted) return false;
     nodes = [...nodes.map((n) => ({ ...n, selected: false })), ...pasted.nodes];
     edges = [...edges, ...pasted.edges];
     selectedId = pasted.nodes.length === 1 ? pasted.nodes[0].id : null;
+    return true;
   }
 
   async function tidyUp() {
@@ -181,42 +157,17 @@
     flash("Opened a copy. Save to keep it.");
   }
 
-  function onKeydown(e: KeyboardEvent) {
-    const mod = e.ctrlKey || e.metaKey;
-    // Save and run work everywhere, including while typing in a field.
-    if (mod && e.key.toLowerCase() === "s") {
-      e.preventDefault();
-      save();
-      return;
-    }
-    if (mod && e.key === "Enter") {
-      e.preventDefault();
+  const onKeydown = shortcutHandler({
+    save: () => save(),
+    run: () => {
       if (!session.running) run();
-      return;
-    }
-    const target = e.target as HTMLElement;
-    // Text fields keep their own undo, copy and paste.
-    if (target.closest("input, textarea, select, [contenteditable]")) return;
-    if (e.key === "Escape") {
-      selectNode(null);
-      return;
-    }
-    if (mod && e.key.toLowerCase() === "z") {
-      e.preventDefault();
-      if (e.shiftKey) redo();
-      else undo();
-    } else if (mod && e.key.toLowerCase() === "y") {
-      e.preventDefault();
-      redo();
-    } else if (mod && e.key.toLowerCase() === "c") {
-      if (copySelection()) e.preventDefault();
-    } else if (mod && e.key.toLowerCase() === "v") {
-      if (clipboard) {
-        e.preventDefault();
-        paste();
-      }
-    }
-  }
+    },
+    undo: () => undo(),
+    redo: () => redo(),
+    copy: copySelection,
+    paste,
+    deselect: () => selectNode(null),
+  });
 
   function flash(text: string) {
     status = text;
@@ -240,7 +191,7 @@
     session.reset();
     runInput = "";
     history.reset(editable());
-    baseline = savable();
+    unsaved.markSaved();
     await tick();
     flow.fitView({ padding: 0.2 });
   }
@@ -293,7 +244,7 @@
     try {
       const result = await api.saveWorkflow(currentWorkflow());
       saved = [result, ...saved.filter((w) => w.id !== result.id)];
-      baseline = savable();
+      unsaved.markSaved();
       flash("Saved");
     } catch (err) {
       flash(`Save failed: ${(err as Error).message}`);
@@ -317,9 +268,6 @@
     }
   }
 
-  let importInput: HTMLInputElement;
-  let signOutForm = $state<HTMLFormElement>();
-
   /** Opens a workflow file as a new, unsaved workflow. */
   async function importWorkflow(file: File) {
     try {
@@ -329,8 +277,6 @@
       flash(`Imported "${wf.name}". Save to keep it.`);
     } catch (err) {
       flash(`Import failed: ${(err as Error).message}`);
-    } finally {
-      importInput.value = "";
     }
   }
 
@@ -359,97 +305,26 @@
 <svelte:window onkeydown={onKeydown} />
 
 <div class="app" class:no-sidebar={!showSidebar} class:no-panel={!showPanel}>
-  <header class="topbar">
-    <Button
-      variant="outline"
-      size="icon"
-      onclick={() => (showSidebar = !showSidebar)}
-      title={showSidebar ? "Hide nodes and presets" : "Show nodes and presets"}
-      aria-label="Toggle the left panel"
-      aria-expanded={showSidebar}
-    >
-      <PanelLeft />
-    </Button>
-    <div class="brand"><span class="brand-mark">✦</span> Workflows</div>
-    <Input
-      class="wf-name border-transparent bg-transparent shadow-none hover:border-input focus-visible:border-ring dark:bg-transparent"
-      bind:value={meta.name}
-      aria-label="Workflow name"
-    />
-    {#if dirty}<span class="dirty" title="Save to keep your changes">● Unsaved changes</span>{/if}
-    <span class="status-text">{status}</span>
-    <div class="topbar-actions">
-      <Button
-        variant="outline"
-        size="icon"
-        onclick={undo}
-        disabled={!history.canUndo}
-        title="Undo (Ctrl+Z)"
-        aria-label="Undo"
-      >
-        <Undo2 />
-      </Button>
-      <Button
-        variant="outline"
-        size="icon"
-        onclick={redo}
-        disabled={!history.canRedo}
-        title="Redo (Ctrl+Shift+Z)"
-        aria-label="Redo"
-      >
-        <Redo2 />
-      </Button>
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger>
-          {#snippet child({ props })}
-            <Button variant="outline" {...props}>Workflow <ChevronDown /></Button>
-          {/snippet}
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Content align="end" class="min-w-40">
-          <DropdownMenu.Item onSelect={() => confirmDiscard() && loadWorkflow(starterWorkflow(defaultModel))}>
-            New
-          </DropdownMenu.Item>
-          <DropdownMenu.Item onSelect={duplicate}>Duplicate</DropdownMenu.Item>
-          <DropdownMenu.Separator />
-          <DropdownMenu.Item onSelect={() => importInput.click()}>Import…</DropdownMenu.Item>
-          <DropdownMenu.Item onSelect={() => downloadWorkflow(currentWorkflow())}>Export</DropdownMenu.Item>
-          {#if signInEnabled}
-            <DropdownMenu.Separator />
-            <DropdownMenu.Item onSelect={() => signOutForm?.requestSubmit()}>Sign out</DropdownMenu.Item>
-          {/if}
-        </DropdownMenu.Content>
-      </DropdownMenu.Root>
-      {#if signInEnabled}
-        <form method="POST" action="/logout" bind:this={signOutForm} hidden></form>
-      {/if}
-      <input
-        type="file"
-        accept=".json,application/json"
-        hidden
-        bind:this={importInput}
-        onchange={(e) => {
-          const file = (e.currentTarget as HTMLInputElement).files?.[0];
-          if (file) importWorkflow(file);
-        }}
-      />
-      <Button variant="outline" onclick={save} title="Save (Ctrl+S)">Save</Button>
-      {#if session.running}
-        <Button variant="outline" onclick={() => session.stop()}>■ Stop</Button>
-      {:else}
-        <Button class="font-semibold" onclick={run} title="Run (Ctrl+Enter)">▶ Run</Button>
-      {/if}
-      <Button
-        variant="outline"
-        size="icon"
-        onclick={() => (showPanel = !showPanel)}
-        title={showPanel ? "Hide the side panel" : "Show the side panel"}
-        aria-label="Toggle the right panel"
-        aria-expanded={showPanel}
-      >
-        <PanelRight />
-      </Button>
-    </div>
-  </header>
+  <TopBar
+    bind:name={meta.name}
+    bind:showSidebar
+    bind:showPanel
+    dirty={unsaved.dirty}
+    {status}
+    canUndo={history.canUndo}
+    canRedo={history.canRedo}
+    running={session.running}
+    {signInEnabled}
+    onundo={undo}
+    onredo={redo}
+    onnew={() => confirmDiscard() && loadWorkflow(starterWorkflow(defaultModel))}
+    onduplicate={duplicate}
+    onimport={importWorkflow}
+    onexport={() => downloadWorkflow(currentWorkflow())}
+    onsave={save}
+    onrun={run}
+    onstop={() => session.stop()}
+  />
 
   {#if showSidebar}
     <Sidebar
@@ -489,37 +364,22 @@
   </main>
 
   {#if showPanel}
-    <aside class="panel">
-      {#if selected}
-        {#key selected.id}
-          <Inspector
-            nodeId={selected.id}
-            data={selected.data}
-            onchange={(data) => updateNodeData(selected.id, data)}
-            ondelete={() => deleteNode(selected.id)}
-          />
-        {/key}
-      {:else}
-        <RunPanel
-          workflowId={meta.id}
-          {isSaved}
-          webhook={meta.webhook}
-          ontogglewebhook={toggleWebhook}
-          {issues}
-          onselectnode={selectNode}
-          bind:input={runInput}
-          bind:description={meta.description}
-          running={session.running}
-          onrun={run}
-          onstop={() => session.stop()}
-          log={session.log}
-          outputs={session.outputs}
-          {nodes}
-        >
-          <ScheduleSettings bind:schedule={meta.schedule} {isSaved} />
-          <RunHistory workflowId={meta.id} {isSaved} refreshKey={session.version} onopen={showRun} />
-        </RunPanel>
-      {/if}
-    </aside>
+    <SidePanel
+      {selected}
+      {meta}
+      {isSaved}
+      {issues}
+      {nodes}
+      {session}
+      bind:runInput
+      bind:description={meta.description}
+      bind:schedule={meta.schedule}
+      onnodechange={updateNodeData}
+      onnodedelete={deleteNode}
+      onselectnode={selectNode}
+      ontogglewebhook={toggleWebhook}
+      onrun={run}
+      onshowrun={showRun}
+    />
   {/if}
 </div>
