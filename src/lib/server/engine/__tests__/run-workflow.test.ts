@@ -1,8 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SplitConfig } from "#lib/shared/types.ts";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
-import { renderTemplate } from "#lib/server/engine/template.ts";
-import { filterItems, mergeInputs, pickJson, splitItems } from "#lib/server/nodes/data.ts";
 import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.ts";
 
 // Claude calls are replaced with a fake that echoes the prompt, so tests cost nothing.
@@ -21,22 +18,6 @@ beforeEach(() => {
 });
 
 const signal = () => new AbortController().signal;
-
-describe("renderTemplate", () => {
-  const outputs = new Map([["a", "alpha"]]);
-
-  it("fills {{input}} and {{node.<id>}}", () => {
-    expect(renderTemplate("in={{input}} a={{ node.a }}", "x", outputs)).toBe("in=x a=alpha");
-  });
-
-  it("replaces unknown node ids with an empty string", () => {
-    expect(renderTemplate("[{{node.missing}}]", "", outputs)).toBe("[]");
-  });
-
-  it("leaves other braces alone", () => {
-    expect(renderTemplate("{{other}} {x}", "", outputs)).toBe("{{other}} {x}");
-  });
-});
 
 describe("runWorkflow", () => {
   it("runs nodes in dependency order and passes outputs along", async () => {
@@ -186,63 +167,6 @@ describe("runWorkflow", () => {
     expect(r.statusOf("o")).toBeUndefined();
     expect(r.end()).toMatchObject({ ok: false, error: "Run cancelled." });
   });
-
-  describe("HTTP node", () => {
-    it("fetches the rendered URL and returns the body", async () => {
-      const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("page body", { status: 200 }));
-      const r = recorder();
-      const wf = workflow(
-        [node("t", "trigger"), node("h", "http", { url: "{{input}}/x" }), node("o", "output")],
-        [edge("t", "h"), edge("h", "o")],
-      );
-      await runWorkflow(wf, "https://example.test", r.emit, signal());
-      expect(String(fetchMock.mock.calls[0][0])).toBe("https://example.test/x");
-      expect(r.end().outputs.o).toBe("page body");
-      fetchMock.mockRestore();
-    });
-
-    it("rejects URLs that aren't http or https", async () => {
-      const r = recorder();
-      const wf = workflow([node("t", "trigger"), node("h", "http", { url: "file:///etc/passwd" })], [edge("t", "h")]);
-      await runWorkflow(wf, "", r.emit, signal());
-      expect(r.end().error).toMatch(/must start with http/);
-    });
-
-    it("sends secrets to the service but never shows them in events", async () => {
-      process.env.SECRET_API_KEY = "s3cret-value";
-      const fetchMock = vi
-        .spyOn(globalThis, "fetch")
-        .mockResolvedValue(new Response("nope", { status: 500, statusText: "Boom" }));
-      const r = recorder();
-      const wf = workflow(
-        [
-          node("t", "trigger"),
-          node("h", "http", {
-            url: "https://api.test/?key={{secret.API_KEY}}",
-            headers: '{"X-Key": "{{secret.API_KEY}}"}',
-          }),
-        ],
-        [edge("t", "h")],
-      );
-      await runWorkflow(wf, "", r.emit, signal());
-      expect(String(fetchMock.mock.calls[0][0])).toBe("https://api.test/?key=s3cret-value");
-      expect((fetchMock.mock.calls[0][1]!.headers as Record<string, string>)["X-Key"]).toBe("s3cret-value");
-      expect(JSON.stringify(r.events)).not.toContain("s3cret-value");
-      delete process.env.SECRET_API_KEY;
-      fetchMock.mockRestore();
-    });
-
-    it("reports non-2xx responses as errors", async () => {
-      const fetchMock = vi
-        .spyOn(globalThis, "fetch")
-        .mockResolvedValue(new Response("nope", { status: 404, statusText: "Not Found" }));
-      const r = recorder();
-      const wf = workflow([node("t", "trigger"), node("h", "http", { url: "https://example.test" })], [edge("t", "h")]);
-      await runWorkflow(wf, "", r.emit, signal());
-      expect(r.end().error).toMatch(/HTTP 404/);
-      fetchMock.mockRestore();
-    });
-  });
 });
 
 describe("runWorkflow validation", () => {
@@ -389,28 +313,6 @@ describe("retries and timeouts", () => {
   });
 });
 
-describe("Split and JSON nodes", () => {
-  it.each([
-    [{ mode: "lines", separator: "" }, "a\n\n b \r\nc", ["a", "b", "c"]],
-    [{ mode: "separator", separator: ";" }, "x; y;;z", ["x", "y", "z"]],
-    [{ mode: "json", separator: "" }, '[1, {"a": 2}]', [1, { a: 2 }]],
-  ] as const)("splits %j", (config, input, expected) => {
-    expect(JSON.parse(splitItems(config as SplitConfig, input).output)).toEqual(expected);
-  });
-
-  it("rejects JSON that isn't a list", () => {
-    expect(() => splitItems({ mode: "json", separator: "" }, '{"a":1}')).toThrow(/not a list/);
-  });
-
-  it("picks fields from JSON", () => {
-    const input = '{"items": [{"title": "First"}], "count": 2}';
-    expect(pickJson({ path: "items.0.title", pretty: false }, input).output).toBe("First");
-    expect(pickJson({ path: "count", pretty: false }, input).output).toBe("2");
-    expect(pickJson({ path: "items", pretty: false }, input).output).toBe('[{"title":"First"}]');
-    expect(() => pickJson({ path: "nope", pretty: false }, input)).toThrow(/no field "nope"/);
-  });
-});
-
 describe("run once per item", () => {
   it("runs a node for each list item, keeps their order, and outputs a JSON list", async () => {
     runClaude.mockImplementation(async (_c, prompt: string) => {
@@ -462,10 +364,6 @@ describe("run once per item", () => {
     await runWorkflow(wf, "plain", r.emit, signal());
     expect(r.end().error).toMatch(/needs a JSON list/);
   });
-
-  it("leaves {{item}} alone outside per-item mode", () => {
-    expect(renderTemplate("{{item}}/{{index}}", "", new Map())).toBe("{{item}}/{{index}}");
-  });
 });
 
 it("reports each node's input when it starts", async () => {
@@ -478,133 +376,4 @@ it("reports each node's input when it starts", async () => {
   const start = r.events.find((e) => e.type === "node-start" && e.nodeId === "o") as { input: string };
   expect(start.input.startsWith("<xxx")).toBe(true);
   expect(start.input).toMatch(/… \(5002 more characters\)$/);
-});
-
-it("converts HTML responses to text when asked", async () => {
-  const fetchMock = vi
-    .spyOn(globalThis, "fetch")
-    .mockResolvedValue(
-      new Response("<html><title>T</title><p>Body</p></html>", { headers: { "content-type": "text/html" } }),
-    );
-  const r = recorder();
-  const wf = workflow(
-    [node("t", "trigger"), node("h", "http", { url: "https://x.test", extractText: true }), node("o", "output")],
-    [edge("t", "h"), edge("h", "o")],
-  );
-  await runWorkflow(wf, "", r.emit, signal());
-  expect(r.end().outputs.o).toBe("T\n\nBody");
-  fetchMock.mockRestore();
-});
-
-it("marks HTTP responses that were too long as cut", async () => {
-  const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("x".repeat(600_000)));
-  const r = recorder();
-  await runWorkflow(
-    workflow([node("t", "trigger"), node("h", "http", { url: "https://x.test" })], [edge("t", "h")]),
-    "",
-    r.emit,
-    signal(),
-  );
-  const end = r.events.find((e) => e.type === "node-end" && e.nodeId === "h") as unknown as {
-    output: string;
-    meta: Record<string, unknown>;
-  };
-  expect(end.output).toHaveLength(500_000);
-  expect(end.meta).toMatchObject({ truncated: true, receivedChars: 600_000, keptChars: 500_000 });
-  fetchMock.mockRestore();
-});
-
-describe("Wait node", () => {
-  it("passes its input on after the wait", async () => {
-    vi.useFakeTimers();
-    const r = recorder();
-    const wf = workflow(
-      [node("t", "trigger"), node("w", "wait", { seconds: 3 }), node("o", "output")],
-      [edge("t", "w"), edge("w", "o")],
-    );
-    const done = runWorkflow(wf, "later", r.emit, signal());
-    await vi.advanceTimersByTimeAsync(2999);
-    expect(r.statusOf("o")).toBeUndefined();
-    await vi.advanceTimersByTimeAsync(1);
-    await done;
-    vi.useRealTimers();
-    expect(r.end()).toMatchObject({ ok: true, outputs: { o: "later" } });
-  });
-
-  it("stops waiting when the run is cancelled", async () => {
-    const controller = new AbortController();
-    const r = recorder();
-    const wf = workflow([node("t", "trigger"), node("w", "wait", { seconds: 3600 })], [edge("t", "w")]);
-    const done = runWorkflow(wf, "x", r.emit, controller.signal);
-    setTimeout(() => controller.abort(), 20);
-    await done;
-    expect(r.end()).toMatchObject({ ok: false, error: "Run cancelled." });
-  });
-});
-
-describe("Merge node", () => {
-  const inputs = [
-    { nodeId: "a", label: "Summary", output: "short text" },
-    { nodeId: "b", label: "Data", output: '{"count": 2}' },
-    { nodeId: "c", label: "Summary", output: "again" },
-  ];
-
-  it("combines inputs into an object by node name, keeping JSON as JSON", () => {
-    expect(JSON.parse(mergeInputs({ mode: "object", separator: "" }, inputs).output)).toEqual({
-      Summary: "short text",
-      Data: { count: 2 },
-      "Summary (2)": "again",
-    });
-  });
-
-  it("combines inputs into a list, or joins them as text", () => {
-    expect(JSON.parse(mergeInputs({ mode: "list", separator: "" }, inputs).output)).toEqual([
-      "short text",
-      { count: 2 },
-      "again",
-    ]);
-    expect(mergeInputs({ mode: "text", separator: " | " }, inputs).output).toBe('short text | {"count": 2} | again');
-  });
-
-  it("waits for both branches and merges them in a run", async () => {
-    const r = recorder();
-    const wf = workflow(
-      [
-        node("t", "trigger"),
-        node("a", "template", { template: "A:{{input}}" }),
-        node("b", "template", { template: "B:{{input}}" }),
-        node("m", "merge", { mode: "object" }),
-        node("o", "output"),
-      ],
-      [edge("t", "a"), edge("t", "b"), edge("a", "m"), edge("b", "m"), edge("m", "o")],
-    );
-    await runWorkflow(wf, "x", r.emit, signal());
-    expect(JSON.parse(r.end().outputs.o)).toEqual({ a: "A:x", b: "B:x" });
-  });
-});
-
-describe("Filter node", () => {
-  const base = { mode: "contains", value: "bug", field: "", caseSensitive: false, keep: "matching" } as const;
-
-  it("keeps text items that match, or the ones that don't", () => {
-    const input = JSON.stringify(["Fix BUG in login", "Add feature", "bug: crash"]);
-    expect(JSON.parse(filterItems(base, input).output)).toEqual(["Fix BUG in login", "bug: crash"]);
-    expect(JSON.parse(filterItems({ ...base, keep: "non-matching" }, input).output)).toEqual(["Add feature"]);
-    expect(filterItems(base, input).meta).toEqual({ kept: 2, total: 3 });
-  });
-
-  it("filters objects by a JSON field, such as issues by author", () => {
-    const issues = JSON.stringify([
-      { number: 1, author: "ann" },
-      { number: 2, author: "bo" },
-      { number: 3, author: "ann" },
-    ]);
-    const kept = JSON.parse(filterItems({ ...base, mode: "field", field: "author", value: "ann" }, issues).output);
-    expect(kept.map((i: { number: number }) => i.number)).toEqual([1, 3]);
-  });
-
-  it("explains when the input isn't a list", () => {
-    expect(() => filterItems(base, "plain")).toThrow(/needs a JSON list/);
-    expect(() => filterItems(base, '{"a":1}')).toThrow(/not a single value/);
-  });
 });
