@@ -27,6 +27,7 @@
     "condition",
     "split",
     "json",
+    "merge",
     "wait",
     "output",
   ];

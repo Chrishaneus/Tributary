@@ -39,6 +39,7 @@ function templatedText(node: Workflow["nodes"][number]): string[] {
     case "split":
     case "json":
     case "wait":
+    case "merge":
       return [];
     case "output":
       return [data.config.label];
@@ -186,6 +187,12 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
         if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{"))
           at("error", "The URL must start with http:// or https://.");
         if (c.action === "selector" && !c.selector.trim()) at("error", "Enter a CSS selector.");
+        break;
+      }
+      case "merge": {
+        if (workflow.edges.filter((e) => e.target === node.id).length === 1) {
+          at("warning", "Only one input is connected; Merge is for combining several.");
+        }
         break;
       }
       case "wait": {

@@ -16,6 +16,7 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   },
   condition: { mode: ["contains", "equals", "regex", "field"] },
   split: { mode: ["lines", "separator", "json"] },
+  merge: { mode: ["object", "list", "text"] },
 };
 
 const NODE_ID = /^[\w-]{1,80}$/;

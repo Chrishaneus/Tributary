@@ -3,7 +3,18 @@
 import type { Issue } from "#lib/validate.ts";
 
 export type NodeKind =
-  "trigger" | "claude" | "http" | "git" | "browser" | "template" | "condition" | "split" | "json" | "wait" | "output";
+  | "trigger"
+  | "claude"
+  | "http"
+  | "git"
+  | "browser"
+  | "template"
+  | "condition"
+  | "split"
+  | "json"
+  | "wait"
+  | "merge"
+  | "output";
 
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
@@ -98,6 +109,15 @@ export interface BrowserConfig {
   timeoutSeconds: number;
 }
 
+export interface MergeConfig {
+  /**
+   * object: a JSON object keyed by each input node's name; list: a JSON list of the inputs;
+   * text: the inputs joined with `separator`.
+   */
+  mode: "object" | "list" | "text";
+  separator: string;
+}
+
 export interface WaitConfig {
   /** How long to wait before passing the input on. */
   seconds: number;
@@ -131,6 +151,7 @@ export interface NodeConfigMap {
   split: SplitConfig;
   json: JsonConfig;
   wait: WaitConfig;
+  merge: MergeConfig;
   output: OutputConfig;
 }
 

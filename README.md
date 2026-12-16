@@ -15,7 +15,7 @@ passes its output to the next. Claude is the default AI step.
 - **Other nodes**: manual trigger, HTTP request, Git (GitHub and GitLab: read files, list issues, get pull
   requests with their diff, create issues, comment), Browser (opens a page in headless Chromium and reads its
   text, HTML, matching elements or links), text template, if/else branch, split (text to a list),
-  JSON (pick a field), Wait (pause before passing the input on), and output.
+  JSON (pick a field), Merge (combine several inputs), Wait (pause before passing the input on), and output.
 - **Live runs**: each node shows whether it is running, done, skipped or failed, with a preview of its output.
   Final results show up in the side panel, ready to copy.
 - **Presets**: ready-made workflows to start from (see below).

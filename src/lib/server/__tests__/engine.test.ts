@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SplitConfig } from "#lib/types.ts";
-import { pickJson, renderTemplate, runWorkflow, splitItems } from "../engine";
+import { mergeInputs, pickJson, renderTemplate, runWorkflow, splitItems } from "../engine";
 import { edge, node, recorder, workflow } from "./helpers";
 
 // Claude calls are replaced with a fake that echoes the prompt, so tests cost nothing.
@@ -537,5 +537,46 @@ describe("Wait node", () => {
     setTimeout(() => controller.abort(), 20);
     await done;
     expect(r.end()).toMatchObject({ ok: false, error: "Run cancelled." });
+  });
+});
+
+describe("Merge node", () => {
+  const inputs = [
+    { nodeId: "a", label: "Summary", output: "short text" },
+    { nodeId: "b", label: "Data", output: '{"count": 2}' },
+    { nodeId: "c", label: "Summary", output: "again" },
+  ];
+
+  it("combines inputs into an object by node name, keeping JSON as JSON", () => {
+    expect(JSON.parse(mergeInputs({ mode: "object", separator: "" }, inputs).output)).toEqual({
+      Summary: "short text",
+      Data: { count: 2 },
+      "Summary (2)": "again",
+    });
+  });
+
+  it("combines inputs into a list, or joins them as text", () => {
+    expect(JSON.parse(mergeInputs({ mode: "list", separator: "" }, inputs).output)).toEqual([
+      "short text",
+      { count: 2 },
+      "again",
+    ]);
+    expect(mergeInputs({ mode: "text", separator: " | " }, inputs).output).toBe('short text | {"count": 2} | again');
+  });
+
+  it("waits for both branches and merges them in a run", async () => {
+    const r = recorder();
+    const wf = workflow(
+      [
+        node("t", "trigger"),
+        node("a", "template", { template: "A:{{input}}" }),
+        node("b", "template", { template: "B:{{input}}" }),
+        node("m", "merge", { mode: "object" }),
+        node("o", "output"),
+      ],
+      [edge("t", "a"), edge("t", "b"), edge("a", "m"), edge("b", "m"), edge("m", "o")],
+    );
+    await runWorkflow(wf, "x", r.emit, signal());
+    expect(JSON.parse(r.end().outputs.o)).toEqual({ a: "A:x", b: "B:x" });
   });
 });

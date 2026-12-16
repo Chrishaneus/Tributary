@@ -501,6 +501,38 @@
     </div>
     {@render check("pretty", "Indent objects and lists", pick.pretty, (v) => set({ pretty: v }))}
     <p class="hint">Use dots for nested fields and numbers for list positions. Leave empty to keep the whole value.</p>
+  {:else if data.kind === "merge"}
+    {@const merge = data.config}
+    <div class="row">
+      <div class="field">
+        <Label for={fid("merge-mode")}>Combine as</Label>
+        <Choice
+          id={fid("merge-mode")}
+          value={merge.mode}
+          options={[
+            { value: "object", label: "JSON object, by input name" },
+            { value: "list", label: "JSON list" },
+            { value: "text", label: "Text" },
+          ]}
+          onchange={(v) => set({ mode: v })}
+        />
+      </div>
+      {#if merge.mode === "text"}
+        <div class="field" style="flex: 0 0 110px">
+          <Label for={fid("merge-separator")}>Separator</Label>
+          <Input
+            id={fid("merge-separator")}
+            value={merge.separator.replaceAll("\n", "\\n")}
+            oninput={(e) => set({ separator: value(e).replaceAll("\\n", "\n") })}
+          />
+        </div>
+      {/if}
+    </div>
+    <p class="hint">
+      Waits for every connected input. As a JSON object, each input appears under the name of the node it came from, so
+      a Claude node can tell the parts apart; inputs that are JSON stay JSON. In the separator, <code>\n</code> means a new
+      line.
+    </p>
   {:else if data.kind === "wait"}
     {@const wait = data.config}
     <div class="field">

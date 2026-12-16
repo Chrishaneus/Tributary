@@ -3,6 +3,7 @@ import type {
   ConditionConfig,
   HttpConfig,
   JsonConfig,
+  MergeConfig,
   SplitConfig,
   RunEvent,
   Workflow,
@@ -125,6 +126,13 @@ async function runHttp(
   return { text, meta: { status: res.status, truncated, receivedChars, keptChars: HTTP_MAX_CHARS } };
 }
 
+/** One connected input of a node: which node it came from, and what that node produced. */
+export interface NodeInput {
+  nodeId: string;
+  label: string;
+  output: string;
+}
+
 interface NodeResult {
   output: string;
   meta?: Record<string, unknown>;
@@ -136,6 +144,7 @@ interface NodeResult {
 async function executeNode(
   node: WorkflowNode,
   input: string,
+  inputs: NodeInput[],
   outputs: Map<string, string>,
   triggerInput: string | undefined,
   emit: Emit,
@@ -211,11 +220,47 @@ async function executeNode(
       return splitItems(data.config, input);
     case "json":
       return pickJson(data.config, input);
+    case "merge":
+      return mergeInputs(data.config, inputs);
     case "wait":
       await sleep(data.config.seconds * 1000, signal);
       return { output: input, meta: { waitedSeconds: data.config.seconds } };
     case "output":
       return { output: input };
+  }
+}
+
+/** JSON outputs go in as values, everything else as text. */
+function asValue(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+/** Combines a node's inputs into one output. Names that repeat get " (2)", " (3)" and so on. */
+export function mergeInputs(config: MergeConfig, inputs: NodeInput[]): NodeResult {
+  switch (config.mode) {
+    case "text":
+      return { output: inputs.map((i) => i.output).join(config.separator) };
+    case "list":
+      return {
+        output: JSON.stringify(
+          inputs.map((i) => asValue(i.output)),
+          null,
+          2,
+        ),
+      };
+    case "object": {
+      const merged: Record<string, unknown> = {};
+      for (const input of inputs) {
+        let key = input.label;
+        for (let n = 2; key in merged; n++) key = `${input.label} (${n})`;
+        merged[key] = asValue(input.output);
+      }
+      return { output: JSON.stringify(merged, null, 2) };
+    }
   }
 }
 
@@ -259,6 +304,7 @@ class NodeTimeoutError extends Error {}
 async function executeWithRetries(
   node: WorkflowNode,
   input: string,
+  inputs: NodeInput[],
   outputs: Map<string, string>,
   triggerInput: string | undefined,
   emit: Emit,
@@ -274,7 +320,7 @@ async function executeWithRetries(
     const timeout = timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined;
     const attemptSignal = timeout ? AbortSignal.any([signal, timeout]) : signal;
     try {
-      return await executeNode(node, input, outputs, triggerInput, emit, attemptSignal, vars);
+      return await executeNode(node, input, inputs, outputs, triggerInput, emit, attemptSignal, vars);
     } catch (err) {
       if (signal.aborted) throw err;
       const error = timeout?.aborted ? new NodeTimeoutError(`Timed out after ${timeoutMs / 1000} seconds.`) : err;
@@ -303,6 +349,7 @@ export function runsPerItem(node: WorkflowNode): boolean {
 async function executeForEach(
   node: WorkflowNode,
   input: string,
+  inputs: NodeInput[],
   outputs: Map<string, string>,
   triggerInput: string | undefined,
   emit: Emit,
@@ -325,7 +372,7 @@ async function executeForEach(
       const index = next++;
       const item = items[index];
       const vars = { item: typeof item === "string" ? item : JSON.stringify(item), index: String(index) };
-      const result = await executeWithRetries(node, input, outputs, triggerInput, emit, signal, vars);
+      const result = await executeWithRetries(node, input, inputs, outputs, triggerInput, emit, signal, vars);
       results[index] = parseIfJson(node, result.output);
       metas.push(result.meta);
       done++;
@@ -422,10 +469,11 @@ export async function runWorkflow(
 
   const incomingOf = (id: string) => workflow.edges.filter((e) => e.target === id);
 
-  function start(node: WorkflowNode, input: string) {
+  function start(node: WorkflowNode, inputs: NodeInput[]) {
+    const input = inputs.map((i) => i.output).join("\n\n");
     emit({ type: "node-start", nodeId: node.id, input: previewOf(input) });
     const execute = runsPerItem(node) ? executeForEach : executeWithRetries;
-    const task = execute(node, input, outputs, triggerInput, emit, runSignal).then(
+    const task = execute(node, input, inputs, outputs, triggerInput, emit, runSignal).then(
       (result) => {
         outputs.set(node.id, result.output);
         if (result.branch) branchTaken.set(node.id, result.branch);
@@ -469,7 +517,14 @@ export async function runWorkflow(
           emit({ type: "node-skip", nodeId: node.id });
           continue;
         }
-        start(node, active.map((e) => outputs.get(e.source) ?? "").join("\n\n"));
+        start(
+          node,
+          active.map((e) => ({
+            nodeId: e.source,
+            label: workflow.nodes.find((n) => n.id === e.source)?.data.label ?? e.source,
+            output: outputs.get(e.source) ?? "",
+          })),
+        );
       }
     }
     if (running.size === 0) break;
