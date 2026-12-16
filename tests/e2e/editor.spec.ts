@@ -361,3 +361,19 @@ test("pauses for approval and continues down the approved branch", async ({ page
   await expect(page.locator(".result strong")).toHaveText(["Published"]);
   await expect(page.locator(".approvals li")).toHaveCount(0);
 });
+
+test("groups the palette and filters it by search", async ({ page }) => {
+  await expect(page.locator(".palette-category")).toHaveText([
+    "Start",
+    "AI",
+    "Connect",
+    "Logic",
+    "Lists and data",
+    "Finish",
+  ]);
+  await page.getByRole("searchbox", { name: "Search nodes" }).fill("csv");
+  await expect(page.locator(".palette-item strong")).toHaveText(["CSV"]);
+  await expect(page.locator(".palette-category")).toHaveText(["Lists and data"]);
+  await page.getByRole("searchbox", { name: "Search nodes" }).fill("zzz");
+  await expect(page.locator(".sidebar")).toContainText('No node matches "zzz".');
+});

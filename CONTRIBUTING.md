@@ -53,8 +53,8 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
 ## Adding a node kind
 
 1. Add its settings type and kind name in `src/lib/common/types/nodes.ts`.
-2. Add its defaults, title, color and icon in `src/lib/common/node-catalog.ts`, and add it to the palette
-   in `src/lib/components/editor/Sidebar.svelte`.
+2. Add its defaults, title, color and icon in `src/lib/common/node-catalog.ts`, and add it to a category in
+   `PALETTE` in the same file (a test fails if a kind is missing).
 3. Put the work it does in `src/lib/server/nodes/`, and call it from `executeNode` in
    `src/lib/server/engine/execute-node.ts`.
 4. Check its settings in `checkNodeSettings` in `src/lib/common/validation/node-checks.ts`, list text

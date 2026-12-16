@@ -282,3 +282,12 @@
     background: color-mix(in srgb, #f43f5e 6%, var(--bg));
   }
 }
+
+/* Palette categories */
+@layer components {
+  .palette-category {
+    font-size: 11.5px;
+    color: var(--muted-text);
+    margin: 6px 0 -2px;
+  }
+}

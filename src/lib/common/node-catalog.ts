@@ -163,3 +163,19 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   wait: { title: "Wait", description: "Pause before passing the input on", color: "#a3a3a3", icon: "⏱" },
   output: { title: "Output", description: "Collects the final result", color: "#64748b", icon: "■" },
 };
+
+/** The node palette, by category, in the order the sidebar shows them. Every node kind appears once. */
+export const PALETTE: { title: string; kinds: NodeKind[] }[] = [
+  { title: "Start", kinds: ["trigger"] },
+  { title: "AI", kinds: ["claude"] },
+  {
+    title: "Connect",
+    kinds: ["http", "git", "slack", "discord", "teams", "email", "browser", "rss", "database", "file"],
+  },
+  { title: "Logic", kinds: ["condition", "switch", "approval", "merge", "wait", "code", "template"] },
+  {
+    title: "Lists and data",
+    kinds: ["split", "filter", "sort", "limit", "aggregate", "json", "extract", "csv", "datetime"],
+  },
+  { title: "Finish", kinds: ["output"] },
+];
