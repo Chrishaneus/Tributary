@@ -20,8 +20,10 @@ body { margin: 0; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; color: #f0b59e; }
 
 .app {
+  --sidebar-width: 250px;
+  --panel-width: 360px;
   display: grid;
-  grid-template-columns: 250px 1fr 360px;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--panel-width);
   grid-template-rows: 52px 1fr;
   grid-template-areas: "top top top" "side canvas panel";
   height: 100vh;
@@ -42,7 +44,36 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .wf-name { width: 300px; background: transparent; border-color: transparent; font-weight: 500; font-size: 15px; }
 .wf-name:hover, .wf-name:focus { border-color: var(--border); background: var(--bg); }
 .status-text { color: var(--muted); font-size: 13px; }
-.topbar-actions { margin-left: auto; display: flex; gap: 8px; }
+.topbar-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.topbar button, .topbar summary { white-space: nowrap; }
+
+/* Workflow menu */
+.menu { position: relative; }
+.menu summary {
+  list-style: none;
+  cursor: pointer;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 7px 14px;
+}
+.menu summary::-webkit-details-marker { display: none; }
+.menu-items {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+.menu-items button { border: none; background: none; text-align: left; padding: 7px 10px; }
+.menu-items button:hover { background: var(--surface-2); }
 
 /* Controls */
 button {
@@ -259,3 +290,18 @@ details summary { cursor: pointer; }
 .schedule[open] > * + * { margin-top: 8px; } .schedule { display: flex; flex-direction: column; } .error-text { color: #fca5a5; }
 .icon-button { padding: 7px 10px; font-size: 15px; line-height: 1; }
 .dirty { color: var(--warn); font-size: 12.5px; white-space: nowrap; }
+
+/* Collapsible side columns */
+.app.no-sidebar { --sidebar-width: 0px; }
+.app.no-panel { --panel-width: 0px; }
+@media (max-width: 1100px) {
+  .app { --panel-width: 320px; }
+  .svelte-flow__minimap { display: none; }
+  .wf-name { width: 180px; }
+  .topbar { gap: 10px; }
+  .topbar-actions { gap: 6px; }
+}
+@media (max-width: 800px) {
+  .brand { display: none; }
+  .status-text, .dirty { display: none; }
+}

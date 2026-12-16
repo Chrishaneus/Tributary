@@ -62,11 +62,18 @@
   let saved = $state<Workflow[]>(untrack(() => initialSaved));
   let status = $state("");
   let runInput = $state("");
+  // On narrow screens the node palette starts hidden to leave room for the canvas.
+  let showSidebar = $state(typeof window === "undefined" || window.innerWidth >= 1100);
+  let showPanel = $state(true);
 
   const labelOf = (id: string) => nodes.find((n) => n.id === id)?.data.label ?? id;
   const session = new RunSession(labelOf);
 
   const selected = $derived(nodes.find((n) => n.id === selectedId));
+  // Selecting a node always shows its settings.
+  $effect(() => {
+    if (selectedId) untrack(() => (showPanel = true));
+  });
   const isSaved = $derived(saved.some((w) => w.id === meta.id));
   const issues = $derived(validateWorkflow({ nodes: nodes as WorkflowNode[], edges: edges as WorkflowEdge[] }));
   $effect(() => {
@@ -301,6 +308,13 @@
   }
 
   let importInput: HTMLInputElement;
+  let workflowMenu: HTMLDetailsElement;
+
+  /** Closes the Workflow menu, then runs the chosen action. */
+  function menu(action: () => unknown) {
+    workflowMenu.open = false;
+    action();
+  }
 
   /** Opens a workflow file as a new, unsaved workflow. */
   async function importWorkflow(file: File) {
@@ -338,10 +352,23 @@
   }
 </script>
 
-<svelte:window onkeydown={onKeydown} />
+<svelte:window
+  onkeydown={onKeydown}
+  onclick={(e) => {
+    // Close the Workflow menu when clicking anywhere else.
+    if (workflowMenu?.open && !workflowMenu.contains(e.target as Node)) workflowMenu.open = false;
+  }}
+/>
 
-<div class="app">
+<div class="app" class:no-sidebar={!showSidebar} class:no-panel={!showPanel}>
   <header class="topbar">
+    <button
+      class="secondary icon-button"
+      onclick={() => (showSidebar = !showSidebar)}
+      title={showSidebar ? "Hide nodes and presets" : "Show nodes and presets"}
+      aria-label="Toggle the left panel"
+      aria-expanded={showSidebar}>☰</button
+    >
     <div class="brand"><span class="brand-mark">✦</span> Workflows</div>
     <input class="wf-name" bind:value={meta.name} aria-label="Workflow name" />
     {#if dirty}<span class="dirty" title="Save to keep your changes">● Unsaved changes</span>{/if}
@@ -349,8 +376,17 @@
     <div class="topbar-actions">
       <button class="secondary icon-button" onclick={undo} disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
       <button class="secondary icon-button" onclick={redo} disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
-      <button class="secondary" onclick={() => confirmDiscard() && loadWorkflow(starterWorkflow(defaultModel))}>New</button>
-      <button class="secondary" onclick={() => importInput.click()}>Import</button>
+      <details class="menu" bind:this={workflowMenu}>
+        <summary class="secondary">Workflow ▾</summary>
+        <div class="menu-items" role="menu">
+          <button role="menuitem" onclick={() => menu(() => confirmDiscard() && loadWorkflow(starterWorkflow(defaultModel)))}>
+            New
+          </button>
+          <button role="menuitem" onclick={() => menu(duplicate)}>Duplicate</button>
+          <button role="menuitem" onclick={() => menu(() => importInput.click())}>Import…</button>
+          <button role="menuitem" onclick={() => menu(() => downloadWorkflow(currentWorkflow()))}>Export</button>
+        </div>
+      </details>
       <input
         type="file"
         accept=".json,application/json"
@@ -361,17 +397,23 @@
           if (file) importWorkflow(file);
         }}
       />
-      <button class="secondary" onclick={() => downloadWorkflow(currentWorkflow())}>Export</button>
-      <button class="secondary" onclick={duplicate}>Duplicate</button>
       <button class="secondary" onclick={save} title="Save (Ctrl+S)">Save</button>
       {#if session.running}
         <button class="secondary" onclick={() => session.stop()}>■ Stop</button>
       {:else}
         <button class="primary" onclick={run} title="Run (Ctrl+Enter)">▶ Run</button>
       {/if}
+      <button
+        class="secondary icon-button"
+        onclick={() => (showPanel = !showPanel)}
+        title={showPanel ? "Hide the side panel" : "Show the side panel"}
+        aria-label="Toggle the right panel"
+        aria-expanded={showPanel}>⇥</button
+      >
     </div>
   </header>
 
+  {#if showSidebar}
   <Sidebar
     {saved}
     currentId={meta.id}
@@ -381,6 +423,7 @@
   >
     <PresetList {presets} onopen={openPreset} />
   </Sidebar>
+  {/if}
 
   <main class="canvas" ondragover={(e) => e.preventDefault()} ondrop={onDrop}>
     <SvelteFlow
@@ -407,6 +450,7 @@
     </SvelteFlow>
   </main>
 
+  {#if showPanel}
   <aside class="panel">
     {#if selected}
       {#key selected.id}
@@ -439,4 +483,5 @@
       </RunPanel>
     {/if}
   </aside>
+  {/if}
 </div>

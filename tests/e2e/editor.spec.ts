@@ -135,12 +135,14 @@ test("checks the schedule pattern as you type", async ({ page }) => {
 test("exports a workflow and imports it back as a new workflow", async ({ page }) => {
   await page.getByRole("button", { name: /Code review/ }).click();
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await page.getByText("Workflow ▾").click();
+  await page.getByRole("menuitem", { name: "Export" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("Code-review.workflow.json");
   const file = await download.path();
 
-  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByText("Workflow ▾").click();
+  await page.getByRole("menuitem", { name: "New" }).click();
   await expect(page.locator(".wf-node")).toHaveCount(3);
   await page.locator('input[type="file"]').setInputFiles(file);
   await expect(page.locator(".wf-name")).toHaveValue("Code review");
@@ -214,7 +216,8 @@ test("copies and pastes nodes, and duplicates the workflow", async ({ page }) =>
   await page.keyboard.press("Control+v");
   await expect(page.locator(".wf-node")).toHaveCount(5);
 
-  await page.getByRole("button", { name: "Duplicate", exact: true }).click();
+  await page.getByText("Workflow ▾").click();
+  await page.getByRole("menuitem", { name: "Duplicate" }).click();
   await expect(page.locator(".wf-name")).toHaveValue("Untitled workflow (copy)");
   await expect(page.locator(".wf-node")).toHaveCount(5);
 });
@@ -266,4 +269,26 @@ test("keyboard shortcuts save, run, delete and deselect", async ({ page }) => {
   page.once("dialog", (dialog) => dialog.accept());
   await page.locator(".list li button.icon").click();
   await expect(page.locator(".list li")).toHaveCount(0);
+});
+
+test("hides and shows the side columns, and starts with the palette hidden on narrow screens", async ({ page }) => {
+  await page.getByRole("button", { name: "Toggle the left panel" }).click();
+  await expect(page.locator(".sidebar")).toHaveCount(0);
+  await page.getByRole("button", { name: "Toggle the right panel" }).click();
+  await expect(page.locator(".panel")).toHaveCount(0);
+  // Selecting a node brings its settings back.
+  await page.locator(".wf-node-label", { hasText: /^Output$/ }).click();
+  await expect(page.locator(".inspector")).toBeVisible();
+
+  await page.setViewportSize({ width: 900, height: 700 });
+  await page.reload();
+  await expect(page.locator(".sidebar")).toHaveCount(0);
+  await expect(page.locator(".wf-node")).toHaveCount(3);
+});
+
+test("closes the Workflow menu when clicking elsewhere", async ({ page }) => {
+  await page.getByText("Workflow ▾").click();
+  await expect(page.getByRole("menuitem", { name: "New" })).toBeVisible();
+  await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
+  await expect(page.getByRole("menuitem", { name: "New" })).toBeHidden();
 });
