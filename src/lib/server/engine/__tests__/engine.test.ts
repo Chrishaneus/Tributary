@@ -1,13 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SplitConfig } from "#lib/shared/types.ts";
-import {
-  filterItems,
-  mergeInputs,
-  pickJson,
-  renderTemplate,
-  runWorkflow,
-  splitItems,
-} from "#lib/server/engine/run-workflow.ts";
+import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
+import { renderTemplate } from "#lib/server/engine/template.ts";
+import { filterItems, mergeInputs, pickJson, splitItems } from "#lib/server/nodes/data.ts";
 import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.ts";
 
 // Claude calls are replaced with a fake that echoes the prompt, so tests cost nothing.

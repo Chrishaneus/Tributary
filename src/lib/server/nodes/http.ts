@@ -1,0 +1,66 @@
+import { renderTemplate, type ItemVars } from "#lib/server/engine/template.ts";
+import { htmlToText } from "#lib/server/nodes/html-text.ts";
+import { guardedFetch } from "#lib/server/security/network-guard.ts";
+import { netPolicy } from "#lib/server/security/network-policy.ts";
+import { fillSecrets } from "#lib/server/security/secrets.ts";
+import type { HttpConfig } from "#lib/shared/types.ts";
+
+const HTTP_DEFAULT_TIMEOUT_MS = 30_000;
+const HTTP_MAX_CHARS = 500_000;
+
+/** Runs an HTTP request node. */
+export async function runHttp(
+  config: HttpConfig,
+  input: string,
+  outputs: Map<string, string>,
+  signal: AbortSignal,
+  vars?: ItemVars,
+): Promise<{ text: string; meta: Record<string, unknown> }> {
+  // Secrets are filled in last, and error messages quote the URL as written, so values never show up
+  // in run logs or history.
+  const urlWithoutSecrets = renderTemplate(config.url, input, outputs, vars).trim();
+  if (!/^(https?:\/\/|\{\{\s*secret\.)/i.test(urlWithoutSecrets)) {
+    throw new Error(`URL must start with http:// or https:// (got "${urlWithoutSecrets}")`);
+  }
+  const url = fillSecrets(urlWithoutSecrets);
+  try {
+    new URL(url);
+  } catch {
+    throw new Error(`"${urlWithoutSecrets}" isn't a valid URL.`);
+  }
+
+  let headers: Record<string, string> = {};
+  if (config.headers.trim()) {
+    try {
+      headers = JSON.parse(renderTemplate(config.headers, input, outputs, vars));
+    } catch {
+      throw new Error('Headers must be a JSON object, for example {"Accept": "application/json"}');
+    }
+    headers = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k, fillSecrets(String(v))]));
+  }
+  const body = config.method === "GET" ? undefined : fillSecrets(renderTemplate(config.body, input, outputs, vars));
+
+  // A node-level timeout, when set, arrives through `signal`; otherwise use the default.
+  const timeout = AbortSignal.timeout(
+    config.timeoutSeconds > 0 ? config.timeoutSeconds * 1000 + 1000 : HTTP_DEFAULT_TIMEOUT_MS,
+  );
+  const res = await guardedFetch(
+    url,
+    { method: config.method, headers, body, signal: AbortSignal.any([signal, timeout]) },
+    netPolicy(),
+  );
+  let text = await res.text();
+  const receivedChars = text.length;
+  const truncated = receivedChars > HTTP_MAX_CHARS;
+  if (truncated) text = text.slice(0, HTTP_MAX_CHARS);
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}: ${text.slice(0, 300)}`);
+  const isHtml = /html/i.test(res.headers.get("content-type") ?? "") || /^\s*<(!doctype html|html)/i.test(text);
+  if (config.extractText && isHtml) {
+    const extracted = htmlToText(text);
+    return {
+      text: extracted,
+      meta: { status: res.status, truncated, receivedChars, keptChars: HTTP_MAX_CHARS, textChars: extracted.length },
+    };
+  }
+  return { text, meta: { status: res.status, truncated, receivedChars, keptChars: HTTP_MAX_CHARS } };
+}
