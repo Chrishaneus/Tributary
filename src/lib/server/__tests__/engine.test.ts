@@ -1,0 +1,194 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderTemplate, runWorkflow } from "../engine";
+import { edge, node, recorder, workflow } from "./helpers";
+
+// Claude calls are replaced with a fake that echoes the prompt, so tests cost nothing.
+const runClaude = vi.hoisted(() => vi.fn());
+vi.mock("../claude", () => ({
+  runClaude,
+  describeClaudeError: (err: unknown) => (err instanceof Error ? err.message : String(err)),
+}));
+
+beforeEach(() => {
+  runClaude.mockReset();
+  runClaude.mockImplementation(async (_cfg, prompt: string, _system, onText: (t: string) => void) => {
+    onText(`echo:${prompt}`);
+    return { text: `echo:${prompt}`, meta: { outputTokens: 1 } };
+  });
+});
+
+const signal = () => new AbortController().signal;
+
+describe("renderTemplate", () => {
+  const outputs = new Map([["a", "alpha"]]);
+
+  it("fills {{input}} and {{node.<id>}}", () => {
+    expect(renderTemplate("in={{input}} a={{ node.a }}", "x", outputs)).toBe("in=x a=alpha");
+  });
+
+  it("replaces unknown node ids with an empty string", () => {
+    expect(renderTemplate("[{{node.missing}}]", "", outputs)).toBe("[]");
+  });
+
+  it("leaves other braces alone", () => {
+    expect(renderTemplate("{{other}} {x}", "", outputs)).toBe("{{other}} {x}");
+  });
+});
+
+describe("runWorkflow", () => {
+  it("runs nodes in dependency order and passes outputs along", async () => {
+    const r = recorder();
+    const wf = workflow(
+      [node("out", "output"), node("tpl", "template", { template: "<{{input}}>" }), node("t", "trigger")],
+      [edge("t", "tpl"), edge("tpl", "out")],
+    );
+    await runWorkflow(wf, "hello", r.emit, signal());
+    const starts = r.events.filter((e) => e.type === "node-start").map((e) => ("nodeId" in e ? e.nodeId : ""));
+    expect(starts).toEqual(["t", "tpl", "out"]);
+    expect(r.end()).toMatchObject({ ok: true, outputs: { out: "<hello>" } });
+  });
+
+  it("uses the trigger's sample input when no input is given", async () => {
+    const r = recorder();
+    await runWorkflow(workflow([node("t", "trigger", { sampleInput: "sample" }), node("o", "output")], [edge("t", "o")]), "", r.emit, signal());
+    expect(r.end().outputs).toEqual({ o: "sample" });
+  });
+
+  it("joins multiple inputs with blank lines", async () => {
+    const r = recorder();
+    const wf = workflow(
+      [node("a", "trigger", { sampleInput: "A" }), node("b", "trigger", { sampleInput: "B" }), node("o", "output")],
+      [edge("a", "o"), edge("b", "o")],
+    );
+    await runWorkflow(wf, undefined, r.emit, signal());
+    expect(r.end().outputs.o).toBe("A\n\nB");
+  });
+
+  it("takes only the matching branch of an If node and skips the other", async () => {
+    const r = recorder();
+    const wf = workflow(
+      [
+        node("t", "trigger"),
+        node("if", "condition", { mode: "contains", value: "urgent" }),
+        node("yes", "output"),
+        node("no", "output"),
+      ],
+      [edge("t", "if"), edge("if", "yes", "true"), edge("if", "no", "false")],
+    );
+    await runWorkflow(wf, "This is URGENT", r.emit, signal());
+    expect(r.statusOf("yes")).toBe("node-end");
+    expect(r.statusOf("no")).toBe("node-skip");
+  });
+
+  it("skips everything downstream of a skipped node", async () => {
+    const r = recorder();
+    const wf = workflow(
+      [node("t", "trigger"), node("if", "condition", { mode: "equals", value: "yes" }), node("tpl", "template"), node("o", "output")],
+      [edge("t", "if"), edge("if", "tpl", "true"), edge("tpl", "o")],
+    );
+    await runWorkflow(wf, "no", r.emit, signal());
+    expect(r.statusOf("tpl")).toBe("node-skip");
+    expect(r.statusOf("o")).toBe("node-skip");
+    expect(r.end().ok).toBe(true);
+  });
+
+  it.each([
+    ["contains", "BC", false, "abc", true],
+    ["contains", "BC", true, "abc", false],
+    ["equals", " abc ", false, "ABC", true],
+    ["regex", "^a.c$", false, "ABC", true],
+  ] as const)("If %s %j (case sensitive: %s) on %j is %s", async (mode, value, caseSensitive, input, expected) => {
+    const r = recorder();
+    const wf = workflow(
+      [node("t", "trigger"), node("if", "condition", { mode, value, caseSensitive }), node("o", "output")],
+      [edge("t", "if"), edge("if", "o", "true")],
+    );
+    await runWorkflow(wf, input, r.emit, signal());
+    expect(r.statusOf("o")).toBe(expected ? "node-end" : "node-skip");
+  });
+
+  it("refuses to run a workflow with a loop", async () => {
+    const r = recorder();
+    const wf = workflow(
+      [node("t", "trigger"), node("a", "template"), node("b", "template")],
+      [edge("t", "a"), edge("a", "b"), edge("b", "a")],
+    );
+    await runWorkflow(wf, "x", r.emit, signal());
+    expect(r.end()).toMatchObject({ ok: false });
+    expect(r.end().error).toMatch(/loop/);
+    expect(r.events.some((e) => e.type === "node-start")).toBe(false);
+  });
+
+  it("sends the rendered prompt and system prompt to Claude and streams its text", async () => {
+    const r = recorder();
+    const wf = workflow(
+      [node("t", "trigger"), node("c", "claude", { prompt: "Say {{input}}", system: "Be {{node.t}}" }), node("o", "output")],
+      [edge("t", "c"), edge("c", "o")],
+    );
+    await runWorkflow(wf, "hi", r.emit, signal());
+    expect(runClaude).toHaveBeenCalledOnce();
+    expect(runClaude.mock.calls[0][1]).toBe("Say hi");
+    expect(runClaude.mock.calls[0][2]).toBe("Be hi");
+    expect(r.events).toContainEqual({ type: "node-delta", nodeId: "c", text: "echo:Say hi" });
+    expect(r.end().outputs.o).toBe("echo:Say hi");
+  });
+
+  it("stops at the first failing node and reports the error", async () => {
+    runClaude.mockRejectedValueOnce(new Error("boom"));
+    const r = recorder();
+    const wf = workflow([node("t", "trigger"), node("c", "claude"), node("o", "output")], [edge("t", "c"), edge("c", "o")]);
+    await runWorkflow(wf, "hi", r.emit, signal());
+    expect(r.events).toContainEqual({ type: "node-error", nodeId: "c", error: "boom" });
+    expect(r.statusOf("o")).toBeUndefined();
+    expect(r.end()).toMatchObject({ ok: false, error: "boom" });
+  });
+
+  it("rejects an empty Claude prompt without calling Claude", async () => {
+    const r = recorder();
+    const wf = workflow([node("t", "trigger"), node("c", "claude", { prompt: "{{input}}" })], [edge("t", "c")]);
+    await runWorkflow(wf, "", r.emit, signal());
+    expect(runClaude).not.toHaveBeenCalled();
+    expect(r.end().error).toMatch(/prompt is empty/);
+  });
+
+  it("stops before the next node once the run is cancelled", async () => {
+    const controller = new AbortController();
+    runClaude.mockImplementationOnce(async () => {
+      controller.abort();
+      return { text: "done", meta: {} };
+    });
+    const r = recorder();
+    const wf = workflow([node("t", "trigger"), node("c", "claude"), node("o", "output")], [edge("t", "c"), edge("c", "o")]);
+    await runWorkflow(wf, "hi", r.emit, controller.signal);
+    expect(r.statusOf("o")).toBeUndefined();
+    expect(r.end()).toMatchObject({ ok: false, error: "Run cancelled." });
+  });
+
+  describe("HTTP node", () => {
+    it("fetches the rendered URL and returns the body", async () => {
+      const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("page body", { status: 200 }));
+      const r = recorder();
+      const wf = workflow([node("t", "trigger"), node("h", "http", { url: "{{input}}/x" }), node("o", "output")], [edge("t", "h"), edge("h", "o")]);
+      await runWorkflow(wf, "https://example.test", r.emit, signal());
+      expect(fetchMock.mock.calls[0][0]).toBe("https://example.test/x");
+      expect(r.end().outputs.o).toBe("page body");
+      fetchMock.mockRestore();
+    });
+
+    it("rejects URLs that aren't http or https", async () => {
+      const r = recorder();
+      const wf = workflow([node("t", "trigger"), node("h", "http", { url: "file:///etc/passwd" })], [edge("t", "h")]);
+      await runWorkflow(wf, "", r.emit, signal());
+      expect(r.end().error).toMatch(/must start with http/);
+    });
+
+    it("reports non-2xx responses as errors", async () => {
+      const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("nope", { status: 404, statusText: "Not Found" }));
+      const r = recorder();
+      const wf = workflow([node("t", "trigger"), node("h", "http", { url: "https://example.test" })], [edge("t", "h")]);
+      await runWorkflow(wf, "", r.emit, signal());
+      expect(r.end().error).toMatch(/HTTP 404/);
+      fetchMock.mockRestore();
+    });
+  });
+});
