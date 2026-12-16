@@ -218,3 +218,20 @@ test("copies and pastes nodes, and duplicates the workflow", async ({ page }) =>
   await expect(page.locator(".wf-name")).toHaveValue("Untitled workflow (copy)");
   await expect(page.locator(".wf-node")).toHaveCount(5);
 });
+
+test("tidies up the layout so nothing overlaps", async ({ page }) => {
+  // Drop three nodes in the same spot, connected in a row.
+  for (const kind of ["Template", "Template", "Output"]) {
+    await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
+    await page.locator(".palette-item", { hasText: kind }).dragTo(page.locator(".svelte-flow__pane"), { targetPosition: { x: 300, y: 300 } });
+  }
+  await page.getByRole("button", { name: "Tidy up" }).click();
+  await page.waitForTimeout(400);
+  const boxes = await page.locator(".wf-node").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const [a, b] = [boxes[i], boxes[j]];
+      expect(a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom).toBe(false);
+    }
+  }
+});

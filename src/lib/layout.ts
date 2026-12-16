@@ -1,0 +1,49 @@
+import { topologicalOrder } from "#lib/graph.ts";
+import type { WorkflowEdge, WorkflowNode } from "#lib/types.ts";
+
+const COLUMN_WIDTH = 280;
+const ROW_HEIGHT = 130;
+
+/**
+ * Arranges nodes left to right: each node goes one column after its furthest input, and the nodes in a
+ * column are ordered by the average row of their inputs to keep lines from crossing. Returns new
+ * positions by node id. Workflows with a loop keep their positions.
+ */
+export function autoLayout(
+  nodes: Pick<WorkflowNode, "id" | "position">[],
+  edges: Pick<WorkflowEdge, "source" | "target">[],
+): Map<string, { x: number; y: number }> {
+  let order: { id: string }[];
+  try {
+    order = topologicalOrder({ nodes: nodes as WorkflowNode[], edges: edges as WorkflowEdge[] });
+  } catch {
+    return new Map(nodes.map((n) => [n.id, n.position]));
+  }
+
+  const column = new Map<string, number>();
+  for (const { id } of order) {
+    const inputs = edges.filter((e) => e.target === id).map((e) => column.get(e.source) ?? 0);
+    column.set(id, inputs.length ? Math.max(...inputs) + 1 : 0);
+  }
+
+  const columns: string[][] = [];
+  for (const { id } of order) (columns[column.get(id)!] ??= []).push(id);
+
+  const row = new Map<string, number>();
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  for (const ids of columns) {
+    const weight = (id: string) => {
+      const parents = edges.filter((e) => e.target === id && row.has(e.source)).map((e) => row.get(e.source)!);
+      // Nodes without placed inputs keep their current top-to-bottom order.
+      return parents.length ? parents.reduce((a, b) => a + b, 0) / parents.length : byId.get(id)!.position.y / ROW_HEIGHT;
+    };
+    // Ties (for example both branches of an If) keep their current top-to-bottom order.
+    const sorted = [...ids].sort((a, b) => weight(a) - weight(b) || byId.get(a)!.position.y - byId.get(b)!.position.y);
+    // Center each column on the same line.
+    sorted.forEach((id, i) => row.set(id, i - (sorted.length - 1) / 2));
+  }
+
+  return new Map(
+    nodes.map((n) => [n.id, { x: column.get(n.id)! * COLUMN_WIDTH, y: Math.round(row.get(n.id)! * ROW_HEIGHT) }]),
+  );
+}

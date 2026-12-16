@@ -4,6 +4,7 @@
     BackgroundVariant,
     Controls,
     MiniMap,
+    Panel,
     SvelteFlow,
     useSvelteFlow,
     type Edge,
@@ -22,6 +23,7 @@
   import { downloadWorkflow, readJsonFile } from "#lib/files.ts";
   import { DRAG_MIME, type FlowNode } from "#lib/flow.ts";
   import { setNodeIssues } from "#lib/issues.svelte.ts";
+  import { autoLayout } from "#lib/layout.ts";
   import { RunSession } from "#lib/runSession.svelte.ts";
   import type { NodeKind, Preset, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/types.ts";
   import { UndoHistory } from "#lib/undo.svelte.ts";
@@ -141,6 +143,13 @@
     nodes = [...nodes.map((n) => ({ ...n, selected: false })), ...pasted.nodes];
     edges = [...edges, ...pasted.edges];
     selectedId = pasted.nodes.length === 1 ? pasted.nodes[0].id : null;
+  }
+
+  async function tidyUp() {
+    const positions = autoLayout(nodes, edges);
+    nodes = nodes.map((n) => ({ ...n, position: positions.get(n.id) ?? n.position }));
+    await tick();
+    flow.fitView({ padding: 0.2, duration: 300 });
   }
 
   /** Opens a copy of the current workflow, without its webhook and with its schedule off. */
@@ -374,6 +383,9 @@
       fitViewOptions={{ padding: 0.2 }}
     >
       <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
+      <Panel position="top-right">
+        <button class="secondary" onclick={tidyUp} title="Arrange the nodes left to right">Tidy up</button>
+      </Panel>
       <Controls />
       <MiniMap pannable zoomable nodeColor={(n) => NODE_META[(n.data as WorkflowNodeData).kind].color} />
     </SvelteFlow>
