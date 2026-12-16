@@ -51,6 +51,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       tokenSecret: "GITHUB_TOKEN",
     },
   },
+  rss: { label: "RSS feed", config: { url: "{{input}}", limit: 20 } },
   browser: {
     label: "Browser",
     config: { url: "{{input}}", action: "text", selector: "", waitFor: "", retries: 0, timeoutSeconds: 0 },
@@ -77,6 +78,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   http: { title: "HTTP request", description: "Call an external URL or API", color: "#3b82f6", icon: "⇄" },
   slack: { title: "Slack message", description: "Post a message to a Slack channel", color: "#a855f7", icon: "#" },
   git: { title: "Git", description: "Read or write GitHub and GitLab", color: "#f97316", icon: "⎇" },
+  rss: { title: "RSS feed", description: "Read the newest items of a feed", color: "#fb923c", icon: "◉" },
   browser: { title: "Browser", description: "Open a page in a real browser", color: "#06b6d4", icon: "◎" },
   template: { title: "Template", description: "Reshape text with placeholders", color: "#8b5cf6", icon: "{ }" },
   condition: { title: "If", description: "Branch on the input's content", color: "#10b981", icon: "⑂" },

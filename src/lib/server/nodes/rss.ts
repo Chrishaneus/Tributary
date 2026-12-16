@@ -1,0 +1,85 @@
+import { MAX_FEED_ITEMS } from "#lib/common/validation/limits.ts";
+import { decodeEntities, htmlToText } from "#lib/server/nodes/html-text.ts";
+import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+
+const FETCH_TIMEOUT_MS = 30_000;
+const MAX_FEED_CHARS = 5_000_000;
+const MAX_SUMMARY_CHARS = 1000;
+
+export interface FeedItem {
+  title: string;
+  link: string;
+  published: string;
+  summary: string;
+}
+
+/** The inner text of the first <name> element in `xml`, or "". Handles attributes and namespaced names. */
+function element(xml: string, name: string): string {
+  const escaped = name.replace(":", "\\:");
+  return xml.match(new RegExp(`<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)</${escaped}>`, "i"))?.[1] ?? "";
+}
+
+/** Unwraps CDATA, or decodes entities in plain text. */
+function textOf(raw: string): string {
+  const cdata = raw.match(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/);
+  return (cdata ? cdata[1] : decodeEntities(raw)).trim();
+}
+
+/** Atom links: prefer rel="alternate" (the page), else the first link. */
+function atomLink(entry: string): string {
+  const links = [...entry.matchAll(/<link\b([^>]*?)\/?>/gi)].map((m) => m[1]);
+  const pick = links.find((l) => /rel=["']alternate["']/i.test(l)) ?? links.find((l) => !/rel=/i.test(l)) ?? links[0];
+  return decodeEntities(pick?.match(/href=["']([^"']+)["']/i)?.[1] ?? "");
+}
+
+/** Parses an RSS 2.0 or Atom feed into items, newest first as the feed lists them. */
+export function parseFeed(xml: string, limit: number): { title: string; items: FeedItem[] } {
+  const isAtom = /<feed[\s>]/i.test(xml) && !/<rss[\s>]/i.test(xml);
+  const pattern = isAtom ? /<entry\b[\s\S]*?<\/entry>/gi : /<item\b[\s\S]*?<\/item>/gi;
+  const blocks = [...xml.matchAll(pattern)].map((m) => m[0]);
+  if (blocks.length === 0 && !/<(rss|feed|rdf:RDF)[\s>]/i.test(xml)) {
+    throw new Error("That address didn't return an RSS or Atom feed.");
+  }
+  // The feed's own title comes before the first item.
+  const head = blocks.length ? xml.slice(0, xml.indexOf(blocks[0])) : xml;
+
+  const items = blocks.slice(0, limit).map((b) => {
+    const body =
+      element(b, "content:encoded") || element(b, "description") || element(b, "summary") || element(b, "content");
+    const summary = htmlToText(textOf(body));
+    return {
+      // Titles are plain text; CDATA lets them contain "<" without it being markup.
+      title: textOf(element(b, "title")),
+      link: isAtom ? atomLink(b) : textOf(element(b, "link")) || textOf(element(b, "guid")),
+      published: textOf(
+        element(b, "pubDate") || element(b, "published") || element(b, "updated") || element(b, "dc:date"),
+      ),
+      summary: summary.length > MAX_SUMMARY_CHARS ? `${summary.slice(0, MAX_SUMMARY_CHARS)}…` : summary,
+    };
+  });
+  return { title: textOf(element(head, "title")), items };
+}
+
+/** Fetches a feed (following the network rules) and returns its newest `limit` items. */
+export async function readFeed(
+  url: string,
+  limit: number,
+  signal: AbortSignal,
+  policy: NetPolicy,
+): Promise<{ text: string; meta: Record<string, unknown> }> {
+  if (!/^https?:\/\//i.test(url.trim()))
+    throw new Error(`The feed URL must start with http:// or https:// (got "${url}").`);
+  const res = await guardedFetch(
+    url.trim(),
+    {
+      method: "GET",
+      headers: { Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5" },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(FETCH_TIMEOUT_MS)]),
+    },
+    policy,
+  );
+  if (!res.ok) throw new Error(`The feed answered ${res.status} ${res.statusText}.`);
+  const xml = (await res.text()).slice(0, MAX_FEED_CHARS);
+  const feed = parseFeed(xml, Math.min(Math.max(1, limit), MAX_FEED_ITEMS));
+  return { text: JSON.stringify(feed.items, null, 2), meta: { feedTitle: feed.title, items: feed.items.length } };
+}

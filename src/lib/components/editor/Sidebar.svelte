@@ -24,6 +24,7 @@
     "git",
     "slack",
     "browser",
+    "rss",
     "template",
     "condition",
     "split",

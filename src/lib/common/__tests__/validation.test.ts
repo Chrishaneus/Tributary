@@ -211,3 +211,11 @@ it("checks Slack node settings", () => {
     "error: The webhook secret name may only contain letters, digits and _.",
   ]);
 });
+
+it("checks RSS feed node settings", () => {
+  const wf = workflow([node("t", "trigger"), node("r", "rss", { url: "feed.xml", limit: 500 })], [edge("t", "r")]);
+  expect(messages(wf, "r")).toEqual([
+    "error: The feed URL must start with http:// or https://.",
+    "error: Keep between 1 and 100 items.",
+  ]);
+});

@@ -7,6 +7,7 @@ export type NodeKind =
   | "git"
   | "slack"
   | "browser"
+  | "rss"
   | "template"
   | "condition"
   | "split"
@@ -154,12 +155,20 @@ export interface SlackConfig {
   webhookSecret: string;
 }
 
+/** Reads an RSS or Atom feed into a JSON list of items. */
+export interface RssConfig {
+  url: string;
+  /** How many of the newest items to keep. */
+  limit: number;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
   http: HttpConfig;
   slack: SlackConfig;
   git: GitConfig;
+  rss: RssConfig;
   browser: BrowserConfig;
   template: TemplateConfig;
   condition: ConditionConfig;

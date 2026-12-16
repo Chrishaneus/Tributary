@@ -10,6 +10,7 @@ import { runGit } from "#lib/server/nodes/git/index.ts";
 import { runHttp } from "#lib/server/nodes/http.ts";
 import { netPolicy } from "#lib/server/security/network-policy.ts";
 import { postToSlack } from "#lib/server/nodes/slack.ts";
+import { readFeed } from "#lib/server/nodes/rss.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Runs a single node on its input. */
@@ -71,6 +72,15 @@ export async function executeNode(
           body: fill(c.body),
           tokenSecret: c.tokenSecret,
         },
+        signal,
+        netPolicy(),
+      );
+      return { output: result.text, meta: result.meta };
+    }
+    case "rss": {
+      const result = await readFeed(
+        renderTemplate(data.config.url, input, outputs, vars),
+        data.config.limit,
         signal,
         netPolicy(),
       );

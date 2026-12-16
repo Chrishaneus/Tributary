@@ -20,6 +20,7 @@
   import TriggerSettings from "#lib/components/inspector/settings/TriggerSettings.svelte";
   import WaitSettings from "#lib/components/inspector/settings/WaitSettings.svelte";
   import SlackSettings from "#lib/components/inspector/settings/SlackSettings.svelte";
+  import RssSettings from "#lib/components/inspector/settings/RssSettings.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -48,6 +49,7 @@
     http: HttpSettings,
     slack: SlackSettings,
     git: GitSettings,
+    rss: RssSettings,
     browser: BrowserSettings,
     template: TemplateSettings,
     condition: ConditionSettings,

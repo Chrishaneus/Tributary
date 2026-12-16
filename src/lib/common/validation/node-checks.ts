@@ -2,7 +2,13 @@ import { referencedNodeIds, upstreamOf } from "#lib/common/graph.ts";
 import { checkJsonSchema } from "#lib/common/json.ts";
 import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
 import type { Issue } from "#lib/common/validation.ts";
-import { MAX_RETRIES, MAX_TIMEOUT_SECONDS, MAX_TOKENS_LIMIT, MAX_WAIT_SECONDS } from "#lib/common/validation/limits.ts";
+import {
+  MAX_FEED_ITEMS,
+  MAX_RETRIES,
+  MAX_TIMEOUT_SECONDS,
+  MAX_TOKENS_LIMIT,
+  MAX_WAIT_SECONDS,
+} from "#lib/common/validation/limits.ts";
 import { templatedText } from "#lib/common/validation/templated-text.ts";
 
 /** Reports one problem on the node being checked. */
@@ -125,6 +131,16 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       if (c.baseUrl.trim() && !/^https?:\/\//i.test(c.baseUrl.trim()) && !c.baseUrl.trim().startsWith("{{")) {
         at("error", "The API URL must start with http:// or https://.");
+      }
+      break;
+    }
+    case "rss": {
+      const c = data.config;
+      const url = c.url.trim();
+      if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{"))
+        at("error", "The feed URL must start with http:// or https://.");
+      if (!Number.isInteger(c.limit) || c.limit < 1 || c.limit > MAX_FEED_ITEMS) {
+        at("error", `Keep between 1 and ${MAX_FEED_ITEMS} items.`);
       }
       break;
     }
