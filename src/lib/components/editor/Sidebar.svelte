@@ -37,6 +37,7 @@
     "filter",
     "sort",
     "limit",
+    "aggregate",
     "json",
     "extract",
     "merge",

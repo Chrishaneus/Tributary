@@ -86,6 +86,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
   extract: { label: "Extract", config: { pattern: "emails", regex: "", caseSensitive: false, unique: true } },
   json: { label: "JSON", config: { path: "", pretty: true } },
   wait: { label: "Wait", config: { seconds: 5 } },
+  aggregate: { label: "Aggregate", config: { operation: "count", field: "", groupBy: "" } },
   limit: { label: "Limit", config: { take: 10, skip: 0, from: "start" } },
   sort: { label: "Sort", config: { field: "", order: "asc", compareAs: "auto" } },
   filter: {
@@ -120,6 +121,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   split: { title: "Split", description: "Turn text into a list of items", color: "#ec4899", icon: "☰" },
   extract: { title: "Extract", description: "Pull emails, links or patterns out of text", color: "#84cc16", icon: "⌕" },
   json: { title: "JSON", description: "Pick a field from JSON", color: "#14b8a6", icon: "{·}" },
+  aggregate: { title: "Aggregate", description: "Count, sum or average a list", color: "#0d9488", icon: "Σ" },
   limit: { title: "Limit", description: "Keep the first or last items of a list", color: "#14b8a6", icon: "⊟" },
   sort: { title: "Sort", description: "Sort a list by a field", color: "#10b981", icon: "⇅" },
   filter: { title: "Filter", description: "Keep the list items that match", color: "#22c55e", icon: "⧩" },

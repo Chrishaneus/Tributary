@@ -30,6 +30,7 @@
   import ExtractSettings from "#lib/components/inspector/settings/ExtractSettings.svelte";
   import SortSettings from "#lib/components/inspector/settings/SortSettings.svelte";
   import LimitSettings from "#lib/components/inspector/settings/LimitSettings.svelte";
+  import AggregateSettings from "#lib/components/inspector/settings/AggregateSettings.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -69,6 +70,7 @@
     switch: SwitchSettings,
     condition: ConditionSettings,
     split: SplitSettings,
+    aggregate: AggregateSettings,
     limit: LimitSettings,
     sort: SortSettings,
     filter: FilterSettings,

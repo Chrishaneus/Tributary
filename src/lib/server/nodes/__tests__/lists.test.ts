@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { limitItems, sortItems } from "#lib/server/nodes/lists.ts";
-import type { LimitConfig, SortConfig } from "#lib/common/types.ts";
+import { aggregateItems, limitItems, sortItems } from "#lib/server/nodes/lists.ts";
+import type { AggregateConfig, LimitConfig, SortConfig } from "#lib/common/types.ts";
 
 const sort = (patch: Partial<SortConfig>, items: unknown[]) =>
   JSON.parse(sortItems({ field: "", order: "asc", compareAs: "auto", ...patch }, JSON.stringify(items)).output);
@@ -42,5 +42,37 @@ describe("Limit node", () => {
     expect(limit({ skip: 1 })).toEqual([2, 3]);
     expect(limit({ skip: 1, from: "end" })).toEqual([3, 4]);
     expect(limit({ skip: 9 })).toEqual([]);
+  });
+});
+
+describe("Aggregate node", () => {
+  const orders = [
+    { customer: "ann", total: 10, tags: ["a"] },
+    { customer: "bo", total: "2.5" },
+    { customer: "ann", total: 5 },
+    { customer: "cy", total: "n/a" },
+  ];
+  const agg = (patch: Partial<AggregateConfig>) =>
+    aggregateItems({ operation: "count", field: "", groupBy: "", ...patch }, JSON.stringify(orders)).output;
+
+  it("counts, sums, averages and finds the extremes, skipping values that aren't numbers", () => {
+    expect(agg({})).toBe("4");
+    expect(agg({ operation: "sum", field: "total" })).toBe("17.5");
+    expect(Number(agg({ operation: "average", field: "total" }))).toBeCloseTo(17.5 / 3);
+    expect(agg({ operation: "min", field: "total" })).toBe("2.5");
+    expect(agg({ operation: "max", field: "total" })).toBe("10");
+  });
+
+  it("lists distinct values", () => {
+    expect(JSON.parse(agg({ operation: "distinct", field: "customer" }))).toEqual(["ann", "bo", "cy"]);
+  });
+
+  it("groups by a field", () => {
+    expect(JSON.parse(agg({ groupBy: "customer" }))).toEqual({ ann: 2, bo: 1, cy: 1 });
+    expect(JSON.parse(agg({ operation: "sum", field: "total", groupBy: "customer" }))).toEqual({
+      ann: 15,
+      bo: 2.5,
+      cy: null,
+    });
   });
 });

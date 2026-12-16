@@ -1,7 +1,7 @@
 // List nodes that reorder or reduce a JSON list: Sort, Limit and Aggregate.
 
 import { getPath } from "#lib/common/json.ts";
-import type { LimitConfig, SortConfig } from "#lib/common/types.ts";
+import type { AggregateConfig, LimitConfig, SortConfig } from "#lib/common/types.ts";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import { listOutput, parseList } from "#lib/server/nodes/data.ts";
 
@@ -62,4 +62,54 @@ export function limitItems(config: LimitConfig, input: string): NodeResult {
     output: listOutput(config.from === "end" ? kept.reverse() : kept),
     meta: { kept: kept.length, total: items.length },
   };
+}
+
+/** Computes one aggregate over a list of values. */
+function aggregate(operation: AggregateConfig["operation"], values: unknown[]): unknown {
+  if (operation === "count") return values.length;
+  if (operation === "distinct") {
+    const seen = new Map<string, unknown>();
+    for (const v of values) if (v !== undefined) seen.set(JSON.stringify(v), v);
+    return [...seen.values()];
+  }
+  const numbers = values.map(toNumber).filter((n): n is number => n !== null);
+  if (numbers.length === 0) return null;
+  switch (operation) {
+    case "sum":
+      return numbers.reduce((a, b) => a + b, 0);
+    case "average":
+      return numbers.reduce((a, b) => a + b, 0) / numbers.length;
+    case "min":
+      return Math.min(...numbers);
+    case "max":
+      return Math.max(...numbers);
+  }
+}
+
+/**
+ * Counts, sums, averages, finds the smallest or largest, or lists the distinct values of a field. With
+ * `groupBy`, outputs one result per group as a JSON object.
+ */
+export function aggregateItems(config: AggregateConfig, input: string): NodeResult {
+  const items = parseList(input, "Aggregate");
+  if (!config.groupBy.trim()) {
+    const result = aggregate(
+      config.operation,
+      items.map((item) => valueOf(item, config.field)),
+    );
+    return { output: typeof result === "object" ? JSON.stringify(result, null, 2) : String(result ?? "") };
+  }
+  const groups = new Map<string, unknown[]>();
+  for (const item of items) {
+    const group = valueOf(item, config.groupBy);
+    const key =
+      group === undefined || group === null
+        ? "(none)"
+        : typeof group === "object"
+          ? JSON.stringify(group)
+          : String(group);
+    groups.set(key, [...(groups.get(key) ?? []), valueOf(item, config.field)]);
+  }
+  const result = Object.fromEntries([...groups].map(([key, values]) => [key, aggregate(config.operation, values)]));
+  return { output: JSON.stringify(result, null, 2), meta: { groups: groups.size } };
 }

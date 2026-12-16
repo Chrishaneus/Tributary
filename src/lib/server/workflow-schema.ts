@@ -22,6 +22,7 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   extract: { pattern: ["emails", "urls", "numbers", "custom"] },
   sort: { order: ["asc", "desc"], compareAs: ["auto", "text", "number", "date"] },
   limit: { from: ["start", "end"] },
+  aggregate: { operation: ["count", "sum", "average", "min", "max", "distinct"] },
 };
 
 const NODE_ID = /^[\w-]{1,80}$/;

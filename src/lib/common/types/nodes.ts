@@ -20,6 +20,7 @@ export type NodeKind =
   | "filter"
   | "sort"
   | "limit"
+  | "aggregate"
   | "json"
   | "extract"
   | "wait"
@@ -249,6 +250,15 @@ export interface LimitConfig {
   from: "start" | "end";
 }
 
+/** Reduces a JSON list to one value, or one value per group. */
+export interface AggregateConfig {
+  operation: "count" | "sum" | "average" | "min" | "max" | "distinct";
+  /** Field to aggregate (dot-separated); empty uses the items themselves. */
+  field: string;
+  /** Field to group by; empty gives one result for the whole list. */
+  groupBy: string;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
@@ -270,6 +280,7 @@ export interface NodeConfigMap {
   json: JsonConfig;
   wait: WaitConfig;
   merge: MergeConfig;
+  aggregate: AggregateConfig;
   limit: LimitConfig;
   sort: SortConfig;
   filter: FilterConfig;
