@@ -13,6 +13,9 @@ const FALLBACK_MODELS = new Set([
   "claude-sonnet-5-5",
 ]);
 
+const CREDENTIALS_HINT =
+  "To connect Claude: run `ant auth login`, or set ANTHROPIC_API_KEY in .env, then restart the server.";
+
 export interface ClaudeResult {
   text: string;
   meta: Record<string, unknown>;
@@ -47,7 +50,16 @@ export async function runClaude(
   );
 
   stream.on("text", onText);
-  const message = await stream.finalMessage();
+  let message;
+  try {
+    message = await stream.finalMessage();
+  } catch (err) {
+    // The SDK raises a plain Error (not an APIError) when it finds no credentials at all.
+    if (!(err instanceof Anthropic.APIError) && !signal.aborted) {
+      throw new Error(`${(err as Error).message}\n\n${CREDENTIALS_HINT}`);
+    }
+    throw err;
+  }
 
   if (message.stop_reason === "refusal") {
     const category = message.stop_details?.category ?? "unspecified";
@@ -74,7 +86,7 @@ export async function runClaude(
 /** Turns SDK errors into short messages for the UI. */
 export function describeClaudeError(err: unknown): string {
   if (err instanceof Anthropic.AuthenticationError) {
-    return "Claude authentication failed. Run `ant auth login` or set ANTHROPIC_API_KEY, then restart the server.";
+    return `Claude authentication failed. ${CREDENTIALS_HINT}`;
   }
   if (err instanceof Anthropic.PermissionDeniedError) return `Claude permission denied: ${err.message}`;
   if (err instanceof Anthropic.NotFoundError) return `Claude model or resource not found: ${err.message}`;

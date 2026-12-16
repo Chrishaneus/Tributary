@@ -5,8 +5,10 @@ import type { Workflow } from "../shared/types";
 const DIR = path.resolve("data/workflows");
 const ID_PATTERN = /^[a-zA-Z0-9_-]{1,80}$/;
 
+export class InvalidIdError extends Error {}
+
 function fileFor(id: string): string {
-  if (!ID_PATTERN.test(id)) throw new Error("Invalid workflow id");
+  if (!ID_PATTERN.test(id)) throw new InvalidIdError("Invalid workflow id");
   return path.join(DIR, `${id}.json`);
 }
 

@@ -4,7 +4,7 @@ import path from "node:path";
 import { DEFAULT_MODEL } from "../shared/defaults";
 import type { RunEvent, Workflow } from "../shared/types";
 import { runWorkflow } from "./engine";
-import { deleteWorkflow, getWorkflow, listWorkflows, saveWorkflow } from "./storage";
+import { deleteWorkflow, getWorkflow, InvalidIdError, listWorkflows, saveWorkflow } from "./storage";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
@@ -95,6 +95,7 @@ if (process.env.NODE_ENV === "production" && existsSync(dist)) {
 }
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (err instanceof InvalidIdError) return void res.status(400).json({ error: err.message });
   console.error(err);
   res.status(500).json({ error: err.message });
 });
