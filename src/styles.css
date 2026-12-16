@@ -1,0 +1,8 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #0f1115;
+  color: #e6e8ee;
+}
+body { margin: 0; }
+.placeholder { display: grid; place-content: center; height: 100vh; text-align: center; }
