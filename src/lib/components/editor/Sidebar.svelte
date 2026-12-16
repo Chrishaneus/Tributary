@@ -41,6 +41,7 @@
     "csv",
     "datetime",
     "file",
+    "database",
     "json",
     "extract",
     "merge",

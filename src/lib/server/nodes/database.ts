@@ -1,0 +1,103 @@
+import { DatabaseSync } from "node:sqlite";
+import pg from "pg";
+import type { DatabaseConfig } from "#lib/common/types.ts";
+import { MAX_DB_ROWS } from "#lib/common/validation/limits.ts";
+import { resolveInside } from "#lib/server/nodes/files.ts";
+import { assertAllowed, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { fillSecrets } from "#lib/server/security/secrets.ts";
+
+const STATEMENT_TIMEOUT_MS = 30_000;
+
+/** One parameter per line; blank lines at the end are ignored. */
+export const parseParams = (text: string) =>
+  text
+    .replace(/\n+$/, "")
+    .split("\n")
+    .filter((line, i, all) => line !== "" || i < all.length - 1);
+
+/** Postgres: run the query inside a read-only transaction that's always rolled back. */
+async function queryPostgres(
+  config: DatabaseConfig,
+  params: string[],
+  maxRows: number,
+  signal: AbortSignal,
+  policy: NetPolicy,
+): Promise<Record<string, unknown>[]> {
+  const connectionString = fillSecrets(`{{secret.${config.connectionSecret.trim()}}}`);
+  let host: string;
+  try {
+    host = new URL(connectionString).hostname;
+  } catch {
+    throw new Error(
+      `SECRET_${config.connectionSecret} must be a connection URL, such as postgres://user:password@host:5432/db.`,
+    );
+  }
+  await assertAllowed(new URL(`https://${host || "localhost"}`), policy);
+
+  const client = new pg.Client({ connectionString, connectionTimeoutMillis: 10_000 });
+  const stop = () => client.end().catch(() => {});
+  signal.addEventListener("abort", stop, { once: true });
+  try {
+    await client.connect();
+    await client.query("BEGIN READ ONLY");
+    await client.query(`SET LOCAL statement_timeout = ${STATEMENT_TIMEOUT_MS}`);
+    // Wrapping keeps at most maxRows + 1 rows from leaving the database (the extra one detects "more").
+    const sql = config.query.trim().replace(/;\s*$/, "");
+    const result = await client.query(`SELECT * FROM (${sql}) AS result LIMIT ${maxRows + 1}`, params);
+    return result.rows;
+  } catch (err) {
+    if (signal.aborted) throw new Error("Run cancelled.", { cause: err });
+    throw new Error(`The database answered: ${(err as Error).message}`, { cause: err });
+  } finally {
+    signal.removeEventListener("abort", stop);
+    await client.query("ROLLBACK").catch(() => {});
+    await client.end().catch(() => {});
+  }
+}
+
+/** SQLite: open the file read-only, so the database itself refuses any change. */
+async function querySqlite(
+  config: DatabaseConfig,
+  params: string[],
+  maxRows: number,
+): Promise<Record<string, unknown>[]> {
+  const file = await resolveInside(config.sqlitePath);
+  let db: DatabaseSync;
+  try {
+    db = new DatabaseSync(file, { readOnly: true });
+  } catch (err) {
+    throw new Error(`Couldn't open "${config.sqlitePath}" as an SQLite database.`, { cause: err });
+  }
+  try {
+    const rows: Record<string, unknown>[] = [];
+    for (const row of db.prepare(config.query).iterate(...params)) {
+      rows.push({ ...(row as Record<string, unknown>) });
+      if (rows.length > maxRows) break;
+    }
+    return rows;
+  } catch (err) {
+    throw new Error(`The database answered: ${(err as Error).message}`, { cause: err });
+  } finally {
+    db.close();
+  }
+}
+
+/** Runs a read-only query and outputs the rows as a JSON list. */
+export async function runQuery(
+  config: DatabaseConfig,
+  params: string[],
+  signal: AbortSignal,
+  policy: NetPolicy,
+): Promise<{ text: string; meta: Record<string, unknown> }> {
+  if (!config.query.trim()) throw new Error("Enter the SQL query.");
+  const maxRows = Math.min(Math.max(1, config.maxRows), MAX_DB_ROWS);
+  const rows =
+    config.engine === "postgres"
+      ? await queryPostgres(config, params, maxRows, signal, policy)
+      : await querySqlite(config, params, maxRows);
+  const truncated = rows.length > maxRows;
+  const kept = rows.slice(0, maxRows);
+  // bigint values (large SQLite integers, Postgres int8) aren't JSON; send them as text.
+  const text = JSON.stringify(kept, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2);
+  return { text, meta: { rows: kept.length, truncated } };
+}

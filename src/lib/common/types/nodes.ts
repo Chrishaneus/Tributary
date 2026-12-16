@@ -24,6 +24,7 @@ export type NodeKind =
   | "csv"
   | "datetime"
   | "file"
+  | "database"
   | "json"
   | "extract"
   | "wait"
@@ -296,6 +297,20 @@ export interface FileConfig {
   content: string;
 }
 
+/** Runs a read-only SQL query against Postgres or SQLite. */
+export interface DatabaseConfig {
+  engine: "postgres" | "sqlite";
+  /** Postgres: secret holding the connection URL ("DATABASE_URL" reads SECRET_DATABASE_URL). */
+  connectionSecret: string;
+  /** SQLite: the database file, inside the files folder. */
+  sqlitePath: string;
+  /** The SQL. Values go in `params`, never into the SQL text. */
+  query: string;
+  /** One parameter per line, for $1, $2… (Postgres) or ? (SQLite). Placeholders work here. */
+  params: string;
+  maxRows: number;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
@@ -317,6 +332,7 @@ export interface NodeConfigMap {
   json: JsonConfig;
   wait: WaitConfig;
   merge: MergeConfig;
+  database: DatabaseConfig;
   file: FileConfig;
   datetime: DateTimeConfig;
   csv: CsvConfig;

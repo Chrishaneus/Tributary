@@ -30,6 +30,7 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
     format: ["iso", "date", "time", "datetime", "weekday", "unix"],
   },
   file: { action: ["read", "write", "append", "list"] },
+  database: { engine: ["postgres", "sqlite"] },
 };
 
 const NODE_ID = /^[\w-]{1,80}$/;

@@ -301,3 +301,13 @@ it("checks File node settings", () => {
   expect(messages(wf, "b")).toEqual(['error: Paths may not contain "..".']);
   expect(messages(wf, "c")).toEqual(["error: Use a path inside the files folder, not an absolute path."]);
 });
+
+it("keeps placeholders out of Database SQL", () => {
+  const wf = workflow(
+    [node("t", "trigger"), node("d", "database", { query: "SELECT * FROM t WHERE name = '{{input}}'" })],
+    [edge("t", "d")],
+  );
+  expect(messages(wf, "d")).toEqual([
+    "error: Don't put placeholders in the SQL; use $1, $2… (Postgres) or ? (SQLite) and list the values under Parameters.",
+  ]);
+});

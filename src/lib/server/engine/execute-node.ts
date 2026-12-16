@@ -20,6 +20,7 @@ import { aggregateItems, limitItems, sortItems } from "#lib/server/nodes/lists.t
 import { convertCsv } from "#lib/server/nodes/csv.ts";
 import { dateTime } from "#lib/server/nodes/date-time.ts";
 import { runFile } from "#lib/server/nodes/files.ts";
+import { parseParams, runQuery } from "#lib/server/nodes/database.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Runs a single node on its input. */
@@ -170,6 +171,12 @@ export async function executeNode(
       return pickJson(data.config, input);
     case "merge":
       return mergeInputs(data.config, inputs);
+    case "database": {
+      const c = data.config;
+      const params = parseParams(renderTemplate(c.params, input, ctx.outputs, vars));
+      const result = await runQuery(c, params, signal, netPolicy());
+      return { output: result.text, meta: result.meta };
+    }
     case "file": {
       const c = data.config;
       const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);

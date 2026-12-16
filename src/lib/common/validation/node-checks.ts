@@ -6,6 +6,7 @@ import type { Issue } from "#lib/common/validation.ts";
 import {
   MAX_APPROVAL_MINUTES,
   MAX_CODE_SECONDS,
+  MAX_DB_ROWS,
   MAX_FEED_ITEMS,
   MAX_RETRIES,
   MAX_TIMEOUT_SECONDS,
@@ -233,6 +234,24 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       const c = data.config;
       if (!Number.isInteger(c.take) || c.take < 1) at("error", "Keep at least 1 item.");
       if (!Number.isInteger(c.skip) || c.skip < 0) at("error", "Skip must be a whole number, 0 or more.");
+      break;
+    }
+    case "database": {
+      const c = data.config;
+      if (!c.query.trim()) at("error", "Enter the SQL query.");
+      if (/\{\{/.test(c.query)) {
+        at(
+          "error",
+          "Don't put placeholders in the SQL; use $1, $2… (Postgres) or ? (SQLite) and list the values under Parameters.",
+        );
+      }
+      if (!Number.isInteger(c.maxRows) || c.maxRows < 1 || c.maxRows > MAX_DB_ROWS) {
+        at("error", `Return between 1 and ${MAX_DB_ROWS} rows.`);
+      }
+      if (c.engine === "sqlite" && !c.sqlitePath.trim()) at("error", "Enter the SQLite file, inside the files folder.");
+      if (c.engine === "postgres" && !/^[A-Za-z0-9_]+$/.test(c.connectionSecret)) {
+        at("error", "The connection secret name may only contain letters, digits and _.");
+      }
       break;
     }
     case "file": {
