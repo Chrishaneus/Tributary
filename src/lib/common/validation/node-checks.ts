@@ -215,6 +215,20 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       break;
     }
+    case "extract": {
+      const c = data.config;
+      if (c.pattern === "custom") {
+        if (!c.regex) at("error", "Enter the regular expression.");
+        else {
+          try {
+            new RegExp(c.regex);
+          } catch {
+            at("error", "The regular expression is not valid.");
+          }
+        }
+      }
+      break;
+    }
     case "split": {
       const c = data.config;
       if (c.mode === "separator" && !c.separator) at("error", "Enter the separator to split on.");

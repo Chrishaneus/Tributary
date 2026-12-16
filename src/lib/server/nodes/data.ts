@@ -6,14 +6,23 @@ import type { FilterConfig, JsonConfig, MergeConfig, SplitConfig } from "#lib/co
 // List and JSON nodes: Split, Filter, JSON and Merge.
 
 /** Keeps the items of a JSON list that pass (or fail) the If-node test in `config`. */
-export function filterItems(config: FilterConfig, input: string): NodeResult {
+/** Parses a node's input as a JSON list, or explains what the node needs. */
+export function parseList(input: string, nodeName: string): unknown[] {
   let items: unknown;
   try {
     items = JSON.parse(input);
   } catch {
-    throw new Error("Filter needs a JSON list as input. Put a Split node before it.");
+    throw new Error(`${nodeName} needs a JSON list as input. Put a Split node before it.`);
   }
-  if (!Array.isArray(items)) throw new Error("Filter needs a JSON list as input, not a single value.");
+  if (!Array.isArray(items)) throw new Error(`${nodeName} needs a JSON list as input, not a single value.`);
+  return items;
+}
+
+/** Formats a node's list output. */
+export const listOutput = (items: unknown[]) => JSON.stringify(items, null, 2);
+
+export function filterItems(config: FilterConfig, input: string): NodeResult {
+  const items = parseList(input, "Filter");
   const kept = items.filter((item) => {
     // Text items are tested as text; objects as JSON, so "JSON field" mode can read their fields.
     const passed = evaluateCondition(config, typeof item === "string" ? item : JSON.stringify(item));

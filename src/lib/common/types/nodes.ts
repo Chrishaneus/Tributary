@@ -19,6 +19,7 @@ export type NodeKind =
   | "split"
   | "filter"
   | "json"
+  | "extract"
   | "wait"
   | "merge"
   | "output";
@@ -217,6 +218,16 @@ export interface EmailConfig {
   smtpSecret: string;
 }
 
+/** Finds every match of a pattern in the input and outputs them as a JSON list. */
+export interface ExtractConfig {
+  pattern: "emails" | "urls" | "numbers" | "custom";
+  /** Regular expression for the custom pattern; its first group is used if it has one. */
+  regex: string;
+  caseSensitive: boolean;
+  /** Drop repeated matches. */
+  unique: boolean;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
@@ -234,6 +245,7 @@ export interface NodeConfigMap {
   switch: SwitchConfig;
   condition: ConditionConfig;
   split: SplitConfig;
+  extract: ExtractConfig;
   json: JsonConfig;
   wait: WaitConfig;
   merge: MergeConfig;

@@ -36,6 +36,7 @@
     "split",
     "filter",
     "json",
+    "extract",
     "merge",
     "wait",
     "output",

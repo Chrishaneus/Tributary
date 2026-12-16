@@ -15,6 +15,7 @@ import { chooseBranch } from "#lib/server/nodes/switch.ts";
 import { waitForApproval } from "#lib/server/approvals.ts";
 import { runCode } from "#lib/server/nodes/code.ts";
 import { sendEmail } from "#lib/server/nodes/email.ts";
+import { extractMatches } from "#lib/server/nodes/extract.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Runs a single node on its input. */
@@ -159,6 +160,8 @@ export async function executeNode(
     }
     case "split":
       return splitItems(data.config, input);
+    case "extract":
+      return extractMatches(data.config, input);
     case "json":
       return pickJson(data.config, input);
     case "merge":

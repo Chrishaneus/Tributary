@@ -27,6 +27,7 @@
   import EmailSettings from "#lib/components/inspector/settings/EmailSettings.svelte";
   import DiscordSettings from "#lib/components/inspector/settings/DiscordSettings.svelte";
   import TeamsSettings from "#lib/components/inspector/settings/TeamsSettings.svelte";
+  import ExtractSettings from "#lib/components/inspector/settings/ExtractSettings.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -67,6 +68,7 @@
     condition: ConditionSettings,
     split: SplitSettings,
     filter: FilterSettings,
+    extract: ExtractSettings,
     json: JsonSettings,
     merge: MergeSettings,
     wait: WaitSettings,

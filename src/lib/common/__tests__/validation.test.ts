@@ -267,3 +267,11 @@ it("checks Email node settings", () => {
     "error: Enter the message.",
   ]);
 });
+
+it("checks Extract node settings", () => {
+  const wf = workflow(
+    [node("t", "trigger"), node("x", "extract", { pattern: "custom", regex: "(" })],
+    [edge("t", "x")],
+  );
+  expect(messages(wf, "x")).toEqual(["error: The regular expression is not valid."]);
+});

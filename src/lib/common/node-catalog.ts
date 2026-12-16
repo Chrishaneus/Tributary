@@ -83,6 +83,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
     config: { mode: "contains", value: "", field: "", caseSensitive: false },
   },
   split: { label: "Split", config: { mode: "lines", separator: "," } },
+  extract: { label: "Extract", config: { pattern: "emails", regex: "", caseSensitive: false, unique: true } },
   json: { label: "JSON", config: { path: "", pretty: true } },
   wait: { label: "Wait", config: { seconds: 5 } },
   filter: {
@@ -115,6 +116,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   switch: { title: "Switch", description: "Branch on one of several values", color: "#0ea5e9", icon: "⑃" },
   condition: { title: "If", description: "Branch on the input's content", color: "#10b981", icon: "⑂" },
   split: { title: "Split", description: "Turn text into a list of items", color: "#ec4899", icon: "☰" },
+  extract: { title: "Extract", description: "Pull emails, links or patterns out of text", color: "#84cc16", icon: "⌕" },
   json: { title: "JSON", description: "Pick a field from JSON", color: "#14b8a6", icon: "{·}" },
   filter: { title: "Filter", description: "Keep the list items that match", color: "#22c55e", icon: "⧩" },
   merge: { title: "Merge", description: "Combine several inputs into one", color: "#eab308", icon: "⋈" },

@@ -19,6 +19,7 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   merge: { mode: ["object", "list", "text"] },
   filter: { mode: ["contains", "equals", "regex", "field"], keep: ["matching", "non-matching"] },
   switch: { mode: ["equals", "contains"] },
+  extract: { pattern: ["emails", "urls", "numbers", "custom"] },
 };
 
 const NODE_ID = /^[\w-]{1,80}$/;
