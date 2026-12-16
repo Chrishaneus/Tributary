@@ -26,6 +26,10 @@ function templatedText(node: Workflow["nodes"][number]): string[] {
       const c = data.config;
       return [c.url, c.headers, c.body];
     }
+    case "git": {
+      const c = data.config;
+      return [c.baseUrl, c.repo, c.path, c.ref, c.number, c.title, c.body];
+    }
     case "template":
       return [data.config.template];
     case "condition":
@@ -145,6 +149,30 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
           } catch {
             at("error", 'Headers must be a JSON object, for example {"Accept": "application/json"}.');
           }
+        }
+        break;
+      }
+      case "git": {
+        const c = data.config;
+        if (!c.repo.trim())
+          at(
+            "error",
+            c.provider === "github" ? "Enter the repository as owner/name." : "Enter the project as group/name.",
+          );
+        if (c.action === "get-file" && !c.path.trim()) at("error", "Enter the file path.");
+        if ((c.action === "get-pr" || c.action === "comment") && !c.number.trim()) {
+          at("error", "Enter the issue or pull request number.");
+        }
+        if (c.action === "create-issue" && !c.title.trim()) at("error", "Enter the issue title.");
+        if (c.action === "comment" && !c.body.trim()) at("error", "Enter the comment.");
+        if ((c.action === "create-issue" || c.action === "comment") && !c.tokenSecret.trim()) {
+          at("error", "Creating issues and comments needs a token secret.");
+        }
+        if (c.tokenSecret && !/^[A-Za-z0-9_]+$/.test(c.tokenSecret)) {
+          at("error", "The token secret name may only contain letters, digits and _.");
+        }
+        if (c.baseUrl.trim() && !/^https?:\/\//i.test(c.baseUrl.trim()) && !c.baseUrl.trim().startsWith("{{")) {
+          at("error", "The API URL must start with http:// or https://.");
         }
         break;
       }

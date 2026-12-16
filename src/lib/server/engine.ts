@@ -11,9 +11,10 @@ import type {
 import { topologicalOrder } from "#lib/graph.ts";
 import { getPath } from "#lib/json.ts";
 import { hasErrors, validateWorkflow } from "#lib/validate.ts";
-import { HTTP_ALLOWED_HOSTS, HTTP_BLOCK_PRIVATE } from "$app/env/private";
 import { describeClaudeError, runClaude } from "./claude";
 import { guardedFetch } from "./netguard";
+import { runGit } from "./nodes/git";
+import { netPolicy } from "./policy";
 import { htmlToText } from "./htmlText";
 import { fillSecrets } from "./secrets";
 
@@ -104,7 +105,7 @@ async function runHttp(
   const res = await guardedFetch(
     url,
     { method: config.method, headers, body, signal: AbortSignal.any([signal, timeout]) },
-    { blockPrivate: HTTP_BLOCK_PRIVATE, allowedHosts: HTTP_ALLOWED_HOSTS },
+    netPolicy(),
   );
   let text = await res.text();
   const receivedChars = text.length;
@@ -164,6 +165,27 @@ async function executeNode(
     }
     case "http": {
       const result = await runHttp(data.config, input, outputs, signal, vars);
+      return { output: result.text, meta: result.meta };
+    }
+    case "git": {
+      const c = data.config;
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
+      const result = await runGit(
+        {
+          provider: c.provider,
+          action: c.action,
+          baseUrl: fill(c.baseUrl),
+          repo: fill(c.repo),
+          path: fill(c.path),
+          ref: fill(c.ref),
+          number: fill(c.number),
+          title: fill(c.title),
+          body: fill(c.body),
+          tokenSecret: c.tokenSecret,
+        },
+        signal,
+        netPolicy(),
+      );
       return { output: result.text, meta: result.meta };
     }
     case "template":

@@ -12,7 +12,8 @@ passes its output to the next. Claude is the default AI step.
   default), an effort level, and a max-token limit. Output streams into the canvas as it is written. A Claude
   node can also return JSON that matches a schema you give it (structured outputs), and can use web search
   and web fetch, which run on Anthropic's servers.
-- **Other nodes**: manual trigger, HTTP request, text template, if/else branch, split (text to a list),
+- **Other nodes**: manual trigger, HTTP request, Git (GitHub and GitLab: read files, list issues, get pull
+  requests with their diff, create issues, comment), text template, if/else branch, split (text to a list),
   JSON (pick a field), and output.
 - **Live runs**: each node shows whether it is running, done, skipped or failed, with a preview of its output.
   Final results show up in the side panel, ready to copy.

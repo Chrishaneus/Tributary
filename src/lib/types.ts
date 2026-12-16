@@ -2,7 +2,7 @@
 
 import type { Issue } from "#lib/validate.ts";
 
-export type NodeKind = "trigger" | "claude" | "http" | "template" | "condition" | "split" | "json" | "output";
+export type NodeKind = "trigger" | "claude" | "http" | "git" | "template" | "condition" | "split" | "json" | "output";
 
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
@@ -65,6 +65,24 @@ export interface ConditionConfig {
   caseSensitive: boolean;
 }
 
+export interface GitConfig {
+  provider: "github" | "gitlab";
+  /** API base URL for self-hosted servers; empty for github.com / gitlab.com. */
+  baseUrl: string;
+  action: "get-file" | "list-issues" | "get-pr" | "create-issue" | "comment";
+  /** owner/name on GitHub, group/name on GitLab. */
+  repo: string;
+  path: string;
+  /** Branch, tag or commit for get-file; empty for the default branch. */
+  ref: string;
+  /** Issue or pull/merge request number. */
+  number: string;
+  title: string;
+  body: string;
+  /** Secret holding the token: "GITHUB_TOKEN" reads SECRET_GITHUB_TOKEN. Empty for no token. */
+  tokenSecret: string;
+}
+
 export interface SplitConfig {
   /** lines: one item per line; separator: split on `separator`; json: the input is already a JSON array. */
   mode: "lines" | "separator" | "json";
@@ -86,6 +104,7 @@ export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
   http: HttpConfig;
+  git: GitConfig;
   template: TemplateConfig;
   condition: ConditionConfig;
   split: SplitConfig;

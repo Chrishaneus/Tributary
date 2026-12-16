@@ -163,3 +163,16 @@ it("only allows secrets in HTTP request nodes", () => {
   expect(messages(wf, "c")).toEqual(["error: {{secret.…}} only works in HTTP request nodes."]);
   expect(messages(wf, "h")).toEqual([]);
 });
+
+it("checks Git node settings", () => {
+  const wf = workflow(
+    [node("t", "trigger"), node("g", "git", { repo: "", action: "comment", tokenSecret: "" })],
+    [edge("t", "g")],
+  );
+  expect(messages(wf, "g")).toEqual([
+    "error: Enter the repository as owner/name.",
+    "error: Enter the issue or pull request number.",
+    "error: Enter the comment.",
+    "error: Creating issues and comments needs a token secret.",
+  ]);
+});
