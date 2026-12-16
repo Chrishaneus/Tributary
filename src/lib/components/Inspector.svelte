@@ -1,17 +1,6 @@
 <script lang="ts">
   import { NODE_META } from "#lib/defaults.ts";
-  import type {
-    ClaudeConfig,
-    ConditionConfig,
-    Effort,
-    HttpConfig,
-    JsonConfig,
-    OutputConfig,
-    SplitConfig,
-    TemplateConfig,
-    TriggerConfig,
-    WorkflowNodeData,
-  } from "#lib/types.ts";
+  import type { Effort, WorkflowNodeData } from "#lib/types.ts";
   import { nodeIssues } from "#lib/issues.svelte.ts";
   import { MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/validate.ts";
   import { loadModels, modelList } from "#lib/modelList.svelte.ts";
@@ -34,20 +23,15 @@
   const run = $derived(runState[nodeId]);
   const issues = $derived(nodeIssues[nodeId] ?? []);
 
-  // Typed views of the config, one per node kind.
-  const trigger = $derived(data.config as TriggerConfig);
-  const claude = $derived(data.config as ClaudeConfig);
-  const http = $derived(data.config as HttpConfig);
-  const template = $derived(data.config as TemplateConfig);
-  const condition = $derived(data.config as ConditionConfig);
-  const output = $derived(data.config as OutputConfig);
-
   /** Tracks "Other model id…" separately so an empty custom id doesn't snap back to a listed model. */
   let customModel = $state(false);
-  const showCustomModel = $derived(customModel || !modelList.models.some((m) => m.id === claude.model));
+  const showCustomModel = $derived(
+    customModel || (data.kind === "claude" && !modelList.models.some((m) => m.id === data.config.model)),
+  );
 
   function set(patch: object) {
-    onchange({ ...data, config: { ...data.config, ...patch } as WorkflowNodeData["config"] });
+    // The fields shown for this kind only set that kind's settings.
+    onchange({ ...data, config: { ...data.config, ...patch } } as WorkflowNodeData);
   }
 
   const value = (e: Event) => (e.currentTarget as HTMLInputElement).value;
@@ -83,6 +67,7 @@
   {/snippet}
 
   {#if data.kind === "trigger"}
+    {@const trigger = data.config}
     <label>
       Sample input
       <textarea
@@ -93,6 +78,7 @@
       ></textarea>
     </label>
   {:else if data.kind === "claude"}
+    {@const claude = data.config}
     <label>
       Model
       <select
@@ -200,6 +186,7 @@
       <p class="hint">Claude's reply will be JSON matching this schema. Read a field with an If node in "JSON field" mode.</p>
     {/if}
   {:else if data.kind === "http"}
+    {@const http = data.config}
     <div class="row">
       <label style="flex: 0 0 96px">
         Method
@@ -230,12 +217,14 @@
       <code>.env</code>. The value never appears in the workflow, the browser, or run history.
     </p>
   {:else if data.kind === "template"}
+    {@const template = data.config}
     <label>
       Template
       <textarea rows="8" value={template.template} oninput={(e) => set({ template: value(e) })}></textarea>
       {@render placeholderHelp()}
     </label>
   {:else if data.kind === "condition"}
+    {@const condition = data.config}
     <div class="row">
       <label style="flex: 0 0 130px">
         Input…
@@ -270,7 +259,7 @@
         Use dots for nested fields, for example <code>customer.tier</code>.{/if}
     </p>
   {:else if data.kind === "split"}
-    {@const split = data.config as SplitConfig}
+    {@const split = data.config}
     <div class="row">
       <label>
         Split the input
@@ -292,7 +281,7 @@
       process each item.
     </p>
   {:else if data.kind === "json"}
-    {@const pick = data.config as JsonConfig}
+    {@const pick = data.config}
     <label>
       Field
       <input value={pick.path} oninput={(e) => set({ path: value(e) })} placeholder="items.0.title" />
@@ -307,6 +296,7 @@
     </label>
     <p class="hint">Use dots for nested fields and numbers for list positions. Leave empty to keep the whole value.</p>
   {:else if data.kind === "output"}
+    {@const output = data.config}
     <label>
       Result label
       <input value={output.label} oninput={(e) => set({ label: value(e) })} />
@@ -331,7 +321,7 @@
   {/if}
 
   {#if data.kind === "claude" || data.kind === "http"}
-    {@const reliability = data.config as ClaudeConfig | HttpConfig}
+    {@const reliability = data.config}
     <div class="row">
       <label>
         Retries

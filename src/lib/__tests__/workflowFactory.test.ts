@@ -33,7 +33,7 @@ describe("copy and paste", async () => {
   const { copyNodes, pasteClip } = await import("../workflowFactory");
   const a = { ...makeNode("trigger", { x: 0, y: 0 }, "m"), id: "a" };
   const b = { ...makeNode("template", { x: 280, y: 0 }, "m"), id: "b" };
-  b.data = { ...b.data, config: { template: "{{node.a}} and {{node.outside}}", forEach: false } };
+  b.data = { kind: "template", label: "B", config: { template: "{{node.a}} and {{node.outside}}", forEach: false } };
   const c = { ...makeNode("output", { x: 560, y: 0 }, "m"), id: "c" };
   const edges = [
     { id: "ab", source: "a", target: "b" },

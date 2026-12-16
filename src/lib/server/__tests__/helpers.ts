@@ -1,12 +1,12 @@
 import { NODE_DEFAULTS } from "#lib/defaults.ts";
-import type { NodeConfigMap, NodeKind, RunEvent, Workflow, WorkflowEdge, WorkflowNode } from "#lib/types.ts";
+import type { NodeConfigMap, NodeKind, WorkflowNodeData, RunEvent, Workflow, WorkflowEdge, WorkflowNode } from "#lib/types.ts";
 
 export function node<K extends NodeKind>(id: string, kind: K, config: Partial<NodeConfigMap[K]> = {}): WorkflowNode {
   return {
     id,
     type: "workflow",
     position: { x: 0, y: 0 },
-    data: { kind, label: id, config: { ...NODE_DEFAULTS[kind].config, ...config } },
+    data: { kind, label: id, config: { ...NODE_DEFAULTS[kind].config, ...config } } as WorkflowNodeData,
   };
 }
 

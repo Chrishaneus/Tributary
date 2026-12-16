@@ -1,7 +1,6 @@
 <script lang="ts">
   import { Handle, Position, type NodeProps } from "@xyflow/svelte";
   import { NODE_META } from "#lib/defaults.ts";
-  import type { ClaudeConfig, HttpConfig } from "#lib/types.ts";
   import { nodeIssues } from "#lib/issues.svelte.ts";
   import { runState } from "#lib/runState.svelte.ts";
   import type { FlowNode } from "#lib/flow.ts";
@@ -16,9 +15,9 @@
   );
   const subtitle = $derived.by(() => {
     const perItem = (data.config as { forEach?: boolean }).forEach ? " · per item" : "";
-    if (data.kind === "claude") return (data.config as ClaudeConfig).model + perItem;
+    if (data.kind === "claude") return data.config.model + perItem;
     if (data.kind === "http") {
-      const cfg = data.config as HttpConfig;
+      const cfg = data.config;
       return `${cfg.method} ${cfg.url}${perItem}`;
     }
     return meta.title + perItem;

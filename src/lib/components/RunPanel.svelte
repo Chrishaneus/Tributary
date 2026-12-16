@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import type { OutputConfig, WorkflowNodeData } from "#lib/types.ts";
+  import type { NodeDataOf, WorkflowNodeData } from "#lib/types.ts";
   import type { RunLogEntry } from "#lib/flow.ts";
   import { formatDollars, totalUsage } from "#lib/pricing.ts";
   import { runState } from "#lib/runState.svelte.ts";
@@ -56,7 +56,11 @@
   const errorCount = $derived(issues.filter((i) => i.severity === "error").length);
   const usage = $derived(totalUsage(Object.values(runState).map((r) => r.meta)));
 
-  const outputNodes = $derived(nodes.filter((n) => n.data.kind === "output" && outputs[n.id] !== undefined));
+  const outputNodes = $derived(
+    nodes.filter(
+      (n): n is { id: string; data: NodeDataOf<"output"> } => n.data.kind === "output" && outputs[n.id] !== undefined,
+    ),
+  );
 </script>
 
 <div class="run-panel">
@@ -97,7 +101,7 @@
     {#each outputNodes as n (n.id)}
       <div class="result">
         <div class="result-head">
-          <strong>{(n.data.config as OutputConfig).label || n.data.label}</strong>
+          <strong>{n.data.config.label || n.data.label}</strong>
           <button class="link" onclick={() => navigator.clipboard.writeText(outputs[n.id])}>Copy</button>
         </div>
         <pre>{outputs[n.id]}</pre>

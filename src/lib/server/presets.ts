@@ -1,5 +1,5 @@
 import { NODE_DEFAULTS } from "#lib/defaults.ts";
-import type { NodeConfigMap, NodeKind, Preset, WorkflowEdge, WorkflowNode } from "#lib/types.ts";
+import type { NodeConfigMap, NodeKind, WorkflowNodeData, Preset, WorkflowEdge, WorkflowNode } from "#lib/types.ts";
 
 function node<K extends NodeKind>(
   id: string,
@@ -13,7 +13,7 @@ function node<K extends NodeKind>(
     id,
     type: "workflow",
     position: { x, y },
-    data: { kind, label, config: { ...NODE_DEFAULTS[kind].config, ...config } },
+    data: { kind, label, config: { ...NODE_DEFAULTS[kind].config, ...config } } as WorkflowNodeData,
   };
 }
 

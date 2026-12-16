@@ -99,12 +99,19 @@ export interface NodeConfigMap {
   output: OutputConfig;
 }
 
-export interface WorkflowNodeData<K extends NodeKind = NodeKind> {
+/** Data of one node kind. */
+export interface NodeDataOf<K extends NodeKind> {
   kind: K;
   label: string;
   config: NodeConfigMap[K];
   [key: string]: unknown;
 }
+
+/**
+ * Node data, as a union over node kinds: checking `data.kind` tells TypeScript which settings
+ * `data.config` holds, so no casts are needed.
+ */
+export type WorkflowNodeData = { [K in NodeKind]: NodeDataOf<K> }[NodeKind];
 
 export interface WorkflowNode {
   id: string;

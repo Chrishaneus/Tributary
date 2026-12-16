@@ -1,12 +1,9 @@
 import { previewOf } from "#lib/types.ts";
 import type {
-  ClaudeConfig,
   ConditionConfig,
   HttpConfig,
   JsonConfig,
   SplitConfig,
-  TemplateConfig,
-  TriggerConfig,
   RunEvent,
   Workflow,
   WorkflowNode,
@@ -141,11 +138,11 @@ async function executeNode(
     vars ? undefined : emit({ type, nodeId: node.id, text });
   switch (data.kind) {
     case "trigger": {
-      const cfg = data.config as TriggerConfig;
+      const cfg = data.config;
       return { output: triggerInput !== undefined && triggerInput !== "" ? triggerInput : cfg.sampleInput };
     }
     case "claude": {
-      const cfg = data.config as ClaudeConfig;
+      const cfg = data.config;
       const prompt = renderTemplate(cfg.prompt, input, outputs, vars);
       if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
       const result = await runClaude(
@@ -159,19 +156,19 @@ async function executeNode(
       return { output: result.text, meta: result.meta };
     }
     case "http": {
-      const result = await runHttp(data.config as HttpConfig, input, outputs, signal, vars);
+      const result = await runHttp(data.config, input, outputs, signal, vars);
       return { output: result.text, meta: result.meta };
     }
     case "template":
-      return { output: renderTemplate((data.config as TemplateConfig).template, input, outputs, vars) };
+      return { output: renderTemplate(data.config.template, input, outputs, vars) };
     case "condition": {
-      const branch = evaluateCondition(data.config as ConditionConfig, input) ? "true" : "false";
+      const branch = evaluateCondition(data.config, input) ? "true" : "false";
       return { output: input, meta: { branch }, branch };
     }
     case "split":
-      return splitItems(data.config as SplitConfig, input);
+      return splitItems(data.config, input);
     case "json":
-      return pickJson(data.config as JsonConfig, input);
+      return pickJson(data.config, input);
     case "output":
       return { output: input };
   }
@@ -224,7 +221,7 @@ async function executeWithRetries(
   vars?: ItemVars,
 ): Promise<NodeResult> {
   const { data } = node;
-  const settings = data.kind === "claude" || data.kind === "http" ? (data.config as ClaudeConfig | HttpConfig) : undefined;
+  const settings = data.kind === "claude" || data.kind === "http" ? data.config : undefined;
   const retries = settings?.retries ?? 0;
   const timeoutMs = (settings?.timeoutSeconds ?? 0) * 1000;
 
@@ -312,7 +309,7 @@ async function executeForEach(
 
 /** Claude JSON replies go into the result list as objects, not as quoted strings. */
 function parseIfJson(node: WorkflowNode, output: string): unknown {
-  if (node.data.kind !== "claude" || (node.data.config as ClaudeConfig).outputFormat !== "json") return output;
+  if (node.data.kind !== "claude" || node.data.config.outputFormat !== "json") return output;
   try {
     return JSON.parse(output);
   } catch {

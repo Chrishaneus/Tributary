@@ -65,11 +65,12 @@ function parseNode(raw: unknown, i: number): WorkflowNode {
     id,
     type: "workflow",
     position: { x: num(position.x ?? 0, `${field}.position.x`), y: num(position.y ?? 0, `${field}.position.y`) },
+    // parseConfig checked the settings against this kind's defaults.
     data: {
       kind: kind as NodeKind,
       label: str(data.label, `${field}.data.label`, NODE_DEFAULTS[kind as NodeKind].label),
       config: parseConfig(kind as NodeKind, data.config ?? {}, `${field}.data.config`),
-    },
+    } as WorkflowNodeData,
   };
 }
 

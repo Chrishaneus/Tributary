@@ -1,14 +1,6 @@
 import { referencedNodeIds, topologicalOrder, upstreamOf, WorkflowLoopError } from "#lib/graph.ts";
 import { checkJsonSchema } from "#lib/json.ts";
-import type {
-  ClaudeConfig,
-  ConditionConfig,
-  HttpConfig,
-  OutputConfig,
-  SplitConfig,
-  TemplateConfig,
-  Workflow,
-} from "#lib/types.ts";
+import type { Workflow } from "#lib/types.ts";
 
 export interface Issue {
   /** The node the problem is on; absent for problems with the workflow as a whole. */
@@ -27,21 +19,21 @@ function templatedText(node: Workflow["nodes"][number]): string[] {
   const { data } = node;
   switch (data.kind) {
     case "claude": {
-      const c = data.config as ClaudeConfig;
+      const c = data.config;
       return [c.prompt, c.system];
     }
     case "http": {
-      const c = data.config as HttpConfig;
+      const c = data.config;
       return [c.url, c.headers, c.body];
     }
     case "template":
-      return [(data.config as TemplateConfig).template];
+      return [data.config.template];
     case "condition":
     case "split":
     case "json":
       return [];
     case "output":
-      return [(data.config as OutputConfig).label];
+      return [data.config.label];
     case "trigger":
       return [];
   }
@@ -83,7 +75,7 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
     const at = (severity: Issue["severity"], message: string) => issues.push({ nodeId: node.id, severity, message });
 
     if (data.kind === "claude" || data.kind === "http") {
-      const { retries, timeoutSeconds } = data.config as ClaudeConfig | HttpConfig;
+      const { retries, timeoutSeconds } = data.config;
       if (!Number.isInteger(retries) || retries < 0 || retries > MAX_RETRIES) {
         at("error", `Retries must be a whole number from 0 to ${MAX_RETRIES}.`);
       }
@@ -126,7 +118,7 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
 
     switch (data.kind) {
       case "claude": {
-        const c = data.config as ClaudeConfig;
+        const c = data.config;
         if (!c.prompt.trim()) at("error", "The prompt is empty.");
         if (!c.model.trim()) at("error", "Choose a model.");
         if (!Number.isInteger(c.maxTokens) || c.maxTokens < 1 || c.maxTokens > MAX_TOKENS_LIMIT) {
@@ -139,7 +131,7 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
         break;
       }
       case "http": {
-        const c = data.config as HttpConfig;
+        const c = data.config;
         const url = c.url.trim();
         if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{")) {
           at("error", "The URL must start with http:// or https://.");
@@ -156,12 +148,12 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
         break;
       }
       case "split": {
-        const c = data.config as SplitConfig;
+        const c = data.config;
         if (c.mode === "separator" && !c.separator) at("error", "Enter the separator to split on.");
         break;
       }
       case "condition": {
-        const c = data.config as ConditionConfig;
+        const c = data.config;
         if (c.mode === "regex") {
           try {
             new RegExp(c.value);
