@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { OutputConfig, WorkflowNodeData } from "#lib/types.ts";
   import type { RunLogEntry } from "#lib/flow.ts";
+  import { formatDollars, totalUsage } from "#lib/pricing.ts";
+  import { runState } from "#lib/runState.svelte.ts";
   import type { Issue } from "#lib/validate.ts";
 
   interface Props {
@@ -31,6 +33,7 @@
 
   const labelOf = (id: string) => nodes.find((n) => n.id === id)?.data.label ?? id;
   const errorCount = $derived(issues.filter((i) => i.severity === "error").length);
+  const usage = $derived(totalUsage(Object.values(runState).map((r) => r.meta)));
 
   const outputNodes = $derived(nodes.filter((n) => n.data.kind === "output" && outputs[n.id] !== undefined));
 </script>
@@ -79,6 +82,15 @@
         <pre>{outputs[n.id]}</pre>
       </div>
     {/each}
+  {/if}
+
+  {#if usage.calls > 0}
+    <div class="usage">
+      {usage.calls} Claude call{usage.calls === 1 ? "" : "s"} · {usage.inputTokens.toLocaleString()} input ·
+      {usage.outputTokens.toLocaleString()} output tokens{#if usage.cacheReadTokens > 0}
+        ({usage.cacheReadTokens.toLocaleString()} input from cache){/if}
+      · about {formatDollars(usage.cost)}{#if usage.partial}, plus calls to models without a known price{/if}
+    </div>
   {/if}
 
   {#if log.length > 0}
