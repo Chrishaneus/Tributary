@@ -244,3 +244,5 @@ pre.error { color: #fca5a5; border-color: #7f1d1d; }
 .wf-node-issue.error { background: var(--err); }
 .wf-node-issue.warning { background: var(--warn); }
 button:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+.thinking { font-style: italic; color: var(--muted); }
+details summary { cursor: pointer; }

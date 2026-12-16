@@ -203,8 +203,18 @@
         runState[event.nodeId] = { ...prev, output: prev.output + event.text };
         break;
       }
+      case "node-thinking": {
+        const prev = runState[event.nodeId] ?? { status: "running", output: "" };
+        runState[event.nodeId] = { ...prev, thinking: (prev.thinking ?? "") + event.text };
+        break;
+      }
       case "node-end":
-        runState[event.nodeId] = { status: "success", output: event.output, meta: event.meta };
+        runState[event.nodeId] = {
+          status: "success",
+          output: event.output,
+          thinking: runState[event.nodeId]?.thinking,
+          meta: event.meta,
+        };
         log(
           `${labelOf(event.nodeId)} finished${event.meta?.truncated ? " (output was cut off at the token limit)" : ""}`,
           event.meta?.truncated ? "error" : "success",

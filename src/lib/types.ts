@@ -28,6 +28,8 @@ export interface ClaudeConfig {
   outputFormat: "text" | "json";
   /** JSON Schema text, used when outputFormat is "json". */
   jsonSchema: string;
+  /** Stream a summary of Claude's reasoning to the canvas. */
+  showThinking: boolean;
 }
 
 export interface HttpConfig {
@@ -105,6 +107,7 @@ export type RunEvent =
   | { type: "run-start"; runId: string }
   | { type: "node-start"; nodeId: string }
   | { type: "node-delta"; nodeId: string; text: string }
+  | { type: "node-thinking"; nodeId: string; text: string }
   | { type: "node-end"; nodeId: string; output: string; meta?: Record<string, unknown> }
   | { type: "node-skip"; nodeId: string }
   | { type: "node-error"; nodeId: string; error: string }

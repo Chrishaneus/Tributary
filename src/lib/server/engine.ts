@@ -154,6 +154,7 @@ export async function runWorkflow(
             renderTemplate(cfg.system, input, outputs),
             (text) => emit({ type: "node-delta", nodeId: node.id, text }),
             signal,
+            (text) => emit({ type: "node-thinking", nodeId: node.id, text }),
           );
           output = result.text;
           meta = result.meta;

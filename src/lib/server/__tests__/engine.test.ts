@@ -233,3 +233,14 @@ describe("JSON output and JSON field conditions", () => {
     expect(r.end().error).toMatch(/not JSON/);
   });
 });
+
+it("streams Claude's thinking summary as node-thinking events", async () => {
+  runClaude.mockImplementationOnce(async (_c, _p, _s, onText, _signal, onThinking) => {
+    onThinking("pondering");
+    onText("answer");
+    return { text: "answer", meta: {} };
+  });
+  const r = recorder();
+  await runWorkflow(workflow([node("t", "trigger"), node("c", "claude", { showThinking: true })], [edge("t", "c")]), "x", r.emit, signal());
+  expect(r.events).toContainEqual({ type: "node-thinking", nodeId: "c", text: "pondering" });
+});

@@ -3,6 +3,8 @@ import type { NodeStatus } from "#lib/types.ts";
 export interface NodeRunState {
   status: NodeStatus;
   output: string;
+  /** Summary of Claude's reasoning, when the node shows thinking. */
+  thinking?: string;
   error?: string;
   meta?: Record<string, unknown>;
 }

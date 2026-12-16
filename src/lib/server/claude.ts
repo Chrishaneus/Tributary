@@ -41,9 +41,10 @@ export async function runClaude(
   system: string,
   onText: (delta: string) => void,
   signal: AbortSignal,
+  onThinking: (delta: string) => void = () => {},
 ): Promise<ClaudeResult> {
   const schema = config.outputFormat === "json" ? parseSchemaOrThrow(config.jsonSchema) : undefined;
-  if (MOCK_CLAUDE) return runMock(config, prompt, schema, onText, signal);
+  if (MOCK_CLAUDE) return runMock(config, prompt, schema, onText, onThinking, signal);
 
   const useFallback = FALLBACK_MODELS.has(config.model);
 
@@ -57,7 +58,8 @@ export async function runClaude(
         ? { system: [{ type: "text" as const, text: system, cache_control: { type: "ephemeral" as const } }] }
         : {}),
       messages: [{ role: "user", content: prompt }],
-      thinking: { type: "adaptive" },
+      // Thinking text is omitted by default; "summarized" returns a readable summary to stream.
+      thinking: { type: "adaptive", ...(config.showThinking ? { display: "summarized" as const } : {}) },
       output_config: {
         effort: config.effort,
         ...(schema ? { format: { type: "json_schema" as const, schema } } : {}),
@@ -70,6 +72,7 @@ export async function runClaude(
   );
 
   stream.on("text", onText);
+  if (config.showThinking) stream.on("thinking", (delta) => onThinking(delta));
   let message;
   try {
     message = await stream.finalMessage();
@@ -149,8 +152,10 @@ async function runMock(
   prompt: string,
   schema: Record<string, unknown> | undefined,
   onText: (delta: string) => void,
+  onThinking: (delta: string) => void,
   signal: AbortSignal,
 ): Promise<ClaudeResult> {
+  if (config.showThinking) onThinking("Mock thinking: reading the prompt and planning a short reply.");
   const text = schema ? JSON.stringify(sampleFor(schema)) : `[mock ${config.model}] ${prompt.slice(0, 200)}`;
   for (const word of text.split(/(?<= )/)) {
     if (signal.aborted) throw new Error("Run cancelled.");

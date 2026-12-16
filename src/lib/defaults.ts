@@ -14,6 +14,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       maxTokens: 16000,
       outputFormat: "text",
       jsonSchema: "",
+      showThinking: false,
     },
   },
   http: {

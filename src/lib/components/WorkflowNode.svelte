@@ -51,6 +51,9 @@
     {/if}
   </div>
 
+  {#if run?.thinking && !run.output}
+    <div class="wf-node-preview thinking">{run.thinking.slice(-140)}</div>
+  {/if}
   {#if run?.output && run.status !== "skipped"}
     <div class="wf-node-preview">{run.output.slice(0, 140)}</div>
   {/if}

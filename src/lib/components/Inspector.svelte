@@ -152,6 +152,14 @@
       </label>
     </div>
     <p class="hint">Higher effort lets Claude think longer: better on hard tasks, slower and costlier.</p>
+    <label class="checkbox">
+      <input
+        type="checkbox"
+        checked={claude.showThinking}
+        onchange={(e) => set({ showThinking: (e.currentTarget as HTMLInputElement).checked })}
+      />
+      Show a summary of Claude's thinking while it works
+    </label>
     <label>
       Output
       <select value={claude.outputFormat} onchange={(e) => set({ outputFormat: value(e) })}>
@@ -251,6 +259,12 @@
           · {run.meta.outputTokens} output tokens{/if}{#if typeof run.meta?.cacheReadTokens === "number" && run.meta.cacheReadTokens > 0}
           · {run.meta.cacheReadTokens} tokens read from cache{/if}
       </div>
+      {#if run.thinking}
+        <details>
+          <summary class="hint">Thinking summary</summary>
+          <pre class="thinking">{run.thinking}</pre>
+        </details>
+      {/if}
       {#if run.error}
         <pre class="error">{run.error}</pre>
       {:else}
