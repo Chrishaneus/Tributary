@@ -244,3 +244,44 @@ it("streams Claude's thinking summary as node-thinking events", async () => {
   await runWorkflow(workflow([node("t", "trigger"), node("c", "claude", { showThinking: true })], [edge("t", "c")]), "x", r.emit, signal());
   expect(r.events).toContainEqual({ type: "node-thinking", nodeId: "c", text: "pondering" });
 });
+
+describe("parallel branches", () => {
+  const fanOut = () =>
+    workflow(
+      [node("t", "trigger"), node("a", "claude"), node("b", "claude"), node("o", "output")],
+      [edge("t", "a"), edge("t", "b"), edge("a", "o"), edge("b", "o")],
+    );
+
+  it("runs independent branches at the same time and waits for both before joining", async () => {
+    const order: string[] = [];
+    runClaude.mockImplementation(async (cfg, prompt: string) => {
+      order.push(`start ${prompt}`);
+      await new Promise((r) => setTimeout(r, 20));
+      order.push(`end ${prompt}`);
+      return { text: prompt.toUpperCase(), meta: {} };
+    });
+    const r = recorder();
+    const wf = fanOut();
+    wf.nodes[1].data.config = { ...wf.nodes[1].data.config, prompt: "a" };
+    wf.nodes[2].data.config = { ...wf.nodes[2].data.config, prompt: "b" };
+    await runWorkflow(wf, "x", r.emit, signal());
+    expect(order.slice(0, 2)).toEqual(["start a", "start b"]);
+    expect(r.end()).toMatchObject({ ok: true, outputs: { o: "A\n\nB" } });
+  });
+
+  it("cancels the other branch when one fails", async () => {
+    runClaude.mockImplementation(async (cfg, prompt: string, _s, _t, sig: AbortSignal) => {
+      if (prompt === "fail") throw new Error("branch failed");
+      await new Promise((_, reject) => sig.addEventListener("abort", () => reject(new Error("aborted"))));
+    });
+    const r = recorder();
+    const wf = fanOut();
+    wf.nodes[1].data.config = { ...wf.nodes[1].data.config, prompt: "fail" };
+    wf.nodes[2].data.config = { ...wf.nodes[2].data.config, prompt: "slow" };
+    await runWorkflow(wf, "x", r.emit, signal());
+    expect(r.events).toContainEqual({ type: "node-error", nodeId: "a", error: "branch failed" });
+    expect(r.events).toContainEqual({ type: "node-error", nodeId: "b", error: "Stopped because another node failed." });
+    expect(r.statusOf("o")).toBeUndefined();
+    expect(r.end()).toMatchObject({ ok: false, error: "branch failed" });
+  });
+});

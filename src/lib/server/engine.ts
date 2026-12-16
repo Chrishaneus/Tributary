@@ -82,10 +82,62 @@ async function runHttp(
   return { text, meta: { status: res.status, truncated, totalChars: truncated ? undefined : text.length } };
 }
 
+interface NodeResult {
+  output: string;
+  meta?: Record<string, unknown>;
+  /** For If nodes: the handle ("true" / "false") that carries data onward. */
+  branch?: "true" | "false";
+}
+
+/** Runs a single node on its input. */
+async function executeNode(
+  node: WorkflowNode,
+  input: string,
+  outputs: Map<string, string>,
+  triggerInput: string | undefined,
+  emit: Emit,
+  signal: AbortSignal,
+): Promise<NodeResult> {
+  const { data } = node;
+  switch (data.kind) {
+    case "trigger": {
+      const cfg = data.config as TriggerConfig;
+      return { output: triggerInput !== undefined && triggerInput !== "" ? triggerInput : cfg.sampleInput };
+    }
+    case "claude": {
+      const cfg = data.config as ClaudeConfig;
+      const prompt = renderTemplate(cfg.prompt, input, outputs);
+      if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
+      const result = await runClaude(
+        cfg,
+        prompt,
+        renderTemplate(cfg.system, input, outputs),
+        (text) => emit({ type: "node-delta", nodeId: node.id, text }),
+        signal,
+        (text) => emit({ type: "node-thinking", nodeId: node.id, text }),
+      );
+      return { output: result.text, meta: result.meta };
+    }
+    case "http": {
+      const result = await runHttp(data.config as HttpConfig, input, outputs, signal);
+      return { output: result.text, meta: result.meta };
+    }
+    case "template":
+      return { output: renderTemplate((data.config as TemplateConfig).template, input, outputs) };
+    case "condition": {
+      const branch = evaluateCondition(data.config as ConditionConfig, input) ? "true" : "false";
+      return { output: input, meta: { branch }, branch };
+    }
+    case "output":
+      return { output: input };
+  }
+}
+
 /**
  * Runs a workflow and reports progress through `emit`.
- * Nodes run one at a time in dependency order. A node whose upstream branches
- * were all skipped (for example the untaken side of an "If") is skipped too.
+ * Each node starts as soon as everything feeding into it has finished, so independent branches run
+ * at the same time. A node whose inputs were all skipped (for example the untaken side of an If) is
+ * skipped too. If a node fails, the nodes still running are cancelled and the run stops.
  */
 export async function runWorkflow(
   workflow: Workflow,
@@ -93,11 +145,6 @@ export async function runWorkflow(
   emit: Emit,
   signal: AbortSignal,
 ): Promise<void> {
-  const outputs = new Map<string, string>();
-  /** For condition nodes: which handle ("true"/"false") carries data onward. */
-  const branchTaken = new Map<string, string>();
-  const finished = new Set<string>();
-
   const issues = validateWorkflow(workflow);
   if (hasErrors(issues)) {
     const errors = issues.filter((i) => i.severity === "error");
@@ -110,89 +157,81 @@ export async function runWorkflow(
     });
     return;
   }
-  const order: WorkflowNode[] = topologicalOrder(workflow);
 
-  for (const node of order) {
-    if (signal.aborted) {
-      emit({ type: "run-end", ok: false, outputs: Object.fromEntries(outputs), error: "Run cancelled." });
-      return;
-    }
+  const order = topologicalOrder(workflow);
+  const outputs = new Map<string, string>();
+  const branchTaken = new Map<string, string>();
+  const finished = new Set<string>();
+  /** Finished or skipped: downstream nodes can decide whether to run. */
+  const settled = new Set<string>();
+  const pending = new Set(order.map((n) => n.id));
+  const running = new Map<string, Promise<void>>();
 
-    const incoming = workflow.edges.filter((e) => e.target === node.id);
-    const active = incoming.filter((e) => {
-      if (!finished.has(e.source)) return false;
-      const branch = branchTaken.get(e.source);
-      return branch === undefined || e.sourceHandle === branch;
-    });
+  // Cancels in-flight nodes when one fails, or when the caller cancels the run.
+  const stopRun = new AbortController();
+  const runSignal = AbortSignal.any([signal, stopRun.signal]);
+  let failure: string | undefined;
 
-    if (incoming.length > 0 && active.length === 0) {
-      emit({ type: "node-skip", nodeId: node.id });
-      continue;
-    }
+  const incomingOf = (id: string) => workflow.edges.filter((e) => e.target === id);
 
-    const input = active.map((e) => outputs.get(e.source) ?? "").join("\n\n");
+  function start(node: WorkflowNode, input: string) {
     emit({ type: "node-start", nodeId: node.id });
+    const task = executeNode(node, input, outputs, triggerInput, emit, runSignal).then(
+      (result) => {
+        outputs.set(node.id, result.output);
+        if (result.branch) branchTaken.set(node.id, result.branch);
+        finished.add(node.id);
+        settled.add(node.id);
+        emit({ type: "node-end", nodeId: node.id, output: result.output, meta: result.meta });
+      },
+      (err) => {
+        let message: string;
+        if (signal.aborted) message = "Run cancelled.";
+        else if (failure) message = "Stopped because another node failed.";
+        else message = failure = describeClaudeError(err);
+        emit({ type: "node-error", nodeId: node.id, error: message });
+        stopRun.abort();
+      },
+    );
+    running.set(
+      node.id,
+      task.finally(() => running.delete(node.id)),
+    );
+  }
 
-    try {
-      const { data } = node;
-      let output = "";
-      let meta: Record<string, unknown> | undefined;
-
-      switch (data.kind) {
-        case "trigger": {
-          const cfg = data.config as TriggerConfig;
-          output = triggerInput !== undefined && triggerInput !== "" ? triggerInput : cfg.sampleInput;
-          break;
+  while (!failure && !signal.aborted) {
+    // Start or skip every node whose inputs have all settled. Skips can make more nodes ready.
+    let progressed = true;
+    while (progressed) {
+      progressed = false;
+      for (const node of order) {
+        if (!pending.has(node.id)) continue;
+        const incoming = incomingOf(node.id);
+        if (!incoming.every((e) => settled.has(e.source))) continue;
+        pending.delete(node.id);
+        progressed = true;
+        const active = incoming.filter((e) => {
+          if (!finished.has(e.source)) return false;
+          const branch = branchTaken.get(e.source);
+          return branch === undefined || e.sourceHandle === branch;
+        });
+        if (incoming.length > 0 && active.length === 0) {
+          settled.add(node.id);
+          emit({ type: "node-skip", nodeId: node.id });
+          continue;
         }
-        case "claude": {
-          const cfg = data.config as ClaudeConfig;
-          const prompt = renderTemplate(cfg.prompt, input, outputs);
-          if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
-          const result = await runClaude(
-            cfg,
-            prompt,
-            renderTemplate(cfg.system, input, outputs),
-            (text) => emit({ type: "node-delta", nodeId: node.id, text }),
-            signal,
-            (text) => emit({ type: "node-thinking", nodeId: node.id, text }),
-          );
-          output = result.text;
-          meta = result.meta;
-          break;
-        }
-        case "http": {
-          const result = await runHttp(data.config as HttpConfig, input, outputs, signal);
-          output = result.text;
-          meta = result.meta;
-          break;
-        }
-        case "template": {
-          const cfg = data.config as TemplateConfig;
-          output = renderTemplate(cfg.template, input, outputs);
-          break;
-        }
-        case "condition": {
-          const passed = evaluateCondition(data.config as ConditionConfig, input);
-          branchTaken.set(node.id, passed ? "true" : "false");
-          output = input;
-          meta = { branch: passed ? "true" : "false" };
-          break;
-        }
-        case "output": {
-          output = input;
-          break;
-        }
+        start(node, active.map((e) => outputs.get(e.source) ?? "").join("\n\n"));
       }
-
-      outputs.set(node.id, output);
-      finished.add(node.id);
-      emit({ type: "node-end", nodeId: node.id, output, meta });
-    } catch (err) {
-      const message = signal.aborted ? "Run cancelled." : describeClaudeError(err);
-      emit({ type: "node-error", nodeId: node.id, error: message });
-      emit({ type: "run-end", ok: false, outputs: Object.fromEntries(outputs), error: message });
-      return;
     }
+    if (running.size === 0) break;
+    await Promise.race(running.values());
+  }
+  // Let cancelled nodes finish reporting before the run ends.
+  await Promise.all(running.values());
+
+  if (failure || signal.aborted) {
+    emit({ type: "run-end", ok: false, outputs: Object.fromEntries(outputs), error: failure ?? "Run cancelled." });
+    return;
   }
 
   const finalOutputs: Record<string, string> = {};

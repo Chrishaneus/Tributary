@@ -54,7 +54,8 @@ change data when they come from any other origin. If you serve the app under a d
 
 ## How workflows run
 
-Nodes run one at a time, each after everything that feeds into it. Text fields accept placeholders:
+Each node runs as soon as everything that feeds into it has finished, so independent branches run at the
+same time. If a node fails, the nodes still running are stopped. Text fields accept placeholders:
 
 - `{{input}}`: the output of all connected upstream nodes, joined by blank lines.
 - `{{node.<id>}}`: the output of a specific earlier node. A node's id is shown in its settings panel.
