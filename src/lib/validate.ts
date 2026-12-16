@@ -100,6 +100,16 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
       );
     }
 
+    // {{item}} only means something when the node runs once per list item.
+    const perItem = Boolean((data.config as { forEach?: boolean }).forEach);
+    const usesItem = templatedText(node).some((t) => /\{\{\s*(item|index)\s*\}\}/.test(t));
+    if (perItem && !usesItem) {
+      at("warning", "Runs once per item but never uses {{item}}, so every item gets the same request.");
+    }
+    if (!perItem && usesItem) {
+      at("warning", '{{item}} and {{index}} are only filled in when "Run once per item" is on.');
+    }
+
     // Placeholders must point at nodes that run earlier.
     const upstream = upstreamOf(workflow, node.id);
     for (const text of templatedText(node)) {

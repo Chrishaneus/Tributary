@@ -103,3 +103,12 @@ it("checks retry and timeout settings", () => {
     "error: Timeout must be from 0 to 3600 seconds.",
   ]);
 });
+
+it("warns when {{item}} and per-item mode don't go together", () => {
+  const wf = workflow(
+    [node("t", "trigger"), node("a", "template", { forEach: true, template: "same" }), node("b", "template", { template: "{{item}}" })],
+    [edge("t", "a"), edge("t", "b")],
+  );
+  expect(messages(wf, "a")).toEqual([expect.stringMatching(/^warning: Runs once per item but never uses/)]);
+  expect(messages(wf, "b")).toEqual([expect.stringMatching(/^warning: \{\{item\}\} and \{\{index\}\} are only filled in/)]);
+});

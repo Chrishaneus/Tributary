@@ -61,6 +61,10 @@ same time. If a node fails, the nodes still running are stopped. Text fields acc
 - `{{input}}`: the output of all connected upstream nodes, joined by blank lines.
 - `{{node.<id>}}`: the output of a specific earlier node. A node's id is shown in its settings panel.
 
+Claude, HTTP and Template nodes can **run once per item** of a JSON list, such as the output of a Split
+node. Inside such a node, `{{item}}` is the current item and `{{index}}` its position. Up to three
+items run at a time, and the node outputs a JSON list of the results.
+
 An **If** node sends its input to either the `true` or the `false` handle. It can test the text
 (contains, equals, regex) or one field of a JSON input, for example `urgency` from a Claude node with JSON
 output. Nodes on the branch that isn't
@@ -76,6 +80,7 @@ models that support it, a request Claude declines is retried on a fallback model
 | --- | --- |
 | Summarize text | Text → summary with key points and action items |
 | Blog post pipeline | Topic → outline → draft → social posts |
+| Product descriptions | One product per line → a description for each, written in parallel |
 | Support ticket triage | Classifies a ticket, then drafts a reply or an escalation note |
 | Web page digest | Fetches a URL and extracts the main points |
 | Code review | Reviews a snippet for bugs, then suggests fixed code |

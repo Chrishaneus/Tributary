@@ -40,6 +40,8 @@ export interface ClaudeConfig {
   retries: number;
   /** Seconds before an attempt is stopped (0 = no limit). */
   timeoutSeconds: number;
+  /** Run once per item of a JSON list input, with {{item}} and {{index}}. */
+  forEach: boolean;
 }
 
 export interface HttpConfig {
@@ -51,10 +53,14 @@ export interface HttpConfig {
   retries: number;
   /** Seconds before an attempt is stopped (0 = the 30-second default). */
   timeoutSeconds: number;
+  /** Run once per item of a JSON list input, with {{item}} and {{index}}. */
+  forEach: boolean;
 }
 
 export interface TemplateConfig {
   template: string;
+  /** Run once per item of a JSON list input, with {{item}} and {{index}}. */
+  forEach: boolean;
 }
 
 export interface ConditionConfig {

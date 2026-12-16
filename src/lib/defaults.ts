@@ -19,13 +19,14 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       webFetch: false,
       retries: 0,
       timeoutSeconds: 0,
+      forEach: false,
     },
   },
   http: {
     label: "HTTP request",
-    config: { method: "GET", url: "https://", headers: "{}", body: "", retries: 0, timeoutSeconds: 0 },
+    config: { method: "GET", url: "https://", headers: "{}", body: "", retries: 0, timeoutSeconds: 0, forEach: false },
   },
-  template: { label: "Template", config: { template: "{{input}}" } },
+  template: { label: "Template", config: { template: "{{input}}", forEach: false } },
   condition: {
     label: "If",
     config: { mode: "contains", value: "", field: "", caseSensitive: false },

@@ -15,12 +15,13 @@
     issues.some((i) => i.severity === "error") ? "error" : issues.length ? "warning" : null,
   );
   const subtitle = $derived.by(() => {
-    if (data.kind === "claude") return (data.config as ClaudeConfig).model;
+    const perItem = (data.config as { forEach?: boolean }).forEach ? " · per item" : "";
+    if (data.kind === "claude") return (data.config as ClaudeConfig).model + perItem;
     if (data.kind === "http") {
       const cfg = data.config as HttpConfig;
-      return `${cfg.method} ${cfg.url}`;
+      return `${cfg.method} ${cfg.url}${perItem}`;
     }
-    return meta.title;
+    return meta.title + perItem;
   });
 </script>
 

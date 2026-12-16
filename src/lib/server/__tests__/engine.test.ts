@@ -351,3 +351,48 @@ describe("Split and JSON nodes", () => {
     expect(() => pickJson({ path: "nope", pretty: false }, input)).toThrow(/no field "nope"/);
   });
 });
+
+describe("run once per item", () => {
+  it("runs a node for each list item, keeps their order, and outputs a JSON list", async () => {
+    runClaude.mockImplementation(async (_c, prompt: string) => {
+      await new Promise((r) => setTimeout(r, prompt.includes("a") ? 15 : 1));
+      return { text: prompt.toUpperCase(), meta: { model: "claude-opus-5-5", inputTokens: 2, outputTokens: 3 } };
+    });
+    const r = recorder();
+    const wf = workflow(
+      [
+        node("t", "trigger"),
+        node("s", "split", { mode: "lines" }),
+        node("c", "claude", { forEach: true, prompt: "{{index}}:{{item}}" }),
+        node("o", "output"),
+      ],
+      [edge("t", "s"), edge("s", "c"), edge("c", "o")],
+    );
+    await runWorkflow(wf, "a\nb\nc", r.emit, signal());
+    expect(JSON.parse(r.end().outputs.o)).toEqual(["0:A", "1:B", "2:C"]);
+    const end = r.events.find((e) => e.type === "node-end" && e.nodeId === "c");
+    expect(end && "meta" in end && end.meta).toMatchObject({ items: 3, inputTokens: 6, outputTokens: 9 });
+  });
+
+  it("puts JSON replies into the list as objects", async () => {
+    runClaude.mockImplementation(async (_c, prompt: string) => ({ text: JSON.stringify({ p: prompt }), meta: {} }));
+    const r = recorder();
+    const wf = workflow(
+      [node("t", "trigger"), node("c", "claude", { forEach: true, prompt: "{{item}}", outputFormat: "json", jsonSchema: '{"type":"object"}' }), node("o", "output")],
+      [edge("t", "c"), edge("c", "o")],
+    );
+    await runWorkflow(wf, '["x", 2]', r.emit, signal());
+    expect(JSON.parse(r.end().outputs.o)).toEqual([{ p: "x" }, { p: "2" }]);
+  });
+
+  it("explains when the input isn't a list", async () => {
+    const r = recorder();
+    const wf = workflow([node("t", "trigger"), node("tpl", "template", { forEach: true, template: "{{item}}" })], [edge("t", "tpl")]);
+    await runWorkflow(wf, "plain", r.emit, signal());
+    expect(r.end().error).toMatch(/needs a JSON list/);
+  });
+
+  it("leaves {{item}} alone outside per-item mode", () => {
+    expect(renderTemplate("{{item}}/{{index}}", "", new Map())).toBe("{{item}}/{{index}}");
+  });
+});

@@ -22,10 +22,26 @@ const HTTP_MAX_CHARS = 500_000;
 
 type Emit = (event: RunEvent) => void;
 
-/** Replaces `{{input}}` and `{{node.<id>}}` placeholders. Unknown node ids become empty strings. */
-export function renderTemplate(template: string, input: string, outputs: Map<string, string>): string {
-  return template.replace(/\{\{\s*(input|node\.([\w-]+))\s*\}\}/g, (_match, key: string, nodeId?: string) =>
-    key === "input" ? input : (outputs.get(nodeId ?? "") ?? ""),
+/** Values for `{{item}}` and `{{index}}` while a node runs once per list item. */
+export type ItemVars = { item: string; index: string };
+
+/**
+ * Replaces `{{input}}`, `{{node.<id>}}`, and (in "once per item" mode) `{{item}}` and `{{index}}`.
+ * Unknown node ids become empty strings; `{{item}}` outside that mode is left as written.
+ */
+export function renderTemplate(
+  template: string,
+  input: string,
+  outputs: Map<string, string>,
+  vars?: ItemVars,
+): string {
+  return template.replace(
+    /\{\{\s*(input|item|index|node\.([\w-]+))\s*\}\}/g,
+    (match, key: string, nodeId?: string) => {
+      if (key === "input") return input;
+      if (key === "item" || key === "index") return vars ? vars[key] : match;
+      return outputs.get(nodeId ?? "") ?? "";
+    },
   );
 }
 
@@ -58,19 +74,20 @@ async function runHttp(
   input: string,
   outputs: Map<string, string>,
   signal: AbortSignal,
+  vars?: ItemVars,
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
-  const url = renderTemplate(config.url, input, outputs).trim();
+  const url = renderTemplate(config.url, input, outputs, vars).trim();
   if (!/^https?:\/\//i.test(url)) throw new Error(`URL must start with http:// or https:// (got "${url}")`);
 
   let headers: Record<string, string> = {};
   if (config.headers.trim()) {
     try {
-      headers = JSON.parse(renderTemplate(config.headers, input, outputs));
+      headers = JSON.parse(renderTemplate(config.headers, input, outputs, vars));
     } catch {
       throw new Error("Headers must be a JSON object, for example {\"Accept\": \"application/json\"}");
     }
   }
-  const body = config.method === "GET" ? undefined : renderTemplate(config.body, input, outputs);
+  const body = config.method === "GET" ? undefined : renderTemplate(config.body, input, outputs, vars);
 
   // A node-level timeout, when set, arrives through `signal`; otherwise use the default.
   const timeout = AbortSignal.timeout(config.timeoutSeconds > 0 ? config.timeoutSeconds * 1000 + 1000 : HTTP_DEFAULT_TIMEOUT_MS);
@@ -102,8 +119,12 @@ async function executeNode(
   triggerInput: string | undefined,
   emit: Emit,
   signal: AbortSignal,
+  vars?: ItemVars,
 ): Promise<NodeResult> {
   const { data } = node;
+  // In "once per item" mode, partial text from several items would interleave, so it isn't streamed.
+  const stream = (type: "node-delta" | "node-thinking") => (text: string) =>
+    vars ? undefined : emit({ type, nodeId: node.id, text });
   switch (data.kind) {
     case "trigger": {
       const cfg = data.config as TriggerConfig;
@@ -111,24 +132,24 @@ async function executeNode(
     }
     case "claude": {
       const cfg = data.config as ClaudeConfig;
-      const prompt = renderTemplate(cfg.prompt, input, outputs);
+      const prompt = renderTemplate(cfg.prompt, input, outputs, vars);
       if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
       const result = await runClaude(
         cfg,
         prompt,
-        renderTemplate(cfg.system, input, outputs),
-        (text) => emit({ type: "node-delta", nodeId: node.id, text }),
+        renderTemplate(cfg.system, input, outputs, vars),
+        stream("node-delta"),
         signal,
-        (text) => emit({ type: "node-thinking", nodeId: node.id, text }),
+        stream("node-thinking"),
       );
       return { output: result.text, meta: result.meta };
     }
     case "http": {
-      const result = await runHttp(data.config as HttpConfig, input, outputs, signal);
+      const result = await runHttp(data.config as HttpConfig, input, outputs, signal, vars);
       return { output: result.text, meta: result.meta };
     }
     case "template":
-      return { output: renderTemplate((data.config as TemplateConfig).template, input, outputs) };
+      return { output: renderTemplate((data.config as TemplateConfig).template, input, outputs, vars) };
     case "condition": {
       const branch = evaluateCondition(data.config as ConditionConfig, input) ? "true" : "false";
       return { output: input, meta: { branch }, branch };
@@ -186,6 +207,7 @@ async function executeWithRetries(
   triggerInput: string | undefined,
   emit: Emit,
   signal: AbortSignal,
+  vars?: ItemVars,
 ): Promise<NodeResult> {
   const { data } = node;
   const settings = data.kind === "claude" || data.kind === "http" ? (data.config as ClaudeConfig | HttpConfig) : undefined;
@@ -196,7 +218,7 @@ async function executeWithRetries(
     const timeout = timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined;
     const attemptSignal = timeout ? AbortSignal.any([signal, timeout]) : signal;
     try {
-      return await executeNode(node, input, outputs, triggerInput, emit, attemptSignal);
+      return await executeNode(node, input, outputs, triggerInput, emit, attemptSignal, vars);
     } catch (err) {
       if (signal.aborted) throw err;
       const error = timeout?.aborted ? new NodeTimeoutError(`Timed out after ${timeoutMs / 1000} seconds.`) : err;
@@ -204,6 +226,83 @@ async function executeWithRetries(
       emit({ type: "node-retry", nodeId: node.id, attempt: attempt + 1, error: describeClaudeError(error) });
       await sleep(RETRY_BASE_DELAY_MS * 2 ** attempt, signal);
     }
+  }
+}
+
+/** How many list items a "once per item" node processes at the same time. */
+const ITEM_CONCURRENCY = 3;
+
+/** Whether a node is set to run once per item of a JSON list input. */
+export function runsPerItem(node: WorkflowNode): boolean {
+  const { kind, config } = node.data;
+  return (kind === "claude" || kind === "http" || kind === "template") && Boolean((config as { forEach?: boolean }).forEach);
+}
+
+/**
+ * Runs a node once per item of its JSON list input and outputs a JSON list of the results, in order.
+ * Token counts from Claude calls are added up across items.
+ */
+async function executeForEach(
+  node: WorkflowNode,
+  input: string,
+  outputs: Map<string, string>,
+  triggerInput: string | undefined,
+  emit: Emit,
+  signal: AbortSignal,
+): Promise<NodeResult> {
+  let items: unknown;
+  try {
+    items = JSON.parse(input);
+  } catch {
+    throw new Error('"Run once per item" needs a JSON list as input. Put a Split node before this one.');
+  }
+  if (!Array.isArray(items)) throw new Error('"Run once per item" needs a JSON list as input, not a single value.');
+
+  const results: unknown[] = new Array(items.length);
+  const metas: (Record<string, unknown> | undefined)[] = [];
+  let next = 0;
+  let done = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      const item = items[index];
+      const vars = { item: typeof item === "string" ? item : JSON.stringify(item), index: String(index) };
+      const result = await executeWithRetries(node, input, outputs, triggerInput, emit, signal, vars);
+      results[index] = parseIfJson(node, result.output);
+      metas.push(result.meta);
+      done++;
+      emit({ type: "node-delta", nodeId: node.id, text: `Item ${done} of ${items.length} done\n` });
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(ITEM_CONCURRENCY, items.length) }, worker));
+
+  const sum = (key: string) => metas.reduce((total, m) => total + (typeof m?.[key] === "number" ? (m[key] as number) : 0), 0);
+  const model = metas.find((m) => typeof m?.model === "string")?.model;
+  return {
+    output: JSON.stringify(results, null, 2),
+    meta: {
+      items: items.length,
+      ...(model
+        ? {
+            model,
+            inputTokens: sum("inputTokens"),
+            outputTokens: sum("outputTokens"),
+            cacheReadTokens: sum("cacheReadTokens"),
+            cacheWriteTokens: sum("cacheWriteTokens"),
+            ...(metas.some((m) => m?.mock) ? { mock: true } : {}),
+          }
+        : {}),
+    },
+  };
+}
+
+/** Claude JSON replies go into the result list as objects, not as quoted strings. */
+function parseIfJson(node: WorkflowNode, output: string): unknown {
+  if (node.data.kind !== "claude" || (node.data.config as ClaudeConfig).outputFormat !== "json") return output;
+  try {
+    return JSON.parse(output);
+  } catch {
+    return output;
   }
 }
 
@@ -260,7 +359,8 @@ export async function runWorkflow(
 
   function start(node: WorkflowNode, input: string) {
     emit({ type: "node-start", nodeId: node.id });
-    const task = executeWithRetries(node, input, outputs, triggerInput, emit, runSignal).then(
+    const execute = runsPerItem(node) ? executeForEach : executeWithRetries;
+    const task = execute(node, input, outputs, triggerInput, emit, runSignal).then(
       (result) => {
         outputs.set(node.id, result.output);
         if (result.branch) branchTaken.set(node.id, result.branch);

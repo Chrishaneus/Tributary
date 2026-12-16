@@ -309,6 +309,23 @@
     </label>
   {/if}
 
+  {#if data.kind === "claude" || data.kind === "http" || data.kind === "template"}
+    <label class="checkbox">
+      <input
+        type="checkbox"
+        checked={(data.config as { forEach?: boolean }).forEach ?? false}
+        onchange={(e) => set({ forEach: (e.currentTarget as HTMLInputElement).checked })}
+      />
+      Run once per item
+    </label>
+    {#if (data.config as { forEach?: boolean }).forEach}
+      <p class="hint">
+        The input must be a JSON list, for example from a Split node. Use <code>{"{{item}}"}</code> and
+        <code>{"{{index}}"}</code> in the fields above. The output is a JSON list of the results.
+      </p>
+    {/if}
+  {/if}
+
   {#if data.kind === "claude" || data.kind === "http"}
     {@const reliability = data.config as ClaudeConfig | HttpConfig}
     <div class="row">
