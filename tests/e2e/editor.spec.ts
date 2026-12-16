@@ -165,3 +165,24 @@ test("undoes and redoes edits", async ({ page }) => {
   await expect(page.locator(".wf-node")).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
 });
+
+test("marks unsaved changes and asks before discarding them", async ({ page }) => {
+  await expect(page.locator(".dirty")).toHaveCount(0);
+  await page.locator(".wf-name").fill("Changed");
+  await expect(page.locator(".dirty")).toHaveText("● Unsaved changes");
+
+  // Cancelling the question keeps the work.
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("button", { name: /Summarize text/ }).click();
+  await expect(page.locator(".wf-name")).toHaveValue("Changed");
+
+  // Saving clears the marker; then switching needs no question.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".dirty")).toHaveCount(0);
+  await page.getByRole("button", { name: /Summarize text/ }).click();
+  await expect(page.locator(".wf-name")).toHaveValue("Summarize text");
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator(".list li button.icon").click();
+  await expect(page.locator(".list li")).toHaveCount(0);
+});

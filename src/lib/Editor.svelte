@@ -88,6 +88,24 @@
     if (selectedId && !ids.has(selectedId)) selectedId = null;
   }
 
+  // Unsaved changes: compare what Save would store with what was last loaded or saved.
+  const savable = () => {
+    const { webhook: _w, ...wf } = currentWorkflow();
+    return JSON.stringify(wf);
+  };
+  let baseline = $state(untrack(savable));
+  const dirty = $derived(savable() !== baseline);
+
+  /** Asks before throwing away unsaved changes. Returns true when it's fine to continue. */
+  const confirmDiscard = () => !dirty || confirm(`Discard the unsaved changes to "${meta.name}"?`);
+
+  $effect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  });
+
   const undo = () => restore(history.undo());
   const redo = () => restore(history.redo());
 
@@ -128,12 +146,14 @@
     session.reset();
     runInput = "";
     history.reset(editable());
+    baseline = savable();
     await tick();
     flow.fitView({ padding: 0.2 });
   }
 
   /** Opens a preset as a new, unsaved workflow so the preset itself never changes. */
   function openPreset(preset: Preset) {
+    if (!confirmDiscard()) return;
     const { category: _category, ...wf } = $state.snapshot(preset) as Preset;
     loadWorkflow({ ...wf, id: newWorkflowId() });
     flash(`Loaded preset "${preset.name}". Save to keep your changes.`);
@@ -167,6 +187,7 @@
     try {
       const result = await api.saveWorkflow(currentWorkflow());
       saved = [result, ...saved.filter((w) => w.id !== result.id)];
+      baseline = savable();
       flash("Saved");
     } catch (err) {
       flash(`Save failed: ${(err as Error).message}`);
@@ -195,6 +216,7 @@
   /** Opens a workflow file as a new, unsaved workflow. */
   async function importWorkflow(file: File) {
     try {
+      if (!confirmDiscard()) return;
       const wf = await api.importWorkflow(await readJsonFile(file));
       await loadWorkflow({ ...wf, id: newWorkflowId() });
       flash(`Imported "${wf.name}". Save to keep it.`);
@@ -233,11 +255,12 @@
   <header class="topbar">
     <div class="brand"><span class="brand-mark">✦</span> Workflows</div>
     <input class="wf-name" bind:value={meta.name} aria-label="Workflow name" />
+    {#if dirty}<span class="dirty" title="Save to keep your changes">● Unsaved changes</span>{/if}
     <span class="status-text">{status}</span>
     <div class="topbar-actions">
       <button class="secondary icon-button" onclick={undo} disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
       <button class="secondary icon-button" onclick={redo} disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
-      <button class="secondary" onclick={() => loadWorkflow(starterWorkflow(defaultModel))}>New</button>
+      <button class="secondary" onclick={() => confirmDiscard() && loadWorkflow(starterWorkflow(defaultModel))}>New</button>
       <button class="secondary" onclick={() => importInput.click()}>Import</button>
       <input
         type="file"
@@ -259,7 +282,13 @@
     </div>
   </header>
 
-  <Sidebar {saved} currentId={meta.id} onaddnode={(kind) => addNode(kind)} onopen={loadWorkflow} ondelete={removeSaved}>
+  <Sidebar
+    {saved}
+    currentId={meta.id}
+    onaddnode={(kind) => addNode(kind)}
+    onopen={(wf) => confirmDiscard() && loadWorkflow(wf)}
+    ondelete={removeSaved}
+  >
     <PresetList {presets} onopen={openPreset} />
   </Sidebar>
 
