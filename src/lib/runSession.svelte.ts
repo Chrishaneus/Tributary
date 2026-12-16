@@ -1,6 +1,7 @@
 import { runWorkflow } from "#lib/api.ts";
 import type { RunLogEntry } from "#lib/flow.ts";
 import { resetRunState, runState } from "#lib/runState.svelte.ts";
+import { truncationNote } from "#lib/truncation.ts";
 import type { RunEvent, RunRecord, Workflow } from "#lib/types.ts";
 
 const now = () => new Date().toLocaleTimeString();
@@ -100,10 +101,10 @@ export class RunSession {
           thinking: runState[event.nodeId]?.thinking,
           meta: event.meta,
         };
-        this.#write(
-          `${label} finished${event.meta?.truncated ? " (output was cut off at the token limit)" : ""}`,
-          event.meta?.truncated ? "error" : "success",
-        );
+        {
+          const note = truncationNote(event.meta);
+          this.#write(`${label} finished${note ? `. ${note}` : ""}`, note ? "error" : "success");
+        }
         for (const hop of (event.meta?.fallbacks ?? []) as { from: string; to: string }[]) {
           this.#write(`${label}: ${hop.from} declined, so ${hop.to} answered instead`);
         }

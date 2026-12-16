@@ -5,6 +5,7 @@
   import { MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/validate.ts";
   import { loadModels, modelList } from "#lib/modelList.svelte.ts";
   import { runState } from "#lib/runState.svelte.ts";
+  import { truncationNote } from "#lib/truncation.ts";
 
   interface Props {
     nodeId: string;
@@ -373,6 +374,9 @@
           · {run.meta.outputTokens} output tokens{/if}{#if typeof run.meta?.cacheReadTokens === "number" && run.meta.cacheReadTokens > 0}
           · {run.meta.cacheReadTokens} tokens read from cache{/if}
       </div>
+      {#if truncationNote(run.meta)}
+        <p class="hint error-text">{truncationNote(run.meta)}</p>
+      {/if}
       {#if Array.isArray(run.meta?.fallbacks) && run.meta.fallbacks.length}
         <p class="hint">Answered by <code>{run.meta.model}</code> after the requested model declined.</p>
       {/if}

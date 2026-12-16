@@ -110,15 +110,16 @@ async function runHttp(
     { blockPrivate: HTTP_BLOCK_PRIVATE, allowedHosts: HTTP_ALLOWED_HOSTS },
   );
   let text = await res.text();
-  const truncated = text.length > HTTP_MAX_CHARS;
+  const receivedChars = text.length;
+  const truncated = receivedChars > HTTP_MAX_CHARS;
   if (truncated) text = text.slice(0, HTTP_MAX_CHARS);
   if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}: ${text.slice(0, 300)}`);
   const isHtml = /html/i.test(res.headers.get("content-type") ?? "") || /^\s*<(!doctype html|html)/i.test(text);
   if (config.extractText && isHtml) {
     const extracted = htmlToText(text);
-    return { text: extracted, meta: { status: res.status, truncated, htmlChars: text.length, textChars: extracted.length } };
+    return { text: extracted, meta: { status: res.status, truncated, receivedChars, keptChars: HTTP_MAX_CHARS, textChars: extracted.length } };
   }
-  return { text, meta: { status: res.status, truncated, totalChars: truncated ? undefined : text.length } };
+  return { text, meta: { status: res.status, truncated, receivedChars, keptChars: HTTP_MAX_CHARS } };
 }
 
 interface NodeResult {

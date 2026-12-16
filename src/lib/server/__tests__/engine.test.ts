@@ -432,3 +432,13 @@ it("converts HTML responses to text when asked", async () => {
   expect(r.end().outputs.o).toBe("T\n\nBody");
   fetchMock.mockRestore();
 });
+
+it("marks HTTP responses that were too long as cut", async () => {
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("x".repeat(600_000)));
+  const r = recorder();
+  await runWorkflow(workflow([node("t", "trigger"), node("h", "http", { url: "https://x.test" })], [edge("t", "h")]), "", r.emit, signal());
+  const end = r.events.find((e) => e.type === "node-end" && e.nodeId === "h") as unknown as { output: string; meta: Record<string, unknown> };
+  expect(end.output).toHaveLength(500_000);
+  expect(end.meta).toMatchObject({ truncated: true, receivedChars: 600_000, keptChars: 500_000 });
+  fetchMock.mockRestore();
+});
