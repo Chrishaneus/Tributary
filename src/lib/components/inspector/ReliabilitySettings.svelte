@@ -2,7 +2,7 @@
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/shared/validation.ts";
+  import { MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/shared/validation/limits.ts";
 
   interface Props {
     nodeId: string;

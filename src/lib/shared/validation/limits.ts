@@ -1,0 +1,5 @@
+/** Highest values the node settings accept. */
+export const MAX_TOKENS_LIMIT = 128_000;
+export const MAX_RETRIES = 5;
+export const MAX_TIMEOUT_SECONDS = 3600;
+export const MAX_WAIT_SECONDS = 3600;

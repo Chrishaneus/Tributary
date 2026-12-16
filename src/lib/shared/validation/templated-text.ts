@@ -1,0 +1,35 @@
+import type { Workflow } from "#lib/shared/types.ts";
+
+/** Text fields of a node that may contain placeholders. */
+export function templatedText(node: Workflow["nodes"][number]): string[] {
+  const { data } = node;
+  switch (data.kind) {
+    case "claude": {
+      const c = data.config;
+      return [c.prompt, c.system];
+    }
+    case "http": {
+      const c = data.config;
+      return [c.url, c.headers, c.body];
+    }
+    case "git": {
+      const c = data.config;
+      return [c.baseUrl, c.repo, c.path, c.ref, c.number, c.title, c.body];
+    }
+    case "browser":
+      return [data.config.url, data.config.selector, data.config.waitFor];
+    case "template":
+      return [data.config.template];
+    case "condition":
+    case "split":
+    case "json":
+    case "wait":
+    case "merge":
+    case "filter":
+      return [];
+    case "output":
+      return [data.config.label];
+    case "trigger":
+      return [];
+  }
+}
