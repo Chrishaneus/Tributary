@@ -24,6 +24,7 @@
   import { setNodeIssues } from "#lib/issues.svelte.ts";
   import { RunSession } from "#lib/runSession.svelte.ts";
   import type { NodeKind, Preset, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/types.ts";
+  import { UndoHistory } from "#lib/undo.svelte.ts";
   import { hasErrors, validateWorkflow } from "#lib/validate.ts";
   import { makeNode, newWorkflowId, starterWorkflow, toWorkflow, type WorkflowMeta } from "#lib/workflowFactory.ts";
 
@@ -62,6 +63,49 @@
 
   const currentWorkflow = () => toWorkflow($state.snapshot(meta) as WorkflowMeta, nodes, edges);
 
+  // Undo/redo: what the user edits (name, description, nodes, connections), recorded after a short pause
+  // so a drag or a burst of typing is one step.
+  const editable = () => {
+    const { name, description, nodes: n, edges: e } = currentWorkflow();
+    return { name, description, nodes: n, edges: e };
+  };
+  type Editable = ReturnType<typeof editable>;
+  const history = new UndoHistory<Editable>(untrack(editable));
+  // After an undo or a reset the history already holds this state, so recording it again is a no-op.
+  $effect(() => {
+    const state = editable();
+    const timer = setTimeout(() => history.record(state), 300);
+    return () => clearTimeout(timer);
+  });
+
+  function restore(state: Editable | undefined) {
+    if (!state) return;
+    meta.name = state.name;
+    meta.description = state.description;
+    const ids = new Set(state.nodes.map((n) => n.id));
+    nodes = state.nodes as FlowNode[];
+    edges = state.edges as Edge[];
+    if (selectedId && !ids.has(selectedId)) selectedId = null;
+  }
+
+  const undo = () => restore(history.undo());
+  const redo = () => restore(history.redo());
+
+  function onKeydown(e: KeyboardEvent) {
+    const target = e.target as HTMLElement;
+    // Text fields keep their own undo.
+    if (target.closest("input, textarea, select, [contenteditable]")) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      if (e.shiftKey) redo();
+      else undo();
+    } else if (mod && e.key.toLowerCase() === "y") {
+      e.preventDefault();
+      redo();
+    }
+  }
+
   function flash(text: string) {
     status = text;
     setTimeout(() => {
@@ -83,6 +127,7 @@
     selectedId = null;
     session.reset();
     runInput = "";
+    history.reset(editable());
     await tick();
     flow.fitView({ padding: 0.2 });
   }
@@ -182,12 +227,16 @@
   }
 </script>
 
+<svelte:window onkeydown={onKeydown} />
+
 <div class="app">
   <header class="topbar">
     <div class="brand"><span class="brand-mark">✦</span> Workflows</div>
     <input class="wf-name" bind:value={meta.name} aria-label="Workflow name" />
     <span class="status-text">{status}</span>
     <div class="topbar-actions">
+      <button class="secondary icon-button" onclick={undo} disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+      <button class="secondary icon-button" onclick={redo} disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
       <button class="secondary" onclick={() => loadWorkflow(starterWorkflow(defaultModel))}>New</button>
       <button class="secondary" onclick={() => importInput.click()}>Import</button>
       <input

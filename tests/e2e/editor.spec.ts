@@ -150,3 +150,18 @@ test("exports a workflow and imports it back as a new workflow", async ({ page }
   await page.locator('input[type="file"]').setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from('{"nodes": 1}') });
   await expect(page.locator(".status-text")).toContainText("Import failed: nodes must be a list.");
 });
+
+test("undoes and redoes edits", async ({ page }) => {
+  await page.locator(".palette-item", { hasText: "Template" }).click();
+  await expect(page.locator(".wf-node")).toHaveCount(4);
+  await page.waitForTimeout(400); // edits are recorded after a short pause
+
+  await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".wf-node")).toHaveCount(3);
+  await page.keyboard.press("Control+Shift+z");
+  await expect(page.locator(".wf-node")).toHaveCount(4);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator(".wf-node")).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+});

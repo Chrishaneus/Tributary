@@ -257,3 +257,4 @@ details summary { cursor: pointer; }
 .run-status.ok { color: var(--ok); }
 .run-status.failed { color: var(--err); }
 .schedule[open] > * + * { margin-top: 8px; } .schedule { display: flex; flex-direction: column; } .error-text { color: #fca5a5; }
+.icon-button { padding: 7px 10px; font-size: 15px; line-height: 1; }
