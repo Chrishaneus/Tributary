@@ -211,6 +211,9 @@ async function executeNode(
       return splitItems(data.config, input);
     case "json":
       return pickJson(data.config, input);
+    case "wait":
+      await sleep(data.config.seconds * 1000, signal);
+      return { output: input, meta: { waitedSeconds: data.config.seconds } };
     case "output":
       return { output: input };
   }
@@ -362,13 +365,19 @@ function parseIfJson(node: WorkflowNode, output: string): unknown {
   }
 }
 
+/** Waits `ms`, or rejects as soon as the run is cancelled (including when it already was). */
 function sleep(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => {
+    if (signal.aborted) return reject(new Error("Run cancelled."));
+    const onAbort = () => {
       clearTimeout(timer);
       reject(new Error("Run cancelled."));
-    });
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
   });
 }
 

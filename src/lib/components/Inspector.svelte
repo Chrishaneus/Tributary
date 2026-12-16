@@ -13,7 +13,7 @@
   import { runState } from "#lib/runState.svelte.ts";
   import { truncationNote } from "#lib/truncation.ts";
   import type { Effort, WorkflowNodeData } from "#lib/types.ts";
-  import { MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/validate.ts";
+  import { MAX_RETRIES, MAX_TIMEOUT_SECONDS, MAX_WAIT_SECONDS } from "#lib/validate.ts";
 
   interface Props {
     nodeId: string;
@@ -501,6 +501,20 @@
     </div>
     {@render check("pretty", "Indent objects and lists", pick.pretty, (v) => set({ pretty: v }))}
     <p class="hint">Use dots for nested fields and numbers for list positions. Leave empty to keep the whole value.</p>
+  {:else if data.kind === "wait"}
+    {@const wait = data.config}
+    <div class="field">
+      <Label for={fid("seconds")}>Seconds</Label>
+      <Input
+        id={fid("seconds")}
+        type="number"
+        min="0"
+        max={MAX_WAIT_SECONDS}
+        value={wait.seconds}
+        oninput={(e) => set({ seconds: Number(value(e)) })}
+      />
+    </div>
+    <p class="hint">Passes its input on unchanged after the wait, for example to respect an API's rate limit.</p>
   {:else if data.kind === "output"}
     {@const output = data.config}
     <div class="field">

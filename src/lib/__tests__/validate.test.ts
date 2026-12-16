@@ -187,3 +187,8 @@ it("checks Browser node settings", () => {
     "error: Enter a CSS selector.",
   ]);
 });
+
+it("checks Wait node settings", () => {
+  const wf = workflow([node("t", "trigger"), node("w", "wait", { seconds: 99999 })], [edge("t", "w")]);
+  expect(messages(wf, "w")).toEqual(["error: Wait between 0 and 3600 seconds."]);
+});

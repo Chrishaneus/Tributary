@@ -511,3 +511,31 @@ it("marks HTTP responses that were too long as cut", async () => {
   expect(end.meta).toMatchObject({ truncated: true, receivedChars: 600_000, keptChars: 500_000 });
   fetchMock.mockRestore();
 });
+
+describe("Wait node", () => {
+  it("passes its input on after the wait", async () => {
+    vi.useFakeTimers();
+    const r = recorder();
+    const wf = workflow(
+      [node("t", "trigger"), node("w", "wait", { seconds: 3 }), node("o", "output")],
+      [edge("t", "w"), edge("w", "o")],
+    );
+    const done = runWorkflow(wf, "later", r.emit, signal());
+    await vi.advanceTimersByTimeAsync(2999);
+    expect(r.statusOf("o")).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    await done;
+    vi.useRealTimers();
+    expect(r.end()).toMatchObject({ ok: true, outputs: { o: "later" } });
+  });
+
+  it("stops waiting when the run is cancelled", async () => {
+    const controller = new AbortController();
+    const r = recorder();
+    const wf = workflow([node("t", "trigger"), node("w", "wait", { seconds: 3600 })], [edge("t", "w")]);
+    const done = runWorkflow(wf, "x", r.emit, controller.signal);
+    setTimeout(() => controller.abort(), 20);
+    await done;
+    expect(r.end()).toMatchObject({ ok: false, error: "Run cancelled." });
+  });
+});

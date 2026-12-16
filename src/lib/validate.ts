@@ -13,6 +13,7 @@ export interface Issue {
 const MAX_TOKENS_LIMIT = 128_000;
 export const MAX_RETRIES = 5;
 export const MAX_TIMEOUT_SECONDS = 3600;
+export const MAX_WAIT_SECONDS = 3600;
 
 /** Text fields of a node that may contain placeholders. */
 function templatedText(node: Workflow["nodes"][number]): string[] {
@@ -37,6 +38,7 @@ function templatedText(node: Workflow["nodes"][number]): string[] {
     case "condition":
     case "split":
     case "json":
+    case "wait":
       return [];
     case "output":
       return [data.config.label];
@@ -184,6 +186,13 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
         if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{"))
           at("error", "The URL must start with http:// or https://.");
         if (c.action === "selector" && !c.selector.trim()) at("error", "Enter a CSS selector.");
+        break;
+      }
+      case "wait": {
+        const { seconds } = data.config;
+        if (!Number.isFinite(seconds) || seconds < 0 || seconds > MAX_WAIT_SECONDS) {
+          at("error", `Wait between 0 and ${MAX_WAIT_SECONDS} seconds.`);
+        }
         break;
       }
       case "split": {
