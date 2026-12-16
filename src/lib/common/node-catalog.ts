@@ -86,6 +86,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
   extract: { label: "Extract", config: { pattern: "emails", regex: "", caseSensitive: false, unique: true } },
   json: { label: "JSON", config: { path: "", pretty: true } },
   wait: { label: "Wait", config: { seconds: 5 } },
+  file: { label: "File", config: { action: "read", path: "", content: "{{input}}" } },
   datetime: {
     label: "Date and time",
     config: {
@@ -134,6 +135,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   split: { title: "Split", description: "Turn text into a list of items", color: "#ec4899", icon: "☰" },
   extract: { title: "Extract", description: "Pull emails, links or patterns out of text", color: "#84cc16", icon: "⌕" },
   json: { title: "JSON", description: "Pick a field from JSON", color: "#14b8a6", icon: "{·}" },
+  file: { title: "File", description: "Read or write files in the data folder", color: "#78716c", icon: "▤" },
   datetime: {
     title: "Date and time",
     description: "The current time, or a date shifted and formatted",

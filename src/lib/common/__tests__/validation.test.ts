@@ -286,3 +286,18 @@ it("checks Date and time node settings", () => {
     'error: "not a locale!" isn\'t a language code. Use one such as en-US or de-DE.',
   ]);
 });
+
+it("checks File node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("a", "file", { path: "" }),
+      node("b", "file", { path: "../x" }),
+      node("c", "file", { path: "/etc/passwd" }),
+    ],
+    [edge("t", "a"), edge("t", "b"), edge("t", "c")],
+  );
+  expect(messages(wf, "a")).toEqual(["error: Enter the file path, such as reports/today.txt."]);
+  expect(messages(wf, "b")).toEqual(['error: Paths may not contain "..".']);
+  expect(messages(wf, "c")).toEqual(["error: Use a path inside the files folder, not an absolute path."]);
+});

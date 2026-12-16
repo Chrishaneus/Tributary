@@ -235,6 +235,15 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       if (!Number.isInteger(c.skip) || c.skip < 0) at("error", "Skip must be a whole number, 0 or more.");
       break;
     }
+    case "file": {
+      const c = data.config;
+      const p = c.path.trim();
+      if (c.action !== "list" && !p) at("error", "Enter the file path, such as reports/today.txt.");
+      if (p.startsWith("/") || /^[a-z]:/i.test(p))
+        at("error", "Use a path inside the files folder, not an absolute path.");
+      if (p.replace(/\\/g, "/").split("/").includes("..")) at("error", 'Paths may not contain "..".');
+      break;
+    }
     case "datetime": {
       const c = data.config;
       if (!Number.isInteger(c.shiftAmount)) at("error", "Shift by a whole number.");

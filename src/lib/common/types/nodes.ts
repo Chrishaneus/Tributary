@@ -23,6 +23,7 @@ export type NodeKind =
   | "aggregate"
   | "csv"
   | "datetime"
+  | "file"
   | "json"
   | "extract"
   | "wait"
@@ -286,6 +287,15 @@ export interface DateTimeConfig {
   locale: string;
 }
 
+/** Reads or writes files inside the app's files folder (data/files, or FILES_DIR). */
+export interface FileConfig {
+  action: "read" | "write" | "append" | "list";
+  /** Path inside the files folder, such as reports/today.txt; for list, a folder (empty for the top). */
+  path: string;
+  /** What to write or append. */
+  content: string;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
@@ -307,6 +317,7 @@ export interface NodeConfigMap {
   json: JsonConfig;
   wait: WaitConfig;
   merge: MergeConfig;
+  file: FileConfig;
   datetime: DateTimeConfig;
   csv: CsvConfig;
   aggregate: AggregateConfig;

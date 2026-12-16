@@ -29,6 +29,7 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
     shiftUnit: ["minutes", "hours", "days", "weeks", "months"],
     format: ["iso", "date", "time", "datetime", "weekday", "unix"],
   },
+  file: { action: ["read", "write", "append", "list"] },
 };
 
 const NODE_ID = /^[\w-]{1,80}$/;

@@ -40,6 +40,7 @@
     "aggregate",
     "csv",
     "datetime",
+    "file",
     "json",
     "extract",
     "merge",
