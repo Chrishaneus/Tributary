@@ -119,6 +119,15 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       break;
     }
+    case "email": {
+      const c = data.config;
+      if (!c.to.trim()) at("error", "Enter at least one recipient.");
+      if (!c.subject.trim()) at("error", "Enter a subject.");
+      if (!c.body.trim()) at("error", "Enter the message.");
+      if (!/^[A-Za-z0-9_]+$/.test(c.smtpSecret))
+        at("error", "The SMTP secret name may only contain letters, digits and _.");
+      break;
+    }
     case "slack": {
       const c = data.config;
       if (!c.text.trim()) at("error", "Enter the message.");

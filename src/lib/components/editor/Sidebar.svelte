@@ -23,6 +23,7 @@
     "http",
     "git",
     "slack",
+    "email",
     "browser",
     "rss",
     "template",

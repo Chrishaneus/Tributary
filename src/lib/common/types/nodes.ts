@@ -6,6 +6,7 @@ export type NodeKind =
   | "http"
   | "git"
   | "slack"
+  | "email"
   | "browser"
   | "rss"
   | "template"
@@ -191,10 +192,25 @@ export interface CodeConfig {
   timeoutSeconds: number;
 }
 
+/** Sends an email over SMTP. */
+export interface EmailConfig {
+  /** Recipients, separated by commas. */
+  to: string;
+  subject: string;
+  body: string;
+  /** Send the body as HTML (a plain-text copy is added). */
+  html: boolean;
+  /** Sender address; empty uses the SMTP login. */
+  from: string;
+  /** Secret holding the SMTP URL: "SMTP_URL" reads SECRET_SMTP_URL. */
+  smtpSecret: string;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
   http: HttpConfig;
+  email: EmailConfig;
   slack: SlackConfig;
   git: GitConfig;
   rss: RssConfig;

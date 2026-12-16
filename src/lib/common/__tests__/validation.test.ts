@@ -258,3 +258,12 @@ it("checks Code node settings", () => {
   const wf = workflow([node("t", "trigger"), node("c", "code", { code: " ", timeoutSeconds: 99 })], [edge("t", "c")]);
   expect(messages(wf, "c")).toEqual(["error: Write some code.", "error: The time limit must be from 1 to 30 seconds."]);
 });
+
+it("checks Email node settings", () => {
+  const wf = workflow([node("t", "trigger"), node("e", "email", { to: "", subject: "", body: " " })], [edge("t", "e")]);
+  expect(messages(wf, "e")).toEqual([
+    "error: Enter at least one recipient.",
+    "error: Enter a subject.",
+    "error: Enter the message.",
+  ]);
+});

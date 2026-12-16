@@ -35,6 +35,8 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
       return [data.config.url];
     case "approval":
       return [data.config.message];
+    case "email":
+      return [data.config.to, data.config.subject, data.config.body, data.config.from];
     case "switch":
     case "code":
     case "trigger":

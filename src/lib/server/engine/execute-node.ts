@@ -14,6 +14,7 @@ import { readFeed } from "#lib/server/nodes/rss.ts";
 import { chooseBranch } from "#lib/server/nodes/switch.ts";
 import { waitForApproval } from "#lib/server/approvals.ts";
 import { runCode } from "#lib/server/nodes/code.ts";
+import { sendEmail } from "#lib/server/nodes/email.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Runs a single node on its input. */
@@ -51,6 +52,23 @@ export async function executeNode(
     case "http": {
       const result = await runHttp(data.config, input, ctx.outputs, signal, vars);
       return { output: result.text, meta: result.meta };
+    }
+    case "email": {
+      const c = data.config;
+      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const sent = await sendEmail(
+        {
+          to: fill(c.to),
+          subject: fill(c.subject),
+          body: fill(c.body),
+          html: c.html,
+          from: fill(c.from),
+          smtpSecret: c.smtpSecret,
+        },
+        signal,
+        netPolicy(),
+      );
+      return { output: input, meta: { to: sent.to, subject: fill(c.subject), messageId: sent.messageId } };
     }
     case "slack": {
       const text = renderTemplate(data.config.text, input, ctx.outputs, vars);
