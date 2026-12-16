@@ -2,7 +2,7 @@ import { CHROMIUM_PATH } from "$app/env/private";
 import { runClaude } from "#lib/server/claude/client.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import { renderTemplate, type ItemVars } from "#lib/server/engine/template.ts";
-import type { Emit, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
+import type { RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
 import { runBrowser } from "#lib/server/nodes/browser.ts";
 import { evaluateCondition } from "#lib/server/nodes/condition.ts";
 import { filterItems, mergeInputs, pickJson, splitItems } from "#lib/server/nodes/data.ts";
@@ -19,29 +19,27 @@ export async function executeNode(
   node: WorkflowNode,
   input: string,
   inputs: NodeInput[],
-  outputs: Map<string, string>,
-  triggerInput: string | undefined,
-  emit: Emit,
+  ctx: RunContext,
   signal: AbortSignal,
   vars?: ItemVars,
 ): Promise<NodeResult> {
   const { data } = node;
   // In "once per item" mode, partial text from several items would interleave, so it isn't streamed.
   const stream = (type: "node-delta" | "node-thinking") => (text: string) =>
-    vars ? undefined : emit({ type, nodeId: node.id, text });
+    vars ? undefined : ctx.emit({ type, nodeId: node.id, text });
   switch (data.kind) {
     case "trigger": {
       const cfg = data.config;
-      return { output: triggerInput !== undefined && triggerInput !== "" ? triggerInput : cfg.sampleInput };
+      return { output: ctx.triggerInput !== undefined && ctx.triggerInput !== "" ? ctx.triggerInput : cfg.sampleInput };
     }
     case "claude": {
       const cfg = data.config;
-      const prompt = renderTemplate(cfg.prompt, input, outputs, vars);
+      const prompt = renderTemplate(cfg.prompt, input, ctx.outputs, vars);
       if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
       const result = await runClaude(
         cfg,
         prompt,
-        renderTemplate(cfg.system, input, outputs, vars),
+        renderTemplate(cfg.system, input, ctx.outputs, vars),
         stream("node-delta"),
         signal,
         stream("node-thinking"),
@@ -49,17 +47,17 @@ export async function executeNode(
       return { output: result.text, meta: result.meta };
     }
     case "http": {
-      const result = await runHttp(data.config, input, outputs, signal, vars);
+      const result = await runHttp(data.config, input, ctx.outputs, signal, vars);
       return { output: result.text, meta: result.meta };
     }
     case "slack": {
-      const text = renderTemplate(data.config.text, input, outputs, vars);
+      const text = renderTemplate(data.config.text, input, ctx.outputs, vars);
       await postToSlack(text, data.config.webhookSecret, signal, netPolicy());
       return { output: input, meta: { sent: text } };
     }
     case "git": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
       const result = await runGit(
         {
           provider: c.provider,
@@ -80,7 +78,7 @@ export async function executeNode(
     }
     case "rss": {
       const result = await readFeed(
-        renderTemplate(data.config.url, input, outputs, vars),
+        renderTemplate(data.config.url, input, ctx.outputs, vars),
         data.config.limit,
         signal,
         netPolicy(),
@@ -89,7 +87,7 @@ export async function executeNode(
     }
     case "browser": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
       const result = await runBrowser(
         { url: fill(c.url), action: c.action, selector: fill(c.selector), waitFor: fill(c.waitFor) },
         signal,
@@ -99,7 +97,7 @@ export async function executeNode(
       return { output: result.text, meta: result.meta };
     }
     case "template":
-      return { output: renderTemplate(data.config.template, input, outputs, vars) };
+      return { output: renderTemplate(data.config.template, input, ctx.outputs, vars) };
     case "switch": {
       const { branch, matched } = chooseBranch(data.config, input);
       return { output: input, meta: { branch, matched }, branch };

@@ -1,5 +1,5 @@
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
-import type { Emit, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
+import type { RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** How many list items a "once per item" node processes at the same time. */
@@ -21,9 +21,7 @@ export async function executeForEach(
   node: WorkflowNode,
   input: string,
   inputs: NodeInput[],
-  outputs: Map<string, string>,
-  triggerInput: string | undefined,
-  emit: Emit,
+  ctx: RunContext,
   signal: AbortSignal,
 ): Promise<NodeResult> {
   let items: unknown;
@@ -43,11 +41,11 @@ export async function executeForEach(
       const index = next++;
       const item = items[index];
       const vars = { item: typeof item === "string" ? item : JSON.stringify(item), index: String(index) };
-      const result = await executeWithRetries(node, input, inputs, outputs, triggerInput, emit, signal, vars);
+      const result = await executeWithRetries(node, input, inputs, ctx, signal, vars);
       results[index] = parseIfJson(node, result.output);
       metas.push(result.meta);
       done++;
-      emit({ type: "node-delta", nodeId: node.id, text: `Item ${done} of ${items.length} done\n` });
+      ctx.emit({ type: "node-delta", nodeId: node.id, text: `Item ${done} of ${items.length} done\n` });
     }
   };
   await Promise.all(Array.from({ length: Math.min(ITEM_CONCURRENCY, items.length) }, worker));

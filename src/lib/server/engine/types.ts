@@ -15,3 +15,13 @@ export interface NodeResult {
   /** For If nodes: the handle ("true" / "false") that carries data onward. */
   branch?: string;
 }
+
+/** What every node in one run shares. */
+export interface RunContext {
+  /** Each finished node's output, by node id. */
+  outputs: Map<string, string>;
+  /** The run input given when the run started, if any. */
+  triggerInput: string | undefined;
+  emit: Emit;
+  workflow: { id: string; name: string };
+}

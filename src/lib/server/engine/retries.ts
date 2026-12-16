@@ -2,7 +2,7 @@ import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { executeNode } from "#lib/server/engine/execute-node.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import type { ItemVars } from "#lib/server/engine/template.ts";
-import type { Emit, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
+import type { RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Wait before retry n is 1 s, 2 s, 4 s, … */
@@ -18,9 +18,7 @@ export async function executeWithRetries(
   node: WorkflowNode,
   input: string,
   inputs: NodeInput[],
-  outputs: Map<string, string>,
-  triggerInput: string | undefined,
-  emit: Emit,
+  ctx: RunContext,
   signal: AbortSignal,
   vars?: ItemVars,
 ): Promise<NodeResult> {
@@ -33,12 +31,12 @@ export async function executeWithRetries(
     const timeout = timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined;
     const attemptSignal = timeout ? AbortSignal.any([signal, timeout]) : signal;
     try {
-      return await executeNode(node, input, inputs, outputs, triggerInput, emit, attemptSignal, vars);
+      return await executeNode(node, input, inputs, ctx, attemptSignal, vars);
     } catch (err) {
       if (signal.aborted) throw err;
       const error = timeout?.aborted ? new NodeTimeoutError(`Timed out after ${timeoutMs / 1000} seconds.`) : err;
       if (attempt >= retries) throw error;
-      emit({ type: "node-retry", nodeId: node.id, attempt: attempt + 1, error: describeClaudeError(error) });
+      ctx.emit({ type: "node-retry", nodeId: node.id, attempt: attempt + 1, error: describeClaudeError(error) });
       await sleep(RETRY_BASE_DELAY_MS * 2 ** attempt, signal);
     }
   }
