@@ -1,0 +1,41 @@
+import { NODE_DEFAULTS } from "#lib/shared/node-catalog.ts";
+import type {
+  NodeConfigMap,
+  NodeKind,
+  WorkflowNodeData,
+  RunEvent,
+  Workflow,
+  WorkflowEdge,
+  WorkflowNode,
+} from "#lib/shared/types.ts";
+
+export function node<K extends NodeKind>(id: string, kind: K, config: Partial<NodeConfigMap[K]> = {}): WorkflowNode {
+  return {
+    id,
+    type: "workflow",
+    position: { x: 0, y: 0 },
+    data: { kind, label: id, config: { ...NODE_DEFAULTS[kind].config, ...config } } as WorkflowNodeData,
+  };
+}
+
+export function edge(source: string, target: string, sourceHandle?: "true" | "false"): WorkflowEdge {
+  return { id: `${source}-${target}-${sourceHandle ?? ""}`, source, target, sourceHandle: sourceHandle ?? null };
+}
+
+export function workflow(nodes: WorkflowNode[], edges: WorkflowEdge[]): Workflow {
+  return { id: "test", name: "Test", description: "", nodes, edges };
+}
+
+/** Collects emitted events so a test can inspect them after the run. */
+export function recorder() {
+  const events: RunEvent[] = [];
+  return {
+    events,
+    emit: (event: RunEvent) => events.push(event),
+    end: () => events.find((e) => e.type === "run-end") as Extract<RunEvent, { type: "run-end" }>,
+    statusOf: (id: string) => {
+      const last = [...events].reverse().find((e) => "nodeId" in e && e.nodeId === id && e.type !== "node-delta");
+      return last?.type;
+    },
+  };
+}

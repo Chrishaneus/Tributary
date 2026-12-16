@@ -1,0 +1,87 @@
+import type { NodeConfigMap, NodeKind } from "#lib/shared/types.ts";
+
+export const DEFAULT_MODEL = "claude-opus-5-5";
+
+export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConfigMap[K] } } = {
+  trigger: { label: "Manual trigger", config: { sampleInput: "" } },
+  claude: {
+    label: "Claude",
+    config: {
+      model: DEFAULT_MODEL,
+      system: "",
+      prompt: "{{input}}",
+      effort: "medium",
+      maxTokens: 16000,
+      outputFormat: "text",
+      jsonSchema: "",
+      showThinking: false,
+      webSearch: false,
+      webFetch: false,
+      retries: 0,
+      timeoutSeconds: 0,
+      forEach: false,
+    },
+  },
+  http: {
+    label: "HTTP request",
+    config: {
+      method: "GET",
+      url: "https://",
+      headers: "{}",
+      body: "",
+      retries: 0,
+      timeoutSeconds: 0,
+      forEach: false,
+      extractText: false,
+    },
+  },
+  git: {
+    label: "Git",
+    config: {
+      provider: "github",
+      baseUrl: "",
+      action: "list-issues",
+      repo: "",
+      path: "",
+      ref: "",
+      number: "",
+      title: "",
+      body: "",
+      tokenSecret: "GITHUB_TOKEN",
+    },
+  },
+  browser: {
+    label: "Browser",
+    config: { url: "{{input}}", action: "text", selector: "", waitFor: "", retries: 0, timeoutSeconds: 0 },
+  },
+  template: { label: "Template", config: { template: "{{input}}", forEach: false } },
+  condition: {
+    label: "If",
+    config: { mode: "contains", value: "", field: "", caseSensitive: false },
+  },
+  split: { label: "Split", config: { mode: "lines", separator: "," } },
+  json: { label: "JSON", config: { path: "", pretty: true } },
+  wait: { label: "Wait", config: { seconds: 5 } },
+  filter: {
+    label: "Filter",
+    config: { mode: "contains", value: "", field: "", caseSensitive: false, keep: "matching" },
+  },
+  merge: { label: "Merge", config: { mode: "object", separator: "\n\n" } },
+  output: { label: "Output", config: { label: "Result" } },
+};
+
+export const NODE_META: Record<NodeKind, { title: string; description: string; color: string; icon: string }> = {
+  trigger: { title: "Manual trigger", description: "Starts the workflow with an input", color: "#f59e0b", icon: "▶" },
+  claude: { title: "Claude", description: "Ask Claude to process the input", color: "#d97757", icon: "✦" },
+  http: { title: "HTTP request", description: "Call an external URL or API", color: "#3b82f6", icon: "⇄" },
+  git: { title: "Git", description: "Read or write GitHub and GitLab", color: "#f97316", icon: "⎇" },
+  browser: { title: "Browser", description: "Open a page in a real browser", color: "#06b6d4", icon: "◎" },
+  template: { title: "Template", description: "Reshape text with placeholders", color: "#8b5cf6", icon: "{ }" },
+  condition: { title: "If", description: "Branch on the input's content", color: "#10b981", icon: "⑂" },
+  split: { title: "Split", description: "Turn text into a list of items", color: "#ec4899", icon: "☰" },
+  json: { title: "JSON", description: "Pick a field from JSON", color: "#14b8a6", icon: "{·}" },
+  filter: { title: "Filter", description: "Keep the list items that match", color: "#22c55e", icon: "⧩" },
+  merge: { title: "Merge", description: "Combine several inputs into one", color: "#eab308", icon: "⋈" },
+  wait: { title: "Wait", description: "Pause before passing the input on", color: "#a3a3a3", icon: "⏱" },
+  output: { title: "Output", description: "Collects the final result", color: "#64748b", icon: "■" },
+};

@@ -1,6 +1,6 @@
 import { APP_PASSWORD, DEFAULT_CLAUDE_MODEL } from "$app/env/private";
 import { PRESETS } from "#lib/server/presets.ts";
-import { listWorkflows } from "#lib/server/storage.ts";
+import { listWorkflows } from "#lib/server/storage/workflows.ts";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async () => ({

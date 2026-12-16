@@ -2,7 +2,7 @@ import { json, redirect } from "@sveltejs/kit";
 import type { Handle, ServerInit } from "@sveltejs/kit/hooks";
 import { building } from "$app/env";
 import { APP_PASSWORD } from "$app/env/private";
-import { isValidSession, SESSION_COOKIE } from "#lib/server/auth.ts";
+import { isValidSession, SESSION_COOKIE } from "#lib/server/security/auth.ts";
 import { startScheduler } from "#lib/server/scheduler.ts";
 
 /** Starts scheduled workflows when the server starts (not while building). */

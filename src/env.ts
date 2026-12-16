@@ -1,5 +1,5 @@
 import { defineEnvVars } from "@sveltejs/kit/env";
-import { DEFAULT_MODEL } from "#lib/defaults.ts";
+import { DEFAULT_MODEL } from "#lib/shared/node-catalog.ts";
 
 /** Server-only settings, read from the environment or .env. */
 export const variables = defineEnvVars({

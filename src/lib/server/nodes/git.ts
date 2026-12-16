@@ -1,6 +1,6 @@
-import type { GitConfig } from "#lib/types.ts";
-import { guardedFetch, type NetPolicy } from "../netguard";
-import { fillSecrets } from "../secrets";
+import type { GitConfig } from "#lib/shared/types.ts";
+import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { fillSecrets } from "#lib/server/security/secrets.ts";
 
 /** The fields of a Git node after placeholders are filled in. */
 export type GitRequest = Pick<GitConfig, "provider" | "action"> & {

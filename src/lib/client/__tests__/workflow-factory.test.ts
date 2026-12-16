@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { freeSpot, makeNode, starterWorkflow, toWorkflow } from "#lib/client/workflow-factory.ts";
+
+describe("freeSpot", () => {
+  it("keeps a free position", () => {
+    expect(freeSpot({ x: 0, y: 0 }, [{ position: { x: 500, y: 0 } }])).toEqual({ x: 0, y: 0 });
+  });
+
+  it("moves down past every overlapping node", () => {
+    const existing = [{ position: { x: 0, y: 0 } }, { position: { x: 20, y: 110 } }];
+    const spot = freeSpot({ x: 10, y: 5 }, existing);
+    expect(spot.x).toBe(10);
+    expect(existing.every((n) => Math.abs(n.position.y - spot.y) >= 100)).toBe(true);
+  });
+});
+
+describe("workflow factory", () => {
+  it("starts new workflows as trigger → Claude → output with the given model", () => {
+    const wf = starterWorkflow("claude-sonnet-5-5");
+    expect(wf.nodes.map((n) => n.data.kind)).toEqual(["trigger", "claude", "output"]);
+    expect(wf.nodes[1].data.config).toMatchObject({ model: "claude-sonnet-5-5" });
+    expect(wf.edges).toHaveLength(2);
+  });
+
+  it("drops canvas-only fields when building a workflow", () => {
+    const node = { ...makeNode("template", { x: 1, y: 2 }, "m"), selected: true, measured: { width: 9, height: 9 } };
+    const wf = toWorkflow({ id: "w", name: "W", description: "" }, [node], []);
+    expect(Object.keys(wf.nodes[0]).sort()).toEqual(["data", "id", "position", "type"]);
+  });
+});
+
+describe("copy and paste", async () => {
+  const { copyNodes, pasteClip } = await import("#lib/client/workflow-factory.ts");
+  const a = { ...makeNode("trigger", { x: 0, y: 0 }, "m"), id: "a" };
+  const b = { ...makeNode("template", { x: 280, y: 0 }, "m"), id: "b" };
+  b.data = { kind: "template", label: "B", config: { template: "{{node.a}} and {{node.outside}}", forEach: false } };
+  const c = { ...makeNode("output", { x: 560, y: 0 }, "m"), id: "c" };
+  const edges = [
+    { id: "ab", source: "a", target: "b" },
+    { id: "bc", source: "b", target: "c" },
+  ];
+
+  it("copies only connections between copied nodes", () => {
+    const clip = copyNodes([a, b, c], edges, new Set(["a", "b"]));
+    expect(clip.nodes.map((n) => n.id)).toEqual(["a", "b"]);
+    expect(clip.edges.map((e) => e.id)).toEqual(["ab"]);
+  });
+
+  it("pastes with new ids, an offset, rewired connections and updated references", () => {
+    const pasted = pasteClip(copyNodes([a, b, c], edges, new Set(["a", "b"])), 40);
+    const [pa, pb] = pasted.nodes;
+    expect(pa.id).not.toBe("a");
+    expect(pa.position).toEqual({ x: 40, y: 40 });
+    expect(pasted.edges[0]).toMatchObject({ source: pa.id, target: pb.id });
+    expect((pb.data.config as { template: string }).template).toBe(`{{node.${pa.id}}} and {{node.outside}}`);
+  });
+});

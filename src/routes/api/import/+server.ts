@@ -1,5 +1,5 @@
 import { json } from "@sveltejs/kit";
-import { readJson, workflowOr400 } from "#lib/server/http.ts";
+import { readJson, workflowOr400 } from "#lib/server/request-body.ts";
 import type { RequestHandler } from "./$types";
 
 /**

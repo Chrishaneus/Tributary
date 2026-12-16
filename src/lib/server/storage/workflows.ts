@@ -1,0 +1,72 @@
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import type { Workflow } from "#lib/shared/types.ts";
+
+/** Where workflows are saved. WORKFLOWS_DIR overrides it (the tests use a temporary folder). */
+const dir = () => path.resolve(process.env.WORKFLOWS_DIR || "data/workflows");
+const ID_PATTERN = /^[a-zA-Z0-9_-]{1,80}$/;
+
+export class InvalidIdError extends Error {}
+
+function fileFor(id: string): string {
+  if (!ID_PATTERN.test(id)) throw new InvalidIdError("Invalid workflow id");
+  return path.join(dir(), `${id}.json`);
+}
+
+export async function listWorkflows(): Promise<Workflow[]> {
+  await mkdir(dir(), { recursive: true });
+  const files = (await readdir(dir())).filter((f) => f.endsWith(".json"));
+  const workflows = await Promise.all(
+    files.map(async (f) => {
+      try {
+        const workflow = JSON.parse(await readFile(path.join(dir(), f), "utf8")) as Workflow;
+        if (typeof workflow?.id !== "string" || !Array.isArray(workflow.nodes)) throw new Error("not a workflow");
+        return workflow;
+      } catch (err) {
+        // One damaged file shouldn't hide every other workflow.
+        console.error(`Skipping ${f} in the workflows folder: ${(err as Error).message}`);
+        return null;
+      }
+    }),
+  );
+  return workflows
+    .filter((w): w is Workflow => w !== null)
+    .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+}
+
+export async function getWorkflow(id: string): Promise<Workflow | null> {
+  try {
+    return JSON.parse(await readFile(fileFor(id), "utf8")) as Workflow;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw err;
+  }
+}
+
+export async function saveWorkflow(workflow: Workflow): Promise<Workflow> {
+  await mkdir(dir(), { recursive: true });
+  const saved = { ...workflow, updatedAt: new Date().toISOString() };
+  await writeFile(fileFor(workflow.id), JSON.stringify(saved, null, 2));
+  return saved;
+}
+
+/** Turns the webhook on (with a new random token) or off, and saves the workflow. */
+export async function setWebhook(id: string, enabled: boolean): Promise<Workflow | null> {
+  const workflow = await getWorkflow(id);
+  if (!workflow) return null;
+  const { webhook: _old, ...rest } = workflow;
+  return saveWorkflow(enabled ? { ...rest, webhook: { token: randomBytes(24).toString("base64url") } } : rest);
+}
+
+/** Compares a presented token with the workflow's webhook token in constant time. */
+export function webhookTokenMatches(workflow: Workflow, presented: string | null): boolean {
+  if (!workflow.webhook || !presented) return false;
+  const expected = Buffer.from(workflow.webhook.token);
+  const actual = Buffer.from(presented);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
+export async function deleteWorkflow(id: string): Promise<void> {
+  await rm(fileFor(id), { force: true });
+}

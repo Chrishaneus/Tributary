@@ -1,5 +1,5 @@
-import type { BrowserConfig } from "#lib/types.ts";
-import { assertAllowed, type NetPolicy } from "../netguard";
+import type { BrowserConfig } from "#lib/shared/types.ts";
+import { assertAllowed, type NetPolicy } from "#lib/server/security/network-guard.ts";
 
 /** Longer results are cut, like HTTP responses. */
 const MAX_CHARS = 500_000;

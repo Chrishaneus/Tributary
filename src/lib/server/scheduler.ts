@@ -1,9 +1,9 @@
 import { Cron } from "croner";
-import type { Workflow } from "#lib/types.ts";
-import { runToCompletion } from "./engine";
-import { createRunRecorder } from "./runs";
-import { parseWorkflow } from "./schema";
-import { getWorkflow, listWorkflows } from "./storage";
+import type { Workflow } from "#lib/shared/types.ts";
+import { runToCompletion } from "#lib/server/engine/run-workflow.ts";
+import { createRunRecorder } from "#lib/server/storage/runs.ts";
+import { parseWorkflow } from "#lib/server/workflow-schema.ts";
+import { getWorkflow, listWorkflows } from "#lib/server/storage/workflows.ts";
 
 /** One job per scheduled workflow. Kept on globalThis so a dev-server reload doesn't start duplicates. */
 const jobs: Map<string, Cron> = ((globalThis as { __workflowJobs?: Map<string, Cron> }).__workflowJobs ??= new Map());

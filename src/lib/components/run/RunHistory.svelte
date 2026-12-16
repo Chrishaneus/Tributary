@@ -1,0 +1,60 @@
+<script lang="ts">
+  import Section from "#lib/components/common/Section.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { api } from "#lib/client/api.ts";
+  import type { RunSummary } from "#lib/shared/types.ts";
+
+  interface Props {
+    workflowId: string;
+    isSaved: boolean;
+    /** Changes whenever a run finishes, so the list reloads. */
+    refreshKey: number;
+    onopen: (runId: string) => void;
+  }
+
+  let { workflowId, isSaved, refreshKey, onopen }: Props = $props();
+
+  let open = $state(false);
+  let runs = $state<RunSummary[]>([]);
+  let error = $state("");
+
+  $effect(() => {
+    // Reload when the panel opens, the workflow changes, or a run finishes.
+    void refreshKey;
+    if (!open || !isSaved) return;
+    api
+      .listRuns(workflowId)
+      .then((list) => {
+        runs = list;
+        error = "";
+      })
+      .catch((err) => (error = (err as Error).message));
+  });
+
+  const when = (iso: string) => new Date(iso).toLocaleString();
+  const seconds = (run: RunSummary) =>
+    run.finishedAt ? `${((Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000).toFixed(1)} s` : "";
+</script>
+
+<Section title="History" class="history" bind:open>
+  {#if !isSaved}
+    <p class="hint">Save the workflow to keep a history of its runs.</p>
+  {:else if error}
+    <p class="hint">Couldn't load the history: {error}</p>
+  {:else if runs.length === 0}
+    <p class="hint">No runs yet.</p>
+  {:else}
+    <ul class="runs">
+      {#each runs as run (run.id)}
+        <li>
+          <Button variant="ghost" size="xs" class="run-link" onclick={() => onopen(run.id)}>
+            <span class="run-status {run.ok ? 'ok' : 'failed'}">{run.ok ? "✓" : "✕"}</span>
+            {when(run.startedAt)}
+          </Button>
+          <small>{run.trigger} · {seconds(run)}</small>
+        </li>
+      {/each}
+    </ul>
+    <p class="hint">The last 50 runs are kept. Click one to show it on the canvas.</p>
+  {/if}
+</Section>
