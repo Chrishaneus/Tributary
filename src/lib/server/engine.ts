@@ -14,7 +14,9 @@ import type {
 import { topologicalOrder } from "#lib/graph.ts";
 import { getPath } from "#lib/json.ts";
 import { hasErrors, validateWorkflow } from "#lib/validate.ts";
+import { HTTP_ALLOWED_HOSTS, HTTP_BLOCK_PRIVATE } from "$app/env/private";
 import { describeClaudeError, runClaude } from "./claude";
+import { guardedFetch } from "./netguard";
 
 const HTTP_DEFAULT_TIMEOUT_MS = 30_000;
 /** Wait before retry n is 1 s, 2 s, 4 s, … */
@@ -79,6 +81,11 @@ async function runHttp(
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
   const url = renderTemplate(config.url, input, outputs, vars).trim();
   if (!/^https?:\/\//i.test(url)) throw new Error(`URL must start with http:// or https:// (got "${url}")`);
+  try {
+    new URL(url);
+  } catch {
+    throw new Error(`"${url}" isn't a valid URL.`);
+  }
 
   let headers: Record<string, string> = {};
   if (config.headers.trim()) {
@@ -92,12 +99,11 @@ async function runHttp(
 
   // A node-level timeout, when set, arrives through `signal`; otherwise use the default.
   const timeout = AbortSignal.timeout(config.timeoutSeconds > 0 ? config.timeoutSeconds * 1000 + 1000 : HTTP_DEFAULT_TIMEOUT_MS);
-  const res = await fetch(url, {
-    method: config.method,
-    headers,
-    body,
-    signal: AbortSignal.any([signal, timeout]),
-  });
+  const res = await guardedFetch(
+    url,
+    { method: config.method, headers, body, signal: AbortSignal.any([signal, timeout]) },
+    { blockPrivate: HTTP_BLOCK_PRIVATE, allowedHosts: HTTP_ALLOWED_HOSTS },
+  );
   let text = await res.text();
   const truncated = text.length > HTTP_MAX_CHARS;
   if (truncated) text = text.slice(0, HTTP_MAX_CHARS);

@@ -171,7 +171,7 @@ describe("runWorkflow", () => {
       const r = recorder();
       const wf = workflow([node("t", "trigger"), node("h", "http", { url: "{{input}}/x" }), node("o", "output")], [edge("t", "h"), edge("h", "o")]);
       await runWorkflow(wf, "https://example.test", r.emit, signal());
-      expect(fetchMock.mock.calls[0][0]).toBe("https://example.test/x");
+      expect(String(fetchMock.mock.calls[0][0])).toBe("https://example.test/x");
       expect(r.end().outputs.o).toBe("page body");
       fetchMock.mockRestore();
     });

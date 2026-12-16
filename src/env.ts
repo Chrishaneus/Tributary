@@ -17,6 +17,19 @@ export const variables = defineEnvVars({
     description: "When set, the app asks for this password before showing anything. Webhooks keep using their tokens.",
     schema: (value) => value || undefined,
   },
+  HTTP_BLOCK_PRIVATE: {
+    description:
+      "Set to 1 to stop HTTP nodes from calling loopback and private-network addresses. Turn this on when others can reach the app.",
+    schema: (value) => value === "1" || value === "true",
+  },
+  HTTP_ALLOWED_HOSTS: {
+    description: "Comma-separated hosts HTTP nodes may call (subdomains included). Empty allows any host.",
+    schema: (value) =>
+      (value ?? "")
+        .split(",")
+        .map((h) => h.trim().toLowerCase())
+        .filter(Boolean),
+  },
   DEFAULT_CLAUDE_MODEL: {
     description: "Model used by new Claude nodes.",
     schema: (value) => value || DEFAULT_MODEL,

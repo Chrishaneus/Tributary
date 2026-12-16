@@ -158,9 +158,16 @@ Modules in `src/lib` are imported as `#lib/...`, the subpath imports declared in
 
 `npm start` only listens on `127.0.0.1` by default, and so does `npm run dev`. Set `APP_PASSWORD` to
 require a password for the editor and the API; webhooks keep using their own tokens. Sessions last 30
-days, and changing the password signs everyone out. HTTP request nodes can reach anything the machine
-running the server can reach, so don't expose the server publicly without adding authentication and URL
-restrictions. Keep API keys in `.env`, which is git-ignored.
+days, and changing the password signs everyone out. HTTP request nodes can reach anything the machine running the server can reach, except cloud metadata
+addresses (such as `169.254.169.254`), which are always refused. Before others can reach the app:
+
+- set `HTTP_BLOCK_PRIVATE=1` to refuse loopback and private-network addresses (hostnames are resolved and
+  checked, and so is every redirect);
+- optionally set `HTTP_ALLOWED_HOSTS` (comma-separated) to allow only those hosts and their subdomains.
+
+Authorization and cookie headers are dropped when a redirect leaves the original site. A hostname whose DNS
+answer changes between the check and the request (DNS rebinding) can still slip past
+`HTTP_BLOCK_PRIVATE`; `HTTP_ALLOWED_HOSTS` doesn't have that gap. Keep API keys in `.env`, which is git-ignored.
 
 ## License
 
