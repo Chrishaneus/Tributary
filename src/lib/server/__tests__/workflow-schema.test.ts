@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRESETS } from "#lib/server/presets.ts";
+import { PRESETS } from "#lib/server/presets/index.ts";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 
 const base = () => ({

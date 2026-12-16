@@ -97,7 +97,7 @@ describe("validateWorkflow", () => {
 });
 
 describe("presets", async () => {
-  const { PRESETS } = await import("#lib/server/presets.ts");
+  const { PRESETS } = await import("#lib/server/presets/index.ts");
   it.each(PRESETS.map((p) => [p.name, p] as const))("%s has no problems", (_name, preset) => {
     expect(validateWorkflow(preset)).toEqual([]);
   });

@@ -1,0 +1,19 @@
+import type { Preset } from "#lib/shared/types.ts";
+import { blogPipeline } from "#lib/server/presets/blog-pipeline.ts";
+import { codeReview } from "#lib/server/presets/code-review.ts";
+import { productDescriptions } from "#lib/server/presets/product-descriptions.ts";
+import { summarize } from "#lib/server/presets/summarize.ts";
+import { supportTriage } from "#lib/server/presets/support-triage.ts";
+import { translate } from "#lib/server/presets/translate.ts";
+import { webDigest } from "#lib/server/presets/web-digest.ts";
+
+/** Ready-made workflows, in the order the sidebar lists them by category. */
+export const PRESETS: Preset[] = [
+  summarize,
+  blogPipeline,
+  productDescriptions,
+  supportTriage,
+  webDigest,
+  codeReview,
+  translate,
+];
