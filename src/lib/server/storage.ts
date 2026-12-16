@@ -18,9 +18,21 @@ export async function listWorkflows(): Promise<Workflow[]> {
   await mkdir(dir(), { recursive: true });
   const files = (await readdir(dir())).filter((f) => f.endsWith(".json"));
   const workflows = await Promise.all(
-    files.map(async (f) => JSON.parse(await readFile(path.join(dir(), f), "utf8")) as Workflow),
+    files.map(async (f) => {
+      try {
+        const workflow = JSON.parse(await readFile(path.join(dir(), f), "utf8")) as Workflow;
+        if (typeof workflow?.id !== "string" || !Array.isArray(workflow.nodes)) throw new Error("not a workflow");
+        return workflow;
+      } catch (err) {
+        // One damaged file shouldn't hide every other workflow.
+        console.error(`Skipping ${f} in the workflows folder: ${(err as Error).message}`);
+        return null;
+      }
+    }),
   );
-  return workflows.sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+  return workflows
+    .filter((w): w is Workflow => w !== null)
+    .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
 }
 
 export async function getWorkflow(id: string): Promise<Workflow | null> {
