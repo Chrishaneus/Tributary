@@ -11,6 +11,7 @@
     WorkflowNodeData,
   } from "#lib/types.ts";
   import { nodeIssues } from "#lib/issues.svelte.ts";
+  import { loadModels, modelList } from "#lib/modelList.svelte.ts";
   import { runState } from "#lib/runState.svelte.ts";
 
   interface Props {
@@ -22,12 +23,7 @@
 
   let { nodeId, data, onchange, ondelete }: Props = $props();
 
-  const MODELS = [
-    { id: "claude-opus-5-5", label: "Claude Opus 5.5 (default)" },
-    { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5" },
-    { id: "claude-haiku-5-5", label: "Claude Haiku 5.5" },
-    { id: "claude-fable-5-2", label: "Claude Fable 5.2" },
-  ];
+  loadModels();
   const EFFORTS: Effort[] = ["low", "medium", "high", "xhigh", "max"];
   const CUSTOM = "__custom";
 
@@ -45,7 +41,7 @@
 
   /** Tracks "Other model id…" separately so an empty custom id doesn't snap back to a listed model. */
   let customModel = $state(false);
-  const showCustomModel = $derived(customModel || !MODELS.some((m) => m.id === claude.model));
+  const showCustomModel = $derived(customModel || !modelList.models.some((m) => m.id === claude.model));
 
   function set(patch: object) {
     onchange({ ...data, config: { ...data.config, ...patch } as WorkflowNodeData["config"] });
@@ -104,7 +100,7 @@
           set({ model: customModel ? "" : v });
         }}
       >
-        {#each MODELS as m (m.id)}
+        {#each modelList.models as m (m.id)}
           <option value={m.id}>{m.label}</option>
         {/each}
         <option value={CUSTOM}>Other model id…</option>

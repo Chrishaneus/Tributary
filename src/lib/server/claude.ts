@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { ANTHROPIC_API_KEY, MOCK_CLAUDE } from "$app/env/private";
 import { checkJsonSchema } from "#lib/json.ts";
+import { BUILTIN_MODELS, type ModelList } from "#lib/models.ts";
 import type { ClaudeConfig } from "#lib/types.ts";
 
 let client: Anthropic | undefined;
@@ -166,6 +167,29 @@ async function runMock(
     await new Promise((r) => setTimeout(r, 5));
   }
   return { text, meta: { model: config.model, mock: true, outputTokens: text.split(" ").length } };
+}
+
+const MODEL_LIST_TTL_MS = 60 * 60 * 1000;
+let modelCache: { list: ModelList; at: number } | undefined;
+
+/**
+ * Models this account can use, from the Models API, cached for an hour. Falls back to the built-in
+ * list when there are no credentials, in mock mode, or when the API can't be reached.
+ */
+export async function listModels(): Promise<ModelList> {
+  if (MOCK_CLAUDE) return { models: BUILTIN_MODELS, source: "builtin" };
+  if (modelCache && Date.now() - modelCache.at < MODEL_LIST_TTL_MS) return modelCache.list;
+  try {
+    const models = [];
+    for await (const model of getClient().models.list()) {
+      if (model.lifecycle === "active") models.push({ id: model.id, label: model.display_name });
+    }
+    if (models.length === 0) return { models: BUILTIN_MODELS, source: "builtin" };
+    modelCache = { list: { models, source: "api" }, at: Date.now() };
+    return modelCache.list;
+  } catch {
+    return { models: BUILTIN_MODELS, source: "builtin" };
+  }
 }
 
 /** One entry per model that declined and handed the request to a fallback model. */

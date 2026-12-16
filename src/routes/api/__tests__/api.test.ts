@@ -10,6 +10,7 @@ import * as run from "../run/+server";
 
 vi.mock("#lib/server/claude.ts", () => ({
   runClaude: vi.fn(),
+  listModels: vi.fn(),
   describeClaudeError: (err: unknown) => String(err),
 }));
 
@@ -124,5 +125,15 @@ describe("request bodies", () => {
     }
     expect(await statusOf(() => call(run.POST, { request: json("POST", { workflow: bad }) }))).toBe(400);
     expect(await statusOf(() => call(run.POST, { request: json("POST", { workflow: wf, input: 3 }) }))).toBe(400);
+  });
+});
+
+describe("/api/models", () => {
+  it("falls back to the built-in list when the Models API can't be used", async () => {
+    const { GET } = await import("../models/+server");
+    const { listModels } = await import("#lib/server/claude.ts");
+    vi.mocked(listModels).mockResolvedValueOnce({ models: [{ id: "m", label: "M" }], source: "builtin" });
+    const res = await call<Response>(GET, {});
+    expect(await res.json()).toEqual({ models: [{ id: "m", label: "M" }], source: "builtin" });
   });
 });
