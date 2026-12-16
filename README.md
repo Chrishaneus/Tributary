@@ -36,14 +36,19 @@ Then start the app:
 npm run dev
 ```
 
-Open <http://localhost:5173>. The API server runs on port 3001, and Vite forwards `/api` requests to it.
+Open <http://localhost:5173>.
 
 | Script | What it does |
 | --- | --- |
-| `npm run dev` | Starts the API server and the web app with live reload |
-| `npm run build` | Type-checks, then builds the web app into `dist/` |
-| `npm start` | Runs the server in production mode and serves `dist/` |
-| `npm run typecheck` | Type-checks everything |
+| `npm run dev` | Starts the app with live reload |
+| `npm run build` | Builds a Node server into `build/` |
+| `npm start` | Runs the build on <http://localhost:3000> |
+| `npm run typecheck` | Type-checks the app with `svelte-check` |
+
+`npm start` reads `.env` and defaults to `HOST=127.0.0.1`, `PORT=3000` and
+`ORIGIN=http://localhost:<PORT>`. Open the app at the `ORIGIN` address: SvelteKit rejects requests that
+change data when they come from any other origin. If you serve the app under a different address, set
+`ORIGIN` to match.
 
 ## How workflows run
 
@@ -71,23 +76,36 @@ models that support it, a request Claude declines is retried on a fallback model
 | Translate and localize | Translates text, then checks the translation in a second pass |
 
 Opening a preset loads a copy. Save it to keep your changes. Presets are defined in
-[server/presets.ts](server/presets.ts).
+[src/lib/server/presets.ts](src/lib/server/presets.ts).
 
 ## Project structure
 
+The app is a single [SvelteKit](https://svelte.dev/docs/kit) project. The page and the API are served by
+the same Node server.
+
 ```
-server/         Express API: workflow engine, Claude client, storage, presets
-  index.ts      Routes; POST /api/run streams run events as newline-delimited JSON
-  engine.ts     Runs a workflow graph in order
-  claude.ts     Anthropic SDK calls
-src/            Svelte 5 web app (Svelte Flow canvas)
-shared/         Types and node defaults shared by the server and the web app
-data/workflows/ Saved workflows (git-ignored)
+src/
+  routes/
+    +page.svelte, +page.server.ts   The editor; loads presets and saved workflows on the server
+    api/run/+server.ts              POST: runs a workflow, streams events as newline-delimited JSON
+    api/workflows/                  List, read, save and delete saved workflows
+  lib/
+    Editor.svelte, components/      Svelte 5 UI on a Svelte Flow canvas
+    server/engine.ts                Runs a workflow graph in order
+    server/claude.ts                Anthropic SDK calls
+    server/presets.ts               Preset workflows
+    types.ts, defaults.ts           Shared by the server and the browser
+  env.ts                            Declares the environment variables the server reads
+  hooks.server.ts                   Rejects cross-site API calls that change data
+scripts/start.js                    Production start with local-only defaults
+data/workflows/                     Saved workflows (git-ignored)
 ```
+
+Modules in `src/lib` are imported as `#lib/...`, the subpath imports declared in `package.json`.
 
 ## Security notes
 
-The server only listens on `127.0.0.1` by default. HTTP request nodes can reach anything the machine
+`npm start` only listens on `127.0.0.1` by default, and so does `npm run dev`. HTTP request nodes can reach anything the machine
 running the server can reach, so don't expose the server publicly without adding authentication and URL
 restrictions. Keep API keys in `.env`, which is git-ignored.
 
