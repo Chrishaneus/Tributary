@@ -55,6 +55,19 @@ Open <http://localhost:5173>.
 address you open it at, such as `localhost` or `127.0.0.1`. Behind a reverse proxy, set `ORIGIN` to the
 public address (for example `https://workflows.example.com`).
 
+## Docker
+
+```bash
+docker build -t ai-workflow-automation .
+docker run -p 3000:3000 -v workflow-data:/app/data \
+  -e APP_PASSWORD=choose-a-password -e ANTHROPIC_API_KEY=your-key \
+  ai-workflow-automation
+```
+
+Workflows and run history live in the `/app/data` volume. Inside the container the server listens on all
+interfaces, so the image turns on `HTTP_BLOCK_PRIVATE` by default; set `APP_PASSWORD` before exposing the
+port anywhere others can reach.
+
 ## Keyboard shortcuts
 
 | Keys                              | Action                                   |
