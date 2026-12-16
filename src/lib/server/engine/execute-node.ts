@@ -11,6 +11,7 @@ import { runHttp } from "#lib/server/nodes/http.ts";
 import { netPolicy } from "#lib/server/security/network-policy.ts";
 import { postToSlack } from "#lib/server/nodes/slack.ts";
 import { readFeed } from "#lib/server/nodes/rss.ts";
+import { chooseBranch } from "#lib/server/nodes/switch.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Runs a single node on its input. */
@@ -99,6 +100,10 @@ export async function executeNode(
     }
     case "template":
       return { output: renderTemplate(data.config.template, input, outputs, vars) };
+    case "switch": {
+      const { branch, matched } = chooseBranch(data.config, input);
+      return { output: input, meta: { branch, matched }, branch };
+    }
     case "condition": {
       const branch = evaluateCondition(data.config, input) ? "true" : "false";
       return { output: input, meta: { branch }, branch };

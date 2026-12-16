@@ -219,3 +219,25 @@ it("checks RSS feed node settings", () => {
     "error: Keep between 1 and 100 items.",
   ]);
 });
+
+describe("Switch node checks", () => {
+  it("needs cases, without repeats", () => {
+    const wf = workflow([node("t", "trigger"), node("s", "switch", { cases: ["a", "A"] })], [edge("t", "s")]);
+    expect(messages(wf, "s")).toEqual([
+      "warning: None of the branches is connected.",
+      'error: The case "A" is listed twice.',
+    ]);
+    const empty = workflow([node("t", "trigger"), node("s", "switch", { cases: [] })], [edge("t", "s")]);
+    expect(messages(empty, "s")).toContain("error: Add at least one case.");
+  });
+
+  it("reports connections from branches that no longer exist", () => {
+    const wf = workflow(
+      [node("t", "trigger"), node("s", "switch", { cases: ["kept"] }), node("o", "output")],
+      [edge("t", "s"), { ...edge("s", "o"), sourceHandle: "case:removed" }],
+    );
+    expect(messages(wf, "s")).toEqual([
+      "error: A connection starts from a branch that no longer exists. Reconnect it to one of the branches.",
+    ]);
+  });
+});

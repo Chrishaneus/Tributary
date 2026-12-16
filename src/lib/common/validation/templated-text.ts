@@ -33,6 +33,7 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
       return [data.config.text];
     case "rss":
       return [data.config.url];
+    case "switch":
     case "trigger":
       return [];
   }

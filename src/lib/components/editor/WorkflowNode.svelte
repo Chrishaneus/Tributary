@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Handle, Position, type NodeProps } from "@xyflow/svelte";
+  import { branchesOf } from "#lib/common/branches.ts";
   import { NODE_META } from "#lib/common/node-catalog.ts";
   import { nodeIssues } from "#lib/client/state/issues.svelte.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
@@ -9,6 +10,10 @@
 
   const meta = $derived(NODE_META[data.kind]);
   const run = $derived(runState[id]);
+  const branches = $derived(branchesOf(data));
+  // Branch handles sit in a column below the header, one row each, with their labels inside the node.
+  const BRANCH_TOP = 48;
+  const BRANCH_GAP = 22;
   const issues = $derived(nodeIssues[id] ?? []);
   const issueLevel = $derived(issues.some((i) => i.severity === "error") ? "error" : issues.length ? "warning" : null);
   const subtitle = $derived.by(() => {
@@ -22,7 +27,12 @@
   });
 </script>
 
-<div class="wf-node {run ? `status-${run.status}` : ''}" class:selected style:--accent={meta.color}>
+<div
+  class="wf-node {run ? `status-${run.status}` : ''}"
+  class:selected
+  style:--accent={meta.color}
+  style:min-height={branches ? `${BRANCH_TOP + branches.length * BRANCH_GAP}px` : undefined}
+>
   {#if data.kind !== "trigger"}
     <Handle type="target" position={Position.Left} />
   {/if}
@@ -57,11 +67,12 @@
     <div class="wf-node-error">{run.error}</div>
   {/if}
 
-  {#if data.kind === "condition"}
-    <Handle type="source" id="true" position={Position.Right} style="top: 35%" />
-    <span class="wf-handle-label" style="top: 35%">true</span>
-    <Handle type="source" id="false" position={Position.Right} style="top: 75%" />
-    <span class="wf-handle-label" style="top: 75%">false</span>
+  {#if branches}
+    {#each branches as branch, i (branch.id)}
+      {@const top = `${BRANCH_TOP + i * BRANCH_GAP + BRANCH_GAP / 2}px`}
+      <Handle type="source" id={branch.id} position={Position.Right} style="top: {top}" />
+      <span class="wf-handle-label" style="top: {top}" title={branch.label}>{branch.label}</span>
+    {/each}
   {:else if data.kind !== "output"}
     <Handle type="source" position={Position.Right} />
   {/if}

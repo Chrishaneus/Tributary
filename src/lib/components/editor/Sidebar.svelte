@@ -27,6 +27,7 @@
     "rss",
     "template",
     "condition",
+    "switch",
     "split",
     "filter",
     "json",

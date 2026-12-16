@@ -10,6 +10,7 @@ export type NodeKind =
   | "rss"
   | "template"
   | "condition"
+  | "switch"
   | "split"
   | "filter"
   | "json"
@@ -162,6 +163,17 @@ export interface RssConfig {
   limit: number;
 }
 
+/** Sends its input down the branch of the first matching case, or the default branch. */
+export interface SwitchConfig {
+  /** equals: the whole value must match a case; contains: the value must contain it. */
+  mode: "equals" | "contains";
+  /** JSON field to compare (dot-separated); empty compares the whole input. */
+  field: string;
+  /** One branch per case, in order; the first match wins. */
+  cases: string[];
+  caseSensitive: boolean;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
@@ -171,6 +183,7 @@ export interface NodeConfigMap {
   rss: RssConfig;
   browser: BrowserConfig;
   template: TemplateConfig;
+  switch: SwitchConfig;
   condition: ConditionConfig;
   split: SplitConfig;
   json: JsonConfig;

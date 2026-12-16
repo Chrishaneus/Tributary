@@ -52,3 +52,20 @@ describe("parseWorkflow", () => {
     expect(() => parseWorkflow(body)).toThrow(message);
   });
 });
+
+describe("list settings", () => {
+  const sw = (cases: unknown) => ({
+    name: "W",
+    nodes: [{ id: "s", data: { kind: "switch", config: { cases } } }],
+    edges: [],
+  });
+
+  it("accepts a list of text", () => {
+    expect(parseWorkflow(sw(["a", "b"])).nodes[0].data.config).toMatchObject({ cases: ["a", "b"] });
+  });
+
+  it("rejects anything else", () => {
+    expect(() => parseWorkflow(sw("a"))).toThrow(/cases must be a list of text/);
+    expect(() => parseWorkflow(sw([1]))).toThrow(/cases must be a list of text/);
+  });
+});

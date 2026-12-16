@@ -1,4 +1,5 @@
 import { referencedNodeIds, upstreamOf } from "#lib/common/graph.ts";
+import { branchesOf } from "#lib/common/branches.ts";
 import { checkJsonSchema } from "#lib/common/json.ts";
 import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
 import type { Issue } from "#lib/common/validation.ts";
@@ -38,9 +39,21 @@ export function checkNodeWiring(
 
   if (data.kind !== "trigger" && !hasInput) {
     at(
-      data.kind === "output" || data.kind === "condition" ? "error" : "warning",
+      data.kind === "output" || data.kind === "condition" || data.kind === "switch" ? "error" : "warning",
       "Nothing is connected to this node's input, so it runs with empty input.",
     );
+  }
+
+  // Connections from a branching node must start at one of its current branches, for example after a
+  // Switch case was renamed or removed.
+  const branches = branchesOf(data);
+  const outgoing = workflow.edges.filter((e) => e.source === node.id);
+  if (branches) {
+    const ids = new Set(branches.map((b) => b.id));
+    if (outgoing.some((e) => !e.sourceHandle || !ids.has(e.sourceHandle))) {
+      at("error", "A connection starts from a branch that no longer exists. Reconnect it to one of the branches.");
+    }
+    if (data.kind === "switch" && outgoing.length === 0) at("warning", "None of the branches is connected.");
   }
 
   // {{item}} only means something when the node runs once per list item.
@@ -168,6 +181,17 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     case "split": {
       const c = data.config;
       if (c.mode === "separator" && !c.separator) at("error", "Enter the separator to split on.");
+      break;
+    }
+    case "switch": {
+      const c = data.config;
+      if (c.cases.length === 0) at("error", "Add at least one case.");
+      const seen = new Set<string>();
+      for (const value of c.cases) {
+        const key = c.caseSensitive ? value.trim() : value.trim().toLowerCase();
+        if (seen.has(key)) at("error", `The case "${value}" is listed twice.`);
+        seen.add(key);
+      }
       break;
     }
     case "filter":

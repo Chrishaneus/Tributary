@@ -123,10 +123,15 @@
   }
   .wf-handle-label {
     position: absolute;
-    right: -36px;
+    right: 12px;
+    max-width: 60%;
     transform: translateY(-50%);
-    font-size: 10px;
+    font-size: 10.5px;
     color: var(--muted-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: right;
   }
   .svelte-flow__handle {
     width: 10px;

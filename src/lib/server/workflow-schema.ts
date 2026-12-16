@@ -18,6 +18,7 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   split: { mode: ["lines", "separator", "json"] },
   merge: { mode: ["object", "list", "text"] },
   filter: { mode: ["contains", "equals", "regex", "field"], keep: ["matching", "non-matching"] },
+  switch: { mode: ["equals", "contains"] },
 };
 
 const NODE_ID = /^[\w-]{1,80}$/;
@@ -46,7 +47,14 @@ function parseConfig(kind: NodeKind, raw: unknown, field: string): WorkflowNodeD
   const config: Record<string, unknown> = {};
   for (const [key, fallback] of Object.entries(defaults)) {
     const value = raw[key] ?? fallback;
-    if (typeof value !== typeof fallback) throw new SchemaError(`${field}.${key} must be a ${typeof fallback}.`);
+    if (Array.isArray(fallback)) {
+      // List settings (a Switch's cases) hold text.
+      if (!Array.isArray(value) || !value.every((v) => typeof v === "string")) {
+        throw new SchemaError(`${field}.${key} must be a list of text.`);
+      }
+    } else if (typeof value !== typeof fallback) {
+      throw new SchemaError(`${field}.${key} must be a ${typeof fallback}.`);
+    }
     const allowed = ALLOWED[kind]?.[key];
     if (allowed && !allowed.includes(value as string)) {
       throw new SchemaError(`${field}.${key} must be one of: ${allowed.join(", ")}.`);

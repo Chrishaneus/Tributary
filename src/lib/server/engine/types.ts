@@ -13,5 +13,5 @@ export interface NodeResult {
   output: string;
   meta?: Record<string, unknown>;
   /** For If nodes: the handle ("true" / "false") that carries data onward. */
-  branch?: "true" | "false";
+  branch?: string;
 }
