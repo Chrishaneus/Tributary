@@ -1,4 +1,5 @@
 import { NODE_DEFAULTS } from "#lib/defaults.ts";
+import { describeSchedule } from "#lib/schedule.ts";
 import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/types.ts";
 
 /** A request body that isn't a valid workflow. The message says which field is wrong. */
@@ -85,6 +86,17 @@ function parseEdge(raw: unknown, i: number): WorkflowEdge {
   };
 }
 
+function parseSchedule(raw: unknown): NonNullable<Workflow["schedule"]> {
+  if (!isObject(raw)) throw new SchemaError("schedule must be an object.");
+  if (typeof raw.enabled !== "boolean") throw new SchemaError("schedule.enabled must be true or false.");
+  const cron = str(raw.cron, "schedule.cron", "");
+  if (raw.enabled) {
+    const check = describeSchedule(cron);
+    if ("error" in check) throw new SchemaError(check.error);
+  }
+  return { enabled: raw.enabled, cron, input: str(raw.input, "schedule.input", "") };
+}
+
 /** Parses an untrusted request body into a Workflow, or throws SchemaError. */
 export function parseWorkflow(raw: unknown): Workflow {
   if (!isObject(raw)) throw new SchemaError("The workflow must be an object.");
@@ -99,5 +111,6 @@ export function parseWorkflow(raw: unknown): Workflow {
     description: str(raw.description, "description", ""),
     nodes: raw.nodes.map(parseNode),
     edges: raw.edges.map(parseEdge),
+    ...(raw.schedule === undefined || raw.schedule === null ? {} : { schedule: parseSchedule(raw.schedule) }),
   };
 }

@@ -1,6 +1,7 @@
 import { error, json } from "@sveltejs/kit";
 import { readJson, workflowOr400 } from "#lib/server/http.ts";
 import { deleteRuns } from "#lib/server/runs.ts";
+import { stopSchedule, syncSchedule } from "#lib/server/scheduler.ts";
 import { deleteWorkflow, getWorkflow, InvalidIdError, saveWorkflow } from "#lib/server/storage.ts";
 import type { RequestHandler } from "./$types";
 
@@ -27,12 +28,15 @@ export const PUT: RequestHandler = async ({ params, request }) => {
     // The webhook token is only changed through /webhook, never by saving from the editor.
     const existing = await getWorkflow(params.id);
     const { webhook: _ignored, ...fields } = workflow;
-    return json(await saveWorkflow({ ...fields, id: params.id, ...(existing?.webhook ? { webhook: existing.webhook } : {}) }));
+    const saved = await saveWorkflow({ ...fields, id: params.id, ...(existing?.webhook ? { webhook: existing.webhook } : {}) });
+    syncSchedule(saved);
+    return json(saved);
   });
 };
 
 export const DELETE: RequestHandler = ({ params }) =>
   withValidId(async () => {
+    stopSchedule(params.id);
     await deleteWorkflow(params.id);
     await deleteRuns(params.id);
     return new Response(null, { status: 204 });

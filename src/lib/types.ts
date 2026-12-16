@@ -131,6 +131,8 @@ export interface Workflow {
   updatedAt?: string;
   /** Present when the workflow can be started by POST /api/hooks/<id> with this token. */
   webhook?: { token: string };
+  /** Runs the saved workflow on a cron schedule while the server is running. */
+  schedule?: { enabled: boolean; cron: string; input: string };
 }
 
 export interface Preset extends Workflow {

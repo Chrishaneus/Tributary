@@ -92,6 +92,13 @@ The `input` field becomes the run input; a body without one is passed in as JSON
 when the run finishes, with each output's result under its label. **New token** replaces the token, and
 **Turn off** disables the URL.
 
+## Schedules
+
+Open **Schedule** in the side panel to run a saved workflow on a cron pattern, such as `0 9 * * 1-5`
+(9:00 on weekdays), with a fixed input. The panel shows the next run times as you type. Schedules use
+the server's time zone and only run while the server is running. Results go to the workflow's
+**History**.
+
 ## Presets
 
 | Preset | What it does |

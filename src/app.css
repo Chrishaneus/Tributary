@@ -256,3 +256,4 @@ details summary { cursor: pointer; }
 .run-status { display: inline-block; width: 14px; font-weight: 700; }
 .run-status.ok { color: var(--ok); }
 .run-status.failed { color: var(--err); }
+.schedule[open] > * + * { margin-top: 8px; } .schedule { display: flex; flex-direction: column; } .error-text { color: #fca5a5; }

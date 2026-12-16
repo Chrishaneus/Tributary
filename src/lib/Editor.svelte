@@ -25,6 +25,7 @@
   import Inspector from "#lib/components/Inspector.svelte";
   import PresetList from "#lib/components/PresetList.svelte";
   import RunHistory from "#lib/components/RunHistory.svelte";
+  import ScheduleSettings from "#lib/components/ScheduleSettings.svelte";
   import RunPanel from "#lib/components/RunPanel.svelte";
   import Sidebar from "#lib/components/Sidebar.svelte";
   import WorkflowNodeView from "#lib/components/WorkflowNode.svelte";
@@ -77,7 +78,13 @@
 
   const initial = untrack(() => starterWorkflow(defaultModel));
 
-  let meta = $state<{ id: string; name: string; description: string; webhook?: { token: string } }>({
+  let meta = $state<{
+    id: string;
+    name: string;
+    description: string;
+    webhook?: { token: string };
+    schedule?: Workflow["schedule"];
+  }>({
     id: initial.id,
     name: initial.name,
     description: initial.description,
@@ -134,7 +141,7 @@
   async function loadWorkflow(source: Workflow) {
     // Presets and saved workflows live in $state proxies; take a plain copy before editing.
     const wf = $state.snapshot(source) as Workflow;
-    meta = { id: wf.id, name: wf.name, description: wf.description, webhook: wf.webhook };
+    meta = { id: wf.id, name: wf.name, description: wf.description, webhook: wf.webhook, schedule: wf.schedule };
     nodes = wf.nodes as FlowNode[];
     edges = wf.edges as Edge[];
     selectedId = null;
@@ -391,6 +398,7 @@
         {outputs}
         {nodes}
       >
+        <ScheduleSettings bind:schedule={meta.schedule} {isSaved} />
         <RunHistory workflowId={meta.id} {isSaved} refreshKey={runsVersion} onopen={showRun} />
       </RunPanel>
     {/if}

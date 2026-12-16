@@ -123,3 +123,11 @@ test("keeps a history of runs and shows a past run on the canvas", async ({ page
   await page.locator(".list li button.icon").click();
   await expect(page.locator(".list li")).toHaveCount(0);
 });
+
+test("checks the schedule pattern as you type", async ({ page }) => {
+  await page.locator(".schedule summary").click();
+  await expect(page.locator(".schedule")).toContainText("Next:");
+  await page.locator(".schedule input:not([type])").fill("every morning");
+  await expect(page.locator(".schedule .error-text")).toContainText("isn't a valid cron pattern");
+  await expect(page.locator(".schedule")).toContainText("Save the workflow to start the schedule.");
+});

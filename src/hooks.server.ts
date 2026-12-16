@@ -1,5 +1,12 @@
 import { json } from "@sveltejs/kit";
-import type { Handle } from "@sveltejs/kit/hooks";
+import type { Handle, ServerInit } from "@sveltejs/kit/hooks";
+import { building } from "$app/env";
+import { startScheduler } from "#lib/server/scheduler.ts";
+
+/** Starts scheduled workflows when the server starts (not while building). */
+export const init: ServerInit = async () => {
+  if (!building) await startScheduler();
+};
 
 /**
  * Rejects API calls that change data when they come from another site.
