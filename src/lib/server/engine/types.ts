@@ -1,4 +1,4 @@
-import type { RunEvent } from "#lib/shared/types.ts";
+import type { RunEvent } from "#lib/common/types.ts";
 
 export type Emit = (event: RunEvent) => void;
 

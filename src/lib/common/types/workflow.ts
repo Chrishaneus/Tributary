@@ -1,4 +1,4 @@
-import type { WorkflowNodeData } from "#lib/shared/types/nodes.ts";
+import type { WorkflowNodeData } from "#lib/common/types/nodes.ts";
 
 export interface WorkflowNode {
   id: string;

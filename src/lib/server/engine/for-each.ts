@@ -1,6 +1,6 @@
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
 import type { Emit, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
-import type { WorkflowNode } from "#lib/shared/types.ts";
+import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** How many list items a "once per item" node processes at the same time. */
 export const ITEM_CONCURRENCY = 3;

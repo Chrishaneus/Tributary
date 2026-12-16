@@ -1,6 +1,6 @@
 import { MOCK_CLAUDE } from "$app/env/private";
 import { getClient } from "#lib/server/claude/client.ts";
-import { BUILTIN_MODELS, type ModelList } from "#lib/shared/models.ts";
+import { BUILTIN_MODELS, type ModelList } from "#lib/common/models.ts";
 
 const MODEL_LIST_TTL_MS = 60 * 60 * 1000;
 let modelCache: { list: ModelList; at: number } | undefined;

@@ -1,4 +1,4 @@
-import type { Preset } from "#lib/shared/types.ts";
+import type { Preset } from "#lib/common/types.ts";
 import { node, edge, X } from "#lib/server/presets/builders.ts";
 
 export const webDigest: Preset = {

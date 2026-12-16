@@ -1,7 +1,7 @@
 import type { NodeInput, NodeResult } from "#lib/server/engine/types.ts";
 import { evaluateCondition } from "#lib/server/nodes/condition.ts";
-import { getPath } from "#lib/shared/json.ts";
-import type { FilterConfig, JsonConfig, MergeConfig, SplitConfig } from "#lib/shared/types.ts";
+import { getPath } from "#lib/common/json.ts";
+import type { FilterConfig, JsonConfig, MergeConfig, SplitConfig } from "#lib/common/types.ts";
 
 // List and JSON nodes: Split, Filter, JSON and Merge.
 

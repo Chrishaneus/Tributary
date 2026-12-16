@@ -1,4 +1,4 @@
-import type { Preset } from "#lib/shared/types.ts";
+import type { Preset } from "#lib/common/types.ts";
 import { blogPipeline } from "#lib/server/presets/blog-pipeline.ts";
 import { codeReview } from "#lib/server/presets/code-review.ts";
 import { productDescriptions } from "#lib/server/presets/product-descriptions.ts";

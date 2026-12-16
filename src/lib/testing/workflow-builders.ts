@@ -1,4 +1,4 @@
-import { NODE_DEFAULTS } from "#lib/shared/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
 import type {
   NodeConfigMap,
   NodeKind,
@@ -7,7 +7,7 @@ import type {
   Workflow,
   WorkflowEdge,
   WorkflowNode,
-} from "#lib/shared/types.ts";
+} from "#lib/common/types.ts";
 
 export function node<K extends NodeKind>(id: string, kind: K, config: Partial<NodeConfigMap[K]> = {}): WorkflowNode {
   return {

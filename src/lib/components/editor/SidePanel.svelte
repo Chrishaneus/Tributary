@@ -6,8 +6,8 @@
   import RunHistory from "#lib/components/run/RunHistory.svelte";
   import RunPanel from "#lib/components/run/RunPanel.svelte";
   import ScheduleSettings from "#lib/components/run/ScheduleSettings.svelte";
-  import type { Workflow, WorkflowNodeData } from "#lib/shared/types.ts";
-  import type { Issue } from "#lib/shared/validation.ts";
+  import type { Workflow, WorkflowNodeData } from "#lib/common/types.ts";
+  import type { Issue } from "#lib/common/validation.ts";
 
   interface Props {
     /** The selected node, if any: its settings are shown instead of the run panel. */

@@ -1,4 +1,4 @@
-import type { Workflow, WorkflowNode } from "#lib/shared/types.ts";
+import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
 
 export class WorkflowLoopError extends Error {
   constructor() {

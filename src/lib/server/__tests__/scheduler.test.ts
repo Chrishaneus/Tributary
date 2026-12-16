@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { describeSchedule } from "#lib/shared/schedule.ts";
+import { describeSchedule } from "#lib/common/schedule.ts";
 import { listRuns } from "#lib/server/storage/runs.ts";
 import { nextScheduledRun, runScheduled, stopSchedule, syncSchedule } from "#lib/server/scheduler.ts";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";

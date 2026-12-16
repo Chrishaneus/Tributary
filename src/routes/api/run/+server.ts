@@ -3,7 +3,7 @@ import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { readJson, workflowOr400 } from "#lib/server/request-body.ts";
 import { createRunRecorder } from "#lib/server/storage/runs.ts";
 import { getWorkflow } from "#lib/server/storage/workflows.ts";
-import type { RunEvent } from "#lib/shared/types.ts";
+import type { RunEvent } from "#lib/common/types.ts";
 import type { RequestHandler } from "./$types";
 
 /** Runs a workflow and streams RunEvents back as newline-delimited JSON. */

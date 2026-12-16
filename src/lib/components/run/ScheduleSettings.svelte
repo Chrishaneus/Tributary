@@ -1,11 +1,11 @@
 <script lang="ts">
-  import Section from "#lib/components/common/Section.svelte";
+  import Section from "#lib/components/controls/Section.svelte";
   import { Checkbox } from "#lib/components/ui/checkbox/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
-  import { describeSchedule } from "#lib/shared/schedule.ts";
-  import type { Workflow } from "#lib/shared/types.ts";
+  import { describeSchedule } from "#lib/common/schedule.ts";
+  import type { Workflow } from "#lib/common/types.ts";
 
   type Schedule = NonNullable<Workflow["schedule"]>;
 

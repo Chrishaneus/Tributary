@@ -1,14 +1,14 @@
 <script lang="ts">
-  import Section from "#lib/components/common/Section.svelte";
+  import Section from "#lib/components/controls/Section.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { Snippet } from "svelte";
-  import type { NodeDataOf, WorkflowNodeData } from "#lib/shared/types.ts";
+  import type { NodeDataOf, WorkflowNodeData } from "#lib/common/types.ts";
   import type { RunLogEntry } from "#lib/client/flow.ts";
-  import { formatDollars, totalUsage } from "#lib/shared/pricing.ts";
+  import { formatDollars, totalUsage } from "#lib/common/pricing.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
-  import type { Issue } from "#lib/shared/validation.ts";
+  import type { Issue } from "#lib/common/validation.ts";
 
   interface Props {
     input: string;

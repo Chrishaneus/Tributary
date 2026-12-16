@@ -1,4 +1,4 @@
-import { BUILTIN_MODELS, type ModelList } from "#lib/shared/models.ts";
+import { BUILTIN_MODELS, type ModelList } from "#lib/common/models.ts";
 
 /** Models offered in Claude node settings. Starts with the built-in list until the server answers. */
 export const modelList: ModelList = $state({ models: BUILTIN_MODELS, source: "builtin" });

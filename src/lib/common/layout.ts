@@ -1,5 +1,5 @@
-import { topologicalOrder } from "#lib/shared/graph.ts";
-import type { WorkflowEdge, WorkflowNode } from "#lib/shared/types.ts";
+import { topologicalOrder } from "#lib/common/graph.ts";
+import type { WorkflowEdge, WorkflowNode } from "#lib/common/types.ts";
 
 const COLUMN_WIDTH = 280;
 const ROW_HEIGHT = 130;

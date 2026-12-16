@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateCost, formatDollars, totalUsage } from "#lib/shared/pricing.ts";
+import { estimateCost, formatDollars, totalUsage } from "#lib/common/pricing.ts";
 
 describe("pricing", () => {
   it("prices input, output and cache tokens", () => {

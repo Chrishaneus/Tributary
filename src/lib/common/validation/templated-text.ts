@@ -1,4 +1,4 @@
-import type { Workflow } from "#lib/shared/types.ts";
+import type { Workflow } from "#lib/common/types.ts";
 
 /** Text fields of a node that may contain placeholders. */
 export function templatedText(node: Workflow["nodes"][number]): string[] {

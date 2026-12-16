@@ -21,15 +21,15 @@
   import PresetList from "#lib/components/editor/PresetList.svelte";
   import Sidebar from "#lib/components/editor/Sidebar.svelte";
   import WorkflowNodeView from "#lib/components/editor/WorkflowNode.svelte";
-  import { NODE_META } from "#lib/shared/node-catalog.ts";
+  import { NODE_META } from "#lib/common/node-catalog.ts";
   import { downloadWorkflow, readJsonFile } from "#lib/client/files.ts";
   import { DRAG_MIME, type FlowNode } from "#lib/client/flow.ts";
   import { setNodeIssues } from "#lib/client/state/issues.svelte.ts";
-  import { autoLayout } from "#lib/shared/layout.ts";
+  import { autoLayout } from "#lib/common/layout.ts";
   import { RunSession } from "#lib/client/state/run-session.svelte.ts";
-  import type { NodeKind, Preset, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/shared/types.ts";
+  import type { NodeKind, Preset, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/common/types.ts";
   import { UndoHistory } from "#lib/client/state/undo-history.svelte.ts";
-  import { hasErrors, validateWorkflow } from "#lib/shared/validation.ts";
+  import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
   import {
     COLUMN_GAP,
     freeSpot,

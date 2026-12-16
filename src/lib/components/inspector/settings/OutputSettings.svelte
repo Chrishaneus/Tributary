@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { OutputConfig } from "#lib/shared/types.ts";
+  import type { OutputConfig } from "#lib/common/types.ts";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Output nodes. */

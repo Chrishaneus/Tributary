@@ -1,5 +1,5 @@
 import type { Node } from "@xyflow/svelte";
-import type { WorkflowNodeData } from "#lib/shared/types.ts";
+import type { WorkflowNodeData } from "#lib/common/types.ts";
 
 export type FlowNode = Node<WorkflowNodeData, "workflow">;
 

@@ -2,8 +2,8 @@
   import X from "@lucide/svelte/icons/x";
   import { Button } from "#lib/components/ui/button/index.js";
   import type { Snippet } from "svelte";
-  import { NODE_META } from "#lib/shared/node-catalog.ts";
-  import type { NodeKind, Workflow } from "#lib/shared/types.ts";
+  import { NODE_META } from "#lib/common/node-catalog.ts";
+  import type { NodeKind, Workflow } from "#lib/common/types.ts";
   import { DRAG_MIME } from "#lib/client/flow.ts";
 
   interface Props {

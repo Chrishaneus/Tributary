@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NODE_DEFAULTS } from "#lib/shared/node-catalog.ts";
-import type { ClaudeConfig } from "#lib/shared/types.ts";
+import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import type { ClaudeConfig } from "#lib/common/types.ts";
 
 // A fake SDK client: each stream() call returns the next queued message.
 const requests: Record<string, unknown>[] = [];

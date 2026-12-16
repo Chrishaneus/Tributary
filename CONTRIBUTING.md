@@ -40,7 +40,7 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
 
 - **Server-only code** goes in `src/lib/server/`. SvelteKit refuses to bundle it for the browser.
 - **Browser-only code** goes in `src/lib/client/`, and reactive stores in `src/lib/client/state/`.
-- **Code used by both sides** (types, validation, the graph helpers) goes in `src/lib/shared/`. It must
+- **Code used by both sides** (types, validation, the graph helpers) goes in `src/lib/common/`. It must
   not import from `src/lib/server/` or `src/lib/client/`.
 - **API endpoints** are `+server.ts` files under `src/routes/api/`. Endpoints that change data should
   read their body with `readJson` and parse workflows with `workflowOr400` from
@@ -52,13 +52,13 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
 
 ## Adding a node kind
 
-1. Add its settings type and kind name in `src/lib/shared/types/nodes.ts`.
-2. Add its defaults, title, color and icon in `src/lib/shared/node-catalog.ts`, and add it to the palette
+1. Add its settings type and kind name in `src/lib/common/types/nodes.ts`.
+2. Add its defaults, title, color and icon in `src/lib/common/node-catalog.ts`, and add it to the palette
    in `src/lib/components/editor/Sidebar.svelte`.
 3. Put the work it does in `src/lib/server/nodes/`, and call it from `executeNode` in
    `src/lib/server/engine/execute-node.ts`.
-4. Check its settings in `checkNodeSettings` in `src/lib/shared/validation/node-checks.ts`, list text
-   fields that take placeholders in `src/lib/shared/validation/templated-text.ts`, and list any
+4. Check its settings in `checkNodeSettings` in `src/lib/common/validation/node-checks.ts`, list text
+   fields that take placeholders in `src/lib/common/validation/templated-text.ts`, and list any
    fixed-choice settings in `ALLOWED` in `src/lib/server/workflow-schema.ts`.
 5. Add a settings component in `src/lib/components/inspector/settings/` and register it in `SETTINGS`
    in `src/lib/components/inspector/Inspector.svelte`.

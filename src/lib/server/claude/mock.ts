@@ -1,5 +1,5 @@
 import type { ClaudeResult } from "#lib/server/claude/client.ts";
-import type { ClaudeConfig } from "#lib/shared/types.ts";
+import type { ClaudeConfig } from "#lib/common/types.ts";
 
 /** Builds a placeholder value that matches a JSON Schema: the first enum value, empty text, 0, and so on. */
 function sampleFor(schema: unknown): unknown {

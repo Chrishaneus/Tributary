@@ -2,7 +2,7 @@
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
-  import type { TemplateConfig } from "#lib/shared/types.ts";
+  import type { TemplateConfig } from "#lib/common/types.ts";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Template nodes. */

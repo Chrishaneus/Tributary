@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { truncationNote } from "#lib/shared/truncation.ts";
+import { truncationNote } from "#lib/common/truncation.ts";
 
 it("explains cut HTTP responses and Claude replies differently", () => {
   expect(truncationNote({ truncated: false })).toBeNull();

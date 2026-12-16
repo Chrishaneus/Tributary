@@ -3,7 +3,7 @@ import { executeNode } from "#lib/server/engine/execute-node.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import type { ItemVars } from "#lib/server/engine/template.ts";
 import type { Emit, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
-import type { WorkflowNode } from "#lib/shared/types.ts";
+import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Wait before retry n is 1 s, 2 s, 4 s, … */
 const RETRY_BASE_DELAY_MS = 1000;

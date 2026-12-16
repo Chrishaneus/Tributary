@@ -1,5 +1,5 @@
 import type { Edge } from "@xyflow/svelte";
-import { NODE_DEFAULTS } from "#lib/shared/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
 import type { FlowNode } from "#lib/client/flow.ts";
 import type {
   ClaudeConfig,
@@ -8,7 +8,7 @@ import type {
   WorkflowEdge,
   WorkflowNode,
   WorkflowNodeData,
-} from "#lib/shared/types.ts";
+} from "#lib/common/types.ts";
 
 export const shortId = () => Math.random().toString(36).slice(2, 7);
 export const newWorkflowId = () => `wf-${Date.now().toString(36)}${shortId()}`;

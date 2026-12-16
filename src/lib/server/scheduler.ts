@@ -1,5 +1,5 @@
 import { Cron } from "croner";
-import type { Workflow } from "#lib/shared/types.ts";
+import type { Workflow } from "#lib/common/types.ts";
 import { runToCompletion } from "#lib/server/engine/run-workflow.ts";
 import { createRunRecorder } from "#lib/server/storage/runs.ts";
 import { parseWorkflow } from "#lib/server/workflow-schema.ts";

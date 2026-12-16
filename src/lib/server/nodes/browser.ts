@@ -1,4 +1,4 @@
-import type { BrowserConfig } from "#lib/shared/types.ts";
+import type { BrowserConfig } from "#lib/common/types.ts";
 import { assertAllowed, type NetPolicy } from "#lib/server/security/network-guard.ts";
 
 /** Longer results are cut, like HTTP responses. */

@@ -1,9 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { ANTHROPIC_API_KEY, MOCK_CLAUDE } from "$app/env/private";
-import { checkJsonSchema } from "#lib/shared/json.ts";
+import { checkJsonSchema } from "#lib/common/json.ts";
 import { CREDENTIALS_HINT, fallbacksIn } from "#lib/server/claude/errors.ts";
 import { runMock } from "#lib/server/claude/mock.ts";
-import type { ClaudeConfig } from "#lib/shared/types.ts";
+import type { ClaudeConfig } from "#lib/common/types.ts";
 
 let client: Anthropic | undefined;
 

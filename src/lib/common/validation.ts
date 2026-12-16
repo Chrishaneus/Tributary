@@ -1,6 +1,6 @@
-import { topologicalOrder, WorkflowLoopError } from "#lib/shared/graph.ts";
-import { checkNodeSettings, checkNodeWiring } from "#lib/shared/validation/node-checks.ts";
-import type { Workflow } from "#lib/shared/types.ts";
+import { topologicalOrder, WorkflowLoopError } from "#lib/common/graph.ts";
+import { checkNodeSettings, checkNodeWiring } from "#lib/common/validation/node-checks.ts";
+import type { Workflow } from "#lib/common/types.ts";
 
 export interface Issue {
   /** The node the problem is on; absent for problems with the workflow as a whole. */

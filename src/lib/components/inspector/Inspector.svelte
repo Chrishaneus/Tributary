@@ -22,8 +22,8 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { NODE_META } from "#lib/shared/node-catalog.ts";
-  import type { NodeConfigMap, NodeKind, WorkflowNodeData } from "#lib/shared/types.ts";
+  import { NODE_META } from "#lib/common/node-catalog.ts";
+  import type { NodeConfigMap, NodeKind, WorkflowNodeData } from "#lib/common/types.ts";
 
   interface Props {
     nodeId: string;

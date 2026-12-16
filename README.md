@@ -154,8 +154,8 @@ the same Node server.
 src/
   routes/                     Pages and API endpoints (+page.svelte, api/**/+server.ts)
   lib/
-    shared/                   Used by the browser and the server
-      types/                  Node, workflow and run types (import them from shared/types.ts)
+    common/                   Used by the browser and the server
+      types/                  Node, workflow and run types (import them from common/types.ts)
       validation/             Checks a workflow before it runs (limits, node checks)
       node-catalog.ts         Each node kind's defaults, title, color and icon
       graph.ts, layout.ts     Run order, Tidy up layout
@@ -167,7 +167,7 @@ src/
       editor/                 Editor, TopBar, Sidebar, SidePanel, the canvas node
       inspector/              Node settings: one component per kind in settings/, shared fields
       run/                    Run panel, schedule, history
-      common/                 Small shared components (Choice, Section)
+      controls/               Small shared controls (Choice, Section)
       ui/                     shadcn-svelte components (generated; not linted or reformatted)
     server/                   Server only
       engine/                 Runs workflows: scheduler, node dispatch, retries, per-item runs, templates

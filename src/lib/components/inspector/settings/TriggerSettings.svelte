@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
-  import type { TriggerConfig } from "#lib/shared/types.ts";
+  import type { TriggerConfig } from "#lib/common/types.ts";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Manual trigger nodes. */

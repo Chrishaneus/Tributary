@@ -1,4 +1,4 @@
-import type { RunEvent, RunRecord, RunSummary, Workflow } from "#lib/shared/types.ts";
+import type { RunEvent, RunRecord, RunSummary, Workflow } from "#lib/common/types.ts";
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {

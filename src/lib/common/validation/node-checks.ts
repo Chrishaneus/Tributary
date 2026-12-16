@@ -1,9 +1,9 @@
-import { referencedNodeIds, upstreamOf } from "#lib/shared/graph.ts";
-import { checkJsonSchema } from "#lib/shared/json.ts";
-import type { Workflow, WorkflowNode } from "#lib/shared/types.ts";
-import type { Issue } from "#lib/shared/validation.ts";
-import { MAX_RETRIES, MAX_TIMEOUT_SECONDS, MAX_TOKENS_LIMIT, MAX_WAIT_SECONDS } from "#lib/shared/validation/limits.ts";
-import { templatedText } from "#lib/shared/validation/templated-text.ts";
+import { referencedNodeIds, upstreamOf } from "#lib/common/graph.ts";
+import { checkJsonSchema } from "#lib/common/json.ts";
+import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
+import type { Issue } from "#lib/common/validation.ts";
+import { MAX_RETRIES, MAX_TIMEOUT_SECONDS, MAX_TOKENS_LIMIT, MAX_WAIT_SECONDS } from "#lib/common/validation/limits.ts";
+import { templatedText } from "#lib/common/validation/templated-text.ts";
 
 /** Reports one problem on the node being checked. */
 export type Report = (severity: Issue["severity"], message: string) => void;

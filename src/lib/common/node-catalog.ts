@@ -1,4 +1,4 @@
-import type { NodeConfigMap, NodeKind } from "#lib/shared/types.ts";
+import type { NodeConfigMap, NodeKind } from "#lib/common/types.ts";
 
 export const DEFAULT_MODEL = "claude-opus-5-5";
 

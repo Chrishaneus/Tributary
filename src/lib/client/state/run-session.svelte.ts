@@ -1,9 +1,9 @@
 import { runWorkflow } from "#lib/client/api.ts";
 import type { RunLogEntry } from "#lib/client/flow.ts";
 import { resetRunState, runState } from "#lib/client/state/run-state.svelte.ts";
-import { dateTimeOf, timeOf } from "#lib/shared/format.ts";
-import { truncationNote } from "#lib/shared/truncation.ts";
-import type { RunEvent, RunRecord, Workflow } from "#lib/shared/types.ts";
+import { dateTimeOf, timeOf } from "#lib/common/format.ts";
+import { truncationNote } from "#lib/common/truncation.ts";
+import type { RunEvent, RunRecord, Workflow } from "#lib/common/types.ts";
 
 const now = () => new Date().toLocaleTimeString();
 

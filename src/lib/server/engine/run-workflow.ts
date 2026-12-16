@@ -2,9 +2,9 @@ import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { executeForEach, runsPerItem } from "#lib/server/engine/for-each.ts";
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
 import type { Emit, NodeInput } from "#lib/server/engine/types.ts";
-import { topologicalOrder } from "#lib/shared/graph.ts";
-import { previewOf, type RunEvent, type Workflow, type WorkflowNode } from "#lib/shared/types.ts";
-import { hasErrors, validateWorkflow } from "#lib/shared/validation.ts";
+import { topologicalOrder } from "#lib/common/graph.ts";
+import { previewOf, type RunEvent, type Workflow, type WorkflowNode } from "#lib/common/types.ts";
+import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
 
 /**
  * Runs a workflow and reports progress through `emit`.

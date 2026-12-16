@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { edge, node, workflow } from "#lib/testing/workflow-builders.ts";
-import { hasErrors, validateWorkflow } from "#lib/shared/validation.ts";
+import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
 
 const messages = (wf: ReturnType<typeof workflow>, nodeId?: string) =>
   validateWorkflow(wf)

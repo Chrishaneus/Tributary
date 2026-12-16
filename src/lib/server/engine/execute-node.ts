@@ -9,7 +9,7 @@ import { filterItems, mergeInputs, pickJson, splitItems } from "#lib/server/node
 import { runGit } from "#lib/server/nodes/git/index.ts";
 import { runHttp } from "#lib/server/nodes/http.ts";
 import { netPolicy } from "#lib/server/security/network-policy.ts";
-import type { WorkflowNode } from "#lib/shared/types.ts";
+import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Runs a single node on its input. */
 export async function executeNode(

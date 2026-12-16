@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoLayout } from "#lib/shared/layout.ts";
+import { autoLayout } from "#lib/common/layout.ts";
 
 const n = (id: string, y = 0) => ({ id, position: { x: Math.random() * 900, y } });
 

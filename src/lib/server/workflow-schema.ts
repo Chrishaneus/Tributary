@@ -1,6 +1,6 @@
-import { NODE_DEFAULTS } from "#lib/shared/node-catalog.ts";
-import { describeSchedule } from "#lib/shared/schedule.ts";
-import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/shared/types.ts";
+import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import { describeSchedule } from "#lib/common/schedule.ts";
+import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/common/types.ts";
 
 /** A request body that isn't a valid workflow. The message says which field is wrong. */
 export class SchemaError extends Error {}

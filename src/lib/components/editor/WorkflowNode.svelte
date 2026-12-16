@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Handle, Position, type NodeProps } from "@xyflow/svelte";
-  import { NODE_META } from "#lib/shared/node-catalog.ts";
+  import { NODE_META } from "#lib/common/node-catalog.ts";
   import { nodeIssues } from "#lib/client/state/issues.svelte.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
   import type { FlowNode } from "#lib/client/flow.ts";

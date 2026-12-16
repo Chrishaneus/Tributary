@@ -1,8 +1,8 @@
 <script lang="ts">
-  import Section from "#lib/components/common/Section.svelte";
+  import Section from "#lib/components/controls/Section.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { api } from "#lib/client/api.ts";
-  import type { RunSummary } from "#lib/shared/types.ts";
+  import type { RunSummary } from "#lib/common/types.ts";
 
   interface Props {
     workflowId: string;

@@ -1,10 +1,10 @@
 <script lang="ts">
-  import Choice from "#lib/components/common/Choice.svelte";
+  import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
-  import type { GitConfig } from "#lib/shared/types.ts";
+  import type { GitConfig } from "#lib/common/types.ts";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Git nodes. */

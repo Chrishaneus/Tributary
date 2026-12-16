@@ -1,4 +1,4 @@
-import type { Workflow } from "#lib/shared/types.ts";
+import type { Workflow } from "#lib/common/types.ts";
 
 /** Downloads a workflow as a `.workflow.json` file. The webhook token is left out. */
 export function downloadWorkflow(workflow: Workflow): void {

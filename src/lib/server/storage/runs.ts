@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { RunEvent, RunRecord, RunSummary, RunTrigger, Workflow } from "#lib/shared/types.ts";
+import type { RunEvent, RunRecord, RunSummary, RunTrigger, Workflow } from "#lib/common/types.ts";
 
 export type { RunRecord, RunSummary, RunTrigger };
 

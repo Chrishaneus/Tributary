@@ -1,8 +1,8 @@
 <script lang="ts">
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { MAX_WAIT_SECONDS } from "#lib/shared/validation/limits.ts";
-  import type { WaitConfig } from "#lib/shared/types.ts";
+  import { MAX_WAIT_SECONDS } from "#lib/common/validation/limits.ts";
+  import type { WaitConfig } from "#lib/common/types.ts";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Wait nodes. */

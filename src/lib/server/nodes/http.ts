@@ -3,7 +3,7 @@ import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch } from "#lib/server/security/network-guard.ts";
 import { netPolicy } from "#lib/server/security/network-policy.ts";
 import { fillSecrets } from "#lib/server/security/secrets.ts";
-import type { HttpConfig } from "#lib/shared/types.ts";
+import type { HttpConfig } from "#lib/common/types.ts";
 
 const HTTP_DEFAULT_TIMEOUT_MS = 30_000;
 const HTTP_MAX_CHARS = 500_000;

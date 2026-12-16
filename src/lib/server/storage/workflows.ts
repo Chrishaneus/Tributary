@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { Workflow } from "#lib/shared/types.ts";
+import type { Workflow } from "#lib/common/types.ts";
 
 /** Where workflows are saved. WORKFLOWS_DIR overrides it (the tests use a temporary folder). */
 const dir = () => path.resolve(process.env.WORKFLOWS_DIR || "data/workflows");
