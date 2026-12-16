@@ -28,6 +28,7 @@
     "template",
     "condition",
     "switch",
+    "approval",
     "split",
     "filter",
     "json",

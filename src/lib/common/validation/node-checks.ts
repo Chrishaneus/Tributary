@@ -4,6 +4,7 @@ import { checkJsonSchema } from "#lib/common/json.ts";
 import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
 import type { Issue } from "#lib/common/validation.ts";
 import {
+  MAX_APPROVAL_MINUTES,
   MAX_FEED_ITEMS,
   MAX_RETRIES,
   MAX_TIMEOUT_SECONDS,
@@ -53,7 +54,9 @@ export function checkNodeWiring(
     if (outgoing.some((e) => !e.sourceHandle || !ids.has(e.sourceHandle))) {
       at("error", "A connection starts from a branch that no longer exists. Reconnect it to one of the branches.");
     }
-    if (data.kind === "switch" && outgoing.length === 0) at("warning", "None of the branches is connected.");
+    if ((data.kind === "switch" || data.kind === "approval") && outgoing.length === 0) {
+      at("warning", "None of the branches is connected.");
+    }
   }
 
   // {{item}} only means something when the node runs once per list item.
@@ -181,6 +184,14 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     case "split": {
       const c = data.config;
       if (c.mode === "separator" && !c.separator) at("error", "Enter the separator to split on.");
+      break;
+    }
+    case "approval": {
+      const c = data.config;
+      if (!c.message.trim()) at("error", "Enter what to ask.");
+      if (!Number.isFinite(c.timeoutMinutes) || c.timeoutMinutes < 1 || c.timeoutMinutes > MAX_APPROVAL_MINUTES) {
+        at("error", `Wait between 1 and ${MAX_APPROVAL_MINUTES} minutes.`);
+      }
       break;
     }
     case "switch": {

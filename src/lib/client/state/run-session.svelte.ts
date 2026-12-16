@@ -17,6 +17,8 @@ export class RunSession {
   outputs = $state<Record<string, string>>({});
   /** Bumped after each run so the history list reloads. */
   version = $state(0);
+  /** Bumped when a node starts waiting for approval, so the approvals list reloads at once. */
+  waitingVersion = $state(0);
 
   #abort: AbortController | null = null;
 
@@ -114,6 +116,11 @@ export class RunSession {
       case "node-retry":
         runState[event.nodeId] = { status: "running", input: runState[event.nodeId]?.input, output: "" };
         this.#write(`${label} failed (${event.error}). Retry ${event.attempt}…`, "error");
+        break;
+      case "node-waiting":
+        runState[event.nodeId] = { ...(runState[event.nodeId] ?? { output: "" }), status: "waiting" };
+        this.#write(`${label} is waiting for approval: ${event.message.split("\n")[0].slice(0, 80)}`);
+        this.waitingVersion++;
         break;
       case "node-skip":
         runState[event.nodeId] = { status: "skipped", output: "" };

@@ -96,6 +96,13 @@
     background: var(--warn);
     animation: pulse 1s infinite;
   }
+  .wf-node-status.waiting {
+    background: #f43f5e;
+    animation: pulse 1.6s infinite;
+  }
+  .wf-node.status-waiting {
+    box-shadow: 0 0 0 2px color-mix(in srgb, #f43f5e 55%, transparent);
+  }
   .wf-node-status.success {
     background: var(--ok);
   }

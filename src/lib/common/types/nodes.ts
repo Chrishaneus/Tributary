@@ -11,6 +11,7 @@ export type NodeKind =
   | "template"
   | "condition"
   | "switch"
+  | "approval"
   | "split"
   | "filter"
   | "json"
@@ -174,6 +175,14 @@ export interface SwitchConfig {
   caseSensitive: boolean;
 }
 
+/** Pauses the run until a person approves or rejects in the editor. */
+export interface ApprovalConfig {
+  /** What the person is asked; placeholders work. */
+  message: string;
+  /** Minutes to wait before the run stops with an error. */
+  timeoutMinutes: number;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   claude: ClaudeConfig;
@@ -183,6 +192,7 @@ export interface NodeConfigMap {
   rss: RssConfig;
   browser: BrowserConfig;
   template: TemplateConfig;
+  approval: ApprovalConfig;
   switch: SwitchConfig;
   condition: ConditionConfig;
   split: SplitConfig;

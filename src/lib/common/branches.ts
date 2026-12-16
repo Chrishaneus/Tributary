@@ -26,6 +26,11 @@ export function branchesOf(data: WorkflowNodeData): Branch[] | null {
         ...data.config.cases.map((value) => ({ id: caseHandle(value), label: value || "(empty)" })),
         { id: DEFAULT_BRANCH, label: "default" },
       ];
+    case "approval":
+      return [
+        { id: "approved", label: "approved" },
+        { id: "rejected", label: "rejected" },
+      ];
     default:
       return null;
   }

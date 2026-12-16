@@ -57,6 +57,10 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
     config: { url: "{{input}}", action: "text", selector: "", waitFor: "", retries: 0, timeoutSeconds: 0 },
   },
   template: { label: "Template", config: { template: "{{input}}", forEach: false } },
+  approval: {
+    label: "Approval",
+    config: { message: "Approve this?\n\n{{input}}", timeoutMinutes: 60 },
+  },
   switch: {
     label: "Switch",
     config: { mode: "equals", field: "", cases: ["first", "second"], caseSensitive: false },
@@ -85,6 +89,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   rss: { title: "RSS feed", description: "Read the newest items of a feed", color: "#fb923c", icon: "◉" },
   browser: { title: "Browser", description: "Open a page in a real browser", color: "#06b6d4", icon: "◎" },
   template: { title: "Template", description: "Reshape text with placeholders", color: "#8b5cf6", icon: "{ }" },
+  approval: { title: "Approval", description: "Wait for a person to approve", color: "#f43f5e", icon: "✋" },
   switch: { title: "Switch", description: "Branch on one of several values", color: "#0ea5e9", icon: "⑃" },
   condition: { title: "If", description: "Branch on the input's content", color: "#10b981", icon: "⑂" },
   split: { title: "Split", description: "Turn text into a list of items", color: "#ec4899", icon: "☰" },

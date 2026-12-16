@@ -1,4 +1,4 @@
-import type { RunEvent, RunRecord, RunSummary, Workflow } from "#lib/common/types.ts";
+import type { PendingApproval, RunEvent, RunRecord, RunSummary, Workflow } from "#lib/common/types.ts";
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -31,6 +31,13 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(raw),
     }).then((r) => json<Workflow>(r)),
+  listApprovals: () => fetch("/api/approvals").then((r) => json<PendingApproval[]>(r)),
+  decideApproval: (id: string, approved: boolean, note = "") =>
+    fetch(`/api/approvals/${encodeURIComponent(id)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ approved, note }),
+    }).then((r) => json<{ ok: true }>(r)),
   deleteWorkflow: async (id: string) => {
     const res = await fetch(`/api/workflows/${encodeURIComponent(id)}`, { method: "DELETE" });
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);

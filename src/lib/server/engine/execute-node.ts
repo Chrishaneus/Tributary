@@ -12,6 +12,7 @@ import { netPolicy } from "#lib/server/security/network-policy.ts";
 import { postToSlack } from "#lib/server/nodes/slack.ts";
 import { readFeed } from "#lib/server/nodes/rss.ts";
 import { chooseBranch } from "#lib/server/nodes/switch.ts";
+import { waitForApproval } from "#lib/server/approvals.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Runs a single node on its input. */
@@ -98,6 +99,23 @@ export async function executeNode(
     }
     case "template":
       return { output: renderTemplate(data.config.template, input, ctx.outputs, vars) };
+    case "approval": {
+      const message = renderTemplate(data.config.message, input, ctx.outputs, vars);
+      const decision = await waitForApproval(
+        {
+          workflowId: ctx.workflow.id,
+          workflowName: ctx.workflow.name,
+          nodeId: node.id,
+          nodeLabel: data.label,
+          message,
+        },
+        data.config.timeoutMinutes,
+        signal,
+        (approvalId) => ctx.emit({ type: "node-waiting", nodeId: node.id, approvalId, message }),
+      );
+      const branch = decision.approved ? "approved" : "rejected";
+      return { output: input, meta: { branch, note: decision.note }, branch };
+    }
     case "switch": {
       const { branch, matched } = chooseBranch(data.config, input);
       return { output: input, meta: { branch, matched }, branch };

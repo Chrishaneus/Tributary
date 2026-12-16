@@ -73,6 +73,7 @@
       log={session.log}
       outputs={session.outputs}
       {nodes}
+      approvalsKey={session.waitingVersion}
     >
       <ScheduleSettings bind:schedule {isSaved} />
       <RunHistory workflowId={meta.id} {isSaved} refreshKey={session.version} onopen={onshowrun} />

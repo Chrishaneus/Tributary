@@ -2,7 +2,19 @@ import type { Issue } from "#lib/common/validation.ts";
 
 // Run events, streamed while a workflow runs, and the records kept in run history.
 
-export type NodeStatus = "pending" | "running" | "success" | "error" | "skipped";
+export type NodeStatus = "pending" | "running" | "waiting" | "success" | "error" | "skipped";
+
+/** A run waiting for a person to approve or reject (Approval node). */
+export interface PendingApproval {
+  id: string;
+  workflowId: string;
+  workflowName: string;
+  nodeId: string;
+  nodeLabel: string;
+  message: string;
+  createdAt: string;
+  expiresAt: string;
+}
 
 /** Events streamed from POST /api/run as newline-delimited JSON. */
 export type RunEvent =
@@ -13,6 +25,7 @@ export type RunEvent =
   | { type: "node-thinking"; nodeId: string; text: string }
   | { type: "node-end"; nodeId: string; output: string; meta?: Record<string, unknown> }
   | { type: "node-skip"; nodeId: string }
+  | { type: "node-waiting"; nodeId: string; approvalId: string; message: string }
   | { type: "node-retry"; nodeId: string; attempt: number; error: string }
   | { type: "node-error"; nodeId: string; error: string }
   | { type: "run-end"; ok: boolean; outputs: Record<string, string>; error?: string; issues?: Issue[] };

@@ -1,5 +1,6 @@
 <script lang="ts">
   import Section from "#lib/components/controls/Section.svelte";
+  import ApprovalList from "#lib/components/run/ApprovalList.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
@@ -27,6 +28,8 @@
     ontogglewebhook: (enabled: boolean) => void;
     /** Shown above the run log, for example the run history. */
     children?: Snippet;
+    /** Changes when a run in this page starts waiting for approval. */
+    approvalsKey: number;
   }
 
   let {
@@ -45,6 +48,7 @@
     webhook,
     ontogglewebhook,
     children,
+    approvalsKey,
   }: Props = $props();
 
   const hookUrl = $derived(
@@ -68,6 +72,8 @@
 </script>
 
 <div class="run-panel">
+  <ApprovalList refreshKey={approvalsKey} />
+
   <div class="field">
     <Label for="wf-description">Description</Label>
     <Textarea id="wf-description" rows={2} bind:value={description} placeholder="What does this workflow do?" />

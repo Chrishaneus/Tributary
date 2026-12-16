@@ -261,3 +261,24 @@
     white-space: normal;
   }
 }
+
+/* Approvals waiting for a decision */
+@layer components {
+  .approvals {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .approvals li {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid color-mix(in srgb, #f43f5e 45%, var(--border));
+    border-radius: 8px;
+    background: color-mix(in srgb, #f43f5e 6%, var(--bg));
+  }
+}

@@ -265,3 +265,36 @@ describe("history of saved workflows", async () => {
     expect(await statusOf(() => call(runs.GET, { params: { id: "../x" } }))).toBe(400);
   });
 });
+
+describe("/api/approvals", async () => {
+  const listRoute = await import("../approvals/+server");
+  const decideRoute = await import("../approvals/[id]/+server");
+  const { waitForApproval } = await import("#lib/server/approvals.ts");
+
+  it("lists waiting approvals and records a decision", async () => {
+    let id = "";
+    const waiting = waitForApproval(
+      { workflowId: "w", workflowName: "W", nodeId: "a", nodeLabel: "A", message: "Go?" },
+      60,
+      new AbortController().signal,
+      (i) => (id = i),
+    );
+    const listed = await (await call<Response>(listRoute.GET, {})).json();
+    expect(listed).toEqual([expect.objectContaining({ id, message: "Go?" })]);
+
+    const res = await call<Response>(decideRoute.POST, { params: { id }, request: json("POST", { approved: false }) });
+    expect(res.status).toBe(200);
+    await expect(waiting).resolves.toEqual({ approved: false, note: "" });
+  });
+
+  it("answers 404 for approvals that aren't waiting and 400 for bad bodies", async () => {
+    expect(
+      await statusOf(() =>
+        call(decideRoute.POST, { params: { id: "nope" }, request: json("POST", { approved: true }) }),
+      ),
+    ).toBe(404);
+    expect(
+      await statusOf(() => call(decideRoute.POST, { params: { id: "x" }, request: json("POST", { approved: "yes" }) })),
+    ).toBe(400);
+  });
+});

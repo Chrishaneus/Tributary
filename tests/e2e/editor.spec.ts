@@ -316,3 +316,48 @@ test("works when opened at 127.0.0.1 as well as localhost", async ({ page, baseU
   await expect(page.locator(".list li")).toHaveCount(0);
   await expect(page.locator(".status-text")).not.toContainText("failed");
 });
+
+test("pauses for approval and continues down the approved branch", async ({ page }) => {
+  // Trigger → Approval → (approved) Output; built through the API, then opened via import.
+  const wf = {
+    name: "Approval test",
+    nodes: [
+      {
+        id: "t",
+        position: { x: 0, y: 0 },
+        data: { kind: "trigger", label: "Start", config: { sampleInput: "draft" } },
+      },
+      {
+        id: "a",
+        position: { x: 280, y: 0 },
+        data: { kind: "approval", label: "Check", config: { message: "Publish {{input}}?" } },
+      },
+      {
+        id: "yes",
+        position: { x: 560, y: 0 },
+        data: { kind: "output", label: "Published", config: { label: "Published" } },
+      },
+      { id: "no", position: { x: 560, y: 160 }, data: { kind: "output", label: "Held", config: { label: "Held" } } },
+    ],
+    edges: [
+      { id: "e1", source: "t", target: "a" },
+      { id: "e2", source: "a", target: "yes", sourceHandle: "approved" },
+      { id: "e3", source: "a", target: "no", sourceHandle: "rejected" },
+    ],
+  };
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "approval.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(wf)),
+  });
+  await expect(page.locator(".wf-name")).toHaveValue("Approval test");
+
+  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await expect(page.locator(".wf-node.status-waiting")).toHaveCount(1);
+  await expect(page.locator(".approvals li pre")).toHaveText("Publish draft?");
+
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+  await expect(page.locator(".result strong")).toHaveText(["Published"]);
+  await expect(page.locator(".approvals li")).toHaveCount(0);
+});

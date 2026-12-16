@@ -241,3 +241,15 @@ describe("Switch node checks", () => {
     ]);
   });
 });
+
+it("checks Approval node settings", () => {
+  const wf = workflow(
+    [node("t", "trigger"), node("a", "approval", { message: "", timeoutMinutes: 0 })],
+    [edge("t", "a")],
+  );
+  expect(messages(wf, "a")).toEqual([
+    "warning: None of the branches is connected.",
+    "error: Enter what to ask.",
+    "error: Wait between 1 and 10080 minutes.",
+  ]);
+});
