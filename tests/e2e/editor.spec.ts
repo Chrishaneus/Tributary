@@ -244,3 +244,26 @@ test("shows what a node received after a run", async ({ page }) => {
   await page.locator(".inspector summary", { hasText: "Input" }).click();
   await expect(page.locator(".inspector details pre").first()).toHaveText("my question");
 });
+
+test("keyboard shortcuts save, run, delete and deselect", async ({ page }) => {
+  await page.locator(".wf-name").fill("Shortcut test");
+  await page.locator(".wf-name").press("Control+s");
+  await expect(page.locator(".list li")).toHaveText([/Shortcut test/]);
+
+  await page.locator(".run-panel textarea").nth(1).fill("hello");
+  await page.keyboard.press("Control+Enter");
+  await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+
+  await page.locator(".wf-node-label", { hasText: /^Output$/ }).click();
+  await expect(page.locator(".inspector")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".inspector")).toHaveCount(0);
+
+  await page.locator(".wf-node-label", { hasText: /^Output$/ }).click();
+  await page.keyboard.press("Delete");
+  await expect(page.locator(".wf-node")).toHaveCount(2);
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator(".list li button.icon").click();
+  await expect(page.locator(".list li")).toHaveCount(0);
+});

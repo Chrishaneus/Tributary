@@ -165,10 +165,25 @@
   }
 
   function onKeydown(e: KeyboardEvent) {
-    const target = e.target as HTMLElement;
-    // Text fields keep their own undo.
-    if (target.closest("input, textarea, select, [contenteditable]")) return;
     const mod = e.ctrlKey || e.metaKey;
+    // Save and run work everywhere, including while typing in a field.
+    if (mod && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      save();
+      return;
+    }
+    if (mod && e.key === "Enter") {
+      e.preventDefault();
+      if (!session.running) run();
+      return;
+    }
+    const target = e.target as HTMLElement;
+    // Text fields keep their own undo, copy and paste.
+    if (target.closest("input, textarea, select, [contenteditable]")) return;
+    if (e.key === "Escape") {
+      selectNode(null);
+      return;
+    }
     if (mod && e.key.toLowerCase() === "z") {
       e.preventDefault();
       if (e.shiftKey) redo();
@@ -348,11 +363,11 @@
       />
       <button class="secondary" onclick={() => downloadWorkflow(currentWorkflow())}>Export</button>
       <button class="secondary" onclick={duplicate}>Duplicate</button>
-      <button class="secondary" onclick={save}>Save</button>
+      <button class="secondary" onclick={save} title="Save (Ctrl+S)">Save</button>
       {#if session.running}
         <button class="secondary" onclick={() => session.stop()}>■ Stop</button>
       {:else}
-        <button class="primary" onclick={run}>▶ Run</button>
+        <button class="primary" onclick={run} title="Run (Ctrl+Enter)">▶ Run</button>
       {/if}
     </div>
   </header>
@@ -377,6 +392,7 @@
       ondelete={({ nodes: deleted }) => {
         if (deleted.some((n) => n.id === selectedId)) selectedId = null;
       }}
+      deleteKey={["Backspace", "Delete"]}
       defaultEdgeOptions={{ animated: session.running }}
       forceColorMode="dark"
       fitView

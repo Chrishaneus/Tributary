@@ -56,6 +56,19 @@ Open <http://localhost:5173>.
 change data when they come from any other origin. If you serve the app under a different address, set
 `ORIGIN` to match.
 
+## Keyboard shortcuts
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+Enter | Run the workflow |
+| Ctrl+S | Save |
+| Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) | Undo / redo |
+| Ctrl+C / Ctrl+V | Copy / paste the selected nodes |
+| Delete or Backspace | Delete the selected nodes or connections |
+| Escape | Deselect |
+
+On a Mac, use Cmd instead of Ctrl.
+
 ## How workflows run
 
 Each node runs as soon as everything that feeds into it has finished, so independent branches run at the
