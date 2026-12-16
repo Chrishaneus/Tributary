@@ -3,6 +3,7 @@ import { ANTHROPIC_API_KEY, MOCK_CLAUDE } from "$app/env/private";
 import { checkJsonSchema } from "#lib/common/json.ts";
 import { CREDENTIALS_HINT, fallbacksIn } from "#lib/server/claude/errors.ts";
 import { runMock } from "#lib/server/claude/mock.ts";
+import { baseRequest, webTools } from "#lib/server/claude/request.ts";
 import type { ClaudeConfig } from "#lib/common/types.ts";
 
 let client: Anthropic | undefined;
@@ -15,15 +16,6 @@ export function getClient(): Anthropic {
   client ??= new Anthropic(ANTHROPIC_API_KEY ? { apiKey: ANTHROPIC_API_KEY } : {});
   return client;
 }
-
-// Models that accept the server-side refusal fallback (`fallbacks: "default"`).
-const FALLBACK_MODELS = new Set([
-  "claude-fable-5-2",
-  "claude-fable-5-1",
-  "claude-opus-5-5",
-  "claude-opus-5",
-  "claude-sonnet-5-5",
-]);
 
 /** How many times a paused server-tool turn is resumed before giving up. */
 const MAX_RESUMES = 5;
@@ -48,12 +40,7 @@ export async function runClaude(
   const schema = config.outputFormat === "json" ? parseSchemaOrThrow(config.jsonSchema) : undefined;
   if (MOCK_CLAUDE) return runMock(config, prompt, schema, onText, onThinking, signal);
 
-  const useFallback = FALLBACK_MODELS.has(config.model);
-  // Anthropic-hosted tools: they run on Anthropic's servers, so this server never fetches for Claude.
-  const tools: Anthropic.Beta.BetaToolUnion[] = [
-    ...(config.webSearch ? [{ type: "web_search_20260318" as const, name: "web_search" as const, max_uses: 5 }] : []),
-    ...(config.webFetch ? [{ type: "web_fetch_20260318" as const, name: "web_fetch" as const, max_uses: 5 }] : []),
-  ];
+  const tools = webTools(config.webSearch, config.webFetch);
 
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: prompt }];
   const blocks: Anthropic.Beta.BetaContentBlock[] = [];
@@ -65,24 +52,15 @@ export async function runClaude(
   for (let turn = 0; turn <= MAX_RESUMES; turn++) {
     const stream = getClient().beta.messages.stream(
       {
-        model: config.model,
-        max_tokens: config.maxTokens,
-        // The system prompt is the part that repeats across runs, so it's marked for caching. Prompts
-        // shorter than the model's minimum cacheable length are simply not cached.
-        ...(system.trim()
-          ? { system: [{ type: "text" as const, text: system, cache_control: { type: "ephemeral" as const } }] }
-          : {}),
+        ...baseRequest({ ...config, system }),
         messages,
         ...(tools.length ? { tools } : {}),
         // Web tools filter results in a container; a resumed turn must reuse it.
         ...(container ? { container } : {}),
-        // Thinking text is omitted by default; "summarized" returns a readable summary to stream.
-        thinking: { type: "adaptive", ...(config.showThinking ? { display: "summarized" as const } : {}) },
         output_config: {
           effort: config.effort,
           ...(schema ? { format: { type: "json_schema" as const, schema } } : {}),
         },
-        ...(useFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
       },
       { signal },
     );
