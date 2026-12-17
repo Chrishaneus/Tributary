@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:real-claude": "playwright test --config playwright.real-claude.config.ts",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write ."
   },

@@ -15,12 +15,13 @@ Set `MOCK_CLAUDE=1` in `.env` to work without Claude credentials: Claude nodes t
 
 Run these before opening a pull request. CI runs the same ones.
 
-| Command             | What it checks                                                              |
-| ------------------- | --------------------------------------------------------------------------- |
-| `npm run typecheck` | Types, with `svelte-check`                                                  |
-| `npm run lint`      | ESLint, and Prettier formatting (`npm run format` fixes formatting)         |
-| `npm test`          | Unit and API tests (Vitest)                                                 |
-| `npm run test:e2e`  | Browser tests (Playwright) against the production build, with Claude mocked |
+| Command                    | What it checks                                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run typecheck`        | Types, with `svelte-check`                                                                                                                 |
+| `npm run lint`             | ESLint, and Prettier formatting (`npm run format` fixes formatting)                                                                        |
+| `npm test`                 | Unit and API tests (Vitest)                                                                                                                |
+| `npm run test:e2e`         | Browser tests (Playwright) against the production build, with Claude mocked                                                                |
+| `npm run test:real-claude` | Browser tests of the Claude, Agent and Classify nodes against the real Claude API. Billed (a few cents a run); skipped without credentials |
 
 The first browser test run needs a browser: `npx playwright install chromium`. To use a Chromium
 that's already installed, set `CHROMIUM_PATH` to its executable.
