@@ -5,7 +5,11 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Runs the real-Claude tests: `npm run test:real-claude`. These call the Claude API and are billed (a few
 // cents a run), so they're separate from `npm run test:e2e`, which mocks Claude.
+//
+// With REAL_CLAUDE_URL set, the tests run against an app already running there, such as the Docker
+// container `npm run test:real-claude:docker` starts, instead of building and starting one here.
 const PORT = 4175;
+const externalUrl = process.env.REAL_CLAUDE_URL;
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
@@ -15,9 +19,12 @@ function hasProfile(): boolean {
   return existsSync(dir) && readdirSync(dir).length > 0;
 }
 
-/** Whether the app can reach Claude: a key or token, or an `ant auth login` profile. */
+/**
+ * Whether the app can reach Claude: a key or token, or an `ant auth login` profile. A profile on this
+ * machine doesn't reach a container, so an app at REAL_CLAUDE_URL needs a key or token.
+ */
 export const hasCredentials = Boolean(
-  process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || hasProfile(),
+  process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || (!externalUrl && hasProfile()),
 );
 
 export default defineConfig({
@@ -27,7 +34,7 @@ export default defineConfig({
   timeout: 180_000,
   reporter: "list",
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: externalUrl || `http://localhost:${PORT}`,
     trace: "retain-on-failure",
   },
   projects: [
@@ -40,19 +47,20 @@ export default defineConfig({
       },
     },
   ],
-  webServer: hasCredentials
-    ? {
-        command: "npm run build && node scripts/start.js",
-        url: `http://localhost:${PORT}`,
-        reuseExistingServer: false,
-        timeout: 120_000,
-        env: {
-          PORT: String(PORT),
-          MOCK_CLAUDE: "",
-          APP_PASSWORD: "",
-          WORKFLOWS_DIR: "test-results/real-claude/workflows",
-          RUNS_DIR: "test-results/real-claude/runs",
-        },
-      }
-    : undefined,
+  webServer:
+    hasCredentials && !externalUrl
+      ? {
+          command: "npm run build && node scripts/start.js",
+          url: `http://localhost:${PORT}`,
+          reuseExistingServer: false,
+          timeout: 120_000,
+          env: {
+            PORT: String(PORT),
+            MOCK_CLAUDE: "",
+            APP_PASSWORD: "",
+            WORKFLOWS_DIR: "test-results/real-claude/workflows",
+            RUNS_DIR: "test-results/real-claude/runs",
+          },
+        }
+      : undefined,
 });
