@@ -396,6 +396,8 @@ export interface NodeDataOf<K extends NodeKind> {
   kind: K;
   label: string;
   config: NodeConfigMap[K];
+  /** When the node fails, send the error message down an "error" output instead of stopping the run. */
+  errorBranch?: boolean;
   [key: string]: unknown;
 }
 

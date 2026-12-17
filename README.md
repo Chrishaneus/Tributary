@@ -129,7 +129,9 @@ On a Mac, use Cmd instead of Ctrl.
 ## How workflows run
 
 Each node runs as soon as everything that feeds into it has finished, so independent branches run at the
-same time. If a node fails, the nodes still running are stopped. Text fields accept placeholders:
+same time. If a node fails, the nodes still running are stopped and the run ends, unless the node's
+**error branch** is on: then the error message goes down its `error` output, the other outputs are skipped,
+and the run goes on. Text fields accept placeholders:
 
 - `{{input}}`: the output of all connected upstream nodes, joined by blank lines.
 - `{{node.<id>}}`: the output of a specific earlier node. A node's id is shown in its settings panel.

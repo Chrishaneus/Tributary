@@ -4,6 +4,7 @@
   import { runState } from "#lib/client/state/run-state.svelte.ts";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
   import PerItemSetting from "#lib/components/inspector/PerItemSetting.svelte";
+  import CheckField from "#lib/components/inspector/CheckField.svelte";
   import ReliabilitySettings from "#lib/components/inspector/ReliabilitySettings.svelte";
   import RunResult from "#lib/components/inspector/RunResult.svelte";
   import BrowserSettings from "#lib/components/inspector/settings/BrowserSettings.svelte";
@@ -144,6 +145,21 @@
       noTimeoutMeans={data.kind === "claude" ? "no limit" : "the 30-second default"}
       {set}
     />
+  {/if}
+
+  {#if data.kind !== "trigger" && data.kind !== "output"}
+    <CheckField
+      id={fieldId(nodeId, "error-branch")}
+      label="On failure, continue down an error branch"
+      checked={data.errorBranch === true}
+      onchange={(v) => onchange({ ...data, errorBranch: v || undefined } as WorkflowNodeData)}
+    />
+    {#if data.errorBranch}
+      <p class="hint">
+        If this node still fails after its retries, the error message goes down the <code>error</code> output and the run
+        goes on; the other outputs are skipped.
+      </p>
+    {/if}
   {/if}
 
   <RunResult {run} />

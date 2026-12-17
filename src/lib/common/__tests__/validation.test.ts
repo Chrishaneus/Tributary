@@ -352,3 +352,20 @@ it("checks Classify node settings", () => {
     "error: A connection starts from a branch that no longer exists. Reconnect it to one of the branches.",
   ]);
 });
+
+it("checks error branch connections", () => {
+  const on = node("a", "http", { url: "https://example.com" });
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      { ...on, data: { ...on.data, errorBranch: true } },
+      node("b", "http", { url: "https://example.com" }),
+      node("o", "output"),
+    ],
+    [edge("t", "a"), edge("a", "o"), edge("t", "b"), edge("b", "o", "error")],
+  );
+  expect(messages(wf, "a")).toEqual(["warning: The error branch isn't connected, so a failure here ends this path."]);
+  expect(messages(wf, "b")).toEqual([
+    "error: A connection starts from the error branch, which is switched off. Switch it on or remove it.",
+  ]);
+});

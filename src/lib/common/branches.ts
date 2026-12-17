@@ -14,6 +14,13 @@ export const DEFAULT_BRANCH = "default";
 export const categoryHandle = (name: string) => `category:${name}`;
 export const OTHER_CATEGORY = "other";
 
+/** Handle id of the output a node's failure goes down when its error branch is on. */
+export const ERROR_BRANCH = "error";
+
+/** Every node but the trigger and Output can have an error branch. */
+export const hasErrorBranch = (data: WorkflowNodeData) =>
+  data.errorBranch === true && data.kind !== "trigger" && data.kind !== "output";
+
 /**
  * The branch outputs of a node, or null for nodes with a single output. Only the branch a run takes
  * passes data on; the nodes on the others are skipped.

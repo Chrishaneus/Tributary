@@ -88,6 +88,44 @@ describe("runWorkflow", () => {
     );
   });
 
+  it("sends a failure down the error branch and goes on with the run", async () => {
+    runClaude.mockRejectedValue(new Error("model overloaded"));
+    const failing = { ...node("c", "claude"), data: { ...node("c", "claude").data, errorBranch: true } };
+    const wf = workflow(
+      [
+        node("t", "trigger"),
+        failing,
+        node("ok", "output"),
+        node("tpl", "template", { template: "Failed: {{input}}" }),
+        node("err", "output"),
+      ],
+      [edge("t", "c"), edge("c", "ok"), edge("c", "tpl", "error"), edge("tpl", "err")],
+    );
+    const r = recorder();
+    await runWorkflow(wf, "x", r.emit, signal());
+
+    expect(r.events).toContainEqual({ type: "node-error", nodeId: "c", error: "model overloaded", handled: true });
+    expect(r.statusOf("ok")).toBe("node-skip");
+    expect(r.end()).toMatchObject({ ok: true, outputs: { err: "Failed: model overloaded" } });
+  });
+
+  it("skips the error branch when the node succeeds", async () => {
+    const tpl = node("a", "template", { template: "fine" });
+    const wf = workflow(
+      [
+        node("t", "trigger"),
+        { ...tpl, data: { ...tpl.data, errorBranch: true } },
+        node("ok", "output"),
+        node("err", "output"),
+      ],
+      [edge("t", "a"), edge("a", "ok"), edge("a", "err", "error")],
+    );
+    const r = recorder();
+    await runWorkflow(wf, "x", r.emit, signal());
+    expect(r.statusOf("err")).toBe("node-skip");
+    expect(r.end()).toMatchObject({ ok: true, outputs: { ok: "fine" } });
+  });
+
   it("skips everything downstream of a skipped node", async () => {
     const r = recorder();
     const wf = workflow(

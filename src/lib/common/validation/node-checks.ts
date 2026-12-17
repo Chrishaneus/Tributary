@@ -1,5 +1,5 @@
 import { referencedNodeIds, upstreamOf } from "#lib/common/graph.ts";
-import { branchesOf, OTHER_CATEGORY } from "#lib/common/branches.ts";
+import { branchesOf, ERROR_BRANCH, hasErrorBranch, OTHER_CATEGORY } from "#lib/common/branches.ts";
 import { checkJsonSchema } from "#lib/common/json.ts";
 import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
 import type { Issue } from "#lib/common/validation.ts";
@@ -51,7 +51,14 @@ export function checkNodeWiring(
   // Connections from a branching node must start at one of its current branches, for example after a
   // Switch case was renamed or removed.
   const branches = branchesOf(data);
-  const outgoing = workflow.edges.filter((e) => e.source === node.id);
+  const allOutgoing = workflow.edges.filter((e) => e.source === node.id);
+  const errorEdges = allOutgoing.filter((e) => e.sourceHandle === ERROR_BRANCH);
+  const outgoing = allOutgoing.filter((e) => e.sourceHandle !== ERROR_BRANCH);
+  if (hasErrorBranch(data)) {
+    if (errorEdges.length === 0) at("warning", "The error branch isn't connected, so a failure here ends this path.");
+  } else if (errorEdges.length > 0) {
+    at("error", "A connection starts from the error branch, which is switched off. Switch it on or remove it.");
+  }
   if (branches) {
     const ids = new Set(branches.map((b) => b.id));
     if (outgoing.some((e) => !e.sourceHandle || !ids.has(e.sourceHandle))) {

@@ -136,7 +136,12 @@ export class RunSession {
           output: "",
           error: event.error,
         };
-        this.#write(`${label}: ${event.error}`, "error");
+        this.#write(
+          event.handled
+            ? `${label} failed, continuing down its error branch: ${event.error}`
+            : `${label}: ${event.error}`,
+          "error",
+        );
         break;
       case "run-end":
         this.outputs = event.outputs;

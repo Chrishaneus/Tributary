@@ -78,6 +78,11 @@ function parseConfig(kind: NodeKind, raw: unknown, field: string): WorkflowNodeD
   return config as unknown as WorkflowNodeData["config"];
 }
 
+function errorBranch(v: unknown, field: string): boolean {
+  if (v !== undefined && typeof v !== "boolean") throw new SchemaError(`${field} must be true or false.`);
+  return v === true;
+}
+
 function parseNode(raw: unknown, i: number): WorkflowNode {
   const field = `nodes[${i}]`;
   if (!isObject(raw)) throw new SchemaError(`${field} must be an object.`);
@@ -99,6 +104,7 @@ function parseNode(raw: unknown, i: number): WorkflowNode {
       kind: kind as NodeKind,
       label: str(data.label, `${field}.data.label`, NODE_DEFAULTS[kind as NodeKind].label),
       config: parseConfig(kind as NodeKind, data.config ?? {}, `${field}.data.config`),
+      ...(errorBranch(data.errorBranch, `${field}.data.errorBranch`) ? { errorBranch: true } : {}),
     } as WorkflowNodeData,
   };
 }

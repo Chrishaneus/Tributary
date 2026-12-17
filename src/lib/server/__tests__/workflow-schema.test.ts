@@ -69,3 +69,19 @@ describe("list settings", () => {
     expect(() => parseWorkflow(sw([1]))).toThrow(/cases must be a list of text/);
   });
 });
+
+describe("error branch", () => {
+  const withFlag = (errorBranch: unknown) => ({
+    ...base(),
+    nodes: [{ id: "c", data: { kind: "claude", label: "C", config: {}, errorBranch } }],
+  });
+
+  it("keeps it when on and leaves it out when off", () => {
+    expect(parseWorkflow(withFlag(true)).nodes[0].data.errorBranch).toBe(true);
+    expect(parseWorkflow(withFlag(false)).nodes[0].data).not.toHaveProperty("errorBranch");
+  });
+
+  it("rejects a value that isn't true or false", () => {
+    expect(() => parseWorkflow(withFlag("yes"))).toThrow(SchemaError);
+  });
+});

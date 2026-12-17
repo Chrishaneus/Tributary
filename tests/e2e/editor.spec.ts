@@ -377,3 +377,45 @@ test("groups the palette and filters it by search", async ({ page }) => {
   await page.getByRole("searchbox", { name: "Search nodes" }).fill("zzz");
   await expect(page.locator(".sidebar")).toContainText('No node matches "zzz".');
 });
+
+test("sends a failure down the error branch and finishes the run", async ({ page }) => {
+  const output = (id: string, y: number) => ({
+    id,
+    position: { x: 560, y },
+    data: { kind: "output", label: id, config: { label: id } },
+  });
+  const wf = {
+    name: "Error branch test",
+    nodes: [
+      { id: "t", position: { x: 0, y: 0 }, data: { kind: "trigger", label: "Start", config: {} } },
+      {
+        id: "c",
+        position: { x: 280, y: 0 },
+        data: { kind: "code", label: "Fails", config: { code: 'throw new Error("boom")' }, errorBranch: true },
+      },
+      output("Done", 0),
+      output("Handled", 160),
+    ],
+    edges: [
+      { id: "e1", source: "t", target: "c" },
+      { id: "e2", source: "c", target: "Done" },
+      { id: "e3", source: "c", target: "Handled", sourceHandle: "error" },
+    ],
+  };
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "error-branch.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(wf)),
+  });
+  await expect(page.locator(".wf-name")).toHaveValue("Error branch test");
+  await expect(page.locator(".wf-handle-label")).toHaveText(["ok", "error"]);
+
+  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+  await expect(page.locator(".log")).toContainText("Fails failed, continuing down its error branch");
+  await expect(page.locator(".result strong")).toHaveText(["Handled"]);
+
+  // The setting is in the Inspector.
+  await page.locator(".wf-node", { hasText: "Fails" }).click();
+  await expect(page.getByLabel("On failure, continue down an error branch")).toBeChecked();
+});

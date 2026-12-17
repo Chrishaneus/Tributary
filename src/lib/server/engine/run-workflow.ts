@@ -1,3 +1,4 @@
+import { ERROR_BRANCH, hasErrorBranch } from "#lib/common/branches.ts";
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { executeForEach, runsPerItem } from "#lib/server/engine/for-each.ts";
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
@@ -10,7 +11,8 @@ import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
  * Runs a workflow and reports progress through `emit`.
  * Each node starts as soon as everything feeding into it has finished, so independent branches run
  * at the same time. A node whose inputs were all skipped (for example the untaken side of an If) is
- * skipped too. If a node fails, the nodes still running are cancelled and the run stops.
+ * skipped too. If a node fails, the nodes still running are cancelled and the run stops, unless the node
+ * has an error branch: then the error message goes down that branch and the run goes on.
  */
 export async function runWorkflow(
   workflow: Workflow,
@@ -71,7 +73,16 @@ export async function runWorkflow(
         let message: string;
         if (signal.aborted) message = "Run cancelled.";
         else if (failure) message = "Stopped because another node failed.";
-        else message = failure = describeClaudeError(err);
+        else if (hasErrorBranch(node.data)) {
+          // The failure is handled: its message goes down the error branch and the run goes on.
+          message = describeClaudeError(err);
+          outputs.set(node.id, message);
+          branchTaken.set(node.id, ERROR_BRANCH);
+          finished.add(node.id);
+          settled.add(node.id);
+          emit({ type: "node-error", nodeId: node.id, error: message, handled: true });
+          return;
+        } else message = failure = describeClaudeError(err);
         emit({ type: "node-error", nodeId: node.id, error: message });
         stopRun.abort();
       },
@@ -95,8 +106,9 @@ export async function runWorkflow(
         progressed = true;
         const active = incoming.filter((e) => {
           if (!finished.has(e.source)) return false;
+          // A node that took no branch passes data down every output except its error branch.
           const branch = branchTaken.get(e.source);
-          return branch === undefined || e.sourceHandle === branch;
+          return branch === undefined ? e.sourceHandle !== ERROR_BRANCH : e.sourceHandle === branch;
         });
         if (incoming.length > 0 && active.length === 0) {
           settled.add(node.id);

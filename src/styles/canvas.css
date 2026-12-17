@@ -140,6 +140,9 @@
     text-overflow: ellipsis;
     text-align: right;
   }
+  .wf-handle-label.error-branch {
+    color: var(--destructive);
+  }
   .svelte-flow__handle {
     width: 10px;
     height: 10px;

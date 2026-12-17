@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Handle, Position, type NodeProps } from "@xyflow/svelte";
-  import { branchesOf } from "#lib/common/branches.ts";
+  import { branchesOf, ERROR_BRANCH, hasErrorBranch } from "#lib/common/branches.ts";
   import { NODE_META } from "#lib/common/node-catalog.ts";
   import { nodeIssues } from "#lib/client/state/issues.svelte.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
@@ -10,7 +10,12 @@
 
   const meta = $derived(NODE_META[data.kind]);
   const run = $derived(runState[id]);
-  const branches = $derived(branchesOf(data));
+  // With an error branch, a node without branches gets an "ok" output (no handle id) next to "error".
+  const branches = $derived.by(() => {
+    const own = branchesOf(data);
+    if (!hasErrorBranch(data)) return own;
+    return [...(own ?? [{ id: undefined, label: "ok" }]), { id: ERROR_BRANCH, label: "error" }];
+  });
   // Branch handles sit in a column below the header, one row each, with their labels inside the node.
   const BRANCH_TOP = 48;
   const BRANCH_GAP = 22;
@@ -68,10 +73,17 @@
   {/if}
 
   {#if branches}
-    {#each branches as branch, i (branch.id)}
+    {#each branches as branch, i (branch.id ?? "")}
       {@const top = `${BRANCH_TOP + i * BRANCH_GAP + BRANCH_GAP / 2}px`}
       <Handle type="source" id={branch.id} position={Position.Right} style="top: {top}" />
-      <span class="wf-handle-label" style="top: {top}" title={branch.label}>{branch.label}</span>
+      <span
+        class="wf-handle-label"
+        class:error-branch={branch.id === ERROR_BRANCH}
+        style="top: {top}"
+        title={branch.label}
+      >
+        {branch.label}
+      </span>
     {/each}
   {:else if data.kind !== "output"}
     <Handle type="source" position={Position.Right} />
