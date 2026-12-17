@@ -9,3 +9,5 @@ export const MAX_APPROVAL_MINUTES = 7 * 24 * 60;
 export const MAX_CODE_SECONDS = 30;
 export const MAX_DB_ROWS = 1000;
 export const MAX_AGENT_TURNS = 30;
+/** How deep Call workflow nodes may nest. */
+export const MAX_CALL_DEPTH = 5;

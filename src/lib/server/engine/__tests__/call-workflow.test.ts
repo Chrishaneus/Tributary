@@ -1,0 +1,95 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
+import { saveWorkflow } from "#lib/server/storage/workflows.ts";
+import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.ts";
+import type { Workflow } from "#lib/common/types.ts";
+
+let tmp: string;
+beforeAll(async () => {
+  tmp = await mkdtemp(path.join(tmpdir(), "call-"));
+  process.env.WORKFLOWS_DIR = tmp;
+});
+afterAll(async () => {
+  delete process.env.WORKFLOWS_DIR;
+  await rm(tmp, { recursive: true, force: true });
+});
+
+const signal = () => new AbortController().signal;
+const named = (id: string, wf: Workflow): Workflow => ({ ...wf, id, name: id });
+
+/** A workflow that calls `target` with its input and outputs the result. */
+const caller = (id: string, target: string) =>
+  named(
+    id,
+    workflow(
+      [node("t", "trigger"), node("c", "call", { workflowId: target }), node("o", "output")],
+      [edge("t", "c"), edge("c", "o")],
+    ),
+  );
+
+describe("Call workflow", () => {
+  it("runs the saved workflow with the input and passes on its output", async () => {
+    await saveWorkflow(
+      named(
+        "shout",
+        workflow(
+          [node("t", "trigger"), node("tpl", "template", { template: "{{input}}!" }), node("o", "output")],
+          [edge("t", "tpl"), edge("tpl", "o")],
+        ),
+      ),
+    );
+    const r = recorder();
+    await runWorkflow(caller("main", "shout"), "hi", r.emit, signal());
+
+    expect(r.end()).toMatchObject({ ok: true, outputs: { o: "hi!" } });
+    expect(r.events).toContainEqual({ type: "node-progress", nodeId: "c", text: "shout › tpl: done" });
+  });
+
+  it("returns several results as a JSON object keyed by label", async () => {
+    await saveWorkflow(
+      named(
+        "two",
+        workflow(
+          [node("t", "trigger"), node("a", "output", { label: "first" }), node("b", "output", { label: "second" })],
+          [edge("t", "a"), edge("t", "b")],
+        ),
+      ),
+    );
+    const r = recorder();
+    await runWorkflow(caller("main", "two"), "x", r.emit, signal());
+    expect(JSON.parse(r.end().outputs.o)).toEqual({ first: "x", second: "x" });
+  });
+
+  it("stops a loop of calls", async () => {
+    await saveWorkflow(caller("ping", "pong"));
+    await saveWorkflow(caller("pong", "ping"));
+    const r = recorder();
+    await runWorkflow(caller("ping", "pong"), "x", r.emit, signal());
+    expect(r.end().ok).toBe(false);
+    expect(r.end().error).toMatch(/loop/);
+  });
+
+  it("fails when the workflow doesn't exist", async () => {
+    const r = recorder();
+    await runWorkflow(caller("main", "missing"), "x", r.emit, signal());
+    expect(r.end().error).toMatch(/no saved workflow with the id "missing"/);
+  });
+
+  it("fails when the called workflow fails", async () => {
+    await saveWorkflow(
+      named(
+        "broken",
+        workflow(
+          [node("t", "trigger"), node("j", "json", { path: "a" }), node("o", "output")],
+          [edge("t", "j"), edge("j", "o")],
+        ),
+      ),
+    );
+    const r = recorder();
+    await runWorkflow(caller("main", "broken"), "not json", r.emit, signal());
+    expect(r.end().error).toMatch(/^"broken" failed: /);
+  });
+});

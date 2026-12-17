@@ -97,6 +97,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
     },
   },
   template: { label: "Template", config: { template: "{{input}}", forEach: false } },
+  call: { label: "Call workflow", config: { workflowId: "", input: "{{input}}" } },
   approval: {
     label: "Approval",
     config: { message: "Approve this?\n\n{{input}}", timeoutMinutes: 60 },
@@ -174,6 +175,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   browser: { title: "Browser", description: "Open a page in a real browser", color: "#06b6d4", icon: "◎" },
   code: { title: "Code", description: "Run a JavaScript snippet", color: "#64748b", icon: "</>" },
   template: { title: "Template", description: "Reshape text with placeholders", color: "#8b5cf6", icon: "{ }" },
+  call: { title: "Call workflow", description: "Run another saved workflow as one step", color: "#0f766e", icon: "↪" },
   approval: { title: "Approval", description: "Wait for a person to approve", color: "#f43f5e", icon: "✋" },
   switch: { title: "Switch", description: "Branch on one of several values", color: "#0ea5e9", icon: "⑃" },
   condition: { title: "If", description: "Branch on the input's content", color: "#10b981", icon: "⑂" },
@@ -206,7 +208,7 @@ export const PALETTE: { title: string; kinds: NodeKind[] }[] = [
     title: "Connect",
     kinds: ["http", "git", "slack", "discord", "teams", "email", "browser", "rss", "database", "file"],
   },
-  { title: "Logic", kinds: ["condition", "switch", "approval", "merge", "wait", "code", "template"] },
+  { title: "Logic", kinds: ["condition", "switch", "approval", "call", "merge", "wait", "code", "template"] },
   {
     title: "Lists and data",
     kinds: ["split", "filter", "sort", "limit", "aggregate", "json", "extract", "csv", "datetime"],

@@ -24,6 +24,7 @@ import { parseParams, runQuery } from "#lib/server/nodes/database.ts";
 import { runAgent } from "#lib/server/agent/run-agent.ts";
 import { classify } from "#lib/server/nodes/classify.ts";
 import { categoryHandle, OTHER_CATEGORY } from "#lib/common/branches.ts";
+import { callWorkflow } from "#lib/server/engine/call-workflow.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Runs a single node on its input. */
@@ -166,6 +167,12 @@ export async function executeNode(
     }
     case "template":
       return { output: renderTemplate(data.config.template, input, ctx.outputs, vars) };
+    case "call": {
+      const c = data.config;
+      return callWorkflow(c.workflowId, renderTemplate(c.input, input, ctx.outputs, vars), ctx, signal, (text) =>
+        ctx.emit({ type: "node-progress", nodeId: node.id, text }),
+      );
+    }
     case "approval": {
       const message = renderTemplate(data.config.message, input, ctx.outputs, vars);
       const decision = await waitForApproval(

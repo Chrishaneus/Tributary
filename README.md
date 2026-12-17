@@ -35,6 +35,7 @@ passes its output to the next. Claude is the default AI step.
 | Browser        | Opens a page in headless Chromium and reads its text, HTML, matching elements or links                    |
 | Template       | Builds text from placeholders                                                                             |
 | If             | Sends its input down the true or false branch                                                             |
+| Call workflow  | Runs another saved workflow as one step; its Output results become this step's output                     |
 | Split          | Turns text into a JSON list                                                                               |
 | Filter         | Keeps the list items that match                                                                           |
 | JSON           | Picks a field from JSON                                                                                   |

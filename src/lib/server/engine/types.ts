@@ -24,4 +24,6 @@ export interface RunContext {
   triggerInput: string | undefined;
   emit: Emit;
   workflow: { id: string; name: string };
+  /** Ids of the workflows that called this one through Call workflow nodes, outermost first. */
+  callStack: string[];
 }

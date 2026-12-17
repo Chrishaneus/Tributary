@@ -37,6 +37,7 @@
   import DatabaseSettings from "#lib/components/inspector/settings/DatabaseSettings.svelte";
   import AgentSettings from "#lib/components/inspector/settings/AgentSettings.svelte";
   import ClassifySettings from "#lib/components/inspector/settings/ClassifySettings.svelte";
+  import CallSettings from "#lib/components/inspector/settings/CallSettings.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -74,6 +75,7 @@
     browser: BrowserSettings,
     code: CodeSettings,
     template: TemplateSettings,
+    call: CallSettings,
     approval: ApprovalSettings,
     switch: SwitchSettings,
     condition: ConditionSettings,

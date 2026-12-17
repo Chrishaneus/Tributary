@@ -91,6 +91,10 @@ export function checkNodeWiring(
 export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "nodes" | "edges">, at: Report): void {
   const { data } = node;
   switch (data.kind) {
+    case "call": {
+      if (!data.config.workflowId.trim()) at("error", "Choose the workflow to call.");
+      break;
+    }
     case "classify": {
       const c = data.config;
       if (!c.text.trim()) at("error", "Enter what to classify.");

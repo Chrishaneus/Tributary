@@ -18,6 +18,7 @@ export type NodeKind =
   | "condition"
   | "switch"
   | "approval"
+  | "call"
   | "split"
   | "filter"
   | "sort"
@@ -347,6 +348,14 @@ export interface ClassifyConfig {
   effort: Effort;
 }
 
+/** Runs another saved workflow as one step. */
+export interface CallConfig {
+  /** Id of the saved workflow to run. */
+  workflowId: string;
+  /** Its run input; placeholders work. */
+  input: string;
+}
+
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   classify: ClassifyConfig;
@@ -362,6 +371,7 @@ export interface NodeConfigMap {
   browser: BrowserConfig;
   code: CodeConfig;
   template: TemplateConfig;
+  call: CallConfig;
   approval: ApprovalConfig;
   switch: SwitchConfig;
   condition: ConditionConfig;

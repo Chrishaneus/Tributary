@@ -17,6 +17,7 @@ export async function runWorkflow(
   triggerInput: string | undefined,
   emit: Emit,
   signal: AbortSignal,
+  callStack: string[] = [],
 ): Promise<void> {
   const issues = validateWorkflow(workflow);
   if (hasErrors(issues)) {
@@ -45,7 +46,13 @@ export async function runWorkflow(
   const runSignal = AbortSignal.any([signal, stopRun.signal]);
   let failure: string | undefined;
 
-  const ctx: RunContext = { outputs, triggerInput, emit, workflow: { id: workflow.id, name: workflow.name } };
+  const ctx: RunContext = {
+    outputs,
+    triggerInput,
+    emit,
+    workflow: { id: workflow.id, name: workflow.name },
+    callStack,
+  };
   const incomingOf = (id: string) => workflow.edges.filter((e) => e.target === id);
 
   function start(node: WorkflowNode, inputs: NodeInput[]) {
@@ -131,12 +138,13 @@ export interface RunSummary {
   error?: string;
 }
 
-/** Runs a workflow without streaming and returns the final results, for webhook calls. */
+/** Runs a workflow without streaming and returns the final results, for webhooks, schedules and Call workflow. */
 export async function runToCompletion(
   workflow: Workflow,
   input: string,
   signal: AbortSignal,
   observe: Emit = () => {},
+  callStack: string[] = [],
 ): Promise<RunSummary> {
   let end: Extract<RunEvent, { type: "run-end" }> | undefined;
   await runWorkflow(
@@ -147,6 +155,7 @@ export async function runToCompletion(
       if (event.type === "run-end") end = event;
     },
     signal,
+    callStack,
   );
   const results: Record<string, string> = {};
   for (const [nodeId, output] of Object.entries(end?.outputs ?? {})) {
