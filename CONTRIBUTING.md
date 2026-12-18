@@ -23,6 +23,7 @@ Run these before opening a pull request. CI runs the same ones.
 | `npm run test:e2e`                | Browser tests (Playwright) against the production build, with Claude mocked                                                                |
 | `npm run test:real-claude`        | Browser tests of the Claude, Agent and Classify nodes against the real Claude API. Billed (a few cents a run); skipped without credentials |
 | `npm run test:real-claude:docker` | The same tests against the app in a throwaway Docker container, with `ANTHROPIC_API_KEY` from `.env`                                       |
+| `npm run test:desktop`            | The Electron desktop app, driven by Playwright with its window hidden and Claude mocked                                                    |
 
 The first browser test run needs a browser: `npx playwright install chromium`. To use a Chromium
 that's already installed, set `CHROMIUM_PATH` to its executable.

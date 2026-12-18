@@ -36,6 +36,8 @@ export default defineConfig({
   use: {
     baseURL: externalUrl || `http://localhost:${PORT}`,
     trace: "retain-on-failure",
+    // Browsers run without a window (only the --headed flag shows one).
+    headless: true,
   },
   projects: [
     {

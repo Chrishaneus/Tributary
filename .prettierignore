@@ -4,6 +4,7 @@ node_modules/
 data/
 test-results/
 playwright-report/
+out/
 package-lock.json
 IMPROVEMENTS.md
 src/lib/components/ui/

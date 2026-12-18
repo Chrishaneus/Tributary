@@ -100,6 +100,26 @@ Open <http://localhost:5173>.
 address you open it at, such as `localhost` or `127.0.0.1`. Behind a reverse proxy, set `ORIGIN` to the
 public address (for example `https://workflows.example.com`).
 
+## Desktop app
+
+The same app runs as an Electron desktop app, with its server inside the app:
+
+| Command                   | What it does                                                                                   |
+| ------------------------- | ---------------------------------------------------------------------------------------------- |
+| `npm run desktop`         | Builds the app and opens it in a desktop window                                                |
+| `npm run desktop:package` | Builds a runnable app folder in `out/`                                                         |
+| `npm run desktop:make`    | Builds installable packages in `out/make`: a zip, a .deb on Linux, and an installer on Windows |
+
+- **Settings:** File → Open Settings File creates and opens a `.env` in the app's user-data folder.
+  Put `ANTHROPIC_API_KEY` and any `SECRET_*` values there, then restart the app. An `ant auth login`
+  profile works too.
+- **Data:** workflows, run history and the File node's folder live in the user-data folder (File →
+  Open Data Folder), not in the project.
+- **Security:** the server listens only on `127.0.0.1`, on a random port, and asks for a password that is
+  made up at each launch. The window signs itself in, so other programs on the machine can't use the
+  server. Links to other sites open in your default browser.
+- Schedules run while the app is open.
+
 ## Docker
 
 ```bash
@@ -225,6 +245,8 @@ src/
   env.ts                      Declares the environment variables the server reads
   hooks.server.ts             Sign-in and cross-site checks; starts the scheduler
 scripts/start.js              Production start with local-only defaults
+electron/main.js              The desktop app: starts the server inside Electron and opens the window
+forge.config.js               Desktop packaging (Electron Forge)
 data/workflows/, data/runs/   Saved workflows and run history (git-ignored)
 ```
 

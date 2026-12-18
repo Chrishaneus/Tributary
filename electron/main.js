@@ -1,0 +1,195 @@
+// The desktop app: runs the app's server inside Electron and shows it in a window.
+//   npm run desktop            build, then start the desktop app
+//   npm run desktop:make       build installable packages into out/make
+//
+// The server listens on a random port on 127.0.0.1 and asks for a password that is made up at each
+// launch. The window signs itself in, so other programs on this machine can't use the server.
+// Workflows, run history and files live in the app's user-data folder, and settings such as
+// ANTHROPIC_API_KEY come from the environment or from a .env file in that folder.
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { app, BrowserWindow, dialog, Menu, session, shell } from "electron";
+
+const APP_NAME = "AI Workflow Automation";
+app.setName(APP_NAME);
+// Lets tests (and side-by-side installs) use their own folder.
+if (process.env.AWA_USER_DATA) app.setPath("userData", process.env.AWA_USER_DATA);
+// For tests: run with the window never shown on screen.
+const hidden = process.env.AWA_HIDDEN === "1";
+
+const userData = app.getPath("userData");
+const dataDir = path.join(userData, "data");
+const envFile = path.join(userData, ".env");
+
+const ENV_TEMPLATE = `# Settings for ${APP_NAME}. Restart the app after changing them.
+# Claude API key (create one at https://platform.claude.com). Without one, the app uses an
+# \`ant auth login\` profile if there is one.
+ANTHROPIC_API_KEY=
+
+# Secrets that nodes use, for example:
+# SECRET_GITHUB_TOKEN=
+# SECRET_SLACK_WEBHOOK=
+`;
+
+/** Starts the app's server on a free loopback port and returns its address and password. */
+async function startServer() {
+  if (existsSync(envFile)) process.loadEnvFile(envFile); // values from the real environment win
+  mkdirSync(dataDir, { recursive: true });
+  const password = randomBytes(32).toString("base64url");
+  Object.assign(process.env, {
+    WORKFLOWS_DIR: path.join(dataDir, "workflows"),
+    RUNS_DIR: path.join(dataDir, "runs"),
+    FILES_DIR: path.join(dataDir, "files"),
+    APP_PASSWORD: password,
+    // The browser talks to the server over plain HTTP; adapter-node would otherwise assume https.
+    PROTOCOL_HEADER: "x-forwarded-proto",
+    HOST_HEADER: "host",
+  });
+
+  // Imported only now: the server reads its settings when it loads.
+  const { handler } = await import(pathToFileURL(path.join(app.getAppPath(), "build", "handler.js")).href);
+  const server = createServer((req, res) => {
+    req.headers["x-forwarded-proto"] = "http";
+    handler(req, res);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
+  return { server, url: `http://127.0.0.1:${port}`, password };
+}
+
+/** Signs in with the launch password and gives the session cookie to the window's browser session. */
+async function signIn(url, password) {
+  const res = await fetch(`${url}/login`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: url },
+    body: new URLSearchParams({ password, next: "/" }),
+    redirect: "manual",
+  });
+  const cookie = res.headers.getSetCookie().find((c) => c.startsWith("workflow_session="));
+  if (!cookie) throw new Error(`Signing in to the app's server failed (HTTP ${res.status}).`);
+  const value = cookie.split(";")[0].slice("workflow_session=".length);
+  await session.defaultSession.cookies.set({ url, name: "workflow_session", value, httpOnly: true });
+}
+
+/** Links to other sites, recorded instead of opened while hidden (tests read them from here). */
+globalThis.openedLinks = [];
+
+/** Opens a link in the default browser; while hidden, only records it, so tests never open a browser. */
+function openLink(target) {
+  if (!/^https?:\/\//.test(target)) return;
+  if (hidden) globalThis.openedLinks.push(target);
+  else shell.openExternal(target);
+}
+
+function createWindow(url) {
+  const win = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 900,
+    minHeight: 600,
+    title: APP_NAME,
+    backgroundColor: "#09090b",
+    show: !hidden,
+    // A hidden window still renders and runs at full speed, so tests can drive it.
+    paintWhenInitiallyHidden: true,
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: !hidden },
+  });
+  // Links to other sites open in the default browser; the window only ever shows the app.
+  win.webContents.setWindowOpenHandler(({ url: target }) => {
+    openLink(target);
+    return { action: "deny" };
+  });
+  win.webContents.on("will-navigate", (event, target) => {
+    if (new URL(target).origin !== url) {
+      event.preventDefault();
+      openLink(target);
+    }
+  });
+  // The editor asks before leaving with unsaved changes. A browser shows its own prompt; Electron
+  // would silently refuse to close, so ask here. Calling preventDefault lets the window close.
+  win.webContents.on("will-prevent-unload", (event) => {
+    if (hidden) return event.preventDefault();
+    const choice = dialog.showMessageBoxSync(win, {
+      type: "question",
+      buttons: ["Leave", "Stay"],
+      defaultId: 1,
+      cancelId: 1,
+      message: "Leave without saving?",
+      detail: "This workflow has changes that aren't saved.",
+    });
+    if (choice === 0) event.preventDefault();
+  });
+  win.loadURL(url);
+  return win;
+}
+
+function openSettingsFile() {
+  if (!existsSync(envFile)) writeFileSync(envFile, ENV_TEMPLATE, { mode: 0o600 });
+  shell.openPath(envFile);
+}
+
+function buildMenu() {
+  const isMac = process.platform === "darwin";
+  /** @type {Electron.MenuItemConstructorOptions[]} */
+  const template = [
+    ...(isMac ? [{ role: "appMenu" }] : []),
+    {
+      label: "File",
+      submenu: [
+        { label: "Open Settings File (.env)", click: openSettingsFile },
+        { label: "Open Data Folder", click: () => shell.openPath(dataDir) },
+        { type: "separator" },
+        isMac ? { role: "close" } : { role: "quit" },
+      ],
+    },
+    { role: "editMenu" },
+    { role: "viewMenu" },
+    { role: "windowMenu" },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+// One window, one server: a second launch focuses the running app instead.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  let mainWindow;
+  let appUrl;
+  app.on("second-instance", () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  });
+
+  app.whenReady().then(async () => {
+    try {
+      const { url, password } = await startServer();
+      appUrl = url;
+      await signIn(url, password);
+      buildMenu();
+      mainWindow = createWindow(url);
+      mainWindow.on("closed", () => (mainWindow = undefined));
+    } catch (err) {
+      dialog.showErrorBox(`${APP_NAME} couldn't start`, String(err?.stack ?? err));
+      app.exit(1);
+    }
+  });
+
+  app.on("activate", () => {
+    // macOS: clicking the dock icon reopens the window; the server keeps running.
+    if (!mainWindow && appUrl) {
+      mainWindow = createWindow(appUrl);
+      mainWindow.on("closed", () => (mainWindow = undefined));
+    }
+  });
+
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") app.quit();
+  });
+}
