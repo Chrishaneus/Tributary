@@ -3,6 +3,10 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vitest/config";
 
+// Unit tests never reach a real Claude: without this, the Claude Code login on the machine would be used.
+// It's set here, not in test.env, because SvelteKit reads the environment when this config loads.
+if (process.env.VITEST) process.env.CLAUDE_SIGN_IN = "api";
+
 export default defineConfig({
   plugins: [
     tailwindcss(),

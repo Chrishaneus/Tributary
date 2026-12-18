@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
 import type { AgentConfig } from "#lib/common/types.ts";
 
-const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key" }));
+const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));
 vi.mock("$app/env/private", () => env);
 
 // A fake SDK client: each stream() call returns the next queued message.

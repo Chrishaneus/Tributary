@@ -2,7 +2,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { ANTHROPIC_API_KEY, MOCK_CLAUDE } from "$app/env/private";
 import { checkJsonSchema } from "#lib/common/json.ts";
 import { CREDENTIALS_HINT, fallbacksIn } from "#lib/server/claude/errors.ts";
+import { allowOnly, runClaudeCode } from "#lib/server/claude/claude-code.ts";
 import { runMock } from "#lib/server/claude/mock.ts";
+import { signIn } from "#lib/server/claude/sign-in.ts";
+import { netPolicy } from "#lib/server/security/network-policy.ts";
 import { baseRequest, webTools } from "#lib/server/claude/request.ts";
 import type { ClaudeConfig } from "#lib/common/types.ts";
 
@@ -39,6 +42,9 @@ export async function runClaude(
 ): Promise<ClaudeResult> {
   const schema = config.outputFormat === "json" ? parseSchemaOrThrow(config.jsonSchema) : undefined;
   if (MOCK_CLAUDE) return runMock(config, prompt, schema, onText, onThinking, signal);
+  if (signIn() === "claude-login") {
+    return runWithClaudeLogin(config, prompt, system, schema, onText, onThinking, signal);
+  }
 
   const tools = webTools(config.webSearch, config.webFetch);
 
@@ -130,6 +136,36 @@ export async function runClaude(
       ...(usage.webFetches ? { webFetches: usage.webFetches } : {}),
     },
   };
+}
+
+/** The same step through Claude Code and its login, with Claude Code's own web tools. */
+async function runWithClaudeLogin(
+  config: ClaudeConfig,
+  prompt: string,
+  system: string,
+  schema: Record<string, unknown> | undefined,
+  onText: (delta: string) => void,
+  onThinking: (delta: string) => void,
+  signal: AbortSignal,
+): Promise<ClaudeResult> {
+  const web = [...(config.webSearch ? ["WebSearch"] : []), ...(config.webFetch ? ["WebFetch"] : [])];
+  const { text, meta } = await runClaudeCode({
+    prompt,
+    system,
+    model: config.model,
+    effort: config.effort,
+    maxTokens: config.maxTokens,
+    // One turn to answer, plus turns for web tool calls and for handing over structured output.
+    maxTurns: 1 + (web.length ? 10 : 0) + (schema ? 2 : 0),
+    showThinking: config.showThinking,
+    schema,
+    builtinTools: web,
+    ...(web.length ? { canUseTool: allowOnly(web, netPolicy()) } : {}),
+    signal,
+    onText,
+    onThinking,
+  });
+  return { text, meta };
 }
 
 function parseSchemaOrThrow(text: string): Record<string, unknown> {

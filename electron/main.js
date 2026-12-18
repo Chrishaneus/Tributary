@@ -26,7 +26,8 @@ const envFile = path.join(userData, ".env");
 
 const ENV_TEMPLATE = `# Settings for ${APP_NAME}. Restart the app after changing them.
 # Claude API key (create one at https://platform.claude.com). Without one, the app uses an
-# \`ant auth login\` profile if there is one.
+# \`ant auth login\` profile if there is one, and otherwise the Claude Code login on this computer
+# (run \`claude\`, then /login). CLAUDE_SIGN_IN=api or claude-login picks one of them.
 ANTHROPIC_API_KEY=
 
 # Secrets that nodes use, for example:

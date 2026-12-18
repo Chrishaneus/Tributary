@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
 import type { ClaudeConfig } from "#lib/common/types.ts";
 
+// API sign-in, so these tests use the fake client below and never the Claude Code login on the machine.
+const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));
+vi.mock("$app/env/private", () => env);
+
 // A fake SDK client: each stream() call returns the next queued message.
 const requests: Record<string, unknown>[] = [];
 const replies: Record<string, unknown>[] = [];

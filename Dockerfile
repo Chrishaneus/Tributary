@@ -7,7 +7,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run build && npm prune --omit=dev
+# The Claude Code binary (about 300 MB) is only for the Claude login on a desktop, which a container
+# can't use, so it's left out; Claude nodes in the container sign in with ANTHROPIC_API_KEY.
+RUN npm run build && npm prune --omit=dev && rm -rf node_modules/@anthropic-ai/claude-agent-sdk-*
 
 FROM node:24-alpine
 WORKDIR /app

@@ -9,7 +9,10 @@ const config = {
   packagerConfig: {
     name: "AI Workflow Automation",
     executableName: "ai-workflow-automation",
-    asar: true,
+    asar: {
+      // The Claude Code binary (for the Claude login) has to run from a real file, not from the archive.
+      unpack: "**/node_modules/@anthropic-ai/claude-agent-sdk-*/**",
+    },
     // Forge leaves out devDependencies itself; this leaves out everything else that isn't needed.
     ignore: (file) =>
       !!file &&

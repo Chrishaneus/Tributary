@@ -17,7 +17,7 @@ export interface ToolContext {
 }
 
 /** One tool the agent can call: its definition for Claude, an input check, and the code that runs it. */
-interface AgentTool {
+export interface AgentTool {
   definition: Anthropic.Beta.BetaTool;
   /** Returns the checked input, or a sentence saying what's wrong with it. */
   check: (input: unknown) => { ok: true; value: Record<string, unknown> } | { ok: false; error: string };

@@ -75,8 +75,24 @@ cp .env.example .env
 
 Connect Claude with **one** of these:
 
-- `ant auth login`: browser sign-in to a Claude Console account (no key needed), or
-- set `ANTHROPIC_API_KEY` in `.env` (create a key at <https://platform.claude.com>).
+- `ant auth login`: browser sign-in to a Claude Console account (no key needed),
+- set `ANTHROPIC_API_KEY` in `.env` (create a key at <https://platform.claude.com>), or
+- sign in to Claude Code on this machine (run `claude`, then `/login`). Without API credentials, Claude
+  nodes run through the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk) and that login,
+  so they count against your Claude plan instead of an API bill.
+
+`CLAUDE_SIGN_IN` chooses: `auto` (the default) uses the Claude API when it has credentials and the Claude
+Code login otherwise; `api` or `claude-login` uses only that one. With the Claude Code login:
+
+- Claude Code runs with none of this machine's Claude Code settings, CLAUDE.md files, MCP servers or
+  tools. The only tools it gets are a node's own tools and the web tools the node switches on.
+- It never sees `SECRET_*` values or API keys. An Agent node's tools still run in this app, with its
+  network rules and secrets.
+- Web fetch runs on this machine instead of on Anthropic's servers, so it follows `HTTP_BLOCK_PRIVATE`
+  and `HTTP_ALLOWED_HOSTS` like HTTP nodes.
+- The model list is the built-in one, and costs shown are Claude Code's estimates at API prices.
+- When an Agent node reaches its turn limit, the run fails; with the API, Claude gives its answer on the
+  last turn.
 
 For Browser nodes, install Chromium once with `npx playwright-core install chromium`, or set `CHROMIUM_PATH`
 to a Chromium you already have. The Docker image doesn't include a browser.
@@ -112,7 +128,7 @@ The same app runs as an Electron desktop app, with its server inside the app:
 
 - **Settings:** File → Open Settings File creates and opens a `.env` in the app's user-data folder.
   Put `ANTHROPIC_API_KEY` and any `SECRET_*` values there, then restart the app. An `ant auth login`
-  profile works too.
+  profile works too, and without either the app uses the Claude Code login on the computer.
 - **Data:** workflows, run history and the File node's folder live in the user-data folder (File →
   Open Data Folder), not in the project.
 - **Security:** the server listens only on `127.0.0.1`, on a random port, and asks for a password that is
@@ -129,7 +145,8 @@ docker run -p 3000:3000 -v workflow-data:/app/data \
   ai-workflow-automation
 ```
 
-Workflows and run history live in the `/app/data` volume. Inside the container the server listens on all
+The image leaves out Claude Code, so a container signs in with `ANTHROPIC_API_KEY` (or
+`ANTHROPIC_AUTH_TOKEN`), never a Claude Code login. Workflows and run history live in the `/app/data` volume. Inside the container the server listens on all
 interfaces, so the image turns on `HTTP_BLOCK_PRIVATE` by default; set `APP_PASSWORD` before exposing the
 port anywhere others can reach.
 

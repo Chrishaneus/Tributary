@@ -1,10 +1,12 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { MOCK_CLAUDE } from "$app/env/private";
 import type { AgentConfig } from "#lib/common/types.ts";
+import { runAgentWithClaudeLogin } from "#lib/server/agent/run-agent-login.ts";
 import { runToolCall, toolsFor, type ToolContext } from "#lib/server/agent/tools.ts";
 import { getClient } from "#lib/server/claude/client.ts";
 import { CREDENTIALS_HINT } from "#lib/server/claude/errors.ts";
 import { baseRequest, webTools } from "#lib/server/claude/request.ts";
+import { signIn } from "#lib/server/claude/sign-in.ts";
 
 /** How many times one turn is re-sent when a tool input couldn't be parsed or the connection dropped. */
 const MAX_TURN_RETRIES = 2;
@@ -16,12 +18,11 @@ export interface AgentCallbacks {
 }
 
 /** A short description of a tool call for the run log, such as `http_request GET https://…`. */
-function describeCall(call: Anthropic.Beta.BetaToolUseBlock): string {
-  const input = call.input as Record<string, unknown>;
+function describeCall(name: string, input: Record<string, unknown>): string {
   const detail = [input.method, input.url, input.action, input.repo, input.path, input.number, input.selector]
     .filter((v) => typeof v === "string" && v)
     .join(" ");
-  return `${call.name}${detail ? ` ${detail}` : ""}`.slice(0, 160);
+  return `${name}${detail ? ` ${detail}` : ""}`.slice(0, 160);
 }
 
 /**
@@ -45,6 +46,10 @@ export async function runAgent(
     const text = `[mock agent ${config.model}] ${task.slice(0, 200)}`;
     callbacks.onText(text);
     return { text, meta: { model: config.model, mock: true, turns: 1, toolCalls: [], outputTokens: 1 } };
+  }
+
+  if (signIn() === "claude-login") {
+    return runAgentWithClaudeLogin(config, task, system, tools, toolCtx, callbacks, describeCall);
   }
 
   const toolDefinitions: Anthropic.Beta.BetaToolUnion[] = [
@@ -129,7 +134,7 @@ export async function runAgent(
         },
       };
     }
-    for (const call of calls) callbacks.onProgress(describeCall(call));
+    for (const call of calls) callbacks.onProgress(describeCall(call.name, call.input as Record<string, unknown>));
     // All of a turn's tool calls run at once, and their results go back together in one message.
     const results = await Promise.all(calls.map((call) => runToolCall(tools, call, toolCtx)));
     for (const [i, r] of results.entries()) {

@@ -5,8 +5,19 @@ import { DEFAULT_MODEL } from "#lib/common/node-catalog.ts";
 export const variables = defineEnvVars({
   ANTHROPIC_API_KEY: {
     description:
-      "Claude API key. Optional: if empty, the SDK uses ANTHROPIC_AUTH_TOKEN or an `ant auth login` profile.",
+      "Claude API key. Optional: if empty, the SDK uses ANTHROPIC_AUTH_TOKEN or an `ant auth login` profile, and without those Claude nodes use the Claude Code login on this machine.",
     schema: (value) => value || undefined,
+  },
+  CLAUDE_SIGN_IN: {
+    description:
+      "How Claude nodes sign in: auto (default) uses the Claude API when it has credentials and otherwise the Claude Code login on this machine; api or claude-login picks one.",
+    schema: (value) => {
+      const mode = (value || "auto").trim().toLowerCase();
+      if (mode !== "auto" && mode !== "api" && mode !== "claude-login") {
+        throw new Error("CLAUDE_SIGN_IN must be auto, api or claude-login.");
+      }
+      return mode as "auto" | "api" | "claude-login";
+    },
   },
   MOCK_CLAUDE: {
     description:

@@ -1,0 +1,62 @@
+import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
+import { z } from "zod";
+import type Anthropic from "@anthropic-ai/sdk";
+import type { AgentConfig } from "#lib/common/types.ts";
+import { runToolCall, type AgentTool, type ToolContext } from "#lib/server/agent/tools.ts";
+import { allowOnly, runClaudeCode } from "#lib/server/claude/claude-code.ts";
+
+/** The in-process MCP server that hands the node's tools to Claude Code; its tools are named mcp__workflow__…. */
+const SERVER = "workflow";
+const PREFIX = `mcp__${SERVER}__`;
+
+/** The tool's JSON Schema as the zod shape the SDK's `tool()` takes. */
+function shapeOf(schema: Anthropic.Beta.BetaTool["input_schema"]) {
+  return (z.fromJSONSchema(schema as Parameters<typeof z.fromJSONSchema>[0]) as z.ZodObject).shape;
+}
+
+/**
+ * Runs an Agent node through Claude Code and the Claude login on this machine. The node's tools still
+ * run in this app, under its network rules and secrets; Claude Code's own tools stay off, apart from
+ * the web tools the node switches on.
+ */
+export async function runAgentWithClaudeLogin(
+  config: AgentConfig,
+  task: string,
+  system: string,
+  tools: AgentTool[],
+  ctx: ToolContext,
+  callbacks: { onText: (delta: string) => void; onProgress: (line: string) => void },
+  describeCall: (name: string, input: Record<string, unknown>) => string,
+): Promise<{ text: string; meta: Record<string, unknown> }> {
+  const toolCalls: { name: string; ok: boolean }[] = [];
+  const server = createSdkMcpServer({
+    name: SERVER,
+    tools: tools.map((t) =>
+      tool(t.definition.name, t.definition.description ?? "", shapeOf(t.definition.input_schema), async (args) => {
+        const call = { type: "tool_use", id: "", name: t.definition.name, input: args, caller: { type: "direct" } };
+        const { result, ok } = await runToolCall(tools, call as Anthropic.Beta.BetaToolUseBlock, ctx);
+        toolCalls.push({ name: t.definition.name, ok });
+        const text = String(result.content);
+        if (!ok) callbacks.onProgress(`${t.definition.name} failed: ${text.slice(0, 160)}`);
+        return { content: [{ type: "text" as const, text }], isError: !ok };
+      }),
+    ),
+  });
+  const web = [...(config.webSearch ? ["WebSearch"] : []), ...(config.webFetch ? ["WebFetch"] : [])];
+
+  const { text, meta } = await runClaudeCode({
+    prompt: task,
+    system,
+    model: config.model,
+    effort: config.effort,
+    maxTokens: config.maxTokens,
+    maxTurns: config.maxTurns,
+    builtinTools: web,
+    ...(tools.length ? { mcpServers: { [SERVER]: server } } : {}),
+    canUseTool: allowOnly([...web, ...tools.map((t) => PREFIX + t.definition.name)], ctx.policy),
+    signal: ctx.signal,
+    onText: callbacks.onText,
+    onToolUse: (name, input) => callbacks.onProgress(describeCall(name.replace(PREFIX, ""), input)),
+  });
+  return { text, meta: { ...meta, toolCalls } };
+}
