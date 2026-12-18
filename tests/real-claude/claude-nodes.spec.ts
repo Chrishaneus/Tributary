@@ -2,7 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { hasCredentials } from "../../playwright.real-claude.config.ts";
 
 // Each test makes one to a few real Claude requests at low effort.
-test.skip(!hasCredentials, "No Claude credentials: set ANTHROPIC_API_KEY in .env, or run `ant auth login`.");
+test.skip(
+  !hasCredentials,
+  "No Claude credentials: sign in to Claude Code (`claude`, then /login), set ANTHROPIC_API_KEY in .env, or run `ant auth login`.",
+);
 
 const MODEL = "claude-opus-5-5";
 
