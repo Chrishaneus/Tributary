@@ -6,6 +6,9 @@ export const PASSWORD_PORT = 4174;
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,
+  // One test at a time: every test file uses the same server and the same saved workflows, and some
+  // tests check the whole list of saved workflows.
+  workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: {
