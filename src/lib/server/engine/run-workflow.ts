@@ -67,7 +67,13 @@ export async function runWorkflow(
         if (result.branch) branchTaken.set(node.id, result.branch);
         finished.add(node.id);
         settled.add(node.id);
-        emit({ type: "node-end", nodeId: node.id, output: result.output, meta: result.meta });
+        emit({
+          type: "node-end",
+          nodeId: node.id,
+          output: result.output,
+          meta: result.meta,
+          ...(result.branch ? { branch: result.branch } : {}),
+        });
       },
       (err) => {
         let message: string;

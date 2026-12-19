@@ -38,6 +38,18 @@ describe("run history", () => {
     expect(stored?.finishedAt).toBeDefined();
   });
 
+  it("records the branch each node took, including an error branch", async () => {
+    const recorder = createRunRecorder(wf, "in", "editor");
+    recorder.observe({ type: "node-end", nodeId: "if", output: "x", branch: "false" });
+    recorder.observe({ type: "node-end", nodeId: "plain", output: "x" });
+    recorder.observe({ type: "node-error", nodeId: "c", error: "overloaded", handled: true });
+    recorder.observe({ type: "node-error", nodeId: "d", error: "broken" });
+    expect(recorder.record.nodes.if.branch).toBe("false");
+    expect(recorder.record.nodes.plain).not.toHaveProperty("branch");
+    expect(recorder.record.nodes.c.branch).toBe("error");
+    expect(recorder.record.nodes.d).not.toHaveProperty("branch");
+  });
+
   it("lists runs newest first without node details", async () => {
     const older = await recordRun(false, "2026-01-01T00:00:00.000Z");
     const list = await listRuns("wf-runs");

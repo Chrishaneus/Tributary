@@ -64,6 +64,9 @@ describe("runWorkflow", () => {
     await runWorkflow(wf, "This is URGENT", r.emit, signal());
     expect(r.statusOf("yes")).toBe("node-end");
     expect(r.statusOf("no")).toBe("node-skip");
+    // The branch is reported, so the editor can show which way the run went.
+    expect(r.events).toContainEqual(expect.objectContaining({ type: "node-end", nodeId: "if", branch: "true" }));
+    expect(r.events.find((e) => e.type === "node-end" && e.nodeId === "t")).not.toHaveProperty("branch");
   });
 
   it("takes the branch of the category a Classify node picks, passing the input through", async () => {

@@ -23,7 +23,8 @@ export type RunEvent =
   | { type: "node-start"; nodeId: string; input?: string }
   | { type: "node-delta"; nodeId: string; text: string }
   | { type: "node-thinking"; nodeId: string; text: string }
-  | { type: "node-end"; nodeId: string; output: string; meta?: Record<string, unknown> }
+  /** branch: the output a branching node (If, Switch, Classify, Approval) passed its data down. */
+  | { type: "node-end"; nodeId: string; output: string; meta?: Record<string, unknown>; branch?: string }
   | { type: "node-skip"; nodeId: string }
   /** A step inside a node, such as an agent's tool call, for the run log. */
   | { type: "node-progress"; nodeId: string; text: string }
@@ -42,6 +43,11 @@ export interface NodeRecord {
   output?: string;
   error?: string;
   meta?: Record<string, unknown>;
+  /**
+   * The output the node passed its data down: the branch a branching node took, or "error" when a
+   * failure went down the error branch. Absent for other nodes, and in runs recorded before it existed.
+   */
+  branch?: string;
 }
 
 export interface RunRecord {

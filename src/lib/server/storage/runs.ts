@@ -1,5 +1,6 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { ERROR_BRANCH } from "#lib/common/branches.ts";
 import type { RunEvent, RunRecord, RunSummary, RunTrigger, Workflow } from "#lib/common/types.ts";
 
 export type { RunRecord, RunSummary, RunTrigger };
@@ -50,6 +51,7 @@ export function createRunRecorder(workflow: Workflow, input: string, trigger: Ru
             input: record.nodes[event.nodeId]?.input,
             output: clip(event.output),
             meta: event.meta,
+            ...(event.branch ? { branch: event.branch } : {}),
           };
           break;
         case "node-skip":
@@ -60,6 +62,7 @@ export function createRunRecorder(workflow: Workflow, input: string, trigger: Ru
             status: "error",
             input: record.nodes[event.nodeId]?.input,
             error: event.error,
+            ...(event.handled ? { branch: ERROR_BRANCH } : {}),
           };
           break;
         case "run-end":
