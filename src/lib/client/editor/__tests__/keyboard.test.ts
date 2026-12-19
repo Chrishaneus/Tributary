@@ -9,6 +9,10 @@ function setup(overrides: Partial<ShortcutActions> = {}) {
     redo: vi.fn(),
     copy: vi.fn(() => true),
     paste: vi.fn(() => true),
+    duplicate: vi.fn(() => true),
+    selectAll: vi.fn(),
+    rename: vi.fn(() => true),
+    openMenu: vi.fn(() => true),
     deselect: vi.fn(),
     ...overrides,
   };
@@ -67,5 +71,33 @@ describe("shortcutHandler", () => {
     handle(press("Escape", {}, true));
     handle(press("Escape"));
     expect(actions.deselect).toHaveBeenCalledOnce();
+  });
+
+  it("duplicates, selects all, renames and opens the menu, but not from a text field", () => {
+    const { actions, handle } = setup();
+    const duplicate = press("d", { ctrl: true });
+    handle(duplicate);
+    handle(press("a", { meta: true }));
+    handle(press("F2"));
+    handle(press("ContextMenu"));
+    handle(press("F10", { shift: true }));
+    expect(duplicate.preventDefault).toHaveBeenCalled();
+    expect(actions.duplicate).toHaveBeenCalledOnce();
+    expect(actions.selectAll).toHaveBeenCalledOnce();
+    expect(actions.rename).toHaveBeenCalledOnce();
+    expect(actions.openMenu).toHaveBeenCalledTimes(2);
+
+    const { actions: inField, handle: handleInField } = setup();
+    handleInField(press("a", { ctrl: true }, true));
+    handleInField(press("F2", {}, true));
+    expect(inField.selectAll).not.toHaveBeenCalled();
+    expect(inField.rename).not.toHaveBeenCalled();
+  });
+
+  it("leaves Ctrl+D to the browser when nothing is selected", () => {
+    const { handle } = setup({ duplicate: vi.fn(() => false) });
+    const duplicate = press("d", { ctrl: true });
+    handle(duplicate);
+    expect(duplicate.preventDefault).not.toHaveBeenCalled();
   });
 });

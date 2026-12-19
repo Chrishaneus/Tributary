@@ -1,12 +1,28 @@
 <script lang="ts">
-  import { Handle, Position, type NodeProps } from "@xyflow/svelte";
+  import { Handle, Position, useSvelteFlow, type NodeProps } from "@xyflow/svelte";
   import { branchesOf, ERROR_BRANCH, hasErrorBranch } from "#lib/common/branches.ts";
   import { NODE_META } from "#lib/common/node-catalog.ts";
   import { nodeIssues } from "#lib/client/state/issues.svelte.ts";
+  import { renaming } from "#lib/client/state/renaming.svelte.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
   import type { FlowNode } from "#lib/client/flow.ts";
 
   let { id, data, selected }: NodeProps<FlowNode> = $props();
+
+  const { updateNodeData } = useSvelteFlow();
+
+  /** Keeps a new name (an empty one keeps the old name) and ends renaming. */
+  function finishRename(input: HTMLInputElement, keep: boolean) {
+    if (renaming.id !== id) return;
+    renaming.id = null;
+    const label = input.value.trim();
+    if (keep && label && label !== data.label) updateNodeData(id, { label });
+  }
+
+  function focusAndSelect(input: HTMLInputElement) {
+    input.focus();
+    input.select();
+  }
 
   const meta = $derived(NODE_META[data.kind]);
   const run = $derived(runState[id]);
@@ -45,7 +61,22 @@
   <div class="wf-node-head">
     <span class="wf-node-icon">{meta.icon}</span>
     <div class="wf-node-titles">
-      <div class="wf-node-label">{data.label}</div>
+      {#if renaming.id === id}
+        <input
+          class="wf-node-rename nodrag"
+          aria-label="Node name"
+          value={data.label}
+          use:focusAndSelect
+          onkeydown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Enter") finishRename(e.currentTarget, true);
+            if (e.key === "Escape") finishRename(e.currentTarget, false);
+          }}
+          onblur={(e) => finishRename(e.currentTarget, true)}
+        />
+      {:else}
+        <div class="wf-node-label">{data.label}</div>
+      {/if}
       <div class="wf-node-sub" title={subtitle}>{subtitle}</div>
     </div>
     {#if issueLevel}

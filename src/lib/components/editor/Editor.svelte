@@ -13,6 +13,26 @@
   import { tick, untrack } from "svelte";
   import { api } from "#lib/client/api.ts";
   import { NodeClipboard } from "#lib/client/editor/clipboard.ts";
+  import {
+    edgeMenu,
+    nodeMenu,
+    paneMenu,
+    selectionMenu,
+    type EditorCommands,
+  } from "#lib/client/editor/menu/canvas-menus.ts";
+  import type { MenuEntry, OpenMenu } from "#lib/client/editor/menu/types.ts";
+  import {
+    addNodeAfter,
+    addNodeAt,
+    alignNodes,
+    deleteNodes,
+    disconnectNodes,
+    duplicateNodes,
+    insertOnEdge,
+    type Graph,
+  } from "#lib/client/editor/node-actions.ts";
+  import { renaming } from "#lib/client/state/renaming.svelte.ts";
+  import CanvasMenu from "#lib/components/editor/CanvasMenu.svelte";
   import { shortcutHandler } from "#lib/client/editor/keyboard.ts";
   import { UnsavedChanges } from "#lib/client/editor/unsaved-changes.svelte.ts";
   import SidePanel from "#lib/components/editor/SidePanel.svelte";
@@ -129,8 +149,8 @@
     return copied > 0;
   }
 
-  function paste(): boolean {
-    const pasted = clipboard.paste();
+  function paste(at?: { x: number; y: number }): boolean {
+    const pasted = clipboard.paste(at);
     if (!pasted) return false;
     nodes = [...nodes.map((n) => ({ ...n, selected: false })), ...pasted.nodes];
     edges = [...edges, ...pasted.edges];
@@ -157,6 +177,121 @@
     flash("Opened a copy. Save to keep it.");
   }
 
+  // Right-click menus: built for what was clicked, from the commands below.
+  let menu = $state<OpenMenu | null>(null);
+
+  /** The nodes the selection-wide actions apply to: those selected, and the one in the settings panel. */
+  const selectedIds = () => new Set(nodes.filter((n) => n.selected || n.id === selectedId).map((n) => n.id));
+
+  function apply(graph: Graph) {
+    nodes = graph.nodes;
+    edges = graph.edges;
+  }
+
+  function duplicateSelection(ids = selectedIds()): boolean {
+    if (ids.size === 0) return false;
+    const result = duplicateNodes({ nodes, edges }, ids);
+    apply(result);
+    selectedId = result.added.length === 1 ? result.added[0].id : null;
+    return true;
+  }
+
+  function selectAll() {
+    nodes = nodes.map((n) => ({ ...n, selected: true }));
+    selectedId = null;
+  }
+
+  function startRename(id: string) {
+    selectNode(id);
+    renaming.id = id;
+  }
+
+  const commands: EditorCommands = {
+    openSettings: (id) => {
+      selectNode(id);
+      showPanel = true;
+    },
+    rename: startRename,
+    duplicate: (ids) => duplicateSelection(ids),
+    copy: (ids) => {
+      const copied = clipboard.copy(nodes, edges, ids);
+      if (copied) flash(`Copied ${copied} node${copied === 1 ? "" : "s"}`);
+    },
+    paste: (at) => paste(at),
+    canPaste: () => clipboard.hasClip,
+    addAfter: (from, kind, branch) => {
+      const result = addNodeAfter({ nodes, edges }, from, kind, defaultModel, branch);
+      apply(result);
+      selectedId = result.added.id;
+    },
+    addAt: (kind, at) => {
+      const result = addNodeAt({ nodes, edges }, kind, at, defaultModel);
+      apply(result);
+      selectedId = result.added.id;
+    },
+    setErrorBranch: (id, on) => {
+      nodes = nodes.map((n) =>
+        n.id === id ? { ...n, data: { ...n.data, errorBranch: on || undefined } as WorkflowNodeData } : n,
+      );
+    },
+    disconnect: (ids) => apply(disconnectNodes({ nodes, edges }, ids)),
+    remove: (ids) => {
+      apply(deleteNodes({ nodes, edges }, ids));
+      if (selectedId && ids.has(selectedId)) selectedId = null;
+    },
+    align: (ids, how) => (nodes = alignNodes(nodes, ids, how)),
+    tidyUp: () => tidyUp(),
+    fitView: () => flow.fitView({ padding: 0.2, duration: 300 }),
+    selectAll,
+    insertOnEdge: (edgeId, kind) => {
+      const result = insertOnEdge({ nodes, edges }, edgeId, kind, defaultModel);
+      if (!result) return;
+      apply(result);
+      selectedId = result.added.id;
+    },
+    removeEdge: (edgeId) => (edges = edges.filter((e) => e.id !== edgeId)),
+  };
+
+  /**
+   * Opens a menu at the pointer. A menu opened from the keyboard has no pointer position, so it opens
+   * below the element it's for.
+   */
+  function openMenu(event: MouseEvent | null, element: Element | null, label: string, entries: MenuEntry[]) {
+    event?.preventDefault();
+    let { x, y } = event ?? { x: 0, y: 0 };
+    if ((x === 0 && y === 0) || !event) {
+      const box = element?.getBoundingClientRect();
+      x = box ? box.left + 8 : window.innerWidth / 2;
+      y = box ? box.bottom : window.innerHeight / 2;
+    }
+    menu = { x, y, label, entries };
+  }
+
+  function openNodeMenu(event: MouseEvent | null, node: FlowNode) {
+    // Right-click inside the rename field keeps the browser's menu (spelling, paste).
+    if ((event?.target as Element | null)?.closest?.("input, textarea")) return;
+    const element = document.querySelector(`.svelte-flow__node[data-id="${CSS.escape(node.id)}"]`);
+    const selectedNodes = nodes.filter((n) => n.selected);
+    // Right-clicking inside a selection of several keeps it; anywhere else selects just that node.
+    if (node.selected && selectedNodes.length > 1) {
+      openMenu(event, element, "Selection menu", selectionMenu(selectedNodes, edges, commands));
+      return;
+    }
+    selectNode(node.id);
+    const current = nodes.find((n) => n.id === node.id) ?? node;
+    openMenu(event, element, `${current.data.label} menu`, nodeMenu(current, edges, commands));
+  }
+
+  /** The Menu key or Shift+F10: the menu for the selected nodes. */
+  function openMenuFromKeyboard(): boolean {
+    const ids = selectedIds();
+    if (ids.size === 0) return false;
+    const node = nodes.find((n) => ids.has(n.id));
+    if (!node) return false;
+    openNodeMenu(null, { ...node, selected: true });
+    return true;
+  }
+
   const onKeydown = shortcutHandler({
     save: () => save(),
     run: () => {
@@ -165,7 +300,15 @@
     undo: () => undo(),
     redo: () => redo(),
     copy: copySelection,
-    paste,
+    paste: () => paste(),
+    duplicate: () => duplicateSelection(),
+    selectAll,
+    rename: () => {
+      if (!selectedId) return false;
+      startRename(selectedId);
+      return true;
+    },
+    openMenu: openMenuFromKeyboard,
     deselect: () => selectNode(null),
   });
 
@@ -345,6 +488,17 @@
       {nodeTypes}
       onnodeclick={({ node }) => (selectedId = node.id)}
       onpaneclick={() => (selectedId = null)}
+      onnodecontextmenu={({ event, node }) => openNodeMenu(event, node)}
+      onselectioncontextmenu={({ event, nodes: chosen }) =>
+        openMenu(event, null, "Selection menu", selectionMenu(chosen, edges, commands))}
+      onedgecontextmenu={({ event, edge }) => {
+        edges = edges.map((e) => ({ ...e, selected: e.id === edge.id }));
+        openMenu(event, null, "Connection menu", edgeMenu(edge, nodes, commands));
+      }}
+      onpanecontextmenu={({ event }) => {
+        const at = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+        openMenu(event, null, "Canvas menu", paneMenu(at, nodes.length > 0, commands));
+      }}
       ondelete={({ nodes: deleted }) => {
         if (deleted.some((n) => n.id === selectedId)) selectedId = null;
       }}
@@ -362,6 +516,8 @@
       <MiniMap pannable zoomable nodeColor={(n) => NODE_META[(n.data as WorkflowNodeData).kind].color} />
     </SvelteFlow>
   </main>
+
+  <CanvasMenu {menu} onclose={() => (menu = null)} onerror={(message) => flash(message)} />
 
   {#if showPanel}
     <SidePanel

@@ -15,10 +15,25 @@ export class NodeClipboard {
     return ids.size;
   }
 
-  /** A fresh copy to add to the canvas, or null when nothing was copied. */
-  paste(): Clip | null {
+  /** Whether there's anything to paste. */
+  get hasClip(): boolean {
+    return this.#clip !== null;
+  }
+
+  /**
+   * A fresh copy to add to the canvas, or null when nothing was copied. It goes at `at` (its top-left
+   * node there) or, without one, a little further down and to the right at each paste.
+   */
+  paste(at?: { x: number; y: number }): Clip | null {
     if (!this.#clip) return null;
-    this.#pastes++;
-    return pasteClip(this.#clip, 40 * this.#pastes);
+    if (!at) {
+      this.#pastes++;
+      return pasteClip(this.#clip, 40 * this.#pastes);
+    }
+    const clip = pasteClip(this.#clip, 0);
+    const left = Math.min(...clip.nodes.map((n) => n.position.x));
+    const top = Math.min(...clip.nodes.map((n) => n.position.y));
+    for (const n of clip.nodes) n.position = { x: n.position.x - left + at.x, y: n.position.y - top + at.y };
+    return clip;
   }
 }

@@ -158,3 +158,28 @@
     }
   }
 }
+
+/* Right-click menus on the canvas. Long submenus, such as the node palette, scroll within the space
+   below and above them (the main menu does this itself). */
+.menu-scroll {
+  max-height: var(--bits-dropdown-menu-content-available-height, 70vh);
+  overflow-y: auto;
+}
+.menu-heading {
+  padding-top: 0.5rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Renaming a node on the canvas. */
+.wf-node-rename {
+  width: 100%;
+  min-width: 0;
+  background: var(--background, #111);
+  color: inherit;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 0 4px;
+  font: inherit;
+}
