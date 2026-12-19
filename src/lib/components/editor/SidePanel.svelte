@@ -6,6 +6,7 @@
   import RunHistory from "#lib/components/run/RunHistory.svelte";
   import RunPanel from "#lib/components/run/RunPanel.svelte";
   import ScheduleSettings from "#lib/components/run/ScheduleSettings.svelte";
+  import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
   import type { Workflow, WorkflowNodeData } from "#lib/common/types.ts";
   import type { Issue } from "#lib/common/validation.ts";
 
@@ -21,6 +22,9 @@
     description: string;
     schedule: Workflow["schedule"];
     onnodechange: (id: string, data: WorkflowNodeData) => void;
+    /** The selected node's own menu items, for the "⋯" button in its settings. */
+    nodeMenu: MenuEntry[];
+    onmenuerror: (message: string) => void;
     onnodedelete: (id: string) => void;
     onselectnode: (id: string) => void;
     ontogglewebhook: (enabled: boolean) => void;
@@ -39,6 +43,8 @@
     description = $bindable(),
     schedule = $bindable(),
     onnodechange,
+    nodeMenu,
+    onmenuerror,
     onnodedelete,
     onselectnode,
     ontogglewebhook,
@@ -54,6 +60,8 @@
         nodeId={selected.id}
         data={selected.data}
         onchange={(data) => onnodechange(selected.id, data)}
+        menu={nodeMenu}
+        {onmenuerror}
         ondelete={() => onnodedelete(selected.id)}
       />
     {/key}

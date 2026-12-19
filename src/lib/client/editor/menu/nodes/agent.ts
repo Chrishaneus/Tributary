@@ -1,0 +1,30 @@
+import type { NodeMenuItems } from "#lib/client/editor/menu/node-context.ts";
+import { effortSubmenu, modelSubmenu } from "#lib/client/editor/menu/nodes/shared.ts";
+import type { AgentConfig } from "#lib/common/types.ts";
+
+/** The Agent's tools, as named in its settings. */
+const TOOLS: {
+  key: keyof AgentConfig & ("httpTool" | "pageTool" | "gitTool" | "webSearch" | "webFetch");
+  label: string;
+}[] = [
+  { key: "httpTool", label: "HTTP requests" },
+  { key: "pageTool", label: "Read web pages" },
+  { key: "gitTool", label: "Read GitHub and GitLab" },
+  { key: "webSearch", label: "Web search" },
+  { key: "webFetch", label: "Web fetch" },
+];
+
+export const agentItems: NodeMenuItems<"agent"> = (ctx) => [
+  modelSubmenu(ctx, ctx.config.model, (model) => ctx.updateConfig({ model })),
+  effortSubmenu(ctx.config.effort, (effort) => ctx.updateConfig({ effort })),
+  {
+    type: "submenu",
+    label: "Tools",
+    entries: TOOLS.map(({ key, label }) => ({
+      type: "checkbox" as const,
+      label,
+      checked: ctx.config[key] === true,
+      toggle: (on: boolean) => ctx.updateConfig({ [key]: on }),
+    })),
+  },
+];

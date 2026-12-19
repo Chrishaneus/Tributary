@@ -66,6 +66,11 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
 5. Add a settings component in `src/lib/components/inspector/settings/` and register it in `SETTINGS`
    in `src/lib/components/inspector/Inspector.svelte`.
 6. Add tests in `src/lib/server/nodes/__tests__/`.
+7. Optional: give it items of its own in its right-click menu (and the **⋯** menu in its settings). Add a
+   file in `src/lib/client/editor/menu/nodes/` that returns them from a `NodeMenuContext`, and list it in
+   `NODE_MENUS` in `menu/nodes/index.ts`; the type checks that the items get this kind's settings. Items
+   change the workflow only through the context, so each change is one undo step. Add the kind's title to
+   `WITH_OWN_ITEMS` in `tests/e2e/canvas-menus.spec.ts`.
 
 Saved workflows from before the change keep working: missing settings are filled in from the defaults
 when a workflow is saved or run.

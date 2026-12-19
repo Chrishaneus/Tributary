@@ -69,9 +69,15 @@ function addAfterEntry(node: FlowNode, commands: EditorCommands): MenuEntry[] {
 
 /**
  * The menu for one node: its settings and name, the node's own items (`own`, under its type's name),
- * copying, connections, and Delete at the bottom.
+ * copying (with `copyExtras`, such as its last output), connections, and Delete at the bottom.
  */
-export function nodeMenu(node: FlowNode, edges: Edge[], commands: EditorCommands, own: MenuEntry[] = []): MenuEntry[] {
+export function nodeMenu(
+  node: FlowNode,
+  edges: Edge[],
+  commands: EditorCommands,
+  own: MenuEntry[] = [],
+  copyExtras: MenuEntry[] = [],
+): MenuEntry[] {
   const ids = new Set([node.id]);
   const links = connectionCount(edges, ids);
   const errorBranch: MenuEntry[] =
@@ -101,6 +107,7 @@ export function nodeMenu(node: FlowNode, edges: Edge[], commands: EditorCommands
         disabled: commands.canPaste() ? false : "Nothing copied yet",
         run: () => commands.paste(),
       },
+      ...copyExtras,
     ],
     [
       ...addAfterEntry(node, commands),

@@ -1,0 +1,52 @@
+import type { NodeMenuContext, NodeMenuItems } from "#lib/client/editor/menu/node-context.ts";
+import { agentItems } from "#lib/client/editor/menu/nodes/agent.ts";
+import { claudeItems } from "#lib/client/editor/menu/nodes/claude.ts";
+import { classifyItems } from "#lib/client/editor/menu/nodes/classify.ts";
+import { conditionItems } from "#lib/client/editor/menu/nodes/condition.ts";
+import { httpItems } from "#lib/client/editor/menu/nodes/http.ts";
+import { callItems, codeItems, triggerItems, waitItems } from "#lib/client/editor/menu/nodes/misc.ts";
+import { switchItems } from "#lib/client/editor/menu/nodes/switch.ts";
+import { browserItems, gitItems, rssItems } from "#lib/client/editor/menu/nodes/web.ts";
+import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
+import type { NodeKind } from "#lib/common/types.ts";
+
+/**
+ * Each node kind's own menu items, shown under the node type's name in its right-click menu and in the
+ * settings panel's "⋯" menu. To give a kind items, add a file in this folder and list it here; the type
+ * checks that each kind's items get that kind's settings. Kinds not listed have no section.
+ */
+export const NODE_MENUS = {
+  trigger: triggerItems,
+  claude: claudeItems,
+  agent: agentItems,
+  classify: classifyItems,
+  switch: switchItems,
+  condition: conditionItems,
+  http: httpItems,
+  browser: browserItems,
+  rss: rssItems,
+  git: gitItems,
+  code: codeItems,
+  call: callItems,
+  wait: waitItems,
+} satisfies { [K in NodeKind]?: NodeMenuItems<K> };
+
+/** The node kind's own items. */
+export function ownEntries(ctx: NodeMenuContext): MenuEntry[] {
+  const items = (NODE_MENUS as { [K in NodeKind]?: NodeMenuItems<K> })[ctx.node.data.kind];
+  // The table pairs each kind with its own items; TypeScript can't follow that through the union.
+  return items ? (items as NodeMenuItems<NodeKind>)(ctx) : [];
+}
+
+/** Items every node has: copying its last output and its id. */
+export function commonEntries(ctx: NodeMenuContext): MenuEntry[] {
+  return [
+    {
+      type: "action",
+      label: "Copy last output",
+      disabled: ctx.lastOutput ? false : "It hasn't run yet",
+      run: () => ctx.copyText(ctx.lastOutput ?? "", "the output"),
+    },
+    { type: "action", label: "Copy node ID", run: () => ctx.copyText(ctx.node.id, `the id ${ctx.node.id}`) },
+  ];
+}

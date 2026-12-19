@@ -20,7 +20,12 @@
     selectionMenu,
     type EditorCommands,
   } from "#lib/client/editor/menu/canvas-menus.ts";
-  import type { MenuEntry, OpenMenu } from "#lib/client/editor/menu/types.ts";
+  import type { NodeMenuContext } from "#lib/client/editor/menu/node-context.ts";
+  import { commonEntries, ownEntries } from "#lib/client/editor/menu/nodes/index.ts";
+  import { groups, type MenuEntry, type OpenMenu } from "#lib/client/editor/menu/types.ts";
+  import { modelList } from "#lib/client/state/model-list.svelte.ts";
+  import { runState } from "#lib/client/state/run-state.svelte.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import {
     addNodeAfter,
     addNodeAt,
@@ -267,6 +272,58 @@
     menu = { x, y, label, entries };
   }
 
+  /** What a node's own menu items can see and do; see NodeMenuContext. */
+  function menuContext(node: FlowNode): NodeMenuContext {
+    const latest = () => nodes.find((n) => n.id === node.id) ?? node;
+    return {
+      node,
+      config: node.data.config,
+      updateConfig: (patch) => {
+        const data = latest().data;
+        updateNodeData(node.id, { ...data, config: { ...data.config, ...patch } } as WorkflowNodeData);
+      },
+      swapOutputs: (a, b) => {
+        const swap = (handle: string | null | undefined) => (handle === a ? b : handle === b ? a : handle);
+        edges = edges.map((e) => (e.source === node.id ? { ...e, sourceHandle: swap(e.sourceHandle) } : e));
+      },
+      openSettings: async (field) => {
+        selectNode(node.id);
+        showPanel = true;
+        if (!field) return;
+        await tick();
+        const input = document.getElementById(fieldId(node.id, field)) as HTMLInputElement | HTMLTextAreaElement | null;
+        if (!input) return;
+        input.focus();
+        input.setSelectionRange?.(input.value.length, input.value.length);
+        input.scrollIntoView({ block: "center" });
+      },
+      copyText: async (text, what) => {
+        await navigator.clipboard.writeText(text);
+        flash(`Copied ${what}`);
+      },
+      openUrl: (url) => window.open(url, "_blank", "noopener,noreferrer"),
+      flash,
+      run: () => {
+        if (!session.running) run();
+      },
+      openWorkflow: (id) => {
+        const wf = saved.find((w) => w.id === id);
+        if (!wf) return flash("That workflow isn't saved any more.");
+        if (confirmDiscard()) loadWorkflow(wf);
+      },
+      lastOutput: runState[node.id]?.output || undefined,
+      models: modelList.models,
+      savedWorkflows: saved.map(({ id, name }) => ({ id, name })),
+    };
+  }
+
+  // The selected node's own items and the common ones, for the "⋯" menu in its settings.
+  const selectedMenu = $derived.by(() => {
+    if (!selected) return [];
+    const ctx = menuContext(selected);
+    return groups(ownEntries(ctx), commonEntries(ctx));
+  });
+
   function openNodeMenu(event: MouseEvent | null, node: FlowNode) {
     // Right-click inside the rename field keeps the browser's menu (spelling, paste).
     if ((event?.target as Element | null)?.closest?.("input, textarea")) return;
@@ -279,7 +336,13 @@
     }
     selectNode(node.id);
     const current = nodes.find((n) => n.id === node.id) ?? node;
-    openMenu(event, element, `${current.data.label} menu`, nodeMenu(current, edges, commands));
+    const ctx = menuContext(current);
+    openMenu(
+      event,
+      element,
+      `${current.data.label} menu`,
+      nodeMenu(current, edges, commands, ownEntries(ctx), commonEntries(ctx)),
+    );
   }
 
   /** The Menu key or Shift+F10: the menu for the selected nodes. */
@@ -531,6 +594,8 @@
       bind:description={meta.description}
       bind:schedule={meta.schedule}
       onnodechange={updateNodeData}
+      nodeMenu={selectedMenu}
+      onmenuerror={(message) => flash(message)}
       onnodedelete={deleteNode}
       onselectnode={selectNode}
       ontogglewebhook={toggleWebhook}

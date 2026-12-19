@@ -71,7 +71,7 @@ test("a node's menu copies and pastes, adds a connected node after it, and switc
 }) => {
   await node(page, "Claude").click({ button: "right" });
   await expect(item(page, /^Paste/)).toBeDisabled();
-  await item(page, /^Copy/).click();
+  await item(page, /^Copy\s*Ctrl\+C$/).click();
   await node(page, "Claude").first().click({ button: "right" });
   await item(page, /^Paste/).click();
   await expect(page.locator(".wf-node")).toHaveCount(4);
@@ -166,4 +166,81 @@ test("the canvas menu adds a node where it was opened, pastes there, and selects
   await pane.click({ button: "right", position: { x: 20, y: 20 } });
   await item(page, /^Select all/).click();
   await expect(page.locator(".svelte-flow__node.selected")).toHaveCount(5);
+});
+
+/** Node types with items of their own, as titled in the palette. */
+const WITH_OWN_ITEMS = [
+  "Manual trigger",
+  "Claude",
+  "Agent",
+  "Classify",
+  "Switch",
+  "If",
+  "HTTP request",
+  "Browser",
+  "RSS feed",
+  "Git",
+  "Code",
+  "Call workflow",
+  "Wait",
+];
+
+const paletteItem = (page: Page, title: string) =>
+  page.locator(".palette-item").filter({ has: page.locator("strong", { hasText: new RegExp(`^${title}$`) }) });
+
+test("every kind of node has a menu, with a section of its own items where it has some", async ({ page }) => {
+  const titles = await page.locator(".palette-item strong").allTextContents();
+  expect(titles.length).toBeGreaterThan(25);
+  for (const title of titles) {
+    await paletteItem(page, title).click();
+    const added = page.locator(".svelte-flow__node.selected .wf-node");
+    await added.click({ button: "right" });
+    await expect(menu(page)).toBeVisible();
+    const heading = menu(page)
+      .locator(".menu-heading")
+      .filter({ hasText: new RegExp(`^${title}$`) });
+    await expect(heading, title).toHaveCount(WITH_OWN_ITEMS.includes(title) ? 1 : 0);
+    // Delete it again, so the canvas doesn't fill up.
+    await item(page, /^Delete/).click();
+    await expect(page.locator(".wf-node")).toHaveCount(3);
+  }
+});
+
+test("a node's own items change its settings, also from the ⋯ button in its settings", async ({ page }) => {
+  await node(page, "Claude").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Effort" }).click();
+  await page.getByRole("menuitemradio", { name: "High", exact: true }).click();
+  await node(page, "Claude").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Effort" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "High", exact: true })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+
+  await node(page, "Claude").click();
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Web search" }).click();
+  await expect(page.getByLabel("Web search", { exact: true })).toBeChecked();
+});
+
+test.describe("with the clipboard", () => {
+  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+
+  test("copies an HTTP request as curl, keeping secrets as placeholders", async ({ page }) => {
+    await paletteItem(page, "HTTP request").click();
+    await page.getByLabel("URL").fill("https://example.com/{{secret.PATH}}");
+    await node(page, "HTTP request").click({ button: "right" });
+    await item(page, "Copy as curl").click();
+    await expect(page.locator(".status-text")).toContainText("Copied the curl command");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "curl 'https://example.com/{{secret.PATH}}'",
+    );
+  });
+});
+
+test("Edit code opens the Code node's settings at the code", async ({ page }) => {
+  await paletteItem(page, "Code").click();
+  await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
+  await node(page, "Code").click({ button: "right" });
+  await item(page, "Edit code").click();
+  await expect(page.getByLabel("JavaScript")).toBeFocused();
 });

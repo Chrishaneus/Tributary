@@ -40,6 +40,9 @@
   import ClassifySettings from "#lib/components/inspector/settings/ClassifySettings.svelte";
   import CallSettings from "#lib/components/inspector/settings/CallSettings.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
+  import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
+  import MenuEntries from "#lib/components/editor/MenuEntries.svelte";
+  import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { NODE_META } from "#lib/common/node-catalog.ts";
@@ -50,9 +53,18 @@
     data: WorkflowNodeData;
     onchange: (data: WorkflowNodeData) => void;
     ondelete: () => void;
+    /** The node's own menu items (the same as in its right-click menu), behind a "⋯" button. */
+    menu?: MenuEntry[];
+    onmenuerror?: (message: string) => void;
   }
 
-  let { nodeId, data, onchange, ondelete }: Props = $props();
+  let { nodeId, data, onchange, ondelete, menu = [], onmenuerror = () => {} }: Props = $props();
+
+  function runMenuAction(action: () => void | Promise<void>) {
+    Promise.resolve()
+      .then(action)
+      .catch((err: unknown) => onmenuerror((err as Error).message ?? String(err)));
+  }
 
   type SettingsProps<K extends NodeKind> = {
     nodeId: string;
@@ -116,6 +128,20 @@
       <div class="inspector-kind">{meta.title}</div>
       <div class="hint">id: <code>{nodeId}</code></div>
     </div>
+    {#if menu.length > 0}
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger>
+          {#snippet child({ props })}
+            <Button {...props} variant="ghost" size="sm" class="ml-auto" aria-label="More actions" title="More actions">
+              ⋯
+            </Button>
+          {/snippet}
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Content align="end" class="w-56">
+          <MenuEntries entries={menu} onrun={runMenuAction} />
+        </DropdownMenu.Content>
+      </DropdownMenu.Root>
+    {/if}
   </div>
 
   {#if issues.length > 0}

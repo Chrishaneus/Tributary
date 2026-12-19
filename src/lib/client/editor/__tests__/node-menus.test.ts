@@ -1,0 +1,158 @@
+import { describe, expect, it, vi } from "vitest";
+import type { NodeMenuContext } from "#lib/client/editor/menu/node-context.ts";
+import { curlCommand } from "#lib/client/editor/menu/nodes/http.ts";
+import { commonEntries, NODE_MENUS, ownEntries } from "#lib/client/editor/menu/nodes/index.ts";
+import { repositoryUrl } from "#lib/client/editor/menu/nodes/web.ts";
+import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
+import { makeNode } from "#lib/client/workflow-factory.ts";
+import { NODE_META, NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import type { NodeKind } from "#lib/common/types.ts";
+
+/** A fake context for a node of `kind`, recording what the items ask for. */
+function fakeContext(kind: NodeKind, config: object = {}) {
+  const node = makeNode(kind, { x: 0, y: 0 }, "claude-opus-5-5");
+  node.data = { ...node.data, config: { ...node.data.config, ...config } } as typeof node.data;
+  const ctx: NodeMenuContext = {
+    node,
+    config: node.data.config,
+    updateConfig: vi.fn(),
+    swapOutputs: vi.fn(),
+    openSettings: vi.fn(),
+    copyText: vi.fn(async () => {}),
+    openUrl: vi.fn(),
+    flash: vi.fn(),
+    run: vi.fn(),
+    openWorkflow: vi.fn(),
+    models: [{ id: "claude-opus-5-5", label: "Claude Opus 5.5" }],
+    savedWorkflows: [{ id: "wf-1", name: "Weekly report" }],
+  };
+  return ctx;
+}
+
+/** Finds an entry by label. Inside a submenu first, so "Effort" finds the radio group, not its submenu. */
+function find(entries: MenuEntry[], label: string): MenuEntry | undefined {
+  for (const entry of entries) {
+    if (entry.type === "submenu") {
+      const inner = find(entry.entries, label);
+      if (inner) return inner;
+    }
+    if ("label" in entry && entry.label === label && entry.type !== "heading") return entry;
+  }
+  return undefined;
+}
+
+describe("node menus", () => {
+  it("only lists real node kinds", () => {
+    for (const kind of Object.keys(NODE_MENUS)) expect(NODE_META).toHaveProperty(kind);
+  });
+
+  it("gives every kind in the table at least one item, and other kinds none", () => {
+    for (const kind of Object.keys(NODE_DEFAULTS) as NodeKind[]) {
+      const entries = ownEntries(fakeContext(kind));
+      expect(entries.length > 0, kind).toBe(kind in NODE_MENUS);
+    }
+  });
+
+  it("changes a Claude node's effort and switches web search on", () => {
+    const ctx = fakeContext("claude");
+    const effort = find(ownEntries(ctx), "Effort");
+    expect(effort).toMatchObject({ type: "radio", value: "medium" });
+    if (effort?.type === "radio") effort.set("high");
+    const search = find(ownEntries(ctx), "Web search");
+    if (search?.type === "checkbox") search.toggle(true);
+    expect(ctx.updateConfig).toHaveBeenCalledWith({ effort: "high" });
+    expect(ctx.updateConfig).toHaveBeenCalledWith({ webSearch: true });
+  });
+
+  it("offers the node's own model when it isn't in the list", () => {
+    const model = find(ownEntries(fakeContext("claude", { model: "claude-custom" })), "Model");
+    expect(model?.type === "radio" && model.options.map((o) => o.value)).toEqual(["claude-opus-5-5", "claude-custom"]);
+  });
+
+  it("switches an Agent's tools", () => {
+    const ctx = fakeContext("agent", { gitTool: false });
+    const git = find(ownEntries(ctx), "Read GitHub and GitLab");
+    expect(git).toMatchObject({ type: "checkbox", checked: false });
+    if (git?.type === "checkbox") git.toggle(true);
+    expect(ctx.updateConfig).toHaveBeenCalledWith({ gitTool: true });
+  });
+
+  it("swaps an If node's branches and opens a Switch's cases", () => {
+    const ifCtx = fakeContext("condition");
+    const swap = find(ownEntries(ifCtx), "Swap true and false");
+    if (swap?.type === "action") swap.run();
+    expect(ifCtx.swapOutputs).toHaveBeenCalledWith("true", "false");
+
+    const switchCtx = fakeContext("switch");
+    const edit = find(ownEntries(switchCtx), "Edit cases");
+    if (edit?.type === "action") edit.run();
+    expect(switchCtx.openSettings).toHaveBeenCalledWith("cases");
+  });
+
+  it("opens web addresses only when they're complete", () => {
+    const ready = fakeContext("http", { url: "https://example.com/api" });
+    const open = find(ownEntries(ready), "Open URL");
+    expect(open).toMatchObject({ disabled: false });
+    if (open?.type === "action") open.run();
+    expect(ready.openUrl).toHaveBeenCalledWith("https://example.com/api");
+
+    expect(find(ownEntries(fakeContext("http", { url: "https://{{secret.HOST}}/x" })), "Open URL")).toMatchObject({
+      disabled: expect.stringContaining("placeholders"),
+    });
+    expect(find(ownEntries(fakeContext("rss", { url: "" })), "Open feed")).toMatchObject({
+      disabled: expect.any(String),
+    });
+  });
+
+  it("opens the called workflow, or explains that one has to be picked", () => {
+    const ctx = fakeContext("call", { workflowId: "wf-1" });
+    const open = find(ownEntries(ctx), 'Open "Weekly report"');
+    if (open?.type === "action") open.run();
+    expect(ctx.openWorkflow).toHaveBeenCalledWith("wf-1");
+    expect(find(ownEntries(fakeContext("call", { workflowId: "" })), "Open the called workflow")).toMatchObject({
+      disabled: "Pick a saved workflow first",
+    });
+  });
+
+  it("copies the last output and the node id", async () => {
+    const ctx = { ...fakeContext("template"), lastOutput: "hello" };
+    const [output, id] = commonEntries(ctx);
+    if (output.type === "action") await output.run();
+    if (id.type === "action") await id.run();
+    expect(ctx.copyText).toHaveBeenCalledWith("hello", "the output");
+    expect(ctx.copyText).toHaveBeenCalledWith(ctx.node.id, `the id ${ctx.node.id}`);
+    expect(commonEntries(fakeContext("template"))[0]).toMatchObject({ disabled: "It hasn't run yet" });
+  });
+});
+
+describe("curlCommand", () => {
+  it("writes the method, headers, body and URL, quoted for the shell", () => {
+    const command = curlCommand({
+      ...NODE_DEFAULTS.http.config,
+      method: "POST",
+      url: "https://example.com/items",
+      headers: '{"Authorization": "Bearer {{secret.API_TOKEN}}"}',
+      body: `{"name": "it's"}`,
+    });
+    expect(command).toBe(
+      `curl -X POST -H 'Authorization: Bearer {{secret.API_TOKEN}}' --data-raw '{"name": "it'\\''s"}' 'https://example.com/items'`,
+    );
+  });
+
+  it("leaves out headers that aren't valid JSON, and the body of a GET", () => {
+    const command = curlCommand({ ...NODE_DEFAULTS.http.config, url: "https://x.test", headers: "{oops", body: "b" });
+    expect(command).toBe("curl 'https://x.test'");
+  });
+});
+
+describe("repositoryUrl", () => {
+  const git = NODE_DEFAULTS.git.config;
+  it("points at GitHub, GitLab, or the node's own GitLab server", () => {
+    expect(repositoryUrl({ ...git, provider: "github", repo: "owner/name" })).toBe("https://github.com/owner/name");
+    expect(repositoryUrl({ ...git, provider: "gitlab", repo: "g/p", baseUrl: "" })).toBe("https://gitlab.com/g/p");
+    expect(repositoryUrl({ ...git, provider: "gitlab", repo: "g/p", baseUrl: "https://git.example.com/" })).toBe(
+      "https://git.example.com/g/p",
+    );
+    expect(repositoryUrl({ ...git, repo: "" })).toBe("");
+  });
+});
