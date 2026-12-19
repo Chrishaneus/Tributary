@@ -1,5 +1,5 @@
 // Runs the real-Claude browser tests against the app in a Docker container:
-//   npm run test:real-claude:docker
+//   REAL_CLAUDE=1 npm run test:real-claude:docker
 // Builds the image from the Dockerfile, starts a throwaway container with the Claude key from the
 // environment or .env, runs the tests against it, and removes the container. The calls are billed.
 import { spawnSync } from "node:child_process";
@@ -9,6 +9,12 @@ const IMAGE = "ai-workflow-automation:real-claude";
 const CONTAINER = "awa-real-claude";
 const PORT = process.env.REAL_CLAUDE_PORT || "4176";
 const URL = `http://127.0.0.1:${PORT}`;
+
+// Real Claude calls only when asked by name; read before .env, so a line there can't switch it on.
+if (process.env.REAL_CLAUDE !== "1") {
+  console.error("These tests call real Claude. Run them with REAL_CLAUDE=1 npm run test:real-claude:docker.");
+  process.exit(1);
+}
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 const credentials = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"].filter((name) => process.env[name]);

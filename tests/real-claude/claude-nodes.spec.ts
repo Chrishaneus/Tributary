@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { hasCredentials } from "../../playwright.real-claude.config.ts";
+import { hasCredentials, optedIn } from "../../playwright.real-claude.config.ts";
 
 // Each test makes one to a few real Claude requests at low effort.
+test.skip(!optedIn, "These tests call real Claude. Run them with REAL_CLAUDE=1 npm run test:real-claude.");
 test.skip(
   !hasCredentials,
   "No Claude credentials: sign in to Claude Code (`claude`, then /login), set ANTHROPIC_API_KEY in .env, or run `ant auth login`.",

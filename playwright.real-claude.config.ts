@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-// Runs the real-Claude tests: `npm run test:real-claude`. These call Claude for real: billed to the API key
+// Runs the real-Claude tests: `REAL_CLAUDE=1 npm run test:real-claude`. These call Claude for real: billed to the API key
 // (a few cents a run), or counted against the plan of the Claude Code login on this machine. So they're
 // separate from `npm run test:e2e`, which mocks Claude.
 //
@@ -11,6 +11,12 @@ import { defineConfig, devices } from "@playwright/test";
 // container `npm run test:real-claude:docker` starts, instead of building and starting one here.
 const PORT = 4175;
 const externalUrl = process.env.REAL_CLAUDE_URL;
+
+/**
+ * The tests call Claude only when asked by name: `REAL_CLAUDE=1 npm run test:real-claude`. It's read
+ * before .env is loaded, so a line in .env can't switch them on for every run.
+ */
+export const optedIn = process.env.REAL_CLAUDE === "1";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
@@ -60,7 +66,7 @@ export default defineConfig({
     },
   ],
   webServer:
-    hasCredentials && !externalUrl
+    optedIn && hasCredentials && !externalUrl
       ? {
           command: "npm run build && node scripts/start.js",
           url: `http://localhost:${PORT}`,
