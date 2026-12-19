@@ -2,12 +2,14 @@
 //   npm run desktop            build, then start the desktop app
 //   npm run desktop:make       build installable packages into out/make
 //
-// The server listens on a random port on 127.0.0.1 and asks for a password that is made up at each
-// launch. The window signs itself in, so other programs on this machine can't use the server.
+// The server listens on 127.0.0.1 and asks for a password that is made up at each launch. The window
+// signs itself in, so other programs on this machine can't use the server. It reuses the port of the
+// last launch when that's free: the browser keeps unsaved drafts per address, so a new port each time
+// would hide them.
 // Workflows, run history and files live in the app's user-data folder, and settings such as
 // ANTHROPIC_API_KEY come from the environment or from a .env file in that folder.
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -23,6 +25,7 @@ const hidden = process.env.AWA_HIDDEN === "1";
 const userData = app.getPath("userData");
 const dataDir = path.join(userData, "data");
 const envFile = path.join(userData, ".env");
+const portFile = path.join(userData, "server-port");
 
 const ENV_TEMPLATE = `# Settings for ${APP_NAME}. Restart the app after changing them.
 # Claude API key (create one at https://platform.claude.com). Without one, the app uses an
@@ -35,7 +38,29 @@ ANTHROPIC_API_KEY=
 # SECRET_SLACK_WEBHOOK=
 `;
 
-/** Starts the app's server on a free loopback port and returns its address and password. */
+/** The port of the last launch, if one was recorded. */
+function lastPort() {
+  try {
+    const port = Number(readFileSync(portFile, "utf8").trim());
+    return Number.isInteger(port) && port >= 1024 && port <= 65535 ? port : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Listens on 127.0.0.1 at `port` (0 for any free port). */
+function listen(server, port) {
+  return new Promise((resolve, reject) => {
+    const onError = (err) => reject(err);
+    server.once("error", onError);
+    server.listen(port, "127.0.0.1", () => {
+      server.off("error", onError);
+      resolve();
+    });
+  });
+}
+
+/** Starts the app's server on a loopback port and returns its address and password. */
 async function startServer() {
   if (existsSync(envFile)) process.loadEnvFile(envFile); // values from the real environment win
   mkdirSync(dataDir, { recursive: true });
@@ -56,11 +81,17 @@ async function startServer() {
     req.headers["x-forwarded-proto"] = "http";
     handler(req, res);
   });
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
+  // The last launch's port, so the window's address (and the drafts kept for it) stays the same;
+  // any free port when that one is taken.
+  const previous = lastPort();
+  try {
+    await listen(server, previous);
+  } catch (err) {
+    if (!previous || /** @type {NodeJS.ErrnoException} */ (err).code !== "EADDRINUSE") throw err;
+    await listen(server, 0);
+  }
   const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
+  if (port !== previous) writeFileSync(portFile, `${port}\n`);
   return { server, url: `http://127.0.0.1:${port}`, password };
 }
 

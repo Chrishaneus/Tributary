@@ -1,4 +1,5 @@
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from "@playwright/test";
@@ -7,14 +8,26 @@ let app: ElectronApplication;
 let page: Page;
 let userData: string;
 
-test.beforeEach(async () => {
-  userData = await mkdtemp(path.join(tmpdir(), "awa-desktop-"));
+/** Starts the app (hidden) with the test's user-data folder and waits for the editor. */
+async function launch() {
   app = await electron.launch({
     args: ["."],
     env: { ...process.env, MOCK_CLAUDE: "1", AWA_HIDDEN: "1", AWA_USER_DATA: userData, ANTHROPIC_API_KEY: "" },
   });
   page = await app.firstWindow();
   await expect(page.locator(".wf-node")).toHaveCount(3);
+}
+
+/** Closes the app the way the user would, by closing its window. */
+async function closeWindow() {
+  const closed = app.waitForEvent("close");
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  await closed;
+}
+
+test.beforeEach(async () => {
+  userData = await mkdtemp(path.join(tmpdir(), "awa-desktop-"));
+  await launch();
 });
 
 test.afterEach(async () => {
@@ -55,7 +68,44 @@ test("sends links to other sites to the default browser instead of opening them 
 
 test("closes a window with unsaved changes", async () => {
   await page.locator(".wf-name").fill("Not saved");
-  const closed = app.waitForEvent("close");
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
-  await closed;
+  await closeWindow();
+});
+
+test("reopens at the same address and offers the unsaved draft", async () => {
+  const address = new URL(page.url()).origin;
+  await page.locator(".wf-name").fill("Draft in the desktop app");
+  await expect
+    .poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("awa:draft:")).length))
+    .toBe(1);
+  await closeWindow();
+
+  await launch();
+  expect(new URL(page.url()).origin).toBe(address);
+  const bar = page.getByRole("region", { name: "Unsaved draft" });
+  await expect(bar).toContainText('Unsaved changes to "Draft in the desktop app"');
+  await bar.getByRole("button", { name: "Restore" }).click();
+  await expect(page.locator(".wf-name")).toHaveValue("Draft in the desktop app");
+});
+
+test("starts on another port when the last one is taken", async () => {
+  const previous = Number(await readFile(path.join(userData, "server-port"), "utf8"));
+  await closeWindow();
+  // Another program now listens on that port.
+  const blocker = createServer();
+  await new Promise<void>((resolve) => blocker.listen(previous, "127.0.0.1", resolve));
+  try {
+    await launch();
+    const port = Number(new URL(page.url()).port);
+    expect(port).not.toBe(previous);
+    expect(Number(await readFile(path.join(userData, "server-port"), "utf8"))).toBe(port);
+  } finally {
+    blocker.close();
+  }
+});
+
+test("ignores a port file it can't use", async () => {
+  await closeWindow();
+  await writeFile(path.join(userData, "server-port"), "not a port\n");
+  await launch();
+  expect(new URL(page.url()).port).toMatch(/^\d+$/);
 });
