@@ -11,7 +11,7 @@
     type Edge,
   } from "@xyflow/svelte";
   import "@xyflow/svelte/dist/style.css";
-  import { tick, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { api } from "#lib/client/api.ts";
   import { NodeClipboard } from "#lib/client/editor/clipboard.ts";
   import {
@@ -41,6 +41,15 @@
   import CanvasMenu from "#lib/components/editor/CanvasMenu.svelte";
   import { shortcutHandler } from "#lib/client/editor/keyboard.ts";
   import { UnsavedChanges } from "#lib/client/editor/unsaved-changes.svelte.ts";
+  import {
+    browserStorage,
+    DraftStore,
+    pendingDrafts,
+    sameContent,
+    savedSinceDraft,
+    type Draft,
+  } from "#lib/client/editor/drafts.ts";
+  import DraftBar from "#lib/components/editor/DraftBar.svelte";
   import SidePanel from "#lib/components/editor/SidePanel.svelte";
   import TopBar from "#lib/components/editor/TopBar.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -141,7 +150,99 @@
     const { webhook: _w, ...wf } = currentWorkflow();
     return JSON.stringify(wf);
   });
-  const confirmDiscard = () => unsaved.confirmDiscard(meta.name);
+  /** Asks before throwing away unsaved changes; throwing them away also deletes their draft. */
+  function confirmDiscard(): boolean {
+    const hadChanges = unsaved.dirty;
+    if (!unsaved.confirmDiscard(meta.name)) return false;
+    if (hadChanges && offered?.workflow.id !== meta.id) drafts.remove(meta.id);
+    return true;
+  }
+
+  // Unsaved drafts (see drafts.ts): while the workflow has unsaved changes, a copy is kept in this
+  // browser a second after the last change, and right away when the page is hidden or closed.
+  const drafts = new DraftStore(browserStorage());
+  let draftsOn = $state(drafts.enabled);
+  /** The saved copy's updatedAt when the open workflow's unsaved changes started. */
+  let baseUpdatedAt: string | undefined;
+  /**
+   * The draft the bar offers to restore. While it's for the open workflow, that workflow's draft is
+   * left alone, so the one on offer isn't overwritten before the user decides.
+   */
+  let offered = $state<Draft | null>(null);
+  const offeredSavedSince = $derived(offered ? savedSinceDraft(offered, saved) : false);
+
+  function writeDraft() {
+    if (!draftsOn || offered?.workflow.id === meta.id) return;
+    if (unsaved.dirty) drafts.save(currentWorkflow(), baseUpdatedAt);
+    else drafts.remove(meta.id);
+  }
+  $effect(() => {
+    // Tracks every edit, and the switches that change what writeDraft does.
+    currentWorkflow();
+    void [unsaved.dirty, draftsOn, offered];
+    const timer = setTimeout(writeDraft, 1000);
+    return () => clearTimeout(timer);
+  });
+
+  /** The newest draft of another workflow with changes its saved copy doesn't have. */
+  const nextOffer = () => pendingDrafts(drafts, saved, meta.id)[0] ?? null;
+
+  onMount(() => {
+    drafts.prune();
+    offered = nextOffer();
+    const flush = () => writeDraft();
+    const flushIfHidden = () => document.visibilityState === "hidden" && writeDraft();
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", flushIfHidden);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", flushIfHidden);
+    };
+  });
+
+  /**
+   * Opens the offered draft as unsaved changes. For a saved workflow it's one step on top of the saved
+   * copy, so Undo goes back to that copy.
+   */
+  async function restoreDraft() {
+    const draft = offered;
+    if (!draft || !confirmDiscard()) return;
+    offered = null;
+    const copy = saved.find((w) => w.id === draft.workflow.id);
+    if (copy) {
+      await loadWorkflow(copy, { offerDraft: false });
+      const { nodes: draftNodes, edges: draftEdges, webhook: _w, updatedAt: _u, ...rest } = draft.workflow;
+      meta = { ...rest, ...(copy.webhook ? { webhook: copy.webhook } : {}) };
+      nodes = draftNodes as FlowNode[];
+      edges = draftEdges as Edge[];
+      history.record(editable());
+      await tick();
+      flow.fitView({ padding: 0.2 });
+    } else {
+      await loadWorkflow(draft.workflow, { offerDraft: false });
+      unsaved.markUnsaved();
+    }
+    baseUpdatedAt = draft.baseUpdatedAt;
+    flash("Restored the unsaved changes. Save to keep them.");
+  }
+
+  function discardDraft() {
+    if (!offered) return;
+    drafts.remove(offered.workflow.id);
+    offered = nextOffer();
+  }
+
+  function setDrafts(on: boolean) {
+    drafts.setEnabled(on);
+    draftsOn = on;
+    if (on) {
+      writeDraft();
+      flash("Unsaved changes are kept in this browser until you save.");
+    } else {
+      offered = null;
+      flash("Drafts are off. The ones kept in this browser are deleted.");
+    }
+  }
 
   const undo = () => restore(history.undo());
   const redo = () => restore(history.redo());
@@ -388,9 +489,17 @@
     nodes = nodes.map((n) => ({ ...n, selected: n.id === id }));
   }
 
-  async function loadWorkflow(source: Workflow) {
+  /** Opens a workflow. A newer draft of it, if there is one, is offered in the bar. */
+  async function loadWorkflow(source: Workflow, { offerDraft = true } = {}) {
     // Presets and saved workflows live in $state proxies; take a plain copy before editing.
     const { nodes: wfNodes, edges: wfEdges, updatedAt: _updated, ...rest } = $state.snapshot(source) as Workflow;
+    baseUpdatedAt = saved.find((w) => w.id === rest.id)?.updatedAt;
+    if (offerDraft) {
+      const draft = drafts.get(rest.id);
+      if (draft && sameContent(draft.workflow, source)) drafts.remove(rest.id);
+      else if (draft) offered = draft;
+      else if (offered?.workflow.id === rest.id) offered = null;
+    }
     meta = rest;
     nodes = wfNodes as FlowNode[];
     edges = wfEdges as Edge[];
@@ -452,6 +561,9 @@
       const result = await api.saveWorkflow(currentWorkflow());
       saved = [result, ...saved.filter((w) => w.id !== result.id)];
       unsaved.markSaved();
+      baseUpdatedAt = result.updatedAt;
+      drafts.remove(result.id);
+      if (offered?.workflow.id === result.id) offered = null;
       flash("Saved");
     } catch (err) {
       flash(`Save failed: ${(err as Error).message}`);
@@ -462,13 +574,17 @@
     if (!confirm(`Delete "${wf.name}"? This can't be undone.`)) return;
     await api.deleteWorkflow(wf.id);
     saved = saved.filter((w) => w.id !== wf.id);
+    drafts.remove(wf.id);
+    if (offered?.workflow.id === wf.id) offered = nextOffer();
   }
 
   async function toggleWebhook(enabled: boolean) {
     try {
-      const { webhook } = await api.setWebhook(meta.id, enabled);
+      const { webhook, updatedAt } = await api.setWebhook(meta.id, enabled);
       meta.webhook = webhook ?? undefined;
-      saved = saved.map((w) => (w.id === meta.id ? { ...w, webhook: webhook ?? undefined } : w));
+      // Turning the webhook on or off saves the file again; that isn't a change made elsewhere.
+      if (updatedAt && baseUpdatedAt === saved.find((w) => w.id === meta.id)?.updatedAt) baseUpdatedAt = updatedAt;
+      saved = saved.map((w) => (w.id === meta.id ? { ...w, webhook: webhook ?? undefined, updatedAt } : w));
       flash(enabled ? "Webhook on. Anyone with the URL and token can run this workflow." : "Webhook off");
     } catch (err) {
       flash(`Couldn't change the webhook: ${(err as Error).message}`);
@@ -522,6 +638,8 @@
     canRedo={history.canRedo}
     running={session.running}
     {signInEnabled}
+    drafts={draftsOn}
+    ondraftschange={setDrafts}
     onundo={undo}
     onredo={redo}
     onnew={() => confirmDiscard() && loadWorkflow(starterWorkflow(defaultModel))}
@@ -546,6 +664,15 @@
   {/if}
 
   <main class="canvas" ondragover={(e) => e.preventDefault()} ondrop={onDrop}>
+    {#if offered}
+      <DraftBar
+        draft={offered}
+        current={offered.workflow.id === meta.id}
+        savedSince={offeredSavedSince}
+        onrestore={restoreDraft}
+        ondiscard={discardDraft}
+      />
+    {/if}
     <SvelteFlow
       bind:nodes
       bind:edges

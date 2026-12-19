@@ -6,9 +6,11 @@
 export class UnsavedChanges {
   #snapshot: () => string;
   #baseline = $state("");
+  // Set for a restored draft of a workflow that was never saved: it has no saved copy to differ from.
+  #forced = $state(false);
 
   /** True when the workflow has changed since it was last loaded or saved. */
-  readonly dirty = $derived.by(() => this.#snapshot() !== this.#baseline);
+  readonly dirty = $derived.by(() => this.#forced || this.#snapshot() !== this.#baseline);
 
   /** @param snapshot What Save would store, as a string. Reactive state read in it is tracked. */
   constructor(snapshot: () => string) {
@@ -26,6 +28,12 @@ export class UnsavedChanges {
   /** Marks the current state as saved (after loading or saving). */
   markSaved() {
     this.#baseline = this.#snapshot();
+    this.#forced = false;
+  }
+
+  /** Marks the workflow as having unsaved changes until it's saved or another one is loaded. */
+  markUnsaved() {
+    this.#forced = true;
   }
 
   /** Asks before throwing away unsaved changes. Returns true when it's fine to continue. */

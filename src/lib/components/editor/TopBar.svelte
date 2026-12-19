@@ -18,6 +18,9 @@
     signInEnabled: boolean;
     showSidebar: boolean;
     showPanel: boolean;
+    /** Unsaved drafts kept in this browser. */
+    drafts: boolean;
+    ondraftschange: (on: boolean) => void;
     onundo: () => void;
     onredo: () => void;
     onnew: () => void;
@@ -40,6 +43,8 @@
     signInEnabled,
     showSidebar = $bindable(),
     showPanel = $bindable(),
+    drafts,
+    ondraftschange,
     onundo,
     onredo,
     onnew,
@@ -100,6 +105,14 @@
         <DropdownMenu.Separator />
         <DropdownMenu.Item onSelect={() => importInput.click()}>Import…</DropdownMenu.Item>
         <DropdownMenu.Item onSelect={onexport}>Export</DropdownMenu.Item>
+        <DropdownMenu.Separator />
+        <DropdownMenu.CheckboxItem
+          checked={drafts}
+          onCheckedChange={ondraftschange}
+          title="Keeps a copy of unsaved changes in this browser, so a reload or crash doesn't lose them"
+        >
+          Keep unsaved drafts
+        </DropdownMenu.CheckboxItem>
         {#if signInEnabled}
           <DropdownMenu.Separator />
           <DropdownMenu.Item onSelect={() => signOutForm?.requestSubmit()}>Sign out</DropdownMenu.Item>

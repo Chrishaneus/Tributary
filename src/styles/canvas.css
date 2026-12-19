@@ -183,3 +183,37 @@
   padding: 0 4px;
   font: inherit;
 }
+
+/* The bar that offers to restore an unsaved draft, over the top of the canvas. */
+@layer components {
+  .draft-bar {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: min(640px, calc(100% - 24px));
+    padding: 8px 10px 8px 14px;
+    border: 1px solid var(--warn);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.4);
+    font-size: 13px;
+  }
+  .draft-bar p {
+    margin: 0;
+  }
+  .draft-warning {
+    display: block;
+    color: var(--warn);
+    font-size: 12px;
+  }
+  .draft-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+}

@@ -21,7 +21,7 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enabled }),
-    }).then((r) => json<{ webhook: { token: string } | null }>(r)),
+    }).then((r) => json<{ webhook: { token: string } | null; updatedAt?: string }>(r)),
   listRuns: (id: string) => fetch(`/api/workflows/${encodeURIComponent(id)}/runs`).then((r) => json<RunSummary[]>(r)),
   getRun: (id: string, runId: string) =>
     fetch(`/api/workflows/${encodeURIComponent(id)}/runs/${encodeURIComponent(runId)}`).then((r) => json<RunRecord>(r)),
