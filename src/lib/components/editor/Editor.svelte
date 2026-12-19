@@ -3,6 +3,7 @@
     Background,
     BackgroundVariant,
     Controls,
+    MarkerType,
     MiniMap,
     Panel,
     SvelteFlow,
@@ -566,7 +567,7 @@
         if (deleted.some((n) => n.id === selectedId)) selectedId = null;
       }}
       deleteKey={["Backspace", "Delete"]}
-      defaultEdgeOptions={{ animated: session.running }}
+      defaultEdgeOptions={{ animated: session.running, markerEnd: { type: MarkerType.ArrowClosed } }}
       forceColorMode="dark"
       fitView
       fitViewOptions={{ padding: 0.2 }}

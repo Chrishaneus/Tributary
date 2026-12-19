@@ -22,6 +22,13 @@ test("starts with a trigger → Claude → output workflow", async ({ page }) =>
   await expect(page.locator(".wf-node .wf-node-label")).toHaveText(["Manual trigger", "Claude", "Output"]);
 });
 
+test("draws an arrowhead where each connection ends", async ({ page }) => {
+  const paths = page.locator(".svelte-flow__edge path.svelte-flow__edge-path");
+  await expect(paths).toHaveCount(2);
+  for (const path of await paths.all()) await expect(path).toHaveAttribute("marker-end", /arrowclosed/);
+  await expect(page.locator(".svelte-flow__arrowhead polyline.arrowclosed")).toHaveCount(1);
+});
+
 test("loads a preset, edits a node and runs it to the end", async ({ page }) => {
   await page.getByRole("button", { name: /Support ticket triage/ }).click();
   await expect(page.locator(".wf-node")).toHaveCount(7);
