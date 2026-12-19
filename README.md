@@ -23,6 +23,10 @@ passes its output to the next. Claude is the default AI step.
 - **Presets**: ready-made workflows to start from (see below).
 - **Saving**: workflows are saved as JSON files in `data/workflows/`. **Export** downloads one as a file;
   **Import** opens a file as a new workflow.
+- **Unsaved drafts**: while a workflow has unsaved changes, a copy is kept in your browser, so reloading
+  the page, a crash or restarting the server doesn't lose them. Next time, a bar offers to **Restore** or
+  **Discard** them, and says if the workflow was saved again since. Saving deletes the draft. Turn drafts
+  off under **Workflow → Keep unsaved drafts**, which also deletes the ones kept so far.
 - **Run history**: the last 50 runs of each saved workflow (from the editor, webhooks or schedules) are
   kept in `data/runs/`. Open one from **History** to see its results on the canvas.
 
@@ -136,8 +140,9 @@ The same app runs as an Electron desktop app, with its server inside the app:
   profile works too, and without either the app uses the Claude Code login on the computer.
 - **Data:** workflows, run history and the File node's folder live in the user-data folder (File →
   Open Data Folder), not in the project.
-- **Security:** the server listens only on `127.0.0.1`, on a random port, and asks for a password that is
-  made up at each launch. The window signs itself in, so other programs on the machine can't use the
+- **Security:** the server listens only on `127.0.0.1` and asks for a password that is made up at each
+  launch. It reuses the last launch's port when that's free, so unsaved drafts (which the window keeps
+  per address) are still there after a restart. The window signs itself in, so other programs on the machine can't use the
   server. Links to other sites open in your default browser.
 - Schedules run while the app is open.
 
@@ -249,7 +254,7 @@ src/
       graph.ts, layout.ts     Run order, Tidy up layout
     client/                   Browser only
       api.ts, files.ts        Calls to the API, import and export
-      editor/                 Keyboard shortcuts, clipboard, unsaved-change tracking, canvas
+      editor/                 Keyboard shortcuts, clipboard, unsaved changes and drafts, canvas
                               actions, and the right-click menus (menu/, with each node kind's
                               own items in menu/nodes/)
       state/                  Reactive stores: run state, problems, model list, undo history
@@ -299,6 +304,11 @@ The app sends a Content Security Policy that only allows its own scripts and con
 sites from framing it. Authorization and cookie headers are dropped when a redirect leaves the original site. A hostname whose DNS
 answer changes between the check and the request (DNS rebinding) can still slip past
 `HTTP_BLOCK_PRIVATE`; `HTTP_ALLOWED_HOSTS` doesn't have that gap. Keep API keys in `.env`, which is git-ignored.
+
+Unsaved drafts are kept in the browser's `localStorage`, in plain text, with the same content a saved
+workflow has (but not its webhook token). Values passed as `{{secret.NAME}}` stay placeholders there, but a
+token typed straight into a field, such as an HTTP node's `Authorization` header, would be stored in the
+browser too. Use `{{secret.NAME}}` for those, or turn drafts off on a shared computer.
 
 ## Contributing
 
