@@ -8,6 +8,11 @@ passes its output to the next. Claude is the default AI step.
 ## Features
 
 - **Node canvas**: drag and drop nodes, connect them, pan and zoom, and pick a node to edit its settings.
+- **Right-click menus**: on a node (rename, duplicate, copy, add a node after it, error branch, disconnect,
+  delete, and items of its own, such as a Claude node's model and effort or an HTTP node's "Copy as
+  curl"), on a selection (align, duplicate, delete), on a connection (insert a node into it) and on empty
+  canvas (add a node or paste where you clicked). A node's own items are also behind the **⋯** button in
+  its settings.
 - **Claude nodes**: prompt templates, an optional system prompt, a model picker (Claude Opus 5.5 by
   default), an effort level, and a max-token limit. Output streams into the canvas as it is written. A Claude
   node can also return JSON that matches a schema you give it (structured outputs), and can use web search
@@ -158,6 +163,10 @@ port anywhere others can reach.
 | Ctrl+S                            | Save                                     |
 | Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) | Undo / redo                              |
 | Ctrl+C / Ctrl+V                   | Copy / paste the selected nodes          |
+| Ctrl+D                            | Duplicate the selected nodes             |
+| Ctrl+A                            | Select all nodes                         |
+| F2                                | Rename the selected node                 |
+| Menu key or Shift+F10             | Open the selected nodes' menu            |
 | Delete or Backspace               | Delete the selected nodes or connections |
 | Escape                            | Deselect                                 |
 
@@ -240,7 +249,9 @@ src/
       graph.ts, layout.ts     Run order, Tidy up layout
     client/                   Browser only
       api.ts, files.ts        Calls to the API, import and export
-      editor/                 Keyboard shortcuts, clipboard, unsaved-change tracking
+      editor/                 Keyboard shortcuts, clipboard, unsaved-change tracking, canvas
+                              actions, and the right-click menus (menu/, with each node kind's
+                              own items in menu/nodes/)
       state/                  Reactive stores: run state, problems, model list, undo history
     components/
       editor/                 Editor, TopBar, Sidebar, SidePanel, the canvas node
