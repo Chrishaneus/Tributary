@@ -193,6 +193,15 @@
   /** The newest draft of another workflow with changes its saved copy doesn't have. */
   const nextOffer = () => pendingDrafts(drafts, saved, meta.id)[0] ?? null;
 
+  /** Opens the settings over the editor; the desktop app's File → Settings sends this too. */
+  function showSettingsPage() {
+    if (!page.state.settings) pushState(resolve("/settings"), { settings: true });
+  }
+  onMount(() => {
+    window.addEventListener("tributary:open-settings", showSettingsPage);
+    return () => window.removeEventListener("tributary:open-settings", showSettingsPage);
+  });
+
   onMount(() => {
     drafts.prune();
     offered = nextOffer();
@@ -656,7 +665,7 @@
     onsave={save}
     onrun={run}
     onstop={() => session.stop()}
-    onsettings={() => pushState(resolve("/settings"), { settings: true })}
+    onsettings={showSettingsPage}
   />
 
   {#if showSidebar}

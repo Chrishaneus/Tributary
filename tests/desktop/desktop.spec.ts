@@ -66,6 +66,21 @@ test("sends links to other sites to the default browser instead of opening them 
   expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1);
 });
 
+test("File → Settings opens the settings over the editor, which can add MCP servers there", async () => {
+  await page.locator(".wf-name").fill("Not saved yet");
+  await app.evaluate(({ Menu }) =>
+    Menu.getApplicationMenu()!
+      .items.find((m) => m.label === "File")!
+      .submenu!.items.find((i) => i.label === "Settings…")!
+      .click(),
+  );
+  await expect(page.getByRole("heading", { name: "MCP servers" })).toBeVisible();
+  // The window is signed in with the launch password, so changes are allowed.
+  await expect(page.getByRole("button", { name: "Add a server" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to the editor" }).click();
+  await expect(page.locator(".wf-name")).toHaveValue("Not saved yet");
+});
+
 test("closes a window with unsaved changes", async () => {
   await page.locator(".wf-name").fill("Not saved");
   await closeWindow();

@@ -170,7 +170,13 @@ function openSettingsFile() {
   shell.openPath(envFile);
 }
 
-function buildMenu() {
+/** Opens the settings page over the editor (the editor listens for this event), keeping the open workflow. */
+function openSettingsPage(win) {
+  win?.webContents.executeJavaScript('window.dispatchEvent(new Event("tributary:open-settings"))').catch(() => {});
+}
+
+/** @param {() => BrowserWindow | undefined} currentWindow */
+function buildMenu(currentWindow) {
   const isMac = process.platform === "darwin";
   /** @type {Electron.MenuItemConstructorOptions[]} */
   const template = [
@@ -178,6 +184,7 @@ function buildMenu() {
     {
       label: "File",
       submenu: [
+        { label: "Settings…", accelerator: "CmdOrCtrl+,", click: () => openSettingsPage(currentWindow()) },
         { label: "Open Settings File (.env)", click: openSettingsFile },
         { label: "Open Data Folder", click: () => shell.openPath(dataDir) },
         { type: "separator" },
@@ -208,7 +215,7 @@ if (!app.requestSingleInstanceLock()) {
       const { url, password } = await startServer();
       appUrl = url;
       await signIn(url, password);
-      buildMenu();
+      buildMenu(() => mainWindow);
       mainWindow = createWindow(url);
       mainWindow.on("closed", () => (mainWindow = undefined));
     } catch (err) {
