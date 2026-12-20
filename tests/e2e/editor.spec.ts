@@ -492,3 +492,52 @@ test("menus animate as they open and close, and checked boxes are filled in", as
   // The color fades in, so wait for it to change.
   await expect.poll(background).not.toBe(unchecked);
 });
+
+test("the Git node's settings follow the action and the provider", async ({ page }) => {
+  const inspector = page.locator(".inspector");
+  const choose = async (label: string, option: string) => {
+    await inspector.getByLabel(label, { exact: true }).click();
+    await page.getByRole("option", { name: option, exact: true }).click();
+  };
+  await page.locator(".palette-item", { hasText: "Git" }).click();
+
+  await choose("Action", "Create a pull request");
+  await expect(inspector.getByLabel("Branch with the changes")).toBeVisible();
+  await expect(inspector.getByLabel("Merge into")).toHaveAttribute("placeholder", "default branch");
+  await expect(inspector.getByLabel("Open as a draft pull request")).toBeVisible();
+  await inspector.getByLabel("Repository (owner/name)").fill("octo/repo");
+  await expect(inspector.locator(".issues li.error")).toHaveText([
+    "Enter the branch with the changes.",
+    "Enter the pull request title.",
+  ]);
+
+  await choose("Action", "Update a pull request");
+  await expect(inspector.getByLabel("Pull request number")).toBeVisible();
+  await expect(inspector.getByLabel("New target branch")).toBeVisible();
+  await choose("State", "Close");
+  await inspector.getByLabel("Pull request number").fill("4");
+  await expect(inspector.locator(".issues li.error")).toHaveCount(0);
+
+  // GitLab calls them merge requests.
+  await choose("Provider", "GitLab");
+  await expect(inspector.getByLabel("Merge request number")).toBeVisible();
+  await expect(inspector.getByLabel("Token secret")).toHaveValue("GITLAB_TOKEN");
+
+  // Phabricator: revisions and tasks, a server address instead of a repository.
+  await choose("Provider", "Phabricator");
+  await expect(inspector.getByLabel("Repository (owner/name)")).toHaveCount(0);
+  await expect(inspector.getByLabel("Project (group/name)")).toHaveCount(0);
+  await expect(inspector.getByLabel("New target branch")).toHaveCount(0);
+  await expect(inspector.getByLabel("Revision (D34)")).toBeVisible();
+  await expect(inspector.getByLabel("Token secret")).toHaveValue("PHABRICATOR_TOKEN");
+  await expect(inspector.locator(".issues li.error")).toHaveText(["Enter the Phabricator server's address."]);
+  await inspector.getByLabel("Action", { exact: true }).click();
+  await expect(page.getByRole("option")).toHaveText([
+    "List open tasks",
+    "Get a revision",
+    "Create a task",
+    "Comment on a task or revision",
+    "Update a revision",
+  ]);
+  await page.keyboard.press("Escape");
+});

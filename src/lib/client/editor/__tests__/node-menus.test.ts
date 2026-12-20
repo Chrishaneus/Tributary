@@ -154,5 +154,17 @@ describe("repositoryUrl", () => {
       "https://git.example.com/g/p",
     );
     expect(repositoryUrl({ ...git, repo: "" })).toBe("");
+    // Self-hosted GitLab's API URL points at /api/v4; the web pages don't.
+    expect(repositoryUrl({ ...git, provider: "gitlab", repo: "g/p", baseUrl: "https://git.example.com/api/v4" })).toBe(
+      "https://git.example.com/g/p",
+    );
+  });
+
+  it("opens the task or revision on Phabricator, or else the server", () => {
+    const phab = { ...git, provider: "phabricator" as const, repo: "", baseUrl: "https://phab.example.com/api/" };
+    expect(repositoryUrl({ ...phab, action: "get-pr", number: "34" })).toBe("https://phab.example.com/D34");
+    expect(repositoryUrl({ ...phab, action: "comment", number: "t12" })).toBe("https://phab.example.com/T12");
+    expect(repositoryUrl({ ...phab, action: "list-issues", number: "" })).toBe("https://phab.example.com");
+    expect(repositoryUrl({ ...phab, baseUrl: "" })).toBe("");
   });
 });
