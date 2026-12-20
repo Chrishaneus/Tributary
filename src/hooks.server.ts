@@ -10,8 +10,11 @@ export const init: ServerInit = async () => {
   if (!building) await startScheduler();
 };
 
-/** Paths that work without signing in: the sign-in page itself, and webhooks (they carry a token). */
-const isPublic = (path: string) => path === "/login" || path.startsWith("/api/hooks/");
+/**
+ * Paths that work without signing in: the sign-in page itself, webhooks and the MCP endpoint (they
+ * carry tokens instead).
+ */
+const isPublic = (path: string) => path === "/login" || path.startsWith("/api/hooks/") || path === "/mcp";
 
 export const handle: Handle = async ({ event, resolve }) => {
   const path = event.url.pathname;

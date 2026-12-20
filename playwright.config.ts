@@ -42,6 +42,7 @@ export default defineConfig({
         WORKFLOWS_DIR: "test-results/workflows",
         RUNS_DIR: "test-results/runs",
         MCP_CONFIG: "tests/fixtures/mcp.json",
+        MCP_TOKEN: "e2e-mcp-token",
       },
     },
     {

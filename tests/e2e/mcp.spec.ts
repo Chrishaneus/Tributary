@@ -1,4 +1,7 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { expect, test } from "@playwright/test";
+import { openPreset } from "./sidebar";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -62,4 +65,50 @@ test("an Agent node can use an MCP server's tools", async ({ page }) => {
   await expect(page.locator(".log")).toContainText(
     "mock agent: would use test__echo, test__add, test__fail, test__env",
   );
+});
+
+test("offers a saved workflow to MCP clients, which can run it", async ({ page, baseURL }) => {
+  await openPreset(page, "Summarize text");
+  await page.getByRole("button", { name: "MCP", exact: true }).click();
+  await page.getByLabel("Offer to MCP clients").click();
+  await expect(page.locator(".mcp-serve")).toContainText("as the tool summarize_text");
+  await expect(page.locator(".mcp-serve pre")).toHaveText(
+    `claude mcp add --transport http tributary ${baseURL}/mcp --header "Authorization: Bearer $MCP_TOKEN"`,
+  );
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".dirty")).toHaveCount(0);
+
+  try {
+    // The official MCP client, as Claude Code would connect.
+    const client = new Client({ name: "e2e", version: "1.0.0" });
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(`${baseURL}/mcp`), {
+        requestInit: { headers: { Authorization: "Bearer e2e-mcp-token" } },
+      }),
+    );
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name)).toEqual(["summarize_text"]);
+    const result = await client.callTool({ name: "summarize_text", arguments: { input: "a long text" } });
+    expect(result.isError).toBe(false);
+    expect((result.content as { text: string }[])[0].text).toContain("[mock claude-opus-5-5]");
+    await client.close();
+
+    // Without the token, nothing.
+    const refused = await fetch(`${baseURL}/mcp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer wrong" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+    expect(refused.status).toBe(401);
+
+    // The run is in History.
+    await page.getByRole("button", { name: "History", exact: true }).click();
+    await expect(page.locator(".history li").first()).toContainText("mcp");
+  } finally {
+    // Deleting needs a same-site request.
+    const saved = await page.evaluate(() => fetch("/api/workflows").then((r) => r.json()));
+    for (const wf of saved as { id: string }[]) {
+      await page.evaluate((wfId) => fetch(`/api/workflows/${wfId}`, { method: "DELETE" }), wf.id);
+    }
+  }
 });

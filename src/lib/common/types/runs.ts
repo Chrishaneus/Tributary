@@ -35,7 +35,7 @@ export type RunEvent =
   | { type: "run-end"; ok: boolean; outputs: Record<string, string>; error?: string; issues?: Issue[] };
 
 /** What started a run. */
-export type RunTrigger = "editor" | "webhook" | "schedule";
+export type RunTrigger = "editor" | "webhook" | "schedule" | "mcp";
 
 export interface NodeRecord {
   status: NodeStatus;

@@ -27,6 +27,8 @@ export interface Workflow {
   webhook?: { token: string };
   /** Runs the saved workflow on a cron schedule while the server is running. */
   schedule?: { enabled: boolean; cron: string; input: string };
+  /** Offers the saved workflow as a tool to MCP clients through /mcp. */
+  mcp?: { enabled: boolean };
 }
 
 export interface Preset extends Workflow {

@@ -274,9 +274,9 @@
     flow.fitView({ padding: 0.2, duration: 300 });
   }
 
-  /** Opens a copy of the current workflow, without its webhook and with its schedule off. */
+  /** Opens a copy of the current workflow, without its webhook or MCP offer, and with its schedule off. */
   function duplicate() {
-    const { webhook: _token, schedule, ...wf } = currentWorkflow();
+    const { webhook: _token, mcp: _mcp, schedule, ...wf } = currentWorkflow();
     loadWorkflow({
       ...wf,
       id: newWorkflowId(),
@@ -724,6 +724,7 @@
       bind:runInput
       bind:description={meta.description}
       bind:schedule={meta.schedule}
+      bind:mcp={meta.mcp}
       onnodechange={updateNodeData}
       nodeMenu={selectedMenu}
       onmenuerror={(message) => flash(message)}

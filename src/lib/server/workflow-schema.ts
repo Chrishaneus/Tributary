@@ -123,6 +123,11 @@ function parseEdge(raw: unknown, i: number): WorkflowEdge {
   };
 }
 
+function parseMcp(raw: unknown): NonNullable<Workflow["mcp"]> {
+  if (!isObject(raw) || typeof raw.enabled !== "boolean") throw new SchemaError("mcp.enabled must be true or false.");
+  return { enabled: raw.enabled };
+}
+
 function parseSchedule(raw: unknown): NonNullable<Workflow["schedule"]> {
   if (!isObject(raw)) throw new SchemaError("schedule must be an object.");
   if (typeof raw.enabled !== "boolean") throw new SchemaError("schedule.enabled must be true or false.");
@@ -149,5 +154,6 @@ export function parseWorkflow(raw: unknown): Workflow {
     nodes: raw.nodes.map(parseNode),
     edges: raw.edges.map(parseEdge),
     ...(raw.schedule === undefined || raw.schedule === null ? {} : { schedule: parseSchedule(raw.schedule) }),
+    ...(raw.mcp === undefined || raw.mcp === null ? {} : { mcp: parseMcp(raw.mcp) }),
   };
 }

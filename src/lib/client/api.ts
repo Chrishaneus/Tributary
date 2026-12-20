@@ -27,7 +27,9 @@ export interface McpToolInfo {
 
 export const api = {
   listMcpServers: () =>
-    fetch("/api/mcp").then((r) => json<{ file: string; servers: McpServerInfo[]; error?: string }>(r)),
+    fetch("/api/mcp").then((r) =>
+      json<{ file: string; servers: McpServerInfo[]; serving: boolean; error?: string }>(r),
+    ),
   listMcpTools: (server: string) =>
     fetch(`/api/mcp/${encodeURIComponent(server)}/tools`).then((r) => json<McpToolInfo[]>(r)),
   listWorkflows: () => fetch("/api/workflows").then((r) => json<Workflow[]>(r)),

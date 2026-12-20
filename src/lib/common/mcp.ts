@@ -1,0 +1,14 @@
+/**
+ * The MCP tool name for a workflow name: lowercase letters, digits and _, at most 64 characters. When two
+ * offered workflows get the same name, the later one (by name, then id) gets _2, _3….
+ */
+export function mcpToolName(workflowName: string): string {
+  return (
+    workflowName
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 64) || "workflow"
+  );
+}

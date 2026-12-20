@@ -28,6 +28,11 @@ export const variables = defineEnvVars({
     description: "When set, the app asks for this password before showing anything. Webhooks keep using their tokens.",
     schema: (value) => value || undefined,
   },
+  MCP_TOKEN: {
+    description:
+      "Token MCP clients send (Authorization: Bearer …) to run workflows through /mcp. Empty turns /mcp off.",
+    schema: (value) => value || undefined,
+  },
   HTTP_BLOCK_PRIVATE: {
     description:
       "Set to 1 to stop HTTP nodes from calling loopback and private-network addresses. Turn this on when others can reach the app.",
