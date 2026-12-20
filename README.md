@@ -8,6 +8,9 @@ passes its output to the next. Claude is the default AI step.
 ## Features
 
 - **Node canvas**: drag and drop nodes, connect them, pan and zoom, and pick a node to edit its settings.
+- **Sidebar**: the **Nodes** tab lists every node, with a search; drag one onto the canvas or click to add
+  it. The **Workflows** tab lists your saved workflows and the presets, with a search. The sidebar remembers
+  which tab was open.
 - **Right-click menus**: on a node (rename, duplicate, copy, add a node after it, error branch, disconnect,
   delete, and items of its own, such as a Claude node's model and effort or an HTTP node's "Copy as
   curl"), on a selection (align, duplicate, delete), on a connection (insert a node into it) and on empty
@@ -237,7 +240,7 @@ the server's time zone and only run while the server is running. Results go to t
 | Code review            | Reviews a snippet for bugs, then suggests fixed code               |
 | Translate and localize | Translates text, then checks the translation in a second pass      |
 
-Opening a preset loads a copy. Save it to keep your changes. Presets are defined in
+Open a preset from the sidebar's **Workflows** tab. It loads a copy; save it to keep your changes. Presets are defined in
 [src/lib/server/presets.ts](src/lib/server/presets.ts).
 
 ## Project structure
