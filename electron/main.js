@@ -15,8 +15,12 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { app, BrowserWindow, dialog, Menu, session, shell } from "electron";
 
-const APP_NAME = "AI Workflow Automation";
+const APP_NAME = "Tributary";
 app.setName(APP_NAME);
+// The app used to be called "AI Workflow Automation". If that name's folder exists, keep using it, so
+// saved workflows, settings and the last port (which unsaved drafts depend on) carry over.
+const oldUserData = path.join(app.getPath("appData"), "AI Workflow Automation");
+if (existsSync(oldUserData)) app.setPath("userData", oldUserData);
 // Lets tests (and side-by-side installs) use their own folder.
 if (process.env.AWA_USER_DATA) app.setPath("userData", process.env.AWA_USER_DATA);
 // For tests: run with the window never shown on screen.

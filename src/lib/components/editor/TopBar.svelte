@@ -71,7 +71,7 @@
   >
     <PanelLeft />
   </Button>
-  <div class="brand"><span class="brand-mark">✦</span> Workflows</div>
+  <div class="brand"><span class="brand-mark">✦</span> Tributary</div>
   <Input
     class="wf-name border-transparent bg-transparent shadow-none hover:border-input focus-visible:border-ring dark:bg-transparent"
     bind:value={name}

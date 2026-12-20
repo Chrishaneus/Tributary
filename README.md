@@ -1,7 +1,7 @@
-# ai-workflow-automation
+# Tributary
 
-A visual editor for AI workflows. Drag nodes onto a canvas, connect them, and run the result: each node
-passes its output to the next. Claude is the default AI step.
+Tributary is a visual editor for AI workflows. Drag nodes onto a canvas, connect them, and run the
+result: each node passes its output to the next. Claude is the default AI step.
 
 > **Status:** early development. Runs locally; there is no authentication or multi-user support yet.
 
@@ -144,7 +144,8 @@ The same app runs as an Electron desktop app, with its server inside the app:
   Put `ANTHROPIC_API_KEY` and any `SECRET_*` values there, then restart the app. An `ant auth login`
   profile works too, and without either the app uses the Claude Code login on the computer.
 - **Data:** workflows, run history and the File node's folder live in the user-data folder (File →
-  Open Data Folder), not in the project.
+  Open Data Folder), not in the project. The folder is named `Tributary`; a folder from before the
+  rename, named `AI Workflow Automation`, is still used when it exists.
 - **Security:** the server listens only on `127.0.0.1` and asks for a password that is made up at each
   launch. It reuses the last launch's port when that's free, so unsaved drafts (which the window keeps
   per address) are still there after a restart. The window signs itself in, so other programs on the machine can't use the

@@ -7,8 +7,8 @@ const keep = ["/package.json", "/electron", "/build", "/node_modules"];
 /** @type {import('@electron-forge/shared-types').ForgeConfig} */
 const config = {
   packagerConfig: {
-    name: "AI Workflow Automation",
-    executableName: "ai-workflow-automation",
+    name: "Tributary",
+    executableName: "tributary",
     asar: {
       // The Claude Code binary (for the Claude login) has to run from a real file, not from the archive.
       unpack: "**/node_modules/@anthropic-ai/claude-agent-sdk-*/**",
@@ -30,7 +30,7 @@ const config = {
     {
       name: "@electron-forge/maker-deb",
       platforms: ["linux"],
-      config: { options: { bin: "ai-workflow-automation", categories: ["Development"] } },
+      config: { options: { bin: "tributary", categories: ["Development"] } },
     },
   ],
 };

@@ -7,11 +7,11 @@
   let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Sign in · AI Workflow Automation</title></svelte:head>
+<svelte:head><title>Sign in · Tributary</title></svelte:head>
 
 <main class="login">
   <form method="POST">
-    <div class="brand"><span class="brand-mark">✦</span> Workflows</div>
+    <div class="brand"><span class="brand-mark">✦</span> Tributary</div>
     <div class="field">
       <Label for="password">Password</Label>
       <Input id="password" type="password" name="password" autocomplete="current-password" required autofocus />

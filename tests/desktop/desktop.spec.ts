@@ -36,7 +36,7 @@ test.afterEach(async () => {
 });
 
 test("opens the editor signed in, and runs a workflow", async () => {
-  expect(await page.title()).toMatch(/AI Workflow/);
+  expect(await page.title()).toBe("Tributary");
   await page.locator("#run-input").fill("hello from the desktop");
   await page.getByRole("button", { name: "▶ Run", exact: true }).click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
