@@ -1,0 +1,149 @@
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { HIDDEN_VALUE } from "#lib/common/mcp.ts";
+import { mayChangeServers, readServerSettings, removeServer, saveServer } from "#lib/server/mcp/config-file.ts";
+import { loadServers } from "#lib/server/mcp/config.ts";
+
+let dir: string;
+let file: string;
+const fileContents = async () => JSON.parse(await readFile(file, "utf8"));
+
+beforeEach(async () => {
+  dir = await mkdtemp(path.join(os.tmpdir(), "mcp-settings-"));
+  file = path.join(dir, "nested", "mcp.json");
+  process.env.MCP_CONFIG = file;
+});
+
+afterAll(async () => {
+  delete process.env.MCP_CONFIG;
+  await rm(dir, { recursive: true, force: true });
+});
+
+async function seed(raw: unknown) {
+  await saveServer({ name: "seed", type: "http", url: "https://seed.example/mcp", headers: {} });
+  await writeFile(file, JSON.stringify(raw));
+}
+
+describe("MCP servers settings", () => {
+  it("starts with no file and creates it, only readable by its owner, on the first save", async () => {
+    expect(await readServerSettings()).toEqual([]);
+    const saved = await saveServer({
+      name: "files",
+      type: "stdio",
+      command: " npx ",
+      args: ["-y", "server"],
+      env: {},
+      cwd: " ",
+    });
+    expect(saved).toEqual({ name: "files", type: "stdio", command: "npx", args: ["-y", "server"], env: {} });
+    expect(await fileContents()).toEqual({ mcpServers: { files: { command: "npx", args: ["-y", "server"] } } });
+    expect((await stat(file)).mode & 0o777).toBe(0o600);
+    // Workflows see the new server straight away.
+    expect(Object.keys(await loadServers())).toEqual(["files"]);
+  });
+
+  it("hides header values and key-like env values, unless they only use secrets", async () => {
+    await seed({
+      mcpServers: {
+        local: { command: "node", env: { DEBUG: "1", API_TOKEN: "abc", GITHUB_KEY: "{{secret.GH}}" } },
+        remote: { url: "https://x.example/mcp", headers: { Authorization: "Bearer abc", "X-Key": "{{secret.K}}" } },
+      },
+    });
+    expect(await readServerSettings()).toEqual([
+      {
+        name: "local",
+        type: "stdio",
+        command: "node",
+        args: [],
+        env: { DEBUG: "1", API_TOKEN: HIDDEN_VALUE, GITHUB_KEY: "{{secret.GH}}" },
+      },
+      {
+        name: "remote",
+        type: "http",
+        url: "https://x.example/mcp",
+        headers: { Authorization: HIDDEN_VALUE, "X-Key": "{{secret.K}}" },
+      },
+    ]);
+  });
+
+  it("keeps hidden values, the server's place and fields it doesn't use when a server is renamed", async () => {
+    await seed({
+      other: true,
+      mcpServers: {
+        a: { url: "https://a.example/mcp" },
+        b: { type: "http", url: "https://b.example/mcp", headers: { Authorization: "Bearer abc" }, note: "mine" },
+        c: { command: "node" },
+      },
+    });
+    await saveServer(
+      { name: "renamed", type: "http", url: "https://b2.example/mcp", headers: { Authorization: HIDDEN_VALUE } },
+      "b",
+    );
+    expect(await fileContents()).toEqual({
+      other: true,
+      mcpServers: {
+        a: { url: "https://a.example/mcp" },
+        renamed: {
+          note: "mine",
+          type: "http",
+          url: "https://b2.example/mcp",
+          headers: { Authorization: "Bearer abc" },
+        },
+        c: { command: "node" },
+      },
+    });
+  });
+
+  it("asks for a hidden value again when it has no value to keep", async () => {
+    await seed({ mcpServers: { a: { url: "https://a.example/mcp", headers: { Authorization: "Bearer abc" } } } });
+    await expect(
+      saveServer(
+        { name: "a", type: "http", url: "https://a.example/mcp", headers: { "X-Api-Key": HIDDEN_VALUE } },
+        "a",
+      ),
+    ).rejects.toThrow("Type the value of the header X-Api-Key again.");
+  });
+
+  it("refuses bad settings, taken names and servers that are gone, and leaves the file alone", async () => {
+    await seed({ mcpServers: { a: { command: "node" } } });
+    const before = await readFile(file, "utf8");
+    const local = { type: "stdio", command: "node", args: [], env: {} };
+    await expect(saveServer({ ...local, name: "has space" })).rejects.toThrow("Give the server a name");
+    await expect(saveServer({ ...local, name: "b", command: " " })).rejects.toThrow("Enter the command to run.");
+    await expect(saveServer({ name: "b", type: "http", url: "ftp://x", headers: {} })).rejects.toThrow(
+      "starting with http:// or https://",
+    );
+    await expect(saveServer({ ...local, name: "a" })).rejects.toThrow('There\'s already a server called "a".');
+    await expect(saveServer({ ...local, name: "b" }, "gone")).rejects.toThrow('no MCP server called "gone"');
+    expect(await readFile(file, "utf8")).toBe(before);
+  });
+
+  it("won't write over a file it can't read", async () => {
+    await seed({});
+    await writeFile(file, "{ not json");
+    await expect(readServerSettings()).rejects.toThrow("isn't valid JSON");
+    await expect(saveServer({ name: "a", type: "stdio", command: "node", args: [], env: {} })).rejects.toThrow(
+      "isn't valid JSON",
+    );
+    expect(await readFile(file, "utf8")).toBe("{ not json");
+  });
+
+  it("removes a server", async () => {
+    await seed({ mcpServers: { a: { command: "node" }, b: { command: "node" } } });
+    await removeServer("a");
+    expect(await fileContents()).toEqual({ mcpServers: { b: { command: "node" } } });
+    await expect(removeServer("a")).rejects.toThrow('no MCP server called "a"');
+  });
+
+  it("only lets loopback addresses change servers without a password", () => {
+    for (const host of ["localhost", "localhost:3000", "127.0.0.1:5173", "[::1]:3000"]) {
+      expect(mayChangeServers(host, false)).toBe(true);
+    }
+    for (const host of [null, "evil.example", "localhost.evil.example", "192.168.1.5:3000", "127.0.0.1.nip.io"]) {
+      expect(mayChangeServers(host, false)).toBe(false);
+    }
+    expect(mayChangeServers("evil.example", true)).toBe(true);
+  });
+});

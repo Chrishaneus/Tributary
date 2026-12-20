@@ -1,10 +1,11 @@
 // The MCP servers workflows may use, from a JSON file in the format Claude Desktop and Claude Code use:
 //   { "mcpServers": { "<name>": { "command": "npx", "args": [...], "env": {...} }
 //                     "<name>": { "url": "https://…/mcp", "headers": { "Authorization": "Bearer {{secret.TOKEN}}" } } } }
-// Commands can only come from this file, never from a workflow, so importing a workflow can't start a
-// program. Header and env values may use {{secret.NAME}}, which reads SECRET_NAME from the environment.
+// Commands can only come from this file (edited by hand or on the settings page, see config-file.ts),
+// never from a workflow, so importing a workflow can't start a program. Header and env values may use {{secret.NAME}}, which reads SECRET_NAME from the environment.
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { MCP_SERVER_NAME } from "#lib/common/mcp.ts";
 
 export interface StdioServer {
   type: "stdio";
@@ -23,7 +24,7 @@ export interface HttpServer {
 export type McpServerConfig = StdioServer | HttpServer;
 
 /** A server's name: also the first part of its tools' names in an Agent node. */
-export const SERVER_NAME = /^[A-Za-z0-9_-]{1,32}$/;
+export const SERVER_NAME = MCP_SERVER_NAME;
 
 /** Where the file is: MCP_CONFIG, or mcp.json next to the workflows folder (data/mcp.json by default). */
 export function configPath(): string {
@@ -82,6 +83,11 @@ export function parseConfig(raw: unknown): Record<string, McpServerConfig> {
 }
 
 let cache: { file: string; mtimeMs: number; servers: Record<string, McpServerConfig> } | undefined;
+
+/** Makes the next loadServers read the file again (after this app writes it). */
+export function forgetLoadedServers(): void {
+  cache = undefined;
+}
 
 /** The configured servers. No file means no servers. The file is read again when it changes. */
 export async function loadServers(): Promise<Record<string, McpServerConfig>> {

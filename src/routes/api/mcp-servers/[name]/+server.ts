@@ -1,0 +1,30 @@
+import { json } from "@sveltejs/kit";
+import { APP_PASSWORD } from "$app/env/private";
+import { disconnect } from "#lib/server/mcp/client.ts";
+import { mayChangeServers, removeServer, saveServer } from "#lib/server/mcp/config-file.ts";
+import { failed, refused } from "#lib/server/mcp/settings-responses.ts";
+import type { RequestHandler } from "./$types";
+
+/** Changes a server, possibly renaming it (the new name is in the body). */
+export const PUT: RequestHandler = async ({ params, request }) => {
+  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) return refused();
+  try {
+    const saved = await saveServer(await request.json().catch(() => null), params.name);
+    if (saved.name !== params.name) await disconnect(params.name);
+    return json(saved);
+  } catch (err) {
+    return failed(err);
+  }
+};
+
+/** Removes a server, and stops it if it's running. */
+export const DELETE: RequestHandler = async ({ params, request }) => {
+  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) return refused();
+  try {
+    await removeServer(params.name);
+    await disconnect(params.name);
+    return new Response(null, { status: 204 });
+  } catch (err) {
+    return failed(err);
+  }
+};

@@ -153,6 +153,13 @@ export async function callTool(
   return text;
 }
 
+/** Closes the connection to one server, if one is open; the next use connects again. */
+export async function disconnect(name: string): Promise<void> {
+  const open = connections.get(name);
+  connections.delete(name);
+  await open?.client.then((client) => client.close()).catch(() => {});
+}
+
 /** Closes every connection (when the server stops, and between tests). */
 export async function closeAll(): Promise<void> {
   const open = [...connections.values()];
