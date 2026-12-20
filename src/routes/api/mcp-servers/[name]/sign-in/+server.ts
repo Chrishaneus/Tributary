@@ -21,7 +21,7 @@ export const POST: RequestHandler = async ({ params, request, url }) => {
   try {
     const { authorizationUrl } = await startSignIn(
       params.name,
-      server.url,
+      server,
       `${url.origin}/api/mcp-oauth/callback`,
       policedFetch(netPolicy()),
     );

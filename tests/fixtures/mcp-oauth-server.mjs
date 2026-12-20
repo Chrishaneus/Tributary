@@ -1,6 +1,8 @@
-// A remote MCP server that needs an OAuth sign-in, for the tests: node mcp-oauth-server.mjs <port>.
+// A remote MCP server that needs an OAuth sign-in, for the tests:
+//   node mcp-oauth-server.mjs <port> [<redirect URL>]
 // Its sign-in page approves at once and sends the browser back with a code (the SDK's demo provider).
-// It has one tool, whoami.
+// Apps may register themselves; given a redirect URL, it also knows an app registered by hand, with the
+// client ID "hand-made" and the secret "hand-made-secret". It has one tool, whoami.
 import express from "express";
 import { DemoInMemoryAuthProvider } from "@modelcontextprotocol/sdk/examples/server/demoInMemoryOAuthProvider.js";
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
@@ -12,6 +14,14 @@ const port = Number(process.argv[2]);
 const base = new URL(`http://127.0.0.1:${port}`);
 const mcpUrl = new URL("/mcp", base);
 const provider = new DemoInMemoryAuthProvider();
+if (process.argv[3]) {
+  await provider.clientsStore.registerClient({
+    client_id: "hand-made",
+    client_secret: "hand-made-secret",
+    redirect_uris: [process.argv[3]],
+    token_endpoint_auth_method: "client_secret_post",
+  });
+}
 
 const app = express();
 app.use(mcpAuthRouter({ provider, issuerUrl: base, resourceServerUrl: mcpUrl, scopesSupported: ["mcp:tools"] }));

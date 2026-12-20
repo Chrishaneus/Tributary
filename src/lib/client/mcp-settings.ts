@@ -1,5 +1,5 @@
 // The MCP server form on the settings page: lists as text, one entry per line, to and from settings.
-import type { McpServerSettings } from "#lib/common/mcp.ts";
+import type { McpOAuthApp, McpServerSettings } from "#lib/common/mcp.ts";
 
 export interface McpServerForm {
   name: string;
@@ -13,6 +13,10 @@ export interface McpServerForm {
   url: string;
   /** Name: value, one per line. */
   headers: string;
+  /** An OAuth app registered by hand: all empty when the server registers apps itself. */
+  clientId: string;
+  clientSecret: string;
+  scope: string;
 }
 
 export const emptyForm = (): McpServerForm => ({
@@ -24,6 +28,9 @@ export const emptyForm = (): McpServerForm => ({
   cwd: "",
   url: "",
   headers: "",
+  clientId: "",
+  clientSecret: "",
+  scope: "",
 });
 
 const pairs = (values: Record<string, string>, sep: string) =>
@@ -41,7 +48,16 @@ export function formFrom(server: McpServerSettings): McpServerForm {
         env: pairs(server.env, "="),
         cwd: server.cwd ?? "",
       }
-    : { ...emptyForm(), name: server.name, type: "http", url: server.url, headers: pairs(server.headers, ": ") };
+    : {
+        ...emptyForm(),
+        name: server.name,
+        type: "http",
+        url: server.url,
+        headers: pairs(server.headers, ": "),
+        clientId: server.oauth?.clientId ?? "",
+        clientSecret: server.oauth?.clientSecret ?? "",
+        scope: server.oauth?.scope ?? "",
+      };
 }
 
 const lines = (text: string) =>
@@ -75,7 +91,22 @@ export function serverFrom(form: McpServerForm): McpServerSettings {
         env: parsePairs(form.env, "=", "environment variable"),
         ...(form.cwd.trim() ? { cwd: form.cwd.trim() } : {}),
       }
-    : { name, type: "http", url: form.url.trim(), headers: parsePairs(form.headers, ":", "header") };
+    : {
+        name,
+        type: "http",
+        url: form.url.trim(),
+        headers: parsePairs(form.headers, ":", "header"),
+        ...(form.clientId.trim() || form.clientSecret.trim() || form.scope.trim()
+          ? { oauth: oauthApp({ clientId: form.clientId, clientSecret: form.clientSecret, scope: form.scope }) }
+          : {}),
+      };
+}
+
+/** An OAuth app with its fields trimmed and empty ones left out. */
+function oauthApp(o: { clientId: string; clientSecret?: string; scope?: string }): McpOAuthApp {
+  const secret = o.clientSecret?.trim();
+  const scope = o.scope?.trim();
+  return { clientId: o.clientId.trim(), ...(secret ? { clientSecret: secret } : {}), ...(scope ? { scope } : {}) };
 }
 
 /** One line about a server: its command line, or its address. */
@@ -94,7 +125,19 @@ const texts = (v: unknown): Record<string, string> =>
 
 /** One server's settings from its JSON, in the shapes MCP clients use. */
 function fromJson(name: string, v: Record<string, unknown>): McpServerSettings {
-  if (typeof v.url === "string") return { name, type: "http", url: v.url, headers: texts(v.headers) };
+  if (typeof v.url === "string") {
+    // Claude Code's "oauth": { "clientId": … }; other fields there (callbackPort) don't apply here.
+    const o = isObject(v.oauth) ? v.oauth : {};
+    const text = (x: unknown) => (typeof x === "string" ? x : undefined);
+    const clientId = text(o.clientId)?.trim();
+    return {
+      name,
+      type: "http",
+      url: v.url,
+      headers: texts(v.headers),
+      ...(clientId ? { oauth: oauthApp({ clientId, clientSecret: text(o.clientSecret), scope: text(o.scope) }) } : {}),
+    };
+  }
   return {
     name,
     type: "stdio",

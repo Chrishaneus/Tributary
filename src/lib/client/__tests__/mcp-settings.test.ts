@@ -39,6 +39,23 @@ describe("MCP server form", () => {
     expect(serverSummary(server)).toBe("https://x.example/mcp");
   });
 
+  it("keeps a remote server's OAuth app, and leaves it out when its fields are empty", () => {
+    const server = {
+      name: "r",
+      type: "http" as const,
+      url: "https://x.example/mcp",
+      headers: {},
+      oauth: { clientId: "app-1", clientSecret: "{{secret.S}}", scope: "read" },
+    };
+    expect(formFrom(server)).toMatchObject({ clientId: "app-1", clientSecret: "{{secret.S}}", scope: "read" });
+    expect(serverFrom(formFrom(server))).toEqual(server);
+    expect(serverFrom({ ...formFrom(server), clientSecret: " ", scope: "" })).toMatchObject({
+      oauth: { clientId: "app-1" },
+    });
+    expect(serverFrom({ ...formFrom(server), clientSecret: " ", scope: "" })).not.toHaveProperty("oauth.scope");
+    expect(serverFrom({ ...formFrom(server), clientId: " ", clientSecret: "", scope: "" })).not.toHaveProperty("oauth");
+  });
+
   it("skips blank lines, trims what it should and leaves out an empty folder", () => {
     const form = {
       ...emptyForm(),
@@ -85,6 +102,12 @@ describe("pasted server JSON", () => {
     expect(parseServerSnippet('{ "type": "http", "url": "https://x.example/mcp" }')).toEqual([
       { name: "", type: "http", url: "https://x.example/mcp", headers: {} },
     ]);
+  });
+
+  it("reads Claude Code's OAuth client ID", () => {
+    const text =
+      '{ "type": "http", "url": "https://x.example/mcp", "oauth": { "clientId": "app-1", "callbackPort": 8080 } }';
+    expect(parseServerSnippet(text)[0]).toMatchObject({ oauth: { clientId: "app-1" } });
   });
 
   it("reads several servers and skips entries that aren't servers", () => {

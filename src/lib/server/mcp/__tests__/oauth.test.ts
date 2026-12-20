@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { HttpServer } from "#lib/server/mcp/config.ts";
 import { finishSignIn, isSignedIn, moveSignIn, oauthFile, signInFor, signOut } from "#lib/server/mcp/oauth.ts";
 
 let dir: string;
@@ -14,6 +15,14 @@ afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
+const server = (url: string, oauth?: HttpServer["oauth"]): HttpServer => ({
+  type: "http",
+  url,
+  headers: {},
+  ...(oauth ? { oauth } : {}),
+});
+const A = server("https://a.example/mcp");
+
 const unusedFetch = async () => {
   throw new Error("no network in this test");
 };
@@ -21,7 +30,7 @@ const unusedFetch = async () => {
 describe("MCP OAuth sign-ins", () => {
   it("keeps tokens next to the servers file, readable only by its owner, for the address they're for", async () => {
     expect(oauthFile()).toBe(path.join(dir, "mcp-oauth.json"));
-    expect(await signInFor("a", "https://a.example/mcp")).toBeUndefined();
+    expect(await signInFor("a", A)).toBeUndefined();
 
     // A finished sign-in, as the SDK leaves it.
     const tokens = { access_token: "at", token_type: "bearer" };
@@ -29,9 +38,9 @@ describe("MCP OAuth sign-ins", () => {
       oauthFile(),
       JSON.stringify({ a: { url: "https://a.example/mcp", redirectUrl: "http://x/cb", tokens } }),
     );
-    expect(await isSignedIn("a", "https://a.example/mcp")).toBe(true);
-    expect(await isSignedIn("a", "https://other.example/mcp")).toBe(false);
-    const provider = await signInFor("a", "https://a.example/mcp");
+    expect(await isSignedIn("a", A)).toBe(true);
+    expect(await isSignedIn("a", server("https://other.example/mcp"))).toBe(false);
+    const provider = await signInFor("a", A);
     expect(await provider?.tokens()).toEqual(tokens);
     // A run can't open a sign-in page.
     expect(() => provider?.redirectToAuthorization(new URL("https://a.example/authorize"))).toThrow(
@@ -45,10 +54,43 @@ describe("MCP OAuth sign-ins", () => {
 
   it("follows a renamed server, and forgets removed ones and sign-outs", async () => {
     await moveSignIn("a", "b");
-    expect(await isSignedIn("a", "https://a.example/mcp")).toBe(false);
-    expect(await isSignedIn("b", "https://a.example/mcp")).toBe(true);
+    expect(await isSignedIn("a", A)).toBe(false);
+    expect(await isSignedIn("b", A)).toBe(true);
     await signOut("b");
-    expect(await isSignedIn("b", "https://a.example/mcp")).toBe(false);
+    expect(await isSignedIn("b", A)).toBe(false);
+  });
+
+  it("uses the client ID and secret from the server's settings, and keeps only the ID with the tokens", async () => {
+    process.env.SECRET_TEST_OAUTH_CLIENT = "s3cret";
+    const tokens = { access_token: "at", token_type: "bearer" };
+    await writeFile(
+      oauthFile(),
+      JSON.stringify({ c: { url: A.url, redirectUrl: "http://x/cb", clientId: "app-1", tokens } }),
+    );
+    const withApp = server(A.url, { clientId: "app-1", clientSecret: "{{secret.TEST_OAUTH_CLIENT}}", scope: "read" });
+    // A sign-in made with another client ID (or none) doesn't count.
+    expect(await isSignedIn("c", A)).toBe(false);
+    expect(await isSignedIn("c", server(A.url, { clientId: "app-2" }))).toBe(false);
+    expect(await isSignedIn("c", withApp)).toBe(true);
+
+    const provider = (await signInFor("c", withApp))!;
+    expect(provider.clientMetadata.scope).toBe("read");
+    expect(await provider.clientInformation()).toEqual({ client_id: "app-1", client_secret: "s3cret" });
+    // The SDK stamps the client with its sign-in service; the secret isn't written down.
+    await provider.saveClientInformation!({
+      client_id: "app-1",
+      client_secret: "s3cret",
+      issuer: "https://as.example",
+    });
+    const saved = await readFile(oauthFile(), "utf8");
+    expect(saved).not.toContain("s3cret");
+    expect(JSON.parse(saved).c.client).toEqual({ client_id: "app-1", issuer: "https://as.example" });
+    expect(await provider.clientInformation()).toEqual({
+      client_id: "app-1",
+      client_secret: "s3cret",
+      issuer: "https://as.example",
+    });
+    delete process.env.SECRET_TEST_OAUTH_CLIENT;
   });
 
   it("refuses to finish a sign-in it didn't start", async () => {

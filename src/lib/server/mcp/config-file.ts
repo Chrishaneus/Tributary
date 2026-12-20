@@ -1,10 +1,10 @@
 // Reads and changes the MCP servers file for the settings page. The rest of the file (other keys, and
 // fields of a server this app doesn't use, such as Claude Desktop's) is kept as it is. Header values,
-// and env values whose names look like keys or passwords, are sent to the page as HIDDEN_VALUE unless
+// env values whose names look like keys or passwords, and OAuth client secrets, are sent to the page as HIDDEN_VALUE unless
 // they only use {{secret.NAME}}; sending HIDDEN_VALUE back keeps the value in the file.
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { HIDDEN_VALUE, MCP_SERVER_NAME, type McpServerSettings } from "#lib/common/mcp.ts";
+import { HIDDEN_VALUE, MCP_SERVER_NAME, type McpOAuthApp, type McpServerSettings } from "#lib/common/mcp.ts";
 import {
   configPath,
   forgetLoadedServers,
@@ -66,7 +66,20 @@ export async function readServerSettings(): Promise<McpServerSettings[]> {
   const servers = parseConfig(await readRaw(configPath()));
   return Object.entries(servers).map(([name, s]) =>
     s.type === "http"
-      ? { name, type: "http", url: s.url, headers: hide(s.headers, hideHeader) }
+      ? {
+          name,
+          type: "http",
+          url: s.url,
+          headers: hide(s.headers, hideHeader),
+          ...(s.oauth
+            ? {
+                oauth: {
+                  ...s.oauth,
+                  ...(s.oauth.clientSecret && !usesSecret(s.oauth.clientSecret) ? { clientSecret: HIDDEN_VALUE } : {}),
+                },
+              }
+            : {}),
+        }
       : {
           name,
           type: "stdio",
@@ -92,6 +105,26 @@ function restoreHidden(values: Record<string, string>, before: unknown, what: st
 
 const textMap = (v: unknown): v is Record<string, string> =>
   isObject(v) && Object.values(v).every((x) => typeof x === "string");
+
+/** The OAuth app the page sent; none when it has no client ID. */
+function checkOAuthApp(o: unknown): McpOAuthApp | undefined {
+  if (o === undefined) return undefined;
+  if (
+    !isObject(o) ||
+    !["clientId", "clientSecret", "scope"].every((k) => o[k] === undefined || typeof o[k] === "string")
+  ) {
+    throw new McpConfigError("The OAuth client ID, secret and scopes must be text.");
+  }
+  const clientId = (o.clientId as string | undefined)?.trim() ?? "";
+  const clientSecret = (o.clientSecret as string | undefined)?.trim() ?? "";
+  const scope = (o.scope as string | undefined)?.trim() ?? "";
+  if (!clientId) {
+    if (clientSecret || scope)
+      throw new McpConfigError("Enter the OAuth client ID that goes with the secret or scopes.");
+    return undefined;
+  }
+  return { clientId, ...(clientSecret ? { clientSecret } : {}), ...(scope ? { scope } : {}) };
+}
 
 /** Checks what the page sent, with messages that name the page's fields. */
 function checkSettings(s: unknown): McpServerSettings {
@@ -120,13 +153,37 @@ function checkSettings(s: unknown): McpServerSettings {
       throw new McpConfigError("Enter the server's address, starting with http:// or https://.");
     }
     if (!textMap(s.headers)) throw new McpConfigError("The headers must be text.");
-    return { name: s.name, type: "http", url: s.url.trim(), headers: s.headers };
+    const oauth = checkOAuthApp(s.oauth);
+    return { name: s.name, type: "http", url: s.url.trim(), headers: s.headers, ...(oauth ? { oauth } : {}) };
   }
   throw new McpConfigError("Pick whether the server is local (a command) or remote (an address).");
 }
 
 /** The fields this app writes; a server's other fields are kept. */
-const MANAGED = ["type", "command", "args", "env", "cwd", "url", "headers"];
+const MANAGED = ["type", "command", "args", "env", "cwd", "url", "headers", "oauth"];
+
+/** The file's "oauth" entry: the app the page sent, with a hidden secret restored and other keys kept. */
+function oauthEntry(app: McpOAuthApp | undefined, before: unknown): Json | undefined {
+  const old = isObject(before) ? before : {};
+  const kept = Object.fromEntries(
+    Object.entries(old).filter(([k]) => !["clientId", "clientSecret", "scope"].includes(k)),
+  );
+  if (!app) return Object.keys(kept).length ? kept : undefined;
+  let clientSecret = app.clientSecret;
+  if (clientSecret === HIDDEN_VALUE) {
+    // A secret for another client ID isn't this one's.
+    if (typeof old.clientSecret !== "string" || old.clientId !== app.clientId) {
+      throw new McpConfigError("Type the OAuth client secret again.");
+    }
+    clientSecret = old.clientSecret;
+  }
+  return {
+    ...kept,
+    clientId: app.clientId,
+    ...(clientSecret ? { clientSecret } : {}),
+    ...(app.scope ? { scope: app.scope } : {}),
+  };
+}
 
 /** The file's servers object; a file whose "mcpServers" isn't an object can't be changed. */
 function serversOf(raw: Json): Json {
@@ -146,6 +203,7 @@ function entryFor(settings: McpServerSettings, servers: Json, previousName?: str
   }
   const before = previousName !== undefined && isObject(servers[previousName]) ? servers[previousName] : {};
   const kept = Object.fromEntries(Object.entries(before).filter(([k]) => !MANAGED.includes(k)));
+  const oauth = settings.type === "http" ? oauthEntry(settings.oauth, before.oauth) : undefined;
   return settings.type === "stdio"
     ? {
         ...kept,
@@ -162,6 +220,7 @@ function entryFor(settings: McpServerSettings, servers: Json, previousName?: str
         ...(Object.keys(settings.headers).length
           ? { headers: restoreHidden(settings.headers, before.headers, "header") }
           : {}),
+        ...(oauth ? { oauth } : {}),
       };
 }
 

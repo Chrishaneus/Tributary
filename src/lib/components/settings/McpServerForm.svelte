@@ -32,7 +32,16 @@
 
   const adding = $derived(previousName === undefined);
   const ARGS_EXAMPLE = ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"].join("\n");
-  const hasHidden = $derived((form.type === "stdio" ? form.env : form.headers).includes(HIDDEN_VALUE));
+  const hasHidden = $derived(
+    form.type === "stdio"
+      ? form.env.includes(HIDDEN_VALUE)
+      : form.headers.includes(HIDDEN_VALUE) || form.clientSecret === HIDDEN_VALUE,
+  );
+  /** Where the server's sign-in page sends people back to: an app registered by hand must allow it. */
+  const callbackUrl = $derived(
+    typeof location === "undefined" ? "/api/mcp-oauth/callback" : `${location.origin}/api/mcp-oauth/callback`,
+  );
+  const SECRET_EXAMPLE = "{{secret.EXAMPLE_CLIENT_SECRET}}";
 </script>
 
 <form
@@ -111,6 +120,33 @@
         placeholder={"Authorization: Bearer {{secret.EXAMPLE_TOKEN}}"}
       />
     </div>
+    <fieldset class="mcp-oauth-app">
+      <legend>OAuth app (optional)</legend>
+      <p class="hint">
+        Only for servers whose sign-in needs an app you registered with them yourself. Leave these empty when the server
+        registers Tributary on its own. Register <code>{callbackUrl}</code> as the app's redirect URL.
+      </p>
+      <div class="row">
+        <div class="field">
+          <Label for="mcp-client-id">Client ID</Label>
+          <Input id="mcp-client-id" class="mono" bind:value={form.clientId} autocomplete="off" />
+        </div>
+        <div class="field">
+          <Label for="mcp-client-secret">Client secret, if it has one</Label>
+          <Input
+            id="mcp-client-secret"
+            class="mono"
+            bind:value={form.clientSecret}
+            placeholder={SECRET_EXAMPLE}
+            autocomplete="off"
+          />
+        </div>
+      </div>
+      <div class="field">
+        <Label for="mcp-scope">Scopes to ask for, if the server needs them</Label>
+        <Input id="mcp-scope" class="mono" bind:value={form.scope} placeholder="read write" autocomplete="off" />
+      </div>
+    </fieldset>
     <p class="hint">Remote servers follow the same network rules as HTTP request nodes.</p>
   {/if}
   <p class="hint">

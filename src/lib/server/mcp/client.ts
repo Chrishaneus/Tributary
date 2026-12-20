@@ -54,7 +54,7 @@ const connections = new Map<string, Connection>();
 
 /** How to reach a server: start its command, or call its address (with its OAuth sign-in, if it has one). */
 async function transportFor(name: string, server: McpServerConfig, policy: NetPolicy) {
-  const authProvider = server.type === "http" ? await signInFor(name, server.url) : undefined;
+  const authProvider = server.type === "http" ? await signInFor(name, server) : undefined;
   return server.type === "stdio"
     ? new StdioClientTransport({
         command: server.command,

@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 4173;
+export const PORT = 4173;
 export const PASSWORD_PORT = 4174;
 
 /** The MCP servers file the tests use: a fresh copy of the fixture each run, since the settings tests change it. */

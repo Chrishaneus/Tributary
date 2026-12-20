@@ -135,6 +135,20 @@
     padding: 0;
     border: 0;
   }
+  .mcp-oauth-app {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 10px 12px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .mcp-oauth-app legend {
+    padding: 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+  }
   .mcp-form-actions {
     display: flex;
     gap: 8px;

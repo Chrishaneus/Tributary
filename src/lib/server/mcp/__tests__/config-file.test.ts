@@ -112,6 +112,45 @@ describe("MCP servers settings", () => {
     ).rejects.toThrow("Type the value of the header X-Api-Key again.");
   });
 
+  it("keeps an OAuth app's client ID and scopes in view, its secret hidden, and other apps' fields", async () => {
+    await seed({
+      mcpServers: {
+        a: {
+          url: "https://a.example/mcp",
+          oauth: { clientId: "app-1", clientSecret: "plain", scope: "read", callbackPort: 8080 },
+        },
+        b: { url: "https://b.example/mcp", oauth: { clientId: "app-2", clientSecret: "{{secret.B}}" } },
+      },
+    });
+    const [a, b] = await readServerSettings();
+    expect(a).toMatchObject({ oauth: { clientId: "app-1", clientSecret: HIDDEN_VALUE, scope: "read" } });
+    expect(b).toMatchObject({ oauth: { clientId: "app-2", clientSecret: "{{secret.B}}" } });
+
+    // Sending the hidden secret back keeps it, and Claude Code's callbackPort stays.
+    await saveServer({ ...a, oauth: { clientId: "app-1", clientSecret: HIDDEN_VALUE, scope: "read write" } }, "a");
+    expect((await fileContents()).mcpServers.a.oauth).toEqual({
+      clientId: "app-1",
+      clientSecret: "plain",
+      scope: "read write",
+      callbackPort: 8080,
+    });
+    expect((await loadServers()).a).toMatchObject({ oauth: { clientId: "app-1", scope: "read write" } });
+
+    // A hidden secret doesn't carry over to another client ID; no client ID drops the app.
+    await expect(saveServer({ ...a, oauth: { clientId: "app-9", clientSecret: HIDDEN_VALUE } }, "a")).rejects.toThrow(
+      "Type the OAuth client secret again",
+    );
+    await expect(saveServer({ ...a, oauth: { clientId: "", scope: "x" } }, "a")).rejects.toThrow(
+      "Enter the OAuth client ID",
+    );
+    await saveServer({ ...a, oauth: { clientId: "  " } }, "a");
+    expect((await fileContents()).mcpServers.a.oauth).toEqual({ callbackPort: 8080 });
+    await expect(seed({ mcpServers: { c: { url: "https://c.example", oauth: { scope: "x" } } } })).resolves.toBe(
+      undefined,
+    );
+    await expect(loadServers()).rejects.toThrow("mcpServers.c.oauth.clientId must be the client ID");
+  });
+
   it("refuses bad settings, taken names and servers that are gone, and leaves the file alone", async () => {
     await seed({ mcpServers: { a: { command: "node" } } });
     const before = await readFile(file, "utf8");
