@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openPreset, showTab } from "./sidebar";
 
 /** Uncaught errors in the page during the current test. */
 let pageErrors: string[] = [];
@@ -41,7 +42,7 @@ const URGENT_PATH = {
 };
 
 test("shows the path a run took, and the same path for that run from history", async ({ page }) => {
-  await page.getByRole("button", { name: /Support ticket triage/ }).click();
+  await openPreset(page, "Support ticket triage");
   await expect(page.locator(".wf-node")).toHaveCount(7);
   expect(Object.values(await states(page))).toEqual(Array(6).fill("idle"));
 
@@ -61,11 +62,11 @@ test("shows the path a run took, and the same path for that run from history", a
 
   // Opening another workflow clears it.
   page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: /Summarize text/ }).click();
+  await openPreset(page, "Summarize text");
   await expect.poll(async () => Object.values(await states(page))).toEqual(["idle", "idle"]);
 
   // A saved run shows the same path when it's opened from History.
-  await page.getByRole("button", { name: /Support ticket triage/ }).click();
+  await openPreset(page, "Support ticket triage");
   await page.locator(".wf-name").fill("Run path test");
   const saved = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().includes("/api/workflows/"));
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -74,6 +75,7 @@ test("shows the path a run took, and the same path for that run from history", a
     await page.getByRole("button", { name: "▶ Run", exact: true }).click();
     await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
     await page.reload();
+    await showTab(page, "Workflows");
     await page.locator(".list li .saved-name", { hasText: "Run path test" }).click();
     await expect.poll(async () => Object.values(await states(page))).toEqual(Array(6).fill("idle"));
     await page.getByRole("button", { name: "History", exact: true }).click();

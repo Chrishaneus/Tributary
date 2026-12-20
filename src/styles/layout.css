@@ -54,15 +54,46 @@
   }
 
   /* Sidebar */
+  /* The tab bar stays put; only the open tab's contents scroll. */
   .sidebar {
     grid-area: side;
     border-right: 1px solid var(--border);
     background: var(--surface);
-    padding: 14px;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .sidebar-tabs {
+    flex: 1;
+    min-height: 0;
+    gap: 0;
+  }
+  .sidebar-tab-list {
+    flex-shrink: 0;
+    margin: 12px 14px 4px;
+  }
+  .sidebar-tab {
+    min-height: 0;
     overflow-y: auto;
+    padding: 10px 14px 14px;
     display: flex;
     flex-direction: column;
     gap: 10px;
+    font-size: inherit;
+  }
+  .sidebar-tab[hidden] {
+    display: none;
+  }
+  .tab-count {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--surface-2);
+    color: var(--muted-text);
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
   }
   .palette {
     display: flex;

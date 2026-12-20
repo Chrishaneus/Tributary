@@ -53,7 +53,6 @@
   import SidePanel from "#lib/components/editor/SidePanel.svelte";
   import TopBar from "#lib/components/editor/TopBar.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import PresetList from "#lib/components/editor/PresetList.svelte";
   import Sidebar from "#lib/components/editor/Sidebar.svelte";
   import WorkflowEdgeView from "#lib/components/editor/WorkflowEdge.svelte";
   import WorkflowNodeView from "#lib/components/editor/WorkflowNode.svelte";
@@ -657,13 +656,13 @@
   {#if showSidebar}
     <Sidebar
       {saved}
+      {presets}
       currentId={meta.id}
       onaddnode={(kind) => addNode(kind)}
       onopen={(wf) => confirmDiscard() && loadWorkflow(wf)}
       ondelete={removeSaved}
-    >
-      <PresetList {presets} onopen={openPreset} />
-    </Sidebar>
+      onopenpreset={openPreset}
+    />
   {/if}
 
   <main class="canvas" ondragover={(e) => e.preventDefault()} ondrop={onDrop}>

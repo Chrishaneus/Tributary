@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openPreset, showTab } from "./sidebar";
 
 /** Uncaught errors in the page during the current test. */
 let pageErrors: string[] = [];
@@ -30,7 +31,7 @@ test("draws an arrowhead where each connection ends", async ({ page }) => {
 });
 
 test("loads a preset, edits a node and runs it to the end", async ({ page }) => {
-  await page.getByRole("button", { name: /Support ticket triage/ }).click();
+  await openPreset(page, "Support ticket triage");
   await expect(page.locator(".wf-node")).toHaveCount(7);
   await expect(page.locator(".wf-name")).toHaveValue("Support ticket triage");
 
@@ -60,10 +61,12 @@ test("saves, reopens and deletes a workflow", async ({ page }) => {
   await expect(page.locator(".list li")).toHaveText([/E2E workflow/]);
 
   await page.reload();
+  await showTab(page, "Workflows");
   await page.locator(".list li .saved-name", { hasText: "E2E workflow" }).click();
   await expect(page.locator(".wf-name")).toHaveValue("E2E workflow");
 
   page.once("dialog", (dialog) => dialog.accept());
+  await showTab(page, "Workflows");
   await page.locator(".list li .delete-saved").click();
   await expect(page.locator(".list li")).toHaveCount(0);
 });
@@ -85,7 +88,7 @@ test("lists problems, blocks the run, and selects the node when a problem is cli
 });
 
 test("turns on a webhook and starts the workflow from outside the editor", async ({ page, request }) => {
-  await page.getByRole("button", { name: /Summarize text/ }).click();
+  await openPreset(page, "Summarize text");
   await page.locator(".wf-name").fill("Webhook test");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".list li")).toHaveText([/Webhook test/]);
@@ -107,12 +110,13 @@ test("turns on a webhook and starts the workflow from outside the editor", async
 
   // Clean up.
   page.once("dialog", (dialog) => dialog.accept());
+  await showTab(page, "Workflows");
   await page.locator(".list li .delete-saved").click();
   await expect(page.locator(".list li")).toHaveCount(0);
 });
 
 test("keeps a history of runs and shows a past run on the canvas", async ({ page }) => {
-  await page.getByRole("button", { name: /Summarize text/ }).click();
+  await openPreset(page, "Summarize text");
   await page.locator(".wf-name").fill("History test");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".list li")).toHaveText([/History test/]);
@@ -126,6 +130,7 @@ test("keeps a history of runs and shows a past run on the canvas", async ({ page
 
   await page.reload();
   await expect(page.locator(".wf-node.status-success")).toHaveCount(0);
+  await showTab(page, "Workflows");
   await page.locator(".list li .saved-name", { hasText: "History test" }).click();
   await page.getByRole("button", { name: "History", exact: true }).click();
   await page.locator(".runs li .run-link").click();
@@ -134,6 +139,7 @@ test("keeps a history of runs and shows a past run on the canvas", async ({ page
   await expect(page.locator(".log li").first()).toContainText("Showing a past run");
 
   page.once("dialog", (dialog) => dialog.accept());
+  await showTab(page, "Workflows");
   await page.locator(".list li .delete-saved").click();
   await expect(page.locator(".list li")).toHaveCount(0);
 });
@@ -147,7 +153,7 @@ test("checks the schedule pattern as you type", async ({ page }) => {
 });
 
 test("exports a workflow and imports it back as a new workflow", async ({ page }) => {
-  await page.getByRole("button", { name: /Code review/ }).click();
+  await openPreset(page, "Code review");
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Workflow", exact: true }).click();
   await page.getByRole("menuitem", { name: "Export" }).click();
@@ -191,16 +197,17 @@ test("marks unsaved changes and asks before discarding them", async ({ page }) =
 
   // Cancelling the question keeps the work.
   page.once("dialog", (dialog) => dialog.dismiss());
-  await page.getByRole("button", { name: /Summarize text/ }).click();
+  await openPreset(page, "Summarize text");
   await expect(page.locator(".wf-name")).toHaveValue("Changed");
 
   // Saving clears the marker; then switching needs no question.
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".dirty")).toHaveCount(0);
-  await page.getByRole("button", { name: /Summarize text/ }).click();
+  await openPreset(page, "Summarize text");
   await expect(page.locator(".wf-name")).toHaveValue("Summarize text");
 
   page.once("dialog", (dialog) => dialog.accept());
+  await showTab(page, "Workflows");
   await page.locator(".list li .delete-saved").click();
   await expect(page.locator(".list li")).toHaveCount(0);
 });
@@ -285,6 +292,7 @@ test("keyboard shortcuts save, run, delete and deselect", async ({ page }) => {
   await expect(page.locator(".wf-node")).toHaveCount(2);
 
   page.once("dialog", (dialog) => dialog.accept());
+  await showTab(page, "Workflows");
   await page.locator(".list li .delete-saved").click();
   await expect(page.locator(".list li")).toHaveCount(0);
 });
@@ -319,6 +327,7 @@ test("works when opened at 127.0.0.1 as well as localhost", async ({ page, baseU
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".list li")).toHaveText([/Loopback test/]);
   page.once("dialog", (dialog) => dialog.accept());
+  await showTab(page, "Workflows");
   await page.locator(".list li .delete-saved").click();
   await expect(page.locator(".list li")).toHaveCount(0);
   await expect(page.locator(".status-text")).not.toContainText("failed");
@@ -425,4 +434,43 @@ test("sends a failure down the error branch and finishes the run", async ({ page
   // The setting is in the Inspector.
   await page.locator(".wf-node", { hasText: "Fails" }).click();
   await expect(page.getByLabel("On failure, continue down an error branch")).toBeChecked();
+});
+
+test("the sidebar has a Nodes tab and a Workflows tab with the saved workflows and presets", async ({ page }) => {
+  const nodesTab = page.getByRole("tab", { name: /^Nodes/ });
+  const workflowsTab = page.getByRole("tab", { name: /^Workflows/ });
+  await expect(nodesTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".palette-item").first()).toBeVisible();
+  await expect(page.locator(".preset").first()).toBeHidden();
+
+  await workflowsTab.click();
+  await expect(page.locator(".palette-item").first()).toBeHidden();
+  await expect(page.getByText("Nothing saved yet.")).toBeVisible();
+  await expect(page.locator(".preset", { hasText: "Support ticket triage" })).toBeVisible();
+
+  // Saving adds the workflow to the tab and its count.
+  await page.locator(".wf-name").fill("Tabs test");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(workflowsTab).toHaveText(/Workflows\s*1/);
+  await expect(page.locator(".list li.active .saved-name")).toHaveText("Tabs test");
+
+  // The search filters both the saved workflows and the presets.
+  const search = page.getByRole("searchbox", { name: "Search workflows" });
+  await search.fill("triage");
+  await expect(page.locator(".list li")).toHaveCount(0);
+  await expect(page.getByText('No saved workflow matches "triage".')).toBeVisible();
+  await expect(page.locator(".preset strong")).toHaveText(["Support ticket triage"]);
+  await search.fill("tabs");
+  await expect(page.locator(".list li")).toHaveText([/Tabs test/]);
+  await expect(page.getByText('No preset matches "tabs".')).toBeVisible();
+
+  // The open tab is remembered after a reload.
+  await page.reload();
+  await expect(workflowsTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".list li")).toHaveText([/Tabs test/]);
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator(".list li .delete-saved").click();
+  await expect(page.locator(".list li")).toHaveCount(0);
+  await expect(workflowsTab.locator(".tab-count")).toHaveCount(0);
 });

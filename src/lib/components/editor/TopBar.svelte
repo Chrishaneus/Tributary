@@ -65,7 +65,7 @@
     variant="outline"
     size="icon"
     onclick={() => (showSidebar = !showSidebar)}
-    title={showSidebar ? "Hide nodes and presets" : "Show nodes and presets"}
+    title={showSidebar ? "Hide nodes and workflows" : "Show nodes and workflows"}
     aria-label="Toggle the left panel"
     aria-expanded={showSidebar}
   >

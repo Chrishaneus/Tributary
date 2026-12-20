@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { showTab } from "./sidebar";
 
 /** Uncaught errors in the page during the current test. */
 let pageErrors: string[] = [];
@@ -104,6 +105,7 @@ test("offers a saved workflow's draft when it's opened, and Undo goes back to th
   await expect.poll(() => draftNames(page)).toEqual(["Saved with a draft, edited"]);
 
   await page.reload();
+  await showTab(page, "Workflows");
   await page.locator(".list li .saved-name", { hasText: "Saved with a draft" }).click();
   await expect(page.locator(".wf-name")).toHaveValue("Saved with a draft");
   await expect(bar(page)).toContainText("This workflow has unsaved changes from");
@@ -126,6 +128,7 @@ test("offers a saved workflow's draft when it's opened, and Undo goes back to th
   const copy = await (await page.request.get(`/api/workflows/${id}`)).json();
   await page.request.put(`/api/workflows/${id}`, { data: { ...copy, description: "Changed in another tab" } });
   await page.reload();
+  await showTab(page, "Workflows");
   await page.locator(".list li .saved-name", { hasText: "Saved with a draft" }).click();
   await expect(bar(page)).toContainText("It was saved again after that");
   // Saving now keeps what's on screen and drops the draft.
@@ -139,6 +142,7 @@ test("deleting a workflow deletes its draft", async ({ page }) => {
   await page.locator(".wf-name").fill("Deleted with its draft, edited");
   await expect.poll(() => draftNames(page)).toEqual(["Deleted with its draft, edited"]);
   page.once("dialog", (dialog) => dialog.accept());
+  await showTab(page, "Workflows");
   await page.locator(".list li", { hasText: "Deleted with its draft" }).locator(".delete-saved").click();
   await expect(page.locator(".list li", { hasText: "Deleted with its draft" })).toHaveCount(0);
   expect(await draftNames(page)).toEqual([]);
