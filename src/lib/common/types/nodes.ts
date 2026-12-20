@@ -353,6 +353,8 @@ export interface AgentConfig {
   gitTool: boolean;
   /** MCP servers whose tools the agent may use, by name in the MCP servers file. */
   mcpServers: string[];
+  /** Of those, the servers whose tool calls wait for a person to approve each one. */
+  mcpAsk: string[];
   /** Secret with the token git_read uses ("GITHUB_TOKEN" reads SECRET_GITHUB_TOKEN). */
   gitTokenSecret: string;
   /** Anthropic-hosted tools. */

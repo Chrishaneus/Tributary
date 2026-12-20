@@ -15,6 +15,11 @@ export interface ToolContext {
   policy: NetPolicy;
   config: AgentConfig;
   chromiumPath?: string;
+  /**
+   * Waits for a person to approve or reject a step (as an Ask a person node does). Without it, steps
+   * that need approval fail.
+   */
+  askApproval?: (message: string) => Promise<{ approved: boolean; note: string }>;
 }
 
 /** One tool the agent can call: its definition for Claude, an input check, and the code that runs it. */

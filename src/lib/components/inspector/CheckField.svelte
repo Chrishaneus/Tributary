@@ -7,11 +7,12 @@
     label,
     checked,
     onchange,
-  }: { id: string; label: string; checked: boolean; onchange: (value: boolean) => void } = $props();
+    class: className,
+  }: { id: string; label: string; checked: boolean; onchange: (value: boolean) => void; class?: string } = $props();
 </script>
 
 <!-- A checkbox with its label. -->
-<div class="check">
+<div class={["check", className]}>
   <Checkbox {id} {checked} onCheckedChange={(v) => onchange(v === true)} />
   <Label for={id}>{label}</Label>
 </div>

@@ -27,6 +27,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       pageTool: false,
       gitTool: false,
       mcpServers: [],
+      mcpAsk: [],
       gitTokenSecret: "GITHUB_TOKEN",
       webSearch: false,
       webFetch: false,

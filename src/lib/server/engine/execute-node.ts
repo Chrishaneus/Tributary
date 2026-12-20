@@ -28,6 +28,9 @@ import { categoryHandle, OTHER_CATEGORY } from "#lib/common/branches.ts";
 import { callWorkflow } from "#lib/server/engine/call-workflow.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
+/** How long an Agent waits for a person to approve one of its MCP tool calls. */
+const AGENT_APPROVAL_MINUTES = 60;
+
 /** Runs a single node on its input. */
 export async function executeNode(
   node: WorkflowNode,
@@ -63,7 +66,27 @@ export async function executeNode(
         c,
         renderTemplate(c.task, input, ctx.outputs, vars),
         renderTemplate(c.system, input, ctx.outputs, vars),
-        { signal, policy: netPolicy(), chromiumPath: CHROMIUM_PATH },
+        {
+          signal,
+          policy: netPolicy(),
+          chromiumPath: CHROMIUM_PATH,
+          askApproval: async (message) => {
+            const decision = await waitForApproval(
+              {
+                workflowId: ctx.workflow.id,
+                workflowName: ctx.workflow.name,
+                nodeId: node.id,
+                nodeLabel: data.label,
+                message,
+              },
+              AGENT_APPROVAL_MINUTES,
+              signal,
+              (approvalId) => ctx.emit({ type: "node-waiting", nodeId: node.id, approvalId, message }),
+            );
+            ctx.emit({ type: "node-progress", nodeId: node.id, text: decision.approved ? "approved" : "rejected" });
+            return decision;
+          },
+        },
         {
           onText: (text) => (vars ? undefined : ctx.emit({ type: "node-delta", nodeId: node.id, text })),
           onProgress: (text) => ctx.emit({ type: "node-progress", nodeId: node.id, text }),

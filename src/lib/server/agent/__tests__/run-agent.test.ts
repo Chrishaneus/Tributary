@@ -58,14 +58,18 @@ const config = (patch: Partial<AgentConfig> = {}): AgentConfig => ({ ...NODE_DEF
 const toolUse = (id: string, input: unknown) => ({ type: "tool_use", id, name: "http_request", input });
 const answer = (text: string) => ({ model: "m", stop_reason: "end_turn", content: [{ type: "text", text }], usage });
 
-function run(cfg: AgentConfig) {
+function run(cfg: AgentConfig, askApproval?: (message: string) => Promise<{ approved: boolean; note: string }>) {
   const progress: string[] = [];
   const calls: ToolCallRecord[] = [];
   const result = runAgent(
     cfg,
     "the task",
     "",
-    { signal: new AbortController().signal, policy: { blockPrivate: true, allowedHosts: [] } as never },
+    {
+      signal: new AbortController().signal,
+      policy: { blockPrivate: true, allowedHosts: [] } as never,
+      ...(askApproval ? { askApproval } : {}),
+    },
     { onText: () => {}, onProgress: (line) => progress.push(line), onToolCall: (call) => calls.push(call) },
   );
   return { result, progress, calls };
@@ -166,6 +170,52 @@ describe("runAgent", () => {
     expect(out.meta.toolCalls).toEqual([
       { name: "files__echo", ok: true, input: '{\n  "text": "hi"\n}', result: "echo: hi" },
     ]);
+  });
+
+  it("asks a person before each call to a server set to ask first, and tells Claude when it's rejected", async () => {
+    const echo = (id: string, text: string) => ({
+      model: "m",
+      stop_reason: "tool_use",
+      content: [{ type: "tool_use", id, name: "files__echo", input: { text } }],
+      usage,
+    });
+    replies.push(echo("t1", "yes please"), echo("t2", "no thanks"), answer("done"));
+    mcpCalls.length = 0;
+    const asked: string[] = [];
+    const decide = async (message: string) => {
+      asked.push(message);
+      return message.includes("yes please") ? { approved: true, note: "" } : { approved: false, note: "not today" };
+    };
+
+    const { result, calls } = run(config({ httpTool: false, mcpServers: ["files"], mcpAsk: ["files"] }), decide);
+    await result;
+
+    expect(asked).toEqual([
+      'Claude wants to call the tool "echo" of the MCP server "files" with:\n\n{\n  "text": "yes please"\n}',
+      expect.stringContaining('"text": "no thanks"'),
+    ]);
+    expect(mcpCalls).toEqual([["files", "echo", { text: "yes please" }]]);
+    expect(calls.map((c) => [c.ok, c.result])).toEqual([
+      [true, "echo: yes please"],
+      [false, "A person rejected this call: not today. Don't try it again."],
+    ]);
+  });
+
+  it("doesn't call a server set to ask first when no one can be asked", async () => {
+    replies.push(
+      {
+        model: "m",
+        stop_reason: "tool_use",
+        content: [{ type: "tool_use", id: "t1", name: "files__echo", input: { text: "hi" } }],
+        usage,
+      },
+      answer("done"),
+    );
+    mcpCalls.length = 0;
+    const { result, calls } = run(config({ httpTool: false, mcpServers: ["files"], mcpAsk: ["files"] }));
+    await result;
+    expect(mcpCalls).toEqual([]);
+    expect(calls[0]).toMatchObject({ ok: false, result: expect.stringContaining("need approval") });
   });
 
   it("sends only the tools that are switched on", async () => {

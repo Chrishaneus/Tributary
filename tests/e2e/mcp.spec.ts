@@ -79,7 +79,16 @@ test("an Agent node can use an MCP server's tools", async ({ page }) => {
   }
   await page.locator(".wf-node", { hasText: "Manual trigger" }).click();
   await page.locator(".palette-item", { hasText: "Agent" }).click();
+  const ask = page.locator(".inspector").getByLabel('Ask a person before each call to "test"');
+  await expect(ask).toHaveCount(0);
   await page.locator(".inspector").getByLabel('Tools of the MCP server "test"').click();
+  // Each ticked server can be set to wait for approval before each call.
+  await ask.click();
+  await expect(ask).toBeChecked();
+  await page.locator(".inspector").getByLabel('Tools of the MCP server "test"').click();
+  await expect(ask).toHaveCount(0);
+  await page.locator(".inspector").getByLabel('Tools of the MCP server "test"').click();
+  await expect(ask).not.toBeChecked();
   await page.locator(".inspector").getByLabel("HTTP requests (under this app's network rules)").click();
   await page.locator(".palette-item", { hasText: "Output" }).click();
   await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });

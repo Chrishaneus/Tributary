@@ -1,10 +1,24 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import type { AgentTool } from "#lib/server/agent/tools.ts";
+import type { AgentTool, ToolContext } from "#lib/server/agent/tools.ts";
 import { callTool, listTools } from "#lib/server/mcp/client.ts";
 import type { NetPolicy } from "#lib/server/security/network-guard.ts";
 
 /** Claude's tool names: letters, digits, _ and -, at most 64 characters. */
 const toolName = (server: string, tool: string) => `${server}__${tool}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64);
+
+/** Waits for a person to approve a call to a server marked "ask first"; a rejection throws. */
+async function approve(server: string, tool: string, input: Record<string, unknown>, ctx: ToolContext) {
+  if (!ctx.askApproval)
+    throw new Error(`Calls to the MCP server "${server}" need approval, which isn't available here.`);
+  const decision = await ctx.askApproval(
+    `Claude wants to call the tool "${tool}" of the MCP server "${server}" with:\n\n${JSON.stringify(input, null, 2)}`,
+  );
+  if (!decision.approved) {
+    throw new Error(
+      `A person rejected this call${decision.note ? `: ${decision.note.replace(/[.!?]?$/, ".")}` : "."} Don't try it again.`,
+    );
+  }
+}
 
 /**
  * The tools of the given MCP servers, as Agent tools named `<server>__<tool>`. Calls go to the server
@@ -34,8 +48,10 @@ export async function mcpAgentTools(
           typeof input === "object" && input !== null && !Array.isArray(input)
             ? { ok: true, value: input as Record<string, unknown> }
             : { ok: false, error: "The input must be a JSON object." },
-        run: async (input, ctx) =>
-          clip(await callTool(server, tool.name, input, { signal: ctx.signal, policy: ctx.policy })),
+        run: async (input, ctx) => {
+          if (ctx.config.mcpAsk.includes(server)) await approve(server, tool.name, input, ctx);
+          return clip(await callTool(server, tool.name, input, { signal: ctx.signal, policy: ctx.policy }));
+        },
       });
     }
   }

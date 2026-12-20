@@ -37,7 +37,11 @@
   // Servers the node uses that aren't in the servers file any more still show, so they can be removed.
   const serverNames = $derived([...new Set([...mcpServers.map((s) => s.name), ...agent.mcpServers])]);
   function toggleServer(name: string, on: boolean) {
-    set({ mcpServers: on ? [...agent.mcpServers, name] : agent.mcpServers.filter((n) => n !== name) });
+    set(
+      on
+        ? { mcpServers: [...agent.mcpServers, name] }
+        : { mcpServers: agent.mcpServers.filter((n) => n !== name), mcpAsk: agent.mcpAsk.filter((n) => n !== name) },
+    );
   }
 
   /** Tracks "Other model id…" separately so an empty custom id doesn't snap back to a listed model. */
@@ -136,10 +140,21 @@
     checked={agent.mcpServers.includes(name)}
     onchange={(v) => toggleServer(name, v)}
   />
+  {#if agent.mcpServers.includes(name)}
+    <CheckField
+      class="nested-check"
+      id={fid(`mcp-ask-${name}`)}
+      label={`Ask a person before each call to "${name}"`}
+      checked={agent.mcpAsk.includes(name)}
+      onchange={(v) => set({ mcpAsk: v ? [...agent.mcpAsk, name] : agent.mcpAsk.filter((n) => n !== name) })}
+    />
+  {/if}
 {/each}
 <p class="hint">
   The browser and git tools only read. HTTP requests can also POST, PUT and DELETE, so switch them off if the agent
-  shouldn't change anything. MCP tools can do whatever their server allows, so only switch on servers you trust.
+  shouldn't change anything. MCP tools can do whatever their server allows, so only switch on servers you trust. A
+  server set to ask first pauses the run at each call, with its arguments, until someone approves or rejects it under
+  <strong>Approvals</strong> (or an hour passes).
 </p>
 <div class="row">
   <div class="field">

@@ -19,6 +19,10 @@
     gap: 8px;
     font-size: 13px;
   }
+  /* A setting that belongs to the checkbox above it. */
+  .nested-check {
+    margin-left: 24px;
+  }
   .row {
     display: flex;
     gap: 10px;

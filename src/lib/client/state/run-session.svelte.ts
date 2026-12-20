@@ -150,6 +150,10 @@ export class RunSession {
         this.waitingVersion++;
         break;
       case "node-progress":
+        // A node that waited for approval (an Agent's tool call) goes on working.
+        if (runState[event.nodeId]?.status === "waiting") {
+          runState[event.nodeId] = { ...runState[event.nodeId], status: "running" };
+        }
         this.#write(`${label}: ${event.text}`);
         break;
       case "node-tool-call": {
