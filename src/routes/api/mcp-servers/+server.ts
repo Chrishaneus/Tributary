@@ -2,6 +2,7 @@ import { json } from "@sveltejs/kit";
 import { APP_PASSWORD, MCP_TOKEN } from "$app/env/private";
 import { mayChangeServers, readServerSettings, saveServer } from "#lib/server/mcp/config-file.ts";
 import { configPath } from "#lib/server/mcp/config.ts";
+import { isSignedIn } from "#lib/server/mcp/oauth.ts";
 import { failed, refused } from "#lib/server/mcp/settings-responses.ts";
 import type { RequestHandler } from "./$types";
 
@@ -17,7 +18,12 @@ export const GET: RequestHandler = async ({ request }) => {
     serving: Boolean(MCP_TOKEN),
   };
   try {
-    return json({ ...about, servers: await readServerSettings() });
+    const servers = await Promise.all(
+      (await readServerSettings()).map(async (s) =>
+        s.type === "http" ? { ...s, signedIn: await isSignedIn(s.name, s.url) } : s,
+      ),
+    );
+    return json({ ...about, servers });
   } catch (err) {
     return json({ ...about, servers: [], error: (err as Error).message });
   }

@@ -73,6 +73,15 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ server, previousName }),
     }).then((r) => json<{ tools: { name: string; description?: string }[] }>(r)),
+  /** Starts an OAuth sign-in: the sign-in page to open, or signedIn when the stored tokens still work. */
+  signInMcpServer: (name: string) =>
+    fetch(`/api/mcp-servers/${encodeURIComponent(name)}/sign-in`, { method: "POST" }).then((r) =>
+      json<{ authorizationUrl?: string; signedIn?: boolean }>(r),
+    ),
+  signOutMcpServer: (name: string) =>
+    fetch(`/api/mcp-servers/${encodeURIComponent(name)}/sign-in`, { method: "DELETE" }).then(async (r) => {
+      if (!r.ok) await json(r);
+    }),
   /** Connects to a saved server afresh and lists its tools. */
   testMcpServer: (name: string) =>
     fetch(`/api/mcp-servers/${encodeURIComponent(name)}/test`, { method: "POST" }).then((r) =>

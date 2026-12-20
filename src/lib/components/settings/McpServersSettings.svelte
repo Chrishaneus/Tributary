@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
@@ -138,6 +139,60 @@
     tests[name] = await outcome(api.testMcpServer(name));
   }
 
+  /** Servers whose sign-in is being waited for. */
+  let signingIn = $state<Record<string, boolean>>({});
+  let destroyed = false;
+  onDestroy(() => (destroyed = true));
+
+  /**
+   * Signs in to a remote server with OAuth: its sign-in page opens in a new tab (in the desktop app, the
+   * default browser), and this page waits for the sign-in to finish.
+   */
+  async function signIn(name: string) {
+    // Opened before the request, so the browser doesn't take it for an unwanted popup.
+    const tab = window.open("", "_blank");
+    if (tab) tab.opener = null;
+    tests[name] = { busy: true };
+    try {
+      const { authorizationUrl } = await api.signInMcpServer(name);
+      if (!authorizationUrl) {
+        tab?.close();
+        tests[name] = { busy: false, ok: true, text: "Signed in." };
+        return load();
+      }
+      if (tab) tab.location.href = authorizationUrl;
+      else window.open(authorizationUrl, "_blank", "noopener");
+      tests[name] = { busy: false, ok: true, text: "Finish signing in on the page that opened…" };
+      signingIn[name] = true;
+      for (let i = 0; i < 150 && !destroyed && signingIn[name]; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const r = await api.getMcpServerSettings().catch(() => null);
+        const server = r?.servers.find((s) => s.name === name);
+        if (server?.type === "http" && server.signedIn) {
+          servers = r!.servers;
+          tests[name] = { busy: false, ok: true, text: "Signed in." };
+          mcpServersChanged();
+          break;
+        }
+      }
+    } catch (err) {
+      tab?.close();
+      tests[name] = { busy: false, ok: false, text: (err as Error).message };
+    } finally {
+      delete signingIn[name];
+    }
+  }
+
+  async function signOut(name: string) {
+    try {
+      await api.signOutMcpServer(name);
+      tests[name] = { busy: false, ok: true, text: "Signed out." };
+      await load();
+    } catch (err) {
+      tests[name] = { busy: false, ok: false, text: (err as Error).message };
+    }
+  }
+
   /** The open form's test result. */
   let draftTest = $state<TestResult | null>(null);
 
@@ -247,6 +302,7 @@
                 <div class="mcp-server-name">
                   <span class="mcp-server-title">{server.name}</span>
                   <span class="badge">{server.type === "stdio" ? "local" : "remote"}</span>
+                  {#if server.type === "http" && server.signedIn}<span class="badge signed-in">signed in</span>{/if}
                 </div>
                 <div class="mono mcp-server-summary">{serverSummary(server)}</div>
               </div>
@@ -260,6 +316,29 @@
                 >
                   {result?.busy ? "Testing…" : "Test"}
                 </Button>
+                {#if canEdit && server.type === "http"}
+                  {#if server.signedIn}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onclick={() => signOut(server.name)}
+                      aria-label={`Sign out of ${server.name}`}
+                    >
+                      Sign out
+                    </Button>
+                  {:else}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onclick={() => signIn(server.name)}
+                      disabled={signingIn[server.name]}
+                      aria-label={`Sign in to ${server.name}`}
+                      title="For servers that need an OAuth sign-in"
+                    >
+                      Sign in
+                    </Button>
+                  {/if}
+                {/if}
                 {#if canEdit}
                   <Button variant="outline" size="sm" onclick={() => edit(server)} aria-label={`Edit ${server.name}`}>
                     Edit

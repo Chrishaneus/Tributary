@@ -5,6 +5,7 @@ import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotoc
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { loadServers, type McpServerConfig } from "#lib/server/mcp/config.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { signInFor } from "#lib/server/mcp/oauth.ts";
 import { fillSecrets } from "#lib/server/security/secrets.ts";
 
 /** A tool as a server describes it. */
@@ -22,14 +23,20 @@ const fillAll = (values: Record<string, string>) =>
   Object.fromEntries(Object.entries(values).map(([k, v]) => [k, fillSecrets(v)]));
 
 /** fetch for remote servers, under the same network rules as HTTP nodes. */
-function policedFetch(policy: NetPolicy) {
+export function policedFetch(policy: NetPolicy) {
   return async (url: string | URL, init?: RequestInit): Promise<Response> =>
     guardedFetch(
       String(url),
       {
         method: init?.method ?? "GET",
         headers: Object.fromEntries(new Headers(init?.headers).entries()),
-        body: typeof init?.body === "string" ? init.body : undefined,
+        // OAuth token requests send a form.
+        body:
+          typeof init?.body === "string"
+            ? init.body
+            : init?.body instanceof URLSearchParams
+              ? init.body.toString()
+              : undefined,
         signal: init?.signal ?? new AbortController().signal,
       },
       policy,
@@ -45,8 +52,9 @@ interface Connection {
 
 const connections = new Map<string, Connection>();
 
-/** How to reach a server: start its command, or call its address. */
-function transportFor(server: McpServerConfig, policy: NetPolicy) {
+/** How to reach a server: start its command, or call its address (with its OAuth sign-in, if it has one). */
+async function transportFor(name: string, server: McpServerConfig, policy: NetPolicy) {
+  const authProvider = server.type === "http" ? await signInFor(name, server.url) : undefined;
   return server.type === "stdio"
     ? new StdioClientTransport({
         command: server.command,
@@ -59,12 +67,19 @@ function transportFor(server: McpServerConfig, policy: NetPolicy) {
     : new StreamableHTTPClientTransport(new URL(server.url), {
         requestInit: { headers: fillAll(server.headers) },
         fetch: policedFetch(policy),
+        ...(authProvider ? { authProvider } : {}),
       });
 }
 
 const newClient = () => new Client({ name: "tributary", version: "1.0.0" });
-const connectError = (name: string, err: Error) =>
-  new Error(`Couldn't connect to the MCP server "${name}": ${err.message}`);
+function connectError(name: string, err: Error) {
+  // A server that wants an OAuth sign-in answers 401.
+  const hint =
+    (err as { code?: unknown }).code === 401 || /\b401\b|unauthorized|invalid_token/i.test(err.message)
+      ? " If it needs a sign-in, use Sign in under Settings → MCP servers."
+      : "";
+  return new Error(`Couldn't connect to the MCP server "${name}": ${err.message}${hint}`);
+}
 
 /** Every page of a server's tools. */
 async function allTools(client: Client): Promise<McpTool[]> {
@@ -85,7 +100,8 @@ async function allTools(client: Client): Promise<McpTool[]> {
 export async function probeServer(name: string, server: McpServerConfig, policy: NetPolicy): Promise<McpTool[]> {
   const client = newClient();
   try {
-    await client.connect(transportFor(server, policy), { timeout: CONNECT_TIMEOUT_MS }).catch((err: Error) => {
+    const transport = await transportFor(name, server, policy);
+    await client.connect(transport, { timeout: CONNECT_TIMEOUT_MS }).catch((err: Error) => {
       throw connectError(name, err);
     });
     return await allTools(client);
@@ -94,20 +110,20 @@ export async function probeServer(name: string, server: McpServerConfig, policy:
   }
 }
 
-async function connect(name: string, server: McpServerConfig, policy: NetPolicy): Promise<Client> {
+function connect(name: string, server: McpServerConfig, policy: NetPolicy): Promise<Client> {
   const client = newClient();
-  const transport = transportFor(server, policy);
-  client.onclose = () => {
-    if (connections.get(name)?.client === pending) connections.delete(name);
-  };
-  const pending = client
-    .connect(transport, { timeout: CONNECT_TIMEOUT_MS })
+  // The same promise the connection keeps, so a closed connection can tell it's still the current one.
+  const pending: Promise<Client> = transportFor(name, server, policy)
+    .then((transport) => client.connect(transport, { timeout: CONNECT_TIMEOUT_MS }))
     .then(() => client)
     .catch(async (err: Error) => {
       connections.delete(name);
       await client.close().catch(() => {});
       throw connectError(name, err);
     });
+  client.onclose = () => {
+    if (connections.get(name)?.client === pending) connections.delete(name);
+  };
   return pending;
 }
 

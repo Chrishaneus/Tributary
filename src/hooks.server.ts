@@ -12,9 +12,10 @@ export const init: ServerInit = async () => {
 
 /**
  * Paths that work without signing in: the sign-in page itself, webhooks and the MCP endpoint (they
- * carry tokens instead).
+ * carry tokens instead), and the return from an MCP server's OAuth sign-in (it carries a one-time state).
  */
-const isPublic = (path: string) => path === "/login" || path.startsWith("/api/hooks/") || path === "/mcp";
+const isPublic = (path: string) =>
+  path === "/login" || path.startsWith("/api/hooks/") || path === "/mcp" || path === "/api/mcp-oauth/callback";
 
 export const handle: Handle = async ({ event, resolve }) => {
   const path = event.url.pathname;
