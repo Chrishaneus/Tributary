@@ -290,6 +290,23 @@ Their sign-in page opens in a new tab (in the desktop app, your default browser)
 by you and never sent to the browser, and are refreshed as needed. When a sign-in runs out, runs fail with
 a message to sign in again.
 
+Most servers let Tributary register itself the first time you sign in. For one that needs an app you
+register with it yourself, fill in **OAuth app** in the server's form: its
+client ID, its client secret if it has one, and the scopes to ask for if the server needs them. Register
+the redirect URL the form shows (`<this app's address>/api/mcp-oauth/callback`) with the app. In
+`mcp.json` that's an `oauth` entry, with the same `clientId` key as Claude Code's `.mcp.json`:
+
+```json
+"tracker": {
+  "type": "http",
+  "url": "https://tracker.example.com/mcp",
+  "oauth": { "clientId": "my-app-id", "clientSecret": "{{secret.TRACKER_CLIENT_SECRET}}", "scope": "read write" }
+}
+```
+
+The secret is hidden on the settings page like header values, unless it uses `{{secret.NAME}}`, and it is
+never written to `mcp-oauth.json`. Changing the client ID asks for a new sign-in.
+
 **Running workflows from MCP clients.** Set `MCP_TOKEN` in `.env` and restart: `/mcp` becomes an MCP
 server. Open **MCP** in a saved workflow's side panel, tick **Offer to MCP clients** and save; the
 workflow becomes a tool named after it (`Summarize text` → `summarize_text`), whose `input` is the run
