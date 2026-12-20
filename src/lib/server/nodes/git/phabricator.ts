@@ -1,0 +1,139 @@
+// Phabricator (and Phorge, its community fork) through the Conduit API. Revisions in Differential stand in
+// for pull requests and tasks in Maniphest for issues. A revision is made from a diff rather than a
+// branch, so "Create a pull request" and "Read a file" aren't offered here.
+import {
+  json,
+  need,
+  needSomeChange,
+  out,
+  type GitProvider,
+  type GitRequest,
+  type Send,
+} from "#lib/server/nodes/git/common.ts";
+
+/** A task or revision as T12 / D34. A bare number counts as `defaultPrefix`. */
+export function objectName(value: string, defaultPrefix: "T" | "D" | null, what: string): string {
+  const v = need(value, what);
+  const match = /^([TD])?(\d+)$/i.exec(v);
+  const prefix = match?.[1]?.toUpperCase() ?? defaultPrefix;
+  if (!match || !prefix) {
+    throw new Error(
+      defaultPrefix
+        ? `"${v}" isn't a ${defaultPrefix === "D" ? "revision (D34)" : "task (T12)"}.`
+        : `"${v}" isn't a task or revision. Use T12 for a task or D34 for a revision.`,
+    );
+  }
+  if (defaultPrefix && prefix !== defaultPrefix) throw new Error(`"${v}" isn't a revision (D34).`);
+  return `${prefix}${match[2]}`;
+}
+
+/**
+ * Calls a Conduit method. Parameters go as one JSON value, with the token inside, the way Conduit's
+ * own clients send them. Conduit answers 200 with error_code set when a call fails.
+ */
+async function conduit(send: Send, token: string, method: string, params: Record<string, unknown>) {
+  const form = new URLSearchParams({
+    params: JSON.stringify({ ...params, __conduit__: { token } }),
+    output: "json",
+    __conduit__: "1",
+  });
+  const reply = json(await send({ method: "POST", path: `/api/${method}`, form }));
+  if (reply.error_code) {
+    const hint = /token|auth|session/i.test(String(reply.error_code)) ? " Check the API token." : "";
+    throw new Error(`Phabricator answered ${String(reply.error_code)}: ${String(reply.error_info ?? "")}${hint}`);
+  }
+  return reply.result as Record<string, unknown>;
+}
+
+/** Conduit's *.search methods return { data: [...] }. */
+const found = (result: Record<string, unknown>) => (result.data as Record<string, unknown>[] | undefined) ?? [];
+
+/** Remarkup text, which some versions return as { raw }. */
+const text = (value: unknown) =>
+  typeof value === "object" && value !== null ? (value as { raw?: string }).raw : (value as string | undefined);
+
+const status = (fields: Record<string, unknown>) => (fields.status as { value?: string } | undefined)?.value;
+
+async function run(r: GitRequest, send: Send, token: string, base: string): Promise<string> {
+  const call = (method: string, params: Record<string, unknown>) => conduit(send, token, method, params);
+  const url = (name: string) => `${base}/${name}`;
+
+  switch (r.action) {
+    case "get-file":
+    case "create-pr":
+      throw new Error(
+        r.action === "get-file"
+          ? "Reading a file isn't available for Phabricator."
+          : "Phabricator makes revisions from a diff, not a branch, so creating one isn't available here.",
+      );
+    case "list-issues": {
+      const tasks = found(await call("maniphest.search", { queryKey: "open", order: "newest", limit: 30 }));
+      return out(
+        tasks.map((t) => {
+          const f = (t.fields ?? {}) as Record<string, unknown>;
+          return { number: `T${t.id}`, title: f.title ?? f.name, url: url(`T${t.id}`), status: status(f) };
+        }),
+      );
+    }
+    case "get-pr": {
+      const name = objectName(r.number, "D", "the revision (D34)");
+      const [revision] = found(
+        await call("differential.revision.search", { constraints: { ids: [Number(name.slice(1))] } }),
+      );
+      if (!revision) throw new Error(`Phabricator has no revision ${name}, or the token can't see it.`);
+      const f = (revision.fields ?? {}) as Record<string, unknown>;
+      // The latest diff's id, for its raw text.
+      const [diff] = f.diffPHID
+        ? found(await call("differential.diff.search", { constraints: { phids: [f.diffPHID] } }))
+        : [];
+      const raw = diff ? await call("differential.getrawdiff", { diffID: diff.id }) : "";
+      return out({
+        number: name,
+        title: f.title,
+        body: text(f.summary),
+        url: (f.uri as string | undefined) ?? url(name),
+        state: status(f),
+        diff: raw,
+      });
+    }
+    case "create-issue": {
+      const transactions = [
+        { type: "title", value: need(r.title, "a title") },
+        ...(r.body.trim() ? [{ type: "description", value: r.body }] : []),
+      ];
+      const result = await call("maniphest.edit", { transactions });
+      const id = (result.object as { id?: number } | undefined)?.id;
+      return out(id ? { number: `T${id}`, url: url(`T${id}`) } : { phid: (result.object as { phid?: string })?.phid });
+    }
+    case "comment": {
+      const name = objectName(r.number, null, "the task or revision (T12 or D34)");
+      const method = name.startsWith("T") ? "maniphest.edit" : "differential.revision.edit";
+      await call(method, {
+        objectIdentifier: name,
+        transactions: [{ type: "comment", value: need(r.body, "the comment") }],
+      });
+      return out({ number: name, url: url(name) });
+    }
+    case "update-pr": {
+      const name = objectName(r.number, "D", "the revision (D34)");
+      if (r.targetBranch.trim()) throw new Error("Phabricator revisions have no target branch to change.");
+      needSomeChange(r);
+      const transactions = [
+        ...(r.title.trim() ? [{ type: "title", value: r.title.trim() }] : []),
+        ...(r.body.trim() ? [{ type: "summary", value: r.body }] : []),
+        // Closing a revision without landing it is "abandon" in Phabricator; reopening is "reclaim".
+        ...(r.state ? [{ type: r.state === "close" ? "abandon" : "reclaim", value: true }] : []),
+      ];
+      await call("differential.revision.edit", { objectIdentifier: name, transactions });
+      return out({ number: name, url: url(name) });
+    }
+  }
+}
+
+export const phabricator: GitProvider = {
+  name: "Phabricator",
+  defaultBaseUrl: "",
+  accept: "application/json",
+  // The token goes inside each call's parameters, not in a header.
+  run,
+};

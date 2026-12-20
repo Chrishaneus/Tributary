@@ -197,19 +197,60 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     }
     case "git": {
       const c = data.config;
-      if (!c.repo.trim())
+      const phab = c.provider === "phabricator";
+      const filled = (v: string) => v.trim() !== "";
+      const templated = (v: string) => v.includes("{{");
+      if (phab) {
+        if (!filled(c.baseUrl)) at("error", "Enter the Phabricator server's address.");
+        if (c.action === "get-file") at("error", "Reading a file isn't available for Phabricator.");
+        if (c.action === "create-pr") {
+          at("error", "Phabricator makes revisions from a diff, not a branch, so creating one isn't available.");
+        }
+        if (c.action === "update-pr" && filled(c.targetBranch)) {
+          at("error", "Phabricator revisions have no target branch to change.");
+        }
+        if (!filled(c.tokenSecret)) at("error", "Phabricator needs a token secret (a Conduit API token).");
+        const n = c.number.trim();
+        if (n && !templated(n)) {
+          if (c.action === "comment" && !/^[TD]\d+$/i.test(n)) {
+            at("error", "Enter the task or revision as T12 or D34.");
+          } else if ((c.action === "get-pr" || c.action === "update-pr") && !/^D?\d+$/i.test(n)) {
+            at("error", "Enter the revision as D34.");
+          }
+        }
+      } else if (!filled(c.repo)) {
         at(
           "error",
           c.provider === "github" ? "Enter the repository as owner/name." : "Enter the project as group/name.",
         );
-      if (c.action === "get-file" && !c.path.trim()) at("error", "Enter the file path.");
-      if ((c.action === "get-pr" || c.action === "comment") && !c.number.trim()) {
-        at("error", "Enter the issue or pull request number.");
       }
-      if (c.action === "create-issue" && !c.title.trim()) at("error", "Enter the issue title.");
-      if (c.action === "comment" && !c.body.trim()) at("error", "Enter the comment.");
-      if ((c.action === "create-issue" || c.action === "comment") && !c.tokenSecret.trim()) {
-        at("error", "Creating issues and comments needs a token secret.");
+      if (c.action === "get-file" && !phab && !filled(c.path)) at("error", "Enter the file path.");
+      if (["get-pr", "comment", "update-pr"].includes(c.action) && !filled(c.number)) {
+        at(
+          "error",
+          phab
+            ? c.action === "comment"
+              ? "Enter the task or revision (T12 or D34)."
+              : "Enter the revision (D34)."
+            : c.action === "comment"
+              ? "Enter the issue number."
+              : "Enter the pull request number.",
+        );
+      }
+      if (c.action === "create-issue" && !filled(c.title)) at("error", "Enter the issue title.");
+      if (c.action === "comment" && !filled(c.body)) at("error", "Enter the comment.");
+      if (c.action === "create-pr" && !phab) {
+        if (!filled(c.sourceBranch)) at("error", "Enter the branch with the changes.");
+        if (!filled(c.title)) at("error", "Enter the pull request title.");
+        if (filled(c.sourceBranch) && c.sourceBranch.trim() === c.targetBranch.trim() && !templated(c.sourceBranch)) {
+          at("error", "The branch with the changes and the target branch must differ.");
+        }
+      }
+      if (c.action === "update-pr" && !filled(c.title) && !filled(c.body) && !filled(c.targetBranch) && !c.state) {
+        at("error", "Enter at least one change: a new title, description, target branch, or close or reopen.");
+      }
+      if (["create-issue", "comment", "create-pr", "update-pr"].includes(c.action) && !phab && !filled(c.tokenSecret)) {
+        at("error", "Changing things on the server needs a token secret.");
       }
       if (c.tokenSecret && !/^[A-Za-z0-9_]+$/.test(c.tokenSecret)) {
         at("error", "The token secret name may only contain letters, digits and _.");

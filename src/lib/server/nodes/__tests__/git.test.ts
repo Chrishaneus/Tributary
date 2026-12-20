@@ -14,6 +14,10 @@ const request = (patch: Partial<GitRequest>): GitRequest => ({
   number: "",
   title: "",
   body: "",
+  sourceBranch: "",
+  targetBranch: "",
+  draft: false,
+  state: "",
   tokenSecret: "",
   ...patch,
 });
@@ -30,6 +34,11 @@ afterEach(() => {
   vi.restoreAllMocks();
   delete process.env.SECRET_GH;
 });
+
+/** The JSON body of the n-th call. */
+const sentBody = (api: ReturnType<typeof fakeApi>, n: number) => JSON.parse(api.mock.calls[n][1]!.body as string);
+const sent = (api: ReturnType<typeof fakeApi>, n: number) =>
+  `${api.mock.calls[n][1]!.method} ${String(api.mock.calls[n][0])}`;
 
 describe("Git node on GitHub", () => {
   it("reads a file as raw text from a branch", async () => {
@@ -86,6 +95,74 @@ describe("Git node on GitHub", () => {
     ).rejects.toThrow(/SECRET_GH/);
   });
 
+  it("opens a pull request into the default branch when no target is given", async () => {
+    process.env.SECRET_GH = "ghp_test";
+    const api = fakeApi(
+      { default_branch: "trunk" },
+      {
+        number: 12,
+        title: "Fix",
+        html_url: "u12",
+        state: "open",
+        draft: true,
+        head: { ref: "fix" },
+        base: { ref: "trunk" },
+      },
+    );
+    const result = await runGit(
+      request({ action: "create-pr", sourceBranch: "fix", title: "Fix", body: "Why", draft: true, tokenSecret: "GH" }),
+      signal(),
+      open,
+    );
+    expect(sent(api, 0)).toBe("GET https://api.github.com/repos/octo/repo");
+    expect(sent(api, 1)).toBe("POST https://api.github.com/repos/octo/repo/pulls");
+    expect(sentBody(api, 1)).toEqual({ title: "Fix", head: "fix", base: "trunk", body: "Why", draft: true });
+    expect(JSON.parse(result.text)).toEqual({
+      number: 12,
+      title: "Fix",
+      url: "u12",
+      state: "open",
+      draft: true,
+      sourceBranch: "fix",
+      targetBranch: "trunk",
+    });
+  });
+
+  it("opens a pull request into the given branch with one call", async () => {
+    process.env.SECRET_GH = "ghp_test";
+    const api = fakeApi({ number: 1 });
+    await runGit(
+      request({ action: "create-pr", sourceBranch: "fix", targetBranch: "dev", title: "T", tokenSecret: "GH" }),
+      signal(),
+      open,
+    );
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(sentBody(api, 0)).toMatchObject({ head: "fix", base: "dev", draft: false });
+  });
+
+  it("updates only what was filled in on a pull request", async () => {
+    process.env.SECRET_GH = "ghp_test";
+    const api = fakeApi({ number: 5, state: "closed" });
+    const result = await runGit(
+      request({ action: "update-pr", number: "5", title: " New title ", state: "close", tokenSecret: "GH" }),
+      signal(),
+      open,
+    );
+    expect(sent(api, 0)).toBe("PATCH https://api.github.com/repos/octo/repo/pulls/5");
+    expect(sentBody(api, 0)).toEqual({ title: "New title", state: "closed" });
+    expect(JSON.parse(result.text)).toMatchObject({ number: 5, state: "closed" });
+  });
+
+  it("refuses an update that changes nothing, and pull request actions without a token", async () => {
+    process.env.SECRET_GH = "ghp_test";
+    await expect(
+      runGit(request({ action: "update-pr", number: "5", tokenSecret: "GH" }), signal(), open),
+    ).rejects.toThrow(/at least one change/);
+    await expect(
+      runGit(request({ action: "create-pr", sourceBranch: "a", title: "T" }), signal(), open),
+    ).rejects.toThrow(/needs a token/);
+  });
+
   it("explains common errors", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("Not Found", { status: 404 }));
     await expect(runGit(request({}), signal(), open)).rejects.toThrow(/GitHub answered 404\. Check the repository/);
@@ -126,9 +203,180 @@ describe("Git node on GitLab", () => {
     expect(JSON.parse(result.text).diff).toBe("--- a.ts\n@@ -1 +1 @@");
   });
 
+  it("opens a draft merge request and updates one", async () => {
+    process.env.SECRET_GH = "glpat";
+    const api = fakeApi(
+      { default_branch: "main" },
+      {
+        iid: 8,
+        title: "Draft: Fix",
+        web_url: "u8",
+        state: "opened",
+        draft: true,
+        source_branch: "fix",
+        target_branch: "main",
+      },
+      { iid: 8, state: "closed", target_branch: "release" },
+    );
+    const created = await runGit(
+      request({
+        provider: "gitlab",
+        action: "create-pr",
+        sourceBranch: "fix",
+        title: "Fix",
+        draft: true,
+        tokenSecret: "GH",
+      }),
+      signal(),
+      open,
+    );
+    expect(sent(api, 0)).toBe("GET https://gitlab.com/api/v4/projects/octo%2Frepo");
+    expect(sentBody(api, 1)).toEqual({
+      source_branch: "fix",
+      target_branch: "main",
+      title: "Draft: Fix",
+      description: "",
+    });
+    expect(JSON.parse(created.text)).toEqual({
+      number: 8,
+      title: "Draft: Fix",
+      url: "u8",
+      state: "opened",
+      draft: true,
+      sourceBranch: "fix",
+      targetBranch: "main",
+    });
+
+    await runGit(
+      request({
+        provider: "gitlab",
+        action: "update-pr",
+        number: "8",
+        targetBranch: "release",
+        state: "close",
+        tokenSecret: "GH",
+      }),
+      signal(),
+      open,
+    );
+    expect(sent(api, 2)).toBe("PUT https://gitlab.com/api/v4/projects/octo%2Frepo/merge_requests/8");
+    expect(sentBody(api, 2)).toEqual({ target_branch: "release", state_event: "close" });
+  });
+
   it("follows the network rules", async () => {
     await expect(runGit(request({ baseUrl: "http://169.254.169.254/api" }), signal(), open)).rejects.toThrow(
       /link-local/,
     );
+  });
+});
+
+describe("Git node on Phabricator", () => {
+  const phab = (patch: Partial<GitRequest>) =>
+    request({
+      provider: "phabricator",
+      baseUrl: "https://phab.example.com/api/",
+      repo: "",
+      tokenSecret: "GH",
+      ...patch,
+    });
+  /** The method and parameters of the n-th Conduit call. */
+  const conduitCall = (api: ReturnType<typeof fakeApi>, n: number) => {
+    const form = new URLSearchParams(api.mock.calls[n][1]!.body as string);
+    return { url: String(api.mock.calls[n][0]), params: JSON.parse(form.get("params")!), output: form.get("output") };
+  };
+  const ok = (result: unknown) => ({ result, error_code: null, error_info: null });
+
+  it("lists open tasks, with the token inside the parameters", async () => {
+    process.env.SECRET_GH = "api-token";
+    const api = fakeApi(ok({ data: [{ id: 12, fields: { title: "Crash", status: { value: "open" } } }] }));
+    const result = await runGit(phab({}), signal(), open);
+    const call = conduitCall(api, 0);
+    expect(call.url).toBe("https://phab.example.com/api/maniphest.search");
+    expect(call.output).toBe("json");
+    expect(call.params).toEqual({ queryKey: "open", order: "newest", limit: 30, __conduit__: { token: "api-token" } });
+    expect(api.mock.calls[0][1]!.headers).not.toHaveProperty("Authorization");
+    expect(JSON.parse(result.text)).toEqual([
+      { number: "T12", title: "Crash", url: "https://phab.example.com/T12", status: "open" },
+    ]);
+  });
+
+  it("gets a revision with its latest diff", async () => {
+    process.env.SECRET_GH = "api-token";
+    const api = fakeApi(
+      ok({
+        data: [
+          {
+            id: 34,
+            fields: { title: "Fix", summary: "Why", diffPHID: "PHID-DIFF-1", status: { value: "needs-review" } },
+          },
+        ],
+      }),
+      ok({ data: [{ id: 99 }] }),
+      ok("diff --git a b"),
+    );
+    const result = await runGit(phab({ action: "get-pr", number: "D34" }), signal(), open);
+    expect(conduitCall(api, 0).params.constraints).toEqual({ ids: [34] });
+    expect(conduitCall(api, 1).params.constraints).toEqual({ phids: ["PHID-DIFF-1"] });
+    expect(conduitCall(api, 2)).toMatchObject({ url: "https://phab.example.com/api/differential.getrawdiff" });
+    expect(conduitCall(api, 2).params.diffID).toBe(99);
+    expect(JSON.parse(result.text)).toEqual({
+      number: "D34",
+      title: "Fix",
+      body: "Why",
+      url: "https://phab.example.com/D34",
+      state: "needs-review",
+      diff: "diff --git a b",
+    });
+  });
+
+  it("comments on a task or a revision, and abandons or retitles a revision", async () => {
+    process.env.SECRET_GH = "api-token";
+    const api = fakeApi(ok({}), ok({}), ok({}));
+    await runGit(phab({ action: "comment", number: "t7", body: "hi" }), signal(), open);
+    await runGit(phab({ action: "comment", number: "D8", body: "hi" }), signal(), open);
+    await runGit(phab({ action: "update-pr", number: "8", title: "New", state: "close" }), signal(), open);
+    expect(conduitCall(api, 0).url).toMatch(/maniphest\.edit$/);
+    expect(conduitCall(api, 0).params).toMatchObject({
+      objectIdentifier: "T7",
+      transactions: [{ type: "comment", value: "hi" }],
+    });
+    expect(conduitCall(api, 1).url).toMatch(/differential\.revision\.edit$/);
+    expect(conduitCall(api, 2).params).toMatchObject({
+      objectIdentifier: "D8",
+      transactions: [
+        { type: "title", value: "New" },
+        { type: "abandon", value: true },
+      ],
+    });
+  });
+
+  it("creates a task", async () => {
+    process.env.SECRET_GH = "api-token";
+    const api = fakeApi(ok({ object: { id: 51, phid: "PHID-TASK-1" } }));
+    const result = await runGit(phab({ action: "create-issue", title: "Bug", body: "Steps" }), signal(), open);
+    expect(conduitCall(api, 0).params.transactions).toEqual([
+      { type: "title", value: "Bug" },
+      { type: "description", value: "Steps" },
+    ]);
+    expect(JSON.parse(result.text)).toEqual({ number: "T51", url: "https://phab.example.com/T51" });
+  });
+
+  it("reports Conduit errors, which come back with status 200", async () => {
+    process.env.SECRET_GH = "api-token";
+    fakeApi({ result: null, error_code: "ERR-INVALID-AUTH", error_info: "API token is invalid." });
+    await expect(runGit(phab({}), signal(), open)).rejects.toThrow(
+      "Phabricator answered ERR-INVALID-AUTH: API token is invalid. Check the API token.",
+    );
+  });
+
+  it("needs a server, a token and fitting actions", async () => {
+    await expect(runGit(phab({ baseUrl: "" }), signal(), open)).rejects.toThrow(/server's address/);
+    await expect(runGit(phab({ tokenSecret: "" }), signal(), open)).rejects.toThrow(/needs a token/);
+    process.env.SECRET_GH = "api-token";
+    await expect(runGit(phab({ action: "create-pr" }), signal(), open)).rejects.toThrow(/from a diff/);
+    await expect(runGit(phab({ action: "comment", number: "12", body: "x" }), signal(), open)).rejects.toThrow(
+      /T12 for a task/,
+    );
+    await expect(runGit(phab({ action: "get-pr", number: "T3" }), signal(), open)).rejects.toThrow(/isn't a revision/);
   });
 });

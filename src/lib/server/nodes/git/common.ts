@@ -1,7 +1,7 @@
 import type { GitConfig } from "#lib/common/types.ts";
 
 /** The fields of a Git node after placeholders are filled in. */
-export type GitRequest = Pick<GitConfig, "provider" | "action"> & {
+export type GitRequest = Pick<GitConfig, "provider" | "action" | "draft" | "state"> & {
   baseUrl: string;
   repo: string;
   path: string;
@@ -9,31 +9,44 @@ export type GitRequest = Pick<GitConfig, "provider" | "action"> & {
   number: string;
   title: string;
   body: string;
+  sourceBranch: string;
+  targetBranch: string;
   /** Name of the secret holding the token (read from SECRET_<name>); empty for no token. */
   tokenSecret: string;
 };
 
-/** One API request: method, path below the API base URL, optional JSON body and Accept header. */
+/** One API request: method, path below the API base URL, and an optional JSON or form body. */
 export interface Call {
-  method: "GET" | "POST";
+  method: "GET" | "POST" | "PUT" | "PATCH";
   path: string;
   body?: unknown;
+  /** Sent as application/x-www-form-urlencoded instead of a JSON body. */
+  form?: URLSearchParams;
   accept?: string;
 }
 
-/** What each provider (GitHub, GitLab) supplies to the Git node. */
+/** Sends one call and returns the reply text; throws with a clear message if it fails. */
+export type Send = (call: Call) => Promise<string>;
+
+/** What each provider (GitHub, GitLab, Phabricator) supplies to the Git node. */
 export interface GitProvider {
   /** Shown in error messages. */
   name: string;
+  /** Empty when the provider has no public server, so the node must give one. */
   defaultBaseUrl: string;
   /** Accept header for calls that don't set their own. */
   accept: string;
-  authHeaders: (token: string) => Record<string, string>;
-  /** The API calls an action needs. */
-  calls: (r: GitRequest) => Call[];
-  /** Turns the replies (one per call, in order) into the node's output. */
-  shape: (r: GitRequest, replies: string[]) => string;
+  /** Headers that carry the token. Providers that send it in the body leave this out. */
+  authHeaders?: (token: string) => Record<string, string>;
+  /**
+   * Runs the action with as many calls as it needs and returns the node's output. `base` is the API
+   * base URL the calls go to, without a trailing slash.
+   */
+  run: (r: GitRequest, send: Send, token: string, base: string) => Promise<string>;
 }
+
+/** The actions that change something, and so need a token. */
+export const WRITES = new Set<GitRequest["action"]>(["create-issue", "comment", "create-pr", "update-pr"]);
 
 /** Returns the trimmed value, or throws asking for `what`. */
 export function need(value: string, what: string): string {
@@ -47,6 +60,13 @@ export const issueNumber = (n: string) => {
   if (!/^\d+$/.test(value)) throw new Error(`"${value}" isn't an issue or pull request number.`);
   return value;
 };
+
+/** Throws when an update would change nothing. */
+export function needSomeChange(r: GitRequest) {
+  if (!r.title.trim() && !r.body.trim() && !r.targetBranch.trim() && !r.state) {
+    throw new Error("Enter at least one change: a new title, description, target branch, or close or reopen.");
+  }
+}
 
 /** Parses a JSON reply. */
 export const json = (text: string) => JSON.parse(text) as Record<string, unknown> & Record<string, unknown>[];

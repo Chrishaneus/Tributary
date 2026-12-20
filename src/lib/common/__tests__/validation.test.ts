@@ -171,9 +171,55 @@ it("checks Git node settings", () => {
   );
   expect(messages(wf, "g")).toEqual([
     "error: Enter the repository as owner/name.",
-    "error: Enter the issue or pull request number.",
+    "error: Enter the issue number.",
     "error: Enter the comment.",
-    "error: Creating issues and comments needs a token secret.",
+    "error: Changing things on the server needs a token secret.",
+  ]);
+});
+
+it("checks the Git node's pull request actions", () => {
+  const check = (config: Record<string, unknown>) =>
+    messages(workflow([node("t", "trigger"), node("g", "git", { repo: "o/r", ...config })], [edge("t", "g")]), "g");
+  expect(check({ action: "create-pr" })).toEqual([
+    "error: Enter the branch with the changes.",
+    "error: Enter the pull request title.",
+  ]);
+  expect(check({ action: "create-pr", sourceBranch: "main", targetBranch: "main", title: "T" })).toEqual([
+    "error: The branch with the changes and the target branch must differ.",
+  ]);
+  expect(check({ action: "create-pr", sourceBranch: "fix", title: "T" })).toEqual([]);
+  expect(check({ action: "update-pr" })).toEqual([
+    "error: Enter the pull request number.",
+    "error: Enter at least one change: a new title, description, target branch, or close or reopen.",
+  ]);
+  expect(check({ action: "update-pr", number: "4", state: "close" })).toEqual([]);
+});
+
+it("checks Phabricator settings", () => {
+  const check = (config: Record<string, unknown>) =>
+    messages(
+      workflow(
+        [node("t", "trigger"), node("g", "git", { provider: "phabricator", repo: "", tokenSecret: "PHAB", ...config })],
+        [edge("t", "g")],
+      ),
+      "g",
+    );
+  // No repository needed, but the server's address and a token are.
+  expect(check({ baseUrl: "", tokenSecret: "" })).toEqual([
+    "error: Enter the Phabricator server's address.",
+    "error: Phabricator needs a token secret (a Conduit API token).",
+  ]);
+  const server = { baseUrl: "https://phab.example.com" };
+  expect(check({ ...server, action: "create-pr", sourceBranch: "a", title: "T" })).toEqual([
+    "error: Phabricator makes revisions from a diff, not a branch, so creating one isn't available.",
+  ]);
+  expect(check({ ...server, action: "comment", number: "12", body: "hi" })).toEqual([
+    "error: Enter the task or revision as T12 or D34.",
+  ]);
+  expect(check({ ...server, action: "comment", number: "T12", body: "hi" })).toEqual([]);
+  expect(check({ ...server, action: "get-pr", number: "D34" })).toEqual([]);
+  expect(check({ ...server, action: "update-pr", number: "D34", targetBranch: "main" })).toEqual([
+    "error: Phabricator revisions have no target branch to change.",
   ]);
 });
 

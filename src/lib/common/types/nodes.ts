@@ -96,19 +96,27 @@ export interface ConditionConfig {
 }
 
 export interface GitConfig {
-  provider: "github" | "gitlab";
-  /** API base URL for self-hosted servers; empty for github.com / gitlab.com. */
+  provider: "github" | "gitlab" | "phabricator";
+  /** API base URL for self-hosted servers; empty for github.com / gitlab.com. Phabricator needs its server's URL. */
   baseUrl: string;
-  action: "get-file" | "list-issues" | "get-pr" | "create-issue" | "comment";
-  /** owner/name on GitHub, group/name on GitLab. */
+  action: "get-file" | "list-issues" | "get-pr" | "create-issue" | "comment" | "create-pr" | "update-pr";
+  /** owner/name on GitHub, group/name on GitLab. Not used on Phabricator. */
   repo: string;
   path: string;
   /** Branch, tag or commit for get-file; empty for the default branch. */
   ref: string;
-  /** Issue or pull/merge request number. */
+  /** Issue or pull/merge request number. On Phabricator, a task (T12) or revision (D34). */
   number: string;
   title: string;
   body: string;
+  /** create-pr: the branch with the changes. */
+  sourceBranch: string;
+  /** create-pr: the branch to merge into (empty for the default branch). update-pr: a new one, or empty. */
+  targetBranch: string;
+  /** create-pr: open it as a draft. */
+  draft: boolean;
+  /** update-pr: close or reopen it, or leave the state alone. */
+  state: "" | "close" | "reopen";
   /** Secret holding the token: "GITHUB_TOKEN" reads SECRET_GITHUB_TOKEN. Empty for no token. */
   tokenSecret: string;
 }

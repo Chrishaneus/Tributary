@@ -2,51 +2,39 @@ import {
   issueNumber,
   json,
   need,
+  needSomeChange,
   out,
-  type Call,
   type GitProvider,
   type GitRequest,
+  type Send,
 } from "#lib/server/nodes/git/common.ts";
 
-function calls(r: GitRequest): Call[] {
-  const repo = need(r.repo, "the repository as owner/name");
-  const base = `/repos/${repo}`;
+/** A pull request in the node's output. */
+function pullRequest(data: Record<string, unknown>) {
+  return {
+    number: data.number,
+    title: data.title,
+    url: data.html_url,
+    state: data.state,
+    draft: data.draft,
+    sourceBranch: (data.head as { ref?: string } | null)?.ref,
+    targetBranch: (data.base as { ref?: string } | null)?.ref,
+  };
+}
+
+async function run(r: GitRequest, send: Send): Promise<string> {
+  const repo = `/repos/${need(r.repo, "the repository as owner/name")}`;
   switch (r.action) {
     case "get-file": {
       const path = need(r.path, "the file path").split("/").map(encodeURIComponent).join("/");
       const ref = r.ref.trim() ? `?ref=${encodeURIComponent(r.ref.trim())}` : "";
-      return [{ method: "GET", path: `${base}/contents/${path}${ref}`, accept: "application/vnd.github.raw+json" }];
+      // The file text, as it is.
+      return send({ method: "GET", path: `${repo}/contents/${path}${ref}`, accept: "application/vnd.github.raw+json" });
     }
-    case "list-issues":
-      return [{ method: "GET", path: `${base}/issues?state=open&per_page=30` }];
-    case "get-pr": {
-      const n = issueNumber(r.number);
-      return [
-        { method: "GET", path: `${base}/pulls/${n}` },
-        { method: "GET", path: `${base}/pulls/${n}`, accept: "application/vnd.github.diff" },
-      ];
-    }
-    case "create-issue":
-      return [{ method: "POST", path: `${base}/issues`, body: { title: need(r.title, "a title"), body: r.body } }];
-    case "comment":
-      return [
-        {
-          method: "POST",
-          path: `${base}/issues/${issueNumber(r.number)}/comments`,
-          body: { body: need(r.body, "the comment") },
-        },
-      ];
-  }
-}
-
-/** Compact output: the file text, or small JSON for issues and pull requests. */
-function shape(r: GitRequest, replies: string[]): string {
-  if (r.action === "get-file") return replies[0];
-  const data = json(replies[0]);
-  switch (r.action) {
-    case "list-issues":
+    case "list-issues": {
+      const issues = json(await send({ method: "GET", path: `${repo}/issues?state=open&per_page=30` }));
       return out(
-        (data as unknown as Record<string, unknown>[]).map((i) => ({
+        (issues as unknown as Record<string, unknown>[]).map((i) => ({
           number: i.number,
           title: i.title,
           url: i.html_url,
@@ -55,7 +43,11 @@ function shape(r: GitRequest, replies: string[]): string {
           pullRequest: Boolean(i.pull_request),
         })),
       );
-    case "get-pr":
+    }
+    case "get-pr": {
+      const n = issueNumber(r.number);
+      const data = json(await send({ method: "GET", path: `${repo}/pulls/${n}` }));
+      const diff = await send({ method: "GET", path: `${repo}/pulls/${n}`, accept: "application/vnd.github.diff" });
       return out({
         number: data.number,
         title: data.title,
@@ -63,12 +55,40 @@ function shape(r: GitRequest, replies: string[]): string {
         author: (data.user as { login?: string } | null)?.login,
         url: data.html_url,
         state: data.state,
-        diff: replies[1],
+        diff,
       });
-    case "create-issue":
+    }
+    case "create-issue": {
+      const body = { title: need(r.title, "a title"), body: r.body };
+      const data = json(await send({ method: "POST", path: `${repo}/issues`, body }));
       return out({ number: data.number, url: data.html_url });
-    case "comment":
+    }
+    case "comment": {
+      const body = { body: need(r.body, "the comment") };
+      const data = json(await send({ method: "POST", path: `${repo}/issues/${issueNumber(r.number)}/comments`, body }));
       return out({ url: data.html_url });
+    }
+    case "create-pr": {
+      const head = need(r.sourceBranch, "the branch with the changes");
+      const title = need(r.title, "a title");
+      // GitHub needs the target branch, so look up the default branch when none is given.
+      const base =
+        r.targetBranch.trim() || String(json(await send({ method: "GET", path: repo })).default_branch ?? "");
+      const body = { title, head, base, body: r.body, draft: r.draft };
+      return out(pullRequest(json(await send({ method: "POST", path: `${repo}/pulls`, body }))));
+    }
+    case "update-pr": {
+      const n = issueNumber(r.number);
+      needSomeChange(r);
+      // Only what was filled in changes.
+      const body = {
+        ...(r.title.trim() ? { title: r.title.trim() } : {}),
+        ...(r.body.trim() ? { body: r.body } : {}),
+        ...(r.targetBranch.trim() ? { base: r.targetBranch.trim() } : {}),
+        ...(r.state ? { state: r.state === "close" ? "closed" : "open" } : {}),
+      };
+      return out(pullRequest(json(await send({ method: "PATCH", path: `${repo}/pulls/${n}`, body }))));
+    }
   }
 }
 
@@ -77,6 +97,5 @@ export const github: GitProvider = {
   defaultBaseUrl: "https://api.github.com",
   accept: "application/vnd.github+json",
   authHeaders: (token) => ({ Authorization: `Bearer ${token}` }),
-  calls,
-  shape,
+  run,
 };

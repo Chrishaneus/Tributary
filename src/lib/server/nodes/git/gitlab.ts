@@ -2,51 +2,38 @@ import {
   issueNumber,
   json,
   need,
+  needSomeChange,
   out,
-  type Call,
   type GitProvider,
   type GitRequest,
+  type Send,
 } from "#lib/server/nodes/git/common.ts";
 
-function calls(r: GitRequest): Call[] {
+/** A merge request in the node's output, with the same fields as a GitHub pull request. */
+function mergeRequest(data: Record<string, unknown>) {
+  return {
+    number: data.iid,
+    title: data.title,
+    url: data.web_url,
+    state: data.state,
+    draft: data.draft ?? data.work_in_progress,
+    sourceBranch: data.source_branch,
+    targetBranch: data.target_branch,
+  };
+}
+
+async function run(r: GitRequest, send: Send): Promise<string> {
   const project = `/projects/${encodeURIComponent(need(r.repo, "the project as group/name"))}`;
   switch (r.action) {
     case "get-file": {
       const path = encodeURIComponent(need(r.path, "the file path"));
-      return [
-        {
-          method: "GET",
-          path: `${project}/repository/files/${path}/raw?ref=${encodeURIComponent(r.ref.trim() || "HEAD")}`,
-        },
-      ];
+      const ref = encodeURIComponent(r.ref.trim() || "HEAD");
+      return send({ method: "GET", path: `${project}/repository/files/${path}/raw?ref=${ref}` });
     }
-    case "list-issues":
-      return [{ method: "GET", path: `${project}/issues?state=opened&per_page=30` }];
-    case "get-pr":
-      return [{ method: "GET", path: `${project}/merge_requests/${issueNumber(r.number)}/changes` }];
-    case "create-issue":
-      return [
-        { method: "POST", path: `${project}/issues`, body: { title: need(r.title, "a title"), description: r.body } },
-      ];
-    case "comment":
-      return [
-        {
-          method: "POST",
-          path: `${project}/issues/${issueNumber(r.number)}/notes`,
-          body: { body: need(r.body, "the comment") },
-        },
-      ];
-  }
-}
-
-/** Compact output: the file text, or small JSON for issues and merge requests. */
-function shape(r: GitRequest, replies: string[]): string {
-  if (r.action === "get-file") return replies[0];
-  const data = json(replies[0]);
-  switch (r.action) {
-    case "list-issues":
+    case "list-issues": {
+      const issues = json(await send({ method: "GET", path: `${project}/issues?state=opened&per_page=30` }));
       return out(
-        (data as unknown as Record<string, unknown>[]).map((i) => ({
+        (issues as unknown as Record<string, unknown>[]).map((i) => ({
           number: i.iid,
           title: i.title,
           url: i.web_url,
@@ -54,7 +41,10 @@ function shape(r: GitRequest, replies: string[]): string {
           labels: i.labels,
         })),
       );
-    case "get-pr":
+    }
+    case "get-pr": {
+      const path = `${project}/merge_requests/${issueNumber(r.number)}/changes`;
+      const data = json(await send({ method: "GET", path }));
       return out({
         number: data.iid,
         title: data.title,
@@ -66,10 +56,42 @@ function shape(r: GitRequest, replies: string[]): string {
           .map((c) => `--- ${c.new_path}\n${c.diff}`)
           .join("\n"),
       });
-    case "create-issue":
+    }
+    case "create-issue": {
+      const body = { title: need(r.title, "a title"), description: r.body };
+      const data = json(await send({ method: "POST", path: `${project}/issues`, body }));
       return out({ number: data.iid, url: data.web_url });
-    case "comment":
+    }
+    case "comment": {
+      const body = { body: need(r.body, "the comment") };
+      const data = json(await send({ method: "POST", path: `${project}/issues/${issueNumber(r.number)}/notes`, body }));
       return out({ id: data.id });
+    }
+    case "create-pr": {
+      const source = need(r.sourceBranch, "the branch with the changes");
+      const title = need(r.title, "a title");
+      const target =
+        r.targetBranch.trim() || String(json(await send({ method: "GET", path: project })).default_branch ?? "");
+      const body = {
+        source_branch: source,
+        target_branch: target,
+        // GitLab treats a merge request whose title starts with "Draft:" as a draft.
+        title: r.draft && !/^draft:/i.test(title) ? `Draft: ${title}` : title,
+        description: r.body,
+      };
+      return out(mergeRequest(json(await send({ method: "POST", path: `${project}/merge_requests`, body }))));
+    }
+    case "update-pr": {
+      const n = issueNumber(r.number);
+      needSomeChange(r);
+      const body = {
+        ...(r.title.trim() ? { title: r.title.trim() } : {}),
+        ...(r.body.trim() ? { description: r.body } : {}),
+        ...(r.targetBranch.trim() ? { target_branch: r.targetBranch.trim() } : {}),
+        ...(r.state ? { state_event: r.state } : {}),
+      };
+      return out(mergeRequest(json(await send({ method: "PUT", path: `${project}/merge_requests/${n}`, body }))));
+    }
   }
 }
 
@@ -78,6 +100,5 @@ export const gitlab: GitProvider = {
   defaultBaseUrl: "https://gitlab.com/api/v4",
   accept: "application/json",
   authHeaders: (token) => ({ "PRIVATE-TOKEN": token }),
-  calls,
-  shape,
+  run,
 };

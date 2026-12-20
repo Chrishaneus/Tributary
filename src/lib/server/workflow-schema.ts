@@ -12,8 +12,9 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   http: { method: ["GET", "POST", "PUT", "DELETE"] },
   browser: { action: ["text", "html", "selector", "links"] },
   git: {
-    provider: ["github", "gitlab"],
-    action: ["get-file", "list-issues", "get-pr", "create-issue", "comment"],
+    provider: ["github", "gitlab", "phabricator"],
+    action: ["get-file", "list-issues", "get-pr", "create-issue", "comment", "create-pr", "update-pr"],
+    state: ["", "close", "reopen"],
   },
   condition: { mode: ["contains", "equals", "regex", "field"] },
   split: { mode: ["lines", "separator", "json"] },

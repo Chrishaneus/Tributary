@@ -1,50 +1,66 @@
 import { github } from "#lib/server/nodes/git/github.ts";
 import { gitlab } from "#lib/server/nodes/git/gitlab.ts";
-import type { GitProvider, GitRequest } from "#lib/server/nodes/git/common.ts";
+import { phabricator } from "#lib/server/nodes/git/phabricator.ts";
+import { WRITES, type Call, type GitProvider, type GitRequest } from "#lib/server/nodes/git/common.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
 import { fillSecrets } from "#lib/server/security/secrets.ts";
 
 export type { GitRequest } from "#lib/server/nodes/git/common.ts";
 
-const PROVIDERS: Record<GitRequest["provider"], GitProvider> = { github, gitlab };
+const PROVIDERS: Record<GitRequest["provider"], GitProvider> = { github, gitlab, phabricator };
 
-const WRITES = new Set<GitRequest["action"]>(["create-issue", "comment"]);
-
-/** The token, if one is set. Reading works without one (public repositories); writing doesn't. */
+/**
+ * The token, if one is set. Reading works without one on GitHub and GitLab (public repositories);
+ * writing doesn't, and Phabricator always needs one.
+ */
 function readToken(r: GitRequest): string {
   const name = r.tokenSecret.trim();
-  if (!name) return "";
+  const required = WRITES.has(r.action) || r.provider === "phabricator";
+  if (!name) {
+    if (required) throw new Error("Enter the token secret: this action needs a token.");
+    return "";
+  }
   try {
     return fillSecrets(`{{secret.${name}}}`);
   } catch (err) {
-    if (WRITES.has(r.action)) throw err;
+    if (required) throw err;
     return "";
   }
 }
 
-/** Runs a Git node: calls the GitHub or GitLab API and returns compact results. */
+/** The API base URL, without a trailing slash. Phabricator's is its server's address. */
+function apiBase(r: GitRequest, provider: GitProvider): string {
+  const base = (r.baseUrl.trim() || provider.defaultBaseUrl).replace(/\/+$/, "");
+  if (!base) throw new Error(`Enter the ${provider.name} server's address, such as https://phabricator.example.com.`);
+  // People often paste Phabricator's API address; calls add /api/ themselves.
+  return r.provider === "phabricator" ? base.replace(/\/api$/, "") : base;
+}
+
+/** Runs a Git node: calls the GitHub, GitLab or Phabricator API and returns compact results. */
 export async function runGit(
   r: GitRequest,
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
   const provider = PROVIDERS[r.provider];
-  const base = (r.baseUrl.trim() || provider.defaultBaseUrl).replace(/\/+$/, "");
+  const base = apiBase(r, provider);
   const token = readToken(r);
 
-  const replies: string[] = [];
-  for (const call of provider.calls(r)) {
+  const send = async (call: Call): Promise<string> => {
     const headers: Record<string, string> = {
       Accept: call.accept ?? provider.accept,
       "User-Agent": "ai-workflow-automation",
-      ...(token ? provider.authHeaders(token) : {}),
+      ...(token && provider.authHeaders ? provider.authHeaders(token) : {}),
     };
-    if (call.body !== undefined) headers["Content-Type"] = "application/json";
-    const res = await guardedFetch(
-      base + call.path,
-      { method: call.method, headers, body: call.body === undefined ? undefined : JSON.stringify(call.body), signal },
-      policy,
-    );
+    let body: string | undefined;
+    if (call.form) {
+      headers["Content-Type"] = "application/x-www-form-urlencoded";
+      body = call.form.toString();
+    } else if (call.body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify(call.body);
+    }
+    const res = await guardedFetch(base + call.path, { method: call.method, headers, body, signal }, policy);
     const text = await res.text();
     if (!res.ok) {
       const hint =
@@ -52,10 +68,14 @@ export async function runGit(
           ? " Check the token and its permissions."
           : res.status === 404
             ? " Check the repository, path or number (private repositories need a token)."
-            : "";
+            : res.status === 422
+              ? " Check the branches: they must exist, differ, and not already have an open request."
+              : "";
       throw new Error(`${provider.name} answered ${res.status}.${hint} ${text.slice(0, 200)}`);
     }
-    replies.push(text);
-  }
-  return { text: provider.shape(r, replies), meta: { provider: r.provider, action: r.action } };
+    return text;
+  };
+
+  const text = await provider.run(r, send, token, base);
+  return { text, meta: { provider: r.provider, action: r.action } };
 }
