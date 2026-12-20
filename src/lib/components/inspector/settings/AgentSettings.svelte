@@ -7,6 +7,7 @@
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
   import { api, type McpServerInfo } from "#lib/client/api.ts";
+  import { mcpServersFile } from "#lib/client/state/mcp-servers.svelte.ts";
   import type { AgentConfig, Effort } from "#lib/common/types.ts";
   import { MAX_AGENT_TURNS } from "#lib/common/validation/limits.ts";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
@@ -27,6 +28,7 @@
 
   let mcpServers = $state<McpServerInfo[]>([]);
   $effect(() => {
+    void mcpServersFile.version;
     api
       .listMcpServers()
       .then((r) => (mcpServers = r.servers))

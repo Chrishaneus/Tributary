@@ -12,6 +12,9 @@
   } from "@xyflow/svelte";
   import "@xyflow/svelte/dist/style.css";
   import { onMount, tick, untrack } from "svelte";
+  import { pushState } from "$app/navigation";
+  import { resolve } from "$app/paths";
+  import { page } from "$app/state";
   import { api } from "#lib/client/api.ts";
   import { NodeClipboard } from "#lib/client/editor/clipboard.ts";
   import {
@@ -52,6 +55,7 @@
   import DraftBar from "#lib/components/editor/DraftBar.svelte";
   import SidePanel from "#lib/components/editor/SidePanel.svelte";
   import TopBar from "#lib/components/editor/TopBar.svelte";
+  import SettingsView from "#lib/components/settings/SettingsView.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import Sidebar from "#lib/components/editor/Sidebar.svelte";
   import WorkflowEdgeView from "#lib/components/editor/WorkflowEdge.svelte";
@@ -627,7 +631,8 @@
   }
 </script>
 
-<svelte:window onkeydown={onKeydown} />
+<!-- Shortcuts act on the canvas, so not while the settings cover it. -->
+<svelte:window onkeydown={(e) => !page.state.settings && onKeydown(e)} />
 
 <div class="app" class:no-sidebar={!showSidebar} class:no-panel={!showPanel}>
   <TopBar
@@ -651,6 +656,7 @@
     onsave={save}
     onrun={run}
     onstop={() => session.stop()}
+    onsettings={() => pushState(resolve("/settings"), { settings: true })}
   />
 
   {#if showSidebar}
@@ -736,3 +742,8 @@
     />
   {/if}
 </div>
+
+<!-- Settings open over the editor, so the open workflow and its unsaved changes stay as they are. -->
+{#if page.state.settings}
+  <SettingsView onclose={() => window.history.back()} />
+{/if}

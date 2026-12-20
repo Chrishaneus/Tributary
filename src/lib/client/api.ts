@@ -1,3 +1,4 @@
+import type { McpServerSettings } from "#lib/common/mcp.ts";
 import type { PendingApproval, RunEvent, RunRecord, RunSummary, Workflow } from "#lib/common/types.ts";
 
 async function json<T>(res: Response): Promise<T> {
@@ -32,6 +33,26 @@ export const api = {
     ),
   listMcpTools: (server: string) =>
     fetch(`/api/mcp/${encodeURIComponent(server)}/tools`).then((r) => json<McpToolInfo[]>(r)),
+  getMcpServerSettings: () =>
+    fetch("/api/mcp-servers").then((r) =>
+      json<{ file: string; canEdit: boolean; serving: boolean; servers: McpServerSettings[]; error?: string }>(r),
+    ),
+  /** Adds a server, or changes the one called previousName. */
+  saveMcpServer: (server: McpServerSettings, previousName?: string) =>
+    fetch(previousName === undefined ? "/api/mcp-servers" : `/api/mcp-servers/${encodeURIComponent(previousName)}`, {
+      method: previousName === undefined ? "POST" : "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(server),
+    }).then((r) => json<McpServerSettings>(r)),
+  removeMcpServer: (name: string) =>
+    fetch(`/api/mcp-servers/${encodeURIComponent(name)}`, { method: "DELETE" }).then(async (r) => {
+      if (!r.ok) await json(r);
+    }),
+  /** Connects to a saved server afresh and lists its tools. */
+  testMcpServer: (name: string) =>
+    fetch(`/api/mcp-servers/${encodeURIComponent(name)}/test`, { method: "POST" }).then((r) =>
+      json<{ tools: { name: string; description?: string }[] }>(r),
+    ),
   listWorkflows: () => fetch("/api/workflows").then((r) => json<Workflow[]>(r)),
   saveWorkflow: (wf: Workflow) =>
     fetch(`/api/workflows/${encodeURIComponent(wf.id)}`, {

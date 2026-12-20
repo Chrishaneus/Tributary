@@ -1,0 +1,139 @@
+/* The settings page, at /settings or over the editor. */
+
+@layer components {
+  .settings-page {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    overflow-y: auto;
+    background: var(--bg);
+  }
+  .settings-top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 52px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .settings-body {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 28px 20px 60px;
+  }
+  .settings-body h1 {
+    font-size: 22px;
+    font-weight: 600;
+  }
+  .settings-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .settings-section h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .settings-section-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .settings-note {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .mcp-file {
+    overflow-wrap: anywhere;
+  }
+
+  /* The server list */
+  .mcp-servers {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mcp-servers > li {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+  .mcp-server-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .mcp-server-about {
+    flex: 1;
+    min-width: 0;
+  }
+  .mcp-server-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+  .mcp-server-name .badge {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted-text);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .mcp-server-summary {
+    color: var(--muted-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mcp-server-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .mcp-test {
+    margin: 0;
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+  }
+  .mcp-test.ok {
+    color: var(--ok);
+  }
+
+  /* The server form */
+  .mcp-server-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+  .mcp-servers .mcp-server-form {
+    padding: 0;
+    border: 0;
+  }
+  .mcp-form-actions {
+    display: flex;
+    gap: 8px;
+  }
+}

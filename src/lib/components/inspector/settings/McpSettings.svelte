@@ -7,6 +7,7 @@
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
   import { api, type McpServerInfo, type McpToolInfo } from "#lib/client/api.ts";
+  import { mcpServersFile } from "#lib/client/state/mcp-servers.svelte.ts";
   import type { McpConfig } from "#lib/common/types.ts";
 
   /** Settings fields of MCP tool nodes. */
@@ -22,6 +23,7 @@
   let file = $state("");
   let serversError = $state("");
   $effect(() => {
+    void mcpServersFile.version;
     api
       .listMcpServers()
       .then((r) => {
@@ -40,6 +42,7 @@
   // Listing a server's tools connects to it (and starts a local one), so only for a picked server.
   $effect(() => {
     const server = mcp.server;
+    void mcpServersFile.version;
     tools = null;
     toolsError = "";
     if (!server) return;
@@ -93,8 +96,8 @@
 
 {#if servers && servers.length === 0}
   <p class="hint">
-    {serversError || "No MCP servers yet."} Add them to <code>{file || "mcp.json"}</code>, in the format Claude Desktop
-    uses, then pick one here:
+    {serversError || "No MCP servers yet."} Add them under <strong>Settings</strong> (the gear at the top right), or in
+    <code>{file || "mcp.json"}</code> in the format Claude Desktop uses, then pick one here:
   </p>
   <pre class="mono mcp-example">{example}</pre>
 {:else}

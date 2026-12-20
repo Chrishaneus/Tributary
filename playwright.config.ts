@@ -1,7 +1,18 @@
+import { copyFileSync, mkdirSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 4173;
 export const PASSWORD_PORT = 4174;
+
+/** The MCP servers file the tests use: a fresh copy of the fixture each run, since the settings tests change it. */
+export const MCP_FILE = path.join(os.tmpdir(), "tributary-e2e", "mcp.json");
+// The config is loaded again in each test worker; only the first load (before the server starts) copies.
+if (!process.env.TEST_WORKER_INDEX) {
+  mkdirSync(path.dirname(MCP_FILE), { recursive: true });
+  copyFileSync("tests/fixtures/mcp.json", MCP_FILE);
+}
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -41,7 +52,7 @@ export default defineConfig({
         MOCK_CLAUDE: "1",
         WORKFLOWS_DIR: "test-results/workflows",
         RUNS_DIR: "test-results/runs",
-        MCP_CONFIG: "tests/fixtures/mcp.json",
+        MCP_CONFIG: MCP_FILE,
         MCP_TOKEN: "e2e-mcp-token",
       },
     },

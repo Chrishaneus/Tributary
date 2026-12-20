@@ -3,6 +3,7 @@
   import PanelLeft from "@lucide/svelte/icons/panel-left";
   import PanelRight from "@lucide/svelte/icons/panel-right";
   import Redo2 from "@lucide/svelte/icons/redo-2";
+  import Settings from "@lucide/svelte/icons/settings";
   import Undo2 from "@lucide/svelte/icons/undo-2";
   import { Button } from "#lib/components/ui/button/index.js";
   import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
@@ -31,6 +32,7 @@
     onsave: () => void;
     onrun: () => void;
     onstop: () => void;
+    onsettings: () => void;
   }
 
   let {
@@ -54,6 +56,7 @@
     onsave,
     onrun,
     onstop,
+    onsettings,
   }: Props = $props();
 
   let importInput: HTMLInputElement;
@@ -139,6 +142,9 @@
     {:else}
       <Button class="font-semibold" onclick={onrun} title="Run (Ctrl+Enter)">▶ Run</Button>
     {/if}
+    <Button variant="outline" size="icon" onclick={onsettings} title="Settings" aria-label="Settings">
+      <Settings />
+    </Button>
     <Button
       variant="outline"
       size="icon"

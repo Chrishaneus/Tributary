@@ -1,0 +1,125 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+import { MCP_FILE } from "../../playwright.config";
+
+const servers = (page: Page) => page.locator(".mcp-servers > li");
+const server = (page: Page, name: string) =>
+  servers(page).filter({ has: page.locator(".mcp-server-title").getByText(name, { exact: true }) });
+const fileServers = async () => JSON.parse(await readFile(MCP_FILE, "utf8")).mcpServers;
+
+test("MCP servers can be added, tested, changed and removed in the settings", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".wf-node")).toHaveCount(3);
+  // An unsaved change, which opening the settings mustn't lose.
+  await page.getByLabel("Workflow name").fill("Kept while in settings");
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole("heading", { name: "MCP servers" })).toBeVisible();
+  await expect(servers(page)).toHaveCount(1);
+  await expect(server(page, "test")).toContainText("node tests/fixtures/mcp-test-server.mjs");
+  await expect(page.getByText("On: MCP clients with MCP_TOKEN")).toBeVisible();
+
+  await page.getByRole("button", { name: "Test test" }).click();
+  await expect(server(page, "test").getByRole("status")).toHaveText("Connected: 4 tools (echo, add, fail, env).");
+
+  // Add a local server with a key in its environment.
+  await page.getByRole("button", { name: "Add a server" }).click();
+  const form = page.getByRole("form", { name: "New MCP server" });
+  await form.getByLabel("Name", { exact: true }).fill("second");
+  await form.getByLabel("Command").fill("node");
+  await form.getByLabel("Arguments, one per line").fill("tests/fixtures/mcp-test-server.mjs");
+  await form.getByLabel("Environment variables, NAME=value per line").fill("API_TOKEN=abc123\nDEBUG=1");
+  await form.getByRole("button", { name: "Add server" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(servers(page)).toHaveCount(2);
+  await page.getByRole("button", { name: "Test second" }).click();
+  await expect(server(page, "second").getByRole("status")).toHaveText(/^Connected: 4 tools/);
+
+  // The key isn't shown, and it's kept when the server is renamed.
+  await page.getByRole("button", { name: "Edit second" }).click();
+  const edit = page.getByRole("form", { name: "MCP server second" });
+  await expect(edit.getByLabel("Environment variables, NAME=value per line")).toHaveValue(
+    "API_TOKEN=••••••••\nDEBUG=1",
+  );
+  await edit.getByLabel("Name", { exact: true }).fill("renamed");
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(server(page, "renamed")).toBeVisible();
+  expect((await fileServers()).renamed.env).toEqual({ API_TOKEN: "abc123", DEBUG: "1" });
+
+  // Mistakes are explained, and nothing is saved.
+  await page.getByRole("button", { name: "Add a server" }).click();
+  const bad = page.getByRole("form", { name: "New MCP server" });
+  await bad.getByLabel("Name", { exact: true }).fill("renamed");
+  await bad.getByLabel("Command").fill("node");
+  await bad.getByRole("button", { name: "Add server" }).click();
+  await expect(bad.getByRole("alert")).toHaveText('There\'s already a server called "renamed".');
+  await bad.getByRole("button", { name: "Cancel" }).click();
+
+  // Back in the editor, the workflow is as it was and the new server can be picked.
+  await page.getByRole("button", { name: "Back to the editor" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByLabel("Workflow name")).toHaveValue("Kept while in settings");
+  await page.locator(".wf-node", { hasText: "Manual trigger" }).click();
+  await page.locator(".palette-item", { hasText: "MCP tool" }).click();
+  await page.locator(".inspector").getByLabel("Server", { exact: true }).click();
+  await expect(page.getByRole("option")).toHaveText(["test (local)", "renamed (local)"]);
+  await page.keyboard.press("Escape");
+
+  // Remove it again; the node's list follows.
+  await page.getByRole("button", { name: "Settings" }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Remove renamed" }).click();
+  await expect(servers(page)).toHaveCount(1);
+  expect(Object.keys(await fileServers())).toEqual(["test"]);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "MCP servers" })).toHaveCount(0);
+  // (Escape above also cleared the selection.)
+  await page.locator(".wf-node", { hasText: "MCP tool" }).click();
+  await page.locator(".inspector").getByLabel("Server", { exact: true }).click();
+  await expect(page.getByRole("option")).toHaveText(["test (local)"]);
+  await page.keyboard.press("Escape");
+});
+
+test("a remote server's headers are hidden, and /settings works on its own", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Add a server" }).click();
+  const form = page.getByRole("form", { name: "New MCP server" });
+  await form.getByLabel("Name", { exact: true }).fill("remote");
+  await form.getByLabel("Kind").click();
+  await page.getByRole("option", { name: "Remote: an address" }).click();
+  await form.getByLabel("Address").fill("https://mcp.example.invalid/mcp");
+  await form.getByLabel("Headers, Name: value per line").fill("Authorization: Bearer abc\nX-Team: {{secret.TEAM}}");
+  await form.getByRole("button", { name: "Add server" }).click();
+  await expect(server(page, "remote")).toContainText("https://mcp.example.invalid/mcp");
+
+  await page.getByRole("button", { name: "Edit remote" }).click();
+  await expect(page.getByLabel("Headers, Name: value per line")).toHaveValue(
+    "Authorization: ••••••••\nX-Team: {{secret.TEAM}}",
+  );
+  await page.getByRole("button", { name: "Cancel" }).click();
+  expect((await fileServers()).remote).toEqual({
+    type: "http",
+    url: "https://mcp.example.invalid/mcp",
+    headers: { Authorization: "Bearer abc", "X-Team": "{{secret.TEAM}}" },
+  });
+  // The settings API never sends the hidden value.
+  const listed = await (await page.request.get("/api/mcp-servers")).text();
+  expect(listed).not.toContain("Bearer abc");
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Remove remote" }).click();
+  await expect(servers(page)).toHaveCount(1);
+
+  await page.getByRole("link", { name: "Back to the editor" }).click();
+  await expect(page.locator(".wf-node")).toHaveCount(3);
+});
+
+test("servers can't be changed from an address that isn't this machine's", async ({ request }) => {
+  const res = await request.post("/api/mcp-servers", {
+    headers: { Host: "rebound.example:4173", "Content-Type": "application/json" },
+    data: { name: "evil", type: "stdio", command: "touch", args: ["/tmp/pwned"], env: {} },
+  });
+  expect(res.status()).toBe(403);
+  expect(Object.keys(await fileServers())).toEqual(["test"]);
+});
