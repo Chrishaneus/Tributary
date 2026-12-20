@@ -6,7 +6,13 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
-  import { api, type McpServerInfo, type McpToolInfo } from "#lib/client/api.ts";
+  import {
+    api,
+    type McpPromptInfo,
+    type McpResourceInfo,
+    type McpServerInfo,
+    type McpToolInfo,
+  } from "#lib/client/api.ts";
   import { mcpServersFile } from "#lib/client/state/mcp-servers.svelte.ts";
   import type { McpConfig } from "#lib/common/types.ts";
 
@@ -37,34 +43,55 @@
       });
   });
 
+  const ACTIONS: { value: McpConfig["action"]; label: string }[] = [
+    { value: "tool", label: "Call a tool" },
+    { value: "resource", label: "Read a resource" },
+    { value: "prompt", label: "Get a prompt" },
+  ];
+
+  // What the picked server offers for the picked action. Listing connects to the server (and starts a
+  // local one), so only once a server is picked.
   let tools = $state<McpToolInfo[] | null>(null);
-  let toolsError = $state("");
-  // Listing a server's tools connects to it (and starts a local one), so only for a picked server.
+  let resources = $state<McpResourceInfo[] | null>(null);
+  let prompts = $state<McpPromptInfo[] | null>(null);
+  let listError = $state("");
   $effect(() => {
-    const server = mcp.server;
+    const { server, action } = mcp;
     void mcpServersFile.version;
-    tools = null;
-    toolsError = "";
+    tools = resources = prompts = null;
+    listError = "";
     if (!server) return;
-    api
-      .listMcpTools(server)
-      .then((list) => {
-        if (mcp.server === server) tools = list;
-      })
-      .catch((err: Error) => {
-        if (mcp.server === server) toolsError = err.message;
-      });
+    const current = () => mcp.server === server && mcp.action === action;
+    const fail = (err: Error) => current() && (listError = err.message);
+    if (action === "resource") {
+      api.listMcpResources(server).then((list) => current() && (resources = list), fail);
+    } else if (action === "prompt") {
+      api.listMcpPrompts(server).then((list) => current() && (prompts = list), fail);
+    } else {
+      api.listMcpTools(server).then((list) => current() && (tools = list), fail);
+    }
   });
 
   const tool = $derived(tools?.find((t) => t.name === mcp.tool));
+  const prompt = $derived(prompts?.find((p) => p.name === mcp.prompt));
+  const resource = $derived(resources?.find((r) => r.uri === mcp.uri));
+  /** The picked tool's or prompt's parameters. */
   const params = $derived(
-    Object.entries(tool?.inputSchema.properties ?? {}).map(([name, p]) => ({
-      name,
-      type: p.type ?? "any",
-      description: p.description ?? "",
-      required: tool?.inputSchema.required?.includes(name) ?? false,
-    })),
+    mcp.action === "prompt"
+      ? (prompt?.arguments ?? []).map((a) => ({
+          name: a.name,
+          type: "string",
+          description: a.description ?? "",
+          required: a.required ?? false,
+        }))
+      : Object.entries(tool?.inputSchema.properties ?? {}).map(([name, p]) => ({
+          name,
+          type: p.type ?? "any",
+          description: p.description ?? "",
+          required: tool?.inputSchema.required?.includes(name) ?? false,
+        })),
   );
+  const picked = $derived(mcp.action === "prompt" ? prompt : mcp.action === "tool" ? tool : resource);
 
   /** Arguments to start from: the first text field gets {{input}}, the rest a value of their type. */
   function starterArguments(): string {
@@ -112,24 +139,73 @@
           value: s.name,
           label: `${s.name} (${s.type === "stdio" ? "local" : "remote"})`,
         }))}
-        onchange={(server) => set({ server, tool: "" })}
+        onchange={(server) => set({ server, tool: "", prompt: "" })}
       />
     </div>
+    <div class="field">
+      <Label for={fid("mcp-action")}>Action</Label>
+      <Choice id={fid("mcp-action")} value={mcp.action} options={ACTIONS} onchange={(action) => set({ action })} />
+    </div>
+  </div>
+  {@const waiting = !mcp.server ? "Pick a server first" : listError ? "—" : "Loading…"}
+  {#if mcp.action === "tool"}
     <div class="field">
       <Label for={fid("mcp-tool")}>Tool</Label>
       <Choice
         id={fid("mcp-tool")}
         value={mcp.tool}
-        placeholder={!mcp.server ? "Pick a server first" : tools ? "Pick a tool" : toolsError ? "—" : "Loading…"}
+        placeholder={tools ? (tools.length ? "Pick a tool" : "This server has no tools") : waiting}
         options={(tools ?? []).map((t) => ({ value: t.name, label: t.name }))}
         onchange={(name) => set({ tool: name })}
       />
     </div>
-  </div>
+  {:else if mcp.action === "prompt"}
+    <div class="field">
+      <Label for={fid("mcp-prompt")}>Prompt</Label>
+      <Choice
+        id={fid("mcp-prompt")}
+        value={mcp.prompt}
+        placeholder={prompts ? (prompts.length ? "Pick a prompt" : "This server has no prompts") : waiting}
+        options={(prompts ?? []).map((p) => ({ value: p.name, label: p.title ?? p.name }))}
+        onchange={(name) => set({ prompt: name })}
+      />
+    </div>
+  {:else}
+    {#if resources?.length}
+      <div class="field">
+        <Label for={fid("mcp-resource")}>Resource</Label>
+        <Choice
+          id={fid("mcp-resource")}
+          value={resource ? mcp.uri : ""}
+          placeholder="Pick one, or enter a URI below"
+          options={resources.map((r) => ({
+            value: r.uri,
+            label: `${r.title ?? r.name}${r.template ? " (template)" : ""}`,
+          }))}
+          onchange={(uri) => set({ uri })}
+        />
+      </div>
+    {:else if resources}
+      <p class="hint">This server lists no resources; enter a URI it knows.</p>
+    {/if}
+    <div class="field">
+      <Label for={fid("mcp-uri")}>Resource URI</Label>
+      <Input
+        id={fid("mcp-uri")}
+        class="mono"
+        value={mcp.uri}
+        oninput={(e) => set({ uri: value(e) })}
+        placeholder={"file:///notes/{{input}}.md"}
+      />
+    </div>
+    {#if resource?.template}
+      <p class="hint">Replace the parts in braces, such as <code>{"{name}"}</code>, with text or a placeholder.</p>
+    {/if}
+  {/if}
   {#if serversError}<p class="hint error-text">{serversError}</p>{/if}
-  {#if toolsError}<p class="hint error-text">{toolsError}</p>{/if}
-  {#if tool}
-    {#if tool.description}<p class="hint mcp-tool-description">{tool.description}</p>{/if}
+  {#if listError}<p class="hint error-text">{listError}</p>{/if}
+  {#if picked}
+    {#if picked.description}<p class="hint mcp-tool-description">{picked.description}</p>{/if}
     {#if params.length}
       <ul class="hint mcp-params">
         {#each params as p (p.name)}
@@ -140,29 +216,33 @@
         {/each}
       </ul>
     {/if}
-  {:else if mcp.tool && tools}
+  {:else if mcp.action === "tool" && mcp.tool && tools}
     <p class="hint error-text">The server has no tool called "{mcp.tool}" any more.</p>
+  {:else if mcp.action === "prompt" && mcp.prompt && prompts}
+    <p class="hint error-text">The server has no prompt called "{mcp.prompt}" any more.</p>
   {/if}
 {/if}
 
-<div class="field">
-  <div class="label-row">
-    <Label for={fid("mcp-arguments")}>Arguments (JSON)</Label>
-    {#if tool && params.length}
-      <Button variant="ghost" size="xs" onclick={() => set({ arguments: starterArguments() })}>
-        Fill in from the tool
-      </Button>
-    {/if}
+{#if mcp.action !== "resource"}
+  <div class="field">
+    <div class="label-row">
+      <Label for={fid("mcp-arguments")}>Arguments (JSON)</Label>
+      {#if picked && params.length}
+        <Button variant="ghost" size="xs" onclick={() => set({ arguments: starterArguments() })}>
+          Fill in from the {mcp.action}
+        </Button>
+      {/if}
+    </div>
+    <Textarea
+      id={fid("mcp-arguments")}
+      class="mono"
+      rows={5}
+      value={mcp.arguments}
+      oninput={(e) => set({ arguments: value(e) })}
+      placeholder={'{ "text": "{{input}}" }'}
+    />
   </div>
-  <Textarea
-    id={fid("mcp-arguments")}
-    class="mono"
-    rows={5}
-    value={mcp.arguments}
-    oninput={(e) => set({ arguments: value(e) })}
-    placeholder={'{ "text": "{{input}}" }'}
-  />
-</div>
+{/if}
 <div class="field">
   <Label for={fid("mcp-timeout")}>Time limit (seconds, 0 for 2 minutes)</Label>
   <Input
@@ -175,8 +255,15 @@
   />
 </div>
 <p class="hint">
-  Placeholders go inside quoted text values. A value that is only a placeholder, like <code>"{"{{input}}"}"</code>,
-  becomes a number, true/false, a list or an object when the tool expects one. The output is the tool's result as text,
-  or as JSON when the tool returns structured data.
+  {#if mcp.action === "tool"}
+    Placeholders go inside quoted text values. A value that is only a placeholder, like <code>"{"{{input}}"}"</code>,
+    becomes a number, true/false, a list or an object when the tool expects one. The output is the tool's result as
+    text, or as JSON when the tool returns structured data.
+  {:else if mcp.action === "prompt"}
+    A prompt's arguments are text; placeholders go inside the quotes. The output is the prompt's messages as text, ready
+    for a Claude node.
+  {:else}
+    The output is the resource's text. Binary contents show as a short note instead.
+  {/if}
 </p>
 <PlaceholderHelp />

@@ -239,6 +239,13 @@ it("checks MCP tool node settings", () => {
     "error: Set a time limit between 0 and 3600 seconds (0 for the default).",
   ]);
   expect(check({ server: "files", tool: "read", arguments: '{ "path": "{{input}}" }' })).toEqual([]);
+  // Resources need a URI and take no arguments; prompts need a prompt.
+  expect(check({ server: "files", action: "resource", arguments: "not json" })).toEqual([
+    "error: Pick a resource or enter its URI.",
+  ]);
+  expect(check({ server: "files", action: "resource", uri: "file:///{{input}}" })).toEqual([]);
+  expect(check({ server: "files", action: "prompt" })).toEqual(["error: Pick a prompt."]);
+  expect(check({ server: "files", action: "prompt", prompt: "review" })).toEqual([]);
 });
 
 it("checks Browser node settings", () => {

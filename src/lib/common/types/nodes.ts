@@ -197,8 +197,17 @@ export type TeamsConfig = ChatWebhookConfig;
 export interface McpConfig {
   /** The server's name in the MCP servers file. */
   server: string;
+  /** Call a tool, read a resource, or get a prompt's messages. */
+  action: "tool" | "resource" | "prompt";
   tool: string;
-  /** The tool's arguments as a JSON object. Text values may use placeholders such as {{input}}. */
+  /** The resource to read; may use placeholders. */
+  uri: string;
+  /** The prompt's name. */
+  prompt: string;
+  /**
+   * The tool's or the prompt's arguments as a JSON object. Text values may use placeholders such as
+   * {{input}}.
+   */
   arguments: string;
   /** Longest a call may take; 0 for the default of two minutes. */
   timeoutSeconds: number;

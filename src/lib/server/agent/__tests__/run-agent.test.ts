@@ -45,6 +45,8 @@ vi.mock("#lib/server/mcp/client.ts", () => ({
       inputSchema: { type: "object", properties: { text: { type: "string" } }, required: ["text"] },
     },
   ],
+  listResources: async () => [{ uri: "notes://today", name: "today", description: "Today's notes." }],
+  readResource: async (server: string, uri: string) => `${server} read ${uri}`,
   callTool: async (...args: unknown[]) => {
     mcpCalls.push(args.slice(0, 3));
     return `echo: ${(args[2] as { text: string }).text}`;
@@ -163,6 +165,11 @@ describe("runAgent", () => {
         description: 'From the MCP server "files". Repeats text.',
         input_schema: { type: "object", properties: { text: { type: "string" } }, required: ["text"] },
       }),
+      // The server has resources, so the agent can read them.
+      expect.objectContaining({
+        name: "files__read_resource",
+        description: expect.stringContaining("- notes://today (today: Today's notes.)"),
+      }),
     ]);
     expect(mcpCalls).toEqual([["files", "echo", { text: "hi" }]]);
     const messages = requests[1].messages as { content: { content: string }[] }[];
@@ -216,6 +223,21 @@ describe("runAgent", () => {
     await result;
     expect(mcpCalls).toEqual([]);
     expect(calls[0]).toMatchObject({ ok: false, result: expect.stringContaining("need approval") });
+  });
+
+  it("reads an MCP server's resources", async () => {
+    replies.push(
+      {
+        model: "m",
+        stop_reason: "tool_use",
+        content: [{ type: "tool_use", id: "t1", name: "files__read_resource", input: { uri: "notes://today" } }],
+        usage,
+      },
+      answer("done"),
+    );
+    const { result, calls } = run(config({ httpTool: false, mcpServers: ["files"] }));
+    await result;
+    expect(calls).toEqual([expect.objectContaining({ ok: true, result: "files read notes://today" })]);
   });
 
   it("sends only the tools that are switched on", async () => {

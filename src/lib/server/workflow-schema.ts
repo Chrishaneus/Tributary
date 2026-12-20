@@ -9,6 +9,7 @@ export class SchemaError extends Error {}
 const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   claude: { effort: ["low", "medium", "high", "xhigh", "max"], outputFormat: ["text", "json"] },
   agent: { effort: ["low", "medium", "high", "xhigh", "max"] },
+  mcp: { action: ["tool", "resource", "prompt"] },
   http: { method: ["GET", "POST", "PUT", "DELETE"] },
   browser: { action: ["text", "html", "selector", "links"] },
   git: {

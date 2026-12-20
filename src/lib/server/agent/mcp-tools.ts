@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { AgentTool, ToolContext } from "#lib/server/agent/tools.ts";
-import { callTool, listTools } from "#lib/server/mcp/client.ts";
+import { callTool, listResources, listTools, readResource, type McpResource } from "#lib/server/mcp/client.ts";
 import type { NetPolicy } from "#lib/server/security/network-guard.ts";
 
 /** Claude's tool names: letters, digits, _ and -, at most 64 characters. */
@@ -21,7 +21,8 @@ async function approve(server: string, tool: string, input: Record<string, unkno
 }
 
 /**
- * The tools of the given MCP servers, as Agent tools named `<server>__<tool>`. Calls go to the server
+ * The tools of the given MCP servers, as Agent tools named `<server>__<tool>`, and for servers with
+ * resources a `<server>__read_resource` tool. Calls go to the server
  * through this app, so local servers work with both the Claude API and the Claude login.
  */
 export async function mcpAgentTools(
@@ -54,6 +55,51 @@ export async function mcpAgentTools(
         },
       });
     }
+    const resources = await listResources(server, policy);
+    if (resources.length) {
+      let name = toolName(server, "read_resource");
+      for (let n = 2; taken.has(name); n++) name = `${toolName(server, "read_resource").slice(0, 60)}_${n}`;
+      taken.add(name);
+      result.push(readResourceTool(name, server, resources, clip));
+    }
   }
   return result;
+}
+
+/** How many of a server's resources the read tool's description names. */
+const LISTED_RESOURCES = 25;
+
+/** A tool that reads one of a server's resources by URI; its description lists what the server offers. */
+function readResourceTool(
+  name: string,
+  server: string,
+  resources: McpResource[],
+  clip: (text: string) => string,
+): AgentTool {
+  const listed = resources
+    .slice(0, LISTED_RESOURCES)
+    .map((r) => {
+      const about = [r.title ?? r.name, r.description].filter(Boolean).join(": ");
+      return `- ${r.uri}${r.template ? " (a template: fill in the parts in braces)" : ""}${about ? ` (${about})` : ""}`;
+    })
+    .join("\n");
+  const more = resources.length > LISTED_RESOURCES ? `\n…and ${resources.length - LISTED_RESOURCES} more.` : "";
+  return {
+    definition: {
+      name,
+      description: `Reads a resource of the MCP server "${server}" by its URI and returns its text. It offers:\n${listed}${more}`,
+      input_schema: {
+        type: "object",
+        properties: { uri: { type: "string", description: "The resource's URI." } },
+        required: ["uri"],
+      },
+      eager_input_streaming: true,
+    },
+    check: (input) =>
+      typeof input === "object" && input !== null && typeof (input as { uri?: unknown }).uri === "string"
+        ? { ok: true, value: input as Record<string, unknown> }
+        : { ok: false, error: '"uri" is required.' },
+    run: async (input, ctx) =>
+      clip(await readResource(server, String(input.uri), { signal: ctx.signal, policy: ctx.policy })),
+  };
 }

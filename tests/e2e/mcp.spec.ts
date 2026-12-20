@@ -64,6 +64,46 @@ test("an MCP tool node lists the server's tools and calls one in a run", async (
   }
 });
 
+test("an MCP tool node reads resources and gets prompts", async ({ page }) => {
+  const inspector = page.locator(".inspector");
+  const choose = async (label: string, option: string) => {
+    await inspector.getByLabel(label, { exact: true }).click();
+    await page.getByRole("option", { name: option, exact: true }).click();
+  };
+  const run = async (input: string) => {
+    await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
+    await page.locator(".run-panel textarea").nth(1).fill(input);
+    await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+    await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+  };
+
+  for (const name of ["Claude", "Output"]) {
+    await page.locator(".wf-node", { hasText: name }).click();
+    await page.keyboard.press("Delete");
+  }
+  await page.locator(".wf-node", { hasText: "Manual trigger" }).click();
+  await page.locator(".palette-item", { hasText: "MCP tool" }).click();
+  await choose("Server", "test (local)");
+  await choose("Action", "Read a resource");
+  await inspector.getByLabel("Resource", { exact: true }).click();
+  await expect(page.getByRole("option")).toHaveText(["A note", "greeting (template)"]);
+  await page.getByRole("option", { name: "greeting (template)" }).click();
+  await expect(inspector.getByLabel("Resource URI")).toHaveValue("test://greeting/{name}");
+  await inspector.getByLabel("Resource URI").fill("test://greeting/{{input}}");
+  await expect(inspector.locator(".issues li")).toHaveCount(0);
+  await page.locator(".palette-item", { hasText: "Output" }).click();
+  await run("Ada");
+  await expect(page.locator(".result pre")).toHaveText("Hello, Ada!");
+
+  await page.locator(".wf-node", { hasText: "MCP tool" }).click();
+  await choose("Action", "Get a prompt");
+  await choose("Prompt", "review");
+  await expect(inspector.locator(".mcp-params li")).toHaveText([/text\s+string, required: What to review/]);
+  await inspector.getByRole("button", { name: "Fill in from the prompt" }).click();
+  await run("my essay");
+  await expect(page.locator(".result pre")).toHaveText("Please review this:\n\nmy essay");
+});
+
 test("offers the servers from the MCP servers file", async ({ page }) => {
   await page.locator(".wf-node", { hasText: "Manual trigger" }).click();
   await page.locator(".palette-item", { hasText: "MCP tool" }).click();
@@ -96,7 +136,7 @@ test("an Agent node can use an MCP server's tools", async ({ page }) => {
   await page.getByRole("button", { name: "▶ Run", exact: true }).click();
   // Claude is mocked in these tests: the mock agent lists the tools it was given.
   await expect(page.locator(".log")).toContainText(
-    "mock agent: would use test__echo, test__add, test__fail, test__env",
+    "mock agent: would use test__echo, test__add, test__fail, test__env, test__read_resource",
   );
 });
 

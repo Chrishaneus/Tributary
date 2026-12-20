@@ -267,14 +267,18 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     case "mcp": {
       const c = data.config;
       if (!c.server.trim()) at("error", "Pick an MCP server.");
-      else if (!c.tool.trim()) at("error", "Pick a tool.");
-      try {
-        const args: unknown = JSON.parse(c.arguments.trim() || "{}");
-        if (typeof args !== "object" || args === null || Array.isArray(args)) {
-          at("error", "The arguments must be a JSON object, such as {}.");
+      else if (c.action === "tool" && !c.tool.trim()) at("error", "Pick a tool.");
+      else if (c.action === "resource" && !c.uri.trim()) at("error", "Pick a resource or enter its URI.");
+      else if (c.action === "prompt" && !c.prompt.trim()) at("error", "Pick a prompt.");
+      if (c.action !== "resource") {
+        try {
+          const args: unknown = JSON.parse(c.arguments.trim() || "{}");
+          if (typeof args !== "object" || args === null || Array.isArray(args)) {
+            at("error", "The arguments must be a JSON object, such as {}.");
+          }
+        } catch {
+          at("error", 'The arguments aren\'t valid JSON. Put placeholders inside quotes: "{{input}}".');
         }
-      } catch {
-        at("error", 'The arguments aren\'t valid JSON. Put placeholders inside quotes: "{{input}}".');
       }
       if (!Number.isInteger(c.timeoutSeconds) || c.timeoutSeconds < 0 || c.timeoutSeconds > 3600) {
         at("error", "Set a time limit between 0 and 3600 seconds (0 for the default).");

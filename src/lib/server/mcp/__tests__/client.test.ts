@@ -2,7 +2,18 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { callTool, closeAll, listServers, listTools, probeServer, resultText } from "#lib/server/mcp/client.ts";
+import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import type { McpConfig } from "#lib/common/types.ts";
+import {
+  callTool,
+  closeAll,
+  listPrompts,
+  listResources,
+  listServers,
+  listTools,
+  probeServer,
+  resultText,
+} from "#lib/server/mcp/client.ts";
 import { McpConfigError, parseConfig } from "#lib/server/mcp/config.ts";
 import { fillArguments, runMcpTool } from "#lib/server/nodes/mcp.ts";
 
@@ -102,6 +113,8 @@ describe("MCP servers file", () => {
   });
 });
 
+const node = (patch: Partial<McpConfig>): McpConfig => ({ ...NODE_DEFAULTS.mcp.config, server: "test", ...patch });
+
 describe("MCP tool node", () => {
   const render = (text: string) => text.replaceAll("{{input}}", "42").replaceAll("{{node.list}}", '["a","b"]');
   const schema = {
@@ -130,7 +143,7 @@ describe("MCP tool node", () => {
   it("calls the tool with the filled-in arguments", async () => {
     const calls: unknown[] = [];
     const result = await runMcpTool(
-      { server: "test", tool: "add", arguments: '{ "a": "{{input}}", "b": 1 }', timeoutSeconds: 0 },
+      node({ tool: "add", arguments: '{ "a": "{{input}}", "b": 1 }' }),
       render,
       signal(),
       open,
@@ -138,19 +151,52 @@ describe("MCP tool node", () => {
     );
     expect(JSON.parse(result.text)).toEqual({ sum: 43 });
     const call = { name: "test › add", ok: true, input: '{\n  "a": 42,\n  "b": 1\n}', result: result.text };
-    expect(result.meta).toEqual({ server: "test", tool: "add", toolCalls: [call] });
+    expect(result.meta).toEqual({ server: "test", action: "tool", tool: "add", toolCalls: [call] });
     expect(calls).toEqual([call]);
 
     // A failed call is recorded too, with the error.
     calls.length = 0;
-    await expect(
-      runMcpTool({ server: "test", tool: "fail", arguments: "{}", timeoutSeconds: 0 }, render, signal(), open, (c) =>
-        calls.push(c),
-      ),
-    ).rejects.toThrow();
+    await expect(runMcpTool(node({ tool: "fail" }), render, signal(), open, (c) => calls.push(c))).rejects.toThrow();
     expect(calls).toEqual([expect.objectContaining({ name: "test › fail", ok: false })]);
-    await expect(
-      runMcpTool({ server: "test", tool: "nope", arguments: "{}", timeoutSeconds: 0 }, render, signal(), open),
-    ).rejects.toThrow(/has no tool called "nope"/);
+    await expect(runMcpTool(node({ tool: "nope" }), render, signal(), open)).rejects.toThrow(
+      /has no tool called "nope"/,
+    );
+  });
+
+  it("reads resources, with placeholders in the URI", async () => {
+    expect(await listResources("test", open)).toEqual([
+      { uri: "test://note", name: "note", title: "A note", description: "A short note.", mimeType: "text/plain" },
+      { uri: "test://greeting/{name}", name: "greeting", description: "A greeting for someone.", template: true },
+    ]);
+    const note = await runMcpTool(node({ action: "resource", uri: "test://note" }), render, signal(), open);
+    expect(note.text).toBe("A note from the test server.");
+    const greeting = await runMcpTool(
+      node({ action: "resource", uri: "test://greeting/{{input}}" }),
+      render,
+      signal(),
+      open,
+    );
+    expect(greeting.text).toBe("Hello, 42!");
+    expect(greeting.meta).toMatchObject({ action: "resource", uri: "test://greeting/42" });
+  });
+
+  it("gets prompts, with text arguments", async () => {
+    expect(await listPrompts("test", open)).toEqual([
+      {
+        name: "review",
+        description: "Asks for a review of some text.",
+        arguments: [{ name: "text", description: "What to review", required: true }],
+      },
+    ]);
+    const result = await runMcpTool(
+      node({ action: "prompt", prompt: "review", arguments: '{ "text": "{{input}}" }' }),
+      render,
+      signal(),
+      open,
+    );
+    expect(result.text).toBe("Please review this:\n\n42");
+    expect(result.meta.toolCalls).toEqual([
+      { name: "test › prompt review", ok: true, input: '{\n  "text": "42"\n}', result: "Please review this:\n\n42" },
+    ]);
   });
 });

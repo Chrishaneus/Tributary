@@ -179,6 +179,131 @@ export async function callTool(
   return text;
 }
 
+/** A resource a server offers, or a URI template for a family of them. */
+export interface McpResource {
+  uri: string;
+  name: string;
+  title?: string;
+  description?: string;
+  mimeType?: string;
+  /** The uri is a URI template, such as file:///{path}, to fill in. */
+  template?: boolean;
+}
+
+/** A prompt a server offers, with the arguments it takes. */
+export interface McpPrompt {
+  name: string;
+  title?: string;
+  description?: string;
+  arguments: { name: string; description?: string; required?: boolean }[];
+}
+
+interface CallOptions {
+  signal: AbortSignal;
+  policy: NetPolicy;
+  timeoutMs?: number;
+}
+
+/** Every page of a paginated list. */
+async function allPages<T>(page: (cursor?: string) => Promise<{ items: T[]; nextCursor?: string }>): Promise<T[]> {
+  const items: T[] = [];
+  let cursor: string | undefined;
+  do {
+    const next = await page(cursor);
+    items.push(...next.items);
+    cursor = next.nextCursor;
+  } while (cursor);
+  return items;
+}
+
+/** A server's resources and resource templates; none when the server doesn't offer resources. */
+export async function listResources(name: string, policy: NetPolicy): Promise<McpResource[]> {
+  const client = await clientFor(name, policy);
+  if (!client.getServerCapabilities()?.resources) return [];
+  const pick = (r: Record<string, unknown>) => ({
+    name: String(r.name ?? ""),
+    ...(typeof r.title === "string" ? { title: r.title } : {}),
+    ...(typeof r.description === "string" ? { description: r.description } : {}),
+    ...(typeof r.mimeType === "string" ? { mimeType: r.mimeType } : {}),
+  });
+  const resources = await allPages(async (cursor) => {
+    const page = await client.listResources(cursor ? { cursor } : undefined);
+    return { items: page.resources.map((r) => ({ uri: r.uri, ...pick(r) })), nextCursor: page.nextCursor };
+  });
+  // Older servers may not know templates.
+  const templates = await allPages(async (cursor) => {
+    const page = await client.listResourceTemplates(cursor ? { cursor } : undefined);
+    return {
+      items: page.resourceTemplates.map((t) => ({ uri: t.uriTemplate, ...pick(t), template: true })),
+      nextCursor: page.nextCursor,
+    };
+  }).catch(() => []);
+  return [...resources, ...templates];
+}
+
+/** A server's prompts; none when the server doesn't offer prompts. */
+export async function listPrompts(name: string, policy: NetPolicy): Promise<McpPrompt[]> {
+  const client = await clientFor(name, policy);
+  if (!client.getServerCapabilities()?.prompts) return [];
+  return allPages(async (cursor) => {
+    const page = await client.listPrompts(cursor ? { cursor } : undefined);
+    return {
+      items: page.prompts.map((p) => ({
+        name: p.name,
+        ...(p.title ? { title: p.title } : {}),
+        ...(p.description ? { description: p.description } : {}),
+        arguments: (p.arguments ?? []).map((a) => ({
+          name: a.name,
+          ...(a.description ? { description: a.description } : {}),
+          ...(a.required ? { required: true } : {}),
+        })),
+      })),
+      nextCursor: page.nextCursor,
+    };
+  });
+}
+
+/** Text for one piece of content: text as it is, anything else described in brackets. */
+function contentText(part: Record<string, unknown>): string {
+  if (typeof part.text === "string") return part.text;
+  if (typeof part.blob === "string") {
+    return `[binary${part.mimeType ? ` ${String(part.mimeType)}` : ""}, ${Math.floor((part.blob.length * 3) / 4)} bytes]`;
+  }
+  if (part.type === "resource" && typeof part.resource === "object" && part.resource) {
+    return contentText(part.resource as Record<string, unknown>);
+  }
+  if (part.type === "resource_link") return String(part.uri);
+  return `[${String(part.type)}${part.mimeType ? ` ${String(part.mimeType)}` : ""}]`;
+}
+
+/** Reads a resource as text: its text parts, one after another. */
+export async function readResource(
+  name: string,
+  uri: string,
+  { signal, policy, timeoutMs = CALL_TIMEOUT_MS }: CallOptions,
+) {
+  const client = await clientFor(name, policy);
+  const result = await client.readResource({ uri }, { signal, timeout: timeoutMs });
+  return result.contents.map((c) => contentText(c as Record<string, unknown>)).join("\n\n");
+}
+
+/** A prompt's messages as text; with more than one message, each starts with who says it. */
+export async function getPrompt(
+  name: string,
+  prompt: string,
+  args: Record<string, string>,
+  { signal, policy, timeoutMs = CALL_TIMEOUT_MS }: CallOptions,
+): Promise<string> {
+  const client = await clientFor(name, policy);
+  const result = await client.getPrompt({ name: prompt, arguments: args }, { signal, timeout: timeoutMs });
+  const messages = result.messages.map((m) => ({
+    role: m.role,
+    text: contentText(m.content as Record<string, unknown>),
+  }));
+  if (messages.length === 1) return messages[0].text;
+  return messages.map((m) => `${m.role}: ${m.text}`).join("\n\n");
+}
+
 /** Closes the connection to one server, if one is open; the next use connects again. */
 export async function disconnect(name: string): Promise<void> {
   const open = connections.get(name);

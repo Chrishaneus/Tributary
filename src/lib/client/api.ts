@@ -26,6 +26,24 @@ export interface McpToolInfo {
   };
 }
 
+/** A resource an MCP server offers, or a URI template (template: true). */
+export interface McpResourceInfo {
+  uri: string;
+  name: string;
+  title?: string;
+  description?: string;
+  mimeType?: string;
+  template?: boolean;
+}
+
+/** A prompt an MCP server offers. */
+export interface McpPromptInfo {
+  name: string;
+  title?: string;
+  description?: string;
+  arguments: { name: string; description?: string; required?: boolean }[];
+}
+
 export const api = {
   listMcpServers: () =>
     fetch("/api/mcp").then((r) =>
@@ -60,6 +78,10 @@ export const api = {
     fetch(`/api/mcp-servers/${encodeURIComponent(name)}/test`, { method: "POST" }).then((r) =>
       json<{ tools: { name: string; description?: string }[] }>(r),
     ),
+  listMcpResources: (server: string) =>
+    fetch(`/api/mcp/${encodeURIComponent(server)}/resources`).then((r) => json<McpResourceInfo[]>(r)),
+  listMcpPrompts: (server: string) =>
+    fetch(`/api/mcp/${encodeURIComponent(server)}/prompts`).then((r) => json<McpPromptInfo[]>(r)),
   listWorkflows: () => fetch("/api/workflows").then((r) => json<Workflow[]>(r)),
   saveWorkflow: (wf: Workflow) =>
     fetch(`/api/workflows/${encodeURIComponent(wf.id)}`, {

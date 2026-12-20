@@ -92,7 +92,10 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
     },
   },
   rss: { label: "RSS feed", config: { url: "{{input}}", limit: 20 } },
-  mcp: { label: "MCP tool", config: { server: "", tool: "", arguments: "{}", timeoutSeconds: 0 } },
+  mcp: {
+    label: "MCP tool",
+    config: { server: "", action: "tool", tool: "", uri: "", prompt: "", arguments: "{}", timeoutSeconds: 0 },
+  },
   browser: {
     label: "Browser",
     config: { url: "{{input}}", action: "text", selector: "", waitFor: "", retries: 0, timeoutSeconds: 0 },
@@ -184,7 +187,12 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
     color: "#f97316",
     icon: "⎇",
   },
-  mcp: { title: "MCP tool", description: "Call a tool on an MCP server", color: "#8b5cf6", icon: "⧉" },
+  mcp: {
+    title: "MCP tool",
+    description: "Call a tool, read a resource or get a prompt from an MCP server",
+    color: "#8b5cf6",
+    icon: "⧉",
+  },
   rss: { title: "RSS feed", description: "Read the newest items of a feed", color: "#fb923c", icon: "◉" },
   browser: { title: "Browser", description: "Open a page in a real browser", color: "#06b6d4", icon: "◎" },
   code: { title: "Code", description: "Run a JavaScript snippet", color: "#64748b", icon: "</>" },
