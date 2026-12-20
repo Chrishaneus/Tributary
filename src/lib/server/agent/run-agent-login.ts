@@ -9,9 +9,20 @@ import { allowOnly, runClaudeCode } from "#lib/server/claude/claude-code.ts";
 const SERVER = "workflow";
 const PREFIX = `mcp__${SERVER}__`;
 
-/** The tool's JSON Schema as the zod shape the SDK's `tool()` takes. */
+/**
+ * The tool's JSON Schema as the zod shape the SDK's `tool()` takes. Schemas zod can't convert (some MCP
+ * servers use rarer JSON Schema features) fall back to accepting any value for each property; the tool
+ * checks its input itself.
+ */
 function shapeOf(schema: Anthropic.Beta.BetaTool["input_schema"]) {
-  return (z.fromJSONSchema(schema as Parameters<typeof z.fromJSONSchema>[0]) as z.ZodObject).shape;
+  try {
+    return (z.fromJSONSchema(schema as Parameters<typeof z.fromJSONSchema>[0]) as z.ZodObject).shape;
+  } catch {
+    const required = new Set(schema.required ?? []);
+    return Object.fromEntries(
+      Object.keys(schema.properties ?? {}).map((key) => [key, required.has(key) ? z.any() : z.any().optional()]),
+    );
+  }
 }
 
 /**

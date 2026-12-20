@@ -44,3 +44,22 @@ test("offers the servers from the MCP servers file", async ({ page }) => {
   await expect(page.getByRole("option")).toHaveText(["test (local)"]);
   await page.keyboard.press("Escape");
 });
+
+test("an Agent node can use an MCP server's tools", async ({ page }) => {
+  for (const name of ["Claude", "Output"]) {
+    await page.locator(".wf-node", { hasText: name }).click();
+    await page.keyboard.press("Delete");
+  }
+  await page.locator(".wf-node", { hasText: "Manual trigger" }).click();
+  await page.locator(".palette-item", { hasText: "Agent" }).click();
+  await page.locator(".inspector").getByLabel('Tools of the MCP server "test"').click();
+  await page.locator(".inspector").getByLabel("HTTP requests (under this app's network rules)").click();
+  await page.locator(".palette-item", { hasText: "Output" }).click();
+  await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
+  await page.locator(".run-panel textarea").nth(1).fill("say hi");
+  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  // Claude is mocked in these tests: the mock agent lists the tools it was given.
+  await expect(page.locator(".log")).toContainText(
+    "mock agent: would use test__echo, test__add, test__fail, test__env",
+  );
+});

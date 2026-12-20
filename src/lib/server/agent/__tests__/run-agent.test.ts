@@ -35,6 +35,22 @@ vi.mock("#lib/server/security/network-guard.ts", () => ({
   },
 }));
 
+// An MCP server with one tool, answered without starting a server.
+const mcpCalls: unknown[][] = [];
+vi.mock("#lib/server/mcp/client.ts", () => ({
+  listTools: async () => [
+    {
+      name: "echo",
+      description: "Repeats text.",
+      inputSchema: { type: "object", properties: { text: { type: "string" } }, required: ["text"] },
+    },
+  ],
+  callTool: async (...args: unknown[]) => {
+    mcpCalls.push(args.slice(0, 3));
+    return `echo: ${(args[2] as { text: string }).text}`;
+  },
+}));
+
 const { runAgent } = await import("#lib/server/agent/run-agent.ts");
 
 const usage = { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
@@ -111,6 +127,34 @@ describe("runAgent", () => {
     expect(last).toMatchObject({ type: "text" });
     expect(last?.text).toMatch(/final answer/);
     expect(out.text).toBe("final");
+  });
+
+  it("offers the tools of its MCP servers and calls them through the server", async () => {
+    replies.push(
+      {
+        model: "m",
+        stop_reason: "tool_use",
+        content: [{ type: "tool_use", id: "t1", name: "files__echo", input: { text: "hi" } }],
+        usage,
+      },
+      answer("done"),
+    );
+    mcpCalls.length = 0;
+
+    const out = await run(config({ httpTool: false, mcpServers: ["files"] })).result;
+
+    const tools = requests[0].tools as { name: string; description: string; input_schema: unknown }[];
+    expect(tools).toEqual([
+      expect.objectContaining({
+        name: "files__echo",
+        description: 'From the MCP server "files". Repeats text.',
+        input_schema: { type: "object", properties: { text: { type: "string" } }, required: ["text"] },
+      }),
+    ]);
+    expect(mcpCalls).toEqual([["files", "echo", { text: "hi" }]]);
+    const messages = requests[1].messages as { content: { content: string }[] }[];
+    expect(messages[2].content[0].content).toBe("echo: hi");
+    expect(out.meta.toolCalls).toEqual([{ name: "files__echo", ok: true }]);
   });
 
   it("sends only the tools that are switched on", async () => {

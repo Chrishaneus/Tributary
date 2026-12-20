@@ -127,7 +127,7 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       if (!Number.isInteger(c.maxTokens) || c.maxTokens < 1 || c.maxTokens > MAX_TOKENS_LIMIT) {
         at("error", `Max tokens must be a whole number from 1 to ${MAX_TOKENS_LIMIT.toLocaleString("en")}.`);
       }
-      if (!c.httpTool && !c.pageTool && !c.gitTool && !c.webSearch && !c.webFetch) {
+      if (!c.httpTool && !c.pageTool && !c.gitTool && !c.webSearch && !c.webFetch && !c.mcpServers.length) {
         at("warning", "No tools are switched on, so a Claude node would do the same.");
       }
       break;

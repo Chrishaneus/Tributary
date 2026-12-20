@@ -6,6 +6,7 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
+  import { api, type McpServerInfo } from "#lib/client/api.ts";
   import type { AgentConfig, Effort } from "#lib/common/types.ts";
   import { MAX_AGENT_TURNS } from "#lib/common/validation/limits.ts";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
@@ -23,6 +24,19 @@
   const CUSTOM = "__custom";
 
   loadModels();
+
+  let mcpServers = $state<McpServerInfo[]>([]);
+  $effect(() => {
+    api
+      .listMcpServers()
+      .then((r) => (mcpServers = r.servers))
+      .catch(() => (mcpServers = []));
+  });
+  // Servers the node uses that aren't in the servers file any more still show, so they can be removed.
+  const serverNames = $derived([...new Set([...mcpServers.map((s) => s.name), ...agent.mcpServers])]);
+  function toggleServer(name: string, on: boolean) {
+    set({ mcpServers: on ? [...agent.mcpServers, name] : agent.mcpServers.filter((n) => n !== name) });
+  }
 
   /** Tracks "Other model id…" separately so an empty custom id doesn't snap back to a listed model. */
   let customModel = $state(false);
@@ -113,9 +127,17 @@
   checked={agent.webFetch}
   onchange={(v) => set({ webFetch: v })}
 />
+{#each serverNames as name (name)}
+  <CheckField
+    id={fid(`mcp-${name}`)}
+    label={`Tools of the MCP server "${name}"${mcpServers.some((s) => s.name === name) ? "" : " (not in the servers file)"}`}
+    checked={agent.mcpServers.includes(name)}
+    onchange={(v) => toggleServer(name, v)}
+  />
+{/each}
 <p class="hint">
   The browser and git tools only read. HTTP requests can also POST, PUT and DELETE, so switch them off if the agent
-  shouldn't change anything.
+  shouldn't change anything. MCP tools can do whatever their server allows, so only switch on servers you trust.
 </p>
 <div class="row">
   <div class="field">

@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { AgentConfig } from "#lib/common/types.ts";
 import { runBrowser } from "#lib/server/nodes/browser.ts";
+import { mcpAgentTools } from "#lib/server/agent/mcp-tools.ts";
 import { runGit } from "#lib/server/nodes/git/index.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
@@ -24,7 +25,7 @@ export interface AgentTool {
   run: (input: Record<string, unknown>, ctx: ToolContext) => Promise<string>;
 }
 
-const clip = (text: string) =>
+export const clip = (text: string) =>
   text.length > MAX_RESULT_CHARS
     ? `${text.slice(0, MAX_RESULT_CHARS)}\n… (cut at ${MAX_RESULT_CHARS} of ${text.length} characters)`
     : text;
@@ -186,12 +187,13 @@ const gitRead: AgentTool = {
   },
 };
 
-/** The tools switched on in an Agent node's settings. */
-export function toolsFor(config: AgentConfig): AgentTool[] {
+/** The tools switched on in an Agent node's settings, including the tools of its MCP servers. */
+export async function toolsFor(config: AgentConfig, policy: NetPolicy): Promise<AgentTool[]> {
   return [
     ...(config.httpTool ? [httpRequest] : []),
     ...(config.pageTool ? [readPage] : []),
     ...(config.gitTool ? [gitRead] : []),
+    ...(config.mcpServers.length ? await mcpAgentTools(config.mcpServers, policy, clip) : []),
   ];
 }
 

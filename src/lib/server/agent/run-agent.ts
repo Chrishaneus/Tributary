@@ -37,7 +37,7 @@ export async function runAgent(
   callbacks: AgentCallbacks,
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
   if (!task.trim()) throw new Error("The task is empty.");
-  const tools = toolsFor(config);
+  const tools = await toolsFor(config, ctx.policy);
   const toolCtx: ToolContext = { ...ctx, config };
 
   if (MOCK_CLAUDE) {
