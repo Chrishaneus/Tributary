@@ -84,3 +84,53 @@ export function serverSummary(server: McpServerSettings): string {
   const quote = (a: string) => (/^[\w./:@=+-]+$/.test(a) ? a : JSON.stringify(a));
   return [server.command, ...server.args].map(quote).join(" ");
 }
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isServer = (v: unknown) => isObject(v) && (typeof v.command === "string" || typeof v.url === "string");
+const texts = (v: unknown): Record<string, string> =>
+  isObject(v)
+    ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === "string" ? x : JSON.stringify(x)]))
+    : {};
+
+/** One server's settings from its JSON, in the shapes MCP clients use. */
+function fromJson(name: string, v: Record<string, unknown>): McpServerSettings {
+  if (typeof v.url === "string") return { name, type: "http", url: v.url, headers: texts(v.headers) };
+  return {
+    name,
+    type: "stdio",
+    command: String(v.command),
+    args: Array.isArray(v.args) ? v.args.map(String) : [],
+    env: texts(v.env),
+    ...(typeof v.cwd === "string" && v.cwd ? { cwd: v.cwd } : {}),
+  };
+}
+
+/**
+ * The servers in a pasted JSON snippet, as MCP servers' READMEs show them: Claude Desktop's
+ * {"mcpServers": {...}}, VS Code's {"servers": {...}}, a bare "name": {...} entry, or one server's
+ * settings without a name (its name is then empty). Throws when it finds none.
+ */
+export function parseServerSnippet(text: string): McpServerSettings[] {
+  const trimmed = text.trim().replace(/,\s*$/, "");
+  let raw: unknown;
+  try {
+    raw = JSON.parse(trimmed);
+  } catch {
+    try {
+      // "name": { ... } without the braces around it.
+      raw = JSON.parse(`{${trimmed}}`);
+    } catch {
+      throw new Error("That isn't JSON. Paste the server's settings as its README shows them.");
+    }
+  }
+  if (isObject(raw) && isObject(raw.mcpServers)) raw = raw.mcpServers;
+  else if (isObject(raw) && isObject(raw.servers)) raw = raw.servers;
+  if (isServer(raw)) return [fromJson("", raw as Record<string, unknown>)];
+  const servers = isObject(raw)
+    ? Object.entries(raw)
+        .filter(([, v]) => isServer(v))
+        .map(([name, v]) => fromJson(name, v as Record<string, unknown>))
+    : [];
+  if (!servers.length) throw new Error('No servers in that JSON: each needs a "command" or a "url".');
+  return servers;
+}

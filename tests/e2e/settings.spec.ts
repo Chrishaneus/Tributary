@@ -123,3 +123,48 @@ test("servers can't be changed from an address that isn't this machine's", async
   expect(res.status()).toBe(403);
   expect(Object.keys(await fileServers())).toEqual(["test"]);
 });
+
+test("servers can be pasted as JSON", async ({ page }) => {
+  await page.goto("/settings");
+  const paste = async (text: string) => {
+    await page.getByRole("button", { name: "Paste JSON" }).click();
+    await page.getByRole("textbox", { name: "Server JSON" }).fill(text);
+    await page.getByRole("button", { name: "Use it" }).click();
+  };
+
+  // Several servers, as in another app's file, are added at once.
+  await paste(
+    JSON.stringify({
+      mcpServers: {
+        one: { command: "node", args: ["tests/fixtures/mcp-test-server.mjs"] },
+        two: { type: "http", url: "https://two.example.invalid/mcp" },
+      },
+    }),
+  );
+  await expect(servers(page)).toHaveCount(3);
+  await expect(server(page, "two")).toContainText("https://two.example.invalid/mcp");
+
+  // One server without a name opens in the form, to check and name first.
+  await paste('{ "command": "npx", "args": ["-y", "some-server"], "env": { "DEBUG": "1" } }');
+  const form = page.getByRole("form", { name: "New MCP server" });
+  await expect(form.getByLabel("Command")).toHaveValue("npx");
+  await expect(form.getByLabel("Arguments, one per line")).toHaveValue("-y\nsome-server");
+  await form.getByLabel("Name", { exact: true }).fill("three");
+  await form.getByRole("button", { name: "Add server" }).click();
+  await expect(servers(page)).toHaveCount(4);
+
+  // Names that are taken are reported.
+  await paste('"one": { "command": "node" }');
+  await expect(page.getByRole("form", { name: "New MCP server" })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await paste(JSON.stringify({ mcpServers: { one: { command: "x" }, four: { command: "y" } } }));
+  await expect(page.getByRole("alert")).toHaveText('Not added: one: There\'s already a server called "one".');
+  await page.getByRole("button", { name: "Cancel" }).click();
+
+  for (const name of ["one", "two", "three", "four"]) {
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: `Remove ${name}` }).click();
+    await expect(server(page, name)).toHaveCount(0);
+  }
+  expect(Object.keys(await fileServers())).toEqual(["test"]);
+});

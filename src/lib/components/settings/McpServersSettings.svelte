@@ -1,10 +1,13 @@
 <script lang="ts">
   import { Button } from "#lib/components/ui/button/index.js";
+  import { Label } from "#lib/components/ui/label/index.js";
+  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import McpServerForm from "#lib/components/settings/McpServerForm.svelte";
   import { api } from "#lib/client/api.ts";
   import {
     emptyForm,
     formFrom,
+    parseServerSnippet,
     serverFrom,
     serverSummary,
     type McpServerForm as Form,
@@ -76,6 +79,41 @@
     }
   }
 
+  const PASTE_EXAMPLE = JSON.stringify(
+    { mcpServers: { github: { command: "npx", args: ["-y", "@modelcontextprotocol/server-github"] } } },
+    null,
+    2,
+  );
+  /** The "Paste JSON" box, while it's open. */
+  let pasting = $state<{ text: string; error: string; busy: boolean } | null>(null);
+
+  /** One pasted server opens in the form to check; several are added straight away. */
+  async function usePasted() {
+    if (!pasting) return;
+    let found: McpServerSettings[];
+    try {
+      found = parseServerSnippet(pasting.text);
+    } catch (err) {
+      pasting.error = (err as Error).message;
+      return;
+    }
+    if (found.length === 1) {
+      pasting = null;
+      editing = { form: formFrom(found[0]) };
+      formError = "";
+      return;
+    }
+    pasting.busy = true;
+    const failed: string[] = [];
+    for (const server of found) {
+      await api.saveMcpServer(server).catch((err: Error) => failed.push(`${server.name}: ${err.message}`));
+    }
+    await load();
+    mcpServersChanged();
+    if (failed.length) pasting = { ...pasting, busy: false, error: `Not added: ${failed.join(" ")}` };
+    else pasting = null;
+  }
+
   /** Test results by server name. */
   let tests = $state<Record<string, { busy: boolean; ok?: boolean; text?: string }>>({});
 
@@ -104,10 +142,14 @@
         <code class="mcp-file">{file || "mcp.json"}</code>, in the format Claude Desktop and Claude Code use.
       </p>
     </div>
-    {#if canEdit && !editing}
-      <Button onclick={() => edit()} disabled={servers === null || Boolean(loadError && !servers?.length)}>
-        Add a server
-      </Button>
+    {#if canEdit && !editing && !pasting}
+      {@const broken = servers === null || Boolean(loadError && !servers?.length)}
+      <div class="mcp-form-actions">
+        <Button variant="outline" onclick={() => (pasting = { text: "", error: "", busy: false })} disabled={broken}>
+          Paste JSON
+        </Button>
+        <Button onclick={() => edit()} disabled={broken}>Add a server</Button>
+      </div>
     {/if}
   </div>
 
@@ -118,6 +160,32 @@
     </p>
   {/if}
   {#if loadError}<p class="error-text" role="alert">{loadError}</p>{/if}
+
+  {#if pasting}
+    <form
+      class="mcp-server-form"
+      aria-label="Paste server JSON"
+      onsubmit={(e) => {
+        e.preventDefault();
+        usePasted();
+      }}
+    >
+      <div class="field">
+        <Label for="mcp-paste">Server JSON</Label>
+        <Textarea id="mcp-paste" class="mono" rows={7} bind:value={pasting.text} placeholder={PASTE_EXAMPLE} />
+      </div>
+      <p class="hint">
+        Paste the settings from a server's README or another app's file: <code>{'{ "mcpServers": … }'}</code>, a
+        <code>"name": {"{ … }"}</code> entry, or one server's settings. One server opens in the form to check before adding;
+        several are added at once.
+      </p>
+      {#if pasting.error}<p class="error-text" role="alert">{pasting.error}</p>{/if}
+      <div class="mcp-form-actions">
+        <Button type="submit" disabled={pasting.busy || !pasting.text.trim()}>Use it</Button>
+        <Button type="button" variant="outline" onclick={() => (pasting = null)}>Cancel</Button>
+      </div>
+    </form>
+  {/if}
 
   {#if editing && editing.previousName === undefined}
     <McpServerForm
