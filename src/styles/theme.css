@@ -2,6 +2,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The shadcn-svelte tabs and separator style themselves by orientation and the selected tab, which
+   bits-ui marks with data-orientation and data-state. */
+@custom-variant data-horizontal (&[data-orientation="horizontal"]);
+@custom-variant data-vertical (&[data-orientation="vertical"]);
+@custom-variant data-active (&[data-state="active"]);
+
 /*
  * shadcn-svelte theme tokens, set to the app's dark palette. The app is dark only, so :root and .dark
  * hold the same values.
