@@ -41,6 +41,7 @@ export default defineConfig({
         MOCK_CLAUDE: "1",
         WORKFLOWS_DIR: "test-results/workflows",
         RUNS_DIR: "test-results/runs",
+        MCP_CONFIG: "tests/fixtures/mcp.json",
       },
     },
     {

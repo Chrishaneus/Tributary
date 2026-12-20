@@ -226,6 +226,21 @@ it("checks Phabricator settings", () => {
   ]);
 });
 
+it("checks MCP tool node settings", () => {
+  const check = (config: Record<string, unknown>) =>
+    messages(workflow([node("t", "trigger"), node("m", "mcp", config)], [edge("t", "m")]), "m");
+  expect(check({ arguments: "{ text: {{input}} }" })).toEqual([
+    "error: Pick an MCP server.",
+    'error: The arguments aren\'t valid JSON. Put placeholders inside quotes: "{{input}}".',
+  ]);
+  expect(check({ server: "files", arguments: "[]", timeoutSeconds: -1 })).toEqual([
+    "error: Pick a tool.",
+    "error: The arguments must be a JSON object, such as {}.",
+    "error: Set a time limit between 0 and 3600 seconds (0 for the default).",
+  ]);
+  expect(check({ server: "files", tool: "read", arguments: '{ "path": "{{input}}" }' })).toEqual([]);
+});
+
 it("checks Browser node settings", () => {
   const wf = workflow(
     [node("t", "trigger"), node("b", "browser", { url: "example.com", action: "selector", selector: "" })],

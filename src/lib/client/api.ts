@@ -8,7 +8,28 @@ async function json<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** An MCP server from the MCP servers file. */
+export interface McpServerInfo {
+  name: string;
+  type: "stdio" | "http";
+}
+
+/** A tool an MCP server offers. */
+export interface McpToolInfo {
+  name: string;
+  description?: string;
+  inputSchema: {
+    type: "object";
+    properties?: Record<string, { type?: string; description?: string }>;
+    required?: string[];
+  };
+}
+
 export const api = {
+  listMcpServers: () =>
+    fetch("/api/mcp").then((r) => json<{ file: string; servers: McpServerInfo[]; error?: string }>(r)),
+  listMcpTools: (server: string) =>
+    fetch(`/api/mcp/${encodeURIComponent(server)}/tools`).then((r) => json<McpToolInfo[]>(r)),
   listWorkflows: () => fetch("/api/workflows").then((r) => json<Workflow[]>(r)),
   saveWorkflow: (wf: Workflow) =>
     fetch(`/api/workflows/${encodeURIComponent(wf.id)}`, {

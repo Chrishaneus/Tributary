@@ -264,6 +264,23 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       break;
     }
+    case "mcp": {
+      const c = data.config;
+      if (!c.server.trim()) at("error", "Pick an MCP server.");
+      else if (!c.tool.trim()) at("error", "Pick a tool.");
+      try {
+        const args: unknown = JSON.parse(c.arguments.trim() || "{}");
+        if (typeof args !== "object" || args === null || Array.isArray(args)) {
+          at("error", "The arguments must be a JSON object, such as {}.");
+        }
+      } catch {
+        at("error", 'The arguments aren\'t valid JSON. Put placeholders inside quotes: "{{input}}".');
+      }
+      if (!Number.isInteger(c.timeoutSeconds) || c.timeoutSeconds < 0 || c.timeoutSeconds > 3600) {
+        at("error", "Set a time limit between 0 and 3600 seconds (0 for the default).");
+      }
+      break;
+    }
     case "rss": {
       const c = data.config;
       const url = c.url.trim();

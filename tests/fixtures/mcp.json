@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "test": { "command": "node", "args": ["tests/fixtures/mcp-test-server.mjs"] }
+  }
+}

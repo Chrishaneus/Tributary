@@ -13,6 +13,7 @@ export type NodeKind =
   | "email"
   | "browser"
   | "rss"
+  | "mcp"
   | "template"
   | "code"
   | "condition"
@@ -192,6 +193,17 @@ export type DiscordConfig = ChatWebhookConfig;
 export type TeamsConfig = ChatWebhookConfig;
 
 /** Reads an RSS or Atom feed into a JSON list of items. */
+/** Calls one tool on one of the MCP servers in the MCP servers file. */
+export interface McpConfig {
+  /** The server's name in the MCP servers file. */
+  server: string;
+  tool: string;
+  /** The tool's arguments as a JSON object. Text values may use placeholders such as {{input}}. */
+  arguments: string;
+  /** Longest a call may take; 0 for the default of two minutes. */
+  timeoutSeconds: number;
+}
+
 export interface RssConfig {
   url: string;
   /** How many of the newest items to keep. */
@@ -339,6 +351,8 @@ export interface AgentConfig {
   httpTool: boolean;
   pageTool: boolean;
   gitTool: boolean;
+  /** MCP servers whose tools the agent may use, by name in the MCP servers file. */
+  mcpServers: string[];
   /** Secret with the token git_read uses ("GITHUB_TOKEN" reads SECRET_GITHUB_TOKEN). */
   gitTokenSecret: string;
   /** Anthropic-hosted tools. */
@@ -378,6 +392,7 @@ export interface NodeConfigMap {
   slack: SlackConfig;
   git: GitConfig;
   rss: RssConfig;
+  mcp: McpConfig;
   browser: BrowserConfig;
   code: CodeConfig;
   template: TemplateConfig;

@@ -45,6 +45,8 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
       return [data.config.text];
     case "rss":
       return [data.config.url];
+    case "mcp":
+      return [data.config.arguments];
     case "approval":
       return [data.config.message];
     case "email":

@@ -11,6 +11,7 @@ import { runHttp } from "#lib/server/nodes/http.ts";
 import { netPolicy } from "#lib/server/security/network-policy.ts";
 import { postChatMessage } from "#lib/server/nodes/chat-webhook.ts";
 import { readFeed } from "#lib/server/nodes/rss.ts";
+import { runMcpTool } from "#lib/server/nodes/mcp.ts";
 import { chooseBranch } from "#lib/server/nodes/switch.ts";
 import { waitForApproval } from "#lib/server/approvals.ts";
 import { runCode } from "#lib/server/nodes/code.ts";
@@ -141,6 +142,15 @@ export async function executeNode(
           state: c.state,
           tokenSecret: c.tokenSecret,
         },
+        signal,
+        netPolicy(),
+      );
+      return { output: result.text, meta: result.meta };
+    }
+    case "mcp": {
+      const result = await runMcpTool(
+        data.config,
+        (text) => renderTemplate(text, input, ctx.outputs, vars),
         signal,
         netPolicy(),
       );

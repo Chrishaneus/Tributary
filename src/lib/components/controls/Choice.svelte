@@ -8,11 +8,13 @@
     id?: string;
     class?: string;
     "aria-label"?: string;
+    /** Shown while nothing is picked. */
+    placeholder?: string;
   }
 
-  let { value, options, onchange, id, class: className, "aria-label": ariaLabel }: Props = $props();
+  let { value, options, onchange, id, class: className, "aria-label": ariaLabel, placeholder = "" }: Props = $props();
 
-  const selectedLabel = $derived(options.find((o) => o.value === value)?.label ?? value);
+  const selectedLabel = $derived(options.find((o) => o.value === value)?.label ?? (value || placeholder));
 </script>
 
 <!-- A single-choice select built on shadcn-svelte's Select. -->

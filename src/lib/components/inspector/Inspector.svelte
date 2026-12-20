@@ -22,6 +22,7 @@
   import WaitSettings from "#lib/components/inspector/settings/WaitSettings.svelte";
   import SlackSettings from "#lib/components/inspector/settings/SlackSettings.svelte";
   import RssSettings from "#lib/components/inspector/settings/RssSettings.svelte";
+  import McpSettings from "#lib/components/inspector/settings/McpSettings.svelte";
   import SwitchSettings from "#lib/components/inspector/settings/SwitchSettings.svelte";
   import ApprovalSettings from "#lib/components/inspector/settings/ApprovalSettings.svelte";
   import CodeSettings from "#lib/components/inspector/settings/CodeSettings.svelte";
@@ -85,6 +86,7 @@
     slack: SlackSettings,
     git: GitSettings,
     rss: RssSettings,
+    mcp: McpSettings,
     browser: BrowserSettings,
     code: CodeSettings,
     template: TemplateSettings,
