@@ -45,22 +45,58 @@ interface Connection {
 
 const connections = new Map<string, Connection>();
 
+/** How to reach a server: start its command, or call its address. */
+function transportFor(server: McpServerConfig, policy: NetPolicy) {
+  return server.type === "stdio"
+    ? new StdioClientTransport({
+        command: server.command,
+        args: server.args,
+        env: { ...getDefaultEnvironment(), ...fillAll(server.env) },
+        ...(server.cwd ? { cwd: server.cwd } : {}),
+        // The server's own log lines aren't the app's business.
+        stderr: "ignore",
+      })
+    : new StreamableHTTPClientTransport(new URL(server.url), {
+        requestInit: { headers: fillAll(server.headers) },
+        fetch: policedFetch(policy),
+      });
+}
+
+const newClient = () => new Client({ name: "tributary", version: "1.0.0" });
+const connectError = (name: string, err: Error) =>
+  new Error(`Couldn't connect to the MCP server "${name}": ${err.message}`);
+
+/** Every page of a server's tools. */
+async function allTools(client: Client): Promise<McpTool[]> {
+  const tools: McpTool[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await client.listTools(cursor ? { cursor } : undefined);
+    tools.push(...(page.tools as McpTool[]));
+    cursor = page.nextCursor;
+  } while (cursor);
+  return tools;
+}
+
+/**
+ * Connects to a server that may not be saved yet, lists its tools and disconnects: the settings page's
+ * Test, before saving.
+ */
+export async function probeServer(name: string, server: McpServerConfig, policy: NetPolicy): Promise<McpTool[]> {
+  const client = newClient();
+  try {
+    await client.connect(transportFor(server, policy), { timeout: CONNECT_TIMEOUT_MS }).catch((err: Error) => {
+      throw connectError(name, err);
+    });
+    return await allTools(client);
+  } finally {
+    await client.close().catch(() => {});
+  }
+}
+
 async function connect(name: string, server: McpServerConfig, policy: NetPolicy): Promise<Client> {
-  const client = new Client({ name: "tributary", version: "1.0.0" });
-  const transport =
-    server.type === "stdio"
-      ? new StdioClientTransport({
-          command: server.command,
-          args: server.args,
-          env: { ...getDefaultEnvironment(), ...fillAll(server.env) },
-          ...(server.cwd ? { cwd: server.cwd } : {}),
-          // The server's own log lines aren't the app's business.
-          stderr: "ignore",
-        })
-      : new StreamableHTTPClientTransport(new URL(server.url), {
-          requestInit: { headers: fillAll(server.headers) },
-          fetch: policedFetch(policy),
-        });
+  const client = newClient();
+  const transport = transportFor(server, policy);
   client.onclose = () => {
     if (connections.get(name)?.client === pending) connections.delete(name);
   };
@@ -70,7 +106,7 @@ async function connect(name: string, server: McpServerConfig, policy: NetPolicy)
     .catch(async (err: Error) => {
       connections.delete(name);
       await client.close().catch(() => {});
-      throw new Error(`Couldn't connect to the MCP server "${name}": ${err.message}`);
+      throw connectError(name, err);
     });
   return pending;
 }
@@ -104,17 +140,7 @@ export async function listServers(): Promise<{ name: string; type: McpServerConf
 /** A server's tools (all pages), listed once per connection. */
 export async function listTools(name: string, policy: NetPolicy): Promise<McpTool[]> {
   const connection = await connectionFor(name, policy);
-  connection.tools ??= (async () => {
-    const client = await connection.client;
-    const tools: McpTool[] = [];
-    let cursor: string | undefined;
-    do {
-      const page = await client.listTools(cursor ? { cursor } : undefined);
-      tools.push(...(page.tools as McpTool[]));
-      cursor = page.nextCursor;
-    } while (cursor);
-    return tools;
-  })().catch((err) => {
+  connection.tools ??= connection.client.then(allTools).catch((err) => {
     connection.tools = undefined;
     throw err;
   });

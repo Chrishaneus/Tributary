@@ -46,6 +46,7 @@
   function edit(server?: McpServerSettings) {
     editing = server ? { previousName: server.name, form: formFrom(server) } : { form: emptyForm() };
     formError = "";
+    draftTest = null;
   }
 
   async function save() {
@@ -101,6 +102,7 @@
       pasting = null;
       editing = { form: formFrom(found[0]) };
       formError = "";
+      draftTest = null;
       return;
     }
     pasting.busy = true;
@@ -114,22 +116,42 @@
     else pasting = null;
   }
 
-  /** Test results by server name. */
-  let tests = $state<Record<string, { busy: boolean; ok?: boolean; text?: string }>>({});
+  type TestResult = { busy: boolean; ok?: boolean; text?: string };
+
+  /** A test's outcome as one line: the tools found, or what went wrong. */
+  async function outcome(listing: Promise<{ tools: { name: string }[] }>): Promise<TestResult> {
+    try {
+      const { tools } = await listing;
+      const names = tools.map((t) => t.name).join(", ");
+      const count = `${tools.length} ${tools.length === 1 ? "tool" : "tools"}`;
+      return { busy: false, ok: true, text: `Connected: ${count}${names ? ` (${names})` : ""}.` };
+    } catch (err) {
+      return { busy: false, ok: false, text: (err as Error).message };
+    }
+  }
+
+  /** Test results of saved servers, by name. */
+  let tests = $state<Record<string, TestResult>>({});
 
   async function test(name: string) {
     tests[name] = { busy: true };
+    tests[name] = await outcome(api.testMcpServer(name));
+  }
+
+  /** The open form's test result. */
+  let draftTest = $state<TestResult | null>(null);
+
+  async function testDraft() {
+    if (!editing) return;
+    let settings;
     try {
-      const { tools } = await api.testMcpServer(name);
-      const names = tools.map((t) => t.name).join(", ");
-      tests[name] = {
-        busy: false,
-        ok: true,
-        text: `Connected: ${tools.length} ${tools.length === 1 ? "tool" : "tools"}${names ? ` (${names})` : ""}.`,
-      };
+      settings = serverFrom(editing.form);
     } catch (err) {
-      tests[name] = { busy: false, ok: false, text: (err as Error).message };
+      draftTest = { busy: false, ok: false, text: (err as Error).message };
+      return;
     }
+    draftTest = { busy: true };
+    draftTest = await outcome(api.testMcpServerDraft(settings, editing.previousName));
   }
 </script>
 
@@ -193,6 +215,8 @@
       {saving}
       error={formError}
       onsave={save}
+      ontest={testDraft}
+      test={draftTest}
       oncancel={() => (editing = null)}
     />
   {/if}
@@ -213,6 +237,8 @@
               {saving}
               error={formError}
               onsave={save}
+              ontest={testDraft}
+              test={draftTest}
               oncancel={() => (editing = null)}
             />
           {:else}

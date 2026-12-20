@@ -5,7 +5,13 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { HIDDEN_VALUE, MCP_SERVER_NAME, type McpServerSettings } from "#lib/common/mcp.ts";
-import { configPath, forgetLoadedServers, McpConfigError, parseConfig } from "#lib/server/mcp/config.ts";
+import {
+  configPath,
+  forgetLoadedServers,
+  McpConfigError,
+  parseConfig,
+  type McpServerConfig,
+} from "#lib/server/mcp/config.ts";
 
 type Json = Record<string, unknown>;
 
@@ -122,6 +128,53 @@ function checkSettings(s: unknown): McpServerSettings {
 /** The fields this app writes; a server's other fields are kept. */
 const MANAGED = ["type", "command", "args", "env", "cwd", "url", "headers"];
 
+/** The file's servers object; a file whose "mcpServers" isn't an object can't be changed. */
+function serversOf(raw: Json): Json {
+  if (raw.mcpServers !== undefined && !isObject(raw.mcpServers)) {
+    throw new McpConfigError("The file's \"mcpServers\" isn't an object; fix the file first.");
+  }
+  return (raw.mcpServers as Json | undefined) ?? {};
+}
+
+/**
+ * The file entry for what the page sent: hidden values filled in from the saved server previousName,
+ * and that server's fields this app doesn't use kept.
+ */
+function entryFor(settings: McpServerSettings, servers: Json, previousName?: string): Json {
+  if (previousName !== undefined && !(previousName in servers)) {
+    throw new McpConfigError(`There's no MCP server called "${previousName}" any more.`);
+  }
+  const before = previousName !== undefined && isObject(servers[previousName]) ? servers[previousName] : {};
+  const kept = Object.fromEntries(Object.entries(before).filter(([k]) => !MANAGED.includes(k)));
+  return settings.type === "stdio"
+    ? {
+        ...kept,
+        command: settings.command,
+        ...(settings.args.length ? { args: settings.args } : {}),
+        ...(Object.keys(settings.env).length ? { env: restoreHidden(settings.env, before.env, "variable") } : {}),
+        ...(settings.cwd ? { cwd: settings.cwd } : {}),
+      }
+    : {
+        ...kept,
+        // Claude Code needs the type for a remote server; Claude Desktop ignores it.
+        type: "http",
+        url: settings.url,
+        ...(Object.keys(settings.headers).length
+          ? { headers: restoreHidden(settings.headers, before.headers, "header") }
+          : {}),
+      };
+}
+
+/**
+ * What the page sent, as the server it would save, without saving it (to test it first). Hidden values
+ * come from the saved server previousName.
+ */
+export async function draftServer(input: unknown, previousName?: string): Promise<McpServerConfig> {
+  const settings = checkSettings(input);
+  const entry = entryFor(settings, serversOf(await readRaw(configPath())), previousName);
+  return parseConfig({ mcpServers: { [settings.name]: entry } })[settings.name];
+}
+
 /**
  * Adds a server (previousName undefined) or changes one, possibly renaming it in place. Returns the
  * server as the page shows it.
@@ -130,37 +183,11 @@ export async function saveServer(input: unknown, previousName?: string): Promise
   const settings = checkSettings(input);
   const file = configPath();
   const raw = await readRaw(file);
-  if (raw.mcpServers !== undefined && !isObject(raw.mcpServers)) {
-    throw new McpConfigError("The file's \"mcpServers\" isn't an object; fix the file first.");
-  }
-  const servers: Json = (raw.mcpServers as Json | undefined) ?? {};
-  if (previousName !== undefined && !(previousName in servers)) {
-    throw new McpConfigError(`There's no MCP server called "${previousName}" any more.`);
-  }
+  const servers = serversOf(raw);
   if (settings.name !== previousName && settings.name in servers) {
     throw new McpConfigError(`There's already a server called "${settings.name}".`);
   }
-
-  const before = previousName !== undefined && isObject(servers[previousName]) ? servers[previousName] : {};
-  const kept = Object.fromEntries(Object.entries(before).filter(([k]) => !MANAGED.includes(k)));
-  const entry: Json =
-    settings.type === "stdio"
-      ? {
-          ...kept,
-          command: settings.command,
-          ...(settings.args.length ? { args: settings.args } : {}),
-          ...(Object.keys(settings.env).length ? { env: restoreHidden(settings.env, before.env, "variable") } : {}),
-          ...(settings.cwd ? { cwd: settings.cwd } : {}),
-        }
-      : {
-          ...kept,
-          // Claude Code needs the type for a remote server; Claude Desktop ignores it.
-          type: "http",
-          url: settings.url,
-          ...(Object.keys(settings.headers).length
-            ? { headers: restoreHidden(settings.headers, before.headers, "header") }
-            : {}),
-        };
+  const entry = entryFor(settings, servers, previousName);
 
   // A renamed server keeps its place in the file.
   const next: Json = {};

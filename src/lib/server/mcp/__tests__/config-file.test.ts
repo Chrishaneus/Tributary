@@ -3,7 +3,13 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { HIDDEN_VALUE } from "#lib/common/mcp.ts";
-import { mayChangeServers, readServerSettings, removeServer, saveServer } from "#lib/server/mcp/config-file.ts";
+import {
+  draftServer,
+  mayChangeServers,
+  readServerSettings,
+  removeServer,
+  saveServer,
+} from "#lib/server/mcp/config-file.ts";
 import { loadServers } from "#lib/server/mcp/config.ts";
 
 let dir: string;
@@ -128,6 +134,21 @@ describe("MCP servers settings", () => {
       "isn't valid JSON",
     );
     expect(await readFile(file, "utf8")).toBe("{ not json");
+  });
+
+  it("builds unsaved settings for a test, with hidden values from the saved server", async () => {
+    await seed({ mcpServers: { a: { command: "node", env: { API_TOKEN: "abc" } } } });
+    const before = await readFile(file, "utf8");
+    expect(
+      await draftServer(
+        { name: "b", type: "stdio", command: "node", args: ["x"], env: { API_TOKEN: HIDDEN_VALUE } },
+        "a",
+      ),
+    ).toEqual({ type: "stdio", command: "node", args: ["x"], env: { API_TOKEN: "abc" } });
+    await expect(
+      draftServer({ name: "b", type: "stdio", command: "node", args: [], env: { API_TOKEN: HIDDEN_VALUE } }),
+    ).rejects.toThrow("Type the value of the variable API_TOKEN again.");
+    expect(await readFile(file, "utf8")).toBe(before);
   });
 
   it("removes a server", async () => {

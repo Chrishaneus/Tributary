@@ -15,6 +15,8 @@
     error,
     onsave,
     oncancel,
+    ontest,
+    test,
   }: {
     form: McpServerForm;
     /** The saved server's name; none when adding one. */
@@ -23,6 +25,9 @@
     error: string;
     onsave: () => void;
     oncancel: () => void;
+    /** Tests the settings as they are in the form. */
+    ontest: () => void;
+    test: { busy: boolean; ok?: boolean; text?: string } | null;
   } = $props();
 
   const adding = $derived(previousName === undefined);
@@ -119,6 +124,12 @@
   {#if error}<p class="error-text" role="alert">{error}</p>{/if}
   <div class="mcp-form-actions">
     <Button type="submit" disabled={saving}>{adding ? "Add server" : "Save"}</Button>
+    <Button type="button" variant="outline" onclick={ontest} disabled={test?.busy}>
+      {test?.busy ? "Testing…" : "Test"}
+    </Button>
     <Button type="button" variant="outline" onclick={oncancel}>Cancel</Button>
   </div>
+  {#if test?.text}
+    <p class={["mcp-test", test.ok ? "ok" : "error-text"]} role="status">{test.text}</p>
+  {/if}
 </form>

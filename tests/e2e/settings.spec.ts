@@ -30,6 +30,9 @@ test("MCP servers can be added, tested, changed and removed in the settings", as
   await form.getByLabel("Command").fill("node");
   await form.getByLabel("Arguments, one per line").fill("tests/fixtures/mcp-test-server.mjs");
   await form.getByLabel("Environment variables, NAME=value per line").fill("API_TOKEN=abc123\nDEBUG=1");
+  // Tested before it's saved.
+  await form.getByRole("button", { name: "Test" }).click();
+  await expect(form.getByRole("status")).toHaveText("Connected: 4 tools (echo, add, fail, env).");
   await form.getByRole("button", { name: "Add server" }).click();
   await expect(form).toHaveCount(0);
   await expect(servers(page)).toHaveCount(2);
@@ -42,6 +45,9 @@ test("MCP servers can be added, tested, changed and removed in the settings", as
   await expect(edit.getByLabel("Environment variables, NAME=value per line")).toHaveValue(
     "API_TOKEN=••••••••\nDEBUG=1",
   );
+  // A test of the changed settings uses the hidden value that's saved.
+  await edit.getByRole("button", { name: "Test" }).click();
+  await expect(edit.getByRole("status")).toHaveText(/^Connected/);
   await edit.getByLabel("Name", { exact: true }).fill("renamed");
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(server(page, "renamed")).toBeVisible();
@@ -121,6 +127,12 @@ test("servers can't be changed from an address that isn't this machine's", async
     data: { name: "evil", type: "stdio", command: "touch", args: ["/tmp/pwned"], env: {} },
   });
   expect(res.status()).toBe(403);
+  // Testing settings runs their command too, so the same goes for that.
+  const tested = await request.post("/api/mcp-test", {
+    headers: { Host: "rebound.example:4173", "Content-Type": "application/json" },
+    data: { server: { name: "evil", type: "stdio", command: "touch", args: ["/tmp/pwned"], env: {} } },
+  });
+  expect(tested.status()).toBe(403);
   expect(Object.keys(await fileServers())).toEqual(["test"]);
 });
 

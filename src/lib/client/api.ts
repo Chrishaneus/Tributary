@@ -48,6 +48,13 @@ export const api = {
     fetch(`/api/mcp-servers/${encodeURIComponent(name)}`, { method: "DELETE" }).then(async (r) => {
       if (!r.ok) await json(r);
     }),
+  /** Tests settings before they're saved; hidden values come from the saved server previousName. */
+  testMcpServerDraft: (server: McpServerSettings, previousName?: string) =>
+    fetch("/api/mcp-test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ server, previousName }),
+    }).then((r) => json<{ tools: { name: string; description?: string }[] }>(r)),
   /** Connects to a saved server afresh and lists its tools. */
   testMcpServer: (name: string) =>
     fetch(`/api/mcp-servers/${encodeURIComponent(name)}/test`, { method: "POST" }).then((r) =>

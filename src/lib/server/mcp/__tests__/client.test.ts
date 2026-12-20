@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { callTool, closeAll, listServers, listTools, resultText } from "#lib/server/mcp/client.ts";
+import { callTool, closeAll, listServers, listTools, probeServer, resultText } from "#lib/server/mcp/client.ts";
 import { McpConfigError, parseConfig } from "#lib/server/mcp/config.ts";
 import { fillArguments, runMcpTool } from "#lib/server/nodes/mcp.ts";
 
@@ -56,6 +56,18 @@ describe("MCP client", () => {
     await expect(callTool("test", "fail", {}, { signal: signal(), policy: open })).rejects.toThrow(
       "This tool always fails.",
     );
+  });
+
+  it("probes settings that aren't saved, without keeping the connection", async () => {
+    const tools = await probeServer(
+      "draft",
+      { type: "stdio", command: process.execPath, args: [testServer], env: {} },
+      open,
+    );
+    expect(tools.map((t) => t.name)).toEqual(["echo", "add", "fail", "env"]);
+    await expect(
+      probeServer("draft", { type: "http", url: "http://169.254.169.254/mcp", headers: {} }, open),
+    ).rejects.toThrow('Couldn\'t connect to the MCP server "draft"');
   });
 
   it("follows the network rules for remote servers, and names unknown servers", async () => {
