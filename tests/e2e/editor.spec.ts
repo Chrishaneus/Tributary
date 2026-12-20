@@ -474,3 +474,21 @@ test("the sidebar has a Nodes tab and a Workflows tab with the saved workflows a
   await expect(page.locator(".list li")).toHaveCount(0);
   await expect(workflowsTab.locator(".tab-count")).toHaveCount(0);
 });
+
+test("menus animate as they open and close, and checked boxes are filled in", async ({ page }) => {
+  const animation = (el: Element) => getComputedStyle(el).animationName;
+  await page.getByRole("button", { name: "Workflow", exact: true }).click();
+  const menu = page.getByRole("menu");
+  expect(await menu.evaluate(animation)).toBe("enter");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+
+  await page.locator(".wf-node", { hasText: "Claude" }).click();
+  const box = page.getByLabel("On failure, continue down an error branch");
+  const background = () => box.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const unchecked = await background();
+  await box.click();
+  await expect(box).toBeChecked();
+  // The color fades in, so wait for it to change.
+  await expect.poll(background).not.toBe(unchecked);
+});

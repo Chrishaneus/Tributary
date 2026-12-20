@@ -2,11 +2,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* The shadcn-svelte tabs and separator style themselves by orientation and the selected tab, which
-   bits-ui marks with data-orientation and data-state. */
+/* The shadcn-svelte components style themselves with data-open, data-checked and similar variants.
+   bits-ui marks those states with data-state and data-orientation instead, so the variants are mapped
+   to them here. Without these, menus open and close without their animation and checkboxes don't
+   change color when checked. */
+@custom-variant data-open (&[data-state="open"]);
+@custom-variant data-closed (&[data-state="closed"]);
+@custom-variant data-checked (&[data-state="checked"]);
+@custom-variant data-active (&[data-state="active"]);
 @custom-variant data-horizontal (&[data-orientation="horizontal"]);
 @custom-variant data-vertical (&[data-orientation="vertical"]);
-@custom-variant data-active (&[data-state="active"]);
 
 /*
  * shadcn-svelte theme tokens, set to the app's dark palette. The app is dark only, so :root and .dark
