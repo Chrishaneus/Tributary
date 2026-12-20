@@ -175,7 +175,16 @@
     <div class="section-title">Run log</div>
     <ul class="log">
       {#each log as entry, i (i)}
-        <li class={entry.kind}><span>{entry.time}</span> {entry.text}</li>
+        <li class={entry.kind}>
+          {#if entry.details}
+            <details class="log-details">
+              <summary><span>{entry.time}</span> {entry.text}</summary>
+              <pre>{entry.details}</pre>
+            </details>
+          {:else}
+            <span>{entry.time}</span> {entry.text}
+          {/if}
+        </li>
       {/each}
     </ul>
   {/if}

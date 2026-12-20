@@ -38,6 +38,12 @@ export function createRunRecorder(workflow: Workflow, input: string, trigger: Ru
     nodes: {},
   };
 
+  /** The tool calls a node made so far, kept when the node finishes or fails. */
+  const calls = (nodeId: string) => {
+    const toolCalls = record.nodes[nodeId]?.toolCalls;
+    return toolCalls?.length ? { toolCalls } : {};
+  };
+
   return {
     record,
     observe(event: RunEvent) {
@@ -45,10 +51,16 @@ export function createRunRecorder(workflow: Workflow, input: string, trigger: Ru
         case "node-start":
           record.nodes[event.nodeId] = { status: "running", input: event.input };
           break;
+        case "node-tool-call": {
+          const node = (record.nodes[event.nodeId] ??= { status: "running" });
+          node.toolCalls = [...(node.toolCalls ?? []), event.call];
+          break;
+        }
         case "node-end":
           record.nodes[event.nodeId] = {
             status: "success",
             input: record.nodes[event.nodeId]?.input,
+            ...calls(event.nodeId),
             output: clip(event.output),
             meta: event.meta,
             ...(event.branch ? { branch: event.branch } : {}),
@@ -61,6 +73,7 @@ export function createRunRecorder(workflow: Workflow, input: string, trigger: Ru
           record.nodes[event.nodeId] = {
             status: "error",
             input: record.nodes[event.nodeId]?.input,
+            ...calls(event.nodeId),
             error: event.error,
             ...(event.handled ? { branch: ERROR_BRANCH } : {}),
           };

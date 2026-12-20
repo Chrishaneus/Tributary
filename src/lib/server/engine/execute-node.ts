@@ -67,6 +67,7 @@ export async function executeNode(
         {
           onText: (text) => (vars ? undefined : ctx.emit({ type: "node-delta", nodeId: node.id, text })),
           onProgress: (text) => ctx.emit({ type: "node-progress", nodeId: node.id, text }),
+          onToolCall: (call) => ctx.emit({ type: "node-tool-call", nodeId: node.id, call }),
         },
       );
       return { output: result.text, meta: result.meta };
@@ -153,6 +154,7 @@ export async function executeNode(
         (text) => renderTemplate(text, input, ctx.outputs, vars),
         signal,
         netPolicy(),
+        (call) => ctx.emit({ type: "node-tool-call", nodeId: node.id, call }),
       );
       return { output: result.text, meta: result.meta };
     }

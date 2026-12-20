@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
-import type { AgentConfig } from "#lib/common/types.ts";
+import type { AgentConfig, ToolCallRecord } from "#lib/common/types.ts";
 
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));
 vi.mock("$app/env/private", () => env);
@@ -60,14 +60,15 @@ const answer = (text: string) => ({ model: "m", stop_reason: "end_turn", content
 
 function run(cfg: AgentConfig) {
   const progress: string[] = [];
+  const calls: ToolCallRecord[] = [];
   const result = runAgent(
     cfg,
     "the task",
     "",
     { signal: new AbortController().signal, policy: { blockPrivate: true, allowedHosts: [] } as never },
-    { onText: () => {}, onProgress: (line) => progress.push(line) },
+    { onText: () => {}, onProgress: (line) => progress.push(line), onToolCall: (call) => calls.push(call) },
   );
-  return { result, progress };
+  return { result, progress, calls };
 }
 
 beforeEach(() => {
@@ -104,13 +105,21 @@ describe("runAgent", () => {
       answer("ok"),
     );
 
-    const out = await run(config()).result;
+    const { result, calls } = run(config());
+    const out = await result;
 
     expect(fetched).toEqual([]);
     const messages = requests[1].messages as { content: { is_error?: boolean; content: string }[] }[];
     expect(messages[2].content[0]).toMatchObject({ is_error: true });
     expect(messages[2].content[0].content).toContain('"url" is required');
-    expect(out.meta.toolCalls).toEqual([{ name: "http_request", ok: false }]);
+    const failed = {
+      name: "http_request",
+      ok: false,
+      input: '{\n  "method": "GET"\n}',
+      result: 'Invalid input: "url" is required.',
+    };
+    expect(out.meta.toolCalls).toEqual([failed]);
+    expect(calls).toEqual([failed]);
   });
 
   it("switches tools off on the last allowed turn and asks for an answer", async () => {
@@ -154,7 +163,9 @@ describe("runAgent", () => {
     expect(mcpCalls).toEqual([["files", "echo", { text: "hi" }]]);
     const messages = requests[1].messages as { content: { content: string }[] }[];
     expect(messages[2].content[0].content).toBe("echo: hi");
-    expect(out.meta.toolCalls).toEqual([{ name: "files__echo", ok: true }]);
+    expect(out.meta.toolCalls).toEqual([
+      { name: "files__echo", ok: true, input: '{\n  "text": "hi"\n}', result: "echo: hi" },
+    ]);
   });
 
   it("sends only the tools that are switched on", async () => {

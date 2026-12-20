@@ -1,4 +1,4 @@
-import type { NodeStatus } from "#lib/common/types.ts";
+import type { NodeStatus, ToolCallRecord } from "#lib/common/types.ts";
 
 export interface NodeRunState {
   status: NodeStatus;
@@ -11,6 +11,8 @@ export interface NodeRunState {
   meta?: Record<string, unknown>;
   /** The output the node passed its data down, for branching nodes and handled failures. */
   branch?: string;
+  /** Tool calls the node made, with their arguments and results. */
+  toolCalls?: ToolCallRecord[];
 }
 
 /** Live run state per node id. Kept out of node data so it never gets saved with the workflow. */

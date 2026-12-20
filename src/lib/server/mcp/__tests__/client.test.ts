@@ -128,14 +128,27 @@ describe("MCP tool node", () => {
   });
 
   it("calls the tool with the filled-in arguments", async () => {
+    const calls: unknown[] = [];
     const result = await runMcpTool(
       { server: "test", tool: "add", arguments: '{ "a": "{{input}}", "b": 1 }', timeoutSeconds: 0 },
       render,
       signal(),
       open,
+      (call) => calls.push(call),
     );
     expect(JSON.parse(result.text)).toEqual({ sum: 43 });
-    expect(result.meta).toEqual({ server: "test", tool: "add", arguments: { a: 42, b: 1 } });
+    const call = { name: "test › add", ok: true, input: '{\n  "a": 42,\n  "b": 1\n}', result: result.text };
+    expect(result.meta).toEqual({ server: "test", tool: "add", toolCalls: [call] });
+    expect(calls).toEqual([call]);
+
+    // A failed call is recorded too, with the error.
+    calls.length = 0;
+    await expect(
+      runMcpTool({ server: "test", tool: "fail", arguments: "{}", timeoutSeconds: 0 }, render, signal(), open, (c) =>
+        calls.push(c),
+      ),
+    ).rejects.toThrow();
+    expect(calls).toEqual([expect.objectContaining({ name: "test › fail", ok: false })]);
     await expect(
       runMcpTool({ server: "test", tool: "nope", arguments: "{}", timeoutSeconds: 0 }, render, signal(), open),
     ).rejects.toThrow(/has no tool called "nope"/);

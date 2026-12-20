@@ -4,9 +4,22 @@ import { resetRunState, runState } from "#lib/client/state/run-state.svelte.ts";
 import { ERROR_BRANCH } from "#lib/common/branches.ts";
 import { dateTimeOf, timeOf } from "#lib/common/format.ts";
 import { truncationNote } from "#lib/common/truncation.ts";
-import type { RunEvent, RunRecord, Workflow } from "#lib/common/types.ts";
+import type { RunEvent, RunRecord, ToolCallRecord, Workflow } from "#lib/common/types.ts";
 
 const now = () => new Date().toLocaleTimeString();
+
+/** A tool call's log entry, which opens to its arguments and result. */
+export function toolCallEntry(label: string, call: ToolCallRecord, time: string): RunLogEntry {
+  const firstLine = call.ok ? "" : `: ${(call.result ?? "").split("\n")[0].slice(0, 120)}`;
+  return {
+    time,
+    text: `${label}: ${call.name} ${call.ok ? "returned" : "failed"}${firstLine}`,
+    kind: call.ok ? "info" : "error",
+    ...(call.input !== undefined
+      ? { details: `Arguments:\n${call.input}\n\n${call.ok ? "Result" : "Error"}:\n${call.result ?? ""}` }
+      : {}),
+  };
+}
 
 /**
  * Runs workflows from the editor and keeps what the run panel shows: the log, the final outputs, and
@@ -65,6 +78,7 @@ export class RunSession {
         error: n.error,
         meta: n.meta,
         branch: n.branch,
+        toolCalls: n.toolCalls,
       };
     }
     this.outputs = record.outputs;
@@ -81,6 +95,9 @@ export class RunSession {
       ...(missing
         ? [{ time: "", text: `${missing} node(s) from that run no longer exist.`, kind: "info" as const }]
         : []),
+      ...Object.entries(record.nodes).flatMap(([id, n]) =>
+        (n.toolCalls ?? []).map((call) => toolCallEntry(this.labelOf(id), call, "")),
+      ),
     ];
   }
 
@@ -111,6 +128,7 @@ export class RunSession {
           input: runState[event.nodeId]?.input,
           output: event.output,
           thinking: runState[event.nodeId]?.thinking,
+          toolCalls: runState[event.nodeId]?.toolCalls,
           meta: event.meta,
           branch: event.branch,
         };
@@ -134,6 +152,12 @@ export class RunSession {
       case "node-progress":
         this.#write(`${label}: ${event.text}`);
         break;
+      case "node-tool-call": {
+        const prev = runState[event.nodeId] ?? { status: "running", output: "" };
+        runState[event.nodeId] = { ...prev, toolCalls: [...(prev.toolCalls ?? []), event.call] };
+        this.log = [...this.log, toolCallEntry(label, event.call, now())];
+        break;
+      }
       case "node-skip":
         runState[event.nodeId] = { status: "skipped", output: "" };
         this.#write(`${label} skipped`);
@@ -142,6 +166,7 @@ export class RunSession {
         runState[event.nodeId] = {
           status: "error",
           input: runState[event.nodeId]?.input,
+          toolCalls: runState[event.nodeId]?.toolCalls,
           output: "",
           error: event.error,
           ...(event.handled ? { branch: ERROR_BRANCH } : {}),

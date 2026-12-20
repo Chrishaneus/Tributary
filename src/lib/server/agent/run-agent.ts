@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { MOCK_CLAUDE } from "$app/env/private";
-import type { AgentConfig } from "#lib/common/types.ts";
+import { toolCallRecord, type AgentConfig, type ToolCallRecord } from "#lib/common/types.ts";
 import { runAgentWithClaudeLogin } from "#lib/server/agent/run-agent-login.ts";
 import { runToolCall, toolsFor, type ToolContext } from "#lib/server/agent/tools.ts";
 import { getClient } from "#lib/server/claude/client.ts";
@@ -13,8 +13,10 @@ const MAX_TURN_RETRIES = 2;
 
 export interface AgentCallbacks {
   onText: (delta: string) => void;
-  /** One line per tool call, for the run log. */
+  /** One line per tool call as it starts, for the run log. */
   onProgress: (line: string) => void;
+  /** Each tool call once it's done, with its arguments and result. */
+  onToolCall?: (call: ToolCallRecord) => void;
 }
 
 /** A short description of a tool call for the run log, such as `http_request GET https://…`. */
@@ -58,7 +60,7 @@ export async function runAgent(
   ];
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: task }];
   const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
-  const toolCalls: { name: string; ok: boolean }[] = [];
+  const toolCalls: ToolCallRecord[] = [];
   let container: string | undefined;
   let turns = 0;
   let retries = 0;
@@ -138,8 +140,9 @@ export async function runAgent(
     // All of a turn's tool calls run at once, and their results go back together in one message.
     const results = await Promise.all(calls.map((call) => runToolCall(tools, call, toolCtx)));
     for (const [i, r] of results.entries()) {
-      toolCalls.push({ name: calls[i].name, ok: r.ok });
-      if (!r.ok) callbacks.onProgress(`${calls[i].name} failed: ${String(r.result.content).slice(0, 160)}`);
+      const record = toolCallRecord(calls[i].name, r.ok, calls[i].input, String(r.result.content));
+      toolCalls.push(record);
+      callbacks.onToolCall?.(record);
     }
     const content: Anthropic.Beta.BetaContentBlockParam[] = results.map((r) => r.result);
     if (turns + 1 >= config.maxTurns) {

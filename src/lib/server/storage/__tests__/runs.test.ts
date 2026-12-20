@@ -50,6 +50,25 @@ describe("run history", () => {
     expect(recorder.record.nodes.d).not.toHaveProperty("branch");
   });
 
+  it("records each tool call, and keeps them when the node finishes or fails", () => {
+    const recorder = createRunRecorder(wf, "in", "editor");
+    const call = (name: string, ok: boolean) => ({ name, ok, input: "{}", result: ok ? "done" : "nope" });
+    recorder.observe({ type: "node-start", nodeId: "agent", input: "task" });
+    recorder.observe({ type: "node-tool-call", nodeId: "agent", call: call("a", true) });
+    recorder.observe({ type: "node-tool-call", nodeId: "agent", call: call("b", false) });
+    recorder.observe({ type: "node-error", nodeId: "agent", error: "gave up" });
+    recorder.observe({ type: "node-start", nodeId: "mcp" });
+    recorder.observe({ type: "node-tool-call", nodeId: "mcp", call: call("c", true) });
+    recorder.observe({ type: "node-end", nodeId: "mcp", output: "done" });
+    recorder.observe({ type: "node-end", nodeId: "plain", output: "x" });
+    expect(recorder.record.nodes.agent).toMatchObject({
+      status: "error",
+      toolCalls: [call("a", true), call("b", false)],
+    });
+    expect(recorder.record.nodes.mcp).toMatchObject({ status: "success", toolCalls: [call("c", true)] });
+    expect(recorder.record.nodes.plain).not.toHaveProperty("toolCalls");
+  });
+
   it("lists runs newest first without node details", async () => {
     const older = await recordRun(false, "2026-01-01T00:00:00.000Z");
     const list = await listRuns("wf-runs");

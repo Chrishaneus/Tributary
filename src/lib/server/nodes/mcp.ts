@@ -1,3 +1,4 @@
+import { toolCallRecord, type ToolCallRecord } from "#lib/common/types.ts";
 import { callTool, listTools, type McpTool } from "#lib/server/mcp/client.ts";
 import type { NetPolicy } from "#lib/server/security/network-guard.ts";
 
@@ -60,6 +61,7 @@ export async function runMcpTool(
   render: (text: string) => string,
   signal: AbortSignal,
   policy: NetPolicy,
+  onToolCall?: (call: ToolCallRecord) => void,
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
   if (!config.server.trim()) throw new Error("Pick an MCP server.");
   if (!config.tool.trim()) throw new Error("Pick a tool.");
@@ -67,10 +69,19 @@ export async function runMcpTool(
   const tool = tools.find((t) => t.name === config.tool);
   if (!tool) throw new Error(`The MCP server "${config.server}" has no tool called "${config.tool}".`);
   const args = fillArguments(config.arguments, render, tool.inputSchema);
-  const text = await callTool(config.server, config.tool, args, {
-    signal,
-    policy,
-    ...(config.timeoutSeconds > 0 ? { timeoutMs: config.timeoutSeconds * 1000 } : {}),
-  });
-  return { text, meta: { server: config.server, tool: config.tool, arguments: args } };
+  const name = `${config.server} › ${config.tool}`;
+  let text: string;
+  try {
+    text = await callTool(config.server, config.tool, args, {
+      signal,
+      policy,
+      ...(config.timeoutSeconds > 0 ? { timeoutMs: config.timeoutSeconds * 1000 } : {}),
+    });
+  } catch (err) {
+    if (!signal.aborted) onToolCall?.(toolCallRecord(name, false, args, (err as Error).message));
+    throw err;
+  }
+  const call = toolCallRecord(name, true, args, text);
+  onToolCall?.(call);
+  return { text, meta: { server: config.server, tool: config.tool, toolCalls: [call] } };
 }

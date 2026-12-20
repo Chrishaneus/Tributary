@@ -1,7 +1,8 @@
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import type Anthropic from "@anthropic-ai/sdk";
-import type { AgentConfig } from "#lib/common/types.ts";
+import { toolCallRecord, type AgentConfig, type ToolCallRecord } from "#lib/common/types.ts";
+import type { AgentCallbacks } from "#lib/server/agent/run-agent.ts";
 import { runToolCall, type AgentTool, type ToolContext } from "#lib/server/agent/tools.ts";
 import { allowOnly, runClaudeCode } from "#lib/server/claude/claude-code.ts";
 
@@ -36,19 +37,20 @@ export async function runAgentWithClaudeLogin(
   system: string,
   tools: AgentTool[],
   ctx: ToolContext,
-  callbacks: { onText: (delta: string) => void; onProgress: (line: string) => void },
+  callbacks: AgentCallbacks,
   describeCall: (name: string, input: Record<string, unknown>) => string,
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
-  const toolCalls: { name: string; ok: boolean }[] = [];
+  const toolCalls: ToolCallRecord[] = [];
   const server = createSdkMcpServer({
     name: SERVER,
     tools: tools.map((t) =>
       tool(t.definition.name, t.definition.description ?? "", shapeOf(t.definition.input_schema), async (args) => {
         const call = { type: "tool_use", id: "", name: t.definition.name, input: args, caller: { type: "direct" } };
         const { result, ok } = await runToolCall(tools, call as Anthropic.Beta.BetaToolUseBlock, ctx);
-        toolCalls.push({ name: t.definition.name, ok });
         const text = String(result.content);
-        if (!ok) callbacks.onProgress(`${t.definition.name} failed: ${text.slice(0, 160)}`);
+        const record = toolCallRecord(t.definition.name, ok, args, text);
+        toolCalls.push(record);
+        callbacks.onToolCall?.(record);
         return { content: [{ type: "text" as const, text }], isError: !ok };
       }),
     ),

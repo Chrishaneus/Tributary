@@ -42,6 +42,28 @@
         </Collapsible.Content>
       </Collapsible.Root>
     {/if}
+    {#if run.toolCalls?.length}
+      <Collapsible.Root>
+        <Collapsible.Trigger class="collapsible-trigger hint">
+          <ChevronRight class="chevron size-3.5" />Tool calls ({run.toolCalls.length})
+        </Collapsible.Trigger>
+        <Collapsible.Content class="collapsible-content">
+          <ol class="tool-calls">
+            {#each run.toolCalls as call, i (i)}
+              <li>
+                <details>
+                  <summary class={call.ok ? "" : "error-text"}>{call.name} {call.ok ? "" : "(failed)"}</summary>
+                  <div class="field-label">Arguments</div>
+                  <pre>{call.input}</pre>
+                  <div class="field-label">{call.ok ? "Result" : "Error"}</div>
+                  <pre class={call.ok ? "" : "error"}>{call.result}</pre>
+                </details>
+              </li>
+            {/each}
+          </ol>
+        </Collapsible.Content>
+      </Collapsible.Root>
+    {/if}
     {#if run.error}
       <pre class="error">{run.error}</pre>
     {:else}

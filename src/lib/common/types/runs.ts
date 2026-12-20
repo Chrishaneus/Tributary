@@ -28,6 +28,8 @@ export type RunEvent =
   | { type: "node-skip"; nodeId: string }
   /** A step inside a node, such as an agent's tool call, for the run log. */
   | { type: "node-progress"; nodeId: string; text: string }
+  /** A tool call inside a node finished (an Agent's, or an MCP tool node's call). */
+  | { type: "node-tool-call"; nodeId: string; call: ToolCallRecord }
   | { type: "node-waiting"; nodeId: string; approvalId: string; message: string }
   | { type: "node-retry"; nodeId: string; attempt: number; error: string }
   /** handled: the node has an error branch, so the run goes on down that branch. */
@@ -48,6 +50,8 @@ export interface NodeRecord {
    * failure went down the error branch. Absent for other nodes, and in runs recorded before it existed.
    */
   branch?: string;
+  /** The node's tool calls, in the order they finished. */
+  toolCalls?: ToolCallRecord[];
 }
 
 export interface RunRecord {
@@ -73,3 +77,25 @@ export const previewOf = (text: string) =>
   text.length > INPUT_PREVIEW_CHARS
     ? `${text.slice(0, INPUT_PREVIEW_CHARS)}\n… (${text.length - INPUT_PREVIEW_CHARS} more characters)`
     : text;
+
+/** One tool call inside a node, with its arguments and result shortened. Older runs only have name and ok. */
+export interface ToolCallRecord {
+  name: string;
+  ok: boolean;
+  /** The arguments as JSON. */
+  input?: string;
+  /** What the tool returned, or why it failed. */
+  result?: string;
+}
+
+/** Tool call arguments and results longer than this are shortened in run events and history. */
+export const TOOL_PREVIEW_CHARS = 4_000;
+
+const shorten = (text: string) =>
+  text.length > TOOL_PREVIEW_CHARS
+    ? `${text.slice(0, TOOL_PREVIEW_CHARS)}\n… (${text.length - TOOL_PREVIEW_CHARS} more characters)`
+    : text;
+
+export function toolCallRecord(name: string, ok: boolean, input: unknown, result: string): ToolCallRecord {
+  return { name, ok, input: shorten(JSON.stringify(input ?? {}, null, 2)), result: shorten(result) };
+}

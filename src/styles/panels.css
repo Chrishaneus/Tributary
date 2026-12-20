@@ -113,6 +113,29 @@
   .log .success {
     color: #86efac;
   }
+  /* Tool calls in the log and in a node's last run open to their arguments and result. */
+  .log-details summary,
+  .tool-calls summary {
+    cursor: pointer;
+  }
+  .log-details pre,
+  .tool-calls pre {
+    margin: 4px 0 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 11.5px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+  .tool-calls {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    font-size: 12.5px;
+  }
 
   /* Presets */
   .presets {

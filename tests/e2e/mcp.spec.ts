@@ -38,6 +38,30 @@ test("an MCP tool node lists the server's tools and calls one in a run", async (
   await page.getByRole("button", { name: "▶ Run", exact: true }).click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await expect(page.locator(".result pre")).toHaveText("echo: hello");
+
+  // The call shows in the log, and opens to its arguments and result.
+  const entry = page.locator(".log li", { hasText: "MCP tool: test › echo returned" });
+  await entry.locator("summary").click();
+  await expect(entry.locator("pre")).toHaveText('Arguments:\n{\n  "text": "hello"\n}\n\nResult:\necho: hello');
+  await page.locator(".wf-node", { hasText: "MCP tool" }).click();
+  await inspector.getByText("Tool calls (1)").click();
+  await expect(inspector.locator(".tool-calls summary")).toHaveText(/test › echo/);
+
+  // History keeps it.
+  await page.locator(".wf-name").fill("MCP history test");
+  const saved = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().includes("/api/workflows/"));
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const { id } = (await (await saved).json()) as { id: string };
+  try {
+    await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+    await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+    await page.getByRole("button", { name: "History", exact: true }).click();
+    await page.locator(".runs li .run-link").first().click();
+    await expect(page.locator(".log li").first()).toContainText("Showing a past run");
+    await expect(page.locator(".log li", { hasText: "MCP tool: test › echo returned" })).toHaveCount(1);
+  } finally {
+    await page.evaluate(async (id) => fetch(`/api/workflows/${id}`, { method: "DELETE" }), id);
+  }
 });
 
 test("offers the servers from the MCP servers file", async ({ page }) => {

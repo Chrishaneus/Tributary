@@ -7,6 +7,8 @@ export interface RunLogEntry {
   time: string;
   text: string;
   kind: "info" | "error" | "success";
+  /** More to show when the entry is opened, such as a tool call's arguments and result. */
+  details?: string;
 }
 
 export const DRAG_MIME = "application/x-workflow-node";
