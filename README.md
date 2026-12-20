@@ -32,51 +32,54 @@ result: each node passes its output to the next. Claude is the default AI step.
   the page, a crash or restarting the server doesn't lose them. Next time, a bar offers to **Restore** or
   **Discard** them, and says if the workflow was saved again since. Saving deletes the draft. Turn drafts
   off under **Workflow → Keep unsaved drafts**, which also deletes the ones kept so far.
+- **MCP**: use the tools of any MCP server in workflows (an MCP tool node, or an Agent's tools), and run
+  saved workflows from MCP clients such as Claude Code. See [MCP](#mcp).
 - **Run history**: the last 50 runs of each saved workflow (from the editor, webhooks or schedules) are
   kept in `data/runs/`. Open one from **History** to see its results, and the path it took, on the canvas.
 
 ## Nodes
 
-| Node               | What it does                                                                                              |
-| ------------------ | --------------------------------------------------------------------------------------------------------- |
-| **Start**          |                                                                                                           |
-| Manual trigger     | Starts a run with the run input, or its sample input                                                      |
-| **AI**             |                                                                                                           |
-| Claude             | Asks Claude; text or JSON output, web search and fetch, thinking summaries                                |
-| Agent              | Claude works on a task over several turns with tools: HTTP requests, a browser, read-only git, web search |
-| Classify           | Claude picks one of your categories (or "other"); the run takes that category's branch                    |
-| **Connect**        |                                                                                                           |
-| HTTP request       | Calls a URL; can convert HTML to readable text                                                            |
-| Git                | GitHub, GitLab or Phabricator: read files and issues, open, read and update pull requests, comment        |
-| Slack message      | Posts to a Slack channel through an incoming webhook, then passes its input on                            |
-| Discord message    | Posts to a Discord channel through a webhook, then passes its input on                                    |
-| Teams message      | Posts to a Microsoft Teams channel through a workflow webhook, then passes its input on                   |
-| Email              | Sends an email through the SMTP server in `SECRET_SMTP_URL`                                               |
-| Browser            | Opens a page in headless Chromium and reads its text, HTML, matching elements or links                    |
-| RSS feed           | Reads the newest items of an RSS or Atom feed as a JSON list                                              |
-| Database           | Runs a read-only SQL query on Postgres or SQLite and returns the rows as JSON                             |
-| File               | Reads, writes, appends to or lists files inside the files folder                                          |
-| **Logic**          |                                                                                                           |
-| If                 | Sends its input down the true or false branch                                                             |
-| Switch             | Sends its input down the branch of the first matching case, or `default`                                  |
-| Approval           | Pauses the run until a person approves or rejects, then takes that branch                                 |
-| Call workflow      | Runs another saved workflow as one step; its Output results become this step's output                     |
-| Merge              | Combines several inputs into one                                                                          |
-| Wait               | Pauses before passing its input on                                                                        |
-| Code               | Runs a JavaScript snippet in a sandbox, with a memory and time limit                                      |
-| Template           | Builds text from placeholders                                                                             |
-| **Lists and data** |                                                                                                           |
-| Split              | Turns text into a JSON list                                                                               |
-| Filter             | Keeps the list items that match                                                                           |
-| Sort               | Sorts a list, optionally by a field                                                                       |
-| Limit              | Keeps the first or last items of a list                                                                   |
-| Aggregate          | Counts, sums, averages, finds the minimum or maximum, or lists distinct values, optionally grouped        |
-| JSON               | Picks a field from JSON                                                                                   |
-| Extract            | Pulls emails, links, numbers or a pattern out of text                                                     |
-| CSV                | Turns CSV into a JSON list, or a list into CSV                                                            |
-| Date and time      | Takes the current time or a date from the input, shifts it and formats it                                 |
-| **Finish**         |                                                                                                           |
-| Output             | Collects a result                                                                                         |
+| Node               | What it does                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------------------- |
+| **Start**          |                                                                                                       |
+| Manual trigger     | Starts a run with the run input, or its sample input                                                  |
+| **AI**             |                                                                                                       |
+| Claude             | Asks Claude; text or JSON output, web search and fetch, thinking summaries                            |
+| Agent              | Claude works on a task over several turns with tools: HTTP, a browser, read-only git, MCP, web search |
+| Classify           | Claude picks one of your categories (or "other"); the run takes that category's branch                |
+| **Connect**        |                                                                                                       |
+| HTTP request       | Calls a URL; can convert HTML to readable text                                                        |
+| Git                | GitHub, GitLab or Phabricator: read files and issues, open, read and update pull requests, comment    |
+| Slack message      | Posts to a Slack channel through an incoming webhook, then passes its input on                        |
+| Discord message    | Posts to a Discord channel through a webhook, then passes its input on                                |
+| Teams message      | Posts to a Microsoft Teams channel through a workflow webhook, then passes its input on               |
+| Email              | Sends an email through the SMTP server in `SECRET_SMTP_URL`                                           |
+| Browser            | Opens a page in headless Chromium and reads its text, HTML, matching elements or links                |
+| RSS feed           | Reads the newest items of an RSS or Atom feed as a JSON list                                          |
+| MCP tool           | Calls one tool on an MCP server, with JSON arguments that can use placeholders                        |
+| Database           | Runs a read-only SQL query on Postgres or SQLite and returns the rows as JSON                         |
+| File               | Reads, writes, appends to or lists files inside the files folder                                      |
+| **Logic**          |                                                                                                       |
+| If                 | Sends its input down the true or false branch                                                         |
+| Switch             | Sends its input down the branch of the first matching case, or `default`                              |
+| Approval           | Pauses the run until a person approves or rejects, then takes that branch                             |
+| Call workflow      | Runs another saved workflow as one step; its Output results become this step's output                 |
+| Merge              | Combines several inputs into one                                                                      |
+| Wait               | Pauses before passing its input on                                                                    |
+| Code               | Runs a JavaScript snippet in a sandbox, with a memory and time limit                                  |
+| Template           | Builds text from placeholders                                                                         |
+| **Lists and data** |                                                                                                       |
+| Split              | Turns text into a JSON list                                                                           |
+| Filter             | Keeps the list items that match                                                                       |
+| Sort               | Sorts a list, optionally by a field                                                                   |
+| Limit              | Keeps the first or last items of a list                                                               |
+| Aggregate          | Counts, sums, averages, finds the minimum or maximum, or lists distinct values, optionally grouped    |
+| JSON               | Picks a field from JSON                                                                               |
+| Extract            | Pulls emails, links, numbers or a pattern out of text                                                 |
+| CSV                | Turns CSV into a JSON list, or a list into CSV                                                        |
+| Date and time      | Takes the current time or a date from the input, shifts it and formats it                             |
+| **Finish**         |                                                                                                       |
+| Output             | Collects a result                                                                                     |
 
 **Git node.** Tokens come from `.env` as secrets (`SECRET_GITHUB_TOKEN`, `SECRET_GITLAB_TOKEN`,
 `SECRET_PHABRICATOR_TOKEN`). Reading public repositories works without a token; anything that changes the
@@ -238,6 +241,46 @@ The `input` field becomes the run input; a body without one is passed in as JSON
 when the run finishes, with each output's result under its label. **New token** replaces the token, and
 **Turn off** disables the URL.
 
+## MCP
+
+[MCP](https://modelcontextprotocol.io) (Model Context Protocol) is the open standard for giving AI apps
+tools. Tributary works with it both ways.
+
+**Using MCP servers.** List them in `data/mcp.json` (or the file `MCP_CONFIG` names), in the format Claude
+Desktop and Claude Code use:
+
+```json
+{
+  "mcpServers": {
+    "files": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "/srv/shared"] },
+    "issues": { "url": "https://example.com/mcp", "headers": { "Authorization": "Bearer {{secret.ISSUES_TOKEN}}" } }
+  }
+}
+```
+
+A server with `command` runs on this machine and talks over stdio; one with `url` is remote (streamable
+HTTP). Header and `env` values can use `{{secret.NAME}}`, which reads `SECRET_NAME` from `.env`. The file
+is read again when it changes. Then:
+
+- the **MCP tool** node picks a server and one of its tools, and calls it with JSON arguments. Text values
+  can hold placeholders; a value that is only a placeholder, such as `"{{input}}"`, becomes a number,
+  true/false, a list or an object when the tool expects one. **Fill in from the tool** starts the
+  arguments from the tool's parameters.
+- an **Agent** node can use every tool of the servers ticked in its settings, named `<server>__<tool>`.
+  This works with the Claude API and with the Claude Code login.
+
+**Running workflows from MCP clients.** Set `MCP_TOKEN` in `.env` and restart: `/mcp` becomes an MCP
+server. Open **MCP** in a saved workflow's side panel, tick **Offer to MCP clients** and save; the
+workflow becomes a tool named after it (`Summarize text` → `summarize_text`), whose `input` is the run
+input and whose result is the run's output. Add the server to Claude Code with:
+
+```bash
+claude mcp add --transport http tributary http://localhost:3000/mcp --header "Authorization: Bearer $MCP_TOKEN"
+```
+
+Runs started this way show as `mcp` in **History**. The desktop app makes up a new password at each
+launch, but `/mcp` only needs the token, so set `MCP_TOKEN` in its settings file to use it there too.
+
 ## Schedules
 
 Open **Schedule** in the side panel to run a saved workflow on a cron pattern, such as `0 9 * * 1-5`
@@ -290,6 +333,7 @@ src/
       engine/                 Runs workflows: scheduler, node dispatch, retries, per-item runs, templates
       nodes/                  The work each node kind does (HTTP, Git, Browser, data, conditions)
       claude/                 Anthropic SDK client, mock mode, model list, error messages
+      mcp/                    MCP servers file, MCP client connections, and /mcp's request handling
       security/               Sign-in, network rules, secrets
       storage/                Saved workflows and run history (JSON files)
       presets/                One file per preset workflow
@@ -326,6 +370,13 @@ The app sends a Content Security Policy that only allows its own scripts and con
 sites from framing it. Authorization and cookie headers are dropped when a redirect leaves the original site. A hostname whose DNS
 answer changes between the check and the request (DNS rebinding) can still slip past
 `HTTP_BLOCK_PRIVATE`; `HTTP_ALLOWED_HOSTS` doesn't have that gap. Keep API keys in `.env`, which is git-ignored.
+
+MCP servers in `mcp.json` with a `command` run as programs on the server's machine, with the server's
+permissions, so only add ones you trust. Commands can only come from that file, never from a workflow, so
+importing a workflow can't start a program. Remote MCP servers follow the same network rules as HTTP
+nodes. MCP tools can change things, so an Agent with MCP servers ticked can do whatever those servers
+allow; what a server's tools return is passed to Claude as data. `/mcp` is off until `MCP_TOKEN` is set,
+only offers workflows that are switched on, and refuses cross-site requests from browsers.
 
 Unsaved drafts are kept in the browser's `localStorage`, in plain text, with the same content a saved
 workflow has (but not its webhook token). Values passed as `{{secret.NAME}}` stay placeholders there, but a
