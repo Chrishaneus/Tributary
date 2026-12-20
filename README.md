@@ -246,8 +246,10 @@ when the run finishes, with each output's result under its label. **New token** 
 [MCP](https://modelcontextprotocol.io) (Model Context Protocol) is the open standard for giving AI apps
 tools. Tributary works with it both ways.
 
-**Using MCP servers.** List them in `data/mcp.json` (or the file `MCP_CONFIG` names), in the format Claude
-Desktop and Claude Code use:
+**Using MCP servers.** Add them under **Settings** (the gear at the top right, or `/settings`), where
+**Test** connects to a server and lists its tools. The settings page keeps them in `data/mcp.json` (or the
+file `MCP_CONFIG` names), in the format Claude Desktop and Claude Code use, so you can also edit that file
+or copy servers over from another app's file:
 
 ```json
 {
@@ -260,7 +262,9 @@ Desktop and Claude Code use:
 
 A server with `command` runs on this machine and talks over stdio; one with `url` is remote (streamable
 HTTP). Header and `env` values can use `{{secret.NAME}}`, which reads `SECRET_NAME` from `.env`. The file
-is read again when it changes. Then:
+is read again when it changes. The settings page doesn't show header values, or env values whose names
+look like keys (such as `API_TOKEN`), unless they only use `{{secret.NAME}}`; leaving the dots in place
+keeps the saved value. Then:
 
 - the **MCP tool** node picks a server and one of its tools, and calls it with JSON arguments. Text values
   can hold placeholders; a value that is only a placeholder, such as `"{{input}}"`, becomes a number,
@@ -327,13 +331,15 @@ src/
       editor/                 Editor, TopBar, Sidebar, SidePanel, the canvas node
       inspector/              Node settings: one component per kind in settings/, shared fields
       run/                    Run panel, schedule, history
+      settings/               The settings page (MCP servers)
       controls/               Small shared controls (Choice, Section)
       ui/                     shadcn-svelte components (generated; not linted or reformatted)
     server/                   Server only
       engine/                 Runs workflows: scheduler, node dispatch, retries, per-item runs, templates
       nodes/                  The work each node kind does (HTTP, Git, Browser, data, conditions)
       claude/                 Anthropic SDK client, mock mode, model list, error messages
-      mcp/                    MCP servers file, MCP client connections, and /mcp's request handling
+      mcp/                    MCP servers file (and the settings page's changes to it), MCP client
+                              connections, and /mcp's request handling
       security/               Sign-in, network rules, secrets
       storage/                Saved workflows and run history (JSON files)
       presets/                One file per preset workflow
@@ -372,7 +378,9 @@ answer changes between the check and the request (DNS rebinding) can still slip 
 `HTTP_BLOCK_PRIVATE`; `HTTP_ALLOWED_HOSTS` doesn't have that gap. Keep API keys in `.env`, which is git-ignored.
 
 MCP servers in `mcp.json` with a `command` run as programs on the server's machine, with the server's
-permissions, so only add ones you trust. Commands can only come from that file, never from a workflow, so
+permissions, so only add ones you trust. Without `APP_PASSWORD`, the settings page only changes servers
+when the app is opened at `localhost` or `127.0.0.1`, so a page that points its own hostname at this
+machine (DNS rebinding) can't add one. Commands can only come from that file, never from a workflow, so
 importing a workflow can't start a program. Remote MCP servers follow the same network rules as HTTP
 nodes. MCP tools can change things, so an Agent with MCP servers ticked can do whatever those servers
 allow; what a server's tools return is passed to Claude as data. `/mcp` is off until `MCP_TOKEN` is set,
