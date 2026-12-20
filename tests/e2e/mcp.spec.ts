@@ -164,6 +164,18 @@ test("offers a saved workflow to MCP clients, which can run it", async ({ page, 
     const result = await client.callTool({ name: "summarize_text", arguments: { input: "a long text" } });
     expect(result.isError).toBe(false);
     expect((result.content as { text: string }[])[0].text).toContain("[mock claude-opus-5-5]");
+
+    // The workflow is a resource too, with the run that just finished, and a prompt.
+    const { resources } = await client.listResources();
+    expect(resources.map((r) => r.uri)).toEqual(["tributary://workflows/summarize_text"]);
+    const read = await client.readResource({ uri: "tributary://workflows/summarize_text" });
+    const text = (read.contents[0] as { text: string }).text;
+    expect(text).toMatch(/^# Summarize text/);
+    expect(text).toMatch(/Finished at .* \(started from mcp\)\.\n\nInput:\n\na long text/);
+    const { prompts } = await client.listPrompts();
+    expect(prompts.map((p) => p.name)).toEqual(["summarize_text"]);
+    const prompt = await client.getPrompt({ name: "summarize_text", arguments: { input: "notes" } });
+    expect((prompt.messages[0].content as { text: string }).text).toContain("with the tool `summarize_text`");
     await client.close();
 
     // Without the token, nothing.

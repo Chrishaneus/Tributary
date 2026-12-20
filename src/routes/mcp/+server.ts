@@ -4,7 +4,7 @@ import { MCP_TOKEN } from "$app/env/private";
 import { runToCompletion } from "#lib/server/engine/run-workflow.ts";
 import { handleMcpMessage } from "#lib/server/mcp/server.ts";
 import { workflowOr400 } from "#lib/server/request-body.ts";
-import { createRunRecorder } from "#lib/server/storage/runs.ts";
+import { createRunRecorder, getRun, listRuns } from "#lib/server/storage/runs.ts";
 import { listWorkflows } from "#lib/server/storage/workflows.ts";
 import type { RequestHandler } from "./$types";
 
@@ -53,6 +53,10 @@ export const POST: RequestHandler = async ({ request, url }) => {
         const summary = await runToCompletion(parsed, input, signal, recorder.observe);
         await recorder.save().catch((err) => console.error("Couldn't save the run to history:", err));
         return summary;
+      },
+      lastRun: async (workflowId) => {
+        const [newest] = await listRuns(workflowId);
+        return newest ? getRun(workflowId, newest.id) : null;
       },
     },
     request.signal,

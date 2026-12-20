@@ -33,7 +33,9 @@
   </div>
   <p class="hint">
     MCP clients such as Claude Code and Claude Desktop can then run this workflow as the tool
-    <code>{mcpToolName(name)}</code>, with the run input as <code>input</code>. Runs go to History.
+    <code>{mcpToolName(name)}</code>, with the run input as <code>input</code>. Runs go to History. It's also a resource
+    (what it does and its last run) and a prompt, which Claude Code offers as
+    <code>/mcp__tributary__{mcpToolName(name)}</code>.
     {#if !isSaved}Save the workflow to offer it.{:else}Save to apply changes.{/if}
   </p>
   {#if serving === false}
