@@ -19,7 +19,9 @@ passes its output to the next. Claude is the default AI step.
   and web fetch, which run on Anthropic's servers.
 - **Other nodes**: triggers, HTTP, Git, Slack, a browser, branching, lists and more. See [Nodes](#nodes).
 - **Live runs**: each node shows whether it is running, done, skipped or failed, with a preview of its output.
-  Final results show up in the side panel, ready to copy.
+  The connections show the path the run took: the one whose data a node is working on moves, the ones
+  data went down turn green, and the rest (such as the branch an If didn't take) are dimmed. Final
+  results show up in the side panel, ready to copy.
 - **Presets**: ready-made workflows to start from (see below).
 - **Saving**: workflows are saved as JSON files in `data/workflows/`. **Export** downloads one as a file;
   **Import** opens a file as a new workflow.
@@ -28,7 +30,7 @@ passes its output to the next. Claude is the default AI step.
   **Discard** them, and says if the workflow was saved again since. Saving deletes the draft. Turn drafts
   off under **Workflow → Keep unsaved drafts**, which also deletes the ones kept so far.
 - **Run history**: the last 50 runs of each saved workflow (from the editor, webhooks or schedules) are
-  kept in `data/runs/`. Open one from **History** to see its results on the canvas.
+  kept in `data/runs/`. Open one from **History** to see its results, and the path it took, on the canvas.
 
 ## Nodes
 
