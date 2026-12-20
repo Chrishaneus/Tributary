@@ -47,7 +47,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | Classify           | Claude picks one of your categories (or "other"); the run takes that category's branch                    |
 | **Connect**        |                                                                                                           |
 | HTTP request       | Calls a URL; can convert HTML to readable text                                                            |
-| Git                | GitHub or GitLab: read a file, list issues, get a pull request with its diff, create an issue, comment    |
+| Git                | GitHub, GitLab or Phabricator: read files and issues, open, read and update pull requests, comment        |
 | Slack message      | Posts to a Slack channel through an incoming webhook, then passes its input on                            |
 | Discord message    | Posts to a Discord channel through a webhook, then passes its input on                                    |
 | Teams message      | Posts to a Microsoft Teams channel through a workflow webhook, then passes its input on                   |
@@ -77,6 +77,21 @@ result: each node passes its output to the next. Claude is the default AI step.
 | Date and time      | Takes the current time or a date from the input, shifts it and formats it                                 |
 | **Finish**         |                                                                                                           |
 | Output             | Collects a result                                                                                         |
+
+**Git node.** Tokens come from `.env` as secrets (`SECRET_GITHUB_TOKEN`, `SECRET_GITLAB_TOKEN`,
+`SECRET_PHABRICATOR_TOKEN`). Reading public repositories works without a token; anything that changes the
+server needs one.
+
+- **Create a pull request** (a merge request on GitLab) opens one from a branch that already exists. Leave
+  **Merge into** empty for the default branch. Its output has the new request's `number` and `url`, for
+  later nodes such as a Slack message.
+- **Update a pull request** changes the title, description, target branch, or closes or reopens it.
+  Fields left empty stay as they are.
+- **Phabricator** (and Phorge, its community fork) needs the server's address and a Conduit API token.
+  Revisions stand in for pull requests and tasks for issues: list open tasks, get a revision with its
+  diff, create a task, comment on a task or revision (`T12`, `D34`), and update a revision (abandon or
+  reclaim it). Phabricator makes revisions from diffs rather than branches, so it can't create one or
+  read a file.
 
 ## Getting started
 
