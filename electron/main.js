@@ -14,6 +14,7 @@ import { createServer } from "node:http";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { app, BrowserWindow, dialog, Menu, session, shell } from "electron";
+import { serveMcpOverStdio } from "./mcp-stdio.js";
 
 const APP_NAME = "Tributary";
 app.setName(APP_NAME);
@@ -25,6 +26,9 @@ if (existsSync(oldUserData)) app.setPath("userData", oldUserData);
 if (process.env.AWA_USER_DATA) app.setPath("userData", process.env.AWA_USER_DATA);
 // For tests: run with the window never shown on screen.
 const hidden = process.env.AWA_HIDDEN === "1";
+// `tributary --mcp-stdio`: no window, just an MCP server on stdin and stdout for a client such as Claude
+// Desktop, with the same workflows as the app.
+const stdioMode = process.argv.includes("--mcp-stdio");
 
 const userData = app.getPath("userData");
 const dataDir = path.join(userData, "data");
@@ -64,15 +68,24 @@ function listen(server, port) {
   });
 }
 
-/** Starts the app's server on a loopback port and returns its address and password. */
-async function startServer() {
+/** Reads the settings file and points the server at the user-data folder. */
+function useAppData() {
   if (existsSync(envFile)) process.loadEnvFile(envFile); // values from the real environment win
   mkdirSync(dataDir, { recursive: true });
-  const password = randomBytes(32).toString("base64url");
   Object.assign(process.env, {
     WORKFLOWS_DIR: path.join(dataDir, "workflows"),
     RUNS_DIR: path.join(dataDir, "runs"),
     FILES_DIR: path.join(dataDir, "files"),
+  });
+}
+
+const loadHandler = () => import(pathToFileURL(path.join(app.getAppPath(), "build", "handler.js")).href);
+
+/** Starts the app's server on a loopback port and returns its address and password. */
+async function startServer() {
+  useAppData();
+  const password = randomBytes(32).toString("base64url");
+  Object.assign(process.env, {
     APP_PASSWORD: password,
     // The browser talks to the server over plain HTTP; adapter-node would otherwise assume https.
     PROTOCOL_HEADER: "x-forwarded-proto",
@@ -80,7 +93,7 @@ async function startServer() {
   });
 
   // Imported only now: the server reads its settings when it loads.
-  const { handler } = await import(pathToFileURL(path.join(app.getAppPath(), "build", "handler.js")).href);
+  const { handler } = await loadHandler();
   const server = createServer((req, res) => {
     req.headers["x-forwarded-proto"] = "http";
     handler(req, res);
@@ -198,8 +211,21 @@ function buildMenu(currentWindow) {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
-// One window, one server: a second launch focuses the running app instead.
-if (!app.requestSingleInstanceLock()) {
+if (stdioMode) {
+  // Runs next to an open window, so no single-instance lock; quits when the client closes stdin.
+  app.whenReady().then(async () => {
+    app.dock?.hide();
+    try {
+      useAppData();
+      await serveMcpOverStdio(loadHandler);
+      app.exit(0);
+    } catch (err) {
+      console.error(err);
+      app.exit(1);
+    }
+  });
+} else if (!app.requestSingleInstanceLock()) {
+  // One window, one server: a second launch focuses the running app instead.
   app.quit();
 } else {
   let mainWindow;

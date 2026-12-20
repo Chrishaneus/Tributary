@@ -1,13 +1,13 @@
 import { json, redirect } from "@sveltejs/kit";
 import type { Handle, ServerInit } from "@sveltejs/kit/hooks";
 import { building } from "$app/env";
-import { APP_PASSWORD } from "$app/env/private";
+import { APP_PASSWORD, NO_SCHEDULES } from "$app/env/private";
 import { isValidSession, SESSION_COOKIE } from "#lib/server/security/auth.ts";
 import { startScheduler } from "#lib/server/scheduler.ts";
 
-/** Starts scheduled workflows when the server starts (not while building). */
+/** Starts scheduled workflows when the server starts (not while building, nor with NO_SCHEDULES). */
 export const init: ServerInit = async () => {
-  if (!building) await startScheduler();
+  if (!building && !NO_SCHEDULES) await startScheduler();
 };
 
 /**

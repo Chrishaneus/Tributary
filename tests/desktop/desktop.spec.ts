@@ -1,7 +1,10 @@
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from "@playwright/test";
 
 let app: ElectronApplication;
@@ -123,4 +126,40 @@ test("ignores a port file it can't use", async () => {
   await writeFile(path.join(userData, "server-port"), "not a port\n");
   await launch();
   expect(new URL(page.url()).port).toMatch(/^\d+$/);
+});
+
+test("serves its workflows to an MCP client over stdio with --mcp-stdio, next to the open window", async () => {
+  // The workflow the window saves is offered to MCP clients.
+  await page.locator(".wf-name").fill("Desktop stdio");
+  await page.getByRole("button", { name: "MCP", exact: true }).click();
+  await page.getByLabel("Offer to MCP clients").click();
+  await page.keyboard.press("Control+s");
+  await expect.poll(async () => readdir(path.join(userData, "data", "workflows")).catch(() => [])).toHaveLength(1);
+
+  const electronPath = createRequire(import.meta.url)("electron") as string;
+  const client = new Client({ name: "desktop-test", version: "1.0.0" });
+  await client.connect(
+    new StdioClientTransport({
+      command: electronPath,
+      args: [".", "--mcp-stdio"],
+      env: {
+        ...(process.env as Record<string, string>),
+        MOCK_CLAUDE: "1",
+        AWA_USER_DATA: userData,
+        ANTHROPIC_API_KEY: "",
+      },
+      stderr: "ignore",
+    }),
+  );
+  try {
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name)).toEqual(["desktop_stdio"]);
+    const result = await client.callTool({ name: "desktop_stdio", arguments: { input: "hi" } });
+    expect(result.isError).toBe(false);
+    expect((result.content as { text: string }[])[0].text).toContain("[mock");
+  } finally {
+    await client.close();
+  }
+  // The window's app is still running.
+  await expect(page.locator(".wf-node")).toHaveCount(3);
 });
