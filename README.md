@@ -32,8 +32,9 @@ result: each node passes its output to the next. Claude is the default AI step.
   the page, a crash or restarting the server doesn't lose them. Next time, a bar offers to **Restore** or
   **Discard** them, and says if the workflow was saved again since. Saving deletes the draft. Turn drafts
   off under **Workflow → Keep unsaved drafts**, which also deletes the ones kept so far.
-- **MCP**: use the tools of any MCP server in workflows (an MCP tool node, or an Agent's tools), and run
-  saved workflows from MCP clients such as Claude Code. See [MCP](#mcp).
+- **MCP**: use the tools, resources and prompts of any MCP server in workflows (an MCP tool node, or an
+  Agent's tools), and run saved workflows from MCP clients such as Claude Code and Claude Desktop, over
+  HTTP or stdio. See [MCP](#mcp).
 - **Run history**: the last 50 runs of each saved workflow (from the editor, webhooks or schedules) are
   kept in `data/runs/`. Open one from **History** to see its results, and the path it took, on the canvas.
 
@@ -56,7 +57,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | Email              | Sends an email through the SMTP server in `SECRET_SMTP_URL`                                           |
 | Browser            | Opens a page in headless Chromium and reads its text, HTML, matching elements or links                |
 | RSS feed           | Reads the newest items of an RSS or Atom feed as a JSON list                                          |
-| MCP tool           | Calls one tool on an MCP server, with JSON arguments that can use placeholders                        |
+| MCP tool           | Calls a tool, reads a resource or gets a prompt from an MCP server; arguments can use placeholders    |
 | Database           | Runs a read-only SQL query on Postgres or SQLite and returns the rows as JSON                         |
 | File               | Reads, writes, appends to or lists files inside the files folder                                      |
 | **Logic**          |                                                                                                       |
@@ -246,10 +247,11 @@ when the run finishes, with each output's result under its label. **New token** 
 [MCP](https://modelcontextprotocol.io) (Model Context Protocol) is the open standard for giving AI apps
 tools. Tributary works with it both ways.
 
-**Using MCP servers.** Add them under **Settings** (the gear at the top right, or `/settings`), where
-**Test** connects to a server and lists its tools. The settings page keeps them in `data/mcp.json` (or the
-file `MCP_CONFIG` names), in the format Claude Desktop and Claude Code use, so you can also edit that file
-or copy servers over from another app's file:
+**Using MCP servers.** Add them under **Settings** (the gear at the top right, `/settings`, or File →
+Settings in the desktop app). **Paste JSON** takes a server's settings as its README shows them, or a
+whole `mcpServers` file from another app; **Test** connects and lists the tools, before or after saving.
+The settings page keeps the servers in `data/mcp.json` (or the file `MCP_CONFIG` names), in the format
+Claude Desktop and Claude Code use, so you can also edit that file:
 
 ```json
 {
@@ -266,12 +268,27 @@ is read again when it changes. The settings page doesn't show header values, or 
 look like keys (such as `API_TOKEN`), unless they only use `{{secret.NAME}}`; leaving the dots in place
 keeps the saved value. Then:
 
-- the **MCP tool** node picks a server and one of its tools, and calls it with JSON arguments. Text values
-  can hold placeholders; a value that is only a placeholder, such as `"{{input}}"`, becomes a number,
-  true/false, a list or an object when the tool expects one. **Fill in from the tool** starts the
-  arguments from the tool's parameters.
-- an **Agent** node can use every tool of the servers ticked in its settings, named `<server>__<tool>`.
-  This works with the Claude API and with the Claude Code login.
+- the **MCP tool** node picks a server and an action:
+  - **Call a tool** with JSON arguments. Text values can hold placeholders; a value that is only a
+    placeholder, such as `"{{input}}"`, becomes a number, true/false, a list or an object when the tool
+    expects one. **Fill in from the tool** starts the arguments from the tool's parameters.
+  - **Read a resource** by URI, picked from the server's list or typed, with placeholders (resource
+    templates such as `file:///{path}` are filled in by hand).
+  - **Get a prompt**: its messages as text, ready for a Claude node, with text arguments.
+- an **Agent** node can use every tool of the servers ticked in its settings, named `<server>__<tool>`,
+  and `<server>__read_resource` for servers with resources. This works with the Claude API and with the
+  Claude Code login. Tick **Ask a person before each call** under a server to pause the run at each of
+  its tool calls, with the arguments, until someone approves or rejects it under **Approvals** (a
+  rejection is passed to Claude; no answer within an hour stops the run).
+
+Each call, from either node, shows in the run log and in the node's last run with its arguments and
+result (opened from the log line), and stays in **History**.
+
+**Servers that need a sign-in.** Remote servers that use OAuth have a **Sign in** button in the settings.
+Their sign-in page opens in a new tab (in the desktop app, your default browser) and comes back to
+`/api/mcp-oauth/callback`. The tokens are kept in `mcp-oauth.json` next to the servers file, only readable
+by you and never sent to the browser, and are refreshed as needed. When a sign-in runs out, runs fail with
+a message to sign in again.
 
 **Running workflows from MCP clients.** Set `MCP_TOKEN` in `.env` and restart: `/mcp` becomes an MCP
 server. Open **MCP** in a saved workflow's side panel, tick **Offer to MCP clients** and save; the
@@ -282,8 +299,29 @@ input and whose result is the run's output. Add the server to Claude Code with:
 claude mcp add --transport http tributary http://localhost:3000/mcp --header "Authorization: Bearer $MCP_TOKEN"
 ```
 
-Runs started this way show as `mcp` in **History**. The desktop app makes up a new password at each
-launch, but `/mcp` only needs the token, so set `MCP_TOKEN` in its settings file to use it there too.
+Runs started this way show as `mcp` in **History**. Each offered workflow is also a resource,
+`tributary://workflows/<tool>`, that says what it does and how its last run went, and a prompt that
+asks the model to run it (Claude Code lists it as `/mcp__tributary__<tool>`). The desktop app makes up
+a new password at each launch, but `/mcp` only needs the token, so set `MCP_TOKEN` in its settings file to
+use it there too.
+
+**Over stdio**, an MCP client starts Tributary itself, with no port or token to set up. For Claude
+Desktop's `claude_desktop_config.json`, with the desktop app installed:
+
+```json
+{ "mcpServers": { "tributary": { "command": "tributary", "args": ["--mcp-stdio"] } } }
+```
+
+(use the full path to the app's executable if it isn't on your `PATH`), or from this project, after
+`npm run build`:
+
+```json
+{ "mcpServers": { "tributary": { "command": "node", "args": ["/path/to/project/scripts/mcp-stdio.js"] } } }
+```
+
+The desktop app's way uses its workflows and settings file and runs next to an open window; the
+project's way uses the project's `.env` and `data` folder. Either way, schedules keep running only in
+the app you opened (`NO_SCHEDULES`).
 
 ## Schedules
 
@@ -375,16 +413,22 @@ addresses (such as `169.254.169.254`), which are always refused. Before others c
 The app sends a Content Security Policy that only allows its own scripts and connections, and stops other
 sites from framing it. Authorization and cookie headers are dropped when a redirect leaves the original site. A hostname whose DNS
 answer changes between the check and the request (DNS rebinding) can still slip past
-`HTTP_BLOCK_PRIVATE`; `HTTP_ALLOWED_HOSTS` doesn't have that gap. Keep API keys in `.env`, which is git-ignored.
+`HTTP_BLOCK_PRIVATE`; `HTTP_ALLOWED_HOSTS` doesn't have that gap. Keep API keys in `.env`, which is git-ignored, as are
+`data/mcp.json` and `data/mcp-oauth.json`.
 
 MCP servers in `mcp.json` with a `command` run as programs on the server's machine, with the server's
 permissions, so only add ones you trust. Without `APP_PASSWORD`, the settings page only changes servers
 when the app is opened at `localhost` or `127.0.0.1`, so a page that points its own hostname at this
-machine (DNS rebinding) can't add one. Commands can only come from that file, never from a workflow, so
-importing a workflow can't start a program. Remote MCP servers follow the same network rules as HTTP
-nodes. MCP tools can change things, so an Agent with MCP servers ticked can do whatever those servers
-allow; what a server's tools return is passed to Claude as data. `/mcp` is off until `MCP_TOKEN` is set,
-only offers workflows that are switched on, and refuses cross-site requests from browsers.
+machine (DNS rebinding) can't add one; testing settings before saving them runs their command, so it
+follows the same rule. Commands can only come from that file, never from a workflow, so importing a
+workflow can't start a program. Remote MCP servers, and their OAuth sign-ins, follow the same network
+rules as HTTP nodes. The sign-in callback works without the app's password (the desktop app opens sign-in
+pages in the default browser), but only finishes a sign-in started from the settings, within ten
+minutes. MCP tools can change things, so an Agent with MCP servers ticked can do whatever those servers
+allow; tick **Ask a person before each call** for servers whose tools shouldn't run unchecked. What a
+server's tools return is passed to Claude as data. `/mcp` is off until `MCP_TOKEN` is set, only offers
+workflows that are switched on, and refuses cross-site requests from browsers. Over stdio, the app's
+server listens on a random loopback port, with a token and a password made up for that run.
 
 Unsaved drafts are kept in the browser's `localStorage`, in plain text, with the same content a saved
 workflow has (but not its webhook token). Values passed as `{{secret.NAME}}` stay placeholders there, but a
