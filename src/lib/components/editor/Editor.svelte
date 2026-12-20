@@ -55,6 +55,7 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import PresetList from "#lib/components/editor/PresetList.svelte";
   import Sidebar from "#lib/components/editor/Sidebar.svelte";
+  import WorkflowEdgeView from "#lib/components/editor/WorkflowEdge.svelte";
   import WorkflowNodeView from "#lib/components/editor/WorkflowNode.svelte";
   import { NODE_META } from "#lib/common/node-catalog.ts";
   import { downloadWorkflow, readJsonFile } from "#lib/client/files.ts";
@@ -87,6 +88,8 @@
   let { presets, saved: initialSaved, defaultModel, signInEnabled = false }: Props = $props();
 
   const nodeTypes = { workflow: WorkflowNodeView };
+  // Every connection is drawn by WorkflowEdge, which marks the path the run on the canvas took.
+  const edgeTypes = { default: WorkflowEdgeView };
   const flow = useSvelteFlow();
 
   const initial = untrack(() => starterWorkflow(defaultModel));
@@ -677,6 +680,7 @@
       bind:nodes
       bind:edges
       {nodeTypes}
+      {edgeTypes}
       onnodeclick={({ node }) => (selectedId = node.id)}
       onpaneclick={() => (selectedId = null)}
       onnodecontextmenu={({ event, node }) => openNodeMenu(event, node)}
@@ -694,7 +698,7 @@
         if (deleted.some((n) => n.id === selectedId)) selectedId = null;
       }}
       deleteKey={["Backspace", "Delete"]}
-      defaultEdgeOptions={{ animated: session.running, markerEnd: { type: MarkerType.ArrowClosed } }}
+      defaultEdgeOptions={{ markerEnd: { type: MarkerType.ArrowClosed } }}
       forceColorMode="dark"
       fitView
       fitViewOptions={{ padding: 0.2 }}

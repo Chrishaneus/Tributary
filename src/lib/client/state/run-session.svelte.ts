@@ -1,6 +1,7 @@
 import { runWorkflow } from "#lib/client/api.ts";
 import type { RunLogEntry } from "#lib/client/flow.ts";
 import { resetRunState, runState } from "#lib/client/state/run-state.svelte.ts";
+import { ERROR_BRANCH } from "#lib/common/branches.ts";
 import { dateTimeOf, timeOf } from "#lib/common/format.ts";
 import { truncationNote } from "#lib/common/truncation.ts";
 import type { RunEvent, RunRecord, Workflow } from "#lib/common/types.ts";
@@ -57,7 +58,14 @@ export class RunSession {
   show(record: RunRecord, currentNodeIds: string[]) {
     resetRunState();
     for (const [id, n] of Object.entries(record.nodes)) {
-      runState[id] = { status: n.status, input: n.input, output: n.output ?? "", error: n.error, meta: n.meta };
+      runState[id] = {
+        status: n.status,
+        input: n.input,
+        output: n.output ?? "",
+        error: n.error,
+        meta: n.meta,
+        branch: n.branch,
+      };
     }
     this.outputs = record.outputs;
     const missing = Object.keys(record.nodes).filter((id) => !currentNodeIds.includes(id)).length;
@@ -104,6 +112,7 @@ export class RunSession {
           output: event.output,
           thinking: runState[event.nodeId]?.thinking,
           meta: event.meta,
+          branch: event.branch,
         };
         {
           const note = truncationNote(event.meta);
@@ -135,6 +144,7 @@ export class RunSession {
           input: runState[event.nodeId]?.input,
           output: "",
           error: event.error,
+          ...(event.handled ? { branch: ERROR_BRANCH } : {}),
         };
         this.#write(
           event.handled

@@ -217,3 +217,32 @@
     flex-shrink: 0;
   }
 }
+
+/* The path a run took (see run-path.ts): data moving down a connection, connections it went down, and
+   the ones it didn't. Svelte Flow's own (unlayered) styles draw the line from these variables, so they're
+   set on the line itself; a selected connection keeps its selection color. */
+@layer components {
+  .svelte-flow__edge-path.wf-edge-taken {
+    --xy-edge-stroke: var(--ok);
+    --xy-edge-stroke-width: 2.25;
+  }
+  .svelte-flow__edge-path.wf-edge-flowing {
+    --xy-edge-stroke: var(--brand);
+    --xy-edge-stroke-width: 2.25;
+    stroke-dasharray: 6 4;
+    animation: wf-edge-flow 0.6s linear infinite;
+  }
+  .svelte-flow__edge-path.wf-edge-untaken {
+    opacity: 0.25;
+  }
+  @keyframes wf-edge-flow {
+    to {
+      stroke-dashoffset: -10;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .svelte-flow__edge-path.wf-edge-flowing {
+      animation: none;
+    }
+  }
+}

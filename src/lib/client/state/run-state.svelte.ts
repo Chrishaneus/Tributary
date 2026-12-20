@@ -9,6 +9,8 @@ export interface NodeRunState {
   thinking?: string;
   error?: string;
   meta?: Record<string, unknown>;
+  /** The output the node passed its data down, for branching nodes and handled failures. */
+  branch?: string;
 }
 
 /** Live run state per node id. Kept out of node data so it never gets saved with the workflow. */
