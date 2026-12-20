@@ -136,6 +136,7 @@ export async function executeNode(
           body: fill(c.body),
           sourceBranch: fill(c.sourceBranch),
           targetBranch: fill(c.targetBranch),
+          diff: fill(c.diff),
           draft: c.draft,
           state: c.state,
           tokenSecret: c.tokenSecret,

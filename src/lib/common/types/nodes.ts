@@ -100,7 +100,7 @@ export interface GitConfig {
   /** API base URL for self-hosted servers; empty for github.com / gitlab.com. Phabricator needs its server's URL. */
   baseUrl: string;
   action: "get-file" | "list-issues" | "get-pr" | "create-issue" | "comment" | "create-pr" | "update-pr";
-  /** owner/name on GitHub, group/name on GitLab. Not used on Phabricator. */
+  /** owner/name on GitHub, group/name on GitLab. On Phabricator, an optional repository PHID for new revisions. */
   repo: string;
   path: string;
   /** Branch, tag or commit for get-file; empty for the default branch. */
@@ -113,6 +113,8 @@ export interface GitConfig {
   sourceBranch: string;
   /** create-pr: the branch to merge into (empty for the default branch). update-pr: a new one, or empty. */
   targetBranch: string;
+  /** create-pr on Phabricator: the raw diff to make the revision from (usually {{input}}). */
+  diff: string;
   /** create-pr: open it as a draft. */
   draft: boolean;
   /** update-pr: close or reopen it, or leave the state alone. */

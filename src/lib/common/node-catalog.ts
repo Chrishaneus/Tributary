@@ -83,6 +83,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       body: "",
       sourceBranch: "",
       targetBranch: "",
+      diff: "",
       draft: false,
       state: "",
       tokenSecret: "GITHUB_TOKEN",

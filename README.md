@@ -89,9 +89,10 @@ server needs one.
   Fields left empty stay as they are.
 - **Phabricator** (and Phorge, its community fork) needs the server's address and a Conduit API token.
   Revisions stand in for pull requests and tasks for issues: list open tasks, get a revision with its
-  diff, create a task, comment on a task or revision (`T12`, `D34`), and update a revision (abandon or
-  reclaim it). Phabricator makes revisions from diffs rather than branches, so it can't create one or
-  read a file.
+  diff, create a task, comment on a task or revision (`T12`, `D34`), create a revision, and update one
+  (abandon or reclaim it). Phabricator makes revisions from a raw diff rather than a branch: give
+  **Create a revision** the output of `git diff` (for example `{{input}}`), and optionally the
+  repository's PHID. It can't read files.
 
 ## Getting started
 

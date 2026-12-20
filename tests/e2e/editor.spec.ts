@@ -537,6 +537,7 @@ test("the Git node's settings follow the action and the provider", async ({ page
     "Get a revision",
     "Create a task",
     "Comment on a task or revision",
+    "Create a revision",
     "Update a revision",
   ]);
   await page.keyboard.press("Escape");

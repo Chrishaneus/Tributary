@@ -16,6 +16,7 @@ const request = (patch: Partial<GitRequest>): GitRequest => ({
   body: "",
   sourceBranch: "",
   targetBranch: "",
+  diff: "",
   draft: false,
   state: "",
   tokenSecret: "",
@@ -350,6 +351,27 @@ describe("Git node on Phabricator", () => {
     });
   });
 
+  it("creates a revision from a raw diff", async () => {
+    process.env.SECRET_GH = "api-token";
+    const api = fakeApi(ok({ id: 77, phid: "PHID-DIFF-7" }), ok({ object: { id: 40, phid: "PHID-DREV-1" } }));
+    const result = await runGit(
+      phab({ action: "create-pr", diff: "diff --git a b", title: "Fix", body: "Why", repo: "PHID-REPO-1" }),
+      signal(),
+      open,
+    );
+    expect(conduitCall(api, 0).url).toMatch(/differential\.createrawdiff$/);
+    expect(conduitCall(api, 0).params).toMatchObject({ diff: "diff --git a b", repositoryPHID: "PHID-REPO-1" });
+    expect(conduitCall(api, 1).url).toMatch(/differential\.revision\.edit$/);
+    expect(conduitCall(api, 1).params).not.toHaveProperty("objectIdentifier");
+    expect(conduitCall(api, 1).params.transactions).toEqual([
+      { type: "update", value: "PHID-DIFF-7" },
+      { type: "title", value: "Fix" },
+      { type: "summary", value: "Why" },
+      { type: "repositoryPHID", value: "PHID-REPO-1" },
+    ]);
+    expect(JSON.parse(result.text)).toEqual({ number: "D40", url: "https://phab.example.com/D40", diff: 77 });
+  });
+
   it("creates a task", async () => {
     process.env.SECRET_GH = "api-token";
     const api = fakeApi(ok({ object: { id: 51, phid: "PHID-TASK-1" } }));
@@ -373,7 +395,10 @@ describe("Git node on Phabricator", () => {
     await expect(runGit(phab({ baseUrl: "" }), signal(), open)).rejects.toThrow(/server's address/);
     await expect(runGit(phab({ tokenSecret: "" }), signal(), open)).rejects.toThrow(/needs a token/);
     process.env.SECRET_GH = "api-token";
-    await expect(runGit(phab({ action: "create-pr" }), signal(), open)).rejects.toThrow(/from a diff/);
+    await expect(runGit(phab({ action: "create-pr", title: "T" }), signal(), open)).rejects.toThrow(/Enter the diff/);
+    await expect(
+      runGit(phab({ action: "create-pr", title: "T", diff: "d", repo: "rP" }), signal(), open),
+    ).rejects.toThrow(/isn't a repository PHID/);
     await expect(runGit(phab({ action: "comment", number: "12", body: "x" }), signal(), open)).rejects.toThrow(
       /T12 for a task/,
     );

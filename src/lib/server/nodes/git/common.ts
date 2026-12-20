@@ -11,6 +11,7 @@ export type GitRequest = Pick<GitConfig, "provider" | "action" | "draft" | "stat
   body: string;
   sourceBranch: string;
   targetBranch: string;
+  diff: string;
   /** Name of the secret holding the token (read from SECRET_<name>); empty for no token. */
   tokenSecret: string;
 };

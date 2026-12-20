@@ -174,6 +174,7 @@ const gitRead: AgentTool = {
         body: "",
         sourceBranch: "",
         targetBranch: "",
+        diff: "",
         draft: false,
         state: "",
         tokenSecret: ctx.config.gitTokenSecret,

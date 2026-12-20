@@ -210,9 +210,12 @@ it("checks Phabricator settings", () => {
     "error: Phabricator needs a token secret (a Conduit API token).",
   ]);
   const server = { baseUrl: "https://phab.example.com" };
-  expect(check({ ...server, action: "create-pr", sourceBranch: "a", title: "T" })).toEqual([
-    "error: Phabricator makes revisions from a diff, not a branch, so creating one isn't available.",
+  expect(check({ ...server, action: "create-pr", repo: "rP" })).toEqual([
+    "error: Enter the diff to make the revision from, such as {{input}}.",
+    "error: Enter the revision title.",
+    "error: The repository must be a PHID (PHID-REPO-…), or empty.",
   ]);
+  expect(check({ ...server, action: "create-pr", diff: "{{input}}", title: "T" })).toEqual([]);
   expect(check({ ...server, action: "comment", number: "12", body: "hi" })).toEqual([
     "error: Enter the task or revision as T12 or D34.",
   ]);

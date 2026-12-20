@@ -1,6 +1,6 @@
 // Phabricator (and Phorge, its community fork) through the Conduit API. Revisions in Differential stand in
-// for pull requests and tasks in Maniphest for issues. A revision is made from a diff rather than a
-// branch, so "Create a pull request" and "Read a file" aren't offered here.
+// for pull requests and tasks in Maniphest for issues. A revision is made from a raw diff rather than a
+// branch, and "Read a file" isn't offered here.
 import {
   json,
   need,
@@ -60,12 +60,36 @@ async function run(r: GitRequest, send: Send, token: string, base: string): Prom
 
   switch (r.action) {
     case "get-file":
-    case "create-pr":
-      throw new Error(
-        r.action === "get-file"
-          ? "Reading a file isn't available for Phabricator."
-          : "Phabricator makes revisions from a diff, not a branch, so creating one isn't available here.",
+      throw new Error("Reading a file isn't available for Phabricator.");
+    case "create-pr": {
+      // Upload the diff, then make a revision from it.
+      const diff = r.diff.trim() ? r.diff : "";
+      if (!diff) throw new Error("Enter the diff to make the revision from, such as {{input}}.");
+      const title = need(r.title, "a title");
+      const repository = r.repo.trim();
+      if (repository && !repository.startsWith("PHID-REPO-")) {
+        throw new Error(`"${repository}" isn't a repository PHID (PHID-REPO-…). Leave it empty if you don't know it.`);
+      }
+      const uploaded = await call("differential.createrawdiff", {
+        diff,
+        ...(repository ? { repositoryPHID: repository } : {}),
+      });
+      const diffPHID = uploaded.phid;
+      if (typeof diffPHID !== "string") throw new Error("Phabricator didn't say which diff it made.");
+      const transactions = [
+        { type: "update", value: diffPHID },
+        { type: "title", value: title },
+        ...(r.body.trim() ? [{ type: "summary", value: r.body }] : []),
+        ...(repository ? [{ type: "repositoryPHID", value: repository }] : []),
+      ];
+      const result = await call("differential.revision.edit", { transactions });
+      const id = (result.object as { id?: number } | undefined)?.id;
+      return out(
+        id
+          ? { number: `D${id}`, url: url(`D${id}`), diff: uploaded.id }
+          : { phid: (result.object as { phid?: string } | undefined)?.phid, diff: uploaded.id },
       );
+    }
     case "list-issues": {
       const tasks = found(await call("maniphest.search", { queryKey: "open", order: "newest", limit: 30 }));
       return out(

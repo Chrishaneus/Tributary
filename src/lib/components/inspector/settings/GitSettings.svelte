@@ -42,6 +42,7 @@
           { value: "get-pr", label: "Get a revision" },
           { value: "create-issue", label: "Create a task" },
           { value: "comment", label: "Comment on a task or revision" },
+          { value: "create-pr", label: "Create a revision" },
           { value: "update-pr", label: "Update a revision" },
         ]
       : [
@@ -60,10 +61,8 @@
     set({
       provider,
       ...(isDefaultToken ? { tokenSecret: DEFAULT_TOKENS[provider] } : {}),
-      // Phabricator can't read files or open revisions from a branch.
-      ...(provider === "phabricator" && (git.action === "get-file" || git.action === "create-pr")
-        ? { action: "list-issues" as const }
-        : {}),
+      // Phabricator can't read files.
+      ...(provider === "phabricator" && git.action === "get-file" ? { action: "list-issues" as const } : {}),
     });
   }
 
@@ -149,7 +148,30 @@
     />
   </div>
 {/if}
-{#if creating}
+{#if creating && phab}
+  <div class="field">
+    <Label for={fid("diff")}>Diff</Label>
+    <Textarea
+      id={fid("diff")}
+      class="mono"
+      rows={4}
+      value={git.diff}
+      oninput={(e) => set({ diff: value(e) })}
+      placeholder={"{{input}}, the output of git diff"}
+    />
+  </div>
+  <div class="field">
+    <Label for={fid("repo-phid")}>Repository PHID (optional)</Label>
+    <Input
+      id={fid("repo-phid")}
+      class="mono"
+      value={git.repo}
+      oninput={(e) => set({ repo: value(e) })}
+      placeholder="PHID-REPO-…"
+    />
+  </div>
+{/if}
+{#if creating && !phab}
   <div class="row">
     <div class="field">
       <Label for={fid("source-branch")}>Branch with the changes</Label>
@@ -187,7 +209,15 @@
 {#if git.action === "create-issue" || git.action === "comment" || creating || updating}
   <div class="field">
     <Label for={fid("git-body")}>
-      {git.action === "comment" ? "Comment" : updating ? "New description" : "Description"}
+      {git.action === "comment"
+        ? "Comment"
+        : phab && (creating || updating)
+          ? updating
+            ? "New summary"
+            : "Summary"
+          : updating
+            ? "New description"
+            : "Description"}
     </Label>
     <Textarea
       id={fid("git-body")}
@@ -199,7 +229,7 @@
     />
   </div>
 {/if}
-{#if creating}
+{#if creating && !phab}
   <CheckField
     id={fid("draft")}
     label={`Open as a draft ${request}`}

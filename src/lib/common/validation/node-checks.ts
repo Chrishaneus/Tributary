@@ -204,7 +204,11 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
         if (!filled(c.baseUrl)) at("error", "Enter the Phabricator server's address.");
         if (c.action === "get-file") at("error", "Reading a file isn't available for Phabricator.");
         if (c.action === "create-pr") {
-          at("error", "Phabricator makes revisions from a diff, not a branch, so creating one isn't available.");
+          if (!filled(c.diff)) at("error", "Enter the diff to make the revision from, such as {{input}}.");
+          if (!filled(c.title)) at("error", "Enter the revision title.");
+          if (filled(c.repo) && !templated(c.repo) && !c.repo.trim().startsWith("PHID-REPO-")) {
+            at("error", "The repository must be a PHID (PHID-REPO-…), or empty.");
+          }
         }
         if (c.action === "update-pr" && filled(c.targetBranch)) {
           at("error", "Phabricator revisions have no target branch to change.");
