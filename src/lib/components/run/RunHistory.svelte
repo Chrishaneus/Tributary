@@ -10,9 +10,11 @@
     /** Changes whenever a run finishes, so the list reloads. */
     refreshKey: number;
     onopen: (runId: string) => void;
+    /** Right-click (or the menu key) on a run. */
+    onmenu: (event: MouseEvent, run: RunSummary) => void;
   }
 
-  let { workflowId, isSaved, refreshKey, onopen }: Props = $props();
+  let { workflowId, isSaved, refreshKey, onopen, onmenu }: Props = $props();
 
   let open = $state(false);
   let runs = $state<RunSummary[]>([]);
@@ -47,7 +49,13 @@
     <ul class="runs">
       {#each runs as run (run.id)}
         <li>
-          <Button variant="ghost" size="xs" class="run-link" onclick={() => onopen(run.id)}>
+          <Button
+            variant="ghost"
+            size="xs"
+            class="run-link"
+            onclick={() => onopen(run.id)}
+            oncontextmenu={(e) => onmenu(e, run)}
+          >
             <span class="run-status {run.ok ? 'ok' : 'failed'}">{run.ok ? "✓" : "✕"}</span>
             {when(run.startedAt)}
           </Button>
@@ -55,6 +63,6 @@
         </li>
       {/each}
     </ul>
-    <p class="hint">The last 50 runs are kept. Click one to show it on the canvas.</p>
+    <p class="hint">The last 50 runs are kept. Click one to show it on the canvas; right-click for more.</p>
   {/if}
 </Section>

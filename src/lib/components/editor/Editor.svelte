@@ -26,6 +26,7 @@
   import type { NodeMenuContext } from "#lib/client/editor/menu/node-context.ts";
   import { commonEntries, ownEntries } from "#lib/client/editor/menu/nodes/index.ts";
   import { groups, type MenuEntry, type OpenMenu } from "#lib/client/editor/menu/types.ts";
+  import { draftMenu, runMenu, workflowMenu, type ListCommands } from "#lib/client/editor/menu/list-menus.ts";
   import { modelList } from "#lib/client/state/model-list.svelte.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
   import { fieldId } from "#lib/components/inspector/fields.ts";
@@ -297,9 +298,12 @@
     flow.fitView({ padding: 0.2, duration: 300 });
   }
 
-  /** Opens a copy of the current workflow, without its webhook or MCP offer, and with its schedule off. */
-  function duplicate() {
-    const { webhook: _token, mcp: _mcp, schedule, ...wf } = currentWorkflow();
+  /**
+   * Opens a copy of a workflow (the current one by default), without its webhook or MCP offer, and with
+   * its schedule off.
+   */
+  function duplicate(source: Workflow = currentWorkflow()) {
+    const { webhook: _token, mcp: _mcp, schedule, ...wf } = $state.snapshot(source) as Workflow;
     loadWorkflow({
       ...wf,
       id: newWorkflowId(),
@@ -424,10 +428,7 @@
         input.setSelectionRange?.(input.value.length, input.value.length);
         input.scrollIntoView({ block: "center" });
       },
-      copyText: async (text, what) => {
-        await navigator.clipboard.writeText(text);
-        flash(`Copied ${what}`);
-      },
+      copyText,
       openUrl: (url) => window.open(url, "_blank", "noopener,noreferrer"),
       flash,
       confirm: (question) => confirm(question),
@@ -641,6 +642,41 @@
     session.start(currentWorkflow(), runInput);
   }
 
+  /** Copies text and says what was copied. */
+  async function copyText(text: string, what: string) {
+    await navigator.clipboard.writeText(text);
+    flash(`Copied ${what}`);
+  }
+
+  /** What the menus in the sidebar's workflow list and in History can do; see list-menus.ts. */
+  const listCommands: ListCommands = {
+    openWorkflow: (wf) => confirmDiscard() && loadWorkflow(wf),
+    duplicateWorkflow: (wf) => {
+      if (wf.id === meta.id) duplicate();
+      else if (confirmDiscard()) duplicate(wf);
+    },
+    exportWorkflow: (wf) => downloadWorkflow(wf.id === meta.id ? currentWorkflow() : wf),
+    deleteWorkflow: (wf) => removeSaved(wf),
+    openDraft: (draft) => restoreDraft(draft),
+    discardDraft: (draft) => {
+      if (confirm(`Discard the unsaved changes to "${draft.workflow.name}"? This can't be undone.`))
+        discardDraft(draft);
+    },
+    showRun: (runId) => showRun(runId),
+    rerun: async (runId) => {
+      runInput = (await api.getRun(meta.id, runId)).input;
+      if (!session.running) run();
+    },
+    copyRunInput: async (runId) => copyText((await api.getRun(meta.id, runId)).input, "the run's input"),
+    copyText,
+    running: () => session.running,
+  };
+
+  /** Opens a list menu at the pointer, or under the item when it's opened from the keyboard. */
+  function openListMenu(event: MouseEvent, label: string, entries: MenuEntry[]) {
+    openMenu(event, event.currentTarget as Element | null, label, entries);
+  }
+
   async function showRun(runId: string) {
     try {
       session.show(
@@ -672,7 +708,7 @@
     onundo={undo}
     onredo={redo}
     onnew={() => confirmDiscard() && loadWorkflow(starterWorkflow(defaultModel))}
-    onduplicate={duplicate}
+    onduplicate={() => duplicate()}
     onimport={importWorkflow}
     onexport={() => downloadWorkflow(currentWorkflow())}
     onsave={save}
@@ -688,10 +724,19 @@
       currentId={meta.id}
       drafts={otherDrafts}
       onopendraft={(draft) => restoreDraft(draft)}
-      ondiscarddraft={(draft) => {
-        if (confirm(`Discard the unsaved changes to "${draft.workflow.name}"? This can't be undone.`))
-          discardDraft(draft);
-      }}
+      ondiscarddraft={listCommands.discardDraft}
+      onworkflowmenu={(event, wf) =>
+        openListMenu(
+          event,
+          `${wf.name} menu`,
+          workflowMenu(
+            wf,
+            { isOpen: wf.id === meta.id, hasDraft: otherDrafts.some((d) => d.workflow.id === wf.id) },
+            listCommands,
+          ),
+        )}
+      ondraftmenu={(event, draft) =>
+        openListMenu(event, `${draft.workflow.name} draft menu`, draftMenu(draft, listCommands))}
       onaddnode={(kind) => addNode(kind)}
       onopen={(wf) => confirmDiscard() && loadWorkflow(wf)}
       ondelete={removeSaved}
@@ -767,6 +812,7 @@
       ontogglewebhook={toggleWebhook}
       onrun={run}
       onshowrun={showRun}
+      onrunmenu={(event, run) => openListMenu(event, "Run menu", runMenu(run, listCommands))}
     />
   {/if}
 </div>

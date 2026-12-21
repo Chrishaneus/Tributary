@@ -16,7 +16,9 @@ result: each node passes its output to the next. Claude is the default AI step.
   curl", or "Send a test message" on Slack, Discord, Teams and Email nodes, which sends a fixed message
   with the node's settings after asking), on a selection (align, duplicate, delete), on a connection (insert a node into it) and on empty
   canvas (add a node or paste where you clicked). A node's own items are also behind the **⋯** button in
-  its settings.
+  its settings. Saved workflows and drafts in the **Workflows** tab have menus too (open, duplicate,
+  export, delete or discard), and so do runs in **History** (show it, run again with its input, copy its
+  input or error).
 - **Claude nodes**: prompt templates, an optional system prompt, a model picker (Claude Opus 5.5 by
   default), an effort level, and a max-token limit. Output streams into the canvas as it is written. A Claude
   node can also return JSON that matches a schema you give it (structured outputs), and can use web search

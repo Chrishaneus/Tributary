@@ -18,6 +18,9 @@
     drafts: Draft[];
     onopendraft: (draft: Draft) => void;
     ondiscarddraft: (draft: Draft) => void;
+    /** Right-click (or the menu key) on a saved workflow or a never-saved draft. */
+    onworkflowmenu: (event: MouseEvent, wf: Workflow) => void;
+    ondraftmenu: (event: MouseEvent, draft: Draft) => void;
     onaddnode: (kind: NodeKind) => void;
     onopen: (wf: Workflow) => void;
     ondelete: (wf: Workflow) => void;
@@ -31,6 +34,8 @@
     drafts,
     onopendraft,
     ondiscarddraft,
+    onworkflowmenu,
+    ondraftmenu,
     onaddnode,
     onopen,
     ondelete,
@@ -146,6 +151,7 @@
                 size="sm"
                 class="draft-name h-auto min-w-0 flex-1 justify-start px-1 font-normal"
                 onclick={() => onopendraft(draft)}
+                oncontextmenu={(e) => ondraftmenu(e, draft)}
                 title="Never saved. Open it to keep working on it, then save it."
               >
                 <span class="truncate">{draft.workflow.name}</span>
@@ -180,6 +186,7 @@
               size="sm"
               class="saved-name h-auto min-w-0 flex-1 justify-start truncate px-1 font-normal"
               onclick={() => onopen(wf)}
+              oncontextmenu={(e) => onworkflowmenu(e, wf)}
               title={wf.description}
               aria-current={wf.id === currentId ? "true" : undefined}
             >

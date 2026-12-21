@@ -8,7 +8,7 @@
   import ScheduleSettings from "#lib/components/run/ScheduleSettings.svelte";
   import McpServeSettings from "#lib/components/run/McpServeSettings.svelte";
   import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
-  import type { Workflow, WorkflowNodeData } from "#lib/common/types.ts";
+  import type { RunSummary, Workflow, WorkflowNodeData } from "#lib/common/types.ts";
   import type { Issue } from "#lib/common/validation.ts";
 
   interface Props {
@@ -32,6 +32,7 @@
     ontogglewebhook: (enabled: boolean) => void;
     onrun: () => void;
     onshowrun: (runId: string) => void;
+    onrunmenu: (event: MouseEvent, run: RunSummary) => void;
   }
 
   let {
@@ -53,6 +54,7 @@
     ontogglewebhook,
     onrun,
     onshowrun,
+    onrunmenu,
   }: Props = $props();
 </script>
 
@@ -88,7 +90,7 @@
     >
       <ScheduleSettings bind:schedule {isSaved} />
       <McpServeSettings bind:mcp name={meta.name} {isSaved} />
-      <RunHistory workflowId={meta.id} {isSaved} refreshKey={session.version} onopen={onshowrun} />
+      <RunHistory workflowId={meta.id} {isSaved} refreshKey={session.version} onopen={onshowrun} onmenu={onrunmenu} />
     </RunPanel>
   {/if}
 </aside>
