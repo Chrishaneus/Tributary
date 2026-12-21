@@ -125,6 +125,8 @@ export interface GitConfig {
   targetBranch: string;
   /** create-pr on Phabricator: the raw diff to make the revision from (usually {{input}}). */
   diff: string;
+  /** create-pr on Phabricator: the test plan, which servers require unless they turn it off. */
+  testPlan: string;
   /** create-pr: open it as a draft. */
   draft: boolean;
   /** update-pr: close or reopen it, or leave the state alone. */

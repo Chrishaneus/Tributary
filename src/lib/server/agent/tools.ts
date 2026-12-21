@@ -210,6 +210,7 @@ function gitRead(config: AgentConfig): AgentTool {
           sourceBranch: "",
           targetBranch: "",
           diff: "",
+          testPlan: "",
           draft: false,
           state: "",
           mergeMethod: "merge",

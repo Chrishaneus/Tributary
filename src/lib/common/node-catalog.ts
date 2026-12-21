@@ -88,6 +88,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       sourceBranch: "",
       targetBranch: "",
       diff: "",
+      testPlan: "",
       draft: false,
       state: "",
       mergeMethod: "merge",

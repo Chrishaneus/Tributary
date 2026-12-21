@@ -17,6 +17,7 @@ const request = (patch: Partial<GitRequest>): GitRequest => ({
   sourceBranch: "",
   targetBranch: "",
   diff: "",
+  testPlan: "",
   draft: false,
   state: "",
   mergeMethod: "merge",
@@ -468,7 +469,14 @@ describe("Git node on Phabricator", () => {
     process.env.SECRET_GH = "api-token";
     const api = fakeApi(ok({ id: 77, phid: "PHID-DIFF-7" }), ok({ object: { id: 40, phid: "PHID-DREV-1" } }));
     const result = await runGit(
-      phab({ action: "create-pr", diff: "diff --git a b", title: "Fix", body: "Why", repo: "PHID-REPO-1" }),
+      phab({
+        action: "create-pr",
+        diff: "diff --git a b",
+        title: "Fix",
+        body: "Why",
+        testPlan: "Ran the tests",
+        repo: "PHID-REPO-1",
+      }),
       signal(),
       open,
     );
@@ -480,6 +488,7 @@ describe("Git node on Phabricator", () => {
       { type: "update", value: "PHID-DIFF-7" },
       { type: "title", value: "Fix" },
       { type: "summary", value: "Why" },
+      { type: "testPlan", value: "Ran the tests" },
       { type: "repositoryPHID", value: "PHID-REPO-1" },
     ]);
     expect(JSON.parse(result.text)).toEqual({ number: "D40", url: "https://phab.example.com/D40", diff: 77 });

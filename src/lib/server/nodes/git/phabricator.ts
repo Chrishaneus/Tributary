@@ -87,9 +87,16 @@ async function run(r: GitRequest, send: Send, token: string, base: string): Prom
         { type: "update", value: diffPHID },
         { type: "title", value: title },
         ...(r.body.trim() ? [{ type: "summary", value: r.body }] : []),
+        // Servers require a test plan unless differential.require-test-plan-field is off.
+        ...(r.testPlan.trim() ? [{ type: "testPlan", value: r.testPlan }] : []),
         ...(repository ? [{ type: "repositoryPHID", value: repository }] : []),
       ];
-      const result = await call("differential.revision.edit", { transactions });
+      const result = await call("differential.revision.edit", { transactions }).catch((err: Error) => {
+        if (!r.testPlan.trim() && /test plan/i.test(err.message)) {
+          throw new Error(`${err.message} Fill in the node's Test plan: this server requires one.`);
+        }
+        throw err;
+      });
       const id = (result.object as { id?: number } | undefined)?.id;
       return out(
         id

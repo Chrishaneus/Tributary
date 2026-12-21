@@ -223,6 +223,7 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
         if (c.action === "create-pr") {
           if (!filled(c.diff)) at("error", "Enter the diff to make the revision from, such as {{input}}.");
           if (!filled(c.title)) at("error", "Enter the revision title.");
+          if (!filled(c.testPlan)) at("warning", "Most Phabricator servers require a test plan.");
           if (filled(c.repo) && !templated(c.repo) && !c.repo.trim().startsWith("PHID-REPO-")) {
             at("error", "The repository must be a PHID (PHID-REPO-…), or empty.");
           }

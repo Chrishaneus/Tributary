@@ -182,6 +182,16 @@
     />
   </div>
   <div class="field">
+    <Label for={fid("test-plan")}>Test plan</Label>
+    <Textarea
+      id={fid("test-plan")}
+      rows={2}
+      value={git.testPlan}
+      oninput={(e) => set({ testPlan: value(e) })}
+      placeholder="How the change was checked; most servers require one"
+    />
+  </div>
+  <div class="field">
     <Label for={fid("repo-phid")}>Repository PHID (optional)</Label>
     <Input
       id={fid("repo-phid")}

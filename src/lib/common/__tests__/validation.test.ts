@@ -226,9 +226,13 @@ it("checks Phabricator settings", () => {
   expect(check({ ...server, action: "create-pr", repo: "rP" })).toEqual([
     "error: Enter the diff to make the revision from, such as {{input}}.",
     "error: Enter the revision title.",
+    "warning: Most Phabricator servers require a test plan.",
     "error: The repository must be a PHID (PHID-REPO-…), or empty.",
   ]);
-  expect(check({ ...server, action: "create-pr", diff: "{{input}}", title: "T" })).toEqual([]);
+  expect(check({ ...server, action: "create-pr", diff: "{{input}}", title: "T" })).toEqual([
+    "warning: Most Phabricator servers require a test plan.",
+  ]);
+  expect(check({ ...server, action: "create-pr", diff: "{{input}}", title: "T", testPlan: "Ran it" })).toEqual([]);
   expect(check({ ...server, action: "comment", number: "12", body: "hi" })).toEqual([
     "error: Enter the task or revision as T12 or D34.",
   ]);

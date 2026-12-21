@@ -106,8 +106,8 @@ server needs one.
   Revisions stand in for pull requests and tasks for issues: list open tasks, get a revision with its
   diff, create a task, comment on a task or revision (`T12`, `D34`), create a revision, and update one
   (abandon or reclaim it). Phabricator makes revisions from a raw diff rather than a branch: give
-  **Create a revision** the output of `git diff` (for example `{{input}}`), and optionally the
-  repository's PHID. It can't read files or merge: revisions are landed from a working copy with
+  **Create a revision** the output of `git diff` (for example `{{input}}`), a test plan (servers require
+  one unless `differential.require-test-plan-field` is off), and optionally the repository's PHID. It can't read files or merge: revisions are landed from a working copy with
   `arc land`.
 
 An **Agent** node's read-only Git tool reads GitHub and GitLab, and also a Phabricator server when one is

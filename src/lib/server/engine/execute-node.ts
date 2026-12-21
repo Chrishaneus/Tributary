@@ -162,6 +162,7 @@ export async function executeNode(
           sourceBranch: fill(c.sourceBranch),
           targetBranch: fill(c.targetBranch),
           diff: fill(c.diff),
+          testPlan: fill(c.testPlan),
           draft: c.draft,
           state: c.state,
           mergeMethod: c.mergeMethod,
