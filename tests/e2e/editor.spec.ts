@@ -26,8 +26,17 @@ test("starts with a trigger → Claude → output workflow", async ({ page }) =>
 test("draws an arrowhead where each connection ends", async ({ page }) => {
   const paths = page.locator(".svelte-flow__edge path.svelte-flow__edge-path");
   await expect(paths).toHaveCount(2);
-  for (const path of await paths.all()) await expect(path).toHaveAttribute("marker-end", /arrowclosed/);
-  await expect(page.locator(".svelte-flow__arrowhead polyline.arrowclosed")).toHaveCount(1);
+  for (const path of await paths.all()) await expect(path).toHaveAttribute("marker-end", "url(#wf-arrowhead-idle)");
+  const fill = (color: string) =>
+    page.locator(`#wf-arrowhead-${color} polyline`).evaluate((el) => getComputedStyle(el).fill);
+  expect(await fill("idle")).toBe("rgb(91, 100, 120)");
+
+  // A selected connection's arrowhead takes its line's color.
+  const first = paths.first();
+  await first.click({ force: true });
+  await expect(first).toHaveAttribute("marker-end", "url(#wf-arrowhead-selected)");
+  await expect(paths.last()).toHaveAttribute("marker-end", "url(#wf-arrowhead-idle)");
+  expect(await fill("selected")).toBe(await first.evaluate((el) => getComputedStyle(el).stroke));
 });
 
 test("loads a preset, edits a node and runs it to the end", async ({ page }) => {

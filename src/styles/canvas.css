@@ -235,6 +235,30 @@
   .svelte-flow__edge-path.wf-edge-untaken {
     opacity: 0.25;
   }
+
+  /* Arrowheads in their line's color (EdgeArrowheads.svelte); a dimmed line's opacity dims its arrowhead. */
+  .wf-arrowheads {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+  .wf-arrowhead polyline {
+    stroke-width: 1;
+    fill: var(--xy-edge-stroke);
+    stroke: var(--xy-edge-stroke);
+  }
+  .wf-arrowhead-selected polyline {
+    fill: var(--xy-edge-stroke-selected);
+    stroke: var(--xy-edge-stroke-selected);
+  }
+  .wf-arrowhead-flowing polyline {
+    fill: var(--brand);
+    stroke: var(--brand);
+  }
+  .wf-arrowhead-taken polyline {
+    fill: var(--ok);
+    stroke: var(--ok);
+  }
   @keyframes wf-edge-flow {
     to {
       stroke-dashoffset: -10;

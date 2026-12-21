@@ -59,6 +59,12 @@ test("shows the path a run took, and the same path for that run from history", a
     });
   expect(await drawn("is-urgent-true-escalate")).toEqual({ stroke: "rgb(34, 197, 94)", opacity: "1" });
   expect((await drawn("is-urgent-false-reply")).opacity).toBe("0.25");
+  // Their arrowheads too: the taken one green, the dimmed one in the usual color, dimmed with its line.
+  await expect(line(page, "is-urgent-true-escalate")).toHaveAttribute("marker-end", "url(#wf-arrowhead-taken)");
+  await expect(line(page, "is-urgent-false-reply")).toHaveAttribute("marker-end", "url(#wf-arrowhead-idle)");
+  expect(await page.locator("#wf-arrowhead-taken polyline").evaluate((el) => getComputedStyle(el).fill)).toBe(
+    "rgb(34, 197, 94)",
+  );
 
   // Opening another workflow clears it.
   page.once("dialog", (dialog) => dialog.accept());

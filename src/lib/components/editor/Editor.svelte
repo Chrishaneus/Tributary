@@ -3,7 +3,6 @@
     Background,
     BackgroundVariant,
     Controls,
-    MarkerType,
     MiniMap,
     Panel,
     SvelteFlow,
@@ -58,6 +57,7 @@
   import SettingsView from "#lib/components/settings/SettingsView.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import Sidebar from "#lib/components/editor/Sidebar.svelte";
+  import EdgeArrowheads from "#lib/components/editor/EdgeArrowheads.svelte";
   import WorkflowEdgeView from "#lib/components/editor/WorkflowEdge.svelte";
   import WorkflowNodeView from "#lib/components/editor/WorkflowNode.svelte";
   import { NODE_META } from "#lib/common/node-catalog.ts";
@@ -712,11 +712,11 @@
         if (deleted.some((n) => n.id === selectedId)) selectedId = null;
       }}
       deleteKey={["Backspace", "Delete"]}
-      defaultEdgeOptions={{ markerEnd: { type: MarkerType.ArrowClosed } }}
       forceColorMode="dark"
       fitView
       fitViewOptions={{ padding: 0.2 }}
     >
+      <EdgeArrowheads />
       <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
       <Panel position="top-right">
         <Button variant="outline" size="sm" onclick={tidyUp} title="Arrange the nodes left to right">Tidy up</Button>
