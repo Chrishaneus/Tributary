@@ -504,6 +504,20 @@ describe("Git node on Phabricator", () => {
     );
   });
 
+  it("never repeats the token from an error that quotes it", async () => {
+    process.env.SECRET_GH = "api-secretvalue";
+    fakeApi({ result: null, error_code: "ERR-INVALID-AUTH", error_info: 'API token "api-secretvalue" is not valid.' });
+    const error = await runGit(phab({}), signal(), open).catch((e: Error) => e.message);
+    expect(error).toBe(
+      'Phabricator answered ERR-INVALID-AUTH: API token "[the token]" is not valid. Check the API token.',
+    );
+
+    vi.restoreAllMocks();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("bad credentials api-secretvalue", { status: 401 }));
+    const http = await runGit(phab({}), signal(), open).catch((e: Error) => e.message);
+    expect(http).not.toContain("api-secretvalue");
+  });
+
   it("needs a server, a token and fitting actions", async () => {
     await expect(runGit(phab({ baseUrl: "" }), signal(), open)).rejects.toThrow(/server's address/);
     await expect(runGit(phab({ tokenSecret: "" }), signal(), open)).rejects.toThrow(/needs a token/);

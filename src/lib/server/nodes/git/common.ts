@@ -76,6 +76,9 @@ export function needSomeChange(r: GitRequest) {
   }
 }
 
+/** Removes the token from text a server sent back, such as an error that quotes it. */
+export const withoutToken = (text: string, token: string) => (token ? text.split(token).join("[the token]") : text);
+
 /** Parses a JSON reply. */
 export const json = (text: string) => JSON.parse(text) as Record<string, unknown> & Record<string, unknown>[];
 /** Formats output JSON. */

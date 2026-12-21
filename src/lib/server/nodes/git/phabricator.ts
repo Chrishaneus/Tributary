@@ -2,6 +2,7 @@
 // for pull requests and tasks in Maniphest for issues. A revision is made from a raw diff rather than a
 // branch, and "Read a file" isn't offered here.
 import {
+  withoutToken,
   json,
   need,
   needSomeChange,
@@ -40,7 +41,9 @@ async function conduit(send: Send, token: string, method: string, params: Record
   const reply = json(await send({ method: "POST", path: `/api/${method}`, form }));
   if (reply.error_code) {
     const hint = /token|auth|session/i.test(String(reply.error_code)) ? " Check the API token." : "";
-    throw new Error(`Phabricator answered ${String(reply.error_code)}: ${String(reply.error_info ?? "")}${hint}`);
+    // A bad token comes back quoted in error_info.
+    const info = withoutToken(String(reply.error_info ?? ""), token);
+    throw new Error(`Phabricator answered ${String(reply.error_code)}: ${info}${hint}`);
   }
   return reply.result as Record<string, unknown>;
 }

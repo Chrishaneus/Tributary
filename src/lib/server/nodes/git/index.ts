@@ -1,7 +1,7 @@
 import { github } from "#lib/server/nodes/git/github.ts";
 import { gitlab } from "#lib/server/nodes/git/gitlab.ts";
 import { phabricator } from "#lib/server/nodes/git/phabricator.ts";
-import { WRITES, type Call, type GitProvider, type GitRequest } from "#lib/server/nodes/git/common.ts";
+import { WRITES, withoutToken, type Call, type GitProvider, type GitRequest } from "#lib/server/nodes/git/common.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
 import { fillSecrets } from "#lib/server/security/secrets.ts";
 
@@ -73,7 +73,7 @@ export async function runGit(
               : res.status === 422
                 ? " Check the branches: they must exist, differ, and not already have an open request."
                 : "";
-      throw new Error(`${provider.name} answered ${res.status}.${hint} ${text.slice(0, 200)}`);
+      throw new Error(`${provider.name} answered ${res.status}.${hint} ${withoutToken(text, token).slice(0, 200)}`);
     }
     return text;
   };
