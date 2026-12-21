@@ -8,8 +8,8 @@ const escape = (text: string) =>
 
 function page(title: string, text: string, status = 200) {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escape(title)} · Tributary</title>
-<style>body{font:15px system-ui,sans-serif;background:#0f1115;color:#e6e8ee;display:grid;place-items:center;min-height:90vh}
-main{max-width:520px;padding:24px;border:1px solid #2a2f3a;border-radius:12px;background:#171a21}</style></head>
+<style>body{font:15px system-ui,sans-serif;background:#07080a;color:#e6e8ee;display:grid;place-items:center;min-height:90vh}
+main{max-width:520px;padding:24px;border:1px solid #22262e;border-radius:12px;background:#0d0f13}</style></head>
 <body><main><h1>${escape(title)}</h1><p>${escape(text)}</p></main></body></html>`;
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } });
 }

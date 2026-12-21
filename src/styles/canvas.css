@@ -12,12 +12,12 @@
     --xy-edge-stroke-selected: var(--brand);
     --xy-edge-stroke-width: 1.5;
     --xy-controls-button-background-color: var(--surface-2);
-    --xy-controls-button-background-color-hover: #2a2f3a;
+    --xy-controls-button-background-color-hover: var(--accent);
     --xy-controls-button-color: var(--text);
     --xy-controls-button-color-hover: #fff;
     --xy-controls-button-border-color: var(--border);
     --xy-minimap-background-color: var(--surface);
-    --xy-minimap-mask-background-color: rgb(15 17 21 / 0.6);
+    --xy-minimap-mask-background-color: rgb(7 8 10 / 0.6);
   }
   .svelte-flow__controls-button {
     padding: 5px;
