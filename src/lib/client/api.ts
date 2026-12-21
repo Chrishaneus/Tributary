@@ -45,6 +45,13 @@ export interface McpPromptInfo {
 }
 
 export const api = {
+  /** Sends a fixed test message with a Slack, Discord, Teams or Email node's settings. */
+  sendTestMessage: (kind: string, config: unknown) =>
+    fetch("/api/test-message", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, config }),
+    }).then((r) => json<{ message: string }>(r)),
   listMcpServers: () =>
     fetch("/api/mcp").then((r) =>
       json<{ file: string; servers: McpServerInfo[]; serving: boolean; error?: string }>(r),

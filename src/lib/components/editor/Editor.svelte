@@ -430,6 +430,8 @@
       },
       openUrl: (url) => window.open(url, "_blank", "noopener,noreferrer"),
       flash,
+      confirm: (question) => confirm(question),
+      sendTestMessage: async () => (await api.sendTestMessage(node.data.kind, latest().data.config)).message,
       run: () => {
         if (!session.running) run();
       },

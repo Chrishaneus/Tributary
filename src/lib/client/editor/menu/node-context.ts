@@ -23,6 +23,10 @@ export interface NodeMenuContext<K extends NodeKind = NodeKind> {
   /** Opens a web address in the browser (a new tab, or the default browser in the desktop app). */
   openUrl: (url: string) => void;
   flash: (text: string) => void;
+  /** Asks the user a yes-or-no question before something that can't be taken back. */
+  confirm: (question: string) => boolean;
+  /** Sends a fixed test message with the node's settings (messaging nodes); resolves to what was done. */
+  sendTestMessage: () => Promise<string>;
   /** Runs the workflow, as the Run button does. */
   run: () => void;
   /** Opens a saved workflow (asking first if there are unsaved changes). */

@@ -4,6 +4,7 @@ import { claudeItems } from "#lib/client/editor/menu/nodes/claude.ts";
 import { classifyItems } from "#lib/client/editor/menu/nodes/classify.ts";
 import { conditionItems } from "#lib/client/editor/menu/nodes/condition.ts";
 import { httpItems } from "#lib/client/editor/menu/nodes/http.ts";
+import { discordItems, emailItems, slackItems, teamsItems } from "#lib/client/editor/menu/nodes/messaging.ts";
 import { callItems, codeItems, triggerItems, waitItems } from "#lib/client/editor/menu/nodes/misc.ts";
 import { switchItems } from "#lib/client/editor/menu/nodes/switch.ts";
 import { browserItems, gitItems, rssItems } from "#lib/client/editor/menu/nodes/web.ts";
@@ -29,6 +30,10 @@ export const NODE_MENUS = {
   code: codeItems,
   call: callItems,
   wait: waitItems,
+  slack: slackItems,
+  discord: discordItems,
+  teams: teamsItems,
+  email: emailItems,
 } satisfies { [K in NodeKind]?: NodeMenuItems<K> };
 
 /** The node kind's own items. */

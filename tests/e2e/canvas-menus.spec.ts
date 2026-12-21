@@ -183,6 +183,10 @@ const WITH_OWN_ITEMS = [
   "Code",
   "Call workflow",
   "Wait",
+  "Slack message",
+  "Discord message",
+  "Teams message",
+  "Email",
 ];
 
 const paletteItem = (page: Page, title: string) =>
@@ -235,6 +239,30 @@ test.describe("with the clipboard", () => {
       "curl 'https://example.com/{{secret.PATH}}'",
     );
   });
+});
+
+test("a messaging node sends a test message after asking where it goes", async ({ page }) => {
+  await paletteItem(page, "Slack message").click();
+  await page.getByLabel("Webhook URL secret").fill("E2E_UNSET_HOOK");
+  await node(page, "Slack").click({ button: "right" });
+  // The secret isn't set, so nothing is sent: the server says which secret is missing.
+  const asked = page.waitForEvent("dialog").then(async (dialog) => {
+    const text = dialog.message();
+    await dialog.accept();
+    return text;
+  });
+  await item(page, "Send a test message…").click();
+  expect(await asked).toContain("Slack webhook in SECRET_E2E_UNSET_HOOK");
+  await expect(page.locator(".status-text")).toContainText("The secret E2E_UNSET_HOOK isn't set");
+
+  // Saying no sends nothing.
+  let requests = 0;
+  page.on("request", (r) => r.url().includes("/api/test-message") && requests++);
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await node(page, "Slack").click({ button: "right" });
+  await item(page, "Send a test message…").click();
+  await expect(menu(page)).toHaveCount(0);
+  expect(requests).toBe(0);
 });
 
 test("Edit code opens the Code node's settings at the code", async ({ page }) => {

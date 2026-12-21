@@ -21,6 +21,8 @@ function fakeContext(kind: NodeKind, config: object = {}) {
     copyText: vi.fn(async () => {}),
     openUrl: vi.fn(),
     flash: vi.fn(),
+    confirm: vi.fn(() => true),
+    sendTestMessage: vi.fn(async () => "Sent."),
     run: vi.fn(),
     openWorkflow: vi.fn(),
     models: [{ id: "claude-opus-5-5", label: "Claude Opus 5.5" }],
@@ -166,5 +168,35 @@ describe("repositoryUrl", () => {
     expect(repositoryUrl({ ...phab, action: "comment", number: "t12" })).toBe("https://phab.example.com/T12");
     expect(repositoryUrl({ ...phab, action: "list-issues", number: "" })).toBe("https://phab.example.com");
     expect(repositoryUrl({ ...phab, baseUrl: "" })).toBe("");
+  });
+
+  it("sends a test message from Slack, Discord, Teams and Email nodes after asking where it goes", async () => {
+    const slack = fakeContext("slack", { webhookSecret: "SLACK_WEBHOOK_URL" });
+    const send = find(ownEntries(slack), "Send a test message…");
+    if (send?.type !== "action") throw new Error("no test message item");
+    expect(send.disabled).toBe(false);
+    await send.run();
+    expect(slack.confirm).toHaveBeenCalledWith(expect.stringContaining("Slack webhook in SECRET_SLACK_WEBHOOK_URL"));
+    expect(slack.sendTestMessage).toHaveBeenCalled();
+    expect(slack.flash).toHaveBeenCalledWith("Sent.");
+
+    // Saying no sends nothing.
+    const teams = fakeContext("teams", { webhookSecret: "TEAMS" });
+    vi.mocked(teams.confirm).mockReturnValue(false);
+    const teamsSend = find(ownEntries(teams), "Send a test message…");
+    if (teamsSend?.type !== "action") throw new Error("no test message item");
+    await teamsSend.run();
+    expect(teams.sendTestMessage).not.toHaveBeenCalled();
+
+    expect(find(ownEntries(fakeContext("discord", { webhookSecret: "" })), "Send a test message…")).toMatchObject({
+      disabled: "Enter the secret that holds the webhook URL first",
+    });
+    const email = (config: object) => find(ownEntries(fakeContext("email", config)), "Send a test message…");
+    expect(email({ smtpSecret: "SMTP", to: "{{input}}" })).toMatchObject({
+      disabled: expect.stringContaining("placeholders"),
+    });
+    expect(email({ smtpSecret: "", to: "a@b.example" })).toMatchObject({ disabled: expect.stringContaining("SMTP") });
+    const ok = email({ smtpSecret: "SMTP", to: "a@b.example" });
+    expect(ok).toMatchObject({ disabled: false });
   });
 });

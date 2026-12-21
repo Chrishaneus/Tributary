@@ -12,8 +12,9 @@ result: each node passes its output to the next. Claude is the default AI step.
   it. The **Workflows** tab lists your saved workflows and the presets, with a search. The sidebar remembers
   which tab was open.
 - **Right-click menus**: on a node (rename, duplicate, copy, add a node after it, error branch, disconnect,
-  delete, and items of its own, such as a Claude node's model and effort or an HTTP node's "Copy as
-  curl"), on a selection (align, duplicate, delete), on a connection (insert a node into it) and on empty
+  delete, and items of its own, such as a Claude node's model and effort, an HTTP node's "Copy as
+  curl", or "Send a test message" on Slack, Discord, Teams and Email nodes, which sends a fixed message
+  with the node's settings after asking), on a selection (align, duplicate, delete), on a connection (insert a node into it) and on empty
   canvas (add a node or paste where you clicked). A node's own items are also behind the **⋯** button in
   its settings.
 - **Claude nodes**: prompt templates, an optional system prompt, a model picker (Claude Opus 5.5 by
