@@ -96,12 +96,22 @@ server needs one.
   later nodes such as a Slack message.
 - **Update a pull request** changes the title, description, target branch, or closes or reopens it.
   Fields left empty stay as they are.
+- **Comment on a pull request** posts to its conversation. On GitLab this is a merge request's own
+  comments; **Comment on an issue** posts to issues only.
+- **Merge a pull request** merges it with a merge commit, as one squashed commit, or (GitHub only) rebased
+  onto the target, with an optional commit message. On GitLab the project's merge method decides between a
+  merge commit, semi-linear or fast-forward. Put an **Ask a person** step before it to approve each merge.
+  A request that can't be merged yet (conflicts, a draft, checks or approvals still due) fails the node.
 - **Phabricator** (and Phorge, its community fork) needs the server's address and a Conduit API token.
   Revisions stand in for pull requests and tasks for issues: list open tasks, get a revision with its
   diff, create a task, comment on a task or revision (`T12`, `D34`), create a revision, and update one
   (abandon or reclaim it). Phabricator makes revisions from a raw diff rather than a branch: give
   **Create a revision** the output of `git diff` (for example `{{input}}`), and optionally the
-  repository's PHID. It can't read files.
+  repository's PHID. It can't read files or merge: revisions are landed from a working copy with
+  `arc land`.
+
+An **Agent** node's read-only Git tool reads GitHub and GitLab, and also a Phabricator server when one is
+set in its settings (open tasks, and revisions with their diffs), with its own Conduit token secret.
 
 ## Getting started
 

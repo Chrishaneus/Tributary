@@ -102,7 +102,7 @@
 />
 <CheckField
   id={fid("git-tool")}
-  label="Read GitHub and GitLab repositories"
+  label="Read GitHub, GitLab and Phabricator"
   checked={agent.gitTool}
   onchange={(v) => set({ gitTool: v })}
 />
@@ -119,6 +119,33 @@
   </div>
   <p class="hint">
     "GITHUB_TOKEN" reads the SECRET_GITHUB_TOKEN environment variable. Leave empty for public repositories.
+  </p>
+  <div class="row">
+    <div class="field">
+      <Label for={fid("phab-url")}>Phabricator server (optional)</Label>
+      <Input
+        id={fid("phab-url")}
+        value={agent.phabricatorUrl}
+        oninput={(e) => set({ phabricatorUrl: value(e) })}
+        placeholder="https://phabricator.example.com"
+      />
+    </div>
+    {#if agent.phabricatorUrl.trim()}
+      <div class="field">
+        <Label for={fid("phab-token")}>Phabricator token secret</Label>
+        <Input
+          id={fid("phab-token")}
+          class="mono"
+          value={agent.phabricatorTokenSecret}
+          oninput={(e) => set({ phabricatorTokenSecret: value(e) })}
+          placeholder="PHABRICATOR_TOKEN"
+        />
+      </div>
+    {/if}
+  </div>
+  <p class="hint">
+    With a server, the agent can also list its open tasks and read revisions (D34) with their diffs, using a Conduit API
+    token. Phorge works too.
   </p>
 {/if}
 <CheckField

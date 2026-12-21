@@ -29,6 +29,8 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       mcpServers: [],
       mcpAsk: [],
       gitTokenSecret: "GITHUB_TOKEN",
+      phabricatorUrl: "",
+      phabricatorTokenSecret: "PHABRICATOR_TOKEN",
       webSearch: false,
       webFetch: false,
     },

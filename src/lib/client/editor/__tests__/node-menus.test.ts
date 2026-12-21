@@ -73,7 +73,7 @@ describe("node menus", () => {
 
   it("switches an Agent's tools", () => {
     const ctx = fakeContext("agent", { gitTool: false });
-    const git = find(ownEntries(ctx), "Read GitHub and GitLab");
+    const git = find(ownEntries(ctx), "Read GitHub, GitLab and Phabricator");
     expect(git).toMatchObject({ type: "checkbox", checked: false });
     if (git?.type === "checkbox") git.toggle(true);
     expect(ctx.updateConfig).toHaveBeenCalledWith({ gitTool: true });

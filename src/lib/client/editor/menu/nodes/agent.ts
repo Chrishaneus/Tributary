@@ -9,7 +9,7 @@ const TOOLS: {
 }[] = [
   { key: "httpTool", label: "HTTP requests" },
   { key: "pageTool", label: "Read web pages" },
-  { key: "gitTool", label: "Read GitHub and GitLab" },
+  { key: "gitTool", label: "Read GitHub, GitLab and Phabricator" },
   { key: "webSearch", label: "Web search" },
   { key: "webFetch", label: "Web fetch" },
 ];

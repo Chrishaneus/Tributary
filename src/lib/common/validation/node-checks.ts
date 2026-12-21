@@ -130,6 +130,17 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       if (!c.httpTool && !c.pageTool && !c.gitTool && !c.webSearch && !c.webFetch && !c.mcpServers.length) {
         at("warning", "No tools are switched on, so a Claude node would do the same.");
       }
+      if (c.gitTool && c.phabricatorUrl.trim()) {
+        if (!/^https?:\/\//i.test(c.phabricatorUrl.trim())) {
+          at("error", "The Phabricator server's address must start with http:// or https://.");
+        }
+        if (!c.phabricatorTokenSecret.trim()) at("error", "Phabricator needs a token secret (a Conduit API token).");
+      }
+      for (const secret of [c.gitTokenSecret, c.phabricatorTokenSecret]) {
+        if (secret && !/^[A-Za-z0-9_]+$/.test(secret)) {
+          at("error", "The token secret name may only contain letters, digits and _.");
+        }
+      }
       break;
     }
     case "claude": {

@@ -137,68 +137,98 @@ const readPage: AgentTool = {
 };
 
 const GIT_ACTIONS = ["get-file", "list-issues", "get-pr"] as const;
+type GitReadProvider = "github" | "gitlab" | "phabricator";
 
-const gitRead: AgentTool = {
-  definition: {
-    name: "git_read",
-    description:
-      "Reads from GitHub or GitLab: a file's contents (get-file), the open issues (list-issues), or a pull/merge request with its diff (get-pr). Read-only.",
-    eager_input_streaming: true,
-    input_schema: {
-      type: "object",
-      properties: {
-        provider: { type: "string", enum: ["github", "gitlab"], description: "Defaults to github." },
-        action: { type: "string", enum: [...GIT_ACTIONS] },
-        repo: { type: "string", description: "owner/name on GitHub, group/name on GitLab." },
-        path: { type: "string", description: "File path, for get-file." },
-        ref: { type: "string", description: "Branch or tag, for get-file; defaults to the default branch." },
-        number: { type: "string", description: "Pull or merge request number, for get-pr." },
+/**
+ * Reads GitHub and GitLab, and the Phabricator server named in the Agent's settings if there is one.
+ * The model only picks the provider; the server's address and the tokens come from the settings.
+ */
+function gitRead(config: AgentConfig): AgentTool {
+  const phabricatorUrl = config.phabricatorUrl.trim();
+  const providers: GitReadProvider[] = phabricatorUrl ? ["github", "gitlab", "phabricator"] : ["github", "gitlab"];
+  return {
+    definition: {
+      name: "git_read",
+      description: phabricatorUrl
+        ? "Reads from GitHub, GitLab or Phabricator: a file's contents (get-file, GitHub and GitLab only), the open issues or Phabricator tasks (list-issues), or a pull/merge request or Phabricator revision with its diff (get-pr). Read-only."
+        : "Reads from GitHub or GitLab: a file's contents (get-file), the open issues (list-issues), or a pull/merge request with its diff (get-pr). Read-only.",
+      eager_input_streaming: true,
+      input_schema: {
+        type: "object",
+        properties: {
+          provider: { type: "string", enum: providers, description: "Defaults to github." },
+          action: { type: "string", enum: [...GIT_ACTIONS] },
+          repo: {
+            type: "string",
+            description: phabricatorUrl
+              ? "owner/name on GitHub, group/name on GitLab. Not used for Phabricator."
+              : "owner/name on GitHub, group/name on GitLab.",
+          },
+          path: { type: "string", description: "File path, for get-file." },
+          ref: { type: "string", description: "Branch or tag, for get-file; defaults to the default branch." },
+          number: {
+            type: "string",
+            description: phabricatorUrl
+              ? "Pull or merge request number, or a Phabricator revision such as D34, for get-pr."
+              : "Pull or merge request number, for get-pr.",
+          },
+        },
+        required: ["action"],
       },
-      required: ["action", "repo"],
     },
-  },
-  check: (input) =>
-    checkFields(input, {
-      provider: { type: "string", oneOf: ["github", "gitlab"] },
-      action: { type: "string", required: true, oneOf: GIT_ACTIONS },
-      repo: { type: "string", required: true },
-      path: { type: "string" },
-      ref: { type: "string" },
-      number: { type: "string" },
-    }),
-  async run(input, ctx) {
-    const result = await runGit(
-      {
-        provider: (input.provider as "github" | "gitlab") ?? "github",
-        action: input.action as (typeof GIT_ACTIONS)[number],
-        baseUrl: "",
-        repo: String(input.repo),
-        path: (input.path as string) ?? "",
-        ref: (input.ref as string) ?? "",
-        number: (input.number as string) ?? "",
-        title: "",
-        body: "",
-        sourceBranch: "",
-        targetBranch: "",
-        diff: "",
-        draft: false,
-        state: "",
-        mergeMethod: "merge",
-        tokenSecret: ctx.config.gitTokenSecret,
-      },
-      ctx.signal,
-      ctx.policy,
-    );
-    return clip(result.text);
-  },
-};
+    check: (input) => {
+      const checked = checkFields(input, {
+        provider: { type: "string", oneOf: providers },
+        action: { type: "string", required: true, oneOf: GIT_ACTIONS },
+        repo: { type: "string" },
+        path: { type: "string" },
+        ref: { type: "string" },
+        number: { type: "string" },
+      });
+      if (!checked.ok) return checked;
+      const phab = checked.value.provider === "phabricator";
+      if (!phab && !String(checked.value.repo ?? "").trim()) return { ok: false, error: '"repo" is required.' };
+      if (phab && checked.value.action === "get-file") {
+        return { ok: false, error: "get-file isn't available for Phabricator." };
+      }
+      return checked;
+    },
+    async run(input, ctx) {
+      const provider = (input.provider as GitReadProvider | undefined) ?? "github";
+      const phab = provider === "phabricator";
+      const result = await runGit(
+        {
+          provider,
+          action: input.action as (typeof GIT_ACTIONS)[number],
+          baseUrl: phab ? phabricatorUrl : "",
+          repo: phab ? "" : String(input.repo),
+          path: (input.path as string) ?? "",
+          ref: (input.ref as string) ?? "",
+          number: (input.number as string) ?? "",
+          title: "",
+          body: "",
+          sourceBranch: "",
+          targetBranch: "",
+          diff: "",
+          draft: false,
+          state: "",
+          mergeMethod: "merge",
+          tokenSecret: phab ? ctx.config.phabricatorTokenSecret : ctx.config.gitTokenSecret,
+        },
+        ctx.signal,
+        ctx.policy,
+      );
+      return clip(result.text);
+    },
+  };
+}
 
 /** The tools switched on in an Agent node's settings, including the tools of its MCP servers. */
 export async function toolsFor(config: AgentConfig, policy: NetPolicy): Promise<AgentTool[]> {
   return [
     ...(config.httpTool ? [httpRequest] : []),
     ...(config.pageTool ? [readPage] : []),
-    ...(config.gitTool ? [gitRead] : []),
+    ...(config.gitTool ? [gitRead(config)] : []),
     ...(config.mcpServers.length ? await mcpAgentTools(config.mcpServers, policy, clip) : []),
   ];
 }

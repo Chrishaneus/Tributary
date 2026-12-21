@@ -377,6 +377,10 @@ export interface AgentConfig {
   mcpAsk: string[];
   /** Secret with the token git_read uses ("GITHUB_TOKEN" reads SECRET_GITHUB_TOKEN). */
   gitTokenSecret: string;
+  /** A Phabricator (or Phorge) server git_read may also read from; empty for none. */
+  phabricatorUrl: string;
+  /** Secret with the Conduit API token for that server. */
+  phabricatorTokenSecret: string;
   /** Anthropic-hosted tools. */
   webSearch: boolean;
   webFetch: boolean;

@@ -414,6 +414,21 @@ it("checks Agent node settings", () => {
   expect(messages(wf, "c").some((m) => m.includes("secret"))).toBe(true);
 });
 
+it("checks the Agent's Phabricator server", () => {
+  const check = (config: Record<string, unknown>) =>
+    messages(workflow([node("t", "trigger"), node("a", "agent", { gitTool: true, ...config })], [edge("t", "a")]), "a");
+  expect(check({ phabricatorUrl: "phab.example.com", phabricatorTokenSecret: "" })).toEqual([
+    "error: The Phabricator server's address must start with http:// or https://.",
+    "error: Phabricator needs a token secret (a Conduit API token).",
+  ]);
+  expect(check({ phabricatorUrl: "https://phab.example.com", phabricatorTokenSecret: "PHAB-TOKEN" })).toEqual([
+    "error: The token secret name may only contain letters, digits and _.",
+  ]);
+  expect(check({ phabricatorUrl: "https://phab.example.com" })).toEqual([]);
+  // Not checked while the Git tool is off.
+  expect(check({ gitTool: false, phabricatorUrl: "x", phabricatorTokenSecret: "" })).toEqual([]);
+});
+
 it("checks Classify node settings", () => {
   const wf = workflow(
     [
