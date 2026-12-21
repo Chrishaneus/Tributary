@@ -29,7 +29,7 @@ test("draws an arrowhead where each connection ends", async ({ page }) => {
   for (const path of await paths.all()) await expect(path).toHaveAttribute("marker-end", "url(#wf-arrowhead-idle)");
   const fill = (color: string) =>
     page.locator(`#wf-arrowhead-${color} polyline`).evaluate((el) => getComputedStyle(el).fill);
-  expect(await fill("idle")).toBe("rgb(91, 100, 120)");
+  expect(await fill("idle")).toBe("rgb(102, 102, 102)");
 
   // A selected connection's arrowhead takes its line's color.
   const first = paths.first();

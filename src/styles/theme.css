@@ -20,23 +20,23 @@
 :root,
 .dark {
   --radius: 0.5rem;
-  --background: #07080a;
-  --foreground: #e6e8ee;
-  --card: #0d0f13;
-  --card-foreground: #e6e8ee;
-  --popover: #0d0f13;
-  --popover-foreground: #e6e8ee;
+  --background: #080808;
+  --foreground: #e8e8e8;
+  --card: #0f0f0f;
+  --card-foreground: #e8e8e8;
+  --popover: #0f0f0f;
+  --popover-foreground: #e8e8e8;
   --primary: #d97757;
   --primary-foreground: #1a0f0a;
-  --secondary: #15181e;
-  --secondary-foreground: #e6e8ee;
-  --muted: #15181e;
-  --muted-foreground: #8b93a7;
-  --accent: #22262e;
+  --secondary: #171717;
+  --secondary-foreground: #e8e8e8;
+  --muted: #171717;
+  --muted-foreground: #999999;
+  --accent: #262626;
   --accent-foreground: #ffffff;
   --destructive: #ef4444;
-  --border: #22262e;
-  --input: #22262e;
+  --border: #262626;
+  --input: #262626;
   --ring: #d97757;
 
   /* Names used by the app's own styles (canvas, nodes, panels). */
