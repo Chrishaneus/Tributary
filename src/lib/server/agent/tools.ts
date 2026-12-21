@@ -183,6 +183,7 @@ const gitRead: AgentTool = {
         diff: "",
         draft: false,
         state: "",
+        mergeMethod: "merge",
         tokenSecret: ctx.config.gitTokenSecret,
       },
       ctx.signal,

@@ -100,7 +100,16 @@ export interface GitConfig {
   provider: "github" | "gitlab" | "phabricator";
   /** API base URL for self-hosted servers; empty for github.com / gitlab.com. Phabricator needs its server's URL. */
   baseUrl: string;
-  action: "get-file" | "list-issues" | "get-pr" | "create-issue" | "comment" | "create-pr" | "update-pr";
+  action:
+    | "get-file"
+    | "list-issues"
+    | "get-pr"
+    | "create-issue"
+    | "comment"
+    | "comment-pr"
+    | "create-pr"
+    | "update-pr"
+    | "merge-pr";
   /** owner/name on GitHub, group/name on GitLab. On Phabricator, an optional repository PHID for new revisions. */
   repo: string;
   path: string;
@@ -120,6 +129,8 @@ export interface GitConfig {
   draft: boolean;
   /** update-pr: close or reopen it, or leave the state alone. */
   state: "" | "close" | "reopen";
+  /** merge-pr: a merge commit, one squashed commit, or (GitHub only) the commits rebased onto the target. */
+  mergeMethod: "merge" | "squash" | "rebase";
   /** Secret holding the token: "GITHUB_TOKEN" reads SECRET_GITHUB_TOKEN. Empty for no token. */
   tokenSecret: string;
 }

@@ -63,10 +63,18 @@ async function run(r: GitRequest, send: Send): Promise<string> {
       const data = json(await send({ method: "POST", path: `${repo}/issues`, body }));
       return out({ number: data.number, url: data.html_url });
     }
-    case "comment": {
+    case "comment":
+    case "comment-pr": {
+      // A pull request is an issue too, so both comment through the issue's comments.
       const body = { body: need(r.body, "the comment") };
       const data = json(await send({ method: "POST", path: `${repo}/issues/${issueNumber(r.number)}/comments`, body }));
       return out({ url: data.html_url });
+    }
+    case "merge-pr": {
+      const n = issueNumber(r.number);
+      const body = { merge_method: r.mergeMethod, ...(r.title.trim() ? { commit_title: r.title.trim() } : {}) };
+      const data = json(await send({ method: "PUT", path: `${repo}/pulls/${n}/merge`, body }));
+      return out({ number: Number(n), merged: data.merged, sha: data.sha, message: data.message });
     }
     case "create-pr": {
       const head = need(r.sourceBranch, "the branch with the changes");

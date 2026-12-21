@@ -88,6 +88,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       diff: "",
       draft: false,
       state: "",
+      mergeMethod: "merge",
       tokenSecret: "GITHUB_TOKEN",
     },
   },

@@ -55,7 +55,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | Classify           | Claude picks one of your categories (or "other"); the run takes that category's branch                |
 | **Connect**        |                                                                                                       |
 | HTTP request       | Calls a URL; can convert HTML to readable text                                                        |
-| Git                | GitHub, GitLab or Phabricator: read files and issues, open, read and update pull requests, comment    |
+| Git                | GitHub, GitLab or Phabricator: files, issues, comments; open, update and merge pull requests          |
 | Slack message      | Posts to a Slack channel through an incoming webhook, then passes its input on                        |
 | Discord message    | Posts to a Discord channel through a webhook, then passes its input on                                |
 | Teams message      | Posts to a Microsoft Teams channel through a workflow webhook, then passes its input on               |

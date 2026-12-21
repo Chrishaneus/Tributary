@@ -51,20 +51,37 @@
           { value: "get-pr", label: `Get a ${request}` },
           { value: "create-issue", label: "Create an issue" },
           { value: "comment", label: "Comment on an issue" },
+          { value: "comment-pr", label: `Comment on a ${request}` },
           { value: "create-pr", label: `Create a ${request}` },
           { value: "update-pr", label: `Update a ${request}` },
+          { value: "merge-pr", label: `Merge a ${request}` },
         ],
   );
 
+  /** The closest action Phabricator has to each one it lacks. */
+  const PHABRICATOR_ACTION: Partial<Record<Action, Action>> = {
+    "get-file": "list-issues",
+    "comment-pr": "comment",
+    "merge-pr": "get-pr",
+  };
+
   function setProvider(provider: Provider) {
     const isDefaultToken = Object.values(DEFAULT_TOKENS).includes(git.tokenSecret);
+    const phabAction = provider === "phabricator" ? PHABRICATOR_ACTION[git.action] : undefined;
     set({
       provider,
       ...(isDefaultToken ? { tokenSecret: DEFAULT_TOKENS[provider] } : {}),
-      // Phabricator can't read files.
-      ...(provider === "phabricator" && git.action === "get-file" ? { action: "list-issues" as const } : {}),
+      ...(phabAction ? { action: phabAction } : {}),
+      // Only GitHub rebases while merging.
+      ...(provider !== "github" && git.mergeMethod === "rebase" ? { mergeMethod: "merge" as const } : {}),
     });
   }
+
+  const mergeMethods = $derived<{ value: GitConfig["mergeMethod"]; label: string }[]>([
+    { value: "merge", label: "Merge commit" },
+    { value: "squash", label: "Squash into one commit" },
+    ...(git.provider === "github" ? [{ value: "rebase" as const, label: "Rebase onto the target" }] : []),
+  ]);
 
   const numberLabel = $derived(
     git.action === "comment"
@@ -84,9 +101,13 @@
     { value: "reopen", label: phab ? "Reclaim (reopen)" : "Reopen" },
   ]);
 
-  const writes = $derived(["create-issue", "comment", "create-pr", "update-pr"].includes(git.action));
+  const writes = $derived(
+    ["create-issue", "comment", "comment-pr", "create-pr", "update-pr", "merge-pr"].includes(git.action),
+  );
+  const commenting = $derived(git.action === "comment" || git.action === "comment-pr");
   const creating = $derived(git.action === "create-pr");
   const updating = $derived(git.action === "update-pr");
+  const merging = $derived(git.action === "merge-pr");
 </script>
 
 <div class="row">
@@ -137,7 +158,7 @@
     </div>
   </div>
 {/if}
-{#if git.action === "get-pr" || git.action === "comment" || updating}
+{#if git.action === "get-pr" || commenting || updating || merging}
   <div class="field">
     <Label for={fid("number")}>{numberLabel}</Label>
     <Input
@@ -206,10 +227,38 @@
     />
   </div>
 {/if}
-{#if git.action === "create-issue" || git.action === "comment" || creating || updating}
+{#if merging}
+  <div class="row">
+    <div class="field">
+      <Label for={fid("merge-method")}>Merge method</Label>
+      <Choice
+        id={fid("merge-method")}
+        value={git.mergeMethod}
+        options={mergeMethods}
+        onchange={(mergeMethod) => set({ mergeMethod })}
+      />
+    </div>
+    <div class="field">
+      <Label for={fid("commit-title")}>Commit message (optional)</Label>
+      <Input
+        id={fid("commit-title")}
+        value={git.title}
+        oninput={(e) => set({ title: value(e) })}
+        placeholder={`${git.provider === "github" ? "GitHub" : "GitLab"}'s default`}
+      />
+    </div>
+  </div>
+  <p class="hint">
+    {#if git.provider === "gitlab"}
+      Whether GitLab makes a merge commit, merges semi-linearly or fast-forwards is the project's setting.
+    {/if}
+    Put an <strong>Ask a person</strong> step before this one to approve each merge.
+  </p>
+{/if}
+{#if git.action === "create-issue" || commenting || creating || updating}
   <div class="field">
     <Label for={fid("git-body")}>
-      {git.action === "comment"
+      {commenting
         ? "Comment"
         : phab && (creating || updating)
           ? updating

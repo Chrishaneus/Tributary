@@ -193,6 +193,19 @@ it("checks the Git node's pull request actions", () => {
     "error: Enter at least one change: a new title, description, target branch, or close or reopen.",
   ]);
   expect(check({ action: "update-pr", number: "4", state: "close" })).toEqual([]);
+  expect(check({ action: "comment-pr" })).toEqual([
+    "error: Enter the pull request number.",
+    "error: Enter the comment.",
+  ]);
+  expect(check({ action: "comment-pr", number: "4", body: "hi" })).toEqual([]);
+  expect(check({ action: "merge-pr", tokenSecret: "" })).toEqual([
+    "error: Enter the pull request number.",
+    "error: Changing things on the server needs a token secret.",
+  ]);
+  expect(check({ action: "merge-pr", number: "4", mergeMethod: "rebase" })).toEqual([]);
+  expect(check({ provider: "gitlab", action: "merge-pr", number: "4", mergeMethod: "rebase" })).toEqual([
+    "error: GitLab can't rebase while merging; the project's merge method decides that. Pick merge or squash.",
+  ]);
 });
 
 it("checks Phabricator settings", () => {
@@ -223,6 +236,9 @@ it("checks Phabricator settings", () => {
   expect(check({ ...server, action: "get-pr", number: "D34" })).toEqual([]);
   expect(check({ ...server, action: "update-pr", number: "D34", targetBranch: "main" })).toEqual([
     "error: Phabricator revisions have no target branch to change.",
+  ]);
+  expect(check({ ...server, action: "merge-pr", number: "D34" })).toEqual([
+    "error: Phabricator revisions are landed from a working copy (arc land), not through its API.",
   ]);
 });
 

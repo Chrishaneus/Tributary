@@ -164,6 +164,7 @@ export async function executeNode(
           diff: fill(c.diff),
           draft: c.draft,
           state: c.state,
+          mergeMethod: c.mergeMethod,
           tokenSecret: c.tokenSecret,
         },
         signal,

@@ -19,6 +19,7 @@ const request = (patch: Partial<GitRequest>): GitRequest => ({
   diff: "",
   draft: false,
   state: "",
+  mergeMethod: "merge",
   tokenSecret: "",
   ...patch,
 });
@@ -164,6 +165,55 @@ describe("Git node on GitHub", () => {
     ).rejects.toThrow(/needs a token/);
   });
 
+  it("comments on a pull request through its issue comments", async () => {
+    process.env.SECRET_GH = "ghp_test";
+    const api = fakeApi({ html_url: "c1" });
+    const result = await runGit(
+      request({ action: "comment-pr", number: "5", body: "Looks good", tokenSecret: "GH" }),
+      signal(),
+      open,
+    );
+    expect(sent(api, 0)).toBe("POST https://api.github.com/repos/octo/repo/issues/5/comments");
+    expect(sentBody(api, 0)).toEqual({ body: "Looks good" });
+    expect(JSON.parse(result.text)).toEqual({ url: "c1" });
+  });
+
+  it("merges a pull request with the chosen method and commit title", async () => {
+    process.env.SECRET_GH = "ghp_test";
+    const api = fakeApi({ sha: "abc123", merged: true, message: "Pull Request successfully merged" });
+    const result = await runGit(
+      request({ action: "merge-pr", number: "5", mergeMethod: "squash", title: " Fix it ", tokenSecret: "GH" }),
+      signal(),
+      open,
+    );
+    expect(sent(api, 0)).toBe("PUT https://api.github.com/repos/octo/repo/pulls/5/merge");
+    expect(sentBody(api, 0)).toEqual({ merge_method: "squash", commit_title: "Fix it" });
+    expect(JSON.parse(result.text)).toEqual({
+      number: 5,
+      merged: true,
+      sha: "abc123",
+      message: "Pull Request successfully merged",
+    });
+
+    await runGit(
+      request({ action: "merge-pr", number: "6", mergeMethod: "rebase", tokenSecret: "GH" }),
+      signal(),
+      open,
+    );
+    expect(sentBody(api, 1)).toEqual({ merge_method: "rebase" });
+    await expect(runGit(request({ action: "merge-pr", number: "6" }), signal(), open)).rejects.toThrow(/needs a token/);
+  });
+
+  it("explains a pull request that can't be merged", async () => {
+    process.env.SECRET_GH = "ghp_test";
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response('{"message":"Pull Request is not mergeable"}', { status: 405 }),
+    );
+    await expect(
+      runGit(request({ action: "merge-pr", number: "5", tokenSecret: "GH" }), signal(), open),
+    ).rejects.toThrow(/GitHub answered 405\. It can't be merged as it is.*not mergeable/);
+  });
+
   it("explains common errors", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("Not Found", { status: 404 }));
     await expect(runGit(request({}), signal(), open)).rejects.toThrow(/GitHub answered 404\. Check the repository/);
@@ -262,6 +312,69 @@ describe("Git node on GitLab", () => {
     );
     expect(sent(api, 2)).toBe("PUT https://gitlab.com/api/v4/projects/octo%2Frepo/merge_requests/8");
     expect(sentBody(api, 2)).toEqual({ target_branch: "release", state_event: "close" });
+  });
+
+  it("comments on a merge request through its own notes, apart from issues", async () => {
+    process.env.SECRET_GH = "glpat";
+    const api = fakeApi({ id: 31 }, { id: 32 });
+    const mr = await runGit(
+      request({ provider: "gitlab", action: "comment-pr", number: "8", body: "Looks good", tokenSecret: "GH" }),
+      signal(),
+      open,
+    );
+    expect(sent(api, 0)).toBe("POST https://gitlab.com/api/v4/projects/octo%2Frepo/merge_requests/8/notes");
+    expect(sentBody(api, 0)).toEqual({ body: "Looks good" });
+    expect(JSON.parse(mr.text)).toEqual({ id: 31 });
+    await runGit(
+      request({ provider: "gitlab", action: "comment", number: "8", body: "On the issue", tokenSecret: "GH" }),
+      signal(),
+      open,
+    );
+    expect(sent(api, 1)).toBe("POST https://gitlab.com/api/v4/projects/octo%2Frepo/issues/8/notes");
+  });
+
+  it("merges a merge request, squashed or not, and can't rebase", async () => {
+    process.env.SECRET_GH = "glpat";
+    const api = fakeApi(
+      {
+        iid: 8,
+        title: "Fix",
+        web_url: "u8",
+        state: "merged",
+        source_branch: "fix",
+        target_branch: "main",
+        merge_commit_sha: null,
+        squash_commit_sha: "def456",
+      },
+      { iid: 9, state: "merged", merge_commit_sha: "aaa111" },
+    );
+    const squashed = await runGit(
+      request({
+        provider: "gitlab",
+        action: "merge-pr",
+        number: "8",
+        mergeMethod: "squash",
+        title: "Fix",
+        tokenSecret: "GH",
+      }),
+      signal(),
+      open,
+    );
+    expect(sent(api, 0)).toBe("PUT https://gitlab.com/api/v4/projects/octo%2Frepo/merge_requests/8/merge");
+    expect(sentBody(api, 0)).toEqual({ squash: true, squash_commit_message: "Fix" });
+    expect(JSON.parse(squashed.text)).toMatchObject({ number: 8, merged: true, sha: "def456", targetBranch: "main" });
+
+    await runGit(request({ provider: "gitlab", action: "merge-pr", number: "9", tokenSecret: "GH" }), signal(), open);
+    expect(sentBody(api, 1)).toEqual({ squash: false });
+
+    await expect(
+      runGit(
+        request({ provider: "gitlab", action: "merge-pr", number: "9", mergeMethod: "rebase", tokenSecret: "GH" }),
+        signal(),
+        open,
+      ),
+    ).rejects.toThrow(/GitLab can't rebase while merging/);
+    expect(api).toHaveBeenCalledTimes(2);
   });
 
   it("follows the network rules", async () => {
@@ -403,5 +516,9 @@ describe("Git node on Phabricator", () => {
       /T12 for a task/,
     );
     await expect(runGit(phab({ action: "get-pr", number: "T3" }), signal(), open)).rejects.toThrow(/isn't a revision/);
+    await expect(runGit(phab({ action: "merge-pr", number: "D3" }), signal(), open)).rejects.toThrow(/arc land/);
+    await expect(runGit(phab({ action: "comment-pr", number: "D3", body: "x" }), signal(), open)).rejects.toThrow(
+      /Comment on a task or revision/,
+    );
   });
 });

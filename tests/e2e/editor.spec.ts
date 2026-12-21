@@ -556,10 +556,24 @@ test("the Git node's settings follow the action and the provider", async ({ page
   await inspector.getByLabel("Pull request number").fill("4");
   await expect(inspector.locator(".issues li.error")).toHaveCount(0);
 
+  // Merging: a method, and an optional commit message; only GitHub rebases.
+  await choose("Action", "Merge a pull request");
+  await expect(inspector.getByLabel("Pull request number")).toHaveValue("4");
+  await expect(inspector.getByLabel("Commit message (optional)")).toBeVisible();
+  await choose("Merge method", "Rebase onto the target");
+  await expect(inspector.locator(".issues li.error")).toHaveCount(0);
+
   // GitLab calls them merge requests.
   await choose("Provider", "GitLab");
   await expect(inspector.getByLabel("Merge request number")).toBeVisible();
   await expect(inspector.getByLabel("Token secret")).toHaveValue("GITLAB_TOKEN");
+  await expect(inspector.getByLabel("Merge method", { exact: true })).toHaveText("Merge commit");
+  await inspector.getByLabel("Merge method", { exact: true }).click();
+  await expect(page.getByRole("option")).toHaveText(["Merge commit", "Squash into one commit"]);
+  await page.getByRole("option", { name: "Squash into one commit" }).click();
+  await choose("Action", "Comment on a merge request");
+  await expect(inspector.getByLabel("Comment", { exact: true })).toBeVisible();
+  await choose("Action", "Merge a merge request");
 
   // Phabricator: revisions and tasks, a server address instead of a repository.
   await choose("Provider", "Phabricator");

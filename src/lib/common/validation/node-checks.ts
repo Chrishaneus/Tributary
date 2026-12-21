@@ -203,6 +203,12 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       if (phab) {
         if (!filled(c.baseUrl)) at("error", "Enter the Phabricator server's address.");
         if (c.action === "get-file") at("error", "Reading a file isn't available for Phabricator.");
+        if (c.action === "comment-pr") {
+          at("error", 'On Phabricator, use "Comment on a task or revision" with the revision (D34).');
+        }
+        if (c.action === "merge-pr") {
+          at("error", "Phabricator revisions are landed from a working copy (arc land), not through its API.");
+        }
         if (c.action === "create-pr") {
           if (!filled(c.diff)) at("error", "Enter the diff to make the revision from, such as {{input}}.");
           if (!filled(c.title)) at("error", "Enter the revision title.");
@@ -229,7 +235,7 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
         );
       }
       if (c.action === "get-file" && !phab && !filled(c.path)) at("error", "Enter the file path.");
-      if (["get-pr", "comment", "update-pr"].includes(c.action) && !filled(c.number)) {
+      if (["get-pr", "comment", "comment-pr", "update-pr", "merge-pr"].includes(c.action) && !filled(c.number)) {
         at(
           "error",
           phab
@@ -242,7 +248,13 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
         );
       }
       if (c.action === "create-issue" && !filled(c.title)) at("error", "Enter the issue title.");
-      if (c.action === "comment" && !filled(c.body)) at("error", "Enter the comment.");
+      if ((c.action === "comment" || c.action === "comment-pr") && !filled(c.body)) at("error", "Enter the comment.");
+      if (c.action === "merge-pr" && c.provider === "gitlab" && c.mergeMethod === "rebase") {
+        at(
+          "error",
+          "GitLab can't rebase while merging; the project's merge method decides that. Pick merge or squash.",
+        );
+      }
       if (c.action === "create-pr" && !phab) {
         if (!filled(c.sourceBranch)) at("error", "Enter the branch with the changes.");
         if (!filled(c.title)) at("error", "Enter the pull request title.");
@@ -253,7 +265,8 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       if (c.action === "update-pr" && !filled(c.title) && !filled(c.body) && !filled(c.targetBranch) && !c.state) {
         at("error", "Enter at least one change: a new title, description, target branch, or close or reopen.");
       }
-      if (["create-issue", "comment", "create-pr", "update-pr"].includes(c.action) && !phab && !filled(c.tokenSecret)) {
+      const writes = ["create-issue", "comment", "comment-pr", "create-pr", "update-pr", "merge-pr"];
+      if (writes.includes(c.action) && !phab && !filled(c.tokenSecret)) {
         at("error", "Changing things on the server needs a token secret.");
       }
       if (c.tokenSecret && !/^[A-Za-z0-9_]+$/.test(c.tokenSecret)) {

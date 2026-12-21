@@ -67,6 +67,33 @@ async function run(r: GitRequest, send: Send): Promise<string> {
       const data = json(await send({ method: "POST", path: `${project}/issues/${issueNumber(r.number)}/notes`, body }));
       return out({ id: data.id });
     }
+    case "comment-pr": {
+      // Merge requests have their own notes, apart from the issues'.
+      const path = `${project}/merge_requests/${issueNumber(r.number)}/notes`;
+      const data = json(await send({ method: "POST", path, body: { body: need(r.body, "the comment") } }));
+      return out({ id: data.id });
+    }
+    case "merge-pr": {
+      const n = issueNumber(r.number);
+      // How GitLab merges (merge commit, semi-linear or fast-forward) is a project setting.
+      if (r.mergeMethod === "rebase") {
+        throw new Error(
+          "GitLab can't rebase while merging; the project's merge method decides that. Pick merge or squash.",
+        );
+      }
+      const squash = r.mergeMethod === "squash";
+      const message = r.title.trim();
+      const body = {
+        squash,
+        ...(message ? { [squash ? "squash_commit_message" : "merge_commit_message"]: message } : {}),
+      };
+      const data = json(await send({ method: "PUT", path: `${project}/merge_requests/${n}/merge`, body }));
+      return out({
+        ...mergeRequest(data),
+        merged: data.state === "merged",
+        sha: data.merge_commit_sha ?? data.squash_commit_sha ?? data.sha,
+      });
+    }
     case "create-pr": {
       const source = need(r.sourceBranch, "the branch with the changes");
       const title = need(r.title, "a title");

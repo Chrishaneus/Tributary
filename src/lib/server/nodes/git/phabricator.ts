@@ -61,6 +61,10 @@ async function run(r: GitRequest, send: Send, token: string, base: string): Prom
   switch (r.action) {
     case "get-file":
       throw new Error("Reading a file isn't available for Phabricator.");
+    case "comment-pr":
+      throw new Error('On Phabricator, use "Comment on a task or revision" with the revision (D34).');
+    case "merge-pr":
+      throw new Error("Phabricator revisions are landed from a working copy (arc land), not through its API.");
     case "create-pr": {
       // Upload the diff, then make a revision from it.
       const diff = r.diff.trim() ? r.diff : "";

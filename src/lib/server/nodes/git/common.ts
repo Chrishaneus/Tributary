@@ -1,7 +1,7 @@
 import type { GitConfig } from "#lib/common/types.ts";
 
 /** The fields of a Git node after placeholders are filled in. */
-export type GitRequest = Pick<GitConfig, "provider" | "action" | "draft" | "state"> & {
+export type GitRequest = Pick<GitConfig, "provider" | "action" | "draft" | "state" | "mergeMethod"> & {
   baseUrl: string;
   repo: string;
   path: string;
@@ -47,7 +47,14 @@ export interface GitProvider {
 }
 
 /** The actions that change something, and so need a token. */
-export const WRITES = new Set<GitRequest["action"]>(["create-issue", "comment", "create-pr", "update-pr"]);
+export const WRITES = new Set<GitRequest["action"]>([
+  "create-issue",
+  "comment",
+  "comment-pr",
+  "create-pr",
+  "update-pr",
+  "merge-pr",
+]);
 
 /** Returns the trimmed value, or throws asking for `what`. */
 export function need(value: string, what: string): string {
