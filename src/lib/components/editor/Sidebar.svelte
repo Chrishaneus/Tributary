@@ -216,7 +216,7 @@
         {/each}
       </ul>
 
-      <PresetList presets={shownPresets} onopen={onopenpreset} />
+      <PresetList presets={shownPresets} searching={workflowSearch.trim() !== ""} onopen={onopenpreset} />
       {#if presets.length > 0 && shownPresets.length === 0}
         <div class="section-title">Presets</div>
         <p class="hint">No preset matches "{workflowSearch}".</p>

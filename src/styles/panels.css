@@ -151,6 +151,17 @@
     font-size: 11.5px;
     color: var(--muted-text);
     margin: 2px 0 4px;
+    padding: 2px 0;
+  }
+  .preset-category:hover {
+    color: var(--text);
+  }
+  .preset-count {
+    margin-left: auto;
+    font-size: 11px;
+  }
+  .preset-category-items {
+    margin-top: 4px;
   }
   .preset {
     display: block;

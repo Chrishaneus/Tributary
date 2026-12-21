@@ -445,6 +445,35 @@ test("sends a failure down the error branch and finishes the run", async ({ page
   await expect(page.getByLabel("On failure, continue down an error branch")).toBeChecked();
 });
 
+test("preset categories collapse, stay collapsed after a reload, and open while searching", async ({ page }) => {
+  await showTab(page, "Workflows");
+  const support = page.getByRole("button", { name: /^Support/ }).filter({ has: page.locator(".preset-count") });
+  const triage = page.locator(".preset", { hasText: "Support ticket triage" });
+  await expect(support).toHaveAttribute("aria-expanded", "true");
+  await expect(triage).toBeVisible();
+
+  await support.click();
+  await expect(support).toHaveAttribute("aria-expanded", "false");
+  await expect(triage).toBeHidden();
+  await expect(page.locator(".preset", { hasText: "Summarize text" })).toBeVisible();
+
+  await page.reload();
+  await expect(support).toHaveAttribute("aria-expanded", "false");
+  await expect(triage).toBeHidden();
+
+  // A search shows every match, then the category is closed again.
+  const search = page.getByRole("searchbox", { name: "Search workflows" });
+  await search.fill("triage");
+  await expect(triage).toBeVisible();
+  await search.fill("");
+  await expect(triage).toBeHidden();
+
+  await support.click();
+  await expect(triage).toBeVisible();
+  await page.reload();
+  await expect(triage).toBeVisible();
+});
+
 test("the sidebar has a Nodes tab and a Workflows tab with the saved workflows and presets", async ({ page }) => {
   const nodesTab = page.getByRole("tab", { name: /^Nodes/ });
   const workflowsTab = page.getByRole("tab", { name: /^Workflows/ });
