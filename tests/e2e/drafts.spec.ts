@@ -137,6 +137,50 @@ test("offers a saved workflow's draft when it's opened, and Undo goes back to th
   await expect.poll(() => draftNames(page)).toEqual([]);
 });
 
+test("lists drafts in the sidebar: marks saved workflows that have one, and lists never-saved ones", async ({
+  page,
+}) => {
+  await saveAs(page, "Saved, then edited");
+  await page.locator(".wf-name").fill("Saved, then edited, more");
+  await expect.poll(() => draftNames(page)).toEqual(["Saved, then edited, more"]);
+  // Two drafts of workflows that were never saved, as if from tabs closed without saving.
+  await page.evaluate(() => {
+    const draft = (id: string, name: string, savedAt: number) =>
+      localStorage.setItem(
+        `awa:draft:${id}`,
+        JSON.stringify({ workflow: { id, name, description: "", nodes: [], edges: [] }, savedAt }),
+      );
+    draft("wf-never-a", "Never saved A", Date.now() - 60_000);
+    draft("wf-never-b", "Never saved B", Date.now() - 120_000);
+  });
+  await page.reload();
+  await showTab(page, "Workflows");
+
+  const unsavedList = page.getByRole("list", { name: "Unsaved drafts" });
+  await expect(unsavedList.locator("li .draft-name")).toContainText(["Never saved A", "Never saved B"]);
+  const savedRow = page.locator(".list li", { has: page.locator(".saved-name", { hasText: "Saved, then edited" }) });
+  await expect(savedRow.locator(".draft-badge")).toHaveText("draft");
+
+  // Clicking a never-saved draft opens it as unsaved changes; the open one leaves the list.
+  await unsavedList.locator(".draft-name", { hasText: "Never saved A" }).click();
+  await expect(page.locator(".wf-name")).toHaveValue("Never saved A");
+  await expect(page.locator(".dirty")).toBeVisible();
+  await expect(unsavedList.locator("li")).toHaveCount(1);
+
+  // Discarding one asks first, then deletes it.
+  page.once("dialog", (dialog) => dialog.accept());
+  await unsavedList.getByRole("button", { name: "Discard the draft Never saved B" }).click();
+  await expect(unsavedList).toHaveCount(0);
+  expect(await draftNames(page)).toEqual(["Never saved A", "Saved, then edited, more"]);
+
+  // Opening the marked workflow offers its draft; discarding it removes the mark.
+  page.once("dialog", (dialog) => dialog.accept());
+  await savedRow.locator(".saved-name").click();
+  await expect(bar(page)).toContainText("This workflow has unsaved changes from");
+  await bar(page).getByRole("button", { name: "Discard" }).click();
+  await expect(savedRow.locator(".draft-badge")).toHaveCount(0);
+});
+
 test("deleting a workflow deletes its draft", async ({ page }) => {
   await saveAs(page, "Deleted with its draft");
   await page.locator(".wf-name").fill("Deleted with its draft, edited");

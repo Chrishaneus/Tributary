@@ -30,7 +30,9 @@ result: each node passes its output to the next. Claude is the default AI step.
   **Import** opens a file as a new workflow.
 - **Unsaved drafts**: while a workflow has unsaved changes, a copy is kept in your browser, so reloading
   the page, a crash or restarting the server doesn't lose them. Next time, a bar offers to **Restore** or
-  **Discard** them, and says if the workflow was saved again since. Saving deletes the draft. Turn drafts
+  **Discard** them, and says if the workflow was saved again since. The **Workflows** tab marks saved
+  workflows that have a draft, and lists drafts of workflows never saved under **Unsaved drafts**.
+  Saving deletes the draft. Turn drafts
   off under **Workflow → Keep unsaved drafts**, which also deletes the ones kept so far.
 - **MCP**: use the tools, resources and prompts of any MCP server in workflows (an MCP tool node, or an
   Agent's tools), and run saved workflows from MCP clients such as Claude Code and Claude Desktop, over

@@ -132,6 +132,21 @@
   .list li:hover {
     background: var(--surface-2);
   }
+  .draft-badge {
+    flex-shrink: 0;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--warn) 18%, transparent);
+    color: var(--warn);
+    font-size: 10.5px;
+    line-height: 16px;
+  }
+  .draft-time {
+    flex-shrink: 0;
+    margin-left: auto;
+    color: var(--muted-text);
+    font-size: 11px;
+  }
   .list li.active {
     background: var(--surface-2);
     box-shadow: inset 2px 0 0 var(--brand);

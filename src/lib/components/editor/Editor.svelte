@@ -176,11 +176,19 @@
    */
   let offered = $state<Draft | null>(null);
   const offeredSavedSince = $derived(offered ? savedSinceDraft(offered, saved) : false);
+  /** Changes when drafts are written or deleted, so the sidebar's list follows. */
+  let draftsVersion = $state(0);
+  /** Drafts of the other workflows, for the sidebar: they can be found there as well as in the bar. */
+  const otherDrafts = $derived.by(() => {
+    void draftsVersion;
+    return draftsOn ? pendingDrafts(drafts, saved, meta.id) : [];
+  });
 
   function writeDraft() {
     if (!draftsOn || offered?.workflow.id === meta.id) return;
     if (unsaved.dirty) drafts.save(currentWorkflow(), baseUpdatedAt);
     else drafts.remove(meta.id);
+    draftsVersion++;
   }
   $effect(() => {
     // Tracks every edit, and the switches that change what writeDraft does.
@@ -219,10 +227,9 @@
    * Opens the offered draft as unsaved changes. For a saved workflow it's one step on top of the saved
    * copy, so Undo goes back to that copy.
    */
-  async function restoreDraft() {
-    const draft = offered;
+  async function restoreDraft(draft = offered) {
     if (!draft || !confirmDiscard()) return;
-    offered = null;
+    if (offered?.workflow.id === draft.workflow.id) offered = null;
     const copy = saved.find((w) => w.id === draft.workflow.id);
     if (copy) {
       await loadWorkflow(copy, { offerDraft: false });
@@ -238,18 +245,21 @@
       unsaved.markUnsaved();
     }
     baseUpdatedAt = draft.baseUpdatedAt;
+    draftsVersion++;
     flash("Restored the unsaved changes. Save to keep them.");
   }
 
-  function discardDraft() {
-    if (!offered) return;
-    drafts.remove(offered.workflow.id);
-    offered = nextOffer();
+  function discardDraft(draft = offered) {
+    if (!draft) return;
+    drafts.remove(draft.workflow.id);
+    if (offered?.workflow.id === draft.workflow.id) offered = nextOffer();
+    draftsVersion++;
   }
 
   function setDrafts(on: boolean) {
     drafts.setEnabled(on);
     draftsOn = on;
+    draftsVersion++;
     if (on) {
       writeDraft();
       flash("Unsaved changes are kept in this browser until you save.");
@@ -591,6 +601,7 @@
     saved = saved.filter((w) => w.id !== wf.id);
     drafts.remove(wf.id);
     if (offered?.workflow.id === wf.id) offered = nextOffer();
+    draftsVersion++;
   }
 
   async function toggleWebhook(enabled: boolean) {
@@ -673,6 +684,12 @@
       {saved}
       {presets}
       currentId={meta.id}
+      drafts={otherDrafts}
+      onopendraft={(draft) => restoreDraft(draft)}
+      ondiscarddraft={(draft) => {
+        if (confirm(`Discard the unsaved changes to "${draft.workflow.name}"? This can't be undone.`))
+          discardDraft(draft);
+      }}
       onaddnode={(kind) => addNode(kind)}
       onopen={(wf) => confirmDiscard() && loadWorkflow(wf)}
       ondelete={removeSaved}
@@ -686,8 +703,8 @@
         draft={offered}
         current={offered.workflow.id === meta.id}
         savedSince={offeredSavedSince}
-        onrestore={restoreDraft}
-        ondiscard={discardDraft}
+        onrestore={() => restoreDraft()}
+        ondiscard={() => discardDraft()}
       />
     {/if}
     <SvelteFlow

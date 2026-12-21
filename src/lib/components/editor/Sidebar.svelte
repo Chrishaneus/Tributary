@@ -8,18 +8,34 @@
   import { NODE_META, PALETTE } from "#lib/common/node-catalog.ts";
   import type { NodeKind, Preset, Workflow } from "#lib/common/types.ts";
   import { DRAG_MIME } from "#lib/client/flow.ts";
+  import { draftTime, type Draft } from "#lib/client/editor/drafts.ts";
 
   interface Props {
     saved: Workflow[];
     presets: Preset[];
     currentId: string;
+    /** Unsaved drafts of workflows other than the open one, newest first. */
+    drafts: Draft[];
+    onopendraft: (draft: Draft) => void;
+    ondiscarddraft: (draft: Draft) => void;
     onaddnode: (kind: NodeKind) => void;
     onopen: (wf: Workflow) => void;
     ondelete: (wf: Workflow) => void;
     onopenpreset: (preset: Preset) => void;
   }
 
-  let { saved, presets, currentId, onaddnode, onopen, ondelete, onopenpreset }: Props = $props();
+  let {
+    saved,
+    presets,
+    currentId,
+    drafts,
+    onopendraft,
+    ondiscarddraft,
+    onaddnode,
+    onopen,
+    ondelete,
+    onopenpreset,
+  }: Props = $props();
 
   // The open tab is remembered in this browser. It's read after the first render so the
   // server-rendered page and the browser agree.
@@ -60,6 +76,15 @@
   const shownSaved = $derived.by(() => {
     const matches = matcher(workflowSearch);
     return saved.filter((wf) => matches(wf.name, wf.description));
+  });
+  /** Saved workflows with a draft, by id: marked in the list, and opening one offers the draft. */
+  const draftOf = $derived(new Map(drafts.map((d) => [d.workflow.id, d])));
+  /** Drafts of workflows that were never saved: they're only in this list (and the bar). */
+  const shownNewDrafts = $derived.by(() => {
+    const matches = matcher(workflowSearch);
+    return drafts.filter(
+      (d) => !saved.some((w) => w.id === d.workflow.id) && matches(d.workflow.name, d.workflow.description),
+    );
   });
   const shownPresets = $derived.by(() => {
     const matches = matcher(workflowSearch);
@@ -111,6 +136,36 @@
     <Tabs.Content value="workflows" class="sidebar-tab">
       <Input type="search" placeholder="Search workflows" aria-label="Search workflows" bind:value={workflowSearch} />
 
+      {#if shownNewDrafts.length > 0}
+        <div class="section-title">Unsaved drafts</div>
+        <ul class="list" aria-label="Unsaved drafts">
+          {#each shownNewDrafts as draft (draft.workflow.id)}
+            <li>
+              <Button
+                variant="ghost"
+                size="sm"
+                class="draft-name h-auto min-w-0 flex-1 justify-start px-1 font-normal"
+                onclick={() => onopendraft(draft)}
+                title="Never saved. Open it to keep working on it, then save it."
+              >
+                <span class="truncate">{draft.workflow.name}</span>
+                <small class="draft-time">{draftTime(draft.savedAt)}</small>
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                class="delete-saved"
+                onclick={() => ondiscarddraft(draft)}
+                title="Discard this draft"
+                aria-label="Discard the draft {draft.workflow.name}"
+              >
+                <X />
+              </Button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+
       <div class="section-title">Saved</div>
       {#if saved.length === 0}
         <p class="hint">Nothing saved yet. Save the open workflow with Save or Ctrl+S.</p>
@@ -128,7 +183,17 @@
               title={wf.description}
               aria-current={wf.id === currentId ? "true" : undefined}
             >
-              {wf.name}
+              <span class="truncate">{wf.name}</span>
+              {#if draftOf.has(wf.id)}
+                <span
+                  class="draft-badge"
+                  title="Has unsaved changes from {draftTime(
+                    draftOf.get(wf.id)!.savedAt,
+                  )}. Open it to restore or discard them."
+                >
+                  draft
+                </span>
+              {/if}
             </Button>
             <Button
               variant="ghost"
