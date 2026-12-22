@@ -3,6 +3,7 @@ import { MCP_TOKEN } from "$app/env/private";
 import { listServers } from "#lib/server/mcp/client.ts";
 import { configPath } from "#lib/server/mcp/config.ts";
 import type { RequestHandler } from "./$types";
+import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
 
 /**
  * The MCP servers in the MCP servers file, where that file is, and whether this app serves /mcp
@@ -12,6 +13,11 @@ export const GET: RequestHandler = async () => {
   try {
     return json({ file: configPath(), servers: await listServers(), serving: Boolean(MCP_TOKEN) });
   } catch (err) {
-    return json({ file: configPath(), servers: [], serving: Boolean(MCP_TOKEN), error: (err as Error).message });
+    return json({
+      file: configPath(),
+      servers: [],
+      serving: Boolean(MCP_TOKEN),
+      error: hideSecrets((err as Error).message),
+    });
   }
 };

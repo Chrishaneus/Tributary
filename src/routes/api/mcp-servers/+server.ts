@@ -5,6 +5,7 @@ import { configPath } from "#lib/server/mcp/config.ts";
 import { isSignedIn } from "#lib/server/mcp/oauth.ts";
 import { failed, refused } from "#lib/server/mcp/settings-responses.ts";
 import type { RequestHandler } from "./$types";
+import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
 
 /**
  * The settings page's view of the MCP servers file: the servers (key-like values hidden), where the
@@ -25,7 +26,7 @@ export const GET: RequestHandler = async ({ request }) => {
     );
     return json({ ...about, servers });
   } catch (err) {
-    return json({ ...about, servers: [], error: (err as Error).message });
+    return json({ ...about, servers: [], error: hideSecrets((err as Error).message) });
   }
 };
 

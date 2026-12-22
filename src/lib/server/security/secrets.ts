@@ -6,7 +6,7 @@ export const SECRET_PREFIX = "SECRET_";
 let loaded = false;
 
 /** In development .env isn't in process.env; load it once (existing variables are never overridden). */
-function ensureEnvLoaded() {
+export function ensureEnvLoaded() {
   if (loaded) return;
   loaded = true;
   if (existsSync(".env")) process.loadEnvFile(".env");

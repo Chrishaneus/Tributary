@@ -3,6 +3,7 @@ import { readJson } from "#lib/server/request-body.ts";
 import { sendTestMessage, TEST_MESSAGE_KINDS, type TestMessageKind } from "#lib/server/nodes/test-message.ts";
 import { netPolicy } from "#lib/server/security/network-policy.ts";
 import type { RequestHandler } from "./$types";
+import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
 
 /** How long a test message may take. */
 const TIMEOUT_MS = 30_000;
@@ -25,7 +26,7 @@ export const POST: RequestHandler = async ({ request }) => {
     );
     return json({ message });
   } catch (err) {
-    // The messages name secrets, never their values.
-    return json({ message: (err as Error).message }, { status: 502 });
+    // A server's reply can quote what it was sent, secrets included.
+    return json({ message: hideSecrets((err as Error).message) }, { status: 502 });
   }
 };

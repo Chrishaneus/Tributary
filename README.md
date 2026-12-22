@@ -442,6 +442,12 @@ addresses (such as `169.254.169.254`), which are always refused. Before others c
   checked, and so is every redirect);
 - optionally set `HTTP_ALLOWED_HOSTS` (comma-separated) to allow only those hosts and their subdomains.
 
+Secret values (`SECRET_*`, six characters or longer) are replaced with `[secret NAME]` in everything a
+run reports: the live view, history, the server log, approvals, and webhook and MCP replies. That
+includes a server's reply or error that quotes what it was sent; a URL secret's password is also hidden
+on its own. Nodes still pass each other the real text, and Claude's text streams to the open editor as
+it's written, so a secret split across two pieces of that stream isn't caught until the node finishes.
+
 The app sends a Content Security Policy that only allows its own scripts and connections, and stops other
 sites from framing it. Authorization and cookie headers are dropped when a redirect leaves the original site. A hostname whose DNS
 answer changes between the check and the request (DNS rebinding) can still slip past

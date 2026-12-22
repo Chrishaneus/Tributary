@@ -2,6 +2,7 @@ import { json } from "@sveltejs/kit";
 import { disconnect, listTools } from "#lib/server/mcp/client.ts";
 import { netPolicy } from "#lib/server/security/network-policy.ts";
 import type { RequestHandler } from "./$types";
+import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
 
 /**
  * Connects to a saved server afresh and lists its tools, to check its settings. Like listing tools in the
@@ -13,6 +14,6 @@ export const POST: RequestHandler = async ({ params }) => {
     const tools = await listTools(params.name, netPolicy());
     return json({ tools: tools.map(({ name, description }) => ({ name, description })) });
   } catch (err) {
-    return json({ message: (err as Error).message }, { status: 502 });
+    return json({ message: hideSecrets((err as Error).message) }, { status: 502 });
   }
 };

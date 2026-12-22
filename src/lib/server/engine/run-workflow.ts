@@ -6,6 +6,7 @@ import type { Emit, NodeInput, RunContext } from "#lib/server/engine/types.ts";
 import { topologicalOrder } from "#lib/common/graph.ts";
 import { previewOf, type RunEvent, type Workflow, type WorkflowNode } from "#lib/common/types.ts";
 import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
+import { hideSecretsIn, secretHider } from "#lib/server/security/hide-secrets.ts";
 
 /**
  * Runs a workflow and reports progress through `emit`.
@@ -21,6 +22,13 @@ export async function runWorkflow(
   signal: AbortSignal,
   callStack: string[] = [],
 ): Promise<void> {
+  // Everything a run reports (the live view, history, the run log, approvals, webhook and MCP replies)
+  // goes through here, so a secret that comes back in a server's reply or error never leaves the run.
+  // Nodes still hand each other the real text.
+  const report = emit;
+  const hide = secretHider();
+  emit = (event) => report(hideSecretsIn(event, hide));
+
   const issues = validateWorkflow(workflow);
   if (hasErrors(issues)) {
     const errors = issues.filter((i) => i.severity === "error");

@@ -1,0 +1,319 @@
+// Every node that uses a secret runs against a server that quotes back what it was sent, the way
+// Phabricator quotes a bad API token, and fails. The secret must not show up anywhere a person or a
+// log could read it: the streamed run, the saved run, the console, or a route's error reply.
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer, type IncomingMessage, type Server } from "node:http";
+import { createServer as createTcpServer, type AddressInfo, type Server as TcpServer } from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { SMTPServer } from "smtp-server";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import type { NodeKind, RunEvent, Workflow } from "#lib/common/types.ts";
+import { saveWorkflow } from "#lib/server/storage/workflows.ts";
+import * as mcpTools from "../mcp/[server]/tools/+server";
+import * as run from "../run/+server";
+import * as testMessage from "../test-message/+server";
+
+vi.mock("#lib/server/claude/client.ts", () => ({ runClaude: vi.fn() }));
+
+/** Every secret's value contains this, so one search finds any of them. */
+const SENTINEL = "leak-sentinel";
+const secret = (name: string) => `${SENTINEL}-${name.toLowerCase()}-7f3a9c`;
+
+let tmp: string;
+let echo: Server;
+let smtp: SMTPServer;
+let postgres: TcpServer;
+let echoUrl: string;
+const logged: string[] = [];
+
+const port = (server: Server | TcpServer) => (server.address() as AddressInfo).port;
+const listen = <T extends Server | TcpServer>(server: T) =>
+  new Promise<T>((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
+
+async function bodyOf(req: IncomingMessage) {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString();
+}
+
+/**
+ * Quotes the request back: its credentials first (so a short error excerpt still has them), then the
+ * URL and body. Conduit methods answer 200 with an error, like Phabricator; MCP gets a 500 (a 401
+ * would start a sign-in); everything else a 401.
+ */
+async function quoteBack(req: IncomingMessage, res: import("node:http").ServerResponse) {
+  const quoted = [req.headers.authorization, req.headers["private-token"], req.url, await bodyOf(req)].join(" ");
+  if (req.url!.startsWith("/api/") && !req.url!.startsWith("/api/v4")) {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ result: null, error_code: "ERR-QUOTE", error_info: quoted }));
+  } else {
+    res.writeHead(req.url!.startsWith("/mcp") ? 500 : 401, { "content-type": "text/plain" });
+    res.end(`Refused: ${quoted}`);
+  }
+}
+
+/**
+ * A Postgres server that asks for the password in clear text, then refuses it, quoting it in the
+ * error (protocol v3: AuthenticationCleartextPassword, then an ErrorResponse).
+ */
+function fakePostgres() {
+  return createTcpServer((socket) => {
+    let buffer = Buffer.alloc(0);
+    let started = false;
+    socket.on("data", (data) => {
+      buffer = Buffer.concat([buffer, Buffer.from(data)]);
+      if (!started) {
+        if (buffer.length < 4 || buffer.length < buffer.readInt32BE(0)) return;
+        buffer = buffer.subarray(buffer.readInt32BE(0));
+        started = true;
+        const askPassword = Buffer.alloc(9);
+        askPassword.write("R");
+        askPassword.writeInt32BE(8, 1);
+        askPassword.writeInt32BE(3, 5);
+        socket.write(askPassword);
+        return;
+      }
+      if (buffer.length < 5 || buffer.length < buffer.readInt32BE(1) + 1) return;
+      const password = buffer.subarray(5, buffer.readInt32BE(1)).toString();
+      const fields = Buffer.from(`SFATAL\0C28P01\0Mpassword "${password}" is wrong\0\0`);
+      const head = Buffer.alloc(5);
+      head.write("E");
+      head.writeInt32BE(fields.length + 4, 1);
+      socket.end(Buffer.concat([head, fields]));
+    });
+  });
+}
+
+beforeAll(async () => {
+  tmp = await mkdtemp(path.join(tmpdir(), "secret-leaks-"));
+  process.env.WORKFLOWS_DIR = path.join(tmp, "workflows");
+  process.env.RUNS_DIR = path.join(tmp, "runs");
+
+  echo = await listen(createServer((req, res) => void quoteBack(req, res)));
+  echoUrl = `http://127.0.0.1:${port(echo)}`;
+  postgres = await listen(fakePostgres());
+  smtp = new SMTPServer({
+    authOptional: false,
+    allowInsecureAuth: true,
+    disabledCommands: ["STARTTLS"],
+    logger: false,
+    onAuth: (auth, _session, done) => done(new Error(`Wrong password ${auth.password}`)),
+  });
+  await new Promise<void>((resolve) => smtp.listen(0, "127.0.0.1", resolve));
+  const smtpPort = (smtp.server.address() as AddressInfo).port;
+
+  Object.assign(process.env, {
+    SECRET_LEAK_GITHUB: secret("github"),
+    SECRET_LEAK_GITLAB: secret("gitlab"),
+    SECRET_LEAK_PHAB: `api-${secret("phab")}`,
+    SECRET_LEAK_HEADER: secret("header"),
+    SECRET_LEAK_QUERY: secret("query"),
+    SECRET_LEAK_SMTP: `smtp://mailer:${secret("smtp")}@127.0.0.1:${smtpPort}`,
+    SECRET_LEAK_DB: `postgres://reader:${secret("db")}@127.0.0.1:${port(postgres)}/app`,
+    // Webhook URLs are secrets as a whole; https to a plain-HTTP port fails the TLS handshake.
+    SECRET_LEAK_SLACK: `https://127.0.0.1:${port(echo)}/slack/${secret("slack")}`,
+    SECRET_LEAK_DISCORD: `https://127.0.0.1:${port(echo)}/discord/${secret("discord")}`,
+    SECRET_LEAK_TEAMS: `https://127.0.0.1:${port(echo)}/teams/${secret("teams")}`,
+    SECRET_LEAK_MCP: secret("mcp"),
+  });
+  process.env.MCP_CONFIG = path.join(tmp, "mcp.json");
+  await writeFile(
+    process.env.MCP_CONFIG,
+    JSON.stringify({
+      mcpServers: { quoter: { url: `${echoUrl}/mcp`, headers: { Authorization: "Bearer {{secret.LEAK_MCP}}" } } },
+    }),
+  );
+
+  for (const method of ["log", "info", "warn", "error", "debug"] as const) {
+    vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+      logged.push(args.map((a) => (a instanceof Error ? `${a.message} ${a.stack}` : String(a))).join(" "));
+    });
+  }
+});
+
+afterAll(async () => {
+  vi.restoreAllMocks();
+  await new Promise((resolve) => echo.close(resolve));
+  await new Promise((resolve) => postgres.close(resolve));
+  await new Promise<void>((resolve) => smtp.close(resolve));
+  for (const key of Object.keys(process.env)) if (key.startsWith("SECRET_LEAK_")) delete process.env[key];
+  delete process.env.WORKFLOWS_DIR;
+  delete process.env.RUNS_DIR;
+  delete process.env.MCP_CONFIG;
+  await rm(tmp, { recursive: true, force: true });
+});
+
+/** The node kinds that read a secret, each set up to reach the quoting servers. */
+const CASES: { name: string; kind: NodeKind; config: Record<string, unknown>; quoted: string | null }[] = [
+  {
+    name: "Git on GitHub",
+    kind: "git",
+    config: { provider: "github", baseUrl: "{{echo}}", repo: "o/r", action: "list-issues", tokenSecret: "LEAK_GITHUB" },
+    quoted: "LEAK_GITHUB",
+  },
+  {
+    name: "Git on GitLab",
+    kind: "git",
+    config: {
+      provider: "gitlab",
+      baseUrl: "{{echo}}/api/v4",
+      repo: "o/r",
+      action: "create-issue",
+      title: "T",
+      tokenSecret: "LEAK_GITLAB",
+    },
+    quoted: "LEAK_GITLAB",
+  },
+  {
+    name: "Git on Phabricator",
+    kind: "git",
+    config: { provider: "phabricator", baseUrl: "{{echo}}", repo: "", action: "list-issues", tokenSecret: "LEAK_PHAB" },
+    quoted: "LEAK_PHAB",
+  },
+  {
+    name: "HTTP request, secret in a header",
+    kind: "http",
+    config: { url: "{{echo}}/data", headers: '{"Authorization": "Bearer {{secret.LEAK_HEADER}}"}' },
+    quoted: "LEAK_HEADER",
+  },
+  {
+    name: "HTTP request, secret in the URL and body",
+    kind: "http",
+    config: { method: "POST", url: "{{echo}}/data?key={{secret.LEAK_QUERY}}", body: "key={{secret.LEAK_QUERY}}" },
+    quoted: "LEAK_QUERY",
+  },
+  {
+    name: "Email",
+    kind: "email",
+    config: { to: "someone@example.com", from: "app@example.com", subject: "Hi", smtpSecret: "LEAK_SMTP" },
+    quoted: "LEAK_SMTP",
+  },
+  {
+    name: "Database (Postgres)",
+    kind: "database",
+    config: { engine: "postgres", connectionSecret: "LEAK_DB", query: "SELECT 1" },
+    quoted: "LEAK_DB",
+  },
+  { name: "Slack", kind: "slack", config: { webhookSecret: "LEAK_SLACK" }, quoted: null },
+  { name: "Discord", kind: "discord", config: { webhookSecret: "LEAK_DISCORD" }, quoted: null },
+  { name: "Teams", kind: "teams", config: { webhookSecret: "LEAK_TEAMS" }, quoted: null },
+  {
+    name: "MCP tool",
+    kind: "mcp",
+    config: { server: "quoter", action: "tool", tool: "anything", arguments: "{}" },
+    quoted: "LEAK_MCP",
+  },
+];
+
+/** The settings with {{echo}} replaced by the quoting server's address. */
+const withEcho = (config: Record<string, unknown>) =>
+  JSON.parse(JSON.stringify(config).replaceAll("{{echo}}", echoUrl)) as Record<string, unknown>;
+
+/** Every file under `dir`, as text. */
+async function filesUnder(dir: string): Promise<string> {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => []);
+  const texts = await Promise.all(
+    entries.filter((e) => e.isFile()).map((e) => readFile(path.join(e.parentPath, e.name), "utf8")),
+  );
+  return texts.join("\n");
+}
+
+const post = (body: unknown) =>
+  new Request("http://localhost:3000/api/x", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+const call = <T>(handler: unknown, event: Record<string, unknown>) => (handler as (e: unknown) => Promise<T>)(event);
+
+describe("secrets never leave a run", () => {
+  it.each(CASES)("$name", async ({ kind, config, quoted }) => {
+    const id = `leak-${kind}-${Math.random().toString(36).slice(2, 8)}`;
+    const workflow: Workflow = {
+      id,
+      name: id,
+      description: "",
+      nodes: [
+        {
+          id: "t",
+          type: "workflow",
+          position: { x: 0, y: 0 },
+          data: { kind: "trigger", label: "T", config: NODE_DEFAULTS.trigger.config },
+        },
+        {
+          id: "n",
+          type: "workflow",
+          position: { x: 200, y: 0 },
+          data: { kind, label: kind, config: { ...NODE_DEFAULTS[kind].config, ...withEcho(config) } },
+        } as Workflow["nodes"][number],
+      ],
+      edges: [{ id: "e", source: "t", target: "n" }],
+    } as Workflow;
+    await saveWorkflow(workflow);
+    logged.length = 0;
+
+    const res = await call<Response>(run.POST, { request: post({ workflow, input: "hello" }) });
+    const streamed = await res.text();
+    const events = streamed
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as RunEvent);
+
+    // The node really failed against the server, so the test proves something.
+    const end = events.find((e) => e.type === "run-end") as Extract<RunEvent, { type: "run-end" }>;
+    expect(end.ok, streamed).toBe(false);
+    const nodeError = events.find((e) => e.type === "node-error") as Extract<RunEvent, { type: "node-error" }>;
+    expect(nodeError, streamed).toBeDefined();
+    // Where the server quoted the secret back, it shows as its name instead.
+    // (The Git node hides its own token first, as "[the token]".)
+    if (quoted) expect(nodeError.error).toContain(kind === "git" ? "[the token]" : `[secret ${quoted}]`);
+
+    expect(streamed).not.toContain(SENTINEL);
+    const saved = await filesUnder(path.join(process.env.RUNS_DIR!, id));
+    expect(saved).toContain(id);
+    expect(saved).not.toContain(SENTINEL);
+    expect(logged.join("\n")).not.toContain(SENTINEL);
+  });
+
+  it("covers every node kind that reads a secret", () => {
+    const kinds = new Set(CASES.map((c) => c.kind));
+    // A secret-reading setting: a *Secret field, or the HTTP and MCP nodes' {{secret.…}} placeholders.
+    const reading = (Object.keys(NODE_DEFAULTS) as NodeKind[]).filter(
+      (kind) =>
+        Object.keys(NODE_DEFAULTS[kind].config).some((key) => /secret$/i.test(key)) ||
+        kind === "http" ||
+        kind === "mcp",
+    );
+    // The Agent's tools are the Git and HTTP code tested above.
+    expect(reading.filter((kind) => kind !== "agent" && !kinds.has(kind))).toEqual([]);
+  });
+});
+
+describe("secrets never come back from routes that report errors", () => {
+  it("test messages", async () => {
+    const res = await call<Response>(testMessage.POST, {
+      request: post({
+        kind: "email",
+        config: {
+          ...NODE_DEFAULTS.email.config,
+          to: "someone@example.com",
+          from: "app@example.com",
+          smtpSecret: "LEAK_SMTP",
+        },
+      }),
+    });
+    const { message } = await res.json();
+    expect(res.status).toBe(502);
+    expect(message).toContain("[secret LEAK_SMTP]");
+    expect(message).not.toContain(SENTINEL);
+  });
+
+  it("an MCP server's tools", async () => {
+    const res = await call<Response>(mcpTools.GET, { params: { server: "quoter" } });
+    const { message } = await res.json();
+    expect(res.status).toBe(502);
+    expect(message).not.toContain(SENTINEL);
+  });
+});

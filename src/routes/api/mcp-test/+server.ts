@@ -6,6 +6,7 @@ import { McpConfigError } from "#lib/server/mcp/config.ts";
 import { refused } from "#lib/server/mcp/settings-responses.ts";
 import { netPolicy } from "#lib/server/security/network-policy.ts";
 import type { RequestHandler } from "./$types";
+import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
 
 /**
  * Tests a server's settings before they're saved: connects, lists the tools, disconnects. The body is
@@ -24,6 +25,6 @@ export const POST: RequestHandler = async ({ request }) => {
     return json({ tools: tools.map(({ name, description }) => ({ name, description })) });
   } catch (err) {
     const status = err instanceof McpConfigError ? 400 : 502;
-    return json({ message: (err as Error).message }, { status });
+    return json({ message: hideSecrets((err as Error).message) }, { status });
   }
 };
