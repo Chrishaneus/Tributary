@@ -1,8 +1,7 @@
-import { renderTemplate, type ItemVars } from "#lib/server/engine/template.ts";
+import { renderTemplate, renderTemplateWithSecrets, type ItemVars } from "#lib/server/engine/template.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch } from "#lib/server/security/network-guard.ts";
 import { netPolicy } from "#lib/server/security/network-policy.ts";
-import { fillSecrets } from "#lib/server/security/secrets.ts";
 import type { HttpConfig } from "#lib/common/types.ts";
 
 const HTTP_DEFAULT_TIMEOUT_MS = 30_000;
@@ -16,13 +15,13 @@ export async function runHttp(
   signal: AbortSignal,
   vars?: ItemVars,
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
-  // Secrets are filled in last, and error messages quote the URL as written, so values never show up
-  // in run logs or history.
+  // Error messages quote the URL with its secrets left as placeholders, so values never show up in run
+  // logs or history. Secrets are filled only where the node's settings name them, never from the input.
   const urlWithoutSecrets = renderTemplate(config.url, input, outputs, vars).trim();
   if (!/^(https?:\/\/|\{\{\s*secret\.)/i.test(urlWithoutSecrets)) {
     throw new Error(`URL must start with http:// or https:// (got "${urlWithoutSecrets}")`);
   }
-  const url = fillSecrets(urlWithoutSecrets);
+  const url = renderTemplateWithSecrets(config.url, input, outputs, vars).trim();
   try {
     new URL(url);
   } catch {
@@ -31,14 +30,16 @@ export async function runHttp(
 
   let headers: Record<string, string> = {};
   if (config.headers.trim()) {
+    // A secret's value goes inside a JSON string, so it's escaped to keep the JSON valid.
+    const text = renderTemplateWithSecrets(config.headers, input, outputs, vars, (v) => JSON.stringify(v).slice(1, -1));
     try {
-      headers = JSON.parse(renderTemplate(config.headers, input, outputs, vars));
+      headers = JSON.parse(text);
     } catch {
       throw new Error('Headers must be a JSON object, for example {"Accept": "application/json"}');
     }
-    headers = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k, fillSecrets(String(v))]));
+    headers = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k, String(v)]));
   }
-  const body = config.method === "GET" ? undefined : fillSecrets(renderTemplate(config.body, input, outputs, vars));
+  const body = config.method === "GET" ? undefined : renderTemplateWithSecrets(config.body, input, outputs, vars);
 
   // A node-level timeout, when set, arrives through `signal`; otherwise use the default.
   const timeout = AbortSignal.timeout(
