@@ -151,7 +151,9 @@ describe("parseWorkflow with random input", () => {
       fc.property(workflowArb, (raw) => {
         const result = parse(raw);
         if (result instanceof SchemaError) return;
-        expect(parseWorkflow(JSON.parse(JSON.stringify(result)))).toEqual(result);
+        // Compared after the same trip through JSON, which writes -0 as 0.
+        const stored = JSON.parse(JSON.stringify(result));
+        expect(parseWorkflow(stored)).toEqual(stored);
       }),
       RUNS,
     );
