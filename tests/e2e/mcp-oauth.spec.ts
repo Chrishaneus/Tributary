@@ -100,9 +100,9 @@ test("signs in with an OAuth app registered by hand, entered in the server's for
   await form.getByRole("button", { name: "Add server" }).click();
 
   try {
-    // The secret is kept in the file but not shown again.
-    const saved = JSON.parse(await readFile(MCP_FILE, "utf8")).mcpServers.handmade;
-    expect(saved.oauth).toEqual({ clientId: "hand-made", clientSecret: "hand-made-secret" });
+    // The secret is kept in the file but not shown again. The save finishes after the click returns.
+    const saved = async () => JSON.parse(await readFile(MCP_FILE, "utf8")).mcpServers.handmade?.oauth;
+    await expect.poll(saved).toEqual({ clientId: "hand-made", clientSecret: "hand-made-secret" });
     const listed = await (await page.request.get("/api/mcp-servers")).text();
     expect(listed).not.toContain("hand-made-secret");
 
