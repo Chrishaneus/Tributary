@@ -3,12 +3,20 @@ import { ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security/secrets.ts"
 /** Shorter values aren't hidden: they'd match ordinary text, and they aren't worth stealing anyway. */
 const MIN_LENGTH = 6;
 
+/** Parts of a connection string that are secret on their own (Azure storage and Service Bus). */
+const CONNECTION_STRING_KEYS = /(?:^|;)\s*(?:AccountKey|SharedAccessKey|SharedAccessSignature)=([^;]+)/gi;
+
 /**
- * The text forms a secret's value can come back in: as it is, URL-encoded, and for a URL with a
- * password (SMTP, Postgres), the password on its own, since a server's error may quote just that.
+ * The text forms a secret's value can come back in: as it is, URL-encoded, and its secret parts on
+ * their own, since a server's error may quote just one: a URL's password (SMTP, Postgres), a
+ * connection string's key or SAS token (Azure), or a service account key's private key (Google Cloud).
  */
 function formsOf(value: string): string[] {
   const forms = new Set([value, encodeURIComponent(value)]);
+  const add = (part: string) => {
+    forms.add(part);
+    forms.add(encodeURIComponent(part));
+  };
   try {
     const url = new URL(value);
     if (url.password) {
@@ -17,6 +25,25 @@ function formsOf(value: string): string[] {
     }
   } catch {
     // Not a URL.
+  }
+  for (const match of value.matchAll(CONNECTION_STRING_KEYS)) {
+    add(match[1].trim());
+    // A SAS token's signature, which is what a server would quote.
+    const sig = new URLSearchParams(match[1].trim().replace(/^\?/, "")).get("sig");
+    if (sig) add(sig);
+  }
+  if (value.trim().startsWith("{")) {
+    try {
+      const key = JSON.parse(value) as { private_key?: unknown };
+      if (typeof key.private_key === "string") {
+        add(key.private_key);
+        // The base64 body of the PEM, in case only that is quoted.
+        const body = key.private_key.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+        if (body) add(body);
+      }
+    } catch {
+      // Not JSON.
+    }
   }
   return [...forms].filter((form) => form.length >= MIN_LENGTH);
 }
