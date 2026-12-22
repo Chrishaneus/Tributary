@@ -11,6 +11,7 @@ export type NodeKind =
   | "discord"
   | "teams"
   | "email"
+  | "aws"
   | "browser"
   | "rss"
   | "mcp"
@@ -344,6 +345,30 @@ export interface FileConfig {
   content: string;
 }
 
+/** Calls an AWS service: S3 files, a Lambda function or an SQS queue. */
+export interface AwsConfig {
+  action: "s3-get" | "s3-put" | "s3-list" | "lambda-invoke" | "sqs-send";
+  /** Such as us-east-1. */
+  region: string;
+  /** S3: the bucket. */
+  bucket: string;
+  /** S3: the object's key (path), or for s3-list the prefix (folder) to list; placeholders work. */
+  key: string;
+  /** s3-put: what to write; Lambda: the event (JSON); SQS: the message. Placeholders work. */
+  content: string;
+  /** Lambda: the function's name or ARN. */
+  functionName: string;
+  /** SQS: the queue's URL. */
+  queueUrl: string;
+  /** Secrets with the credentials ("AWS_ACCESS_KEY_ID" reads SECRET_AWS_ACCESS_KEY_ID). */
+  accessKeySecret: string;
+  secretKeySecret: string;
+  /** Optional, for temporary credentials; empty for none. */
+  sessionTokenSecret: string;
+  /** Another address for every call, such as an S3-compatible service; empty for AWS itself. */
+  endpoint: string;
+}
+
 /** Runs a read-only SQL query against Postgres or SQLite. */
 export interface DatabaseConfig {
   engine: "postgres" | "sqlite";
@@ -434,6 +459,7 @@ export interface NodeConfigMap {
   wait: WaitConfig;
   merge: MergeConfig;
   database: DatabaseConfig;
+  aws: AwsConfig;
   file: FileConfig;
   datetime: DateTimeConfig;
   csv: CsvConfig;

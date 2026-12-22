@@ -65,6 +65,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | MCP tool           | Calls a tool, reads a resource or gets a prompt from an MCP server; arguments can use placeholders    |
 | Database           | Runs a read-only SQL query on Postgres or SQLite and returns the rows as JSON                         |
 | File               | Reads, writes, appends to or lists files inside the files folder                                      |
+| AWS                | Reads, writes or lists files in S3, calls a Lambda function, or sends an SQS message                  |
 | **Logic**          |                                                                                                       |
 | If                 | Sends its input down the true or false branch                                                         |
 | Switch             | Sends its input down the branch of the first matching case, or `default`                              |
@@ -109,6 +110,21 @@ server needs one.
   **Create a revision** the output of `git diff` (for example `{{input}}`), a test plan (servers require
   one unless `differential.require-test-plan-field` is off), and optionally the repository's PHID. It can't read files or merge: revisions are landed from a working copy with
   `arc land`.
+
+**AWS node.** The keys come from `.env` as secrets: `SECRET_AWS_ACCESS_KEY_ID` and
+`SECRET_AWS_SECRET_ACCESS_KEY` by default, or other names set in the node, plus an optional session token
+for temporary credentials. Make a key for the workflow alone, allowed only what it does: for example an
+IAM user whose policy allows `s3:GetObject` on one bucket, or `sqs:SendMessage` on one queue. Every call
+goes through the same network rules as HTTP nodes.
+
+- **S3** files are text or JSON, up to 5 MB. **List a folder** lists the objects and folders directly
+  under a prefix as a JSON list, like the File node. Writing marks JSON as `application/json` and passes
+  the input on.
+- **Lambda** calls a function and waits for its result. The event is the node's content; text that isn't
+  JSON is sent as a JSON string. A function that throws fails the node with its error.
+- **SQS** sends the content as a message to a queue, by its URL, and passes the input on.
+- **Endpoint** sends every call to another address instead, such as an S3-compatible service (MinIO,
+  Cloudflare R2) or a local test server.
 
 An **Agent** node's read-only Git tool reads GitHub and GitLab, and also a Phabricator server when one is
 set in its settings (open tasks, and revisions with their diffs), with its own Conduit token secret.

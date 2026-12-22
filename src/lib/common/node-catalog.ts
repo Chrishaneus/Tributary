@@ -141,6 +141,22 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
     },
   },
   file: { label: "File", config: { action: "read", path: "", content: "{{input}}" } },
+  aws: {
+    label: "AWS",
+    config: {
+      action: "s3-get",
+      region: "us-east-1",
+      bucket: "",
+      key: "",
+      content: "{{input}}",
+      functionName: "",
+      queueUrl: "",
+      accessKeySecret: "AWS_ACCESS_KEY_ID",
+      secretKeySecret: "AWS_SECRET_ACCESS_KEY",
+      sessionTokenSecret: "",
+      endpoint: "",
+    },
+  },
   datetime: {
     label: "Date and time",
     config: {
@@ -210,6 +226,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   json: { title: "JSON", description: "Pick a field from JSON", color: "#14b8a6", icon: "{·}" },
   database: { title: "Database", description: "Read from Postgres or SQLite", color: "#0369a1", icon: "⛁" },
   file: { title: "File", description: "Read or write files in the data folder", color: "#78716c", icon: "▤" },
+  aws: { title: "AWS", description: "S3 files, Lambda functions and SQS queues", color: "#f59e0b", icon: "☁" },
   datetime: {
     title: "Date and time",
     description: "The current time, or a date shifted and formatted",
@@ -232,7 +249,7 @@ export const PALETTE: { title: string; kinds: NodeKind[] }[] = [
   { title: "AI", kinds: ["claude", "agent", "classify"] },
   {
     title: "Connect",
-    kinds: ["http", "git", "slack", "discord", "teams", "email", "browser", "rss", "database", "file", "mcp"],
+    kinds: ["http", "git", "slack", "discord", "teams", "email", "browser", "rss", "database", "file", "aws", "mcp"],
   },
   { title: "Logic", kinds: ["condition", "switch", "approval", "call", "merge", "wait", "code", "template"] },
   {

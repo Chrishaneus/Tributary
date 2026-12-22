@@ -387,6 +387,39 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       break;
     }
+    case "aws": {
+      const c = data.config;
+      if (!/^[a-z]{2}(-[a-z]+)+-\d$/.test(c.region.trim())) at("error", "Enter the region, such as us-east-1.");
+      for (const [label, name] of [
+        ["access key", c.accessKeySecret],
+        ["secret key", c.secretKeySecret],
+      ] as const) {
+        if (!/^[A-Za-z0-9_]+$/.test(name))
+          at("error", `The ${label} secret name may only contain letters, digits and _.`);
+      }
+      if (c.sessionTokenSecret && !/^[A-Za-z0-9_]+$/.test(c.sessionTokenSecret)) {
+        at("error", "The session token secret name may only contain letters, digits and _.");
+      }
+      if (c.endpoint.trim() && !/^https?:\/\/[^\s/]+(\/\S*)?$/.test(c.endpoint.trim())) {
+        at("error", "The endpoint must be an http:// or https:// address.");
+      }
+      if (c.action.startsWith("s3-")) {
+        if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(c.bucket.trim())) {
+          at("error", "Enter the bucket's name: 3 to 63 lowercase letters, digits, dots and dashes.");
+        }
+        if (c.action !== "s3-list" && !c.key.trim()) at("error", "Enter the object's key, such as reports/today.csv.");
+        if (c.key.startsWith("/"))
+          at("warning", "S3 keys don't usually start with /; this one makes a folder with no name.");
+      }
+      if (c.action === "lambda-invoke" && !c.functionName.trim()) at("error", "Enter the function's name or ARN.");
+      if (c.action === "sqs-send") {
+        if (!/^https?:\/\/\S+\/\d+\/[\w.-]+$/.test(c.queueUrl.trim())) {
+          at("error", "Enter the queue's URL, such as https://sqs.us-east-1.amazonaws.com/123456789012/orders.");
+        }
+        if (!c.content.trim()) at("error", "Enter the message.");
+      }
+      break;
+    }
     case "file": {
       const c = data.config;
       const p = c.path.trim();

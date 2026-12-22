@@ -37,6 +37,7 @@
   import DateTimeSettings from "#lib/components/inspector/settings/DateTimeSettings.svelte";
   import FileSettings from "#lib/components/inspector/settings/FileSettings.svelte";
   import DatabaseSettings from "#lib/components/inspector/settings/DatabaseSettings.svelte";
+  import AwsSettings from "#lib/components/inspector/settings/AwsSettings.svelte";
   import AgentSettings from "#lib/components/inspector/settings/AgentSettings.svelte";
   import ClassifySettings from "#lib/components/inspector/settings/ClassifySettings.svelte";
   import CallSettings from "#lib/components/inspector/settings/CallSettings.svelte";
@@ -96,6 +97,7 @@
     condition: ConditionSettings,
     split: SplitSettings,
     database: DatabaseSettings,
+    aws: AwsSettings,
     file: FileSettings,
     datetime: DateTimeSettings,
     csv: CsvSettings,

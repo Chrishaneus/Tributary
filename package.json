@@ -34,6 +34,7 @@
     "@anthropic-ai/sdk": "^1.21.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@xyflow/svelte": "^2.1.0",
+    "aws4fetch": "^1.0.20",
     "clsx": "^2.1.1",
     "croner": "^11.1.0",
     "nodemailer": "^10.6.7",

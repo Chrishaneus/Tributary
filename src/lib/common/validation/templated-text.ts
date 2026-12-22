@@ -14,6 +14,8 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
       return [data.config.params];
     case "file":
       return [data.config.path, data.config.content];
+    case "aws":
+      return [data.config.key, data.config.content];
     case "claude": {
       const c = data.config;
       return [c.prompt, c.system];

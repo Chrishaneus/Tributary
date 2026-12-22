@@ -44,7 +44,13 @@ async function bodyOf(req: IncomingMessage) {
  * would start a sign-in); everything else a 401.
  */
 async function quoteBack(req: IncomingMessage, res: import("node:http").ServerResponse) {
-  const quoted = [req.headers.authorization, req.headers["private-token"], req.url, await bodyOf(req)].join(" ");
+  const quoted = [
+    req.headers.authorization,
+    req.headers["private-token"],
+    req.headers["x-amz-security-token"],
+    req.url,
+    await bodyOf(req),
+  ].join(" ");
   if (req.url!.startsWith("/api/") && !req.url!.startsWith("/api/v4")) {
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ result: null, error_code: "ERR-QUOTE", error_info: quoted }));
@@ -117,6 +123,9 @@ beforeAll(async () => {
     SECRET_LEAK_DISCORD: `https://127.0.0.1:${port(echo)}/discord/${secret("discord")}`,
     SECRET_LEAK_TEAMS: `https://127.0.0.1:${port(echo)}/teams/${secret("teams")}`,
     SECRET_LEAK_MCP: secret("mcp"),
+    SECRET_LEAK_AWS_KEY: secret("aws-key"),
+    SECRET_LEAK_AWS_SECRET: secret("aws-secret"),
+    SECRET_LEAK_AWS_TOKEN: secret("aws-token"),
   });
   process.env.MCP_CONFIG = path.join(tmp, "mcp.json");
   await writeFile(
@@ -199,6 +208,20 @@ const CASES: { name: string; kind: NodeKind; config: Record<string, unknown>; qu
   { name: "Slack", kind: "slack", config: { webhookSecret: "LEAK_SLACK" }, quoted: null },
   { name: "Discord", kind: "discord", config: { webhookSecret: "LEAK_DISCORD" }, quoted: null },
   { name: "Teams", kind: "teams", config: { webhookSecret: "LEAK_TEAMS" }, quoted: null },
+  {
+    name: "AWS (S3, with a session token)",
+    kind: "aws",
+    config: {
+      action: "s3-get",
+      bucket: "reports",
+      key: "today.csv",
+      endpoint: "{{echo}}",
+      accessKeySecret: "LEAK_AWS_KEY",
+      secretKeySecret: "LEAK_AWS_SECRET",
+      sessionTokenSecret: "LEAK_AWS_TOKEN",
+    },
+    quoted: "LEAK_AWS_KEY",
+  },
   {
     name: "MCP tool",
     kind: "mcp",

@@ -475,3 +475,31 @@ it("checks error branch connections", () => {
     "error: A connection starts from the error branch, which is switched off. Switch it on or remove it.",
   ]);
 });
+
+it("checks AWS node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "aws", { bucket: "reports", key: "{{input}}.csv" }),
+      node("s3", "aws", { action: "s3-put", bucket: "Bad_Bucket", key: "", region: "europe" }),
+      node("fn", "aws", { action: "lambda-invoke", accessKeySecret: "MY-KEY", endpoint: "localhost:4566" }),
+      node("q", "aws", { action: "sqs-send", queueUrl: "orders", content: " " }),
+    ],
+    [edge("t", "ok"), edge("t", "s3"), edge("t", "fn"), edge("t", "q")],
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "s3")).toEqual([
+    "error: Enter the region, such as us-east-1.",
+    "error: Enter the bucket's name: 3 to 63 lowercase letters, digits, dots and dashes.",
+    "error: Enter the object's key, such as reports/today.csv.",
+  ]);
+  expect(messages(wf, "fn")).toEqual([
+    "error: The access key secret name may only contain letters, digits and _.",
+    "error: The endpoint must be an http:// or https:// address.",
+    "error: Enter the function's name or ARN.",
+  ]);
+  expect(messages(wf, "q")).toEqual([
+    "error: Enter the queue's URL, such as https://sqs.us-east-1.amazonaws.com/123456789012/orders.",
+    "error: Enter the message.",
+  ]);
+});

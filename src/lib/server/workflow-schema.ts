@@ -45,6 +45,7 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   },
   file: { action: ["read", "write", "append", "list"] },
   database: { engine: ["postgres", "sqlite"] },
+  aws: { action: ["s3-get", "s3-put", "s3-list", "lambda-invoke", "sqs-send"] },
   classify: { effort: ["low", "medium", "high", "xhigh", "max"] },
 };
 
