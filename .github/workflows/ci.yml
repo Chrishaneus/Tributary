@@ -26,6 +26,25 @@ jobs:
           name: playwright-traces
           path: test-results/
 
+  # The Docker image: build it, start it with Claude mocked, sign in, run and save a workflow, and find
+  # it again after a restart.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:docker
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: docker-smoke-traces
+          path: test-results/
+
   # Screenshot comparisons (tests/visual), in Playwright's image so they render as they do with
   # npm run test:visual:docker. Keep the image's version the same as @playwright/test's.
   visual:

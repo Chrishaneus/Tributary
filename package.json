@@ -22,6 +22,7 @@
     "test:e2e": "playwright test",
     "test:visual": "playwright test --config playwright.visual.config.ts",
     "test:visual:docker": "node scripts/visual-docker.js",
+    "test:docker": "node scripts/docker-smoke.js",
     "test:real-claude": "playwright test --config playwright.real-claude.config.ts",
     "test:real-claude:docker": "node scripts/real-claude-docker.js",
     "test:desktop": "npm run build && playwright test --config playwright.desktop.config.ts",
