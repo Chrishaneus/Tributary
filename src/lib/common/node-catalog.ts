@@ -157,6 +157,20 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       endpoint: "",
     },
   },
+  gcp: {
+    label: "Google Cloud",
+    config: {
+      action: "gcs-get",
+      bucket: "",
+      object: "",
+      content: "{{input}}",
+      url: "",
+      method: "POST",
+      topic: "",
+      keySecret: "GCP_SERVICE_ACCOUNT",
+      endpoint: "",
+    },
+  },
   datetime: {
     label: "Date and time",
     config: {
@@ -227,6 +241,12 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   database: { title: "Database", description: "Read from Postgres or SQLite", color: "#0369a1", icon: "⛁" },
   file: { title: "File", description: "Read or write files in the data folder", color: "#78716c", icon: "▤" },
   aws: { title: "AWS", description: "S3 files, Lambda functions and SQS queues", color: "#f59e0b", icon: "☁" },
+  gcp: {
+    title: "Google Cloud",
+    description: "Cloud Storage files, Cloud Run services and Pub/Sub",
+    color: "#4285f4",
+    icon: "☁",
+  },
   datetime: {
     title: "Date and time",
     description: "The current time, or a date shifted and formatted",
@@ -249,7 +269,21 @@ export const PALETTE: { title: string; kinds: NodeKind[] }[] = [
   { title: "AI", kinds: ["claude", "agent", "classify"] },
   {
     title: "Connect",
-    kinds: ["http", "git", "slack", "discord", "teams", "email", "browser", "rss", "database", "file", "aws", "mcp"],
+    kinds: [
+      "http",
+      "git",
+      "slack",
+      "discord",
+      "teams",
+      "email",
+      "browser",
+      "rss",
+      "database",
+      "file",
+      "aws",
+      "gcp",
+      "mcp",
+    ],
   },
   { title: "Logic", kinds: ["condition", "switch", "approval", "call", "merge", "wait", "code", "template"] },
   {

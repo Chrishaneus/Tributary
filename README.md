@@ -45,48 +45,49 @@ result: each node passes its output to the next. Claude is the default AI step.
 
 ## Nodes
 
-| Node               | What it does                                                                                          |
-| ------------------ | ----------------------------------------------------------------------------------------------------- |
-| **Start**          |                                                                                                       |
-| Manual trigger     | Starts a run with the run input, or its sample input                                                  |
-| **AI**             |                                                                                                       |
-| Claude             | Asks Claude; text or JSON output, web search and fetch, thinking summaries                            |
-| Agent              | Claude works on a task over several turns with tools: HTTP, a browser, read-only git, MCP, web search |
-| Classify           | Claude picks one of your categories (or "other"); the run takes that category's branch                |
-| **Connect**        |                                                                                                       |
-| HTTP request       | Calls a URL; can convert HTML to readable text                                                        |
-| Git                | GitHub, GitLab or Phabricator: files, issues, comments; open, update and merge pull requests          |
-| Slack message      | Posts to a Slack channel through an incoming webhook, then passes its input on                        |
-| Discord message    | Posts to a Discord channel through a webhook, then passes its input on                                |
-| Teams message      | Posts to a Microsoft Teams channel through a workflow webhook, then passes its input on               |
-| Email              | Sends an email through the SMTP server in `SECRET_SMTP_URL`                                           |
-| Browser            | Opens a page in headless Chromium and reads its text, HTML, matching elements or links                |
-| RSS feed           | Reads the newest items of an RSS or Atom feed as a JSON list                                          |
-| MCP tool           | Calls a tool, reads a resource or gets a prompt from an MCP server; arguments can use placeholders    |
-| Database           | Runs a read-only SQL query on Postgres or SQLite and returns the rows as JSON                         |
-| File               | Reads, writes, appends to or lists files inside the files folder                                      |
-| AWS                | Reads, writes or lists files in S3, calls a Lambda function, or sends an SQS message                  |
-| **Logic**          |                                                                                                       |
-| If                 | Sends its input down the true or false branch                                                         |
-| Switch             | Sends its input down the branch of the first matching case, or `default`                              |
-| Approval           | Pauses the run until a person approves or rejects, then takes that branch                             |
-| Call workflow      | Runs another saved workflow as one step; its Output results become this step's output                 |
-| Merge              | Combines several inputs into one                                                                      |
-| Wait               | Pauses before passing its input on                                                                    |
-| Code               | Runs a JavaScript snippet in a sandbox, with a memory and time limit                                  |
-| Template           | Builds text from placeholders                                                                         |
-| **Lists and data** |                                                                                                       |
-| Split              | Turns text into a JSON list                                                                           |
-| Filter             | Keeps the list items that match                                                                       |
-| Sort               | Sorts a list, optionally by a field                                                                   |
-| Limit              | Keeps the first or last items of a list                                                               |
-| Aggregate          | Counts, sums, averages, finds the minimum or maximum, or lists distinct values, optionally grouped    |
-| JSON               | Picks a field from JSON                                                                               |
-| Extract            | Pulls emails, links, numbers or a pattern out of text                                                 |
-| CSV                | Turns CSV into a JSON list, or a list into CSV                                                        |
-| Date and time      | Takes the current time or a date from the input, shifts it and formats it                             |
-| **Finish**         |                                                                                                       |
-| Output             | Collects a result                                                                                     |
+| Node               | What it does                                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| **Start**          |                                                                                                            |
+| Manual trigger     | Starts a run with the run input, or its sample input                                                       |
+| **AI**             |                                                                                                            |
+| Claude             | Asks Claude; text or JSON output, web search and fetch, thinking summaries                                 |
+| Agent              | Claude works on a task over several turns with tools: HTTP, a browser, read-only git, MCP, web search      |
+| Classify           | Claude picks one of your categories (or "other"); the run takes that category's branch                     |
+| **Connect**        |                                                                                                            |
+| HTTP request       | Calls a URL; can convert HTML to readable text                                                             |
+| Git                | GitHub, GitLab or Phabricator: files, issues, comments; open, update and merge pull requests               |
+| Slack message      | Posts to a Slack channel through an incoming webhook, then passes its input on                             |
+| Discord message    | Posts to a Discord channel through a webhook, then passes its input on                                     |
+| Teams message      | Posts to a Microsoft Teams channel through a workflow webhook, then passes its input on                    |
+| Email              | Sends an email through the SMTP server in `SECRET_SMTP_URL`                                                |
+| Browser            | Opens a page in headless Chromium and reads its text, HTML, matching elements or links                     |
+| RSS feed           | Reads the newest items of an RSS or Atom feed as a JSON list                                               |
+| MCP tool           | Calls a tool, reads a resource or gets a prompt from an MCP server; arguments can use placeholders         |
+| Database           | Runs a read-only SQL query on Postgres or SQLite and returns the rows as JSON                              |
+| File               | Reads, writes, appends to or lists files inside the files folder                                           |
+| AWS                | Reads, writes or lists files in S3, calls a Lambda function, or sends an SQS message                       |
+| Google Cloud       | Reads, writes or lists Cloud Storage files, calls a Cloud Run service or function, or publishes to Pub/Sub |
+| **Logic**          |                                                                                                            |
+| If                 | Sends its input down the true or false branch                                                              |
+| Switch             | Sends its input down the branch of the first matching case, or `default`                                   |
+| Approval           | Pauses the run until a person approves or rejects, then takes that branch                                  |
+| Call workflow      | Runs another saved workflow as one step; its Output results become this step's output                      |
+| Merge              | Combines several inputs into one                                                                           |
+| Wait               | Pauses before passing its input on                                                                         |
+| Code               | Runs a JavaScript snippet in a sandbox, with a memory and time limit                                       |
+| Template           | Builds text from placeholders                                                                              |
+| **Lists and data** |                                                                                                            |
+| Split              | Turns text into a JSON list                                                                                |
+| Filter             | Keeps the list items that match                                                                            |
+| Sort               | Sorts a list, optionally by a field                                                                        |
+| Limit              | Keeps the first or last items of a list                                                                    |
+| Aggregate          | Counts, sums, averages, finds the minimum or maximum, or lists distinct values, optionally grouped         |
+| JSON               | Picks a field from JSON                                                                                    |
+| Extract            | Pulls emails, links, numbers or a pattern out of text                                                      |
+| CSV                | Turns CSV into a JSON list, or a list into CSV                                                             |
+| Date and time      | Takes the current time or a date from the input, shifts it and formats it                                  |
+| **Finish**         |                                                                                                            |
+| Output             | Collects a result                                                                                          |
 
 **Git node.** Tokens come from `.env` as secrets (`SECRET_GITHUB_TOKEN`, `SECRET_GITLAB_TOKEN`,
 `SECRET_PHABRICATOR_TOKEN`). Reading public repositories works without a token; anything that changes the
@@ -125,6 +126,20 @@ goes through the same network rules as HTTP nodes.
 - **SQS** sends the content as a message to a queue, by its URL, and passes the input on.
 - **Endpoint** sends every call to another address instead, such as an S3-compatible service (MinIO,
   Cloudflare R2) or a local test server.
+
+**Google Cloud node.** It signs in as a service account, with the account's JSON key in `.env` as
+`SECRET_GCP_SERVICE_ACCOUNT` (or another name set in the node): the file's text on one line, or the file
+in base64 (`base64 -w0 key.json`). Make an account for the workflow alone and give it only the roles it
+needs on the resources it uses, such as Storage Object Viewer on one bucket, Pub/Sub Publisher on one
+topic, or Cloud Run Invoker on one service. Every call goes through the same network rules as HTTP nodes.
+
+- **Cloud Storage** files are text or JSON, up to 5 MB. **List a folder** lists the objects and folders
+  directly under a prefix as a JSON list, like the File node. Writing passes the input on.
+- **Call a Cloud Run service or function** sends a GET or POST to its URL with the account's ID token, so
+  services that require sign-in work, and returns the reply.
+- **Pub/Sub** publishes the content to a topic and passes the input on. A topic's name alone means one in
+  the key's project; otherwise give `projects/<project>/topics/<name>`.
+- **Endpoint** sends Cloud Storage and Pub/Sub calls to another address, such as an emulator.
 
 An **Agent** node's read-only Git tool reads GitHub and GitLab, and also a Phabricator server when one is
 set in its settings (open tasks, and revisions with their diffs), with its own Conduit token secret.

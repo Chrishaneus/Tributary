@@ -1,6 +1,7 @@
 // Every node that uses a secret runs against a server that quotes back what it was sent, the way
 // Phabricator quotes a bad API token, and fails. The secret must not show up anywhere a person or a
 // log could read it: the streamed run, the saved run, the console, or a route's error reply.
+import { generateKeyPairSync } from "node:crypto";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { createServer as createTcpServer, type AddressInfo, type Server as TcpServer } from "node:net";
@@ -126,6 +127,17 @@ beforeAll(async () => {
     SECRET_LEAK_AWS_KEY: secret("aws-key"),
     SECRET_LEAK_AWS_SECRET: secret("aws-secret"),
     SECRET_LEAK_AWS_TOKEN: secret("aws-token"),
+    // A real key (it signs the sign-in request), with the sentinel in it, whose token address quotes.
+    SECRET_LEAK_GCP: JSON.stringify({
+      type: "service_account",
+      client_email: `${secret("gcp")}@example.iam.gserviceaccount.com`,
+      private_key: generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({
+        type: "pkcs8",
+        format: "pem",
+      }),
+      private_key_id: secret("gcp-key-id"),
+      token_uri: `http://127.0.0.1:${port(echo)}/token`,
+    }),
   });
   process.env.MCP_CONFIG = path.join(tmp, "mcp.json");
   await writeFile(
@@ -221,6 +233,13 @@ const CASES: { name: string; kind: NodeKind; config: Record<string, unknown>; qu
       sessionTokenSecret: "LEAK_AWS_TOKEN",
     },
     quoted: "LEAK_AWS_KEY",
+  },
+  {
+    name: "Google Cloud (Cloud Storage)",
+    kind: "gcp",
+    config: { action: "gcs-get", bucket: "reports", object: "today.csv", keySecret: "LEAK_GCP" },
+    // The sign-in request is a signed JWT: only base64 of the key's id and email reach the server.
+    quoted: null,
   },
   {
     name: "MCP tool",

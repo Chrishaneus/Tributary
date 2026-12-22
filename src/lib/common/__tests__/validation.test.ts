@@ -503,3 +503,32 @@ it("checks AWS node settings", () => {
     "error: Enter the message.",
   ]);
 });
+
+it("checks Google Cloud node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "gcp", { bucket: "reports", object: "{{input}}.csv" }),
+      node("gcs", "gcp", { action: "gcs-put", bucket: "B", object: " ", keySecret: "my key" }),
+      node("run", "gcp", { action: "run-call", url: "http://report.run.app/", endpoint: "nope" }),
+      node("pub", "gcp", { action: "pubsub-publish", topic: "projects/x/topics/", content: "" }),
+      node("pub2", "gcp", { action: "pubsub-publish", topic: "projects/my-project/topics/orders" }),
+    ],
+    [edge("t", "ok"), edge("t", "gcs"), edge("t", "run"), edge("t", "pub"), edge("t", "pub2")],
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "pub2")).toEqual([]);
+  expect(messages(wf, "gcs")).toEqual([
+    "error: The key secret name may only contain letters, digits and _.",
+    "error: Enter the bucket's name: lowercase letters, digits, dots, dashes and _.",
+    "error: Enter the object's name, such as reports/today.csv.",
+  ]);
+  expect(messages(wf, "run")).toEqual([
+    "error: The endpoint must be an http:// or https:// address.",
+    "error: Enter the service's https:// URL, such as https://report-abc123-uc.a.run.app/.",
+  ]);
+  expect(messages(wf, "pub")).toEqual([
+    "error: Enter the topic's name, or projects/<project>/topics/<name>.",
+    "error: Enter the message.",
+  ]);
+});

@@ -22,6 +22,7 @@ import { convertCsv } from "#lib/server/nodes/csv.ts";
 import { dateTime } from "#lib/server/nodes/date-time.ts";
 import { runFile } from "#lib/server/nodes/files.ts";
 import { runAws } from "#lib/server/nodes/cloud/aws.ts";
+import { runGcp } from "#lib/server/nodes/cloud/gcp.ts";
 import { parseParams, runQuery } from "#lib/server/nodes/database.ts";
 import { runAgent } from "#lib/server/agent/run-agent.ts";
 import { classify } from "#lib/server/nodes/classify.ts";
@@ -265,6 +266,13 @@ export async function executeNode(
       const c = data.config;
       const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
       const result = await runAws(c, fill(c.key), fill(c.content), input, signal, netPolicy());
+      return { output: result.text, meta: result.meta };
+    }
+    case "gcp": {
+      const c = data.config;
+      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const filled = { object: fill(c.object), content: fill(c.content), url: fill(c.url) };
+      const result = await runGcp(c, filled, input, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }
     case "datetime":

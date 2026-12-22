@@ -38,6 +38,7 @@
   import FileSettings from "#lib/components/inspector/settings/FileSettings.svelte";
   import DatabaseSettings from "#lib/components/inspector/settings/DatabaseSettings.svelte";
   import AwsSettings from "#lib/components/inspector/settings/AwsSettings.svelte";
+  import GcpSettings from "#lib/components/inspector/settings/GcpSettings.svelte";
   import AgentSettings from "#lib/components/inspector/settings/AgentSettings.svelte";
   import ClassifySettings from "#lib/components/inspector/settings/ClassifySettings.svelte";
   import CallSettings from "#lib/components/inspector/settings/CallSettings.svelte";
@@ -98,6 +99,7 @@
     split: SplitSettings,
     database: DatabaseSettings,
     aws: AwsSettings,
+    gcp: GcpSettings,
     file: FileSettings,
     datetime: DateTimeSettings,
     csv: CsvSettings,

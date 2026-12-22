@@ -420,6 +420,32 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       break;
     }
+    case "gcp": {
+      const c = data.config;
+      if (!/^[A-Za-z0-9_]+$/.test(c.keySecret)) {
+        at("error", "The key secret name may only contain letters, digits and _.");
+      }
+      if (c.endpoint.trim() && !/^https?:\/\/[^\s/]+(\/\S*)?$/.test(c.endpoint.trim())) {
+        at("error", "The endpoint must be an http:// or https:// address.");
+      }
+      if (c.action.startsWith("gcs-")) {
+        if (!/^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/.test(c.bucket.trim())) {
+          at("error", "Enter the bucket's name: lowercase letters, digits, dots, dashes and _.");
+        }
+        if (c.action !== "gcs-list" && !c.object.trim())
+          at("error", "Enter the object's name, such as reports/today.csv.");
+      }
+      if (c.action === "run-call" && !/^(https:\/\/|\{\{)/.test(c.url.trim())) {
+        at("error", "Enter the service's https:// URL, such as https://report-abc123-uc.a.run.app/.");
+      }
+      if (c.action === "pubsub-publish") {
+        if (!/^(projects\/[a-z][a-z0-9-]{4,28}[a-z0-9]\/topics\/)?[A-Za-z][\w.~+%-]{2,254}$/.test(c.topic.trim())) {
+          at("error", "Enter the topic's name, or projects/<project>/topics/<name>.");
+        }
+        if (!c.content.trim()) at("error", "Enter the message.");
+      }
+      break;
+    }
     case "file": {
       const c = data.config;
       const p = c.path.trim();

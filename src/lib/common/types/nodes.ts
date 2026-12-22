@@ -12,6 +12,7 @@ export type NodeKind =
   | "teams"
   | "email"
   | "aws"
+  | "gcp"
   | "browser"
   | "rss"
   | "mcp"
@@ -369,6 +370,26 @@ export interface AwsConfig {
   endpoint: string;
 }
 
+/** Calls Google Cloud: Cloud Storage files, a Cloud Run service or function, or a Pub/Sub topic. */
+export interface GcpConfig {
+  action: "gcs-get" | "gcs-put" | "gcs-list" | "run-call" | "pubsub-publish";
+  /** Cloud Storage: the bucket. */
+  bucket: string;
+  /** Cloud Storage: the object's name (path), or for gcs-list the folder to list; placeholders work. */
+  object: string;
+  /** gcs-put: what to write; run-call: the request body; Pub/Sub: the message. Placeholders work. */
+  content: string;
+  /** run-call: the service's or function's URL; placeholders work. */
+  url: string;
+  method: "POST" | "GET";
+  /** Pub/Sub: the topic's name, or projects/<project>/topics/<name>. */
+  topic: string;
+  /** Secret holding the service account's JSON key ("GCP_SERVICE_ACCOUNT" reads SECRET_GCP_SERVICE_ACCOUNT). */
+  keySecret: string;
+  /** Another address for Cloud Storage and Pub/Sub calls, such as an emulator; empty for Google's. */
+  endpoint: string;
+}
+
 /** Runs a read-only SQL query against Postgres or SQLite. */
 export interface DatabaseConfig {
   engine: "postgres" | "sqlite";
@@ -460,6 +481,7 @@ export interface NodeConfigMap {
   merge: MergeConfig;
   database: DatabaseConfig;
   aws: AwsConfig;
+  gcp: GcpConfig;
   file: FileConfig;
   datetime: DateTimeConfig;
   csv: CsvConfig;
