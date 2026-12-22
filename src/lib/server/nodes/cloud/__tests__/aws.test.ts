@@ -3,7 +3,8 @@ import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
 import type { AwsConfig } from "#lib/common/types.ts";
-import { MAX_OBJECT_BYTES, runAws } from "#lib/server/nodes/aws.ts";
+import { runAws } from "#lib/server/nodes/cloud/aws.ts";
+import { MAX_OBJECT_BYTES } from "#lib/server/nodes/cloud/common.ts";
 
 const open = { blockPrivate: false, allowedHosts: [] };
 const signal = () => AbortSignal.timeout(10_000);

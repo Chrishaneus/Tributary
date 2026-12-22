@@ -1,14 +1,18 @@
 import { AwsV4Signer } from "aws4fetch";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
-import { fillSecrets } from "#lib/server/security/secrets.ts";
+import {
+  checkSize,
+  contentTypeFor,
+  folderPrefix,
+  isJson,
+  MAX_LIST,
+  readLimited,
+  secretValue as secret,
+  sortEntries,
+  type CloudResult,
+  type ListEntry,
+} from "#lib/server/nodes/cloud/common.ts";
 import type { AwsConfig } from "#lib/common/types.ts";
-
-/** The largest object read or written, as for the File node. */
-export const MAX_OBJECT_BYTES = 5 * 1024 * 1024;
-/** Most objects listed at once. */
-const MAX_LIST = 1000;
-
-type Result = { text: string; meta: Record<string, unknown> };
 
 /** One signed call to an AWS service. */
 interface Call {
@@ -18,8 +22,6 @@ interface Call {
   headers?: Record<string, string>;
   body?: string;
 }
-
-const secret = (name: string) => fillSecrets(`{{secret.${name.trim()}}}`);
 
 /** The address of a service: the endpoint setting when set (any S3-compatible service), else AWS's. */
 function serviceUrl(c: AwsConfig, service: "s3" | "lambda" | "sqs"): string {
@@ -101,25 +103,6 @@ async function send(c: AwsConfig, call: Call, signal: AbortSignal, policy: NetPo
   return res;
 }
 
-/** Reads a reply up to the size limit. */
-async function readLimited(res: Response, what: string): Promise<string> {
-  const length = Number(res.headers.get("content-length") ?? 0);
-  if (length > MAX_OBJECT_BYTES) throw new Error(`${what} is larger than 5 MB.`);
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  if (bytes.byteLength > MAX_OBJECT_BYTES) throw new Error(`${what} is larger than 5 MB.`);
-  if (bytes.includes(0)) throw new Error(`${what} isn't text (it looks like a binary file).`);
-  return new TextDecoder().decode(bytes);
-}
-
-const isJson = (text: string) => {
-  try {
-    JSON.parse(text);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 /** The text of every <tag> in a block of XML, with entities decoded. */
 function xmlValues(xml: string, tag: string): string[] {
   return [...xml.matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, "g"))].map((m) => decodeXml(m[1]));
@@ -141,7 +124,7 @@ export async function runAws(
   input: string,
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<Result> {
+): Promise<CloudResult> {
   switch (c.action) {
     case "s3-get": {
       const res = await send(c, { service: "s3", method: "GET", url: bucketUrl(c, encodeKey(key)) }, signal, policy);
@@ -152,16 +135,14 @@ export async function runAws(
       };
     }
     case "s3-put": {
-      const bytes = Buffer.byteLength(content);
-      if (bytes > MAX_OBJECT_BYTES) throw new Error("The content is larger than 5 MB.");
-      const contentType = isJson(content) ? "application/json" : "text/plain; charset=utf-8";
+      const bytes = checkSize(content);
       const res = await send(
         c,
         {
           service: "s3",
           method: "PUT",
           url: bucketUrl(c, encodeKey(key)),
-          headers: { "content-type": contentType },
+          headers: { "content-type": contentTypeFor(content) },
           body: content,
         },
         signal,
@@ -172,25 +153,25 @@ export async function runAws(
     }
     case "s3-list": {
       // Lists one "folder": objects directly under the prefix, and the folders below it.
-      const prefix = key && !key.endsWith("/") ? `${key}/` : key;
+      const prefix = folderPrefix(key);
       const params = new URLSearchParams({ "list-type": "2", delimiter: "/", "max-keys": String(MAX_LIST), prefix });
       const res = await send(c, { service: "s3", method: "GET", url: bucketUrl(c, `?${params}`) }, signal, policy);
       const xml = await res.text();
-      const folders = [...xml.matchAll(/<CommonPrefixes>([\s\S]*?)<\/CommonPrefixes>/g)].map((m) => ({
+      const folders = [...xml.matchAll(/<CommonPrefixes>([\s\S]*?)<\/CommonPrefixes>/g)].map((m): ListEntry => ({
         name: xmlValues(m[1], "Prefix")[0].slice(prefix.length),
         type: "folder",
         size: null,
         modified: null,
       }));
       const files = [...xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)]
-        .map((m) => ({
+        .map((m): ListEntry => ({
           name: xmlValues(m[1], "Key")[0].slice(prefix.length),
           type: "file",
           size: Number(xmlValues(m[1], "Size")[0]),
           modified: xmlValues(m[1], "LastModified")[0],
         }))
         .filter((f) => f.name !== "");
-      const items = [...folders, ...files].sort((a, b) => a.name.localeCompare(b.name));
+      const items = sortEntries([...folders, ...files]);
       const truncated = xmlValues(xml, "IsTruncated")[0] === "true";
       return {
         text: JSON.stringify(items, null, 2),

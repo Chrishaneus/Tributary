@@ -21,7 +21,7 @@ import { aggregateItems, limitItems, sortItems } from "#lib/server/nodes/lists.t
 import { convertCsv } from "#lib/server/nodes/csv.ts";
 import { dateTime } from "#lib/server/nodes/date-time.ts";
 import { runFile } from "#lib/server/nodes/files.ts";
-import { runAws } from "#lib/server/nodes/aws.ts";
+import { runAws } from "#lib/server/nodes/cloud/aws.ts";
 import { parseParams, runQuery } from "#lib/server/nodes/database.ts";
 import { runAgent } from "#lib/server/agent/run-agent.ts";
 import { classify } from "#lib/server/nodes/classify.ts";
