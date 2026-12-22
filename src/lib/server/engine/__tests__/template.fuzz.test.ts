@@ -1,0 +1,128 @@
+// Random-input tests for the placeholder renderer. Input and node outputs come from outside (webhooks,
+// fetched pages, Claude), so whatever they hold must come out as plain text: never re-expanded, and
+// never able to pull in a secret.
+import * as fc from "fast-check";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { renderTemplate, renderTemplateWithSecrets } from "#lib/server/engine/template.ts";
+
+const SECRET = "fuzz-secret-value-7Q";
+
+beforeAll(() => {
+  process.env.SECRET_FUZZ = SECRET;
+});
+afterAll(() => {
+  delete process.env.SECRET_FUZZ;
+});
+
+/** Text that's often made of placeholder pieces, with odd spacing and braces, so the regex is exercised. */
+const piece = fc.oneof(
+  fc.string(),
+  fc.constantFrom(
+    "{{input}}",
+    "{{ input }}",
+    "{{item}}",
+    "{{index}}",
+    "{{node.a}}",
+    "{{node.b-2}}",
+    "{{node.missing}}",
+    "{{secret.FUZZ}}",
+    "{{ secret.FUZZ }}",
+    "{{secret.NOT_SET}}",
+    "{{",
+    "}}",
+    "{",
+    "}",
+    "$&",
+    "$1",
+    "$$",
+    "\\",
+  ),
+);
+const text = fc.array(piece, { maxLength: 12 }).map((parts) => parts.join(""));
+const outputs = fc.record({ a: text, "b-2": text }).map((o) => new Map(Object.entries(o)) as Map<string, string>);
+const vars = fc.option(fc.record({ item: text, index: text }), { nil: undefined });
+
+const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
+
+describe("renderTemplate with random input", () => {
+  it("never throws", () => {
+    fc.assert(
+      fc.property(text, text, outputs, vars, (template, input, outs, v) => {
+        renderTemplate(template, input, outs, v);
+      }),
+    );
+  });
+
+  it("returns a template without placeholders unchanged", () => {
+    fc.assert(
+      fc.property(fc.string(), text, outputs, (template, input, outs) => {
+        fc.pre(!template.includes("{{"));
+        expect(renderTemplate(template, input, outs)).toBe(template);
+      }),
+    );
+  });
+
+  it("puts the input and outputs in exactly as they are", () => {
+    // `$&` and friends must not be read as replacement patterns, and placeholders inside the values
+    // must not be filled in a second time.
+    fc.assert(
+      fc.property(text, outputs, vars, (input, outs, v) => {
+        const rendered = renderTemplate("<{{input}}|{{node.a}}|{{ node.b-2 }}>", input, outs, v);
+        expect(rendered).toBe(`<${input}|${outs.get("a")}|${outs.get("b-2")}>`);
+      }),
+    );
+  });
+
+  it("leaves {{secret.…}} as written", () => {
+    fc.assert(
+      fc.property(text, text, outputs, (template, input, outs) => {
+        expect(renderTemplate(template, input, outs)).not.toContain(SECRET);
+      }),
+    );
+  });
+});
+
+describe("renderTemplateWithSecrets with random input", () => {
+  it("fills in a secret only where the template names it", () => {
+    fc.assert(
+      fc.property(text, text, outputs, vars, (template, input, outs, v) => {
+        fc.pre(!template.includes("NOT_SET"));
+        const rendered = renderTemplateWithSecrets(template, input, outs, v);
+        // Each secret in the result comes from a placeholder in the template itself. (Counting what the
+        // template holds: the input and outputs hold no secret values, only placeholders.)
+        const named = (template.match(/\{\{\s*secret\.FUZZ\s*\}\}/g) ?? []).length;
+        expect(count(rendered, SECRET)).toBe(named);
+      }),
+    );
+  });
+
+  it("fails on a secret that isn't set, naming it but showing no value", () => {
+    fc.assert(
+      fc.property(text, text, (before, input) => {
+        let message = "";
+        try {
+          renderTemplateWithSecrets(`${before.replace(/secret\.FUZZ/g, "")}{{secret.NOT_SET}}`, input, new Map());
+        } catch (err) {
+          message = (err as Error).message;
+        }
+        expect(message).toMatch(/NOT_SET/);
+        expect(message).not.toContain(SECRET);
+      }),
+    );
+  });
+
+  it("escapes secret values and nothing else", () => {
+    fc.assert(
+      fc.property(text, (input) => {
+        const rendered = renderTemplateWithSecrets(
+          '{"k": "{{secret.FUZZ}}"} {{input}}',
+          input,
+          new Map(),
+          undefined,
+          (value) => `[${value}]`,
+        );
+        expect(rendered).toBe(`{"k": "[${SECRET}]"} ${input}`);
+      }),
+    );
+  });
+});
