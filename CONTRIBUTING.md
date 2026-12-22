@@ -69,7 +69,13 @@ docker compose -f compose.test.yaml --profile gitlab down -v      # stop them an
 `docker/test-services/secrets.env` has the `SECRET_` values that point nodes at them; copy the lines
 into `.env` to use them from the editor. They're fixed test values, as are the services' passwords
 (GitLab's `root` signs in with the one in `compose.test.yaml`), so never expose these services. The
-live tests skip GitLab when it isn't running. GitHub has no local stand-in.
+live tests skip GitLab when it isn't running.
+
+GitHub has no local stand-in, so its live tests use a real throwaway repository, and only when given
+one: set `GITHUB_TEST_REPO=owner/name` and `SECRET_GITHUB_TEST_TOKEN` to a fine-grained token for that
+repository alone (read and write on Contents, Issues and Pull requests). Each run opens and closes an
+issue and two pull requests and merges one of them. The nightly workflow runs them when the repository
+has a `TEST_GITHUB_REPO` variable and a `TEST_GITHUB_TOKEN` secret.
 
 The web service's HTTPS side catches webhooks: the chat nodes post to `/hooks/<name>`, and
 `/_requests/<name>` lists what arrived. Its certificate is signed by a test-only authority,

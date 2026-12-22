@@ -25,6 +25,11 @@ jobs:
       - name: Check GitLab is up
         run: curl -fsS -o /dev/null http://127.0.0.1:8929/-/readiness
       - run: npm run test:live
+        env:
+          # The GitHub tests run only when the repository has a TEST_GITHUB_REPO variable (a throwaway
+          # repository, as owner/name) and a TEST_GITHUB_TOKEN secret for it; see github.live.test.ts.
+          GITHUB_TEST_REPO: ${{ vars.TEST_GITHUB_REPO }}
+          SECRET_GITHUB_TEST_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN }}
       - name: Save the services' logs
         if: failure()
         run: docker compose -f compose.test.yaml --profile gitlab logs --no-color > test-services.log
