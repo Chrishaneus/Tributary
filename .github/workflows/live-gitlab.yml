@@ -1,0 +1,33 @@
+name: Live tests with GitLab
+
+# The live tests with GitLab CE too, which needs about 4 GB of memory and several minutes to start, so
+# this runs nightly and by hand (Actions → Live tests with GitLab → Run workflow), not on every push.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: docker compose -f compose.test.yaml --profile gitlab up -d --build --wait --wait-timeout 1800
+      # Without GitLab, its tests would be skipped and this job would pass without testing it.
+      - name: Check GitLab is up
+        run: curl -fsS -o /dev/null http://127.0.0.1:8929/-/readiness
+      - run: npm run test:live
+      - name: Save the services' logs
+        if: failure()
+        run: docker compose -f compose.test.yaml --profile gitlab logs --no-color > test-services.log
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-services-log
+          path: test-services.log

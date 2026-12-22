@@ -13,7 +13,8 @@ Set `MOCK_CLAUDE=1` in `.env` to work without Claude credentials: Claude nodes t
 
 ## Checks
 
-Run these before opening a pull request. CI runs the same ones.
+Run these before opening a pull request. CI runs the same ones, and `npm run test:live` in a job of
+its own with the test services (GitLab only nightly, in `live-gitlab.yml`).
 
 | Command                           | What it checks                                                                                                                                                                                                                                                |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
