@@ -2,8 +2,9 @@
 // fields of a server this app doesn't use, such as Claude Desktop's) is kept as it is. Header values,
 // env values whose names look like keys or passwords, and OAuth client secrets, are sent to the page as HIDDEN_VALUE unless
 // they only use {{secret.NAME}}; sending HIDDEN_VALUE back keeps the value in the file.
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 import { HIDDEN_VALUE, MCP_SERVER_NAME, type McpOAuthApp, type McpServerSettings } from "#lib/common/mcp.ts";
 import {
   configPath,
@@ -50,14 +51,7 @@ async function readRaw(file: string): Promise<Json> {
 /** Writes the file whole, through a temporary file, so a crash can't leave half of it. */
 async function writeRaw(file: string, raw: Json): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
-  const temp = `${file}.${process.pid}.tmp`;
-  try {
-    await writeFile(temp, JSON.stringify(raw, null, 2) + "\n", { mode: 0o600 });
-    await rename(temp, file);
-  } catch (err) {
-    await rm(temp, { force: true });
-    throw err;
-  }
+  await writeFileWhole(file, JSON.stringify(raw, null, 2) + "\n", { mode: 0o600 });
   forgetLoadedServers();
 }
 

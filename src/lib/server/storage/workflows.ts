@@ -1,7 +1,8 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import type { Workflow } from "#lib/common/types.ts";
+import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 
 /** Where workflows are saved. WORKFLOWS_DIR overrides it (the tests use a temporary folder). */
 const dir = () => path.resolve(process.env.WORKFLOWS_DIR || "data/workflows");
@@ -47,7 +48,7 @@ export async function getWorkflow(id: string): Promise<Workflow | null> {
 export async function saveWorkflow(workflow: Workflow): Promise<Workflow> {
   await mkdir(dir(), { recursive: true });
   const saved = { ...workflow, updatedAt: new Date().toISOString() };
-  await writeFile(fileFor(workflow.id), JSON.stringify(saved, null, 2));
+  await writeFileWhole(fileFor(workflow.id), JSON.stringify(saved, null, 2));
   return saved;
 }
 

@@ -1,7 +1,8 @@
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { ERROR_BRANCH } from "#lib/common/branches.ts";
 import type { RunEvent, RunRecord, RunSummary, RunTrigger, Workflow } from "#lib/common/types.ts";
+import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 
 export type { RunRecord, RunSummary, RunTrigger };
 
@@ -95,7 +96,7 @@ export async function saveRun(record: RunRecord): Promise<void> {
   await mkdir(dir, { recursive: true });
   // Names start with the start time, so sorting the names sorts the runs.
   const name = `${record.startedAt.replace(/[:.]/g, "-")}_${record.id}.json`;
-  await writeFile(path.join(dir, name), JSON.stringify(record));
+  await writeFileWhole(path.join(dir, name), JSON.stringify(record));
   const files = (await readdir(dir)).filter((f) => f.endsWith(".json")).sort();
   await Promise.all(files.slice(0, -MAX_RUNS_PER_WORKFLOW).map((f) => rm(path.join(dir, f), { force: true })));
 }
