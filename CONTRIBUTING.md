@@ -27,7 +27,7 @@ its own with the test services (GitLab only nightly, in `live-gitlab.yml`).
 | `npm run test:real-claude:docker` | The same tests against the app in a throwaway Docker container, with `ANTHROPIC_API_KEY` from `.env`; also needs `REAL_CLAUDE=1`                                                                                                                              |
 | `npm run test:docker`             | Builds the Docker image and starts it with Claude mocked and a password, then signs in, runs and saves a workflow, and finds it again after a restart; removes the container afterwards                                                                       |
 | `npm run test:desktop`            | The Electron desktop app, driven by Playwright with its window hidden and Claude mocked                                                                                                                                                                       |
-| `npm run test:live`               | Database, Email, Git, AWS, Google Cloud, HTTP, RSS, Browser and chat nodes, the Agent's Git tool and whole workflows, against the servers in `compose.test.yaml` (see below)                                                                                  |
+| `npm run test:live`               | Database, Email, Git, AWS, Google Cloud, Azure, HTTP, RSS, Browser and chat nodes, the Agent's Git tool and whole workflows, against the servers in `compose.test.yaml` (see below)                                                                           |
 
 The first browser test run needs a browser: `npx playwright install chromium`. To use a Chromium
 that's already installed, set `CHROMIUM_PATH` to its executable.
@@ -51,18 +51,19 @@ version in `ci.yml` too, and the screenshots.
 
 `compose.test.yaml` runs real servers to try nodes against, on `127.0.0.1` only:
 
-| Service  | Address                                                              | For                                                                                  |
-| -------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Postgres | `127.0.0.1:5433`                                                     | Database nodes; sample `customers` and `orders` tables, a read-only role             |
-| Mailpit  | SMTP `127.0.0.1:1025`, inbox [127.0.0.1:8025](http://127.0.0.1:8025) | Email nodes; catches every message                                                   |
-| Phorge   | [127.0.0.1:8090](http://127.0.0.1:8090)                              | Git nodes with the Phabricator provider; user `tester` with an API token             |
-| GitLab   | [127.0.0.1:8929](http://127.0.0.1:8929)                              | Git nodes with the GitLab provider; project `root/sandbox`, with `--profile gitlab`  |
-| AWS      | `127.0.0.1:5005`                                                     | AWS nodes with the Endpoint setting: S3 and SQS (moto, which takes any keys)         |
-| GCS      | `127.0.0.1:4443`                                                     | Google Cloud nodes with the Endpoint setting: Cloud Storage (fake-gcs-server)        |
-| Web      | [127.0.0.1:8091](http://127.0.0.1:8091), HTTPS `127.0.0.1:8443`      | HTTP, RSS and Browser nodes (a sample site and feed); Slack, Discord and Teams nodes |
+| Service  | Address                                                              | For                                                                                                     |
+| -------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Postgres | `127.0.0.1:5433`                                                     | Database nodes; sample `customers` and `orders` tables, a read-only role                                |
+| Mailpit  | SMTP `127.0.0.1:1025`, inbox [127.0.0.1:8025](http://127.0.0.1:8025) | Email nodes; catches every message                                                                      |
+| Phorge   | [127.0.0.1:8090](http://127.0.0.1:8090)                              | Git nodes with the Phabricator provider; user `tester` with an API token                                |
+| GitLab   | [127.0.0.1:8929](http://127.0.0.1:8929)                              | Git nodes with the GitLab provider; project `root/sandbox`, with `--profile gitlab`                     |
+| AWS      | `127.0.0.1:5005`                                                     | AWS nodes with the Endpoint setting: S3 and SQS (moto, which takes any keys)                            |
+| GCS      | `127.0.0.1:4443`                                                     | Google Cloud nodes with the Endpoint setting: Cloud Storage (fake-gcs-server)                           |
+| Azurite  | `127.0.0.1:10000`                                                    | Azure nodes: Blob Storage, with the development account in `secrets.env` (it checks request signatures) |
+| Web      | [127.0.0.1:8091](http://127.0.0.1:8091), HTTPS `127.0.0.1:8443`      | HTTP, RSS and Browser nodes (a sample site and feed); Slack, Discord and Teams nodes                    |
 
 ```bash
-docker compose -f compose.test.yaml up -d --wait                  # Postgres, Mailpit, Phorge, AWS, GCS, web
+docker compose -f compose.test.yaml up -d --wait                  # Postgres, Mailpit, Phorge, AWS, GCS, Azurite, web
 docker compose -f compose.test.yaml --profile gitlab up -d --wait # and GitLab: ~4 GB of memory, minutes to start
 npm run test:live
 docker compose -f compose.test.yaml --profile gitlab down -v      # stop them and delete their data
