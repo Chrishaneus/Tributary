@@ -49,6 +49,7 @@ async function quoteBack(req: IncomingMessage, res: import("node:http").ServerRe
     req.headers.authorization,
     req.headers["private-token"],
     req.headers["x-amz-security-token"],
+    req.headers["x-functions-key"],
     req.url,
     await bodyOf(req),
   ].join(" ");
@@ -127,6 +128,9 @@ beforeAll(async () => {
     SECRET_LEAK_AWS_KEY: secret("aws-key"),
     SECRET_LEAK_AWS_SECRET: secret("aws-secret"),
     SECRET_LEAK_AWS_TOKEN: secret("aws-token"),
+    SECRET_LEAK_AZURE_STORAGE: `AccountName=acct;AccountKey=${Buffer.from(secret("azure-key")).toString("base64")};BlobEndpoint=http://127.0.0.1:${port(echo)}/acct`,
+    SECRET_LEAK_AZURE_SAS: `BlobEndpoint=http://127.0.0.1:${port(echo)}/acct;SharedAccessSignature=sv=2021-12-02&sig=${secret("azure-sig")}`,
+    SECRET_LEAK_AZURE_FN: secret("azure-fn"),
     // A real key (it signs the sign-in request), with the sentinel in it, whose token address quotes.
     SECRET_LEAK_GCP: JSON.stringify({
       type: "service_account",
@@ -242,6 +246,25 @@ const CASES: { name: string; kind: NodeKind; config: Record<string, unknown>; qu
     quoted: null,
   },
   {
+    name: "Azure (Blob Storage, account key)",
+    kind: "azure",
+    config: { action: "blob-get", container: "reports", blob: "today.csv", storageSecret: "LEAK_AZURE_STORAGE" },
+    // Requests are signed with the key: only the signature reaches the server.
+    quoted: null,
+  },
+  {
+    name: "Azure (Blob Storage, SAS token)",
+    kind: "azure",
+    config: { action: "blob-get", container: "reports", blob: "today.csv", storageSecret: "LEAK_AZURE_SAS" },
+    quoted: "LEAK_AZURE_SAS",
+  },
+  {
+    name: "Azure Function",
+    kind: "azure",
+    config: { action: "function-call", url: "{{echo}}/functions/report", functionKeySecret: "LEAK_AZURE_FN" },
+    quoted: "LEAK_AZURE_FN",
+  },
+  {
     name: "MCP tool",
     kind: "mcp",
     config: { server: "quoter", action: "tool", tool: "anything", arguments: "{}" },
@@ -309,8 +332,12 @@ describe("secrets never leave a run", () => {
     const nodeError = events.find((e) => e.type === "node-error") as Extract<RunEvent, { type: "node-error" }>;
     expect(nodeError, streamed).toBeDefined();
     // Where the server quoted the secret back, it shows as its name instead.
-    // (The Git node hides its own token first, as "[the token]".)
-    if (quoted) expect(nodeError.error).toContain(kind === "git" ? "[the token]" : `[secret ${quoted}]`);
+    // (The Git node hides its own token first, as "[the token]", and Azure a SAS signature as
+    // "[the signature]".)
+    if (quoted) {
+      const label = kind === "git" ? "[the token]" : /SAS/.test(quoted) ? "[the signature]" : `[secret ${quoted}]`;
+      expect(nodeError.error).toContain(label);
+    }
 
     expect(streamed).not.toContain(SENTINEL);
     const saved = await filesUnder(path.join(process.env.RUNS_DIR!, id));

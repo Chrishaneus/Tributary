@@ -13,6 +13,7 @@ export type NodeKind =
   | "email"
   | "aws"
   | "gcp"
+  | "azure"
   | "browser"
   | "rss"
   | "mcp"
@@ -390,6 +391,28 @@ export interface GcpConfig {
   endpoint: string;
 }
 
+/** Calls Azure: Blob Storage files, an Azure Function, or a Service Bus queue. */
+export interface AzureConfig {
+  action: "blob-get" | "blob-put" | "blob-list" | "function-call" | "servicebus-send";
+  /** Blob Storage: the container. */
+  container: string;
+  /** Blob Storage: the blob's name (path), or for blob-list the folder to list; placeholders work. */
+  blob: string;
+  /** blob-put: what to write; function-call: the request body; Service Bus: the message. Placeholders work. */
+  content: string;
+  /** function-call: the function's URL; placeholders work. */
+  url: string;
+  method: "POST" | "GET";
+  /** Service Bus: the queue (or topic) name. */
+  queue: string;
+  /** Secret with the storage account's connection string. */
+  storageSecret: string;
+  /** Secret with the Service Bus namespace's connection string. */
+  serviceBusSecret: string;
+  /** Secret with the function's key; empty for a function that needs none. */
+  functionKeySecret: string;
+}
+
 /** Runs a read-only SQL query against Postgres or SQLite. */
 export interface DatabaseConfig {
   engine: "postgres" | "sqlite";
@@ -482,6 +505,7 @@ export interface NodeConfigMap {
   database: DatabaseConfig;
   aws: AwsConfig;
   gcp: GcpConfig;
+  azure: AzureConfig;
   file: FileConfig;
   datetime: DateTimeConfig;
   csv: CsvConfig;

@@ -1,0 +1,300 @@
+import { createHmac } from "node:crypto";
+import {
+  checkSize,
+  contentTypeFor,
+  folderPrefix,
+  MAX_LIST,
+  readLimited,
+  secretValue,
+  sortEntries,
+  type CloudResult,
+  type ListEntry,
+} from "#lib/server/nodes/cloud/common.ts";
+import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { AzureConfig } from "#lib/common/types.ts";
+
+/** The Blob Storage REST version the calls use. */
+const STORAGE_VERSION = "2021-12-02";
+/** How long a Service Bus token made for one send is valid. */
+const SAS_SECONDS = 600;
+
+/** Reads "Name=value;Name=value" connection strings. Values may contain "=" (base64 keys do). */
+export function parseConnectionString(text: string): Record<string, string> {
+  const parts: Record<string, string> = {};
+  for (const part of text.split(";")) {
+    const at = part.indexOf("=");
+    if (at > 0) parts[part.slice(0, at).trim()] = part.slice(at + 1).trim();
+  }
+  return parts;
+}
+
+interface StorageAccount {
+  name: string;
+  /** The blob service's address, such as https://acct.blob.core.windows.net (or an emulator's). */
+  blobEndpoint: string;
+  /** Base64 account key, for SharedKey signing. */
+  key?: string;
+  /** A SAS token, used instead of a key. */
+  sas?: string;
+}
+
+function storageAccount(secretName: string): StorageAccount {
+  const parts = parseConnectionString(secretValue(secretName));
+  const sas = parts.SharedAccessSignature?.replace(/^\?/, "");
+  const name = parts.AccountName;
+  let blobEndpoint = parts.BlobEndpoint;
+  if (!blobEndpoint && name) {
+    blobEndpoint = `${parts.DefaultEndpointsProtocol || "https"}://${name}.blob.${parts.EndpointSuffix || "core.windows.net"}`;
+  }
+  if (!blobEndpoint || (!parts.AccountKey && !sas) || (parts.AccountKey && !name)) {
+    throw new Error(
+      `SECRET_${secretName} isn't a storage connection string: it needs AccountName and AccountKey (or BlobEndpoint and SharedAccessSignature).`,
+    );
+  }
+  return { name: name ?? "", blobEndpoint: blobEndpoint.replace(/\/+$/, ""), key: parts.AccountKey, sas };
+}
+
+/**
+ * Signs a Blob Storage request with the account key (Azure's SharedKey scheme): the method, the standard
+ * headers, the x-ms- headers and the resource, HMAC-SHA256 with the key.
+ */
+export function sharedKeyAuthorization(
+  account: { name: string; key: string },
+  method: string,
+  url: URL,
+  headers: Record<string, string>,
+): string {
+  const h = (name: string) => headers[name] ?? "";
+  const length = h("content-length") === "0" ? "" : h("content-length");
+  const msHeaders = Object.keys(headers)
+    .filter((k) => k.startsWith("x-ms-"))
+    .sort()
+    .map((k) => `${k}:${headers[k].trim()}\n`)
+    .join("");
+  const params = [...new Set([...url.searchParams.keys()].map((k) => k.toLowerCase()))].sort();
+  const resource =
+    `/${account.name}${url.pathname}` +
+    params.map((k) => `\n${k}:${url.searchParams.getAll(k).sort().join(",")}`).join("");
+  const toSign = [
+    method,
+    h("content-encoding"),
+    h("content-language"),
+    length,
+    h("content-md5"),
+    h("content-type"),
+    "", // Date: x-ms-date is used instead.
+    h("if-modified-since"),
+    h("if-match"),
+    h("if-none-match"),
+    h("if-unmodified-since"),
+    h("range"),
+    msHeaders + resource,
+  ].join("\n");
+  const signature = createHmac("sha256", Buffer.from(account.key, "base64")).update(toSign, "utf8").digest("base64");
+  return `SharedKey ${account.name}:${signature}`;
+}
+
+/** The message in an Azure error reply (XML or JSON), without the rest of it. */
+function errorMessage(body: string): string {
+  const xml = (tag: string) => body.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1];
+  const code = xml("Code");
+  const message = xml("Message") ?? xml("Detail");
+  if (code || message) return [code, message?.split("\n")[0]].filter(Boolean).join(": ");
+  try {
+    const data = JSON.parse(body) as { error?: { code?: string; message?: string }; message?: string };
+    const text = [data.error?.code, data.error?.message ?? data.message].filter(Boolean).join(": ");
+    if (text) return text;
+  } catch {
+    // Not JSON.
+  }
+  return body.slice(0, 200);
+}
+
+function hint(status: number, message: string): string {
+  if (status === 401 || status === 403 || /AuthenticationFailed|AuthorizationFailure/.test(message)) {
+    return " Check the connection string or key secret, and that it's allowed to do this.";
+  }
+  return "";
+}
+
+async function check(res: Response, hide: string[] = []): Promise<Response> {
+  if (res.ok) return res;
+  let message = errorMessage(await res.text());
+  // A server that quotes the request back must not show a signature or token.
+  for (const value of hide) if (value) message = message.replaceAll(value, "[the signature]");
+  throw new Error(`Azure answered ${res.status}: ${message}.${hint(res.status, message)}`.replace(/\.\./g, "."));
+}
+
+/** Sends a Blob Storage request, signed with the account key or carrying the SAS token. */
+async function blobCall(
+  account: StorageAccount,
+  method: "GET" | "PUT",
+  path: string,
+  query: Record<string, string>,
+  extra: { headers?: Record<string, string>; body?: string },
+  signal: AbortSignal,
+  policy: NetPolicy,
+): Promise<Response> {
+  const url = new URL(`${account.blobEndpoint}/${path}`);
+  for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
+  const headers: Record<string, string> = {
+    "x-ms-date": new Date().toUTCString(),
+    "x-ms-version": STORAGE_VERSION,
+    ...extra.headers,
+  };
+  if (extra.body !== undefined) headers["content-length"] = String(Buffer.byteLength(extra.body));
+  let authorization = "";
+  if (account.key) {
+    authorization = sharedKeyAuthorization({ name: account.name, key: account.key }, method, url, headers);
+    headers.authorization = authorization;
+  } else {
+    for (const [k, v] of new URLSearchParams(account.sas)) url.searchParams.set(k, v);
+  }
+  // fetch sets Content-Length itself, from the body; it was only needed for the signature.
+  const { "content-length": _length, ...sent } = headers;
+  const res = await guardedFetch(url.toString(), { method, headers: sent, body: extra.body, signal }, policy);
+  return check(res, [authorization.split(":").pop() ?? "", new URLSearchParams(account.sas).get("sig") ?? ""]);
+}
+
+const encodePath = (name: string) => name.split("/").map(encodeURIComponent).join("/");
+
+/** A Service Bus SAS token for `resource`, from the namespace's connection string. */
+export function serviceBusToken(resource: string, keyName: string, key: string, now = Date.now()): string {
+  const sr = encodeURIComponent(resource.toLowerCase());
+  const expiry = Math.floor(now / 1000) + SAS_SECONDS;
+  const sig = createHmac("sha256", key).update(`${sr}\n${expiry}`, "utf8").digest("base64");
+  return `SharedAccessSignature sr=${sr}&sig=${encodeURIComponent(sig)}&se=${expiry}&skn=${encodeURIComponent(keyName)}`;
+}
+
+/** Runs an Azure node. `blob`, `content` and `url` arrive with their placeholders filled in. */
+export async function runAzure(
+  c: AzureConfig,
+  filled: { blob: string; content: string; url: string },
+  input: string,
+  signal: AbortSignal,
+  policy: NetPolicy,
+): Promise<CloudResult> {
+  const { blob, content } = filled;
+  const container = encodeURIComponent(c.container.trim());
+  switch (c.action) {
+    case "blob-get": {
+      const account = storageAccount(c.storageSecret.trim());
+      const res = await blobCall(account, "GET", `${container}/${encodePath(blob)}`, {}, {}, signal, policy);
+      const text = await readLimited(res, `${c.container}/${blob}`);
+      return {
+        text,
+        meta: {
+          container: c.container,
+          blob,
+          bytes: Buffer.byteLength(text),
+          contentType: res.headers.get("content-type"),
+        },
+      };
+    }
+    case "blob-put": {
+      const bytes = checkSize(content);
+      const account = storageAccount(c.storageSecret.trim());
+      const res = await blobCall(
+        account,
+        "PUT",
+        `${container}/${encodePath(blob)}`,
+        {},
+        { headers: { "content-type": contentTypeFor(content), "x-ms-blob-type": "BlockBlob" }, body: content },
+        signal,
+        policy,
+      );
+      // Like the File node, writing passes the input on.
+      return {
+        text: input,
+        meta: { container: c.container, blob, bytes, etag: res.headers.get("etag")?.replace(/"/g, "") },
+      };
+    }
+    case "blob-list": {
+      const account = storageAccount(c.storageSecret.trim());
+      const prefix = folderPrefix(blob);
+      const res = await blobCall(
+        account,
+        "GET",
+        container,
+        { restype: "container", comp: "list", delimiter: "/", maxresults: String(MAX_LIST), prefix },
+        {},
+        signal,
+        policy,
+      );
+      const xml = await res.text();
+      const value = (block: string, tag: string) =>
+        decodeXml(block.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1] ?? "");
+      const folders = [...xml.matchAll(/<BlobPrefix>([\s\S]*?)<\/BlobPrefix>/g)].map((m): ListEntry => ({
+        name: value(m[1], "Name").slice(prefix.length),
+        type: "folder",
+        size: null,
+        modified: null,
+      }));
+      const files = [...xml.matchAll(/<Blob>([\s\S]*?)<\/Blob>/g)]
+        .map((m): ListEntry => ({
+          name: value(m[1], "Name").slice(prefix.length),
+          type: "file",
+          size: Number(value(m[1], "Content-Length")),
+          modified: new Date(value(m[1], "Last-Modified")).toISOString(),
+        }))
+        .filter((f) => f.name !== "");
+      const items = sortEntries([...folders, ...files]);
+      const truncated = value(xml, "NextMarker") !== "";
+      return {
+        text: JSON.stringify(items, null, 2),
+        meta: { container: c.container, prefix, entries: items.length, truncated },
+      };
+    }
+    case "function-call": {
+      const url = new URL(filled.url.trim());
+      if (url.protocol !== "https:" && !["127.0.0.1", "localhost"].includes(url.hostname)) {
+        throw new Error("The function's URL must start with https://.");
+      }
+      const key = c.functionKeySecret.trim() ? secretValue(c.functionKeySecret) : "";
+      const headers: Record<string, string> = key ? { "x-functions-key": key } : {};
+      const init =
+        c.method === "GET"
+          ? { method: "GET", headers }
+          : { method: "POST", headers: { ...headers, "content-type": contentTypeFor(content) }, body: content };
+      const res = await check(await guardedFetch(url.toString(), { ...init, signal }, policy));
+      const text = await readLimited(res, "The function's reply");
+      return { text, meta: { url: url.toString(), status: res.status, contentType: res.headers.get("content-type") } };
+    }
+    case "servicebus-send": {
+      if (!content) throw new Error("The message is empty.");
+      checkSize(content);
+      const name = c.serviceBusSecret.trim();
+      const parts = parseConnectionString(secretValue(name));
+      if (!parts.Endpoint || !parts.SharedAccessKeyName || !parts.SharedAccessKey) {
+        throw new Error(
+          `SECRET_${name} isn't a Service Bus connection string: it needs Endpoint, SharedAccessKeyName and SharedAccessKey.`,
+        );
+      }
+      const host = new URL(parts.Endpoint.replace(/^sb:/, "https:")).host;
+      const resource = `https://${host}/${c.queue.trim()}`;
+      const token = serviceBusToken(resource, parts.SharedAccessKeyName, parts.SharedAccessKey);
+      const res = await guardedFetch(
+        `${resource}/messages`,
+        {
+          method: "POST",
+          headers: { authorization: token, "content-type": contentTypeFor(content) },
+          body: content,
+          signal,
+        },
+        policy,
+      );
+      await check(res, [decodeURIComponent(token.match(/sig=([^&]+)/)?.[1] ?? "")]);
+      // Like the chat nodes, sending passes the input on.
+      return { text: input, meta: { queue: c.queue.trim(), namespace: host } };
+    }
+  }
+}
+
+const decodeXml = (text: string) =>
+  text
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_m, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/&amp;/g, "&");

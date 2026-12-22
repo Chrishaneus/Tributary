@@ -446,6 +446,34 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       break;
     }
+    case "azure": {
+      const c = data.config;
+      const secretName = (label: string, name: string) => {
+        if (!/^[A-Za-z0-9_]+$/.test(name))
+          at("error", `The ${label} secret name may only contain letters, digits and _.`);
+      };
+      if (c.action.startsWith("blob-")) {
+        secretName("storage", c.storageSecret);
+        if (!/^(\$root|[a-z0-9](?!.*--)[a-z0-9-]{1,61}[a-z0-9])$/.test(c.container.trim())) {
+          at("error", "Enter the container's name: 3 to 63 lowercase letters, digits and dashes.");
+        }
+        if (c.action !== "blob-list" && !c.blob.trim())
+          at("error", "Enter the blob's name, such as reports/today.csv.");
+      }
+      if (c.action === "function-call") {
+        // http:// only on this machine, for trying a function locally.
+        if (!/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/]|\{\{)/.test(c.url.trim())) {
+          at("error", "Enter the function's https:// URL, such as https://my-app.azurewebsites.net/api/report.");
+        }
+        if (c.functionKeySecret) secretName("function key", c.functionKeySecret);
+      }
+      if (c.action === "servicebus-send") {
+        secretName("Service Bus", c.serviceBusSecret);
+        if (!/^[A-Za-z0-9][\w./-]{0,259}$/.test(c.queue.trim())) at("error", "Enter the queue's name.");
+        if (!c.content.trim()) at("error", "Enter the message.");
+      }
+      break;
+    }
     case "file": {
       const c = data.config;
       const p = c.path.trim();

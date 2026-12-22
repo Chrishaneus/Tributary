@@ -67,6 +67,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | File               | Reads, writes, appends to or lists files inside the files folder                                           |
 | AWS                | Reads, writes or lists files in S3, calls a Lambda function, or sends an SQS message                       |
 | Google Cloud       | Reads, writes or lists Cloud Storage files, calls a Cloud Run service or function, or publishes to Pub/Sub |
+| Azure              | Reads, writes or lists Blob Storage files, calls an Azure Function, or sends a Service Bus message         |
 | **Logic**          |                                                                                                            |
 | If                 | Sends its input down the true or false branch                                                              |
 | Switch             | Sends its input down the branch of the first matching case, or `default`                                   |
@@ -140,6 +141,23 @@ topic, or Cloud Run Invoker on one service. Every call goes through the same net
 - **Pub/Sub** publishes the content to a topic and passes the input on. A topic's name alone means one in
   the key's project; otherwise give `projects/<project>/topics/<name>`.
 - **Endpoint** sends Cloud Storage and Pub/Sub calls to another address, such as an emulator.
+
+**Azure node.** Each service reads its own secret from `.env`:
+
+- **Blob Storage** uses the storage account's connection string (`SECRET_AZURE_STORAGE_CONNECTION_STRING`
+  by default). With an account key, requests are signed with it and the key never leaves the app; a
+  connection string with a SAS token (`BlobEndpoint=…;SharedAccessSignature=…`) is better, since it can be
+  limited to one container, to reading, and to a time. Files are text or JSON, up to 5 MB, and **List a
+  folder** works like the File node's. A `BlobEndpoint` such as `http://127.0.0.1:10000/devstoreaccount1`
+  points it at Azurite, the local emulator.
+- **Call an Azure Function** sends a GET or POST to the function's URL, with its function key from a
+  secret when one is set, and returns the reply.
+- **Service Bus** sends the content to a queue or topic, using the namespace's connection string
+  (`SECRET_AZURE_SERVICEBUS_CONNECTION_STRING`); use a shared access policy that can only send. It passes
+  the input on.
+
+Secret parts of connection strings and keys (an account key, a SAS signature, a private key) are hidden
+on their own too, wherever a run reports text.
 
 An **Agent** node's read-only Git tool reads GitHub and GitLab, and also a Phabricator server when one is
 set in its settings (open tasks, and revisions with their diffs), with its own Conduit token secret.

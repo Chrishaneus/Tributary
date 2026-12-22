@@ -171,6 +171,21 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       endpoint: "",
     },
   },
+  azure: {
+    label: "Azure",
+    config: {
+      action: "blob-get",
+      container: "",
+      blob: "",
+      content: "{{input}}",
+      url: "",
+      method: "POST",
+      queue: "",
+      storageSecret: "AZURE_STORAGE_CONNECTION_STRING",
+      serviceBusSecret: "AZURE_SERVICEBUS_CONNECTION_STRING",
+      functionKeySecret: "",
+    },
+  },
   datetime: {
     label: "Date and time",
     config: {
@@ -247,6 +262,12 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
     color: "#4285f4",
     icon: "☁",
   },
+  azure: {
+    title: "Azure",
+    description: "Blob Storage files, Azure Functions and Service Bus",
+    color: "#0078d4",
+    icon: "☁",
+  },
   datetime: {
     title: "Date and time",
     description: "The current time, or a date shifted and formatted",
@@ -282,6 +303,7 @@ export const PALETTE: { title: string; kinds: NodeKind[] }[] = [
       "file",
       "aws",
       "gcp",
+      "azure",
       "mcp",
     ],
   },

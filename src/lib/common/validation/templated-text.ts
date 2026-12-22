@@ -18,6 +18,8 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
       return [data.config.key, data.config.content];
     case "gcp":
       return [data.config.object, data.config.content, data.config.url];
+    case "azure":
+      return [data.config.blob, data.config.content, data.config.url];
     case "claude": {
       const c = data.config;
       return [c.prompt, c.system];

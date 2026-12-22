@@ -532,3 +532,28 @@ it("checks Google Cloud node settings", () => {
     "error: Enter the message.",
   ]);
 });
+
+it("checks Azure node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "azure", { container: "reports", blob: "{{input}}.csv" }),
+      node("blob", "azure", { action: "blob-put", container: "Reports", blob: "", storageSecret: "my-secret" }),
+      node("fn", "azure", { action: "function-call", url: "http://app.azurewebsites.net/api/x" }),
+      node("local", "azure", { action: "function-call", url: "http://localhost:7071/api/x" }),
+      node("bus", "azure", { action: "servicebus-send", queue: "", content: "" }),
+    ],
+    [edge("t", "ok"), edge("t", "blob"), edge("t", "fn"), edge("t", "local"), edge("t", "bus")],
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "local")).toEqual([]);
+  expect(messages(wf, "blob")).toEqual([
+    "error: The storage secret name may only contain letters, digits and _.",
+    "error: Enter the container's name: 3 to 63 lowercase letters, digits and dashes.",
+    "error: Enter the blob's name, such as reports/today.csv.",
+  ]);
+  expect(messages(wf, "fn")).toEqual([
+    "error: Enter the function's https:// URL, such as https://my-app.azurewebsites.net/api/report.",
+  ]);
+  expect(messages(wf, "bus")).toEqual(["error: Enter the queue's name.", "error: Enter the message."]);
+});
