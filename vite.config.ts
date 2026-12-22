@@ -36,6 +36,8 @@ export default defineConfig({
     // *.live.test.ts files call the services in compose.test.yaml, so only npm run test:live runs them.
     include: [process.env.npm_lifecycle_event === "test:live" ? "src/**/*.live.test.ts" : "src/**/*.test.ts"],
     exclude: process.env.npm_lifecycle_event === "test:live" ? [] : ["**/node_modules/**", "**/*.live.test.ts"],
+    // Live test files share the servers (GitLab's main branch, for one), so they take turns.
+    fileParallelism: process.env.npm_lifecycle_event !== "test:live",
     environment: "node",
   },
 });
