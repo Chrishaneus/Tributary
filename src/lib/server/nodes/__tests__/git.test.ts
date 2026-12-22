@@ -255,6 +255,23 @@ describe("Git node on GitLab", () => {
     expect(JSON.parse(result.text).diff).toBe("--- a.ts\n@@ -1 +1 @@");
   });
 
+  it("waits for a new merge request's diff to be ready", async () => {
+    vi.useFakeTimers();
+    try {
+      const api = fakeApi(
+        { iid: 2, prepared_at: null, changes: [] },
+        { iid: 2, prepared_at: null, changes: [] },
+        { iid: 2, prepared_at: "2026-12-22T02:23:11Z", changes: [{ new_path: "a.ts", diff: "+x" }] },
+      );
+      const result = runGit(request({ provider: "gitlab", action: "get-pr", number: "2" }), signal(), open);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(JSON.parse((await result).text).diff).toBe("--- a.ts\n+x");
+      expect(api).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("opens a draft merge request and updates one", async () => {
     process.env.SECRET_GH = "glpat";
     const api = fakeApi(

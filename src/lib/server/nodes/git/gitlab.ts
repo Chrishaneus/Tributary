@@ -22,6 +22,10 @@ function mergeRequest(data: Record<string, unknown>) {
   };
 }
 
+/** How often, and how far apart, get-pr asks again for a merge request whose diff isn't ready. */
+const PREPARE_TRIES = 10;
+const PREPARE_WAIT_MS = 1000;
+
 async function run(r: GitRequest, send: Send): Promise<string> {
   const project = `/projects/${encodeURIComponent(need(r.repo, "the project as group/name"))}`;
   switch (r.action) {
@@ -44,7 +48,13 @@ async function run(r: GitRequest, send: Send): Promise<string> {
     }
     case "get-pr": {
       const path = `${project}/merge_requests/${issueNumber(r.number)}/changes`;
-      const data = json(await send({ method: "GET", path }));
+      let data = json(await send({ method: "GET", path }));
+      // GitLab works out a new merge request's diff in the background, and until it has (prepared_at
+      // is set) the changes come back empty. Wait for it a little.
+      for (let tries = 0; data.prepared_at === null && tries < PREPARE_TRIES; tries++) {
+        await new Promise((resolve) => setTimeout(resolve, PREPARE_WAIT_MS));
+        data = json(await send({ method: "GET", path }));
+      }
       return out({
         number: data.iid,
         title: data.title,
