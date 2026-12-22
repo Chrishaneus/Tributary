@@ -7,6 +7,11 @@ import { defineConfig } from "vitest/config";
 // It's set here, not in test.env, because SvelteKit reads the environment when this config loads.
 if (process.env.VITEST) process.env.CLAUDE_SIGN_IN = "api";
 
+// The live tests' webhook catcher uses a certificate from this test-only authority. Node reads
+// NODE_EXTRA_CA_CERTS when a process starts, so it's set here, before Vitest starts its workers.
+const live = process.env.npm_lifecycle_event === "test:live";
+if (live) process.env.NODE_EXTRA_CA_CERTS ??= "docker/test-services/web/certs/ca.crt";
+
 export default defineConfig({
   plugins: [
     tailwindcss(),
@@ -34,10 +39,10 @@ export default defineConfig({
   ],
   test: {
     // *.live.test.ts files call the services in compose.test.yaml, so only npm run test:live runs them.
-    include: [process.env.npm_lifecycle_event === "test:live" ? "src/**/*.live.test.ts" : "src/**/*.test.ts"],
-    exclude: process.env.npm_lifecycle_event === "test:live" ? [] : ["**/node_modules/**", "**/*.live.test.ts"],
+    include: [live ? "src/**/*.live.test.ts" : "src/**/*.test.ts"],
+    exclude: live ? [] : ["**/node_modules/**", "**/*.live.test.ts"],
     // Live test files share the servers (GitLab's main branch, for one), so they take turns.
-    fileParallelism: process.env.npm_lifecycle_event !== "test:live",
+    fileParallelism: !live,
     environment: "node",
   },
 });

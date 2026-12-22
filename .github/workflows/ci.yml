@@ -26,8 +26,8 @@ jobs:
           name: playwright-traces
           path: test-results/
 
-  # Database, Email and Git nodes, and whole workflows, against real Postgres, Mailpit and Phorge
-  # servers (compose.test.yaml). GitLab is too heavy for every push; live-gitlab.yml runs it nightly.
+  # Database, Email, Git, HTTP, RSS, Browser and chat nodes, and whole workflows, against real Postgres,
+  # Mailpit and Phorge servers and a local web server (compose.test.yaml). GitLab is too heavy for every push; live-gitlab.yml runs it nightly.
   live:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -38,6 +38,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Chromium for the Browser node's live tests.
+      - run: npx playwright install --with-deps chromium
       - run: docker compose -f compose.test.yaml up -d --build --wait --wait-timeout 600
       - run: npm run test:live
       - name: Save the services' logs

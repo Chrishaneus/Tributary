@@ -34,15 +34,16 @@ that's already installed, set `CHROMIUM_PATH` to its executable.
 
 `compose.test.yaml` runs real servers to try nodes against, on `127.0.0.1` only:
 
-| Service  | Address                                                              | For                                                                                 |
-| -------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Postgres | `127.0.0.1:5433`                                                     | Database nodes; sample `customers` and `orders` tables, a read-only role            |
-| Mailpit  | SMTP `127.0.0.1:1025`, inbox [127.0.0.1:8025](http://127.0.0.1:8025) | Email nodes; catches every message                                                  |
-| Phorge   | [127.0.0.1:8090](http://127.0.0.1:8090)                              | Git nodes with the Phabricator provider; user `tester` with an API token            |
-| GitLab   | [127.0.0.1:8929](http://127.0.0.1:8929)                              | Git nodes with the GitLab provider; project `root/sandbox`, with `--profile gitlab` |
+| Service  | Address                                                              | For                                                                                  |
+| -------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Postgres | `127.0.0.1:5433`                                                     | Database nodes; sample `customers` and `orders` tables, a read-only role             |
+| Mailpit  | SMTP `127.0.0.1:1025`, inbox [127.0.0.1:8025](http://127.0.0.1:8025) | Email nodes; catches every message                                                   |
+| Phorge   | [127.0.0.1:8090](http://127.0.0.1:8090)                              | Git nodes with the Phabricator provider; user `tester` with an API token             |
+| GitLab   | [127.0.0.1:8929](http://127.0.0.1:8929)                              | Git nodes with the GitLab provider; project `root/sandbox`, with `--profile gitlab`  |
+| Web      | [127.0.0.1:8091](http://127.0.0.1:8091), HTTPS `127.0.0.1:8443`      | HTTP, RSS and Browser nodes (a sample site and feed); Slack, Discord and Teams nodes |
 
 ```bash
-docker compose -f compose.test.yaml up -d --wait                  # Postgres, Mailpit, Phorge
+docker compose -f compose.test.yaml up -d --wait                  # Postgres, Mailpit, Phorge, web
 docker compose -f compose.test.yaml --profile gitlab up -d --wait # and GitLab: ~4 GB of memory, minutes to start
 npm run test:live
 docker compose -f compose.test.yaml --profile gitlab down -v      # stop them and delete their data
@@ -51,8 +52,14 @@ docker compose -f compose.test.yaml --profile gitlab down -v      # stop them an
 `docker/test-services/secrets.env` has the `SECRET_` values that point nodes at them; copy the lines
 into `.env` to use them from the editor. They're fixed test values, as are the services' passwords
 (GitLab's `root` signs in with the one in `compose.test.yaml`), so never expose these services. The
-live tests skip GitLab when it isn't running. GitHub has no local stand-in, and Slack, Discord and
-Teams nodes need `https://` webhooks, so none of those are here.
+live tests skip GitLab when it isn't running. GitHub has no local stand-in.
+
+The web service's HTTPS side catches webhooks: the chat nodes post to `/hooks/<name>`, and
+`/_requests/<name>` lists what arrived. Its certificate is signed by a test-only authority,
+`docker/test-services/web/certs/ca.crt` (its private key was thrown away), which `npm run test:live`
+trusts through `NODE_EXTRA_CA_CERTS`. To post to it from the editor, start the app with
+`NODE_EXTRA_CA_CERTS=docker/test-services/web/certs/ca.crt`. The Browser node's live tests need
+Chromium (`npx playwright install chromium`, or `CHROMIUM_PATH`).
 
 ## Things that differ from most SvelteKit tutorials
 

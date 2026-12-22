@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Rivers</title>
+  </head>
+  <body>
+    <nav><a href="/">Home</a></nav>
+    <main>
+      <h1>Rivers</h1>
+      <section id="amazon">
+        <h2>Amazon</h2>
+        <p>The Amazon carries more water than any other river.</p>
+      </section>
+      <section id="nile">
+        <h2>Nile</h2>
+        <p>The Nile flows north through eleven countries.</p>
+      </section>
+      <section id="yangtze">
+        <h2>Yangtze</h2>
+        <p>The Yangtze is the longest river in Asia.</p>
+      </section>
+      <p id="late">Loading…</p>
+      <script>
+        // Text that only appears once scripts run, for the Browser node.
+        setTimeout(() => (document.getElementById("late").textContent = "Rendered by script"), 200);
+      </script>
+    </main>
+  </body>
+</html>

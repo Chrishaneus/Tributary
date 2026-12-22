@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>River Notes</title>
+    <link>http://127.0.0.1:8091/</link>
+    <description>Test feed for Tributary's live tests.</description>
+    <item>
+      <title>The Yangtze</title>
+      <link>http://127.0.0.1:8091/rivers.html#yangtze</link>
+      <pubDate>Wed, 03 Jun 2026 09:00:00 GMT</pubDate>
+      <description>The longest river in Asia.</description>
+    </item>
+    <item>
+      <title>The Nile</title>
+      <link>http://127.0.0.1:8091/rivers.html#nile</link>
+      <pubDate>Tue, 02 Jun 2026 09:00:00 GMT</pubDate>
+      <description>It flows north.</description>
+    </item>
+    <item>
+      <title>The Amazon</title>
+      <link>http://127.0.0.1:8091/rivers.html#amazon</link>
+      <pubDate>Mon, 01 Jun 2026 09:00:00 GMT</pubDate>
+      <description>More water than any other river.</description>
+    </item>
+  </channel>
+</rss>

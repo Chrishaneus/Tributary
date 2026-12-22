@@ -2,7 +2,7 @@
 # (npm run test:live). Everything listens on 127.0.0.1 only, and every password and token here is a
 # fixed test value: never expose these services.
 #
-#   docker compose -f compose.test.yaml up -d --wait          Postgres, Mailpit, Phorge
+#   docker compose -f compose.test.yaml up -d --wait          Postgres, Mailpit, Phorge, a web server
 #   docker compose -f compose.test.yaml --profile gitlab up -d --wait    … and GitLab (slow, ~4 GB RAM)
 #   docker compose -f compose.test.yaml down -v               stop and delete their data
 #
@@ -36,6 +36,22 @@ services:
       - "127.0.0.1:8025:8025"
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      retries: 30
+
+  # HTTP, RSS and Browser nodes: a sample site and feed at http://127.0.0.1:8091. Slack, Discord and
+  # Teams nodes: a webhook catcher at https://127.0.0.1:8443/hooks/<name>, which lists what it got at
+  # /_requests/<name>. Its certificate is signed by docker/test-services/web/certs/ca.crt (test only).
+  web:
+    image: node:24-alpine
+    command: ["node", "/web/server.mjs"]
+    volumes:
+      - ./docker/test-services/web:/web:ro
+    ports:
+      - "127.0.0.1:8091:8091"
+      - "127.0.0.1:8443:8443"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8091/health"]
       interval: 2s
       retries: 30
 

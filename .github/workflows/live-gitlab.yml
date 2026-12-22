@@ -18,6 +18,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Chromium for the Browser node's live tests.
+      - run: npx playwright install --with-deps chromium
       - run: docker compose -f compose.test.yaml --profile gitlab up -d --build --wait --wait-timeout 1800
       # Without GitLab, its tests would be skipped and this job would pass without testing it.
       - name: Check GitLab is up
