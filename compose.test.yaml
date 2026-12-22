@@ -1,0 +1,111 @@
+# Local services for trying the app's nodes against real servers, and for the live tests
+# (npm run test:live). Everything listens on 127.0.0.1 only, and every password and token here is a
+# fixed test value: never expose these services.
+#
+#   docker compose -f compose.test.yaml up -d --wait          Postgres, Mailpit, Phorge
+#   docker compose -f compose.test.yaml --profile gitlab up -d --wait    … and GitLab (slow, ~4 GB RAM)
+#   docker compose -f compose.test.yaml down -v               stop and delete their data
+#
+# docker/test-services/secrets.env has the SECRET_ values that point the app's nodes at them.
+
+name: tributary-test-services
+
+services:
+  # Database nodes: SECRET_DATABASE_URL. Sample customers and orders tables, from postgres/init.sql.
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tributary
+      POSTGRES_PASSWORD: tributary
+      POSTGRES_DB: tributary
+    volumes:
+      - ./docker/test-services/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tributary -d tributary"]
+      interval: 2s
+      retries: 30
+
+  # Email nodes: SECRET_SMTP_URL. Catches every message; read them at http://127.0.0.1:8025.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      retries: 30
+
+  phorge-db:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: phorge
+    command: ["--max-allowed-packet=32M", "--sql-mode=STRICT_ALL_TABLES"]
+    volumes:
+      - phorge-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      retries: 60
+
+  # Git nodes with the Phabricator provider: http://127.0.0.1:8090, SECRET_PHABRICATOR_TOKEN.
+  # User "tester" has no password; the API token is all the tests need.
+  phorge:
+    build: ./docker/test-services/phorge
+    environment:
+      MYSQL_HOST: phorge-db
+      MYSQL_PASSWORD: phorge
+      PHORGE_URL: http://127.0.0.1:8090/
+      PHORGE_API_TOKEN: api-tributarylocaltestonly000001
+    depends_on:
+      phorge-db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8090:80"
+    healthcheck:
+      # Phorge refuses Host headers without a dot, such as "localhost".
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/api/conduit.ping"]
+      interval: 5s
+      start_period: 120s
+      retries: 30
+
+  # Git nodes with the GitLab provider: http://127.0.0.1:8929 (API http://127.0.0.1:8929/api/v4),
+  # SECRET_GITLAB_TOKEN, project root/sandbox. Only with --profile gitlab; the first start takes minutes.
+  gitlab:
+    image: gitlab/gitlab-ce:18.6.2-ce.0
+    profiles: [gitlab]
+    shm_size: 256m
+    environment:
+      GITLAB_ROOT_PASSWORD: Quartz-lantern-tributary-47
+      GITLAB_API_TOKEN: glpat-tributarylocaltestonly01
+      GITLAB_POST_RECONFIGURE_SCRIPT: /setup/setup.sh
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://127.0.0.1:8929'
+        gitlab_rails['initial_root_password'] = 'Quartz-lantern-tributary-47'
+        puma['worker_processes'] = 0
+        sidekiq['concurrency'] = 5
+        prometheus_monitoring['enable'] = false
+        gitlab_kas['enable'] = false
+    volumes:
+      - ./docker/test-services/gitlab/setup.sh:/setup/setup.sh:ro
+      - gitlab-config:/etc/gitlab
+      - gitlab-data:/var/opt/gitlab
+    ports:
+      - "127.0.0.1:8929:8929"
+    healthcheck:
+      # Healthy once setup.sh has made the token and the project, which is after GitLab itself is up.
+      test:
+        - CMD-SHELL
+        - 'curl -fsS -o /dev/null -H "PRIVATE-TOKEN: $$GITLAB_API_TOKEN" http://localhost:8929/api/v4/projects/root%2Fsandbox'
+      interval: 10s
+      start_period: 600s
+      retries: 30
+
+volumes:
+  postgres-data:
+  phorge-db-data:
+  gitlab-config:
+  gitlab-data:

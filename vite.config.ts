@@ -33,7 +33,9 @@ export default defineConfig({
     }),
   ],
   test: {
-    include: ["src/**/*.test.ts"],
+    // *.live.test.ts files call the services in compose.test.yaml, so only npm run test:live runs them.
+    include: [process.env.npm_lifecycle_event === "test:live" ? "src/**/*.live.test.ts" : "src/**/*.test.ts"],
+    exclude: process.env.npm_lifecycle_event === "test:live" ? [] : ["**/node_modules/**", "**/*.live.test.ts"],
     environment: "node",
   },
 });

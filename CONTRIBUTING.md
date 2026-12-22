@@ -24,9 +24,34 @@ Run these before opening a pull request. CI runs the same ones.
 | `npm run test:real-claude`        | Browser tests of the Claude, Agent and Classify nodes against real Claude: billed to the API key (a few cents a run) or counted against the Claude Code login's plan. Skipped unless run as `REAL_CLAUDE=1 npm run test:real-claude`, and without credentials |
 | `npm run test:real-claude:docker` | The same tests against the app in a throwaway Docker container, with `ANTHROPIC_API_KEY` from `.env`; also needs `REAL_CLAUDE=1`                                                                                                                              |
 | `npm run test:desktop`            | The Electron desktop app, driven by Playwright with its window hidden and Claude mocked                                                                                                                                                                       |
+| `npm run test:live`               | Database, Email and Git nodes, and the Agent's Git tool, against real Postgres, Mailpit, Phorge and GitLab servers from `compose.test.yaml` (see below)                                                                                                       |
 
 The first browser test run needs a browser: `npx playwright install chromium`. To use a Chromium
 that's already installed, set `CHROMIUM_PATH` to its executable.
+
+### Test services
+
+`compose.test.yaml` runs real servers to try nodes against, on `127.0.0.1` only:
+
+| Service  | Address                                                              | For                                                                                 |
+| -------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Postgres | `127.0.0.1:5433`                                                     | Database nodes; sample `customers` and `orders` tables, a read-only role            |
+| Mailpit  | SMTP `127.0.0.1:1025`, inbox [127.0.0.1:8025](http://127.0.0.1:8025) | Email nodes; catches every message                                                  |
+| Phorge   | [127.0.0.1:8090](http://127.0.0.1:8090)                              | Git nodes with the Phabricator provider; user `tester` with an API token            |
+| GitLab   | [127.0.0.1:8929](http://127.0.0.1:8929)                              | Git nodes with the GitLab provider; project `root/sandbox`, with `--profile gitlab` |
+
+```bash
+docker compose -f compose.test.yaml up -d --wait                  # Postgres, Mailpit, Phorge
+docker compose -f compose.test.yaml --profile gitlab up -d --wait # and GitLab: ~4 GB of memory, minutes to start
+npm run test:live
+docker compose -f compose.test.yaml --profile gitlab down -v      # stop them and delete their data
+```
+
+`docker/test-services/secrets.env` has the `SECRET_` values that point nodes at them; copy the lines
+into `.env` to use them from the editor. They're fixed test values, as are the services' passwords
+(GitLab's `root` signs in with the one in `compose.test.yaml`), so never expose these services. The
+live tests skip GitLab when it isn't running. GitHub has no local stand-in, and Slack, Discord and
+Teams nodes need `https://` webhooks, so none of those are here.
 
 ## Things that differ from most SvelteKit tutorials
 
