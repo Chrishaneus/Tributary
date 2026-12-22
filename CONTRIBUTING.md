@@ -21,14 +21,30 @@ its own with the test services (GitLab only nightly, in `live-gitlab.yml`).
 | `npm run typecheck`               | Types, with `svelte-check`                                                                                                                                                                                                                                    |
 | `npm run lint`                    | ESLint, and Prettier formatting (`npm run format` fixes formatting)                                                                                                                                                                                           |
 | `npm test`                        | Unit and API tests (Vitest)                                                                                                                                                                                                                                   |
-| `npm run test:e2e`                | Browser tests (Playwright) against the production build, with Claude mocked                                                                                                                                                                                   |
+| `npm run test:e2e`                | Browser tests (Playwright) against the production build, with Claude mocked, including accessibility checks with axe                                                                                                                                          |
+| `npm run test:visual:docker`      | Screenshots of the editor, its menus and the settings page, compared with `tests/visual/__screenshots__`, in Playwright's Docker image (see below)                                                                                                            |
 | `npm run test:real-claude`        | Browser tests of the Claude, Agent and Classify nodes against real Claude: billed to the API key (a few cents a run) or counted against the Claude Code login's plan. Skipped unless run as `REAL_CLAUDE=1 npm run test:real-claude`, and without credentials |
 | `npm run test:real-claude:docker` | The same tests against the app in a throwaway Docker container, with `ANTHROPIC_API_KEY` from `.env`; also needs `REAL_CLAUDE=1`                                                                                                                              |
 | `npm run test:desktop`            | The Electron desktop app, driven by Playwright with its window hidden and Claude mocked                                                                                                                                                                       |
-| `npm run test:live`               | Database, Email and Git nodes, and the Agent's Git tool, against real Postgres, Mailpit, Phorge and GitLab servers from `compose.test.yaml` (see below)                                                                                                       |
+| `npm run test:live`               | Database, Email, Git, HTTP, RSS, Browser and chat nodes, the Agent's Git tool and whole workflows, against the servers in `compose.test.yaml` (see below)                                                                                                     |
 
 The first browser test run needs a browser: `npx playwright install chromium`. To use a Chromium
 that's already installed, set `CHROMIUM_PATH` to its executable.
+
+### Screenshots
+
+Fonts and rendering differ from machine to machine, so the screenshot tests run only in Playwright's
+Docker image (`mcr.microsoft.com/playwright`, the same version as `@playwright/test`), on your machine
+and in CI. The comparison is strict: a slightly different gray fails it. After a change you meant to
+make, update the screenshots and commit them with it:
+
+```bash
+npm run test:visual:docker -- --update-snapshots
+```
+
+On Linux the container runs as you, with the repository's `node_modules`. On Windows or macOS, let the
+CI job's report show the differences instead. When `@playwright/test` is upgraded, update the image
+version in `ci.yml` too, and the screenshots.
 
 ### Test services
 
