@@ -34,7 +34,7 @@
   --muted-foreground: #999999;
   --accent: #262626;
   --accent-foreground: #ffffff;
-  --destructive: #ef4444;
+  --destructive: #f87171;
   --border: #262626;
   --input: #262626;
   --ring: #d97757;
@@ -47,7 +47,7 @@
   --muted-text: var(--muted-foreground);
   --brand: var(--primary);
   --ok: #22c55e;
-  --err: #ef4444;
+  --err: var(--destructive);
   --warn: #f59e0b;
 
   color-scheme: dark;
