@@ -68,7 +68,10 @@ export async function runGit(
           ? " Check the token and its permissions."
           : res.status === 404
             ? " Check the repository, path or number (private repositories need a token)."
-            : res.status === 405 || res.status === 406 || res.status === 409
+            : res.status === 405 ||
+                res.status === 406 ||
+                res.status === 409 ||
+                (res.status === 422 && r.action === "merge-pr")
               ? " It can't be merged as it is: it may be closed, a draft, have conflicts, or wait on checks or approvals."
               : res.status === 422
                 ? " Check the branches: they must exist, differ, and not already have an open request."

@@ -25,6 +25,8 @@ function mergeRequest(data: Record<string, unknown>) {
 /** How often, and how far apart, get-pr asks again for a merge request whose diff isn't ready. */
 const PREPARE_TRIES = 10;
 const PREPARE_WAIT_MS = 1000;
+/** Merge statuses that mean GitLab hasn't finished working out whether it can merge. */
+const STILL_CHECKING = new Set(["unchecked", "checking", "cannot_be_merged_recheck", "preparing", "approvals_syncing"]);
 
 async function run(r: GitRequest, send: Send): Promise<string> {
   const project = `/projects/${encodeURIComponent(need(r.repo, "the project as group/name"))}`;
@@ -91,13 +93,21 @@ async function run(r: GitRequest, send: Send): Promise<string> {
           "GitLab can't rebase while merging; the project's merge method decides that. Pick merge or squash.",
         );
       }
+      // GitLab checks whether a merge request can be merged in the background, again whenever its
+      // target branch moves, and refuses to merge until it knows. Wait for it a little.
+      const path = `${project}/merge_requests/${n}`;
+      for (let tries = 0; tries < PREPARE_TRIES; tries++) {
+        const status = json(await send({ method: "GET", path }));
+        if (!STILL_CHECKING.has(String(status.detailed_merge_status ?? status.merge_status))) break;
+        await new Promise((resolve) => setTimeout(resolve, PREPARE_WAIT_MS));
+      }
       const squash = r.mergeMethod === "squash";
       const message = r.title.trim();
       const body = {
         squash,
         ...(message ? { [squash ? "squash_commit_message" : "merge_commit_message"]: message } : {}),
       };
-      const data = json(await send({ method: "PUT", path: `${project}/merge_requests/${n}/merge`, body }));
+      const data = json(await send({ method: "PUT", path: `${path}/merge`, body }));
       return out({
         ...mergeRequest(data),
         merged: data.state === "merged",

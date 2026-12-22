@@ -211,17 +211,8 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab (Git node)"
     expect(await gitlab({ action: "update-pr", number: n, title: `MR ${runId}` })).toMatchObject({ draft: false });
 
     await expect(gitlab({ action: "merge-pr", number: n, mergeMethod: "rebase" })).rejects.toThrow(/can't rebase/);
-    // GitLab may still be working out whether it can merge; try a few times.
-    let merged: Record<string, unknown> | undefined;
-    for (let attempt = 0; attempt < 10 && !merged; attempt++) {
-      merged = await gitlab({ action: "merge-pr", number: n, mergeMethod: "squash", title: `Squash ${runId}` }).catch(
-        async (err: Error) => {
-          if (!/can't be merged/.test(err.message) || attempt === 9) throw err;
-          await new Promise((r) => setTimeout(r, 2000));
-          return undefined;
-        },
-      );
-    }
+    // The node waits while GitLab works out whether it can merge.
+    const merged = await gitlab({ action: "merge-pr", number: n, mergeMethod: "squash", title: `Squash ${runId}` });
     expect(merged).toMatchObject({ merged: true, sha: expect.any(String) });
   }, 60_000);
 });

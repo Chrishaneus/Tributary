@@ -354,6 +354,7 @@ describe("Git node on GitLab", () => {
   it("merges a merge request, squashed or not, and can't rebase", async () => {
     process.env.SECRET_GH = "glpat";
     const api = fakeApi(
+      { iid: 8, detailed_merge_status: "mergeable" },
       {
         iid: 8,
         title: "Fix",
@@ -364,6 +365,7 @@ describe("Git node on GitLab", () => {
         merge_commit_sha: null,
         squash_commit_sha: "def456",
       },
+      { iid: 9, merge_status: "can_be_merged" },
       { iid: 9, state: "merged", merge_commit_sha: "aaa111" },
     );
     const squashed = await runGit(
@@ -378,12 +380,13 @@ describe("Git node on GitLab", () => {
       signal(),
       open,
     );
-    expect(sent(api, 0)).toBe("PUT https://gitlab.com/api/v4/projects/octo%2Frepo/merge_requests/8/merge");
-    expect(sentBody(api, 0)).toEqual({ squash: true, squash_commit_message: "Fix" });
+    expect(sent(api, 0)).toBe("GET https://gitlab.com/api/v4/projects/octo%2Frepo/merge_requests/8");
+    expect(sent(api, 1)).toBe("PUT https://gitlab.com/api/v4/projects/octo%2Frepo/merge_requests/8/merge");
+    expect(sentBody(api, 1)).toEqual({ squash: true, squash_commit_message: "Fix" });
     expect(JSON.parse(squashed.text)).toMatchObject({ number: 8, merged: true, sha: "def456", targetBranch: "main" });
 
     await runGit(request({ provider: "gitlab", action: "merge-pr", number: "9", tokenSecret: "GH" }), signal(), open);
-    expect(sentBody(api, 1)).toEqual({ squash: false });
+    expect(sentBody(api, 3)).toEqual({ squash: false });
 
     await expect(
       runGit(
@@ -392,7 +395,40 @@ describe("Git node on GitLab", () => {
         open,
       ),
     ).rejects.toThrow(/GitLab can't rebase while merging/);
-    expect(api).toHaveBeenCalledTimes(2);
+    expect(api).toHaveBeenCalledTimes(4);
+  });
+
+  it("waits until GitLab knows a merge request can be merged", async () => {
+    process.env.SECRET_GH = "glpat";
+    vi.useFakeTimers();
+    try {
+      const api = fakeApi(
+        { iid: 8, detailed_merge_status: "checking" },
+        { iid: 8, detailed_merge_status: "unchecked" },
+        { iid: 8, detailed_merge_status: "mergeable" },
+        { iid: 8, state: "merged", merge_commit_sha: "abc" },
+      );
+      const merged = runGit(
+        request({ provider: "gitlab", action: "merge-pr", number: "8", tokenSecret: "GH" }),
+        signal(),
+        open,
+      );
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(JSON.parse((await merged).text)).toMatchObject({ merged: true, sha: "abc" });
+      expect(sent(api, 3)).toBe("PUT https://gitlab.com/api/v4/projects/octo%2Frepo/merge_requests/8/merge");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("explains a merge GitLab refuses", async () => {
+    process.env.SECRET_GH = "glpat";
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ iid: 8, detailed_merge_status: "conflict" }))
+      .mockResolvedValueOnce(new Response('{"message":"Branch cannot be merged"}', { status: 422 }));
+    await expect(
+      runGit(request({ provider: "gitlab", action: "merge-pr", number: "8", tokenSecret: "GH" }), signal(), open),
+    ).rejects.toThrow(/GitLab answered 422\. It can't be merged as it is/);
   });
 
   it("follows the network rules", async () => {
