@@ -2,7 +2,7 @@
 # (npm run test:live). Everything listens on 127.0.0.1 only, and every password and token here is a
 # fixed test value: never expose these services.
 #
-#   docker compose -f compose.test.yaml up -d --wait          Postgres, Mailpit, Phorge, AWS and a web server
+#   docker compose -f compose.test.yaml up -d --wait          Postgres, Mailpit, Phorge, AWS, Google Cloud Storage and a web server
 #   docker compose -f compose.test.yaml --profile gitlab up -d --wait    … and GitLab (slow, ~4 GB RAM)
 #   docker compose -f compose.test.yaml down -v               stop and delete their data
 #
@@ -49,6 +49,14 @@ services:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/moto-api/')"]
       interval: 2s
       retries: 30
+
+  # Google Cloud nodes: a stand-in for Cloud Storage (fake-gcs-server), at http://127.0.0.1:4443. Use
+  # the node's Endpoint setting; it takes any sign-in.
+  gcs:
+    image: fsouza/fake-gcs-server:1.56.1
+    command: ["-scheme", "http", "-port", "4443", "-public-host", "127.0.0.1:4443"]
+    ports:
+      - "127.0.0.1:4443:4443"
 
   # HTTP, RSS and Browser nodes: a sample site and feed at http://127.0.0.1:8091. Slack, Discord and
   # Teams nodes: a webhook catcher at https://127.0.0.1:8443/hooks/<name>, which lists what it got at
