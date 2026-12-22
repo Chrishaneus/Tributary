@@ -3,17 +3,21 @@
 // Docker image, locally (npm run test:visual:docker) and in CI, and the screenshots have no platform
 // suffix. Update them after an intended change with: npm run test:visual:docker -- --update-snapshots
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 4175;
 const DATA = "test-results/visual-data";
+// The settings page shows this file's full path, so it's the same in every checkout.
+const MCP_FILE = "/tmp/tributary-visual/mcp.json";
 
 // Every run starts from the same empty storage. The config is loaded again in each test worker; only
 // the first load (before the server starts) resets it.
 if (!process.env.TEST_WORKER_INDEX) {
   rmSync(DATA, { recursive: true, force: true });
   mkdirSync(DATA, { recursive: true });
-  copyFileSync("tests/fixtures/mcp.json", `${DATA}/mcp.json`);
+  mkdirSync(path.dirname(MCP_FILE), { recursive: true });
+  copyFileSync("tests/fixtures/mcp.json", MCP_FILE);
 }
 
 export default defineConfig({
@@ -50,7 +54,7 @@ export default defineConfig({
       NO_SCHEDULES: "1",
       WORKFLOWS_DIR: `${DATA}/workflows`,
       RUNS_DIR: `${DATA}/runs`,
-      MCP_CONFIG: `${DATA}/mcp.json`,
+      MCP_CONFIG: MCP_FILE,
       TZ: "UTC",
     },
   },
