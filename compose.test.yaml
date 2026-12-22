@@ -2,7 +2,7 @@
 # (npm run test:live). Everything listens on 127.0.0.1 only, and every password and token here is a
 # fixed test value: never expose these services.
 #
-#   docker compose -f compose.test.yaml up -d --wait          Postgres, Mailpit, Phorge, a web server
+#   docker compose -f compose.test.yaml up -d --wait          Postgres, Mailpit, Phorge, AWS and a web server
 #   docker compose -f compose.test.yaml --profile gitlab up -d --wait    … and GitLab (slow, ~4 GB RAM)
 #   docker compose -f compose.test.yaml down -v               stop and delete their data
 #
@@ -36,6 +36,17 @@ services:
       - "127.0.0.1:8025:8025"
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      retries: 30
+
+  # AWS nodes: a stand-in for S3 and SQS (moto), at http://127.0.0.1:5005. It takes any keys; use
+  # the node's Endpoint setting. Lambda needs Docker inside it, so it's tested with fakes instead.
+  aws:
+    image: motoserver/moto:5.2.7
+    ports:
+      - "127.0.0.1:5005:5000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/moto-api/')"]
       interval: 2s
       retries: 30
 
