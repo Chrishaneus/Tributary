@@ -46,5 +46,6 @@ export function upstreamOf(workflow: Pick<Workflow, "edges">, nodeId: string): S
 
 /** Node ids referenced as `{{node.<id>}}` in a piece of text. */
 export function referencedNodeIds(text: string): string[] {
-  return [...text.matchAll(/\{\{\s*node\.([\w-]+)\s*\}\}/g)].map((m) => m[1]);
+  // A field after the id, as in {{node.pick.model}}, still refers to that node.
+  return [...text.matchAll(/\{\{\s*node\.([\w-]+)(?:\.[\w.-]+)?\s*\}\}/g)].map((m) => m[1]);
 }

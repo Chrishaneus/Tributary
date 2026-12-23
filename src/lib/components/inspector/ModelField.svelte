@@ -55,6 +55,18 @@
 {#if showCustom}
   <div class="field">
     <Label for={`${id}-id`}>{label} id</Label>
-    <Input id={`${id}-id`} {value} oninput={(e) => onchange(e.currentTarget.value)} placeholder="claude-…" />
+    <Input
+      id={`${id}-id`}
+      class="mono"
+      {value}
+      oninput={(e) => onchange(e.currentTarget.value)}
+      placeholder={"claude-… or {{input.model}}"}
+    />
   </div>
+  {#if value.includes("{{")}
+    <p class="hint">
+      Filled in when the node runs, such as from a webhook's JSON, and checked against the models this account can use.
+      Left empty, the default is used.
+    </p>
+  {/if}
 {/if}

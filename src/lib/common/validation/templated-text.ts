@@ -7,9 +7,9 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
     case "call":
       return [data.config.input];
     case "classify":
-      return [data.config.text, data.config.instructions];
+      return [data.config.text, data.config.instructions, data.config.model];
     case "agent":
-      return [data.config.task, data.config.system];
+      return [data.config.task, data.config.system, data.config.model];
     case "database":
       return [data.config.params];
     case "file":
@@ -22,7 +22,7 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
       return [data.config.blob, data.config.content, data.config.url];
     case "claude": {
       const c = data.config;
-      return [c.prompt, c.system];
+      return [c.prompt, c.system, c.model];
     }
     case "http": {
       const c = data.config;

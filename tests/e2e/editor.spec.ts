@@ -621,3 +621,23 @@ test("Claude nodes run on the workflow's default model unless they choose their 
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await expect(reply).toContainText("[mock claude-haiku-5-5]");
 });
+
+test("a node can take its model from the run input", async ({ page }) => {
+  await page.locator("#run-input").fill('{"model": "claude-haiku-5-5", "text": "Hello"}');
+  await page.locator(".wf-node").nth(1).click();
+  const nodeModel = page.locator(".inspector [id$='-model']").first();
+  await nodeModel.click();
+  await page.getByRole("option", { name: "Other model id…" }).click();
+  await page.locator(".inspector [id$='-model-id']").first().fill("{{input.model}}");
+  await expect(page.getByText("Filled in when the node runs")).toBeVisible();
+
+  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+  await expect(page.locator(".wf-node").nth(1).locator(".wf-node-preview")).toContainText("[mock claude-haiku-5-5]");
+
+  // A model the list doesn't allow stops the node.
+  await page.locator(".svelte-flow__pane").click({ position: { x: 5, y: 5 } });
+  await page.locator("#run-input").fill('{"model": "not a model"}');
+  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await expect(page.locator(".log li").last()).toHaveText(/isn't one this account can use/);
+});

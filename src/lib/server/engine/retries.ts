@@ -30,8 +30,9 @@ export async function executeWithRetries(
     const { data } = node;
     if (data.kind !== "claude" && data.kind !== "classify" && data.kind !== "agent") throw err;
     const fallback = data.config.fallbackModel.trim();
-    const from = nodeModel(data.config.model, ctx);
-    if (!fallback || fallback === from || signal.aborted || !isModelUnavailable(err)) throw err;
+    if (!fallback || signal.aborted || !isModelUnavailable(err)) throw err;
+    const from = await nodeModel(data.config.model, ctx, input, vars);
+    if (fallback === from) throw err;
     ctx.emit({
       type: "node-progress",
       nodeId: node.id,

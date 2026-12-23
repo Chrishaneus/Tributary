@@ -557,3 +557,17 @@ it("checks Azure node settings", () => {
   ]);
   expect(messages(wf, "bus")).toEqual(["error: Enter the queue's name.", "error: Enter the message."]);
 });
+
+it("checks the nodes a model placeholder refers to", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "claude", { model: "{{input.model}}" }),
+      node("late", "claude", { model: "{{node.after.model}}" }),
+      node("after", "template"),
+    ],
+    [edge("t", "ok"), edge("ok", "late"), edge("late", "after")],
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "late")).toEqual(["error: {{node.after}} refers to a node that doesn't run before this one."]);
+});

@@ -312,6 +312,12 @@ A **Fallback model** is tried when the node's model is overloaded, not found or 
 the node's own retries. Other errors, such as a bad request or a missing key, don't switch models. The run
 log says when the fallback was used, and the node's result, in History too, says which model answered.
 
+A model can also come from a placeholder: choose **Other model id…** and enter, for example,
+`{{input.model}}`, so a webhook or MCP caller picks the model in its JSON (`{"model": "claude-haiku-5-5",
+…}`). Model fields also accept a field of an earlier node's JSON output, as `{{node.<id>.<field>}}`. The
+model is checked against the account's list when the node runs (with only the built-in list known, it must
+at least look like a model id); an empty field means the default.
+
 ## Webhooks
 
 A saved workflow can be started from another system. Open **Webhook** in the side panel and turn it on to
