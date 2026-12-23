@@ -1,5 +1,7 @@
 <script lang="ts">
   import Section from "#lib/components/controls/Section.svelte";
+  import { modelDefaults, modelLabel } from "#lib/client/state/model-list.svelte.ts";
+  import ModelField from "#lib/components/inspector/ModelField.svelte";
   import ApprovalList from "#lib/components/run/ApprovalList.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -14,6 +16,8 @@
   interface Props {
     input: string;
     description: string;
+    /** The workflow's default model; empty for the server's. */
+    defaultModel: string;
     running: boolean;
     onrun: () => void;
     onstop: () => void;
@@ -35,6 +39,7 @@
   let {
     input = $bindable(),
     description = $bindable(),
+    defaultModel = $bindable(),
     running,
     onrun,
     onstop,
@@ -78,6 +83,15 @@
     <Label for="wf-description">Description</Label>
     <Textarea id="wf-description" rows={2} bind:value={description} placeholder="What does this workflow do?" />
   </div>
+
+  <ModelField
+    id="wf-default-model"
+    label="Default model"
+    value={defaultModel}
+    emptyLabel={`Server default (${modelLabel(modelDefaults.server)})`}
+    onchange={(model) => (defaultModel = model)}
+  />
+  <p class="hint">For Claude, Classify and Agent nodes that don't choose their own model.</p>
 
   <div class="field">
     <Label for="run-input">Run input</Label>

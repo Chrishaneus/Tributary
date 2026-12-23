@@ -1,5 +1,6 @@
 import type { NodeConfigMap, NodeKind } from "#lib/common/types.ts";
 
+/** The server's default model, when neither a node nor its workflow chooses one (DEFAULT_CLAUDE_MODEL overrides it). */
 export const DEFAULT_MODEL = "claude-opus-5-5";
 
 export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConfigMap[K] } } = {
@@ -7,7 +8,8 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
   classify: {
     label: "Classify",
     config: {
-      model: DEFAULT_MODEL,
+      // Empty: the workflow's default model.
+      model: "",
       text: "{{input}}",
       categories: ["question", "bug report", "feature request"],
       instructions: "",
@@ -17,7 +19,8 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
   agent: {
     label: "Agent",
     config: {
-      model: DEFAULT_MODEL,
+      // Empty: the workflow's default model.
+      model: "",
       system: "",
       task: "{{input}}",
       effort: "medium",
@@ -38,7 +41,8 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
   claude: {
     label: "Claude",
     config: {
-      model: DEFAULT_MODEL,
+      // Empty: the workflow's default model.
+      model: "",
       system: "",
       prompt: "{{input}}",
       effort: "medium",

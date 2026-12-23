@@ -21,6 +21,8 @@
     session: RunSession;
     runInput: string;
     description: string;
+    /** The workflow's default model; empty for the server's. */
+    defaultModel: string;
     schedule: Workflow["schedule"];
     mcp: Workflow["mcp"];
     onnodechange: (id: string, data: WorkflowNodeData) => void;
@@ -44,6 +46,7 @@
     session,
     runInput = $bindable(),
     description = $bindable(),
+    defaultModel = $bindable(),
     schedule = $bindable(),
     mcp = $bindable(),
     onnodechange,
@@ -80,6 +83,7 @@
       {onselectnode}
       bind:input={runInput}
       bind:description
+      bind:defaultModel
       running={session.running}
       {onrun}
       onstop={() => session.stop()}

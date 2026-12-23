@@ -15,15 +15,16 @@ describe("freeSpot", () => {
 });
 
 describe("workflow factory", () => {
-  it("starts new workflows as trigger → Claude → output with the given model", () => {
-    const wf = starterWorkflow("claude-sonnet-5-5");
+  it("starts new workflows as trigger → Claude → output, on the workflow's default model", () => {
+    const wf = starterWorkflow();
     expect(wf.nodes.map((n) => n.data.kind)).toEqual(["trigger", "claude", "output"]);
-    expect(wf.nodes[1].data.config).toMatchObject({ model: "claude-sonnet-5-5" });
+    expect(wf.nodes[1].data.config).toMatchObject({ model: "" });
+    expect(wf).not.toHaveProperty("defaultModel");
     expect(wf.edges).toHaveLength(2);
   });
 
   it("drops canvas-only fields when building a workflow", () => {
-    const node = { ...makeNode("template", { x: 1, y: 2 }, "m"), selected: true, measured: { width: 9, height: 9 } };
+    const node = { ...makeNode("template", { x: 1, y: 2 }), selected: true, measured: { width: 9, height: 9 } };
     const wf = toWorkflow({ id: "w", name: "W", description: "" }, [node], []);
     expect(Object.keys(wf.nodes[0]).sort()).toEqual(["data", "id", "position", "type"]);
   });
@@ -31,10 +32,10 @@ describe("workflow factory", () => {
 
 describe("copy and paste", async () => {
   const { copyNodes, pasteClip } = await import("#lib/client/workflow-factory.ts");
-  const a = { ...makeNode("trigger", { x: 0, y: 0 }, "m"), id: "a" };
-  const b = { ...makeNode("template", { x: 280, y: 0 }, "m"), id: "b" };
+  const a = { ...makeNode("trigger", { x: 0, y: 0 }), id: "a" };
+  const b = { ...makeNode("template", { x: 280, y: 0 }), id: "b" };
   b.data = { kind: "template", label: "B", config: { template: "{{node.a}} and {{node.outside}}", forEach: false } };
-  const c = { ...makeNode("output", { x: 560, y: 0 }, "m"), id: "c" };
+  const c = { ...makeNode("output", { x: 560, y: 0 }), id: "c" };
   const edges = [
     { id: "ab", source: "a", target: "b" },
     { id: "bc", source: "b", target: "c" },

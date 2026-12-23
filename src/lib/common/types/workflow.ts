@@ -29,6 +29,8 @@ export interface Workflow {
   schedule?: { enabled: boolean; cron: string; input: string };
   /** Offers the saved workflow as a tool to MCP clients through /mcp. */
   mcp?: { enabled: boolean };
+  /** The model of Claude, Classify and Agent nodes that don't choose their own; empty or missing for the server's. */
+  defaultModel?: string;
 }
 
 export interface Preset extends Workflow {

@@ -17,6 +17,12 @@ describe("parseWorkflow", () => {
     expect(wf.description).toBe("");
   });
 
+  it("keeps a default model, and drops an empty one", () => {
+    expect(parseWorkflow({ ...base(), defaultModel: " claude-sonnet-5-5 " }).defaultModel).toBe("claude-sonnet-5-5");
+    expect(parseWorkflow({ ...base(), defaultModel: "" })).not.toHaveProperty("defaultModel");
+    expect(() => parseWorkflow({ ...base(), defaultModel: 5 })).toThrow("defaultModel must be text.");
+  });
+
   it("accepts every preset unchanged", () => {
     for (const preset of PRESETS) {
       const { category: _category, ...wf } = preset;

@@ -437,3 +437,23 @@ it("reports each node's input when it starts", async () => {
   expect(start.input.startsWith("<xxx")).toBe(true);
   expect(start.input).toMatch(/… \(5002 more characters\)$/);
 });
+
+describe("model choice", () => {
+  const modelsUsed = () => runClaude.mock.calls.map(([cfg]) => (cfg as { model: string }).model);
+
+  it("uses a node's own model, else the workflow's default, else the server's", async () => {
+    const nodes = [
+      node("t", "trigger"),
+      node("own", "claude", { model: "claude-haiku-5-5" }),
+      node("dflt", "claude", { model: "" }),
+    ];
+    const edges = [edge("t", "own"), edge("own", "dflt")];
+
+    await runWorkflow({ ...workflow(nodes, edges), defaultModel: "claude-sonnet-5-5" }, "x", recorder().emit, signal());
+    expect(modelsUsed()).toEqual(["claude-haiku-5-5", "claude-sonnet-5-5"]);
+
+    runClaude.mockClear();
+    await runWorkflow(workflow(nodes, edges), "x", recorder().emit, signal());
+    expect(modelsUsed()).toEqual(["claude-haiku-5-5", "claude-opus-5-5"]);
+  });
+});

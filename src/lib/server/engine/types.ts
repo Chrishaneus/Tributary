@@ -23,7 +23,8 @@ export interface RunContext {
   /** The run input given when the run started, if any. */
   triggerInput: string | undefined;
   emit: Emit;
-  workflow: { id: string; name: string };
+  /** defaultModel: the workflow's model for nodes that don't choose one. */
+  workflow: { id: string; name: string; defaultModel?: string };
   /** Ids of the workflows that called this one through Call workflow nodes, outermost first. */
   callStack: string[];
 }

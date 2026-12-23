@@ -46,6 +46,7 @@ export interface TriggerConfig {
 }
 
 export interface ClaudeConfig {
+  /** Empty for the workflow's default model. */
   model: string;
   system: string;
   /** Prompt template. `{{input}}` is the joined output of upstream nodes; `{{node.<id>}}` is a specific node's output. */

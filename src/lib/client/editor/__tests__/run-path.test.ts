@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { edgeRunState } from "#lib/client/editor/run-path.ts";
 import { makeNode } from "#lib/client/workflow-factory.ts";
 
-const data = (kind: Parameters<typeof makeNode>[0]) => makeNode(kind, { x: 0, y: 0 }, "m").data;
+const data = (kind: Parameters<typeof makeNode>[0]) => makeNode(kind, { x: 0, y: 0 }).data;
 const template = data("template");
 const condition = data("condition");
 

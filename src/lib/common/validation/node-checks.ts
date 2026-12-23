@@ -105,7 +105,6 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     case "classify": {
       const c = data.config;
       if (!c.text.trim()) at("error", "Enter what to classify.");
-      if (!c.model.trim()) at("error", "Choose a model.");
       if (c.categories.length === 0) at("error", "Add at least one category.");
       const seen = new Set<string>();
       for (const name of c.categories) {
@@ -120,7 +119,6 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     case "agent": {
       const c = data.config;
       if (!c.task.trim()) at("error", "Enter the task.");
-      if (!c.model.trim()) at("error", "Choose a model.");
       if (!Number.isInteger(c.maxTurns) || c.maxTurns < 1 || c.maxTurns > MAX_AGENT_TURNS) {
         at("error", `Allow between 1 and ${MAX_AGENT_TURNS} turns.`);
       }
@@ -146,7 +144,6 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     case "claude": {
       const c = data.config;
       if (!c.prompt.trim()) at("error", "The prompt is empty.");
-      if (!c.model.trim()) at("error", "Choose a model.");
       if (!Number.isInteger(c.maxTokens) || c.maxTokens < 1 || c.maxTokens > MAX_TOKENS_LIMIT) {
         at("error", `Max tokens must be a whole number from 1 to ${MAX_TOKENS_LIMIT.toLocaleString("en")}.`);
       }

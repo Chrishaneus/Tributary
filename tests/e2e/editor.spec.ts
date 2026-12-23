@@ -594,3 +594,30 @@ test("the Git node's settings follow the action and the provider", async ({ page
   ]);
   await page.keyboard.press("Escape");
 });
+
+test("Claude nodes run on the workflow's default model unless they choose their own", async ({ page }) => {
+  // With nothing selected, the panel has the workflow's settings.
+  const defaultModel = page.locator("#wf-default-model");
+  await expect(defaultModel).toHaveText("Server default (Claude Opus 5.5)");
+  await defaultModel.click();
+  await page.getByRole("option", { name: "Claude Sonnet 5.5" }).click();
+  await page.locator("#run-input").fill("Hello");
+
+  // The starter Claude node follows it.
+  await page.locator(".wf-node", { hasText: "Claude" }).click();
+  const nodeModel = page.locator(".inspector [id$='-model']").first();
+  await expect(nodeModel).toHaveText("Workflow default (Claude Sonnet 5.5)");
+
+  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+  const reply = page.locator(".wf-node").nth(1).locator(".wf-node-preview");
+  await expect(reply).toContainText("[mock claude-sonnet-5-5]");
+
+  // A node's own choice wins.
+  await page.locator(".wf-node").nth(1).click();
+  await nodeModel.click();
+  await page.getByRole("option", { name: "Claude Haiku 5.5" }).click();
+  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+  await expect(reply).toContainText("[mock claude-haiku-5-5]");
+});

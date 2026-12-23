@@ -60,7 +60,7 @@ export async function runWorkflow(
     outputs,
     triggerInput,
     emit,
-    workflow: { id: workflow.id, name: workflow.name },
+    workflow: { id: workflow.id, name: workflow.name, defaultModel: workflow.defaultModel },
     callStack,
   };
   const incomingOf = (id: string) => workflow.edges.filter((e) => e.target === id);

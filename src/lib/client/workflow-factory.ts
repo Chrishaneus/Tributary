@@ -1,22 +1,15 @@
 import type { Edge } from "@xyflow/svelte";
 import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
 import type { FlowNode } from "#lib/client/flow.ts";
-import type {
-  ClaudeConfig,
-  NodeKind,
-  Workflow,
-  WorkflowEdge,
-  WorkflowNode,
-  WorkflowNodeData,
-} from "#lib/common/types.ts";
+import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/common/types.ts";
 
 export const shortId = () => Math.random().toString(36).slice(2, 7);
 export const newWorkflowId = () => `wf-${Date.now().toString(36)}${shortId()}`;
 
-/** A new node of the given kind with default settings. Claude nodes get `model`. */
-export function makeNode(kind: NodeKind, position: { x: number; y: number }, model: string): FlowNode {
+/** A new node of the given kind with default settings (Claude nodes use the workflow's default model). */
+export function makeNode(kind: NodeKind, position: { x: number; y: number }): FlowNode {
   const defaults = NODE_DEFAULTS[kind];
-  const config = kind === "claude" ? { ...(defaults.config as ClaudeConfig), model } : { ...defaults.config };
+  const config = structuredClone(defaults.config);
   return {
     id: `${kind}-${shortId()}`,
     type: "workflow",
@@ -26,10 +19,10 @@ export function makeNode(kind: NodeKind, position: { x: number; y: number }, mod
 }
 
 /** A new workflow starts as: trigger → Claude → output. */
-export function starterWorkflow(model: string): Workflow {
-  const trigger = makeNode("trigger", { x: 0, y: 0 }, model);
-  const claude = makeNode("claude", { x: 280, y: 0 }, model);
-  const output = makeNode("output", { x: 560, y: 0 }, model);
+export function starterWorkflow(): Workflow {
+  const trigger = makeNode("trigger", { x: 0, y: 0 });
+  const claude = makeNode("claude", { x: 280, y: 0 });
+  const output = makeNode("output", { x: 560, y: 0 });
   return {
     id: newWorkflowId(),
     name: "Untitled workflow",
@@ -46,8 +39,11 @@ export type WorkflowMeta = Omit<Workflow, "nodes" | "edges" | "updatedAt">;
 
 /** Builds a plain Workflow from the editor's state, dropping canvas-only fields such as `selected`. */
 export function toWorkflow(meta: WorkflowMeta, nodes: FlowNode[], edges: Edge[]): Workflow {
+  // An empty default model is the same as none, and isn't stored.
+  const { defaultModel, ...rest } = meta;
   return {
-    ...meta,
+    ...rest,
+    ...(defaultModel?.trim() ? { defaultModel: defaultModel.trim() } : {}),
     nodes: nodes.map(({ id, position, data }) => ({ id, type: "workflow", position, data })) as WorkflowNode[],
     edges: edges.map(({ id, source, target, sourceHandle, targetHandle }) => ({
       id,

@@ -70,11 +70,10 @@ export function addNodeAfter(
   graph: Graph,
   from: FlowNode,
   kind: NodeKind,
-  model: string,
   branch?: string,
 ): Graph & { added: FlowNode } {
   const position = freeSpot({ x: from.position.x + COLUMN_GAP, y: from.position.y }, graph.nodes);
-  const node = { ...makeNode(kind, position, model), selected: true };
+  const node = { ...makeNode(kind, position), selected: true };
   const edge: Edge = {
     id: `e-${shortId()}`,
     source: from.id,
@@ -93,9 +92,8 @@ export function addNodeAt(
   graph: Graph,
   kind: NodeKind,
   position: { x: number; y: number },
-  model: string,
 ): Graph & { added: FlowNode } {
-  const node = { ...makeNode(kind, position, model), selected: true };
+  const node = { ...makeNode(kind, position), selected: true };
   return { nodes: [...deselected(graph.nodes), node], edges: graph.edges, added: node };
 }
 
@@ -103,12 +101,7 @@ export function addNodeAt(
  * Puts a new node of `kind` in the middle of a connection: the connection's source now leads to the new
  * node (from the same output), and the new node leads to the old target.
  */
-export function insertOnEdge(
-  graph: Graph,
-  edgeId: string,
-  kind: NodeKind,
-  model: string,
-): (Graph & { added: FlowNode }) | null {
+export function insertOnEdge(graph: Graph, edgeId: string, kind: NodeKind): (Graph & { added: FlowNode }) | null {
   const edge = graph.edges.find((e) => e.id === edgeId);
   const source = graph.nodes.find((n) => n.id === edge?.source);
   const target = graph.nodes.find((n) => n.id === edge?.target);
@@ -117,7 +110,7 @@ export function insertOnEdge(
     x: (source.position.x + target.position.x) / 2,
     y: (source.position.y + target.position.y) / 2 + 60,
   };
-  const node = { ...makeNode(kind, middle, model), selected: true };
+  const node = { ...makeNode(kind, middle), selected: true };
   return {
     nodes: [...deselected(graph.nodes), node],
     edges: [

@@ -290,6 +290,13 @@ Claude nodes use adaptive thinking, with the effort setting controlling how much
 models that support it, a request Claude declines is retried on a fallback model on the server
 (`fallbacks: "default"`).
 
+### Models
+
+Claude, Classify and Agent nodes each have a **Model**. Its first choice, **Workflow default**, follows
+the **Default model** in the workflow's settings (shown when no node is selected), which in turn falls
+back to the server's, `DEFAULT_CLAUDE_MODEL`. New nodes start on the workflow default, so changing it
+changes every node that hasn't picked its own model.
+
 ## Webhooks
 
 A saved workflow can be started from another system. Open **Webhook** in the side panel and turn it on to

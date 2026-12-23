@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { loadModels, modelList } from "#lib/client/state/model-list.svelte.ts";
+  import ModelField from "#lib/components/inspector/ModelField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { ClassifyConfig, Effort } from "#lib/common/types.ts";
@@ -18,37 +17,9 @@
   const fid = (field: string) => fieldId(nodeId, field);
 
   const EFFORTS: Effort[] = ["low", "medium", "high", "xhigh", "max"];
-  const CUSTOM = "__custom";
-
-  loadModels();
-
-  /** Tracks "Other model id…" separately so an empty custom id doesn't snap back to a listed model. */
-  let customModel = $state(false);
-  const showCustomModel = $derived(customModel || !modelList.models.some((m) => m.id === cls.model));
-  const modelOptions = $derived([
-    ...modelList.models.map((m) => ({ value: m.id, label: m.label })),
-    { value: CUSTOM, label: "Other model id…" },
-  ]);
 </script>
 
-<div class="field">
-  <Label for={fid("model")}>Model</Label>
-  <Choice
-    id={fid("model")}
-    value={showCustomModel ? CUSTOM : cls.model}
-    options={modelOptions}
-    onchange={(v) => {
-      customModel = v === CUSTOM;
-      set({ model: customModel ? "" : v });
-    }}
-  />
-</div>
-{#if showCustomModel}
-  <div class="field">
-    <Label for={fid("model-id")}>Model id</Label>
-    <Input id={fid("model-id")} value={cls.model} oninput={(e) => set({ model: value(e) })} placeholder="claude-…" />
-  </div>
-{/if}
+<ModelField id={fid("model")} value={cls.model} onchange={(model) => set({ model })} />
 <div class="field">
   <Label for={fid("text")}>Text to classify</Label>
   <Textarea id={fid("text")} class="mono" rows={3} value={cls.text} oninput={(e) => set({ text: value(e) })} />

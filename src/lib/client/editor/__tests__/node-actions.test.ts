@@ -14,8 +14,7 @@ import type { FlowNode } from "#lib/client/flow.ts";
 import { makeNode } from "#lib/client/workflow-factory.ts";
 import type { NodeKind } from "#lib/common/types.ts";
 
-const MODEL = "claude-opus-5-5";
-const at = (kind: NodeKind, id: string, x: number, y = 0): FlowNode => ({ ...makeNode(kind, { x, y }, MODEL), id });
+const at = (kind: NodeKind, id: string, x: number, y = 0): FlowNode => ({ ...makeNode(kind, { x, y }), id });
 const edge = (source: string, target: string, sourceHandle?: string): Edge => ({
   id: `${source}-${target}`,
   source,
@@ -69,7 +68,7 @@ describe("node actions", () => {
 
   it("adds a node after another, connected from the chosen branch", () => {
     const g = graph();
-    const result = addNodeAfter(g, g.nodes[1], "wait", MODEL, "false");
+    const result = addNodeAfter(g, g.nodes[1], "wait", "false");
     expect(result.edges.at(-1)).toMatchObject({ source: "if", target: result.added.id, sourceHandle: "false" });
     // Placed to the right, and moved down off the node already there.
     expect(result.added.position.x).toBe(580);
@@ -77,7 +76,7 @@ describe("node actions", () => {
   });
 
   it("inserts a node into a connection, keeping the branch it came from", () => {
-    const result = insertOnEdge(graph(), "if-a", "wait", MODEL)!;
+    const result = insertOnEdge(graph(), "if-a", "wait")!;
     const id = result.added.id;
     expect(result.edges.find((e) => e.id === "if-a")).toBeUndefined();
     expect(result.edges).toEqual(
@@ -86,7 +85,7 @@ describe("node actions", () => {
         expect.objectContaining({ source: id, target: "a" }),
       ]),
     );
-    expect(insertOnEdge(graph(), "if-a", "trigger", MODEL)).toBeNull();
+    expect(insertOnEdge(graph(), "if-a", "trigger")).toBeNull();
   });
 
   it("aligns nodes on their left edges, tops or middles", () => {

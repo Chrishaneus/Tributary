@@ -1,7 +1,20 @@
 import { BUILTIN_MODELS, type ModelList } from "#lib/common/models.ts";
+import { DEFAULT_MODEL } from "#lib/common/node-catalog.ts";
 
 /** Models offered in Claude node settings. Starts with the built-in list until the server answers. */
 export const modelList: ModelList = $state({ models: BUILTIN_MODELS, source: "builtin" });
+
+/**
+ * The defaults a node's empty model falls back to: the open workflow's default model, then the
+ * server's (DEFAULT_CLAUDE_MODEL). The editor keeps these up to date.
+ */
+export const modelDefaults = $state({ workflow: "", server: DEFAULT_MODEL });
+
+/** The model a node with `model` runs with. */
+export const effectiveModel = (model: string) => model.trim() || modelDefaults.workflow.trim() || modelDefaults.server;
+
+/** A model's name from the list, or its id. */
+export const modelLabel = (id: string) => modelList.models.find((m) => m.id === id)?.label ?? id;
 
 let loading: Promise<void> | undefined;
 

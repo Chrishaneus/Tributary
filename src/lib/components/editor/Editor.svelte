@@ -27,7 +27,7 @@
   import { commonEntries, ownEntries } from "#lib/client/editor/menu/nodes/index.ts";
   import { groups, type MenuEntry, type OpenMenu } from "#lib/client/editor/menu/types.ts";
   import { draftMenu, runMenu, workflowMenu, type ListCommands } from "#lib/client/editor/menu/list-menus.ts";
-  import { modelList } from "#lib/client/state/model-list.svelte.ts";
+  import { modelDefaults, modelList } from "#lib/client/state/model-list.svelte.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import {
@@ -96,7 +96,7 @@
   const edgeTypes = { default: WorkflowEdgeView };
   const flow = useSvelteFlow();
 
-  const initial = untrack(() => starterWorkflow(defaultModel));
+  const initial = untrack(() => starterWorkflow());
   let meta = $state<WorkflowMeta>({ id: initial.id, name: initial.name, description: initial.description });
   let nodes = $state.raw<FlowNode[]>(initial.nodes as FlowNode[]);
   let edges = $state.raw<Edge[]>(initial.edges as Edge[]);
@@ -108,6 +108,12 @@
   // On narrow screens the node palette starts hidden to leave room for the canvas.
   let showSidebar = $state(typeof window === "undefined" || window.innerWidth >= 1100);
   let showPanel = $state(true);
+
+  // Model pickers show which model an empty choice falls back to.
+  $effect(() => {
+    modelDefaults.workflow = meta.defaultModel ?? "";
+    modelDefaults.server = defaultModel;
+  });
 
   const labelOf = (id: string) => nodes.find((n) => n.id === id)?.data.label ?? id;
   const session = new RunSession(labelOf);
@@ -130,8 +136,8 @@
   // Undo/redo: what the user edits (name, description, nodes, connections), recorded after a short pause
   // so a drag or a burst of typing is one step.
   const editable = () => {
-    const { name, description, nodes: n, edges: e } = currentWorkflow();
-    return { name, description, nodes: n, edges: e };
+    const { name, description, defaultModel = "", nodes: n, edges: e } = currentWorkflow();
+    return { name, description, defaultModel, nodes: n, edges: e };
   };
   type Editable = ReturnType<typeof editable>;
   const history = new UndoHistory<Editable>(untrack(editable));
@@ -146,6 +152,7 @@
     if (!state) return;
     meta.name = state.name;
     meta.description = state.description;
+    meta.defaultModel = state.defaultModel;
     const ids = new Set(state.nodes.map((n) => n.id));
     nodes = state.nodes as FlowNode[];
     edges = state.edges as Edge[];
@@ -356,12 +363,12 @@
     paste: (at) => paste(at),
     canPaste: () => clipboard.hasClip,
     addAfter: (from, kind, branch) => {
-      const result = addNodeAfter({ nodes, edges }, from, kind, defaultModel, branch);
+      const result = addNodeAfter({ nodes, edges }, from, kind, branch);
       apply(result);
       selectedId = result.added.id;
     },
     addAt: (kind, at) => {
-      const result = addNodeAt({ nodes, edges }, kind, at, defaultModel);
+      const result = addNodeAt({ nodes, edges }, kind, at);
       apply(result);
       selectedId = result.added.id;
     },
@@ -380,7 +387,7 @@
     fitView: () => flow.fitView({ padding: 0.2, duration: 300 }),
     selectAll,
     insertOnEdge: (edgeId, kind) => {
-      const result = insertOnEdge({ nodes, edges }, edgeId, kind, defaultModel);
+      const result = insertOnEdge({ nodes, edges }, edgeId, kind);
       if (!result) return;
       apply(result);
       selectedId = result.added.id;
@@ -559,7 +566,7 @@
       (from
         ? { x: from.position.x + COLUMN_GAP, y: from.position.y }
         : flow.screenToFlowPosition({ x: window.innerWidth / 2 - 110, y: window.innerHeight / 2 - 35 }));
-    const node = makeNode(kind, position ? preferred : freeSpot(preferred, nodes), defaultModel);
+    const node = makeNode(kind, position ? preferred : freeSpot(preferred, nodes));
     nodes = [...nodes.map((n) => ({ ...n, selected: false })), { ...node, selected: true }];
     // An If node has two outputs, so picking the branch is left to the user.
     const connect = from && kind !== "trigger" && from.data.kind !== "output" && from.data.kind !== "condition";
@@ -707,7 +714,7 @@
     ondraftschange={setDrafts}
     onundo={undo}
     onredo={redo}
-    onnew={() => confirmDiscard() && loadWorkflow(starterWorkflow(defaultModel))}
+    onnew={() => confirmDiscard() && loadWorkflow(starterWorkflow())}
     onduplicate={() => duplicate()}
     onimport={importWorkflow}
     onexport={() => downloadWorkflow(currentWorkflow())}
@@ -802,6 +809,7 @@
       {session}
       bind:runInput
       bind:description={meta.description}
+      bind:defaultModel={() => meta.defaultModel ?? "", (v) => (meta.defaultModel = v)}
       bind:schedule={meta.schedule}
       bind:mcp={meta.mcp}
       onnodechange={updateNodeData}

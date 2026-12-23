@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { loadModels, modelList } from "#lib/client/state/model-list.svelte.ts";
+  import ModelField from "#lib/components/inspector/ModelField.svelte";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
@@ -22,9 +22,6 @@
   const fid = (field: string) => fieldId(nodeId, field);
 
   const EFFORTS: Effort[] = ["low", "medium", "high", "xhigh", "max"];
-  const CUSTOM = "__custom";
-
-  loadModels();
 
   let mcpServers = $state<McpServerInfo[]>([]);
   $effect(() => {
@@ -43,34 +40,9 @@
         : { mcpServers: agent.mcpServers.filter((n) => n !== name), mcpAsk: agent.mcpAsk.filter((n) => n !== name) },
     );
   }
-
-  /** Tracks "Other model id…" separately so an empty custom id doesn't snap back to a listed model. */
-  let customModel = $state(false);
-  const showCustomModel = $derived(customModel || !modelList.models.some((m) => m.id === agent.model));
-  const modelOptions = $derived([
-    ...modelList.models.map((m) => ({ value: m.id, label: m.label })),
-    { value: CUSTOM, label: "Other model id…" },
-  ]);
 </script>
 
-<div class="field">
-  <Label for={fid("model")}>Model</Label>
-  <Choice
-    id={fid("model")}
-    value={showCustomModel ? CUSTOM : agent.model}
-    options={modelOptions}
-    onchange={(v) => {
-      customModel = v === CUSTOM;
-      set({ model: customModel ? "" : v });
-    }}
-  />
-</div>
-{#if showCustomModel}
-  <div class="field">
-    <Label for={fid("model-id")}>Model id</Label>
-    <Input id={fid("model-id")} value={agent.model} oninput={(e) => set({ model: value(e) })} placeholder="claude-…" />
-  </div>
-{/if}
+<ModelField id={fid("model")} value={agent.model} onchange={(model) => set({ model })} />
 <div class="field">
   <Label for={fid("task")}>Task</Label>
   <Textarea id={fid("task")} class="mono" rows={8} value={agent.task} oninput={(e) => set({ task: value(e) })} />

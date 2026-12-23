@@ -10,7 +10,7 @@ import type { NodeKind } from "#lib/common/types.ts";
 
 /** A fake context for a node of `kind`, recording what the items ask for. */
 function fakeContext(kind: NodeKind, config: object = {}) {
-  const node = makeNode(kind, { x: 0, y: 0 }, "claude-opus-5-5");
+  const node = makeNode(kind, { x: 0, y: 0 });
   node.data = { ...node.data, config: { ...node.data.config, ...config } } as typeof node.data;
   const ctx: NodeMenuContext = {
     node,

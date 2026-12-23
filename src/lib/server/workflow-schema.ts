@@ -170,5 +170,8 @@ export function parseWorkflow(raw: unknown): Workflow {
     edges: raw.edges.map(parseEdge),
     ...(raw.schedule === undefined || raw.schedule === null ? {} : { schedule: parseSchedule(raw.schedule) }),
     ...(raw.mcp === undefined || raw.mcp === null ? {} : { mcp: parseMcp(raw.mcp) }),
+    ...(raw.defaultModel === undefined || raw.defaultModel === null || raw.defaultModel === ""
+      ? {}
+      : { defaultModel: str(raw.defaultModel, "defaultModel").trim() }),
   };
 }

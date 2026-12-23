@@ -31,7 +31,7 @@ function setup(start = 1_000_000) {
   return { storage, store, advance: (ms: number) => (time += ms) };
 }
 
-const workflow = (name = "Untitled workflow"): Workflow => ({ ...starterWorkflow("m"), name });
+const workflow = (name = "Untitled workflow"): Workflow => ({ ...starterWorkflow(), name });
 
 describe("DraftStore", () => {
   it("keeps a draft without the webhook token or save time", () => {

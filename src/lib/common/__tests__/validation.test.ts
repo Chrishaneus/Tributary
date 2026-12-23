@@ -57,9 +57,9 @@ describe("validateWorkflow", () => {
       [node("t", "trigger"), node("c", "claude", { prompt: " ", model: "", maxTokens: 0 })],
       [edge("t", "c")],
     );
+    // An empty model is the workflow's default, so it's fine.
     expect(messages(wf, "c")).toEqual([
       "error: The prompt is empty.",
-      "error: Choose a model.",
       "error: Max tokens must be a whole number from 1 to 128,000.",
     ]);
   });

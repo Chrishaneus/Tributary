@@ -1,5 +1,6 @@
 import { CHROMIUM_PATH } from "$app/env/private";
 import { runClaude } from "#lib/server/claude/client.ts";
+import { nodeModel } from "#lib/server/claude/node-model.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import { renderTemplate, type ItemVars } from "#lib/server/engine/template.ts";
 import type { RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
@@ -53,7 +54,7 @@ export async function executeNode(
       return { output: ctx.triggerInput !== undefined && ctx.triggerInput !== "" ? ctx.triggerInput : cfg.sampleInput };
     }
     case "classify": {
-      const c = data.config;
+      const c = { ...data.config, model: nodeModel(data.config.model, ctx) };
       const { category, reason, meta } = await classify(
         c,
         renderTemplate(c.text, input, ctx.outputs, vars),
@@ -64,7 +65,7 @@ export async function executeNode(
       return { output: input, meta: { ...meta, category, reason, branch }, branch };
     }
     case "agent": {
-      const c = data.config;
+      const c = { ...data.config, model: nodeModel(data.config.model, ctx) };
       const result = await runAgent(
         c,
         renderTemplate(c.task, input, ctx.outputs, vars),
@@ -99,7 +100,7 @@ export async function executeNode(
       return { output: result.text, meta: result.meta };
     }
     case "claude": {
-      const cfg = data.config;
+      const cfg = { ...data.config, model: nodeModel(data.config.model, ctx) };
       const prompt = renderTemplate(cfg.prompt, input, ctx.outputs, vars);
       if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
       const result = await runClaude(
