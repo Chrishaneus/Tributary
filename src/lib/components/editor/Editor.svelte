@@ -277,7 +277,12 @@
     }
   }
 
-  const undo = () => restore(history.undo());
+  // An edit is recorded 300 ms after it's made; record it now, so an undo right after it undoes it rather
+  // than the edit before.
+  const undo = () => {
+    history.record(editable());
+    restore(history.undo());
+  };
   const redo = () => restore(history.redo());
 
   const clipboard = new NodeClipboard();
