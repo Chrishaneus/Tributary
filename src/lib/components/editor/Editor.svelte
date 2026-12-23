@@ -126,7 +126,12 @@
     if (selectedId) untrack(() => (showPanel = true));
   });
   const isSaved = $derived(saved.some((w) => w.id === meta.id));
-  const issues = $derived(validateWorkflow({ nodes: nodes as WorkflowNode[], edges: edges as WorkflowEdge[] }));
+  const issues = $derived(
+    validateWorkflow(
+      { nodes: nodes as WorkflowNode[], edges: edges as WorkflowEdge[], defaultModel: meta.defaultModel },
+      { models: modelList, serverDefault: defaultModel },
+    ),
+  );
   $effect(() => {
     const current = issues;
     // setNodeIssues reads the store it writes; untrack keeps that from re-running this effect.

@@ -1,5 +1,6 @@
 import { topologicalOrder, WorkflowLoopError } from "#lib/common/graph.ts";
 import { checkNodeSettings, checkNodeWiring } from "#lib/common/validation/node-checks.ts";
+import { checkModels, type ModelCheckOptions } from "#lib/common/validation/model-checks.ts";
 import type { Workflow } from "#lib/common/types.ts";
 
 export interface Issue {
@@ -10,8 +11,14 @@ export interface Issue {
   message: string;
 }
 
-/** Finds problems that would make a run fail or behave unexpectedly, before it starts. */
-export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): Issue[] {
+/**
+ * Finds problems that would make a run fail or behave unexpectedly, before it starts. With `models`,
+ * also checks the models nodes use against the list on offer.
+ */
+export function validateWorkflow(
+  workflow: Pick<Workflow, "nodes" | "edges" | "defaultModel">,
+  models?: ModelCheckOptions,
+): Issue[] {
   const issues: Issue[] = [];
   const ids = new Set<string>();
 
@@ -48,6 +55,7 @@ export function validateWorkflow(workflow: Pick<Workflow, "nodes" | "edges">): I
     checkNodeWiring(node, workflow, ids, at);
     checkNodeSettings(node, workflow, at);
   }
+  if (models) checkModels(workflow, models, issues);
 
   return issues;
 }

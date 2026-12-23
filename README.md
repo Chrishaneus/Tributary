@@ -297,6 +297,13 @@ the **Default model** in the workflow's settings (shown when no node is selected
 back to the server's, `DEFAULT_CLAUDE_MODEL`. New nodes start on the workflow default, so changing it
 changes every node that hasn't picked its own model.
 
+The editor checks models against the list the account is offered (from the Models API, refreshed
+hourly). A model that isn't offered, such as a retired one, a typo or one from an imported workflow, or one
+being retired, gets a marker on its node and a problem in the list, with a suggested replacement from the
+same line. Settings the model doesn't support, such as an effort level, more max tokens than it allows,
+thinking or web tools, are errors. Without API credentials the built-in list is used, and unknown models
+aren't flagged.
+
 ## Webhooks
 
 A saved workflow can be started from another system. Open **Webhook** in the side panel and turn it on to
