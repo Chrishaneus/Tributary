@@ -1,10 +1,12 @@
 <script lang="ts">
   import ModelField from "#lib/components/inspector/ModelField.svelte";
+  import { effectiveModel, modelInfo } from "#lib/client/state/model-list.svelte.ts";
+  import { effortOptions } from "#lib/common/models.ts";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
-  import type { ClassifyConfig, Effort } from "#lib/common/types.ts";
+  import type { ClassifyConfig } from "#lib/common/types.ts";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Classify nodes. */
@@ -16,7 +18,8 @@
 
   const fid = (field: string) => fieldId(nodeId, field);
 
-  const EFFORTS: Effort[] = ["low", "medium", "high", "xhigh", "max"];
+  // What the model the node runs with supports.
+  const info = $derived(modelInfo(effectiveModel(cls.model)));
 </script>
 
 <ModelField id={fid("model")} value={cls.model} onchange={(model) => set({ model })} />
@@ -56,7 +59,7 @@
   <Choice
     id={fid("effort")}
     value={cls.effort}
-    options={EFFORTS.map((e) => ({ value: e, label: e }))}
+    options={effortOptions(info, cls.effort)}
     onchange={(v) => set({ effort: v })}
   />
 </div>

@@ -304,6 +304,10 @@ same line. Settings the model doesn't support, such as an effort level, more max
 thinking or web tools, are errors. Without API credentials the built-in list is used, and unknown models
 aren't flagged.
 
+A node's settings follow the model it runs with: only the effort levels it takes are offered, max tokens
+stops at its limit, and thinking and web tools are hidden when it can't use them. The run's cost estimate
+knows the list prices of current and recent models.
+
 ## Webhooks
 
 A saved workflow can be started from another system. Open **Webhook** in the side panel and turn it on to

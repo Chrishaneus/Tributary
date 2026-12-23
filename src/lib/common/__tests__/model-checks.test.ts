@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { suggestReplacement, type ModelList, type ModelOption } from "#lib/common/models.ts";
+import {
+  effortOptions,
+  maxTokensFor,
+  suggestReplacement,
+  type ModelList,
+  type ModelOption,
+} from "#lib/common/models.ts";
 import { validateWorkflow } from "#lib/common/validation.ts";
 import { edge, node, workflow } from "#lib/testing/workflow-builders.ts";
 
@@ -117,5 +123,19 @@ describe("suggestReplacement", () => {
     expect(suggestReplacement("claude-opus-4-1", MODELS)?.id).toBe("claude-opus-5-5");
     expect(suggestReplacement("claude-sonnet-5", MODELS)?.id).toBe("claude-sonnet-5-5");
     expect(suggestReplacement("gpt-4", MODELS)?.id).toBe("claude-opus-5-5");
+  });
+});
+
+describe("effortOptions and maxTokensFor", () => {
+  it("offers the model's efforts, keeping an unsupported current one visible", () => {
+    const tiny = { ...MODELS[3], efforts: ["low", "medium"] as const } as unknown as ModelOption;
+    expect(effortOptions(tiny, "low").map((o) => o.label)).toEqual(["low", "medium"]);
+    expect(effortOptions(tiny, "max").map((o) => o.label)).toEqual(["low", "medium", "max (not supported)"]);
+    expect(effortOptions(undefined, "high")).toHaveLength(5);
+  });
+
+  it("caps max tokens at the model's limit, or 128,000 when it isn't known", () => {
+    expect(maxTokensFor(MODELS[3])).toBe(8_000);
+    expect(maxTokensFor(undefined)).toBe(128_000);
   });
 });

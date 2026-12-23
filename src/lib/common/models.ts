@@ -76,3 +76,17 @@ export function suggestReplacement(id: string, models: ModelOption[]): ModelOpti
   const line = models.find((m) => m.id === id)?.line ?? LINES.find((l) => id.includes(l));
   return current.find((m) => line && (m.line ?? LINES.find((l) => m.id.includes(l))) === line) ?? current[0];
 }
+
+/**
+ * The effort levels to offer for a model: the ones it takes (all, when that isn't known), plus `current`
+ * marked as unsupported when it isn't one of them, so the setting still shows what's chosen.
+ */
+export function effortOptions(info: ModelOption | undefined, current: Effort): { value: Effort; label: string }[] {
+  const offered = info?.efforts ?? ALL_EFFORTS;
+  const options: { value: Effort; label: string }[] = offered.map((e) => ({ value: e, label: e }));
+  if (!offered.includes(current)) options.push({ value: current, label: `${current} (not supported)` });
+  return options;
+}
+
+/** The largest max tokens to offer for a model. */
+export const maxTokensFor = (info: ModelOption | undefined) => info?.maxTokens ?? 128_000;

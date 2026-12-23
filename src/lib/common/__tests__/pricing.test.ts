@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { estimateCost, formatDollars, totalUsage } from "#lib/common/pricing.ts";
+import { estimateCost, formatDollars, hasPrice, totalUsage } from "#lib/common/pricing.ts";
+import { BUILTIN_MODELS } from "#lib/common/models.ts";
 
 describe("pricing", () => {
   it("prices input, output and cache tokens", () => {
@@ -41,5 +42,11 @@ describe("pricing", () => {
     expect(formatDollars(0)).toBe("$0");
     expect(formatDollars(0.004)).toBe("under $0.01");
     expect(formatDollars(1.234)).toBe("$1.23");
+  });
+});
+
+describe("prices", () => {
+  it("knows the price of every model in the built-in list", () => {
+    expect(BUILTIN_MODELS.filter((m) => !hasPrice(m.id)).map((m) => m.id)).toEqual([]);
   });
 });

@@ -13,6 +13,9 @@ export const modelDefaults = $state({ workflow: "", server: DEFAULT_MODEL });
 /** The model a node with `model` runs with. */
 export const effectiveModel = (model: string) => model.trim() || modelDefaults.workflow.trim() || modelDefaults.server;
 
+/** What the list says about a model, if it's on it. */
+export const modelInfo = (id: string) => modelList.models.find((m) => m.id === id);
+
 /** A model's name from the list, or its id. */
 export const modelLabel = (id: string) => modelList.models.find((m) => m.id === id)?.label ?? id;
 

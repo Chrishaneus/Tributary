@@ -1,5 +1,7 @@
 <script lang="ts">
   import ModelField from "#lib/components/inspector/ModelField.svelte";
+  import { effectiveModel, modelInfo } from "#lib/client/state/model-list.svelte.ts";
+  import { effortOptions, maxTokensFor } from "#lib/common/models.ts";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
@@ -8,7 +10,7 @@
   import { Textarea } from "#lib/components/ui/textarea/index.js";
   import { api, type McpServerInfo } from "#lib/client/api.ts";
   import { mcpServersFile } from "#lib/client/state/mcp-servers.svelte.ts";
-  import type { AgentConfig, Effort } from "#lib/common/types.ts";
+  import type { AgentConfig } from "#lib/common/types.ts";
   import { MAX_AGENT_TURNS } from "#lib/common/validation/limits.ts";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
 
@@ -21,7 +23,8 @@
 
   const fid = (field: string) => fieldId(nodeId, field);
 
-  const EFFORTS: Effort[] = ["low", "medium", "high", "xhigh", "max"];
+  // What the model the node runs with supports.
+  const info = $derived(modelInfo(effectiveModel(agent.model)));
 
   let mcpServers = $state<McpServerInfo[]>([]);
   $effect(() => {
@@ -120,18 +123,21 @@
     token. Phorge works too.
   </p>
 {/if}
-<CheckField
-  id={fid("web-search")}
-  label="Web search (Anthropic)"
-  checked={agent.webSearch}
-  onchange={(v) => set({ webSearch: v })}
-/>
-<CheckField
-  id={fid("web-fetch")}
-  label="Fetch web pages (Anthropic)"
-  checked={agent.webFetch}
-  onchange={(v) => set({ webFetch: v })}
-/>
+<!-- Hidden when the model can't use them, unless one is still on (so it can be switched off). -->
+{#if info?.webTools !== false || agent.webSearch || agent.webFetch}
+  <CheckField
+    id={fid("web-search")}
+    label="Web search (Anthropic)"
+    checked={agent.webSearch}
+    onchange={(v) => set({ webSearch: v })}
+  />
+  <CheckField
+    id={fid("web-fetch")}
+    label="Fetch web pages (Anthropic)"
+    checked={agent.webFetch}
+    onchange={(v) => set({ webFetch: v })}
+  />
+{/if}
 {#each serverNames as name (name)}
   <CheckField
     id={fid(`mcp-${name}`)}
@@ -172,7 +178,7 @@
     <Choice
       id={fid("effort")}
       value={agent.effort}
-      options={EFFORTS.map((e) => ({ value: e, label: e }))}
+      options={effortOptions(info, agent.effort)}
       onchange={(v) => set({ effort: v })}
     />
   </div>
@@ -182,7 +188,7 @@
       id={fid("max-tokens")}
       type="number"
       min="256"
-      max="128000"
+      max={maxTokensFor(info)}
       step="256"
       value={agent.maxTokens}
       oninput={(e) => set({ maxTokens: Number(value(e)) })}

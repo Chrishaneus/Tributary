@@ -1,12 +1,14 @@
 <script lang="ts">
   import ModelField from "#lib/components/inspector/ModelField.svelte";
+  import { effectiveModel, modelInfo } from "#lib/client/state/model-list.svelte.ts";
+  import { effortOptions, maxTokensFor } from "#lib/common/models.ts";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
-  import type { ClaudeConfig, Effort } from "#lib/common/types.ts";
+  import type { ClaudeConfig } from "#lib/common/types.ts";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Claude nodes. */
@@ -18,7 +20,8 @@
 
   const fid = (field: string) => fieldId(nodeId, field);
 
-  const EFFORTS: Effort[] = ["low", "medium", "high", "xhigh", "max"];
+  // What the model the node runs with supports.
+  const info = $derived(modelInfo(effectiveModel(claude.model)));
 </script>
 
 <ModelField id={fid("model")} value={claude.model} onchange={(model) => set({ model })} />
@@ -44,7 +47,7 @@
     <Choice
       id={fid("effort")}
       value={claude.effort}
-      options={EFFORTS.map((e) => ({ value: e, label: e }))}
+      options={effortOptions(info, claude.effort)}
       onchange={(v) => set({ effort: v })}
     />
   </div>
@@ -54,7 +57,7 @@
       id={fid("max-tokens")}
       type="number"
       min="256"
-      max="128000"
+      max={maxTokensFor(info)}
       step="256"
       value={claude.maxTokens}
       oninput={(e) => set({ maxTokens: Number(value(e)) })}
@@ -62,28 +65,36 @@
   </div>
 </div>
 <p class="hint">Higher effort lets Claude think longer: better on hard tasks, slower and costlier.</p>
-<CheckField
-  id={fid("thinking")}
-  label="Show a summary of Claude's thinking while it works"
-  checked={claude.showThinking}
-  onchange={(v) => set({ showThinking: v })}
-/>
-<div class="section-title">Tools</div>
-<CheckField
-  id={fid("web-search")}
-  label="Web search"
-  checked={claude.webSearch}
-  onchange={(v) => set({ webSearch: v })}
-/>
-<CheckField
-  id={fid("web-fetch")}
-  label="Fetch web pages"
-  checked={claude.webFetch}
-  onchange={(v) => set({ webFetch: v })}
-/>
-<p class="hint">
-  These run on Anthropic's servers, up to 5 uses each per run. Searches are billed per use on top of tokens.
-</p>
+{#if info?.maxTokens}
+  <p class="hint">{info.label} answers with up to {info.maxTokens.toLocaleString("en")} tokens.</p>
+{/if}
+<!-- A setting the model doesn't support stays visible while it's on, so it can be switched off. -->
+{#if info?.thinking !== false || claude.showThinking}
+  <CheckField
+    id={fid("thinking")}
+    label="Show a summary of Claude's thinking while it works"
+    checked={claude.showThinking}
+    onchange={(v) => set({ showThinking: v })}
+  />
+{/if}
+{#if info?.webTools !== false || claude.webSearch || claude.webFetch}
+  <div class="section-title">Tools</div>
+  <CheckField
+    id={fid("web-search")}
+    label="Web search"
+    checked={claude.webSearch}
+    onchange={(v) => set({ webSearch: v })}
+  />
+  <CheckField
+    id={fid("web-fetch")}
+    label="Fetch web pages"
+    checked={claude.webFetch}
+    onchange={(v) => set({ webFetch: v })}
+  />
+  <p class="hint">
+    These run on Anthropic's servers, up to 5 uses each per run. Searches are billed per use on top of tokens.
+  </p>
+{/if}
 <div class="field">
   <Label for={fid("output-format")}>Output</Label>
   <Choice
