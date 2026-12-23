@@ -21,13 +21,15 @@
     nodeMenu,
     paneMenu,
     selectionMenu,
+    MODEL_KINDS,
     type EditorCommands,
   } from "#lib/client/editor/menu/canvas-menus.ts";
   import type { NodeMenuContext } from "#lib/client/editor/menu/node-context.ts";
   import { commonEntries, ownEntries } from "#lib/client/editor/menu/nodes/index.ts";
   import { groups, type MenuEntry, type OpenMenu } from "#lib/client/editor/menu/types.ts";
   import { draftMenu, runMenu, workflowMenu, type ListCommands } from "#lib/client/editor/menu/list-menus.ts";
-  import { modelDefaults, modelList } from "#lib/client/state/model-list.svelte.ts";
+  import { effectiveModel, modelDefaults, modelLabel, modelList } from "#lib/client/state/model-list.svelte.ts";
+  import { modelOptions } from "#lib/client/editor/menu/nodes/shared.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import {
@@ -398,7 +400,20 @@
       selectedId = result.added.id;
     },
     removeEdge: (edgeId) => (edges = edges.filter((e) => e.id !== edgeId)),
+    // One change to the nodes, so it's one undo step.
+    setModel: (ids, model) => {
+      nodes = nodes.map((n) =>
+        ids.has(n.id) && MODEL_KINDS.includes(n.data.kind)
+          ? ({ ...n, data: { ...n.data, config: { ...n.data.config, model } } } as FlowNode)
+          : n,
+      );
+      flash(`Set the model of ${ids.size} node${ids.size === 1 ? "" : "s"}`);
+    },
+    modelOptions: () => modelOptions(modelList.models, defaultModelLabel()),
   };
+
+  /** The label of a node's empty model choice. */
+  const defaultModelLabel = () => `Workflow default (${modelLabel(effectiveModel(""))})`;
 
   /**
    * Opens a menu at the pointer. A menu opened from the keyboard has no pointer position, so it opens
@@ -455,6 +470,7 @@
       },
       lastOutput: runState[node.id]?.output || undefined,
       models: modelList.models,
+      defaultModelLabel: defaultModelLabel(),
       savedWorkflows: saved.map(({ id, name }) => ({ id, name })),
     };
   }

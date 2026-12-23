@@ -11,11 +11,25 @@ const EFFORTS: { value: Effort; label: string }[] = [
   { value: "max", label: "Max" },
 ];
 
-/** "Model ›" with the models on offer, plus the node's own model when it isn't one of them. */
+/**
+ * The model choices of a menu: the workflow default (an empty model) first, then the models on offer,
+ * then `current` when it's a model that isn't on offer.
+ */
+export function modelOptions(
+  models: { id: string; label: string }[],
+  defaultLabel: string,
+  current?: string,
+): { value: string; label: string }[] {
+  const options = [{ value: "", label: defaultLabel }, ...models.map((m) => ({ value: m.id, label: m.label }))];
+  if (current && !options.some((o) => o.value === current)) options.push({ value: current, label: current });
+  return options;
+}
+
+/** "Model ›" with the workflow default and the models on offer. */
 export function modelSubmenu(ctx: MenuTools, model: string, set: (model: string) => void): MenuEntry {
-  const options = ctx.models.map((m) => ({ value: m.id, label: m.label }));
-  if (!options.some((o) => o.value === model)) options.push({ value: model, label: model });
-  return { type: "submenu", label: "Model", entries: [{ type: "radio", label: "Model", value: model, options, set }] };
+  const value = model.trim();
+  const options = modelOptions(ctx.models, ctx.defaultModelLabel, value);
+  return { type: "submenu", label: "Model", entries: [{ type: "radio", label: "Model", value, options, set }] };
 }
 
 /** "Effort ›", from low to max. */

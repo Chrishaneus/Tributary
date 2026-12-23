@@ -25,7 +25,14 @@ export interface EditorCommands {
   selectAll: () => void;
   insertOnEdge: (edgeId: string, kind: NodeKind) => void;
   removeEdge: (edgeId: string) => void;
+  /** Sets the model of every Claude, Classify and Agent node among `ids` ("" for the workflow default). */
+  setModel: (ids: Set<string>, model: string) => void;
+  /** The model choices to offer, the workflow default first. */
+  modelOptions: () => { value: string; label: string }[];
 }
+
+/** Node kinds that have a model. */
+export const MODEL_KINDS: NodeKind[] = ["claude", "classify", "agent"];
 
 /** The palette as menu entries, grouped as in the sidebar, leaving out kinds `skip` rejects. */
 export function paletteEntries(pick: (kind: NodeKind) => void, skip: (kind: NodeKind) => boolean = () => false) {
@@ -123,6 +130,29 @@ export function nodeMenu(
   );
 }
 
+/**
+ * "Model ›" for the selected nodes that have a model: picking one sets it on all of them at once. The
+ * shared model is marked when they all have the same one.
+ */
+function selectionModelEntry(selected: FlowNode[], commands: EditorCommands): MenuEntry[] {
+  const withModel = selected.filter((n) => MODEL_KINDS.includes(n.data.kind));
+  if (withModel.length === 0) return [];
+  const ids = new Set(withModel.map((n) => n.id));
+  const models = new Set(withModel.map((n) => String((n.data.config as { model: string }).model).trim()));
+  const shared = models.size === 1 ? [...models][0] : "\u0000mixed";
+  const options = commands.modelOptions();
+  for (const model of models) if (!options.some((o) => o.value === model)) options.push({ value: model, label: model });
+  return [
+    {
+      type: "submenu",
+      label: withModel.length === selected.length ? "Model" : `Model (${count(withModel.length, "node")})`,
+      entries: [
+        { type: "radio", label: "Model", value: shared, options, set: (model) => commands.setModel(ids, model) },
+      ],
+    },
+  ];
+}
+
 /** The menu for several selected nodes. */
 export function selectionMenu(selected: FlowNode[], edges: Edge[], commands: EditorCommands): MenuEntry[] {
   const ids = new Set(selected.map((n) => n.id));
@@ -133,6 +163,7 @@ export function selectionMenu(selected: FlowNode[], edges: Edge[], commands: Edi
       { type: "action", label: `Duplicate ${n}`, shortcut: shortcut("Ctrl+D"), run: () => commands.duplicate(ids) },
       { type: "action", label: `Copy ${n}`, shortcut: shortcut("Ctrl+C"), run: () => commands.copy(ids) },
     ],
+    selectionModelEntry(selected, commands),
     [
       {
         type: "submenu",

@@ -272,3 +272,26 @@ test("Edit code opens the Code node's settings at the code", async ({ page }) =>
   await item(page, "Edit code").click();
   await expect(page.getByLabel("JavaScript")).toBeFocused();
 });
+
+test("a selection's Model submenu changes every Claude node at once, as one undo step", async ({ page }) => {
+  // A second Claude node, after the first.
+  await node(page, "Claude").click({ button: "right" });
+  await item(page, /^Duplicate/).click();
+  await expect(node(page, "Claude")).toHaveCount(2);
+  const subtitles = page.locator(".wf-node .wf-node-sub");
+  // Edits within 300 ms of each other are one undo step; keep the duplicate a step of its own.
+  await page.waitForTimeout(400);
+
+  await page.keyboard.press("Control+a");
+  await node(page, "Output").click({ button: "right" });
+  await item(page, "Model (2 nodes)").click();
+  await expect(page.getByRole("menuitemradio", { name: /^Workflow default/ })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("menuitemradio", { name: "Claude Haiku 5.5" }).click();
+  await expect(subtitles.filter({ hasText: "claude-haiku-5-5" })).toHaveCount(2);
+
+  // One undo puts both back.
+  await page.locator(".svelte-flow__pane").click({ position: { x: 5, y: 5 } });
+  // Straight away: an undo right after an edit undoes that edit.
+  await page.keyboard.press("Control+z");
+  await expect(subtitles.filter({ hasText: "claude-opus-5-5 (default)" })).toHaveCount(2);
+});

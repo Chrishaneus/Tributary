@@ -34,6 +34,8 @@ export interface NodeMenuContext<K extends NodeKind = NodeKind> {
   /** The node's output from the last run shown on the canvas. */
   lastOutput?: string;
   models: { id: string; label: string }[];
+  /** The label of the empty model choice, such as "Workflow default (Claude Opus 5.5)". */
+  defaultModelLabel: string;
   savedWorkflows: { id: string; name: string }[];
 }
 

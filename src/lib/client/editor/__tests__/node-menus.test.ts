@@ -26,6 +26,7 @@ function fakeContext(kind: NodeKind, config: object = {}) {
     run: vi.fn(),
     openWorkflow: vi.fn(),
     models: [{ id: "claude-opus-5-5", label: "Claude Opus 5.5" }],
+    defaultModelLabel: "Workflow default (Claude Opus 5.5)",
     savedWorkflows: [{ id: "wf-1", name: "Weekly report" }],
   };
   return ctx;
@@ -66,9 +67,22 @@ describe("node menus", () => {
     expect(ctx.updateConfig).toHaveBeenCalledWith({ webSearch: true });
   });
 
+  it("offers the workflow default first, marked when the node follows it", () => {
+    const model = find(ownEntries(fakeContext("classify")), "Model");
+    expect(model?.type === "radio" && model.value).toBe("");
+    expect(model?.type === "radio" && model.options[0]).toEqual({
+      value: "",
+      label: "Workflow default (Claude Opus 5.5)",
+    });
+  });
+
   it("offers the node's own model when it isn't in the list", () => {
     const model = find(ownEntries(fakeContext("claude", { model: "claude-custom" })), "Model");
-    expect(model?.type === "radio" && model.options.map((o) => o.value)).toEqual(["claude-opus-5-5", "claude-custom"]);
+    expect(model?.type === "radio" && model.options.map((o) => o.value)).toEqual([
+      "",
+      "claude-opus-5-5",
+      "claude-custom",
+    ]);
   });
 
   it("switches an Agent's tools", () => {

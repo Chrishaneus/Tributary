@@ -1,0 +1,53 @@
+import { describe, expect, it, vi } from "vitest";
+import { selectionMenu, type EditorCommands } from "#lib/client/editor/menu/canvas-menus.ts";
+import type { MenuEntry, RadioEntry, SubmenuEntry } from "#lib/client/editor/menu/types.ts";
+import type { FlowNode } from "#lib/client/flow.ts";
+import { makeNode } from "#lib/client/workflow-factory.ts";
+import type { NodeKind } from "#lib/common/types.ts";
+
+const node = (kind: NodeKind, id: string, model?: string): FlowNode => {
+  const n = { ...makeNode(kind, { x: 0, y: 0 }), id };
+  if (model !== undefined) n.data = { ...n.data, config: { ...n.data.config, model } } as FlowNode["data"];
+  return n;
+};
+
+function commands() {
+  return {
+    setModel: vi.fn(),
+    modelOptions: () => [
+      { value: "", label: "Workflow default (Claude Opus 5.5)" },
+      { value: "claude-opus-5-5", label: "Claude Opus 5.5" },
+      { value: "claude-haiku-5-5", label: "Claude Haiku 5.5" },
+    ],
+  } as unknown as EditorCommands & { setModel: ReturnType<typeof vi.fn> };
+}
+
+const modelMenu = (entries: MenuEntry[]) =>
+  entries.find((e): e is SubmenuEntry => e.type === "submenu" && e.label.startsWith("Model"));
+const radio = (menu: SubmenuEntry | undefined) => menu?.entries[0] as RadioEntry;
+
+describe("the selection's Model submenu", () => {
+  it("sets the model of every node that has one, in one go", () => {
+    const cmds = commands();
+    const selected = [node("claude", "a", ""), node("agent", "b", ""), node("classify", "c", ""), node("http", "d")];
+    const menu = modelMenu(selectionMenu(selected, [], cmds));
+    expect(menu?.label).toBe("Model (3 nodes)");
+    // They all follow the workflow default, so that's marked.
+    expect(radio(menu).value).toBe("");
+    radio(menu).set("claude-haiku-5-5");
+    expect(cmds.setModel).toHaveBeenCalledTimes(1);
+    expect(cmds.setModel).toHaveBeenCalledWith(new Set(["a", "b", "c"]), "claude-haiku-5-5");
+  });
+
+  it("marks nothing when the models differ, and lists models that aren't on offer", () => {
+    const selected = [node("claude", "a", "claude-opus-5-5"), node("claude", "b", "claude-old-1")];
+    const menu = modelMenu(selectionMenu(selected, [], commands()));
+    expect(menu?.label).toBe("Model");
+    expect(radio(menu).options.some((o) => o.value === radio(menu).value)).toBe(false);
+    expect(radio(menu).options.map((o) => o.value)).toContain("claude-old-1");
+  });
+
+  it("isn't there when no selected node has a model", () => {
+    expect(modelMenu(selectionMenu([node("http", "a"), node("wait", "b")], [], commands()))).toBeUndefined();
+  });
+});
