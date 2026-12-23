@@ -41,6 +41,7 @@ export async function classify(
   const result = await runClaude(
     {
       model: config.model,
+      fallbackModel: "",
       system,
       prompt,
       effort: config.effort,

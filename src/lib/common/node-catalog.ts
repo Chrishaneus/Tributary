@@ -10,6 +10,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
     config: {
       // Empty: the workflow's default model.
       model: "",
+      fallbackModel: "",
       text: "{{input}}",
       categories: ["question", "bug report", "feature request"],
       instructions: "",
@@ -21,6 +22,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
     config: {
       // Empty: the workflow's default model.
       model: "",
+      fallbackModel: "",
       system: "",
       task: "{{input}}",
       effort: "medium",
@@ -43,6 +45,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
     config: {
       // Empty: the workflow's default model.
       model: "",
+      fallbackModel: "",
       system: "",
       prompt: "{{input}}",
       effort: "medium",

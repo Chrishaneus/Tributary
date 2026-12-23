@@ -23,6 +23,14 @@
 </script>
 
 <ModelField id={fid("model")} value={cls.model} onchange={(model) => set({ model })} />
+<ModelField
+  id={fid("fallback-model")}
+  label="Fallback model"
+  value={cls.fallbackModel}
+  emptyLabel="None"
+  onchange={(fallbackModel) => set({ fallbackModel })}
+/>
+<p class="hint">Tried when the model is overloaded or no longer offered, after any retries.</p>
 <div class="field">
   <Label for={fid("text")}>Text to classify</Label>
   <Textarea id={fid("text")} class="mono" rows={3} value={cls.text} oninput={(e) => set({ text: value(e) })} />

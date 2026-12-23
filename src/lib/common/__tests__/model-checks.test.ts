@@ -112,6 +112,23 @@ describe("model checks", () => {
     expect(messages(wf, "k")).toEqual(["error: Claude Tiny 1 doesn't take an effort setting."]);
   });
 
+  it("checks the fallback model too", () => {
+    const wf = workflow(
+      [
+        node("t", "trigger"),
+        node("same", "claude", { model: "", fallbackModel: "claude-opus-5-5" }),
+        node("gone", "claude", { model: "claude-sonnet-5-5", fallbackModel: "claude-gone-2" }),
+        node("ok", "claude", { model: "claude-opus-5-5", fallbackModel: "claude-sonnet-5-5" }),
+      ],
+      [edge("t", "same"), edge("t", "gone"), edge("t", "ok")],
+    );
+    expect(messages(wf, "same")).toEqual(["warning: The fallback model is the same as the model, so it won't help."]);
+    expect(messages(wf, "gone")).toEqual([
+      'warning: The fallback model "claude-gone-2" isn\'t one of the models this account can use: it may be retired, mistyped or from another account. Try Claude Opus 5.5 (claude-opus-5-5).',
+    ]);
+    expect(messages(wf, "ok")).toEqual([]);
+  });
+
   it("accepts a supported effort", () => {
     const wf = workflow([node("t", "trigger"), node("c", "claude", { effort: "xhigh" })], [edge("t", "c")]);
     expect(messages(wf, "c")).toEqual([]);

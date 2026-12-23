@@ -29,6 +29,11 @@
     {#if truncationNote(run.meta)}
       <p class="hint error-text">{truncationNote(run.meta)}</p>
     {/if}
+    {#if typeof run.meta?.fallbackFrom === "string"}
+      <p class="hint">
+        Answered by the fallback model, <code>{run.meta.model}</code>, because <code>{run.meta.fallbackFrom}</code> was unavailable.
+      </p>
+    {/if}
     {#if Array.isArray(run.meta?.fallbacks) && run.meta.fallbacks.length}
       <p class="hint">Answered by <code>{run.meta.model}</code> after the requested model declined.</p>
     {/if}

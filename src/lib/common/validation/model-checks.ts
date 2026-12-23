@@ -92,7 +92,14 @@ export function checkModels(
     if (hasPlaceholder(own)) continue;
     // A node on the default model is covered by the default's own check.
     if (own) checkChoice(own, options, at, "The model");
-    const info = options.models.models.find((m) => m.id === resolveModel(own, workflowDefault, options.serverDefault));
+    const effective = resolveModel(own, workflowDefault, options.serverDefault);
+    const info = options.models.models.find((m) => m.id === effective);
     if (info) checkSettings(node, info, at);
+
+    const fallback = String((node.data.config as { fallbackModel?: string }).fallbackModel ?? "").trim();
+    if (fallback) {
+      if (fallback === effective) at("warning", "The fallback model is the same as the model, so it won't help.");
+      else checkChoice(fallback, options, at, "The fallback model");
+    }
   }
 }

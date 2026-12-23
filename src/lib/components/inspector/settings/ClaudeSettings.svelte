@@ -25,6 +25,14 @@
 </script>
 
 <ModelField id={fid("model")} value={claude.model} onchange={(model) => set({ model })} />
+<ModelField
+  id={fid("fallback-model")}
+  label="Fallback model"
+  value={claude.fallbackModel}
+  emptyLabel="None"
+  onchange={(fallbackModel) => set({ fallbackModel })}
+/>
+<p class="hint">Tried when the model is overloaded or no longer offered, after any retries.</p>
 <div class="field">
   <Label for={fid("system")}>System prompt</Label>
   <Textarea

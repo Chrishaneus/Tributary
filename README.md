@@ -308,6 +308,10 @@ A node's settings follow the model it runs with: only the effort levels it takes
 stops at its limit, and thinking and web tools are hidden when it can't use them. The run's cost estimate
 knows the list prices of current and recent models.
 
+A **Fallback model** is tried when the node's model is overloaded, not found or no longer offered, after
+the node's own retries. Other errors, such as a bad request or a missing key, don't switch models. The run
+log says when the fallback was used, and the node's result, in History too, says which model answered.
+
 ## Webhooks
 
 A saved workflow can be started from another system. Open **Webhook** in the side panel and turn it on to

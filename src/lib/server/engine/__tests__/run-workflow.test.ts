@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.ts";
+import { apiError } from "#lib/testing/claude-errors.ts";
 
 // Claude calls are replaced with a fake that echoes the prompt, so tests cost nothing.
 const runClaude = vi.hoisted(() => vi.fn());
@@ -455,5 +456,95 @@ describe("model choice", () => {
     runClaude.mockClear();
     await runWorkflow(workflow(nodes, edges), "x", recorder().emit, signal());
     expect(modelsUsed()).toEqual(["claude-haiku-5-5", "claude-opus-5-5"]);
+  });
+});
+
+describe("fallback model", () => {
+  const overloaded = () => apiError(529, "overloaded_error", "Overloaded");
+
+  it("runs the node on its fallback model when its model is overloaded", async () => {
+    runClaude.mockImplementation(async (cfg: { model: string }, prompt: string) => {
+      if (cfg.model === "claude-opus-5-5") throw overloaded();
+      return { text: `${cfg.model}:${prompt}`, meta: { model: cfg.model } };
+    });
+    const r = recorder();
+    const wf = workflow(
+      [
+        node("t", "trigger"),
+        node("c", "claude", { model: "claude-opus-5-5", fallbackModel: "claude-sonnet-5-5" }),
+        node("o", "output"),
+      ],
+      [edge("t", "c"), edge("c", "o")],
+    );
+    await runWorkflow(wf, "hi", r.emit, signal());
+    expect(r.end()).toMatchObject({ ok: true, outputs: { o: "claude-sonnet-5-5:hi" } });
+    expect(r.events).toContainEqual({
+      type: "node-progress",
+      nodeId: "c",
+      text: expect.stringMatching(
+        /^claude-opus-5-5 is unavailable \(.*Overloaded.*\); trying the fallback model, claude-sonnet-5-5\.$/,
+      ),
+    });
+    const end = r.events.find((e) => e.type === "node-end" && e.nodeId === "c") as { meta: Record<string, unknown> };
+    expect(end.meta).toMatchObject({ model: "claude-sonnet-5-5", fallbackFrom: "claude-opus-5-5" });
+  });
+
+  it("uses the fallback only after the node's own retries", async () => {
+    runClaude.mockImplementation(async (cfg: { model: string }) => {
+      if (cfg.model === "claude-opus-5-5") throw overloaded();
+      return { text: "ok", meta: {} };
+    });
+    const r = recorder();
+    const wf = workflow(
+      [
+        node("t", "trigger"),
+        node("c", "claude", { model: "claude-opus-5-5", fallbackModel: "claude-haiku-5-5", retries: 1 }),
+      ],
+      [edge("t", "c")],
+    );
+    vi.useFakeTimers();
+    const done = runWorkflow(wf, "hi", r.emit, signal());
+    await vi.runAllTimersAsync();
+    await done;
+    vi.useRealTimers();
+    expect(runClaude.mock.calls.map(([cfg]) => (cfg as { model: string }).model)).toEqual([
+      "claude-opus-5-5",
+      "claude-opus-5-5",
+      "claude-haiku-5-5",
+    ]);
+    expect(r.end()).toMatchObject({ ok: true });
+  });
+
+  it("doesn't switch models for errors another model would have too", async () => {
+    runClaude.mockRejectedValue(apiError(401, "authentication_error", "invalid x-api-key"));
+    const r = recorder();
+    const wf = workflow(
+      [node("t", "trigger"), node("c", "claude", { model: "claude-opus-5-5", fallbackModel: "claude-sonnet-5-5" })],
+      [edge("t", "c")],
+    );
+    await runWorkflow(wf, "hi", r.emit, signal());
+    expect(runClaude).toHaveBeenCalledTimes(1);
+    expect(r.end()).toMatchObject({ ok: false });
+  });
+
+  it("works for a node on the workflow's default model", async () => {
+    runClaude.mockImplementation(async (cfg: { model: string }) => {
+      if (cfg.model === "claude-gone-1") throw apiError(404, "not_found_error", "model: claude-gone-1");
+      return { text: cfg.model, meta: {} };
+    });
+    const r = recorder();
+    const wf = {
+      ...workflow(
+        [
+          node("t", "trigger"),
+          node("c", "claude", { model: "", fallbackModel: "claude-opus-5-5" }),
+          node("o", "output"),
+        ],
+        [edge("t", "c"), edge("c", "o")],
+      ),
+      defaultModel: "claude-gone-1",
+    };
+    await runWorkflow(wf, "hi", r.emit, signal());
+    expect(r.end()).toMatchObject({ ok: true, outputs: { o: "claude-opus-5-5" } });
   });
 });

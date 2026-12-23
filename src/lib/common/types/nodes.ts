@@ -48,6 +48,8 @@ export interface TriggerConfig {
 export interface ClaudeConfig {
   /** Empty for the workflow's default model. */
   model: string;
+  /** Tried when the model is overloaded or no longer offered, after the node's retries; empty for none. */
+  fallbackModel: string;
   system: string;
   /** Prompt template. `{{input}}` is the joined output of upstream nodes; `{{node.<id>}}` is a specific node's output. */
   prompt: string;
@@ -431,6 +433,8 @@ export interface DatabaseConfig {
 /** Claude works on a task over several turns, calling tools, until it answers. */
 export interface AgentConfig {
   model: string;
+  /** Tried when the model is overloaded or no longer offered, after the node's retries; empty for none. */
+  fallbackModel: string;
   system: string;
   /** The task; placeholders work. */
   task: string;
@@ -461,6 +465,8 @@ export interface AgentConfig {
 /** Claude sorts the input into one of the listed categories, and the run takes that category's branch. */
 export interface ClassifyConfig {
   model: string;
+  /** Tried when the model is overloaded or no longer offered, after the node's retries; empty for none. */
+  fallbackModel: string;
   /** What to classify; placeholders work. */
   text: string;
   /** One branch each, plus "other" when none fits. */

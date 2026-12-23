@@ -23,3 +23,21 @@ export function describeClaudeError(err: unknown): string {
   if (err instanceof Error) return err.message;
   return String(err);
 }
+
+/**
+ * Whether an error means the model itself can't answer right now or any more: overloaded, not found,
+ * retired or not offered. Those are worth trying on another model; other errors (a bad prompt, a
+ * missing key, a rate limit) would fail there too.
+ */
+export function isModelUnavailable(err: unknown): boolean {
+  if (err instanceof Anthropic.APIError) {
+    if (err.status === 529 || err.status === 503 || err.status === 404) return true;
+    if (err.status === 400)
+      return /^model:|\bmodel\b.*\b(not (found|available|supported)|no longer|retired|deprecated)/i.test(err.message);
+    return false;
+  }
+  // The Claude Code login path reports these as plain errors.
+  return (
+    err instanceof Error && /overloaded|\bmodel\b.*\b(not found|not available|unavailable|retired)/i.test(err.message)
+  );
+}

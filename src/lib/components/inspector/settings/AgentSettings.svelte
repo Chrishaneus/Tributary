@@ -46,6 +46,14 @@
 </script>
 
 <ModelField id={fid("model")} value={agent.model} onchange={(model) => set({ model })} />
+<ModelField
+  id={fid("fallback-model")}
+  label="Fallback model"
+  value={agent.fallbackModel}
+  emptyLabel="None"
+  onchange={(fallbackModel) => set({ fallbackModel })}
+/>
+<p class="hint">Tried when the model is overloaded or no longer offered, after any retries.</p>
 <div class="field">
   <Label for={fid("task")}>Task</Label>
   <Textarea id={fid("task")} class="mono" rows={8} value={agent.task} oninput={(e) => set({ task: value(e) })} />
