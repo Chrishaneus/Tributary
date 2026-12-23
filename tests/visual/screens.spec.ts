@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 /** Parts that change from run to run (times, and a new node's random id) are covered before comparing. */
 const changing = (page: Page) => [
   page.locator(".log li > span:first-child, .log summary > span:first-child"),
-  page.locator(".inspector .hint code"),
+  page.locator(".inspector .hint", { hasText: /^id:/ }).locator("code"),
 ];
 
 async function openEditor(page: Page) {
