@@ -22,8 +22,12 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: docker compose -f compose.test.yaml --profile gitlab up -d --build --wait --wait-timeout 1800
       # Without GitLab, its tests would be skipped and this job would pass without testing it.
+      # GitLab answers its readiness page only to requests from its own machine, so ask the API for the
+      # sandbox project with the test token instead, as the compose health check does.
       - name: Check GitLab is up
-        run: curl -fsS -o /dev/null http://127.0.0.1:8929/-/readiness
+        run: |
+          token=$(grep '^SECRET_GITLAB_TOKEN=' docker/test-services/secrets.env | cut -d= -f2-)
+          curl -fsS -o /dev/null -H "PRIVATE-TOKEN: $token" http://127.0.0.1:8929/api/v4/projects/root%2Fsandbox
       - run: npm run test:live
         env:
           # The GitHub tests run only when the repository has a TEST_GITHUB_REPO variable (a throwaway
