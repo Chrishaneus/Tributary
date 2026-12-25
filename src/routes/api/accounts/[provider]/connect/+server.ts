@@ -1,0 +1,15 @@
+import { error, json } from "@sveltejs/kit";
+import { ACCOUNT_PROVIDERS, type AccountProvider } from "#lib/common/accounts.ts";
+import { startConnect } from "#lib/server/accounts/connect.ts";
+import type { RequestHandler } from "./$types";
+
+/** Starts connecting an account; answers with the network's sign-in address for the browser to open. */
+export const POST: RequestHandler = async ({ params, url }) => {
+  const provider = params.provider as AccountProvider;
+  if (!ACCOUNT_PROVIDERS.includes(provider)) error(404, "There's no such network.");
+  try {
+    return json({ url: startConnect(provider, `${url.origin}/api/accounts/callback`) });
+  } catch (err) {
+    error(400, (err as Error).message);
+  }
+};

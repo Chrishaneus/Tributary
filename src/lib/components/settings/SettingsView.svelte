@@ -1,5 +1,6 @@
 <script lang="ts">
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
+  import AccountsSettings from "#lib/components/settings/AccountsSettings.svelte";
   import McpServersSettings from "#lib/components/settings/McpServersSettings.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
 
@@ -22,5 +23,6 @@
   <main class="settings-body">
     <h1>Settings</h1>
     <McpServersSettings />
+    <AccountsSettings />
   </main>
 </div>

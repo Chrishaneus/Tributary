@@ -59,7 +59,8 @@
   }
 
   /* The server list */
-  .mcp-servers {
+  .mcp-servers,
+  .account-providers {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -67,7 +68,8 @@
     flex-direction: column;
     gap: 10px;
   }
-  .mcp-servers > li {
+  .mcp-servers > li,
+  .account-providers > li {
     display: flex;
     flex-direction: column;
     gap: 8px;

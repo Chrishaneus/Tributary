@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { MCP_FILE } from "../../playwright.config";
+import { MCP_FILE, PASSWORD_PORT } from "../../playwright.config";
 
 const servers = (page: Page) => page.locator(".mcp-servers > li");
 const server = (page: Page, name: string) =>
@@ -179,4 +179,23 @@ test("servers can be pasted as JSON", async ({ page }) => {
     await expect(server(page, name)).toHaveCount(0);
   }
   expect(Object.keys(await fileServers())).toEqual(["test"]);
+});
+
+test("connected accounts list each network, and say which secrets a network's app needs", async ({ page }) => {
+  await page.goto("/settings");
+  const section = page.getByRole("region", { name: "Connected accounts" });
+  await expect(section.getByText("Facebook and Instagram", { exact: true })).toBeVisible();
+  await expect(section.getByText("X", { exact: true })).toBeVisible();
+  // The test server has no apps set up, so nothing can be connected yet.
+  await expect(section.getByRole("button", { name: "Connect an account on X" })).toBeDisabled();
+  await expect(section.getByText("SECRET_X_CLIENT_ID")).toBeVisible();
+  await expect(section.locator("code", { hasText: "/api/accounts/callback" })).toBeVisible();
+});
+
+test("the accounts' sign-in return works without the app's own sign-in, and refuses a made-up sign-in", async ({
+  request,
+}) => {
+  const res = await request.get(`http://localhost:${PASSWORD_PORT}/api/accounts/callback?state=made-up&code=c`);
+  expect(res.status()).toBe(400);
+  expect(await res.text()).toContain("expired or was already used");
 });

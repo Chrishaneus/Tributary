@@ -1,3 +1,4 @@
+import type { AccountProvider, AccountSummary, ProviderStatus } from "#lib/common/accounts.ts";
 import type { McpServerSettings } from "#lib/common/mcp.ts";
 import type { PendingApproval, RunEvent, RunRecord, RunSummary, Workflow } from "#lib/common/types.ts";
 
@@ -131,6 +132,14 @@ export const api = {
     const res = await fetch(`/api/workflows/${encodeURIComponent(id)}`, { method: "DELETE" });
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   },
+  /** Connected social accounts (never their tokens), and which networks have an app set up. */
+  listAccounts: () =>
+    fetch("/api/accounts").then((r) => json<{ accounts: AccountSummary[]; providers: ProviderStatus[] }>(r)),
+  /** Starts connecting an account: the network's sign-in page to open. */
+  connectAccount: (provider: AccountProvider) =>
+    fetch(`/api/accounts/${provider}/connect`, { method: "POST" }).then((r) => json<{ url: string }>(r)),
+  disconnectAccount: (key: string) =>
+    fetch(`/api/accounts/${encodeURIComponent(key)}`, { method: "DELETE" }).then((r) => json<{ ok: boolean }>(r)),
 };
 
 /** Starts a run and calls `onEvent` for each streamed event until the run ends. */

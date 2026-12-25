@@ -432,6 +432,22 @@ The desktop app's way uses its workflows and settings file and runs next to an o
 project's way uses the project's `.env` and `data` folder. Either way, schedules keep running only in
 the app you opened (`NO_SCHEDULES`).
 
+## Social media accounts
+
+The social media nodes post as an account connected under **Settings › Connected accounts**. Each network
+needs an app you register with it (Meta for Facebook and Instagram, X, Reddit, LinkedIn, TikTok):
+
+1. Register an app with the network, and add `<this app's address>/api/accounts/callback` (shown in the
+   settings) as its redirect address.
+2. Put the app's ID and secret in `.env` as `SECRET_<NETWORK>_CLIENT_ID` and
+   `SECRET_<NETWORK>_CLIENT_SECRET` (`META`, `X`, `REDDIT`, `LINKEDIN`, `TIKTOK`), and restart.
+3. Click **Connect**, sign in on the network's page, and allow the app.
+
+Tokens are kept in `data/accounts.json` (readable only by its owner) and never sent to the browser.
+They're renewed by themselves where the network allows it (X, Reddit, TikTok); Meta's last about 60 days
+(Page tokens don't expire) and LinkedIn's 60 days, after which the settings ask you to reconnect. A run
+that needs a new sign-in fails saying so.
+
 ## Schedules
 
 Open **Schedule** in the side panel to run a saved workflow on a cron pattern, such as `0 9 * * 1-5`

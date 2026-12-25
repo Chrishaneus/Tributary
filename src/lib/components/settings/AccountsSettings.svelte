@@ -1,0 +1,144 @@
+<script lang="ts">
+  import { onDestroy } from "svelte";
+  import { api } from "#lib/client/api.ts";
+  import { accounts, loadAccounts } from "#lib/client/state/accounts.svelte.ts";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import type { AccountProvider } from "#lib/common/accounts.ts";
+
+  /** Connected social accounts: connect one through the network's sign-in page, or disconnect it. */
+
+  loadAccounts();
+
+  let messages = $state<Record<string, { ok: boolean; text: string }>>({});
+  let busy = $state<Record<string, boolean>>({});
+  let destroyed = false;
+  onDestroy(() => (destroyed = true));
+
+  const callback =
+    typeof location === "undefined" ? "/api/accounts/callback" : `${location.origin}/api/accounts/callback`;
+
+  const expiry = (at: number | undefined, refreshable: boolean) => {
+    if (refreshable || !at) return "";
+    const days = Math.round((at - Date.now()) / 86_400_000);
+    return days < 0 ? "sign-in expired" : `sign-in lasts ${days} more day${days === 1 ? "" : "s"}`;
+  };
+
+  /**
+   * Opens the network's sign-in page in a new tab (in the desktop app, the default browser) and waits for
+   * the new account to show up.
+   */
+  async function connect(provider: AccountProvider) {
+    // Opened before the request, so the browser doesn't take it for an unwanted popup.
+    const tab = window.open("", "_blank");
+    if (tab) tab.opener = null;
+    busy[provider] = true;
+    const before = new Set(accounts.list.map((a) => a.key));
+    try {
+      const { url } = await api.connectAccount(provider);
+      if (tab) tab.location.href = url;
+      else window.open(url, "_blank", "noopener");
+      messages[provider] = { ok: true, text: "Finish signing in on the page that opened…" };
+      for (let i = 0; i < 150 && !destroyed; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        await loadAccounts();
+        const added = accounts.list.find((a) => a.provider === provider && !before.has(a.key));
+        if (added) {
+          messages[provider] = { ok: true, text: `Connected ${added.name}.` };
+          break;
+        }
+      }
+    } catch (err) {
+      tab?.close();
+      messages[provider] = { ok: false, text: (err as Error).message };
+    } finally {
+      busy[provider] = false;
+    }
+  }
+
+  async function disconnect(key: string, name: string) {
+    if (!confirm(`Disconnect ${name}? Nodes that use it will fail until you connect it again.`)) return;
+    await api.disconnectAccount(key);
+    await loadAccounts();
+  }
+</script>
+
+<section class="settings-section" aria-labelledby="accounts-title">
+  <div class="settings-section-head">
+    <div>
+      <h2 id="accounts-title">Connected accounts</h2>
+      <p class="hint">
+        Accounts the social media nodes post as. Each network needs an app you register with it: put its ID and secret
+        in <code>.env</code> as the secrets shown, and register <code class="mcp-file">{callback}</code> as the app's redirect
+        address. Tokens stay on this server.
+      </p>
+    </div>
+  </div>
+  {#if accounts.error}<p class="error-text" role="alert">{accounts.error}</p>{/if}
+  {#if !accounts.loaded}
+    <p class="hint">Loading…</p>
+  {:else}
+    <ul class="account-providers">
+      {#each accounts.providers as provider (provider.id)}
+        {@const connected = accounts.list.filter((a) => a.provider === provider.id)}
+        {@const message = messages[provider.id]}
+        <li>
+          <div class="mcp-server-row">
+            <div class="mcp-server-about">
+              <div class="mcp-server-name">
+                <span class="mcp-server-title">{provider.name}</span>
+                {#if connected.length}<span class="badge signed-in">{connected.length} connected</span>{/if}
+              </div>
+              <p class="hint">{provider.note}</p>
+              {#if !provider.configured}
+                <p class="hint">
+                  Set <code>{provider.secrets[0]}</code> and <code>{provider.secrets[1]}</code> to connect.
+                </p>
+              {/if}
+            </div>
+            <div class="mcp-server-actions">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!provider.configured || busy[provider.id]}
+                onclick={() => connect(provider.id)}
+                aria-label={`Connect an account on ${provider.name}`}
+              >
+                {busy[provider.id] ? "Connecting…" : "Connect"}
+              </Button>
+            </div>
+          </div>
+          {#if message}
+            <p class={message.ok ? "hint" : "error-text"} role="status">{message.text}</p>
+          {/if}
+          {#each connected as account (account.key)}
+            <div class="mcp-server-row account-row">
+              <div class="mcp-server-about">
+                <span class="mcp-server-title">{account.name}</span>
+                {#if account.pages?.length}
+                  <span class="hint">
+                    Pages: {account.pages
+                      .map((p) => (p.instagram ? `${p.name} (Instagram @${p.instagram.username})` : p.name))
+                      .join(", ")}
+                  </span>
+                {/if}
+                {#if expiry(account.expiresAt, account.refreshable)}
+                  <span class="hint">{expiry(account.expiresAt, account.refreshable)}</span>
+                {/if}
+              </div>
+              <div class="mcp-server-actions">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onclick={() => disconnect(account.key, account.name)}
+                  aria-label={`Disconnect ${account.name}`}
+                >
+                  Disconnect
+                </Button>
+              </div>
+            </div>
+          {/each}
+        </li>
+      {/each}
+    </ul>
+  {/if}
+</section>
