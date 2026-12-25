@@ -30,6 +30,7 @@ import { runFacebook } from "#lib/server/nodes/social/facebook.ts";
 import { runInstagram } from "#lib/server/nodes/social/instagram.ts";
 import { runReddit } from "#lib/server/nodes/social/reddit.ts";
 import { runLinkedIn } from "#lib/server/nodes/social/linkedin.ts";
+import { runTikTok } from "#lib/server/nodes/social/tiktok.ts";
 import { parseParams, runQuery } from "#lib/server/nodes/database.ts";
 import { runAgent } from "#lib/server/agent/run-agent.ts";
 import { classify } from "#lib/server/nodes/classify.ts";
@@ -318,6 +319,12 @@ export async function executeNode(
         signal,
         netPolicy(),
       );
+      return { output: result.text, meta: result.meta };
+    }
+    case "tiktok": {
+      const c = data.config;
+      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const result = await runTikTok(c, { videoUrl: fill(c.videoUrl), title: fill(c.title) }, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }
     case "x": {

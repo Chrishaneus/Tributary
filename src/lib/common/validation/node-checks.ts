@@ -513,6 +513,21 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       break;
     }
+    case "tiktok": {
+      const c = data.config;
+      if (!c.account) at("error", "Choose the TikTok account to use (connect one under Settings).");
+      const url = c.videoUrl.trim();
+      if (!url) at("error", "Enter the video's public address.");
+      else if (!url.includes("{{") && !/^https:\/\/\S+$/.test(url)) {
+        at("error", "TikTok fetches the video itself, so give a public https:// address.");
+      }
+      if (!c.title.includes("{{") && [...c.title].length > 2200)
+        at("error", "Captions can be at most 2200 characters.");
+      if (c.privacy !== "SELF_ONLY") {
+        at("warning", 'Until TikTok has reviewed the app, only "Only me" works; other choices are refused.');
+      }
+      break;
+    }
     case "x": {
       const c = data.config;
       if (!c.account) at("error", "Choose the X account to use (connect one under Settings).");

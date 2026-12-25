@@ -673,3 +673,19 @@ it("checks LinkedIn node settings", () => {
     "error: Company page posts can only be public.",
   ]);
 });
+
+it("checks TikTok node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "tiktok", { account: "tiktok:1", videoUrl: "{{input}}" }),
+      node("public", "tiktok", { account: "tiktok:1", videoUrl: "ftp://x/v.mp4", privacy: "PUBLIC_TO_EVERYONE" }),
+    ],
+    ["ok", "public"].map((id) => edge("t", id)),
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "public")).toEqual([
+    "error: TikTok fetches the video itself, so give a public https:// address.",
+    'warning: Until TikTok has reviewed the app, only "Only me" works; other choices are refused.',
+  ]);
+});

@@ -218,6 +218,17 @@ export async function accessToken(
   return { account: { ...account, tokens: next }, token: next.accessToken };
 }
 
+/** A failed call to a network, with its parsed reply for networks that put error codes there. */
+export class AccountCallError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly data: Record<string, unknown>,
+  ) {
+    super(message);
+  }
+}
+
 /**
  * Calls a network as an account, with the app's network rules. A failed call throws with the network's
  * message, and the token never shows, even if the network quotes the request back.
@@ -259,11 +270,13 @@ export async function accountCall(
       (data.message as string) ??
       text.slice(0, 200);
     const hint = res.status === 401 ? " The sign-in may have been revoked; reconnect the account under Settings." : "";
-    throw new Error(
+    throw new AccountCallError(
       `${what} failed (${res.status}): ${String(detail).replaceAll(token, "[the token]")}.${hint}`.replace(
         /\.\./g,
         ".",
       ),
+      res.status,
+      data,
     );
   }
   return { res, data };

@@ -19,6 +19,7 @@ export type NodeKind =
   | "instagram"
   | "reddit"
   | "linkedin"
+  | "tiktok"
   | "browser"
   | "rss"
   | "mcp"
@@ -502,6 +503,19 @@ export interface LinkedInConfig {
   visibility: "PUBLIC" | "CONNECTIONS";
 }
 
+/** Posts a video to TikTok from a public address, as a connected account. */
+export interface TikTokConfig {
+  /** The connected account, as "tiktok:<open id>". */
+  account: string;
+  /** The video's public https:// address, on a domain verified for the app; placeholders work. */
+  videoUrl: string;
+  /** The caption; placeholders work. */
+  title: string;
+  /** Until TikTok has reviewed the app, only SELF_ONLY works. */
+  privacy: "SELF_ONLY" | "MUTUAL_FOLLOW_FRIENDS" | "FOLLOWER_OF_CREATOR" | "PUBLIC_TO_EVERYONE";
+  disableComment: boolean;
+}
+
 /** Runs a read-only SQL query against Postgres or SQLite. */
 export interface DatabaseConfig {
   engine: "postgres" | "sqlite";
@@ -604,6 +618,7 @@ export interface NodeConfigMap {
   instagram: InstagramConfig;
   reddit: RedditConfig;
   linkedin: LinkedInConfig;
+  tiktok: TikTokConfig;
   file: FileConfig;
   datetime: DateTimeConfig;
   csv: CsvConfig;

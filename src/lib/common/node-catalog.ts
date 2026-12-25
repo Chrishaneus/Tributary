@@ -204,6 +204,10 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
     label: "LinkedIn",
     config: { account: "", author: "person", organizationId: "", text: "{{input}}", visibility: "PUBLIC" },
   },
+  tiktok: {
+    label: "TikTok",
+    config: { account: "", videoUrl: "", title: "{{input}}", privacy: "SELF_ONLY", disableComment: false },
+  },
   x: { label: "X", config: { account: "", action: "post", text: "{{input}}", replyTo: "", maxResults: 20 } },
   azure: {
     label: "Azure",
@@ -305,6 +309,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   },
   reddit: { title: "Reddit", description: "Post, comment, or read new posts", color: "#ff4500", icon: "◉" },
   linkedin: { title: "LinkedIn", description: "Post as yourself or a company page", color: "#0a66c2", icon: "in" },
+  tiktok: { title: "TikTok", description: "Post a video", color: "#25f4ee", icon: "♪" },
   x: { title: "X", description: "Post, reply, or read mentions", color: "#a3a3a3", icon: "𝕏" },
   azure: {
     title: "Azure",
@@ -351,7 +356,7 @@ export const PALETTE: { title: string; kinds: NodeKind[] }[] = [
       "mcp",
     ],
   },
-  { title: "Social", kinds: ["facebook", "instagram", "x", "reddit", "linkedin"] },
+  { title: "Social", kinds: ["facebook", "instagram", "x", "reddit", "linkedin", "tiktok"] },
   { title: "Logic", kinds: ["condition", "switch", "approval", "call", "merge", "wait", "code", "template"] },
   {
     title: "Lists and data",
