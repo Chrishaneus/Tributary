@@ -392,6 +392,7 @@ test("groups the palette and filters it by search", async ({ page }) => {
     "Start",
     "AI",
     "Connect",
+    "Social",
     "Logic",
     "Lists and data",
     "Finish",
@@ -640,4 +641,28 @@ test("a node can take its model from the run input", async ({ page }) => {
   await page.locator("#run-input").fill('{"model": "not a model"}');
   await page.getByRole("button", { name: "▶ Run", exact: true }).click();
   await expect(page.locator(".log li").last()).toHaveText(/isn't one this account can use/);
+});
+
+test("a social media node asks for a connected account, and is in the Social group", async ({ page }) => {
+  const social = page
+    .locator(".palette-category", { hasText: /^Social$/ })
+    .locator("xpath=following-sibling::div[contains(@class, 'palette')][1]");
+  await expect(social.locator(".palette-item strong")).toHaveText([
+    "Facebook",
+    "Instagram",
+    "X",
+    "Reddit",
+    "LinkedIn",
+    "TikTok",
+  ]);
+  await page
+    .locator(".palette-item")
+    .filter({ has: page.locator("strong", { hasText: /^X$/ }) })
+    .click();
+  const inspector = page.locator(".inspector");
+  await expect(inspector.getByLabel("Account")).toHaveText("No account connected");
+  await expect(inspector.getByText("Settings › Connected accounts")).toBeVisible();
+  await expect(inspector.locator(".issues li.error")).toContainText([
+    "Choose the X account to use (connect one under Settings).",
+  ]);
 });
