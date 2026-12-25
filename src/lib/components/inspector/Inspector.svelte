@@ -40,6 +40,7 @@
   import AwsSettings from "#lib/components/inspector/settings/AwsSettings.svelte";
   import GcpSettings from "#lib/components/inspector/settings/GcpSettings.svelte";
   import AzureSettings from "#lib/components/inspector/settings/AzureSettings.svelte";
+  import XSettings from "#lib/components/inspector/settings/XSettings.svelte";
   import AgentSettings from "#lib/components/inspector/settings/AgentSettings.svelte";
   import ClassifySettings from "#lib/components/inspector/settings/ClassifySettings.svelte";
   import CallSettings from "#lib/components/inspector/settings/CallSettings.svelte";
@@ -102,6 +103,7 @@
     aws: AwsSettings,
     gcp: GcpSettings,
     azure: AzureSettings,
+    x: XSettings,
     file: FileSettings,
     datetime: DateTimeSettings,
     csv: CsvSettings,

@@ -1,0 +1,63 @@
+import { accountCall } from "#lib/server/accounts/connect.ts";
+import { accountFor } from "#lib/server/nodes/social/account.ts";
+import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { XConfig } from "#lib/common/types.ts";
+
+const API = "https://api.x.com/2";
+
+/** Posts to X, replies to a post, or reads the account's recent mentions. */
+export async function runX(
+  c: XConfig,
+  filled: { text: string; replyTo: string },
+  signal: AbortSignal,
+  policy: NetPolicy,
+): Promise<{ text: string; meta: Record<string, unknown> }> {
+  const { account, token } = await accountFor(c.account, "x", policy, signal);
+  if (c.action === "mentions") {
+    const params = new URLSearchParams({
+      max_results: String(c.maxResults),
+      "tweet.fields": "created_at,author_id,conversation_id",
+      expansions: "author_id",
+      "user.fields": "username",
+    });
+    const { data } = await accountCall(
+      token,
+      `${API}/users/${account.id}/mentions?${params}`,
+      {},
+      policy,
+      signal,
+      "Reading mentions",
+    );
+    const users = new Map(
+      ((data.includes as { users?: { id: string; username: string }[] })?.users ?? []).map((u) => [u.id, u.username]),
+    );
+    const posts = ((data.data as Record<string, string>[]) ?? []).map((p) => ({
+      id: p.id,
+      text: p.text,
+      author: users.get(p.author_id) ? `@${users.get(p.author_id)}` : p.author_id,
+      createdAt: p.created_at,
+      url: `https://x.com/i/status/${p.id}`,
+    }));
+    return { text: JSON.stringify(posts, null, 2), meta: { account: account.name, posts: posts.length } };
+  }
+
+  const text = filled.text.trim();
+  if (!text) throw new Error("The post is empty.");
+  const replyTo = filled.replyTo.trim().replace(/^.*\/status\/(\d+).*$/, "$1");
+  if (c.action === "reply" && !/^\d+$/.test(replyTo)) {
+    throw new Error("Give the post to reply to as its id or its address (https://x.com/…/status/123…).");
+  }
+  const { data } = await accountCall(
+    token,
+    `${API}/tweets`,
+    { method: "POST", json: { text, ...(c.action === "reply" ? { reply: { in_reply_to_tweet_id: replyTo } } : {}) } },
+    policy,
+    signal,
+    c.action === "reply" ? "Replying" : "Posting",
+  );
+  const id = (data.data as { id: string }).id;
+  return {
+    text: JSON.stringify({ id, url: `https://x.com/i/status/${id}` }, null, 2),
+    meta: { account: account.name, id },
+  };
+}

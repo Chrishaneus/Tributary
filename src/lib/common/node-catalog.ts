@@ -178,6 +178,7 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       endpoint: "",
     },
   },
+  x: { label: "X", config: { account: "", action: "post", text: "{{input}}", replyTo: "", maxResults: 20 } },
   azure: {
     label: "Azure",
     config: {
@@ -269,6 +270,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
     color: "#4285f4",
     icon: "☁",
   },
+  x: { title: "X", description: "Post, reply, or read mentions", color: "#a3a3a3", icon: "𝕏" },
   azure: {
     title: "Azure",
     description: "Blob Storage files, Azure Functions and Service Bus",
@@ -314,6 +316,7 @@ export const PALETTE: { title: string; kinds: NodeKind[] }[] = [
       "mcp",
     ],
   },
+  { title: "Social", kinds: ["x"] },
   { title: "Logic", kinds: ["condition", "switch", "approval", "call", "merge", "wait", "code", "template"] },
   {
     title: "Lists and data",

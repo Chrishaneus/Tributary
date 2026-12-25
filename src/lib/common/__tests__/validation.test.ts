@@ -571,3 +571,25 @@ it("checks the nodes a model placeholder refers to", () => {
   expect(messages(wf, "ok")).toEqual([]);
   expect(messages(wf, "late")).toEqual(["error: {{node.after}} refers to a node that doesn't run before this one."]);
 });
+
+it("checks X node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "x", { account: "x:1", text: "{{input}}" }),
+      node("bad", "x", { account: "", text: " " }),
+      node("long", "x", { account: "x:1", text: "a".repeat(281) }),
+      node("reply", "x", { account: "x:1", action: "reply", replyTo: "" }),
+      node("mentions", "x", { account: "x:1", action: "mentions", maxResults: 500 }),
+    ],
+    ["ok", "bad", "long", "reply", "mentions"].map((id) => edge("t", id)),
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "bad")).toEqual([
+    "error: Choose the X account to use (connect one under Settings).",
+    "error: Enter the post's text.",
+  ]);
+  expect(messages(wf, "long")).toEqual(["warning: Posts over 280 characters need X Premium."]);
+  expect(messages(wf, "reply")).toEqual(["error: Enter the post to reply to (its id or address)."]);
+  expect(messages(wf, "mentions")).toEqual(["error: Read between 5 and 100 mentions."]);
+});

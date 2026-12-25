@@ -25,6 +25,7 @@ import { runFile } from "#lib/server/nodes/files.ts";
 import { runAws } from "#lib/server/nodes/cloud/aws.ts";
 import { runGcp } from "#lib/server/nodes/cloud/gcp.ts";
 import { runAzure } from "#lib/server/nodes/cloud/azure.ts";
+import { runX } from "#lib/server/nodes/social/x.ts";
 import { parseParams, runQuery } from "#lib/server/nodes/database.ts";
 import { runAgent } from "#lib/server/agent/run-agent.ts";
 import { classify } from "#lib/server/nodes/classify.ts";
@@ -282,6 +283,12 @@ export async function executeNode(
       const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
       const filled = { blob: fill(c.blob), content: fill(c.content), url: fill(c.url) };
       const result = await runAzure(c, filled, input, signal, netPolicy());
+      return { output: result.text, meta: result.meta };
+    }
+    case "x": {
+      const c = data.config;
+      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const result = await runX(c, { text: fill(c.text), replyTo: fill(c.replyTo) }, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }
     case "datetime":

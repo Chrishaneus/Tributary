@@ -68,6 +68,8 @@ result: each node passes its output to the next. Claude is the default AI step.
 | AWS                | Reads, writes or lists files in S3, calls a Lambda function, or sends an SQS message                       |
 | Google Cloud       | Reads, writes or lists Cloud Storage files, calls a Cloud Run service or function, or publishes to Pub/Sub |
 | Azure              | Reads, writes or lists Blob Storage files, calls an Azure Function, or sends a Service Bus message         |
+| **Social**         |                                                                                                            |
+| X                  | Posts, replies to a post, or reads recent mentions, as a connected account                                 |
 | **Logic**          |                                                                                                            |
 | If                 | Sends its input down the true or false branch                                                              |
 | Switch             | Sends its input down the branch of the first matching case, or `default`                                   |

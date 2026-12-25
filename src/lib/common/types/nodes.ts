@@ -14,6 +14,7 @@ export type NodeKind =
   | "aws"
   | "gcp"
   | "azure"
+  | "x"
   | "browser"
   | "rss"
   | "mcp"
@@ -416,6 +417,19 @@ export interface AzureConfig {
   functionKeySecret: string;
 }
 
+/** Posts to X as a connected account, replies, or reads its mentions. */
+export interface XConfig {
+  /** The connected account, as "x:<id>". */
+  account: string;
+  action: "post" | "reply" | "mentions";
+  /** The post's text; placeholders work. */
+  text: string;
+  /** reply: the post to reply to, by id or address; placeholders work. */
+  replyTo: string;
+  /** mentions: how many to read (5 to 100). */
+  maxResults: number;
+}
+
 /** Runs a read-only SQL query against Postgres or SQLite. */
 export interface DatabaseConfig {
   engine: "postgres" | "sqlite";
@@ -513,6 +527,7 @@ export interface NodeConfigMap {
   aws: AwsConfig;
   gcp: GcpConfig;
   azure: AzureConfig;
+  x: XConfig;
   file: FileConfig;
   datetime: DateTimeConfig;
   csv: CsvConfig;

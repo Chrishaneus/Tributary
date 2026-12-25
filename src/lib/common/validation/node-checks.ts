@@ -16,6 +16,9 @@ import {
 } from "#lib/common/validation/limits.ts";
 import { templatedText } from "#lib/common/validation/templated-text.ts";
 
+/** X's post length limit without Premium. */
+const X_POST_LIMIT = 280;
+
 /** Reports one problem on the node being checked. */
 export type Report = (severity: Issue["severity"], message: string) => void;
 
@@ -440,6 +443,21 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
           at("error", "Enter the topic's name, or projects/<project>/topics/<name>.");
         }
         if (!c.content.trim()) at("error", "Enter the message.");
+      }
+      break;
+    }
+    case "x": {
+      const c = data.config;
+      if (!c.account) at("error", "Choose the X account to use (connect one under Settings).");
+      if (c.action !== "mentions") {
+        if (!c.text.trim()) at("error", "Enter the post's text.");
+        else if (!c.text.includes("{{") && [...c.text].length > X_POST_LIMIT) {
+          at("warning", `Posts over ${X_POST_LIMIT} characters need X Premium.`);
+        }
+      }
+      if (c.action === "reply" && !c.replyTo.trim()) at("error", "Enter the post to reply to (its id or address).");
+      if (c.action === "mentions" && (!Number.isInteger(c.maxResults) || c.maxResults < 5 || c.maxResults > 100)) {
+        at("error", "Read between 5 and 100 mentions.");
       }
       break;
     }
