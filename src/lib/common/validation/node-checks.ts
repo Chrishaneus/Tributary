@@ -16,6 +16,9 @@ import {
 } from "#lib/common/validation/limits.ts";
 import { templatedText } from "#lib/common/validation/templated-text.ts";
 
+/** Instagram's caption length limit. */
+const IG_CAPTION_LIMIT = 2200;
+
 /** X's post length limit without Premium. */
 const X_POST_LIMIT = 280;
 
@@ -455,6 +458,24 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       if (c.action === "comments") {
         if (!c.postId.trim()) at("error", "Enter the post's id.");
         if (!Number.isInteger(c.limit) || c.limit < 1 || c.limit > 100) at("error", "Read between 1 and 100 comments.");
+      }
+      break;
+    }
+    case "instagram": {
+      const c = data.config;
+      if (!c.account) at("error", "Choose the Facebook account the Instagram account is linked through.");
+      else if (!c.page) at("error", "Choose the Instagram account.");
+      if (c.action !== "comments") {
+        const url = c.mediaUrl.trim();
+        if (!url) at("error", `Enter the ${c.action === "reel" ? "video" : "photo"}'s public address.`);
+        else if (!url.includes("{{") && !/^https:\/\/\S+$/.test(url)) {
+          at("error", "Instagram fetches the file itself, so give a public https:// address.");
+        }
+        if ([...c.caption].length > IG_CAPTION_LIMIT)
+          at("error", `Captions can be at most ${IG_CAPTION_LIMIT} characters.`);
+      } else {
+        if (!c.mediaId.trim()) at("error", "Enter the post's media id.");
+        if (!Number.isInteger(c.limit) || c.limit < 1 || c.limit > 50) at("error", "Read between 1 and 50 comments.");
       }
       break;
     }

@@ -27,6 +27,7 @@ import { runGcp } from "#lib/server/nodes/cloud/gcp.ts";
 import { runAzure } from "#lib/server/nodes/cloud/azure.ts";
 import { runX } from "#lib/server/nodes/social/x.ts";
 import { runFacebook } from "#lib/server/nodes/social/facebook.ts";
+import { runInstagram } from "#lib/server/nodes/social/instagram.ts";
 import { parseParams, runQuery } from "#lib/server/nodes/database.ts";
 import { runAgent } from "#lib/server/agent/run-agent.ts";
 import { classify } from "#lib/server/nodes/classify.ts";
@@ -291,6 +292,13 @@ export async function executeNode(
       const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
       const filled = { message: fill(c.message), link: fill(c.link), postId: fill(c.postId) };
       const result = await runFacebook(c, filled, signal, netPolicy());
+      return { output: result.text, meta: result.meta };
+    }
+    case "instagram": {
+      const c = data.config;
+      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const filled = { mediaUrl: fill(c.mediaUrl), caption: fill(c.caption), mediaId: fill(c.mediaId) };
+      const result = await runInstagram(c, filled, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }
     case "x": {

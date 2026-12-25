@@ -20,6 +20,8 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
       return [data.config.object, data.config.content, data.config.url];
     case "facebook":
       return [data.config.message, data.config.link, data.config.postId];
+    case "instagram":
+      return [data.config.mediaUrl, data.config.caption, data.config.mediaId];
     case "x":
       return [data.config.text, data.config.replyTo];
     case "azure":

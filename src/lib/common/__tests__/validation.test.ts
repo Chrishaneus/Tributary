@@ -608,3 +608,24 @@ it("checks Facebook node settings", () => {
   expect(messages(wf, "nopage")).toEqual(["error: Choose the Page.", "error: Enter the post's message or a link."]);
   expect(messages(wf, "comments")).toEqual(["error: Enter the post's id.", "error: Read between 1 and 100 comments."]);
 });
+
+it("checks Instagram node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "instagram", { account: "meta:1", page: "p1", mediaUrl: "{{input}}" }),
+      node("http", "instagram", { account: "meta:1", page: "p1", mediaUrl: "http://example.com/a.jpg" }),
+      node("long", "instagram", { account: "meta:1", page: "", mediaUrl: "", caption: "a".repeat(2201) }),
+    ],
+    ["ok", "http", "long"].map((id) => edge("t", id)),
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "http")).toEqual([
+    "error: Instagram fetches the file itself, so give a public https:// address.",
+  ]);
+  expect(messages(wf, "long")).toEqual([
+    "error: Choose the Instagram account.",
+    "error: Enter the photo's public address.",
+    "error: Captions can be at most 2200 characters.",
+  ]);
+});

@@ -49,6 +49,7 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   gcp: { action: ["gcs-get", "gcs-put", "gcs-list", "run-call", "pubsub-publish"], method: ["POST", "GET"] },
   x: { action: ["post", "reply", "mentions"] },
   facebook: { action: ["post", "comments"] },
+  instagram: { action: ["image", "reel", "comments"] },
   azure: { action: ["blob-get", "blob-put", "blob-list", "function-call", "servicebus-send"], method: ["POST", "GET"] },
   classify: { effort: ["low", "medium", "high", "xhigh", "max"] },
 };

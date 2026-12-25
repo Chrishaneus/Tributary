@@ -70,6 +70,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | Azure              | Reads, writes or lists Blob Storage files, calls an Azure Function, or sends a Service Bus message         |
 | **Social**         |                                                                                                            |
 | Facebook           | Posts to a Page (text and a link), or reads a post's comments                                              |
+| Instagram          | Publishes a photo or a reel on a business or creator account, or reads a post's comments                   |
 | X                  | Posts, replies to a post, or reads recent mentions, as a connected account                                 |
 | **Logic**          |                                                                                                            |
 | If                 | Sends its input down the true or false branch                                                              |

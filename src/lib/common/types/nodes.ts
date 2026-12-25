@@ -16,6 +16,7 @@ export type NodeKind =
   | "azure"
   | "x"
   | "facebook"
+  | "instagram"
   | "browser"
   | "rss"
   | "mcp"
@@ -448,6 +449,23 @@ export interface FacebookConfig {
   limit: number;
 }
 
+/** Publishes a photo or reel on an Instagram account linked to a connected Page, or reads comments. */
+export interface InstagramConfig {
+  /** The connected Meta account, as "meta:<id>". */
+  account: string;
+  /** The id of the Page the Instagram account is linked to. */
+  page: string;
+  action: "image" | "reel" | "comments";
+  /** The photo's or video's public https:// address, which Instagram fetches; placeholders work. */
+  mediaUrl: string;
+  /** Placeholders work. */
+  caption: string;
+  /** comments: the post's media id; placeholders work. */
+  mediaId: string;
+  /** comments: how many to read (at most 50). */
+  limit: number;
+}
+
 /** Runs a read-only SQL query against Postgres or SQLite. */
 export interface DatabaseConfig {
   engine: "postgres" | "sqlite";
@@ -547,6 +565,7 @@ export interface NodeConfigMap {
   azure: AzureConfig;
   x: XConfig;
   facebook: FacebookConfig;
+  instagram: InstagramConfig;
   file: FileConfig;
   datetime: DateTimeConfig;
   csv: CsvConfig;

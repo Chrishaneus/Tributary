@@ -182,6 +182,10 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
     label: "Facebook",
     config: { account: "", page: "", action: "post", message: "{{input}}", link: "", postId: "", limit: 25 },
   },
+  instagram: {
+    label: "Instagram",
+    config: { account: "", page: "", action: "image", mediaUrl: "", caption: "{{input}}", mediaId: "", limit: 25 },
+  },
   x: { label: "X", config: { account: "", action: "post", text: "{{input}}", replyTo: "", maxResults: 20 } },
   azure: {
     label: "Azure",
@@ -275,6 +279,12 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
     icon: "☁",
   },
   facebook: { title: "Facebook", description: "Post to a Page, or read comments", color: "#1877f2", icon: "f" },
+  instagram: {
+    title: "Instagram",
+    description: "Publish a photo or reel, or read comments",
+    color: "#e1306c",
+    icon: "◎",
+  },
   x: { title: "X", description: "Post, reply, or read mentions", color: "#a3a3a3", icon: "𝕏" },
   azure: {
     title: "Azure",
@@ -321,7 +331,7 @@ export const PALETTE: { title: string; kinds: NodeKind[] }[] = [
       "mcp",
     ],
   },
-  { title: "Social", kinds: ["facebook", "x"] },
+  { title: "Social", kinds: ["facebook", "instagram", "x"] },
   { title: "Logic", kinds: ["condition", "switch", "approval", "call", "merge", "wait", "code", "template"] },
   {
     title: "Lists and data",
