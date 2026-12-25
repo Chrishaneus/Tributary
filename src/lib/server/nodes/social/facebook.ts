@@ -1,0 +1,56 @@
+import { accountCall } from "#lib/server/accounts/connect.ts";
+import { GRAPH, metaPage } from "#lib/server/nodes/social/meta.ts";
+import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { FacebookConfig } from "#lib/common/types.ts";
+
+/** Posts to a Facebook Page, or reads a post's comments. */
+export async function runFacebook(
+  c: FacebookConfig,
+  filled: { message: string; link: string; postId: string },
+  signal: AbortSignal,
+  policy: NetPolicy,
+): Promise<{ text: string; meta: Record<string, unknown> }> {
+  const page = await metaPage(c.account, c.page);
+  if (c.action === "comments") {
+    const postId = filled.postId.trim();
+    if (!postId) throw new Error("Enter the post's id.");
+    const params = new URLSearchParams({
+      fields: "id,message,from,created_time",
+      filter: "toplevel",
+      limit: String(c.limit),
+    });
+    const { data } = await accountCall(
+      page.accessToken,
+      `${GRAPH}/${encodeURIComponent(postId)}/comments?${params}`,
+      {},
+      policy,
+      signal,
+      "Reading comments",
+    );
+    const comments = ((data.data as Record<string, unknown>[]) ?? []).map((m) => ({
+      id: m.id,
+      message: m.message,
+      from: (m.from as { name?: string } | undefined)?.name,
+      createdAt: m.created_time,
+    }));
+    return { text: JSON.stringify(comments, null, 2), meta: { page: page.name, comments: comments.length } };
+  }
+
+  const message = filled.message.trim();
+  const link = filled.link.trim();
+  if (!message && !link) throw new Error("The post is empty: give it a message or a link.");
+  if (link && !/^https?:\/\/\S+$/.test(link)) throw new Error("The link must be an http:// or https:// address.");
+  const { data } = await accountCall(
+    page.accessToken,
+    `${GRAPH}/${page.id}/feed`,
+    { method: "POST", form: { ...(message ? { message } : {}), ...(link ? { link } : {}) } },
+    policy,
+    signal,
+    "Posting to the Page",
+  );
+  const id = String(data.id);
+  return {
+    text: JSON.stringify({ id, url: `https://www.facebook.com/${id}` }, null, 2),
+    meta: { page: page.name, id },
+  };
+}

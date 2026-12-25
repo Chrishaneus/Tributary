@@ -15,6 +15,7 @@ export type NodeKind =
   | "gcp"
   | "azure"
   | "x"
+  | "facebook"
   | "browser"
   | "rss"
   | "mcp"
@@ -430,6 +431,23 @@ export interface XConfig {
   maxResults: number;
 }
 
+/** Posts to a Facebook Page as a connected account, or reads a post's comments. */
+export interface FacebookConfig {
+  /** The connected Meta account, as "meta:<id>". */
+  account: string;
+  /** The Page's id, one the account manages. */
+  page: string;
+  action: "post" | "comments";
+  /** The post's text; placeholders work. */
+  message: string;
+  /** An optional link to share with the post; placeholders work. */
+  link: string;
+  /** comments: the post's id; placeholders work. */
+  postId: string;
+  /** comments: how many to read. */
+  limit: number;
+}
+
 /** Runs a read-only SQL query against Postgres or SQLite. */
 export interface DatabaseConfig {
   engine: "postgres" | "sqlite";
@@ -528,6 +546,7 @@ export interface NodeConfigMap {
   gcp: GcpConfig;
   azure: AzureConfig;
   x: XConfig;
+  facebook: FacebookConfig;
   file: FileConfig;
   datetime: DateTimeConfig;
   csv: CsvConfig;

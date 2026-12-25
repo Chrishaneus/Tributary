@@ -593,3 +593,18 @@ it("checks X node settings", () => {
   expect(messages(wf, "reply")).toEqual(["error: Enter the post to reply to (its id or address)."]);
   expect(messages(wf, "mentions")).toEqual(["error: Read between 5 and 100 mentions."]);
 });
+
+it("checks Facebook node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "facebook", { account: "meta:1", page: "p1" }),
+      node("nopage", "facebook", { account: "meta:1", page: "", message: "", link: "" }),
+      node("comments", "facebook", { account: "meta:1", page: "p1", action: "comments", postId: "", limit: 0 }),
+    ],
+    ["ok", "nopage", "comments"].map((id) => edge("t", id)),
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "nopage")).toEqual(["error: Choose the Page.", "error: Enter the post's message or a link."]);
+  expect(messages(wf, "comments")).toEqual(["error: Enter the post's id.", "error: Read between 1 and 100 comments."]);
+});

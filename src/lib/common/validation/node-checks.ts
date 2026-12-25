@@ -446,6 +446,18 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       break;
     }
+    case "facebook": {
+      const c = data.config;
+      if (!c.account) at("error", "Choose the Facebook account to use (connect one under Settings).");
+      else if (!c.page) at("error", "Choose the Page.");
+      if (c.action === "post" && !c.message.trim() && !c.link.trim())
+        at("error", "Enter the post's message or a link.");
+      if (c.action === "comments") {
+        if (!c.postId.trim()) at("error", "Enter the post's id.");
+        if (!Number.isInteger(c.limit) || c.limit < 1 || c.limit > 100) at("error", "Read between 1 and 100 comments.");
+      }
+      break;
+    }
     case "x": {
       const c = data.config;
       if (!c.account) at("error", "Choose the X account to use (connect one under Settings).");
