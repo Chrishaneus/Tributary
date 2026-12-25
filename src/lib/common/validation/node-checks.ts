@@ -479,6 +479,26 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       break;
     }
+    case "reddit": {
+      const c = data.config;
+      if (!c.account) at("error", "Choose the Reddit account to use (connect one under Settings).");
+      const sub = c.subreddit.trim().replace(/^\/?r\//, "");
+      if (c.action !== "comment" && !/^\w{2,21}$/.test(sub)) at("error", "Enter the subreddit's name, such as webdev.");
+      if (c.action === "post") {
+        if (!c.title.trim()) at("error", "Enter the post's title.");
+        else if (!c.title.includes("{{") && [...c.title].length > 300)
+          at("error", "Titles can be at most 300 characters.");
+        if (c.kind === "link" && !c.url.trim()) at("error", "Enter the link's address.");
+      }
+      if (c.action === "comment") {
+        if (!c.thingId.trim()) at("error", "Enter the post (t3_…) or comment (t1_…) to reply to.");
+        if (!c.text.trim()) at("error", "Enter the comment.");
+      }
+      if (c.action === "new" && (!Number.isInteger(c.limit) || c.limit < 1 || c.limit > 100)) {
+        at("error", "Read between 1 and 100 posts.");
+      }
+      break;
+    }
     case "x": {
       const c = data.config;
       if (!c.account) at("error", "Choose the X account to use (connect one under Settings).");

@@ -72,6 +72,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | Facebook           | Posts to a Page (text and a link), or reads a post's comments                                              |
 | Instagram          | Publishes a photo or a reel on a business or creator account, or reads a post's comments                   |
 | X                  | Posts, replies to a post, or reads recent mentions, as a connected account                                 |
+| Reddit             | Submits a text or link post, comments on a post or comment, or reads a subreddit's newest posts            |
 | **Logic**          |                                                                                                            |
 | If                 | Sends its input down the true or false branch                                                              |
 | Switch             | Sends its input down the branch of the first matching case, or `default`                                   |

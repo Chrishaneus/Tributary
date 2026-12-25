@@ -176,7 +176,10 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
     extraAuthorizeParams: { duration: "permanent" },
     async identify(tokens, fetch) {
       const me = await json(
-        await fetch("https://oauth.reddit.com/api/v1/me", { headers: bearer(tokens.accessToken) }),
+        // Reddit asks every app to name itself in its User-Agent.
+        await fetch("https://oauth.reddit.com/api/v1/me", {
+          headers: { ...bearer(tokens.accessToken), "user-agent": "web:tributary:1.0" },
+        }),
         "Reading the account",
       );
       return { id: String(me.id ?? me.name), name: `u/${me.name}` };

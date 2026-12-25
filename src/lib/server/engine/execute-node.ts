@@ -28,6 +28,7 @@ import { runAzure } from "#lib/server/nodes/cloud/azure.ts";
 import { runX } from "#lib/server/nodes/social/x.ts";
 import { runFacebook } from "#lib/server/nodes/social/facebook.ts";
 import { runInstagram } from "#lib/server/nodes/social/instagram.ts";
+import { runReddit } from "#lib/server/nodes/social/reddit.ts";
 import { parseParams, runQuery } from "#lib/server/nodes/database.ts";
 import { runAgent } from "#lib/server/agent/run-agent.ts";
 import { classify } from "#lib/server/nodes/classify.ts";
@@ -299,6 +300,13 @@ export async function executeNode(
       const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
       const filled = { mediaUrl: fill(c.mediaUrl), caption: fill(c.caption), mediaId: fill(c.mediaId) };
       const result = await runInstagram(c, filled, signal, netPolicy());
+      return { output: result.text, meta: result.meta };
+    }
+    case "reddit": {
+      const c = data.config;
+      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const filled = { title: fill(c.title), text: fill(c.text), url: fill(c.url), thingId: fill(c.thingId) };
+      const result = await runReddit(c, filled, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }
     case "x": {

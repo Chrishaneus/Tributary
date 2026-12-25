@@ -17,6 +17,7 @@ export type NodeKind =
   | "x"
   | "facebook"
   | "instagram"
+  | "reddit"
   | "browser"
   | "rss"
   | "mcp"
@@ -466,6 +467,27 @@ export interface InstagramConfig {
   limit: number;
 }
 
+/** Posts to a subreddit as a connected account, comments, or reads a subreddit's newest posts. */
+export interface RedditConfig {
+  /** The connected account, as "reddit:<id>". */
+  account: string;
+  action: "post" | "comment" | "new";
+  /** The subreddit's name, without r/. */
+  subreddit: string;
+  /** post: a text post or a link post. */
+  kind: "self" | "link";
+  /** Placeholders work in title, text, url and thingId. */
+  title: string;
+  /** A text post's or comment's text (Markdown). */
+  text: string;
+  /** A link post's address. */
+  url: string;
+  /** comment: the post (t3_…) or comment (t1_…) to reply to. */
+  thingId: string;
+  /** new: how many posts to read (1 to 100). */
+  limit: number;
+}
+
 /** Runs a read-only SQL query against Postgres or SQLite. */
 export interface DatabaseConfig {
   engine: "postgres" | "sqlite";
@@ -566,6 +588,7 @@ export interface NodeConfigMap {
   x: XConfig;
   facebook: FacebookConfig;
   instagram: InstagramConfig;
+  reddit: RedditConfig;
   file: FileConfig;
   datetime: DateTimeConfig;
   csv: CsvConfig;

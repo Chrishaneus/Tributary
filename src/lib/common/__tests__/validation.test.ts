@@ -629,3 +629,26 @@ it("checks Instagram node settings", () => {
     "error: Captions can be at most 2200 characters.",
   ]);
 });
+
+it("checks Reddit node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "reddit", { account: "reddit:1", subreddit: "webdev", title: "{{input}}" }),
+      node("post", "reddit", { account: "", subreddit: "a b", title: "", kind: "link", url: "" }),
+      node("comment", "reddit", { account: "reddit:1", action: "comment", thingId: "", text: "" }),
+    ],
+    ["ok", "post", "comment"].map((id) => edge("t", id)),
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "post")).toEqual([
+    "error: Choose the Reddit account to use (connect one under Settings).",
+    "error: Enter the subreddit's name, such as webdev.",
+    "error: Enter the post's title.",
+    "error: Enter the link's address.",
+  ]);
+  expect(messages(wf, "comment")).toEqual([
+    "error: Enter the post (t3_…) or comment (t1_…) to reply to.",
+    "error: Enter the comment.",
+  ]);
+});
