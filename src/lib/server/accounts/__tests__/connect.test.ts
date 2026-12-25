@@ -91,6 +91,19 @@ describe("starting a connection", () => {
     expect(new URL(startConnect("reddit", REDIRECT)).searchParams.get("duration")).toBe("permanent");
   });
 
+  it("asks for LinkedIn's company page permission only when chosen", () => {
+    expect(new URL(startConnect("linkedin", REDIRECT)).searchParams.get("scope")).toBe(
+      "openid profile w_member_social",
+    );
+    expect(new URL(startConnect("linkedin", REDIRECT, true)).searchParams.get("scope")).toBe(
+      "openid profile w_member_social w_organization_social",
+    );
+    expect(providerStatuses().find((p) => p.id === "linkedin")?.optional).toEqual({
+      id: "organizations",
+      label: "with company pages",
+    });
+  });
+
   it("says which secrets to set when a network's app isn't set up", () => {
     const saved = process.env.SECRET_LINKEDIN_CLIENT_SECRET;
     delete process.env.SECRET_LINKEDIN_CLIENT_SECRET;

@@ -652,3 +652,24 @@ it("checks Reddit node settings", () => {
     "error: Enter the comment.",
   ]);
 });
+
+it("checks LinkedIn node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "linkedin", { account: "linkedin:1" }),
+      node("org", "linkedin", {
+        account: "linkedin:1",
+        author: "organization",
+        organizationId: "x",
+        visibility: "CONNECTIONS",
+      }),
+    ],
+    ["ok", "org"].map((id) => edge("t", id)),
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "org")).toEqual([
+    "error: Enter the company page's organization id (the number in its admin address).",
+    "error: Company page posts can only be public.",
+  ]);
+});

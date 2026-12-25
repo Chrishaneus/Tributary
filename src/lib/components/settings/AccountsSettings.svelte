@@ -27,14 +27,14 @@
    * Opens the network's sign-in page in a new tab (in the desktop app, the default browser) and waits for
    * the new account to show up.
    */
-  async function connect(provider: AccountProvider) {
+  async function connect(provider: AccountProvider, withOptional = false) {
     // Opened before the request, so the browser doesn't take it for an unwanted popup.
     const tab = window.open("", "_blank");
     if (tab) tab.opener = null;
     busy[provider] = true;
     const before = new Set(accounts.list.map((a) => a.key));
     try {
-      const { url } = await api.connectAccount(provider);
+      const { url } = await api.connectAccount(provider, withOptional);
       if (tab) tab.location.href = url;
       else window.open(url, "_blank", "noopener");
       messages[provider] = { ok: true, text: "Finish signing in on the page that opened…" };
@@ -105,6 +105,17 @@
               >
                 {busy[provider.id] ? "Connecting…" : "Connect"}
               </Button>
+              {#if provider.optional}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!provider.configured || busy[provider.id]}
+                  onclick={() => connect(provider.id, true)}
+                  title="Asks for permissions only apps the network has approved get"
+                >
+                  Connect {provider.optional.label}
+                </Button>
+              {/if}
             </div>
           </div>
           {#if message}

@@ -73,6 +73,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | Instagram          | Publishes a photo or a reel on a business or creator account, or reads a post's comments                   |
 | X                  | Posts, replies to a post, or reads recent mentions, as a connected account                                 |
 | Reddit             | Submits a text or link post, comments on a post or comment, or reads a subreddit's newest posts            |
+| LinkedIn           | Posts text as the connected member, or as a company page they administer                                   |
 | **Logic**          |                                                                                                            |
 | If                 | Sends its input down the true or false branch                                                              |
 | Switch             | Sends its input down the branch of the first matching case, or `default`                                   |
@@ -446,7 +447,9 @@ needs an app you register with it (Meta for Facebook and Instagram, X, Reddit, L
    settings) as its redirect address.
 2. Put the app's ID and secret in `.env` as `SECRET_<NETWORK>_CLIENT_ID` and
    `SECRET_<NETWORK>_CLIENT_SECRET` (`META`, `X`, `REDDIT`, `LINKEDIN`, `TIKTOK`), and restart.
-3. Click **Connect**, sign in on the network's page, and allow the app.
+3. Click **Connect**, sign in on the network's page, and allow the app. For LinkedIn company pages, use
+   **Connect with company pages**, which also asks for `w_organization_social` (LinkedIn must have
+   approved the app for it).
 
 Tokens are kept in `data/accounts.json` (readable only by its owner) and never sent to the browser.
 They're renewed by themselves where the network allows it (X, Reddit, TikTok); Meta's last about 60 days

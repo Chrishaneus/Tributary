@@ -44,6 +44,7 @@
   import FacebookSettings from "#lib/components/inspector/settings/FacebookSettings.svelte";
   import InstagramSettings from "#lib/components/inspector/settings/InstagramSettings.svelte";
   import RedditSettings from "#lib/components/inspector/settings/RedditSettings.svelte";
+  import LinkedInSettings from "#lib/components/inspector/settings/LinkedInSettings.svelte";
   import AgentSettings from "#lib/components/inspector/settings/AgentSettings.svelte";
   import ClassifySettings from "#lib/components/inspector/settings/ClassifySettings.svelte";
   import CallSettings from "#lib/components/inspector/settings/CallSettings.svelte";
@@ -110,6 +111,7 @@
     facebook: FacebookSettings,
     instagram: InstagramSettings,
     reddit: RedditSettings,
+    linkedin: LinkedInSettings,
     file: FileSettings,
     datetime: DateTimeSettings,
     csv: CsvSettings,

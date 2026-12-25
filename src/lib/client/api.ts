@@ -136,8 +136,10 @@ export const api = {
   listAccounts: () =>
     fetch("/api/accounts").then((r) => json<{ accounts: AccountSummary[]; providers: ProviderStatus[] }>(r)),
   /** Starts connecting an account: the network's sign-in page to open. */
-  connectAccount: (provider: AccountProvider) =>
-    fetch(`/api/accounts/${provider}/connect`, { method: "POST" }).then((r) => json<{ url: string }>(r)),
+  connectAccount: (provider: AccountProvider, withOptional = false) =>
+    fetch(`/api/accounts/${provider}/connect${withOptional ? "?with=optional" : ""}`, { method: "POST" }).then((r) =>
+      json<{ url: string }>(r),
+    ),
   disconnectAccount: (key: string) =>
     fetch(`/api/accounts/${encodeURIComponent(key)}`, { method: "DELETE" }).then((r) => json<{ ok: boolean }>(r)),
 };

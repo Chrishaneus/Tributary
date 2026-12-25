@@ -26,4 +26,6 @@ export interface ProviderStatus {
   /** The secrets to set, such as SECRET_X_CLIENT_ID. */
   secrets: [string, string];
   note: string;
+  /** A second way to connect that asks for permissions only approved apps get, such as LinkedIn's company pages. */
+  optional?: { id: string; label: string };
 }

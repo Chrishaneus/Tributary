@@ -24,6 +24,8 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
       return [data.config.mediaUrl, data.config.caption, data.config.mediaId];
     case "reddit":
       return [data.config.title, data.config.text, data.config.url, data.config.thingId];
+    case "linkedin":
+      return [data.config.text];
     case "x":
       return [data.config.text, data.config.replyTo];
     case "azure":

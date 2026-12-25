@@ -38,6 +38,8 @@ export interface ProviderSpec {
   authorizeUrl: string;
   tokenUrl: string;
   scopes: string[];
+  /** Permissions a network grants only to approved apps, asked for only when chosen in the settings. */
+  optionalScopes?: { id: string; label: string; scopes: string[] };
   scopeSeparator: " " | ",";
   /** The name of the app's ID in requests: OAuth's client_id, or TikTok's client_key. */
   clientIdParam: "client_id" | "client_key";
@@ -192,6 +194,7 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
     authorizeUrl: "https://www.linkedin.com/oauth/v2/authorization",
     tokenUrl: "https://www.linkedin.com/oauth/v2/accessToken",
     scopes: ["openid", "profile", "w_member_social"],
+    optionalScopes: { id: "organizations", label: "with company pages", scopes: ["w_organization_social"] },
     scopeSeparator: " ",
     clientIdParam: "client_id",
     clientAuth: "body",

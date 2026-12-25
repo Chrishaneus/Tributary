@@ -41,6 +41,7 @@ export function providerStatuses(): ProviderStatus[] {
       id: spec.id,
       name: spec.name,
       configured: secrets.every((name) => Boolean(process.env[name])),
+      ...(spec.optionalScopes ? { optional: { id: spec.optionalScopes.id, label: spec.optionalScopes.label } } : {}),
       secrets,
       note: spec.note,
     };
@@ -69,7 +70,7 @@ const pending = new Map<
 >();
 
 /** Starts connecting an account; returns the network's sign-in address to open. */
-export function startConnect(provider: AccountProvider, redirectUri: string): string {
+export function startConnect(provider: AccountProvider, redirectUri: string, withOptional = false): string {
   const spec = PROVIDERS[provider];
   const { clientId } = appCredentials(spec);
   for (const [state, p] of pending) if (Date.now() - p.startedAt > SIGN_IN_MS) pending.delete(state);
@@ -80,7 +81,7 @@ export function startConnect(provider: AccountProvider, redirectUri: string): st
     [spec.clientIdParam]: clientId,
     response_type: "code",
     redirect_uri: redirectUri,
-    scope: spec.scopes.join(spec.scopeSeparator),
+    scope: [...spec.scopes, ...(withOptional ? (spec.optionalScopes?.scopes ?? []) : [])].join(spec.scopeSeparator),
     state,
     ...spec.extraAuthorizeParams,
     ...(verifier

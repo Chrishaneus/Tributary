@@ -499,6 +499,20 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       break;
     }
+    case "linkedin": {
+      const c = data.config;
+      if (!c.account) at("error", "Choose the LinkedIn account to use (connect one under Settings).");
+      if (!c.text.trim()) at("error", "Enter the post's text.");
+      else if (!c.text.includes("{{") && [...c.text].length > 3000)
+        at("error", "LinkedIn posts can be at most 3000 characters.");
+      if (c.author === "organization") {
+        if (!/^(urn:li:organization:)?\d+$/.test(c.organizationId.trim())) {
+          at("error", "Enter the company page's organization id (the number in its admin address).");
+        }
+        if (c.visibility === "CONNECTIONS") at("error", "Company page posts can only be public.");
+      }
+      break;
+    }
     case "x": {
       const c = data.config;
       if (!c.account) at("error", "Choose the X account to use (connect one under Settings).");

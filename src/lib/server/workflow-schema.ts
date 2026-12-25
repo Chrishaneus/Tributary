@@ -51,6 +51,7 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   facebook: { action: ["post", "comments"] },
   instagram: { action: ["image", "reel", "comments"] },
   reddit: { action: ["post", "comment", "new"], kind: ["self", "link"] },
+  linkedin: { author: ["person", "organization"], visibility: ["PUBLIC", "CONNECTIONS"] },
   azure: { action: ["blob-get", "blob-put", "blob-list", "function-call", "servicebus-send"], method: ["POST", "GET"] },
   classify: { effort: ["low", "medium", "high", "xhigh", "max"] },
 };
