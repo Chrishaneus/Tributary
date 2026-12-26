@@ -132,6 +132,7 @@ beforeAll(async () => {
     SECRET_LEAK_DISCORD: `https://127.0.0.1:${port(echo)}/discord/${secret("discord")}`,
     SECRET_LEAK_TEAMS: `https://127.0.0.1:${port(echo)}/teams/${secret("teams")}`,
     SECRET_LEAK_MCP: secret("mcp"),
+    SECRET_LEAK_WHATSAPP: secret("whatsapp"),
     SECRET_LEAK_TELEGRAM: `123:${secret("telegram")}`,
     SECRET_LEAK_AWS_KEY: secret("aws-key"),
     SECRET_LEAK_AWS_SECRET: secret("aws-secret"),
@@ -179,7 +180,7 @@ afterAll(async () => {
 });
 
 /** Hosts of services that can't be pointed elsewhere, whose requests go to the quoting server. */
-const FIXED_HOSTS = new Set(["api.telegram.org"]);
+const FIXED_HOSTS = new Set(["api.telegram.org", "graph.facebook.com"]);
 
 /** The node kinds that read a secret, each set up to reach the quoting servers. */
 const CASES: { name: string; kind: NodeKind; config: Record<string, unknown>; quoted: string | null }[] = [
@@ -241,6 +242,12 @@ const CASES: { name: string; kind: NodeKind; config: Record<string, unknown>; qu
     kind: "telegram",
     config: { tokenSecret: "LEAK_TELEGRAM", chatId: "1" },
     quoted: "LEAK_TELEGRAM",
+  },
+  {
+    name: "WhatsApp",
+    kind: "whatsapp",
+    config: { tokenSecret: "LEAK_WHATSAPP", phoneNumberId: "1065", to: "+15550100100" },
+    quoted: "LEAK_WHATSAPP",
   },
   {
     name: "AWS (S3, with a session token)",

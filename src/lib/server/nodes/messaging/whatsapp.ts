@@ -1,0 +1,89 @@
+// WhatsApp, through Meta's WhatsApp Business Platform (Cloud API), with an access token kept as a secret,
+// such as a system user's token, which doesn't expire. Checked against Meta's documentation in December
+// 2026.
+import { GRAPH_VERSION } from "#lib/server/accounts/providers.ts";
+import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { fillSecrets } from "#lib/server/security/secrets.ts";
+import { WHATSAPP_TEXT_LIMIT, whatsappNumber } from "#lib/common/messaging.ts";
+import type { WhatsAppConfig } from "#lib/common/types.ts";
+
+/** What some of WhatsApp's error codes mean for the person, by code. */
+const HINTS: Record<number, string> = {
+  131047:
+    "More than 24 hours have passed since this person last wrote, so only a template message can be sent: choose Template.",
+  131030: "While the app is in development, the number must be on the phone number's list of test recipients.",
+  131026: "The number can't receive the message: it may not be on WhatsApp.",
+  132000: "The number of values doesn't match the template's placeholders.",
+  132001: "No approved template has that name in that language.",
+  132012: "A value is in the wrong format for the template.",
+  133010: "The sending phone number isn't registered with the Cloud API yet.",
+  190: "Check the access token: it may have expired or been revoked.",
+};
+
+/** Sends a WhatsApp message: free text inside the 24-hour window, or an approved template at any time. */
+export async function runWhatsApp(
+  c: WhatsAppConfig,
+  filled: { to: string; text: string; params: string },
+  signal: AbortSignal,
+  policy: NetPolicy,
+): Promise<{ text: string; meta: Record<string, unknown> }> {
+  const token = fillSecrets(`{{secret.${c.tokenSecret.trim()}}}`);
+  const from = c.phoneNumberId.trim();
+  if (!/^\d+$/.test(from)) throw new Error("Enter the phone number id (a number, from the app's WhatsApp settings).");
+  const to = whatsappNumber(filled.to);
+  if (!to) throw new Error("Give the recipient's number with its country code, such as +44 7700 900123.");
+
+  let message: Record<string, unknown>;
+  if (c.mode === "template") {
+    const name = c.template.trim();
+    if (!name) throw new Error("Enter the template's name.");
+    const values = filled.params.split("\n").map((v) => v.trim());
+    while (values.length && !values[values.length - 1]) values.pop();
+    message = {
+      type: "template",
+      template: {
+        name,
+        language: { code: c.language.trim() || "en_US" },
+        ...(values.length
+          ? { components: [{ type: "body", parameters: values.map((text) => ({ type: "text", text })) }] }
+          : {}),
+      },
+    };
+  } else {
+    const body = filled.text.trim();
+    if (!body) throw new Error("The message is empty.");
+    if ([...body].length > WHATSAPP_TEXT_LIMIT) {
+      throw new Error(
+        `WhatsApp messages can be at most ${WHATSAPP_TEXT_LIMIT} characters; this one has ${[...body].length}.`,
+      );
+    }
+    message = { type: "text", text: { body, preview_url: /https?:\/\//.test(body) } };
+  }
+
+  const res = await guardedFetch(
+    `https://graph.facebook.com/${GRAPH_VERSION}/${from}/messages`,
+    {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to, ...message }),
+      signal,
+    },
+    policy,
+  );
+  const text = await res.text();
+  let data: Record<string, unknown> = {};
+  try {
+    data = JSON.parse(text);
+  } catch {
+    // Not JSON.
+  }
+  if (!res.ok) {
+    const error = data.error as { message?: string; code?: number; error_data?: { details?: string } } | undefined;
+    const detail = error?.error_data?.details ?? error?.message ?? text.slice(0, 200);
+    const hint = error?.code !== undefined ? HINTS[error.code] : undefined;
+    throw new Error(`WhatsApp refused the message (${res.status}): ${detail}${hint ? ` ${hint}` : ""}`);
+  }
+  const id = (data.messages as { id: string }[] | undefined)?.[0]?.id;
+  const waId = (data.contacts as { wa_id: string }[] | undefined)?.[0]?.wa_id ?? to;
+  return { text: JSON.stringify({ messageId: id, to: waId }, null, 2), meta: { to: waId, messageId: id } };
+}

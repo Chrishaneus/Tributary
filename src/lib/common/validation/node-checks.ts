@@ -15,7 +15,7 @@ import {
   MAX_WAIT_SECONDS,
 } from "#lib/common/validation/limits.ts";
 import { templatedText } from "#lib/common/validation/templated-text.ts";
-import { TELEGRAM_CHAT, TELEGRAM_TEXT_LIMIT } from "#lib/common/messaging.ts";
+import { TELEGRAM_CHAT, TELEGRAM_TEXT_LIMIT, WHATSAPP_TEXT_LIMIT, whatsappNumber } from "#lib/common/messaging.ts";
 
 /** Instagram's caption length limit. */
 const IG_CAPTION_LIMIT = 2200;
@@ -526,6 +526,30 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
         at("error", "Captions can be at most 2200 characters.");
       if (c.privacy !== "SELF_ONLY") {
         at("warning", 'Until TikTok has reviewed the app, only "Only me" works; other choices are refused.');
+      }
+      break;
+    }
+    case "whatsapp": {
+      const c = data.config;
+      if (!/^[A-Za-z0-9_]+$/.test(c.tokenSecret)) {
+        at("error", "The access token secret name may only contain letters, digits and _.");
+      }
+      if (!/^\d+$/.test(c.phoneNumberId.trim())) {
+        at("error", "Enter the phone number id: a number from the app's WhatsApp › API setup page.");
+      }
+      const to = c.to.trim();
+      if (!to) at("error", "Enter the recipient's number.");
+      else if (!to.includes("{{") && !whatsappNumber(to)) {
+        at("error", "Give the recipient's number with its country code, such as +44 7700 900123.");
+      }
+      if (c.mode === "template") {
+        if (!c.template.trim()) at("error", "Enter the approved template's name.");
+        if (!/^[a-z]{2,3}(_[A-Z]{2})?$/.test(c.language.trim()))
+          at("error", "Enter the template's language code, such as en_US.");
+      } else if (!c.text.trim()) {
+        at("error", "Enter the message.");
+      } else if (!c.text.includes("{{") && [...c.text].length > WHATSAPP_TEXT_LIMIT) {
+        at("error", `WhatsApp messages can be at most ${WHATSAPP_TEXT_LIMIT} characters.`);
       }
       break;
     }

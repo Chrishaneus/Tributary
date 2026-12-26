@@ -47,6 +47,7 @@
   import LinkedInSettings from "#lib/components/inspector/settings/LinkedInSettings.svelte";
   import TikTokSettings from "#lib/components/inspector/settings/TikTokSettings.svelte";
   import TelegramSettings from "#lib/components/inspector/settings/TelegramSettings.svelte";
+  import WhatsAppSettings from "#lib/components/inspector/settings/WhatsAppSettings.svelte";
   import AgentSettings from "#lib/components/inspector/settings/AgentSettings.svelte";
   import ClassifySettings from "#lib/components/inspector/settings/ClassifySettings.svelte";
   import CallSettings from "#lib/components/inspector/settings/CallSettings.svelte";
@@ -116,6 +117,7 @@
     linkedin: LinkedInSettings,
     tiktok: TikTokSettings,
     telegram: TelegramSettings,
+    whatsapp: WhatsAppSettings,
     file: FileSettings,
     datetime: DateTimeSettings,
     csv: CsvSettings,

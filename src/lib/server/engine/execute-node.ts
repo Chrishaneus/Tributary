@@ -32,6 +32,7 @@ import { runReddit } from "#lib/server/nodes/social/reddit.ts";
 import { runLinkedIn } from "#lib/server/nodes/social/linkedin.ts";
 import { runTikTok } from "#lib/server/nodes/social/tiktok.ts";
 import { runTelegram } from "#lib/server/nodes/messaging/telegram.ts";
+import { runWhatsApp } from "#lib/server/nodes/messaging/whatsapp.ts";
 import { parseParams, runQuery } from "#lib/server/nodes/database.ts";
 import { runAgent } from "#lib/server/agent/run-agent.ts";
 import { classify } from "#lib/server/nodes/classify.ts";
@@ -327,6 +328,17 @@ export async function executeNode(
       const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
       const result = await runTikTok(c, { videoUrl: fill(c.videoUrl), title: fill(c.title) }, signal, netPolicy());
       return { output: result.text, meta: result.meta };
+    }
+    case "whatsapp": {
+      const c = data.config;
+      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const result = await runWhatsApp(
+        c,
+        { to: fill(c.to), text: fill(c.text), params: fill(c.params) },
+        signal,
+        netPolicy(),
+      );
+      return { output: input, meta: result.meta };
     }
     case "telegram": {
       const c = data.config;

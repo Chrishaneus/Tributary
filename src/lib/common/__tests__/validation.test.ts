@@ -711,3 +711,31 @@ it("checks Telegram node settings", () => {
   ]);
   expect(messages(wf, "read")).toEqual(["error: Read between 1 and 100 messages."]);
 });
+
+it("checks WhatsApp node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "whatsapp", { phoneNumberId: "1065", to: "+1 (415) 555-0100" }),
+      node("tpl", "whatsapp", { phoneNumberId: "1065", to: "{{input}}", mode: "template", template: "" }),
+      node("bad", "whatsapp", { phoneNumberId: "+1 415", to: "555", text: "", language: "English" }),
+    ],
+    ["ok", "tpl", "bad"].map((id) => edge("t", id)),
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "tpl")).toEqual(["error: Enter the approved template's name."]);
+  expect(messages(wf, "bad")).toEqual([
+    "error: Enter the phone number id: a number from the app's WhatsApp › API setup page.",
+    "error: Give the recipient's number with its country code, such as +44 7700 900123.",
+    "error: Enter the message.",
+  ]);
+});
+
+it("reads WhatsApp numbers the way people write them", async () => {
+  const { whatsappNumber } = await import("#lib/common/messaging.ts");
+  expect(whatsappNumber("+44 7700 900123")).toBe("447700900123");
+  expect(whatsappNumber("0044-7700-900123")).toBe("447700900123");
+  expect(whatsappNumber("(415) 555 0100")).toBe("4155550100");
+  expect(whatsappNumber("07700 900123")).toBe("");
+  expect(whatsappNumber("call me")).toBe("");
+});

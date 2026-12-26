@@ -21,6 +21,7 @@ export type NodeKind =
   | "linkedin"
   | "tiktok"
   | "telegram"
+  | "whatsapp"
   | "browser"
   | "rss"
   | "mcp"
@@ -596,6 +597,26 @@ export interface TelegramConfig {
   limit: number;
 }
 
+/** Sends a WhatsApp message through the WhatsApp Business Platform (Cloud API). */
+export interface WhatsAppConfig {
+  /** Secret holding the access token: "WHATSAPP_TOKEN" reads SECRET_WHATSAPP_TOKEN. */
+  tokenSecret: string;
+  /** The id of the business phone number to send from (not the number itself). */
+  phoneNumberId: string;
+  /** The recipient's number with its country code; placeholders work. */
+  to: string;
+  /** Free text works only within 24 hours of the person's last message; templates work any time. */
+  mode: "text" | "template";
+  /** text: the message; placeholders work. */
+  text: string;
+  /** template: the approved template's name. */
+  template: string;
+  /** template: its language code, such as en_US. */
+  language: string;
+  /** template: the values of its body placeholders, one per line, in order; placeholders work. */
+  params: string;
+}
+
 /** Runs another saved workflow as one step. */
 export interface CallConfig {
   /** Id of the saved workflow to run. */
@@ -640,6 +661,7 @@ export interface NodeConfigMap {
   linkedin: LinkedInConfig;
   tiktok: TikTokConfig;
   telegram: TelegramConfig;
+  whatsapp: WhatsAppConfig;
   file: FileConfig;
   datetime: DateTimeConfig;
   csv: CsvConfig;
