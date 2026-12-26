@@ -5,6 +5,7 @@ export type NodeKind =
   | "claude"
   | "agent"
   | "classify"
+  | "embeddings"
   | "http"
   | "git"
   | "slack"
@@ -677,6 +678,22 @@ export interface MessengerConfig {
   limit: number;
 }
 
+/** Finds the items of a list most like a query, by their embeddings from an OpenAI-compatible or Gemini provider. */
+export interface EmbeddingsConfig {
+  /** The provider's id; it must make embeddings (an OpenAI-compatible API or Gemini). */
+  provider: string;
+  /** The embedding model; empty for the provider kind's usual one. */
+  model: string;
+  /** What to compare the items with; placeholders work. */
+  query: string;
+  /** The items: a JSON list, or one per line; placeholders work. */
+  items: string;
+  /** For a list of objects, the field whose text is compared; empty compares the whole object. */
+  field: string;
+  /** How many of the closest items to output. */
+  topK: number;
+}
+
 /** Runs another saved workflow as one step. */
 export interface CallConfig {
   /** Id of the saved workflow to run. */
@@ -688,6 +705,7 @@ export interface CallConfig {
 export interface NodeConfigMap {
   trigger: TriggerConfig;
   classify: ClassifyConfig;
+  embeddings: EmbeddingsConfig;
   agent: AgentConfig;
   claude: ClaudeConfig;
   http: HttpConfig;

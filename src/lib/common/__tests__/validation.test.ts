@@ -821,3 +821,21 @@ it("checks Teams node settings when it sends as an account", () => {
     "error: Read between 1 and 50 messages.",
   ]);
 });
+
+it("checks Embeddings node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "embeddings", { provider: "ollama", items: "{{input}}" }),
+      node("bad", "embeddings", { query: "", topK: 0 }),
+    ],
+    ["ok", "bad"].map((id) => edge("t", id)),
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "bad")).toEqual([
+    "error: Choose a provider that makes embeddings: an OpenAI-compatible API or Gemini (Settings › Providers).",
+    "error: Enter the query to compare the items with.",
+    "error: Enter the items: a JSON list, or one per line.",
+    "error: Output between 1 and 100 items.",
+  ]);
+});

@@ -157,6 +157,9 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider }),
     }).then((r) => json<{ message: string }>(r)),
+  /** A provider's embedding models, for the Embeddings node. */
+  embeddingModels: (provider: string) =>
+    fetch(`/api/models/embeddings?provider=${encodeURIComponent(provider)}`).then((r) => json<{ models: string[] }>(r)),
 };
 
 /** Starts a run and calls `onEvent` for each streamed event until the run ends. */

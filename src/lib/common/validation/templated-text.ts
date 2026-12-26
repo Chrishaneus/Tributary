@@ -6,6 +6,8 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
   switch (data.kind) {
     case "call":
       return [data.config.input];
+    case "embeddings":
+      return [data.config.query, data.config.items];
     case "classify":
       return [data.config.text, data.config.instructions, data.config.model];
     case "agent":

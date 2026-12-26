@@ -636,6 +636,19 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       break;
     }
+    case "embeddings": {
+      const c = data.config;
+      if (!c.provider.trim()) {
+        at(
+          "error",
+          "Choose a provider that makes embeddings: an OpenAI-compatible API or Gemini (Settings › Providers).",
+        );
+      }
+      if (!c.query.trim()) at("error", "Enter the query to compare the items with.");
+      if (!c.items.trim()) at("error", "Enter the items: a JSON list, or one per line.");
+      if (!Number.isInteger(c.topK) || c.topK < 1 || c.topK > 100) at("error", "Output between 1 and 100 items.");
+      break;
+    }
     case "telegram": {
       const c = data.config;
       if (!/^[A-Za-z0-9_]+$/.test(c.tokenSecret)) {

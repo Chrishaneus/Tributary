@@ -19,6 +19,10 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       effort: "low",
     },
   },
+  embeddings: {
+    label: "Embeddings",
+    config: { provider: "", model: "", query: "{{input}}", items: "", field: "", topK: 5 },
+  },
   agent: {
     label: "Agent",
     config: {
@@ -312,6 +316,12 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   },
   agent: { title: "Agent", description: "Let Claude use tools over several steps", color: "#c2410c", icon: "✧" },
   claude: { title: "Claude", description: "Ask Claude to process the input", color: "#d97757", icon: "✦" },
+  embeddings: {
+    title: "Embeddings",
+    description: "Find the items most like a query",
+    color: "#0d9488",
+    icon: "≈",
+  },
   http: { title: "HTTP request", description: "Call an external URL or API", color: "#3b82f6", icon: "⇄" },
   email: { title: "Email", description: "Send an email", color: "#3b82f6", icon: "✉" },
   teams: { title: "Teams message", description: "Post to a Teams channel or chat", color: "#6264a7", icon: "T" },
@@ -399,7 +409,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
 /** The node palette, by category, in the order the sidebar shows them. Every node kind appears once. */
 export const PALETTE: { title: string; kinds: NodeKind[] }[] = [
   { title: "Start", kinds: ["trigger"] },
-  { title: "AI", kinds: ["claude", "agent", "classify"] },
+  { title: "AI", kinds: ["claude", "agent", "classify", "embeddings"] },
   {
     title: "Connect",
     kinds: ["http", "git", "browser", "rss", "database", "file", "aws", "gcp", "azure", "mcp"],

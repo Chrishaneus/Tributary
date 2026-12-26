@@ -32,6 +32,7 @@ import { runReddit } from "#lib/server/nodes/social/reddit.ts";
 import { runLinkedIn } from "#lib/server/nodes/social/linkedin.ts";
 import { runTikTok } from "#lib/server/nodes/social/tiktok.ts";
 import { runTelegram } from "#lib/server/nodes/messaging/telegram.ts";
+import { runEmbeddings } from "#lib/server/nodes/embeddings.ts";
 import { runWhatsApp } from "#lib/server/nodes/messaging/whatsapp.ts";
 import { runViber } from "#lib/server/nodes/messaging/viber.ts";
 import { runMessenger } from "#lib/server/nodes/messaging/messenger.ts";
@@ -367,6 +368,18 @@ export async function executeNode(
       const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
       const result = await runViber(c, { receivers: fill(c.receivers), text: fill(c.text) }, signal, netPolicy());
       return { output: input, meta: result.meta };
+    }
+    case "embeddings": {
+      const c = data.config;
+      const result = await runEmbeddings(
+        c,
+        {
+          query: renderTemplate(c.query, input, ctx.outputs, vars),
+          items: renderTemplate(c.items, input, ctx.outputs, vars),
+        },
+        signal,
+      );
+      return { output: result.text, meta: result.meta };
     }
     case "telegram": {
       const c = data.config;

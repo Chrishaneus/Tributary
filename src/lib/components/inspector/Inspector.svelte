@@ -47,6 +47,7 @@
   import LinkedInSettings from "#lib/components/inspector/settings/LinkedInSettings.svelte";
   import TikTokSettings from "#lib/components/inspector/settings/TikTokSettings.svelte";
   import TelegramSettings from "#lib/components/inspector/settings/TelegramSettings.svelte";
+  import EmbeddingsSettings from "#lib/components/inspector/settings/EmbeddingsSettings.svelte";
   import WhatsAppSettings from "#lib/components/inspector/settings/WhatsAppSettings.svelte";
   import ViberSettings from "#lib/components/inspector/settings/ViberSettings.svelte";
   import MessengerSettings from "#lib/components/inspector/settings/MessengerSettings.svelte";
@@ -119,6 +120,7 @@
     linkedin: LinkedInSettings,
     tiktok: TikTokSettings,
     telegram: TelegramSettings,
+    embeddings: EmbeddingsSettings,
     whatsapp: WhatsAppSettings,
     viber: ViberSettings,
     messenger: MessengerSettings,
