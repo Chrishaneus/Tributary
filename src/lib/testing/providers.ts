@@ -1,0 +1,36 @@
+// Test helpers for providers: a temporary providers.json, and server-sent event replies.
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterAll, afterEach, beforeAll } from "vitest";
+import { forgetModelLists } from "#lib/server/providers/models.ts";
+import { forgetProviders, writeProviders } from "#lib/server/providers/store.ts";
+import type { ProviderConfig } from "#lib/common/providers.ts";
+
+/** Points PROVIDERS_CONFIG at a temporary file for the test file; returns a function that writes it. */
+export function tempProviders() {
+  let tmp = "";
+  beforeAll(async () => {
+    tmp = await mkdtemp(path.join(tmpdir(), "providers-"));
+    process.env.PROVIDERS_CONFIG = path.join(tmp, "providers.json");
+  });
+  afterEach(async () => {
+    await rm(process.env.PROVIDERS_CONFIG!, { force: true });
+    forgetProviders();
+    forgetModelLists();
+  });
+  afterAll(async () => {
+    delete process.env.PROVIDERS_CONFIG;
+    forgetProviders();
+    await rm(tmp, { recursive: true, force: true });
+  });
+  return (providers: Partial<ProviderConfig>[], fallback = "") =>
+    writeProviders({ default: fallback, providers: providers.map((p) => ({ label: "", ...p })) });
+}
+
+/** A streamed reply of server-sent events, one per item (objects as JSON). */
+export const sse = (events: unknown[], status = 200) =>
+  new Response(events.map((e) => `data: ${typeof e === "string" ? e : JSON.stringify(e)}\n\n`).join(""), {
+    status,
+    headers: { "content-type": "text/event-stream" },
+  });

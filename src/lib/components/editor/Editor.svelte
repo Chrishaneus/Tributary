@@ -28,7 +28,15 @@
   import { commonEntries, ownEntries } from "#lib/client/editor/menu/nodes/index.ts";
   import { groups, type MenuEntry, type OpenMenu } from "#lib/client/editor/menu/types.ts";
   import { draftMenu, runMenu, workflowMenu, type ListCommands } from "#lib/client/editor/menu/list-menus.ts";
-  import { effectiveModel, modelDefaults, modelLabel, modelList } from "#lib/client/state/model-list.svelte.ts";
+  import {
+    effectiveModel,
+    fetchedModelList,
+    loadModels,
+    modelDefaults,
+    modelLabel,
+    modelList,
+    providers,
+  } from "#lib/client/state/model-list.svelte.ts";
   import { modelOptions } from "#lib/client/editor/menu/nodes/shared.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
   import { fieldId } from "#lib/components/inspector/fields.ts";
@@ -129,9 +137,25 @@
   const issues = $derived(
     validateWorkflow(
       { nodes: nodes as WorkflowNode[], edges: edges as WorkflowEdge[], defaultModel: meta.defaultModel },
-      { models: modelList, serverDefault: defaultModel },
+      {
+        models: modelList,
+        serverDefault: defaultModel,
+        ...(providers.loaded
+          ? {
+              providers: { list: providers.list, resolvedDefault: providers.resolvedDefault },
+              modelsFor: fetchedModelList,
+            }
+          : {}),
+      },
     ),
   );
+  // The checks need the models of each provider a node uses.
+  $effect(() => {
+    for (const n of nodes) {
+      const provider = (n.data.config as { provider?: unknown }).provider;
+      if (typeof provider === "string" && provider.trim()) void loadModels(provider);
+    }
+  });
   $effect(() => {
     const current = issues;
     // setNodeIssues reads the store it writes; untrack keeps that from re-running this effect.

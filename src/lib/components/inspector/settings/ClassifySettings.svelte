@@ -1,6 +1,7 @@
 <script lang="ts">
   import ModelField from "#lib/components/inspector/ModelField.svelte";
-  import { effectiveModel, modelInfo } from "#lib/client/state/model-list.svelte.ts";
+  import { effectiveModel, modelInfo, providerOf } from "#lib/client/state/model-list.svelte.ts";
+  import ProviderField from "#lib/components/inspector/ProviderField.svelte";
   import { effortOptions } from "#lib/common/models.ts";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
@@ -19,12 +20,20 @@
   const fid = (field: string) => fieldId(nodeId, field);
 
   // What the model the node runs with supports.
-  const info = $derived(modelInfo(effectiveModel(cls.model)));
+  const info = $derived(modelInfo(effectiveModel(cls.model, cls.provider), cls.provider));
+  // What the node's provider offers; Claude's own settings are hidden where it doesn't.
+  const features = $derived(providerOf(cls.provider)?.features);
 </script>
 
-<ModelField id={fid("model")} value={cls.model} onchange={(model) => set({ model })} />
+<ProviderField
+  id={fid("provider")}
+  value={cls.provider}
+  onchange={(provider) => set({ provider, model: "", fallbackModel: "" })}
+/>
+<ModelField id={fid("model")} provider={cls.provider} value={cls.model} onchange={(model) => set({ model })} />
 <ModelField
   id={fid("fallback-model")}
+  provider={cls.provider}
   label="Fallback model"
   value={cls.fallbackModel}
   emptyLabel="None"
@@ -62,15 +71,17 @@
     placeholder="Optional: what each category means, or how to decide between them"
   />
 </div>
-<div class="field">
-  <Label for={fid("effort")}>Effort</Label>
-  <Choice
-    id={fid("effort")}
-    value={cls.effort}
-    options={effortOptions(info, cls.effort)}
-    onchange={(v) => set({ effort: v })}
-  />
-</div>
+{#if features?.effort !== false}
+  <div class="field">
+    <Label for={fid("effort")}>Effort</Label>
+    <Choice
+      id={fid("effort")}
+      value={cls.effort}
+      options={effortOptions(info, cls.effort)}
+      onchange={(v) => set({ effort: v })}
+    />
+  </div>
+{/if}
 <p class="hint">
   Each category gets its own branch on the node, plus an <code>other</code> branch when none fits. The input passes through
   unchanged; the chosen category and Claude's reason are in the node's result.

@@ -156,3 +156,73 @@ describe("effortOptions and maxTokensFor", () => {
     expect(maxTokensFor(undefined)).toBe(128_000);
   });
 });
+
+describe("models per provider", () => {
+  const providers = {
+    resolvedDefault: "anthropic",
+    list: [
+      {
+        id: "anthropic",
+        kind: "anthropic" as const,
+        label: "Claude API",
+        builtin: true,
+        claude: true,
+        features: { webSearch: true, webFetch: true, effort: true, thinking: true, embeddings: false },
+      },
+      {
+        id: "gcp",
+        kind: "vertex" as const,
+        label: "Vertex",
+        builtin: false,
+        claude: true,
+        features: { webSearch: true, webFetch: false, effort: true, thinking: true, embeddings: false },
+      },
+      {
+        id: "ollama",
+        kind: "openai" as const,
+        label: "Ollama",
+        builtin: false,
+        claude: false,
+        defaultModel: "llama3.3",
+        features: { webSearch: false, webFetch: false, effort: false, thinking: false, embeddings: true },
+      },
+    ],
+  };
+  const ollamaModels: ModelList = {
+    models: [
+      { id: "llama3.3", label: "llama3.3" },
+      { id: "qwen3", label: "qwen3" },
+    ],
+    source: "api",
+  };
+  const messages = (wf: ReturnType<typeof workflow>, id: string) =>
+    validateWorkflow(wf, {
+      models: { models: MODELS, source: "api" },
+      serverDefault: "claude-opus-5-5",
+      providers,
+      modelsFor: (p) => (p === "ollama" ? ollamaModels : undefined),
+    })
+      .filter((i) => i.nodeId === id)
+      .map((i) => `${i.severity}: ${i.message}`);
+
+  it("checks a node against its provider's models and features", () => {
+    const wf = workflow(
+      [
+        node("t", "trigger"),
+        node("local", "claude", { provider: "ollama" }),
+        node("typo", "claude", { provider: "ollama", model: "llama9" }),
+        node("vertex", "claude", { provider: "gcp", webFetch: true }),
+        node("gone", "claude", { provider: "removed" }),
+      ],
+      ["local", "typo", "vertex", "gone"].map((id) => edge("t", id)),
+    );
+    expect(messages(wf, "local")).toEqual([]);
+    expect(messages(wf, "typo")).toEqual([
+      'warning: The model "llama9" isn\'t one of the models this account can use: it may be retired, mistyped or from another account. Try llama3.3 (llama3.3).',
+    ]);
+    expect(messages(wf, "vertex")).toEqual(["error: Vertex doesn't offer web fetch."]);
+    expect(messages(wf, "gone")).toEqual([
+      'error: The provider "removed" isn\'t set up. Add it under Settings › Providers, or choose another.',
+    ]);
+  });
+});

@@ -8,6 +8,8 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
   classify: {
     label: "Classify",
     config: {
+      // Empty: the app's default provider.
+      provider: "",
       // Empty: the workflow's default model.
       model: "",
       fallbackModel: "",
@@ -20,6 +22,8 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
   agent: {
     label: "Agent",
     config: {
+      // Empty: the app's default provider.
+      provider: "",
       // Empty: the workflow's default model.
       model: "",
       fallbackModel: "",
@@ -43,6 +47,8 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
   claude: {
     label: "Claude",
     config: {
+      // Empty: the app's default provider.
+      provider: "",
       // Empty: the workflow's default model.
       model: "",
       fallbackModel: "",

@@ -22,6 +22,24 @@ const ALL_EFFORTS: Effort[] = ["low", "medium", "high", "xhigh", "max"];
 /** Shown when the Models API can't be reached (no credentials, mock mode, offline). */
 export const BUILTIN_MODELS: ModelOption[] = [
   {
+    id: "claude-opus-5-6",
+    label: "Claude Opus 5.6",
+    line: "opus",
+    maxTokens: 128_000,
+    efforts: ALL_EFFORTS,
+    thinking: true,
+    webTools: true,
+  },
+  {
+    id: "claude-sonnet-5-6",
+    label: "Claude Sonnet 5.6",
+    line: "sonnet",
+    maxTokens: 128_000,
+    efforts: ALL_EFFORTS,
+    thinking: true,
+    webTools: true,
+  },
+  {
     id: "claude-opus-5-5",
     label: "Claude Opus 5.5",
     line: "opus",

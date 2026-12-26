@@ -1,24 +1,17 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { ANTHROPIC_API_KEY, MOCK_CLAUDE } from "$app/env/private";
+import { MOCK_CLAUDE } from "$app/env/private";
 import { checkJsonSchema } from "#lib/common/json.ts";
 import { CREDENTIALS_HINT, fallbacksIn } from "#lib/server/claude/errors.ts";
 import { allowOnly, runClaudeCode } from "#lib/server/claude/claude-code.ts";
 import { runMock } from "#lib/server/claude/mock.ts";
-import { signIn } from "#lib/server/claude/sign-in.ts";
 import { netPolicy } from "#lib/server/security/network-policy.ts";
-import { baseRequest, webTools } from "#lib/server/claude/request.ts";
+import { baseRequest } from "#lib/server/claude/request.ts";
+import { anthropicModelId, claudeClient, platformModelId, webToolsFor } from "#lib/server/providers/claude-clients.ts";
+import { runChatModel } from "#lib/server/providers/chat.ts";
+import { resolveProvider } from "#lib/server/providers/resolve.ts";
 import type { ClaudeConfig } from "#lib/common/types.ts";
 
-let client: Anthropic | undefined;
-
-/**
- * Creates the client on first use. A key in .env (read by SvelteKit) wins; otherwise the SDK
- * resolves credentials itself: ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, or an `ant auth login` profile.
- */
-export function getClient(): Anthropic {
-  client ??= new Anthropic(ANTHROPIC_API_KEY ? { apiKey: ANTHROPIC_API_KEY } : {});
-  return client;
-}
+export { getClient } from "#lib/server/claude/client-instance.ts";
 
 /** How many times a paused server-tool turn is resumed before giving up. */
 const MAX_RESUMES = 5;
@@ -29,8 +22,9 @@ export interface ClaudeResult {
 }
 
 /**
- * Runs one Claude step. Streams text through `onText` and returns the final text.
- * Adaptive thinking is on; how much the model thinks is set by `effort`.
+ * Runs one Claude step on the node's provider. Streams text through `onText` and returns the final text.
+ * Adaptive thinking is on; how much the model thinks is set by `effort`. Other model makers' providers
+ * get the prompt, system prompt, max tokens and JSON schema only.
  */
 export async function runClaude(
   config: ClaudeConfig,
@@ -41,12 +35,44 @@ export async function runClaude(
   onThinking: (delta: string) => void = () => {},
 ): Promise<ClaudeResult> {
   const schema = config.outputFormat === "json" ? parseSchemaOrThrow(config.jsonSchema) : undefined;
-  if (MOCK_CLAUDE) return runMock(config, prompt, schema, onText, onThinking, signal);
-  if (signIn() === "claude-login") {
+  const provider = await resolveProvider(config.provider);
+  const tag = { provider: provider.id, providerKind: provider.kind };
+  if (MOCK_CLAUDE) {
+    const result = await runMock(config, prompt, schema, onText, onThinking, signal);
+    return provider.kind === "anthropic" ? result : { ...result, meta: { ...result.meta, ...tag } };
+  }
+  if (provider.kind === "claude-code") {
     return runWithClaudeLogin(config, prompt, system, schema, onText, onThinking, signal);
   }
+  if (provider.kind === "openai" || provider.kind === "gemini") {
+    const reply = await runChatModel(
+      provider,
+      { model: config.model, system, maxTokens: config.maxTokens, schema, messages: [{ role: "user", text: prompt }] },
+      onText,
+      signal,
+    );
+    if (schema && reply.stop !== "max_tokens") {
+      try {
+        JSON.parse(reply.text);
+      } catch {
+        throw new Error("The model's reply was not valid JSON.");
+      }
+    }
+    return {
+      text: reply.text,
+      meta: {
+        model: reply.model,
+        ...tag,
+        stopReason: reply.stop,
+        truncated: reply.stop === "max_tokens",
+        inputTokens: reply.usage.input,
+        outputTokens: reply.usage.output,
+      },
+    };
+  }
 
-  const tools = webTools(config.webSearch, config.webFetch);
+  const client = await claudeClient(provider, config.model, signal, netPolicy);
+  const tools = webToolsFor(provider.kind, config.webSearch, config.webFetch);
 
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: prompt }];
   const blocks: Anthropic.Beta.BetaContentBlock[] = [];
@@ -56,9 +82,10 @@ export async function runClaude(
 
   // A server-tool turn can pause; resend it unchanged so the server resumes. Capped at a few resumes.
   for (let turn = 0; turn <= MAX_RESUMES; turn++) {
-    const stream = getClient().beta.messages.stream(
+    const stream = client.beta.messages.stream(
       {
-        ...baseRequest({ ...config, system }),
+        ...baseRequest({ ...config, system }, provider.kind === "anthropic"),
+        model: platformModelId(provider.kind, config.model),
         messages,
         ...(tools.length ? { tools } : {}),
         // Web tools filter results in a container; a resumed turn must reuse it.
@@ -124,7 +151,8 @@ export async function runClaude(
   return {
     text,
     meta: {
-      model: message.model,
+      model: anthropicModelId(message.model),
+      ...(provider.kind === "anthropic" ? {} : tag),
       ...(fallbacks.length ? { fallbacks } : {}),
       stopReason: message.stop_reason,
       truncated: message.stop_reason === "max_tokens",

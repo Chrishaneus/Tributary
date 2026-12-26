@@ -65,7 +65,7 @@ export async function executeNode(
       return { output: ctx.triggerInput !== undefined && ctx.triggerInput !== "" ? ctx.triggerInput : cfg.sampleInput };
     }
     case "classify": {
-      const c = { ...data.config, model: await nodeModel(data.config.model, ctx, input, vars) };
+      const c = { ...data.config, model: await nodeModel(data.config.model, ctx, input, vars, data.config.provider) };
       const { category, reason, meta } = await classify(
         c,
         renderTemplate(c.text, input, ctx.outputs, vars),
@@ -76,7 +76,7 @@ export async function executeNode(
       return { output: input, meta: { ...meta, category, reason, branch }, branch };
     }
     case "agent": {
-      const c = { ...data.config, model: await nodeModel(data.config.model, ctx, input, vars) };
+      const c = { ...data.config, model: await nodeModel(data.config.model, ctx, input, vars, data.config.provider) };
       const result = await runAgent(
         c,
         renderTemplate(c.task, input, ctx.outputs, vars),
@@ -111,7 +111,7 @@ export async function executeNode(
       return { output: result.text, meta: result.meta };
     }
     case "claude": {
-      const cfg = { ...data.config, model: await nodeModel(data.config.model, ctx, input, vars) };
+      const cfg = { ...data.config, model: await nodeModel(data.config.model, ctx, input, vars, data.config.provider) };
       const prompt = renderTemplate(cfg.prompt, input, ctx.outputs, vars);
       if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
       const result = await runClaude(

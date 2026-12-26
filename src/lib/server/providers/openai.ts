@@ -1,0 +1,205 @@
+// OpenAI-compatible APIs: OpenAI itself, and servers that offer the same Chat Completions API, such as
+// Ollama, LM Studio, vLLM and OpenRouter.
+import { guardedFetch } from "#lib/server/security/network-guard.ts";
+import { fillSecrets } from "#lib/server/security/secrets.ts";
+import {
+  failure,
+  PROVIDER_POLICY,
+  readEvents,
+  type ChatReply,
+  type ChatRequest,
+  type ChatToolCall,
+} from "#lib/server/providers/chat.ts";
+import type { ProviderConfig } from "#lib/common/providers.ts";
+
+const base = (p: ProviderConfig) => (p.baseUrl ?? "").trim().replace(/\/+$/, "");
+const name = (p: ProviderConfig) => p.label || p.id;
+
+function headers(p: ProviderConfig): Record<string, string> {
+  const key = p.apiKeySecret ? fillSecrets(`{{secret.${p.apiKeySecret}}}`) : "";
+  return { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) };
+}
+
+/** Whether a JSON Schema already meets OpenAI's strict mode: every object closed, every property required. */
+function strictable(schema: unknown): boolean {
+  if (typeof schema !== "object" || schema === null) return true;
+  const s = schema as Record<string, unknown>;
+  if (s.type === "object" || s.properties) {
+    const props = Object.keys((s.properties as object) ?? {});
+    const required = (s.required as string[]) ?? [];
+    if (s.additionalProperties !== false || props.some((k) => !required.includes(k))) return false;
+  }
+  return Object.values(s).every((v) =>
+    Array.isArray(v) ? v.every(strictable) : typeof v === "object" ? strictable(v) : true,
+  );
+}
+
+function messagesFor(request: ChatRequest): unknown[] {
+  const out: unknown[] = request.system.trim() ? [{ role: "system", content: request.system }] : [];
+  for (const m of request.messages) {
+    if (m.role === "user") out.push({ role: "user", content: m.text });
+    else if (m.role === "assistant") {
+      out.push(
+        m.raw ?? {
+          role: "assistant",
+          content: m.text || null,
+          ...(m.toolCalls.length
+            ? {
+                tool_calls: m.toolCalls.map((c) => ({
+                  id: c.id,
+                  type: "function",
+                  function: { name: c.name, arguments: JSON.stringify(c.input) },
+                })),
+              }
+            : {}),
+        },
+      );
+    } else {
+      for (const r of m.results) out.push({ role: "tool", tool_call_id: r.id, content: r.content });
+    }
+  }
+  return out;
+}
+
+export async function chatOpenAI(
+  provider: ProviderConfig,
+  request: ChatRequest,
+  onText: (delta: string) => void,
+  signal: AbortSignal,
+): Promise<ChatReply> {
+  const url = `${base(provider)}/chat/completions`;
+  // OpenAI's own API wants max_completion_tokens; compatible servers know max_tokens.
+  const isOpenAI = /^https:\/\/api\.openai\.com\//.test(url);
+  const body = {
+    model: request.model,
+    messages: messagesFor(request),
+    stream: true,
+    stream_options: { include_usage: true },
+    [isOpenAI ? "max_completion_tokens" : "max_tokens"]: request.maxTokens,
+    ...(request.tools?.length
+      ? {
+          tools: request.tools.map((t) => ({
+            type: "function",
+            function: { name: t.name, description: t.description, parameters: t.schema },
+          })),
+          ...(request.noToolCalls ? { tool_choice: "none" } : {}),
+        }
+      : {}),
+    ...(request.schema
+      ? {
+          response_format: {
+            type: "json_schema",
+            json_schema: { name: "output", schema: request.schema, strict: strictable(request.schema) },
+          },
+        }
+      : {}),
+  };
+  const res = await guardedFetch(
+    url,
+    { method: "POST", headers: headers(provider), body: JSON.stringify(body), signal },
+    PROVIDER_POLICY,
+  );
+  if (!res.ok) throw await failure(res, name(provider));
+
+  let text = "";
+  let model = request.model;
+  let finish = "";
+  const usage = { input: 0, output: 0 };
+  const calls: { id: string; name: string; args: string }[] = [];
+  await readEvents(res, (data) => {
+    if (data === "[DONE]") return;
+    let chunk: {
+      model?: string;
+      choices?: {
+        delta?: {
+          content?: string | null;
+          tool_calls?: { index: number; id?: string; function?: { name?: string; arguments?: string } }[];
+        };
+        finish_reason?: string | null;
+      }[];
+      usage?: { prompt_tokens?: number; completion_tokens?: number } | null;
+      error?: { message?: string };
+    };
+    try {
+      chunk = JSON.parse(data);
+    } catch {
+      return;
+    }
+    if (chunk.error) throw new Error(`${name(provider)}: ${chunk.error.message ?? "the stream failed"}`);
+    if (chunk.model) model = chunk.model;
+    if (chunk.usage) {
+      usage.input = chunk.usage.prompt_tokens ?? usage.input;
+      usage.output = chunk.usage.completion_tokens ?? usage.output;
+    }
+    const choice = chunk.choices?.[0];
+    if (!choice) return;
+    if (choice.delta?.content) {
+      text += choice.delta.content;
+      onText(choice.delta.content);
+    }
+    for (const call of choice.delta?.tool_calls ?? []) {
+      const entry = (calls[call.index] ??= { id: "", name: "", args: "" });
+      if (call.id) entry.id = call.id;
+      if (call.function?.name) entry.name += call.function.name;
+      if (call.function?.arguments) entry.args += call.function.arguments;
+    }
+    if (choice.finish_reason) finish = choice.finish_reason;
+  });
+
+  const toolCalls: ChatToolCall[] = calls.filter(Boolean).map((c, i) => {
+    let input: Record<string, unknown>;
+    try {
+      input = c.args.trim() ? JSON.parse(c.args) : {};
+    } catch {
+      // Passed on as it came; the tool's input check says what's wrong.
+      input = { _unparsed: c.args };
+    }
+    return { id: c.id || `call_${i}`, name: c.name, input };
+  });
+  const stop: ChatReply["stop"] =
+    finish === "length"
+      ? "max_tokens"
+      : finish === "content_filter"
+        ? "refusal"
+        : toolCalls.length
+          ? "tool_use"
+          : "end_turn";
+  return { text, toolCalls, stop, usage, model };
+}
+
+/** Model ids the server offers for chat (embedding, speech and image models are left out). */
+export async function listOpenAIModels(provider: ProviderConfig, signal: AbortSignal): Promise<string[]> {
+  const res = await guardedFetch(
+    `${base(provider)}/models`,
+    { method: "GET", headers: headers(provider), signal },
+    PROVIDER_POLICY,
+  );
+  if (!res.ok) throw await failure(res, name(provider));
+  const data = (await res.json()) as { data?: { id: string }[] };
+  return (data.data ?? []).map((m) => m.id);
+}
+
+export const isChatModelId = (id: string) =>
+  !/embed|tts|whisper|dall-e|moderation|image|audio|realtime|transcribe|speech/i.test(id);
+
+/** Embeddings of `texts`, in order, with the tokens used. */
+export async function embedOpenAI(
+  provider: ProviderConfig,
+  model: string,
+  texts: string[],
+  signal: AbortSignal,
+): Promise<{ vectors: number[][]; tokens: number }> {
+  const res = await guardedFetch(
+    `${base(provider)}/embeddings`,
+    { method: "POST", headers: headers(provider), body: JSON.stringify({ model, input: texts }), signal },
+    PROVIDER_POLICY,
+  );
+  if (!res.ok) throw await failure(res, name(provider));
+  const data = (await res.json()) as {
+    data?: { index: number; embedding: number[] }[];
+    usage?: { prompt_tokens?: number };
+  };
+  const vectors: number[][] = [];
+  for (const item of data.data ?? []) vectors[item.index] = item.embedding;
+  return { vectors, tokens: data.usage?.prompt_tokens ?? 0 };
+}

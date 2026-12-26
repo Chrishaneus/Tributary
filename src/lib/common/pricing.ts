@@ -15,11 +15,13 @@ const PRICES: Record<string, Price> = {
   "claude-fable-5-1": { input: 10, output: 50, cacheRead: 1 },
   "claude-mythos-5-1": { input: 10, output: 50, cacheRead: 1 },
   "claude-fable-5": { input: 10, output: 50, cacheRead: 1 },
+  "claude-opus-5-6": { input: 4, output: 20, cacheRead: 0.2 },
   "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2 },
   "claude-opus-5": { input: 5, output: 25, cacheRead: 0.5 },
   "claude-opus-4-8": { input: 5, output: 25, cacheRead: 0.5 },
   "claude-opus-4-7": { input: 5, output: 25, cacheRead: 0.5 },
   "claude-opus-4-6": { input: 5, output: 25, cacheRead: 0.5 },
+  "claude-sonnet-5-6": { input: 2, output: 10, cacheRead: 0.1 },
   "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1 },
   "claude-sonnet-5": { input: 2, output: 10, cacheRead: 0.2 },
   "claude-sonnet-4-6": { input: 3, output: 15, cacheRead: 0.3 },
@@ -36,6 +38,11 @@ const CACHE_WRITE_MULTIPLIER = 1.25;
 
 export interface Usage {
   model: string;
+  /**
+   * The provider's kind, when the call didn't go to the Claude API. Foundry bills Anthropic's list prices;
+   * Bedrock and Vertex AI bill their own, and other model makers' prices aren't known here.
+   */
+  providerKind?: string;
   inputTokens: number;
   outputTokens: number;
   cacheReadTokens: number;
@@ -44,6 +51,7 @@ export interface Usage {
 
 /** Estimated cost in dollars, or null when the model's price isn't known. */
 export function estimateCost(usage: Usage): number | null {
+  if (usage.providerKind && !["anthropic", "claude-code", "foundry"].includes(usage.providerKind)) return null;
   const price = PRICES[usage.model];
   if (!price) return null;
   return (
@@ -73,6 +81,7 @@ export function totalUsage(metas: (Record<string, unknown> | undefined)[]): RunT
     if (!meta || meta.mock || typeof meta.outputTokens !== "number" || typeof meta.model !== "string") continue;
     const usage: Usage = {
       model: meta.model,
+      ...(typeof meta.providerKind === "string" ? { providerKind: meta.providerKind } : {}),
       inputTokens: Number(meta.inputTokens ?? 0),
       outputTokens: Number(meta.outputTokens ?? 0),
       cacheReadTokens: Number(meta.cacheReadTokens ?? 0),

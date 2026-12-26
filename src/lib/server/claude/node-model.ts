@@ -1,5 +1,7 @@
 import { DEFAULT_CLAUDE_MODEL } from "$app/env/private";
-import { listModels } from "#lib/server/claude/models.ts";
+import { listModelsFor } from "#lib/server/providers/models.ts";
+import { resolveProvider } from "#lib/server/providers/resolve.ts";
+import { isClaudeKind } from "#lib/common/providers.ts";
 import { renderTemplate, type ItemVars } from "#lib/server/engine/template.ts";
 import type { RunContext } from "#lib/server/engine/types.ts";
 import { resolveModel } from "#lib/common/models.ts";
@@ -34,17 +36,31 @@ export function renderWithFields(template: string, input: string, outputs: Map<s
 
 /**
  * The model a Claude, Classify or Agent node runs with: its own, its workflow's default, or the server's.
- * A model given by a placeholder, such as `{{input.model}}` from a webhook or MCP caller, is filled in
- * and must be one the account can use.
+ * On another model maker's provider, the workflow's and server's defaults are Claude models, so the
+ * provider's own default stands in for them. A model given by a placeholder, such as `{{input.model}}`
+ * from a webhook or MCP caller, is filled in and must be one the provider offers.
  */
-export async function nodeModel(model: string, ctx: RunContext, input = "", vars?: ItemVars): Promise<string> {
-  if (!model.includes("{{")) return resolveModel(model, ctx.workflow.defaultModel, DEFAULT_CLAUDE_MODEL);
+export async function nodeModel(
+  model: string,
+  ctx: RunContext,
+  input = "",
+  vars?: ItemVars,
+  providerId = "",
+): Promise<string> {
+  const provider = await resolveProvider(providerId);
+  const claude = isClaudeKind(provider.kind);
+  const fallback = (own: string) =>
+    claude
+      ? resolveModel(own, ctx.workflow.defaultModel, DEFAULT_CLAUDE_MODEL)
+      : own.trim() || provider.defaultModel || "";
+  if (!model.includes("{{")) return fallback(model);
   const filled = renderWithFields(model, input, ctx.outputs, vars).trim();
   // An empty field falls back to the defaults, like an empty model.
-  if (!filled) return resolveModel("", ctx.workflow.defaultModel, DEFAULT_CLAUDE_MODEL);
+  if (!filled) return fallback("");
   const shown = JSON.stringify(filled.slice(0, 80));
-  const list = await listModels();
-  if (list.source === "api" ? !list.models.some((m) => m.id === filled) : !MODEL_ID.test(filled)) {
+  const list = await listModelsFor(provider);
+  const known = list.models.some((m) => m.id === filled);
+  if (list.source === "api" ? !known : claude && !known && !MODEL_ID.test(filled)) {
     throw new Error(
       `The model ${shown} (from ${model.trim()}) isn't one this account can use. Use a model id such as ${list.models[0]?.id ?? DEFAULT_CLAUDE_MODEL}.`,
     );

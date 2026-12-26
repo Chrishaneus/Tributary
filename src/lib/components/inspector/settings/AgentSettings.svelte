@@ -1,6 +1,7 @@
 <script lang="ts">
   import ModelField from "#lib/components/inspector/ModelField.svelte";
-  import { effectiveModel, modelInfo } from "#lib/client/state/model-list.svelte.ts";
+  import { effectiveModel, modelInfo, providerOf } from "#lib/client/state/model-list.svelte.ts";
+  import ProviderField from "#lib/components/inspector/ProviderField.svelte";
   import { effortOptions, maxTokensFor } from "#lib/common/models.ts";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
@@ -24,7 +25,9 @@
   const fid = (field: string) => fieldId(nodeId, field);
 
   // What the model the node runs with supports.
-  const info = $derived(modelInfo(effectiveModel(agent.model)));
+  const info = $derived(modelInfo(effectiveModel(agent.model, agent.provider), agent.provider));
+  // What the node's provider offers; Claude's own settings are hidden where it doesn't.
+  const features = $derived(providerOf(agent.provider)?.features);
 
   let mcpServers = $state<McpServerInfo[]>([]);
   $effect(() => {
@@ -45,9 +48,15 @@
   }
 </script>
 
-<ModelField id={fid("model")} value={agent.model} onchange={(model) => set({ model })} />
+<ProviderField
+  id={fid("provider")}
+  value={agent.provider}
+  onchange={(provider) => set({ provider, model: "", fallbackModel: "" })}
+/>
+<ModelField id={fid("model")} provider={agent.provider} value={agent.model} onchange={(model) => set({ model })} />
 <ModelField
   id={fid("fallback-model")}
+  provider={agent.provider}
   label="Fallback model"
   value={agent.fallbackModel}
   emptyLabel="None"
@@ -132,13 +141,15 @@
   </p>
 {/if}
 <!-- Hidden when the model can't use them, unless one is still on (so it can be switched off). -->
-{#if info?.webTools !== false || agent.webSearch || agent.webFetch}
+{#if (info?.webTools !== false && features?.webSearch !== false) || agent.webSearch}
   <CheckField
     id={fid("web-search")}
     label="Web search (Anthropic)"
     checked={agent.webSearch}
     onchange={(v) => set({ webSearch: v })}
   />
+{/if}
+{#if (info?.webTools !== false && features?.webFetch !== false) || agent.webFetch}
   <CheckField
     id={fid("web-fetch")}
     label="Fetch web pages (Anthropic)"
@@ -181,15 +192,17 @@
       oninput={(e) => set({ maxTurns: Number(value(e)) })}
     />
   </div>
-  <div class="field">
-    <Label for={fid("effort")}>Effort</Label>
-    <Choice
-      id={fid("effort")}
-      value={agent.effort}
-      options={effortOptions(info, agent.effort)}
-      onchange={(v) => set({ effort: v })}
-    />
-  </div>
+  {#if features?.effort !== false}
+    <div class="field">
+      <Label for={fid("effort")}>Effort</Label>
+      <Choice
+        id={fid("effort")}
+        value={agent.effort}
+        options={effortOptions(info, agent.effort)}
+        onchange={(v) => set({ effort: v })}
+      />
+    </div>
+  {/if}
   <div class="field">
     <Label for={fid("max-tokens")}>Max tokens per turn</Label>
     <Input

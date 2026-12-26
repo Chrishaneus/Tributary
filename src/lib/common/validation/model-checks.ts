@@ -4,11 +4,17 @@
 import { resolveModel, suggestReplacement, type ModelList, type ModelOption } from "#lib/common/models.ts";
 import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
 import type { Issue } from "#lib/common/validation.ts";
+import type { ProviderSummary } from "#lib/common/providers.ts";
 
 export interface ModelCheckOptions {
+  /** The default provider's models. */
   models: ModelList;
   /** The server's default model (DEFAULT_CLAUDE_MODEL). */
   serverDefault: string;
+  /** The providers set up, and the one nodes use when they don't choose one; without them, all nodes use `models`. */
+  providers?: { list: ProviderSummary[]; resolvedDefault: string };
+  /** A provider's models, when known. */
+  modelsFor?: (providerId: string) => ModelList | undefined;
 }
 
 type At = (severity: Issue["severity"], message: string) => void;
@@ -25,8 +31,8 @@ function tryInstead(id: string, models: ModelOption[]): string {
 }
 
 /** Problems with a model someone chose (a node's own, or the workflow's default). */
-function checkChoice(id: string, options: ModelCheckOptions, at: At, what: string) {
-  const { models, source } = options.models;
+function checkChoice(id: string, list: ModelList, at: At, what: string) {
+  const { models, source } = list;
   const info = models.find((m) => m.id === id);
   // The built-in list is short; only the Models API's list is complete enough to call a model unknown.
   if (!info && source === "api") {
@@ -38,6 +44,19 @@ function checkChoice(id: string, options: ModelCheckOptions, at: At, what: strin
   if (info?.deprecated) {
     const when = info.deprecated.retiresAt ? ` on ${info.deprecated.retiresAt.slice(0, 10)}` : "";
     at("warning", `${what} ${info.label} is being retired${when}.${tryInstead(id, models)}`);
+  }
+}
+
+/** Settings the node's provider can't do. */
+function checkProviderSettings(node: WorkflowNode, provider: ProviderSummary, at: At) {
+  const { data } = node;
+  if (data.kind !== "claude" && data.kind !== "agent") return;
+  const c = data.config;
+  const name = provider.label || provider.id;
+  if (c.webSearch && !provider.features.webSearch) at("error", `${name} doesn't offer web search.`);
+  if (c.webFetch && !provider.features.webFetch) at("error", `${name} doesn't offer web fetch.`);
+  if (data.kind === "claude" && data.config.showThinking && !provider.features.thinking) {
+    at("error", `${name} doesn't show summaries of the model's thinking.`);
   }
 }
 
@@ -76,10 +95,13 @@ export function checkModels(
   issues: Issue[],
 ) {
   const workflowDefault = workflow.defaultModel?.trim() ?? "";
-  if (workflowDefault) {
+  const defaultProvider = options.providers?.list.find((p) => p.id === options.providers?.resolvedDefault);
+  // The workflow's default model is a Claude model; it's checked against the default provider's list only
+  // when that provider runs Claude.
+  if (workflowDefault && (!defaultProvider || defaultProvider.claude)) {
     checkChoice(
       workflowDefault,
-      options,
+      options.models,
       (severity, message) => issues.push({ severity, message }),
       "The default model",
     );
@@ -87,19 +109,39 @@ export function checkModels(
   for (const node of workflow.nodes) {
     if (!MODEL_KINDS.has(node.data.kind)) continue;
     const at: At = (severity, message) => issues.push({ nodeId: node.id, severity, message });
-    const own = String((node.data.config as { model: string }).model).trim();
+    const config = node.data.config as { model: string; provider?: string; fallbackModel?: string };
+    const providerId = config.provider?.trim() ?? "";
+    let provider = defaultProvider;
+    let list: ModelList | undefined = options.models;
+    if (providerId && options.providers) {
+      provider = options.providers.list.find((p) => p.id === providerId);
+      if (!provider) {
+        at("error", `The provider "${providerId}" isn't set up. Add it under Settings › Providers, or choose another.`);
+        continue;
+      }
+      list = providerId === options.providers.resolvedDefault ? options.models : options.modelsFor?.(providerId);
+    }
+    if (provider) checkProviderSettings(node, provider, at);
+    const own = String(config.model).trim();
     // A model from a placeholder is checked when the node runs.
     if (hasPlaceholder(own)) continue;
+    const claude = !provider || provider.claude;
+    const effective = claude
+      ? resolveModel(own, workflowDefault, options.serverDefault)
+      : own || provider?.defaultModel || "";
+    if (!effective) {
+      at("error", "Choose the model to use.");
+      continue;
+    }
     // A node on the default model is covered by the default's own check.
-    if (own) checkChoice(own, options, at, "The model");
-    const effective = resolveModel(own, workflowDefault, options.serverDefault);
-    const info = options.models.models.find((m) => m.id === effective);
+    if (list && (own || !claude)) checkChoice(effective, list, at, "The model");
+    const info = list?.models.find((m) => m.id === effective);
     if (info) checkSettings(node, info, at);
 
-    const fallback = String((node.data.config as { fallbackModel?: string }).fallbackModel ?? "").trim();
+    const fallback = String(config.fallbackModel ?? "").trim();
     if (fallback) {
       if (fallback === effective) at("warning", "The fallback model is the same as the model, so it won't help.");
-      else checkChoice(fallback, options, at, "The fallback model");
+      else if (list) checkChoice(fallback, list, at, "The fallback model");
     }
   }
 }

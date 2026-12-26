@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { ProviderError } from "#lib/server/providers/chat.ts";
 
 export const CREDENTIALS_HINT =
   "To connect Claude: sign in to Claude Code on this machine (run `claude`, then /login), run `ant auth login`, or set ANTHROPIC_API_KEY in .env and restart the server.";
@@ -30,6 +31,8 @@ export function describeClaudeError(err: unknown): string {
  * missing key, a rate limit) would fail there too.
  */
 export function isModelUnavailable(err: unknown): boolean {
+  // Other model makers' providers: an unknown model, or one that's overloaded.
+  if (err instanceof ProviderError) return err.status === 404 || err.status === 503 || err.status === 529;
   if (err instanceof Anthropic.APIError) {
     if (err.status === 529 || err.status === 503 || err.status === 404) return true;
     if (err.status === 400)

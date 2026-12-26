@@ -1,0 +1,138 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import type { AgentConfig, ClaudeConfig } from "#lib/common/types.ts";
+
+const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));
+vi.mock("$app/env/private", () => env);
+
+const { runClaude } = await import("#lib/server/claude/client.ts");
+const { runAgent } = await import("#lib/server/agent/run-agent.ts");
+const { listModelsFor } = await import("#lib/server/providers/models.ts");
+const { resolveProvider } = await import("#lib/server/providers/resolve.ts");
+const { fakeNetwork, reply } = await import("#lib/testing/social.ts");
+const { sse, tempProviders } = await import("#lib/testing/providers.ts");
+
+const net = fakeNetwork();
+const save = tempProviders();
+const API = "https://generativelanguage.googleapis.com/v1beta";
+const STREAM = `POST ${API}/models/gemini-2.5-flash:streamGenerateContent?alt=sse`;
+const signal = () => new AbortController().signal;
+
+beforeAll(() => {
+  process.env.SECRET_TEST_GEMINI_KEY = "gemini-key";
+});
+beforeEach(async () => {
+  await save([{ id: "gemini", kind: "gemini", apiKeySecret: "TEST_GEMINI_KEY", defaultModel: "gemini-2.5-flash" }]);
+});
+
+const parts = (p: unknown[], finishReason?: string, usage?: Record<string, number>) => ({
+  candidates: [{ content: { role: "model", parts: p }, ...(finishReason ? { finishReason } : {}) }],
+  ...(usage ? { usageMetadata: usage } : {}),
+  modelVersion: "gemini-2.5-flash",
+});
+
+describe("Gemini", () => {
+  it("streams a Claude node's answer, leaving out thought parts, on the provider's default model", async () => {
+    net.routes[STREAM] = () =>
+      sse([
+        parts([{ text: "planning", thought: true }]),
+        parts([{ text: "Bonjour" }]),
+        parts([{ text: "!" }], "STOP", { promptTokenCount: 8, candidatesTokenCount: 2, thoughtsTokenCount: 5 }),
+      ]);
+    const config: ClaudeConfig = { ...NODE_DEFAULTS.claude.config, provider: "gemini", model: "" };
+    // The node's empty model means the provider's default, which execute-node fills in.
+    const result = await runClaude({ ...config, model: "gemini-2.5-flash" }, "Greet", "In French.", () => {}, signal());
+    expect(result).toMatchObject({
+      text: "Bonjour!",
+      meta: { inputTokens: 8, outputTokens: 7, providerKind: "gemini" },
+    });
+    expect(net.calls[0].headers["x-goog-api-key"]).toBe("gemini-key");
+    expect(net.calls[0].json).toMatchObject({
+      systemInstruction: { parts: [{ text: "In French." }] },
+      contents: [{ role: "user", parts: [{ text: "Greet" }] }],
+      generationConfig: { maxOutputTokens: NODE_DEFAULTS.claude.config.maxTokens },
+    });
+  });
+
+  it("asks for JSON with the schema, and reports a declined answer", async () => {
+    net.routes[STREAM] = () => sse([parts([{ text: '{"ok":true}' }], "STOP")]);
+    const schema = { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] };
+    const config: ClaudeConfig = {
+      ...NODE_DEFAULTS.claude.config,
+      provider: "gemini",
+      model: "gemini-2.5-flash",
+      outputFormat: "json",
+      jsonSchema: JSON.stringify(schema),
+    };
+    await runClaude(config, "q", "", () => {}, signal());
+    expect(net.calls[0].json).toMatchObject({
+      generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema },
+    });
+  });
+
+  it("sends function calls back with their thought signatures, and the tool's result", async () => {
+    let turn = 0;
+    const call = {
+      functionCall: { id: "fc1", name: "http_request", args: { url: "https://example.com/data" } },
+      thoughtSignature: "sig-1",
+    };
+    net.routes[STREAM] = () =>
+      ++turn === 1 ? sse([parts([call], "STOP")]) : sse([parts([{ text: "It says 42." }], "STOP")]);
+    net.routes["GET https://example.com/data"] = () => new Response("answer: 42");
+    const config: AgentConfig = {
+      ...NODE_DEFAULTS.agent.config,
+      provider: "gemini",
+      model: "gemini-2.5-flash",
+      httpTool: true,
+    };
+    const result = await runAgent(
+      config,
+      "Read it",
+      "",
+      { signal: signal(), policy: { blockPrivate: false, allowedHosts: [] } },
+      {
+        onText: () => {},
+        onProgress: () => {},
+      },
+    );
+    expect(result.text).toBe("It says 42.");
+    const second = net.calls.filter((c) => c.url.includes(":streamGenerateContent"))[1].json as {
+      contents: unknown[];
+      tools: { functionDeclarations: { name: string; parametersJsonSchema: unknown }[] }[];
+    };
+    expect(second.tools[0].functionDeclarations[0].name).toBe("http_request");
+    expect(second.contents.slice(1)).toEqual([
+      { role: "model", parts: [call] },
+      {
+        role: "user",
+        parts: [
+          {
+            functionResponse: {
+              id: "fc1",
+              name: "http_request",
+              response: { result: expect.stringContaining("answer: 42") },
+            },
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("lists models that generate content", async () => {
+    net.routes[`GET ${API}/models`] = () =>
+      reply({
+        models: [
+          {
+            name: "models/gemini-2.5-flash",
+            displayName: "Gemini 2.5 Flash",
+            outputTokenLimit: 65536,
+            supportedGenerationMethods: ["generateContent"],
+          },
+          { name: "models/gemini-embedding-001", supportedGenerationMethods: ["embedContent"] },
+        ],
+      });
+    expect((await listModelsFor(await resolveProvider("gemini"))).models).toEqual([
+      { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash", maxTokens: 65536 },
+    ]);
+  });
+});

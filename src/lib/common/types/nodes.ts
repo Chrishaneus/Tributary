@@ -56,6 +56,8 @@ export interface TriggerConfig {
 }
 
 export interface ClaudeConfig {
+  /** The provider's id (Settings › Providers); empty for the app's default provider. */
+  provider: string;
   /** Empty for the workflow's default model. */
   model: string;
   /** Tried when the model is overloaded or no longer offered, after the node's retries; empty for none. */
@@ -556,6 +558,8 @@ export interface DatabaseConfig {
 
 /** Claude works on a task over several turns, calling tools, until it answers. */
 export interface AgentConfig {
+  /** The provider's id (Settings › Providers); empty for the app's default provider. */
+  provider: string;
   model: string;
   /** Tried when the model is overloaded or no longer offered, after the node's retries; empty for none. */
   fallbackModel: string;
@@ -588,6 +592,8 @@ export interface AgentConfig {
 
 /** Claude sorts the input into one of the listed categories, and the run takes that category's branch. */
 export interface ClassifyConfig {
+  /** The provider's id (Settings › Providers); empty for the app's default provider. */
+  provider: string;
   model: string;
   /** Tried when the model is overloaded or no longer offered, after the node's retries; empty for none. */
   fallbackModel: string;

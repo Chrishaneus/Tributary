@@ -5,7 +5,7 @@
   import { nodeIssues } from "#lib/client/state/issues.svelte.ts";
   import { renaming } from "#lib/client/state/renaming.svelte.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
-  import { effectiveModel } from "#lib/client/state/model-list.svelte.ts";
+  import { effectiveModel, providerOf } from "#lib/client/state/model-list.svelte.ts";
   import type { FlowNode } from "#lib/client/flow.ts";
 
   let { id, data, selected }: NodeProps<FlowNode> = $props();
@@ -40,10 +40,14 @@
   const issueLevel = $derived(issues.some((i) => i.severity === "error") ? "error" : issues.length ? "warning" : null);
   const subtitle = $derived.by(() => {
     const perItem = (data.config as { forEach?: boolean }).forEach ? " · per item" : "";
-    // A node on the workflow's default model shows that model, marked as the default.
+    // A node on the workflow's default model shows that model, marked as the default; a node on another
+    // provider than the default names it.
     if (data.kind === "claude") {
       const own = data.config.model.trim();
-      return (own || `${effectiveModel("")} (default)`) + perItem;
+      const chosen = data.config.provider.trim();
+      const provider = chosen ? providerOf(chosen) : undefined;
+      const where = chosen ? `${provider?.label || chosen} · ` : "";
+      return where + (own || `${effectiveModel("", chosen) || "no model"} (default)`) + perItem;
     }
     if (data.kind === "http") {
       const cfg = data.config;

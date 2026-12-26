@@ -1,0 +1,211 @@
+// Google's Gemini API (generativelanguage.googleapis.com, v1beta), with an API key from Google AI Studio.
+// Request and reply fields checked against Google's API reference in December 2026.
+import { guardedFetch } from "#lib/server/security/network-guard.ts";
+import { fillSecrets } from "#lib/server/security/secrets.ts";
+import {
+  failure,
+  PROVIDER_POLICY,
+  readEvents,
+  type ChatReply,
+  type ChatRequest,
+  type ChatToolCall,
+} from "#lib/server/providers/chat.ts";
+import type { ProviderConfig } from "#lib/common/providers.ts";
+
+const API = "https://generativelanguage.googleapis.com/v1beta";
+const name = (p: ProviderConfig) => p.label || p.id;
+const modelPath = (model: string) => `models/${encodeURIComponent(model.replace(/^models\//, ""))}`;
+
+function headers(p: ProviderConfig): Record<string, string> {
+  return { "content-type": "application/json", "x-goog-api-key": fillSecrets(`{{secret.${p.apiKeySecret}}}`) };
+}
+
+interface Part {
+  text?: string;
+  thought?: boolean;
+  functionCall?: { id?: string; name: string; args?: Record<string, unknown> };
+  [key: string]: unknown;
+}
+
+function contentsFor(request: ChatRequest): unknown[] {
+  return request.messages.map((m) => {
+    if (m.role === "user") return { role: "user", parts: [{ text: m.text }] };
+    if (m.role === "assistant") {
+      // The model's parts go back exactly as they came, with their thought signatures.
+      return (
+        m.raw ?? {
+          role: "model",
+          parts: [
+            ...(m.text ? [{ text: m.text }] : []),
+            ...m.toolCalls.map((c) => ({ functionCall: { id: c.id, name: c.name, args: c.input } })),
+          ],
+        }
+      );
+    }
+    return {
+      role: "user",
+      parts: m.results.map((r) => ({
+        functionResponse: {
+          ...(r.id.startsWith("gemini_") ? {} : { id: r.id }),
+          name: r.name,
+          response: r.isError ? { error: r.content } : { result: r.content },
+        },
+      })),
+    };
+  });
+}
+
+/** Finish reasons that mean Gemini declined, rather than finished or ran out of room. */
+const DECLINED = new Set(["SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "LANGUAGE"]);
+
+export async function chatGemini(
+  provider: ProviderConfig,
+  request: ChatRequest,
+  onText: (delta: string) => void,
+  signal: AbortSignal,
+): Promise<ChatReply> {
+  const body = {
+    ...(request.system.trim() ? { systemInstruction: { parts: [{ text: request.system }] } } : {}),
+    contents: contentsFor(request),
+    ...(request.tools?.length
+      ? {
+          tools: [
+            {
+              functionDeclarations: request.tools.map((t) => ({
+                name: t.name,
+                description: t.description,
+                parametersJsonSchema: t.schema,
+              })),
+            },
+          ],
+          ...(request.noToolCalls ? { toolConfig: { functionCallingConfig: { mode: "NONE" } } } : {}),
+        }
+      : {}),
+    generationConfig: {
+      maxOutputTokens: request.maxTokens,
+      ...(request.schema ? { responseMimeType: "application/json", responseJsonSchema: request.schema } : {}),
+    },
+  };
+  const res = await guardedFetch(
+    `${API}/${modelPath(request.model)}:streamGenerateContent?alt=sse`,
+    { method: "POST", headers: headers(provider), body: JSON.stringify(body), signal },
+    PROVIDER_POLICY,
+  );
+  if (!res.ok) throw await failure(res, name(provider));
+
+  const parts: Part[] = [];
+  let text = "";
+  let finish = "";
+  let blocked = "";
+  let model = request.model;
+  const usage = { input: 0, output: 0 };
+  await readEvents(res, (data) => {
+    let chunk: {
+      candidates?: { content?: { parts?: Part[] }; finishReason?: string }[];
+      promptFeedback?: { blockReason?: string };
+      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+      modelVersion?: string;
+      error?: { message?: string };
+    };
+    try {
+      chunk = JSON.parse(data);
+    } catch {
+      return;
+    }
+    if (chunk.error) throw new Error(`${name(provider)}: ${chunk.error.message ?? "the stream failed"}`);
+    if (chunk.modelVersion) model = chunk.modelVersion;
+    if (chunk.promptFeedback?.blockReason) blocked = chunk.promptFeedback.blockReason;
+    if (chunk.usageMetadata) {
+      usage.input = chunk.usageMetadata.promptTokenCount ?? usage.input;
+      usage.output = (chunk.usageMetadata.candidatesTokenCount ?? 0) + (chunk.usageMetadata.thoughtsTokenCount ?? 0);
+    }
+    const candidate = chunk.candidates?.[0];
+    for (const part of candidate?.content?.parts ?? []) {
+      parts.push(part);
+      if (typeof part.text === "string" && !part.thought) {
+        text += part.text;
+        onText(part.text);
+      }
+    }
+    if (candidate?.finishReason) finish = candidate.finishReason;
+  });
+
+  if (blocked) {
+    return { text: "", toolCalls: [], stop: "refusal", usage, model };
+  }
+  const toolCalls: ChatToolCall[] = parts
+    .filter((p) => p.functionCall)
+    .map((p, i) => ({
+      // Older models give no call id; the reply then matches by name.
+      id: p.functionCall!.id ?? `gemini_${i}`,
+      name: p.functionCall!.name,
+      input: p.functionCall!.args ?? {},
+    }));
+  const stop: ChatReply["stop"] =
+    finish === "MAX_TOKENS"
+      ? "max_tokens"
+      : DECLINED.has(finish)
+        ? "refusal"
+        : toolCalls.length
+          ? "tool_use"
+          : "end_turn";
+  return { text, toolCalls, stop, usage, model, raw: { role: "model", parts } };
+}
+
+interface GeminiModel {
+  name: string;
+  displayName?: string;
+  outputTokenLimit?: number;
+  supportedGenerationMethods?: string[];
+}
+
+/** The models the key can use, with the methods each supports. */
+export async function listGeminiModels(provider: ProviderConfig, signal: AbortSignal): Promise<GeminiModel[]> {
+  const models: GeminiModel[] = [];
+  let pageToken = "";
+  do {
+    const res = await guardedFetch(
+      `${API}/models?pageSize=1000${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`,
+      { method: "GET", headers: headers(provider), signal },
+      PROVIDER_POLICY,
+    );
+    if (!res.ok) throw await failure(res, name(provider));
+    const data = (await res.json()) as { models?: GeminiModel[]; nextPageToken?: string };
+    models.push(...(data.models ?? []));
+    pageToken = data.nextPageToken ?? "";
+  } while (pageToken);
+  return models;
+}
+
+/** Gemini takes at most 100 texts in one batch. */
+const EMBED_BATCH = 100;
+
+/** Embeddings of `texts`, in order. */
+export async function embedGemini(
+  provider: ProviderConfig,
+  model: string,
+  texts: string[],
+  taskType: "RETRIEVAL_QUERY" | "RETRIEVAL_DOCUMENT",
+  signal: AbortSignal,
+): Promise<{ vectors: number[][]; tokens: number }> {
+  const vectors: number[][] = [];
+  for (let i = 0; i < texts.length; i += EMBED_BATCH) {
+    const batch = texts.slice(i, i + EMBED_BATCH);
+    const res = await guardedFetch(
+      `${API}/${modelPath(model)}:batchEmbedContents`,
+      {
+        method: "POST",
+        headers: headers(provider),
+        body: JSON.stringify({
+          requests: batch.map((text) => ({ model: modelPath(model), content: { parts: [{ text }] }, taskType })),
+        }),
+        signal,
+      },
+      PROVIDER_POLICY,
+    );
+    if (!res.ok) throw await failure(res, name(provider));
+    const data = (await res.json()) as { embeddings?: { values: number[] }[] };
+    vectors.push(...(data.embeddings ?? []).map((e) => e.values));
+  }
+  return { vectors, tokens: 0 };
+}

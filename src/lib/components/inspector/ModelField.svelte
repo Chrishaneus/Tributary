@@ -1,5 +1,11 @@
 <script lang="ts">
-  import { loadModels, modelDefaults, modelLabel, modelList } from "#lib/client/state/model-list.svelte.ts";
+  import {
+    loadModels,
+    modelDefaults,
+    modelLabel,
+    modelListFor,
+    providerOf,
+  } from "#lib/client/state/model-list.svelte.ts";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -12,12 +18,15 @@
     id,
     label = "Model",
     value,
+    provider = "",
     emptyLabel,
     onchange,
   }: {
     id: string;
     label?: string;
     value: string;
+    /** The node's provider, whose models are offered; empty for the default. */
+    provider?: string;
     /** The first entry, for an empty value; by default "Workflow default (…)". */
     emptyLabel?: string;
     onchange: (model: string) => void;
@@ -26,16 +35,25 @@
   const CUSTOM = "__custom";
   const DEFAULT = "__default";
 
-  loadModels();
+  $effect(() => {
+    void loadModels(provider);
+  });
 
+  const info = $derived(providerOf(provider));
+  const list = $derived(modelListFor(provider));
   const fallsBackTo = $derived(modelDefaults.workflow.trim() || modelDefaults.server);
-  const first = $derived(emptyLabel ?? `Workflow default (${modelLabel(fallsBackTo)})`);
+  const first = $derived(
+    emptyLabel ??
+      (info && !info.claude
+        ? `Provider default (${info.defaultModel || "none"})`
+        : `Workflow default (${modelLabel(fallsBackTo, provider)})`),
+  );
   /** Tracks "Other model id…" separately so an empty custom id doesn't snap back to the default. */
   let custom = $state(false);
-  const showCustom = $derived(custom || (value.trim() !== "" && !modelList.models.some((m) => m.id === value)));
+  const showCustom = $derived(custom || (value.trim() !== "" && !list.models.some((m) => m.id === value)));
   const options = $derived([
     { value: DEFAULT, label: first },
-    ...modelList.models.map((m) => ({ value: m.id, label: m.label })),
+    ...list.models.map((m) => ({ value: m.id, label: m.label })),
     { value: CUSTOM, label: "Other model id…" },
   ]);
 </script>
@@ -60,7 +78,7 @@
       class="mono"
       {value}
       oninput={(e) => onchange(e.currentTarget.value)}
-      placeholder={"claude-… or {{input.model}}"}
+      placeholder={info && !info.claude ? "a model id, or {{input.model}}" : "claude-… or {{input.model}}"}
     />
   </div>
   {#if value.includes("{{")}

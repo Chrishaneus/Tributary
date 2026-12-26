@@ -1,0 +1,118 @@
+// providers.json: the providers set up in Settings, and the app-wide default. It holds addresses and the
+// names of secrets, never keys. PROVIDERS_CONFIG names the file; by default it sits next to the workflows
+// folder (data/providers.json).
+import { readFileSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
+import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
+import {
+  BUILTIN_PROVIDERS,
+  PROVIDER_KINDS,
+  providerProblems,
+  type ProviderConfig,
+  type ProvidersFile,
+} from "#lib/common/providers.ts";
+
+export class ProvidersConfigError extends Error {}
+
+export function providersPath(): string {
+  if (process.env.PROVIDERS_CONFIG) return path.resolve(process.env.PROVIDERS_CONFIG);
+  return path.join(path.dirname(path.resolve(process.env.WORKFLOWS_DIR || "data/workflows")), "providers.json");
+}
+
+const STRING_FIELDS = [
+  "label",
+  "region",
+  "projectId",
+  "resource",
+  "baseUrl",
+  "apiKeySecret",
+  "awsAccessKeySecret",
+  "awsSecretKeySecret",
+  "keySecret",
+  "defaultModel",
+] as const;
+
+/** A provider from the file or the settings page, with only the fields it may have, trimmed. */
+export function cleanProvider(raw: unknown): ProviderConfig {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const p: ProviderConfig = {
+    id: String(r.id ?? "").trim(),
+    kind: String(r.kind ?? "") as ProviderConfig["kind"],
+    label: "",
+  };
+  for (const field of STRING_FIELDS) {
+    const value = typeof r[field] === "string" ? (r[field] as string).trim() : "";
+    if (value || field === "label") (p as unknown as Record<string, string>)[field] = value;
+  }
+  if (Array.isArray(r.extraModels)) {
+    const models = r.extraModels.map((m) => String(m).trim()).filter(Boolean);
+    if (models.length) p.extraModels = [...new Set(models)];
+  }
+  return p;
+}
+
+/** Checks a whole file's contents; throws saying what's wrong. */
+export function checkProvidersFile(raw: unknown): ProvidersFile {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const providers: ProviderConfig[] = [];
+  for (const entry of Array.isArray(r.providers) ? r.providers : []) {
+    const p = cleanProvider(entry);
+    const problems = providerProblems(p, providers);
+    if (problems.length) throw new ProvidersConfigError(`Provider "${p.id || "?"}": ${problems[0]}`);
+    providers.push(p);
+  }
+  const fallback = typeof r.default === "string" ? r.default.trim() : "";
+  if (
+    fallback &&
+    !(BUILTIN_PROVIDERS as readonly string[]).includes(fallback) &&
+    !providers.some((p) => p.id === fallback)
+  ) {
+    throw new ProvidersConfigError(`The default provider "${fallback}" isn't set up.`);
+  }
+  return { default: fallback, providers };
+}
+
+let cached: { file: string; value: ProvidersFile } | undefined;
+
+/** The file's contents; no file is an empty one. Cached until the file is written through this module. */
+export async function readProviders(): Promise<ProvidersFile> {
+  const file = providersPath();
+  if (cached?.file === file) return cached.value;
+  let text: string;
+  try {
+    // Read at once (it's small): every Claude node looks it up before it runs.
+    text = readFileSync(file, "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return { default: "", providers: [] };
+    throw new ProvidersConfigError(`Couldn't read ${path.basename(file)}: ${(err as Error).message}`);
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch (err) {
+    throw new ProvidersConfigError(`${path.basename(file)} isn't valid JSON: ${(err as Error).message}`);
+  }
+  const value = checkProvidersFile(raw);
+  cached = { file, value };
+  return value;
+}
+
+/** Replaces the file's contents, after checking them. */
+export async function writeProviders(next: unknown): Promise<ProvidersFile> {
+  const value = checkProvidersFile(next);
+  const file = providersPath();
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFileWhole(file, JSON.stringify(value, null, 2) + "\n", { mode: 0o600 });
+  cached = { file, value };
+  return value;
+}
+
+/** Forgets the cached file (for tests that write it directly). */
+export function forgetProviders() {
+  cached = undefined;
+}
+
+/** The built-in providers, as entries like the others. */
+export const builtinProviders = (): ProviderConfig[] =>
+  BUILTIN_PROVIDERS.map((id) => ({ id, kind: id, label: PROVIDER_KINDS.find((k) => k.kind === id)!.name }));

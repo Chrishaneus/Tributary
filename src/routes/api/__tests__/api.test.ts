@@ -145,7 +145,7 @@ describe("/api/models", () => {
     const { GET } = await import("../models/+server");
     const { listModels } = await import("#lib/server/claude/models.ts");
     vi.mocked(listModels).mockResolvedValueOnce({ models: [{ id: "m", label: "M" }], source: "builtin" });
-    const res = await call<Response>(GET, {});
+    const res = await call<Response>(GET, { url: new URL("http://localhost/api/models") });
     expect(await res.json()).toEqual({ models: [{ id: "m", label: "M" }], source: "builtin" });
   });
 });

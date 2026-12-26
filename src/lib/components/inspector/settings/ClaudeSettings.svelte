@@ -1,6 +1,7 @@
 <script lang="ts">
   import ModelField from "#lib/components/inspector/ModelField.svelte";
-  import { effectiveModel, modelInfo } from "#lib/client/state/model-list.svelte.ts";
+  import { effectiveModel, modelInfo, providerOf } from "#lib/client/state/model-list.svelte.ts";
+  import ProviderField from "#lib/components/inspector/ProviderField.svelte";
   import { effortOptions, maxTokensFor } from "#lib/common/models.ts";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
@@ -21,12 +22,20 @@
   const fid = (field: string) => fieldId(nodeId, field);
 
   // What the model the node runs with supports.
-  const info = $derived(modelInfo(effectiveModel(claude.model)));
+  const info = $derived(modelInfo(effectiveModel(claude.model, claude.provider), claude.provider));
+  // What the node's provider offers; Claude's own settings are hidden where it doesn't.
+  const features = $derived(providerOf(claude.provider)?.features);
 </script>
 
-<ModelField id={fid("model")} value={claude.model} onchange={(model) => set({ model })} />
+<ProviderField
+  id={fid("provider")}
+  value={claude.provider}
+  onchange={(provider) => set({ provider, model: "", fallbackModel: "" })}
+/>
+<ModelField id={fid("model")} provider={claude.provider} value={claude.model} onchange={(model) => set({ model })} />
 <ModelField
   id={fid("fallback-model")}
+  provider={claude.provider}
   label="Fallback model"
   value={claude.fallbackModel}
   emptyLabel="None"
@@ -50,15 +59,17 @@
   <PlaceholderHelp />
 </div>
 <div class="row">
-  <div class="field">
-    <Label for={fid("effort")}>Effort</Label>
-    <Choice
-      id={fid("effort")}
-      value={claude.effort}
-      options={effortOptions(info, claude.effort)}
-      onchange={(v) => set({ effort: v })}
-    />
-  </div>
+  {#if features?.effort !== false}
+    <div class="field">
+      <Label for={fid("effort")}>Effort</Label>
+      <Choice
+        id={fid("effort")}
+        value={claude.effort}
+        options={effortOptions(info, claude.effort)}
+        onchange={(v) => set({ effort: v })}
+      />
+    </div>
+  {/if}
   <div class="field">
     <Label for={fid("max-tokens")}>Max tokens</Label>
     <Input
@@ -72,12 +83,14 @@
     />
   </div>
 </div>
-<p class="hint">Higher effort lets Claude think longer: better on hard tasks, slower and costlier.</p>
+{#if features?.effort !== false}
+  <p class="hint">Higher effort lets Claude think longer: better on hard tasks, slower and costlier.</p>
+{/if}
 {#if info?.maxTokens}
   <p class="hint">{info.label} answers with up to {info.maxTokens.toLocaleString("en")} tokens.</p>
 {/if}
 <!-- A setting the model doesn't support stays visible while it's on, so it can be switched off. -->
-{#if info?.thinking !== false || claude.showThinking}
+{#if (info?.thinking !== false && features?.thinking !== false) || claude.showThinking}
   <CheckField
     id={fid("thinking")}
     label="Show a summary of Claude's thinking while it works"
@@ -85,20 +98,24 @@
     onchange={(v) => set({ showThinking: v })}
   />
 {/if}
-{#if info?.webTools !== false || claude.webSearch || claude.webFetch}
+{#if (info?.webTools !== false && (features?.webSearch !== false || features?.webFetch !== false)) || claude.webSearch || claude.webFetch}
   <div class="section-title">Tools</div>
-  <CheckField
-    id={fid("web-search")}
-    label="Web search"
-    checked={claude.webSearch}
-    onchange={(v) => set({ webSearch: v })}
-  />
-  <CheckField
-    id={fid("web-fetch")}
-    label="Fetch web pages"
-    checked={claude.webFetch}
-    onchange={(v) => set({ webFetch: v })}
-  />
+  {#if features?.webSearch !== false || claude.webSearch}
+    <CheckField
+      id={fid("web-search")}
+      label="Web search"
+      checked={claude.webSearch}
+      onchange={(v) => set({ webSearch: v })}
+    />
+  {/if}
+  {#if features?.webFetch !== false || claude.webFetch}
+    <CheckField
+      id={fid("web-fetch")}
+      label="Fetch web pages"
+      checked={claude.webFetch}
+      onchange={(v) => set({ webFetch: v })}
+    />
+  {/if}
   <p class="hint">
     These run on Anthropic's servers, up to 5 uses each per run. Searches are billed per use on top of tokens.
   </p>

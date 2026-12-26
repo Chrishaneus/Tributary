@@ -5,8 +5,10 @@ import type { Effort } from "#lib/common/types.ts";
 const FALLBACK_MODELS = new Set([
   "claude-fable-5-2",
   "claude-fable-5-1",
+  "claude-opus-5-6",
   "claude-opus-5-5",
   "claude-opus-5",
+  "claude-sonnet-5-6",
   "claude-sonnet-5-5",
 ]);
 
@@ -23,7 +25,7 @@ export interface RequestSettings {
  * The parts of a Messages request that every Claude node sends: the cached system prompt, adaptive
  * thinking, effort, and the refusal fallback for the models that support it.
  */
-export function baseRequest(s: RequestSettings) {
+export function baseRequest(s: RequestSettings, serverFallbacks = true) {
   return {
     model: s.model,
     max_tokens: s.maxTokens,
@@ -34,7 +36,8 @@ export function baseRequest(s: RequestSettings) {
       : {}),
     // Thinking text is omitted by default; "summarized" returns a readable summary to stream.
     thinking: { type: "adaptive" as const, ...(s.showThinking ? { display: "summarized" as const } : {}) },
-    ...(FALLBACK_MODELS.has(s.model)
+    // Only the Claude API has server-side fallbacks; the clouds' clients fall back in the SDK instead.
+    ...(serverFallbacks && FALLBACK_MODELS.has(s.model)
       ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
       : {}),
   } satisfies Partial<Anthropic.Beta.MessageCreateParams>;

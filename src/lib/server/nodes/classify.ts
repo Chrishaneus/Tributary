@@ -40,6 +40,7 @@ export async function classify(
   const system = instructions.trim() ? `${SYSTEM}\n\n${instructions.trim()}` : SYSTEM;
   const result = await runClaude(
     {
+      provider: config.provider,
       model: config.model,
       fallbackModel: "",
       system,
