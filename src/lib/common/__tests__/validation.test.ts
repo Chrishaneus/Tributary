@@ -739,3 +739,24 @@ it("reads WhatsApp numbers the way people write them", async () => {
   expect(whatsappNumber("07700 900123")).toBe("");
   expect(whatsappNumber("call me")).toBe("");
 });
+
+it("checks Viber node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "viber", { receivers: "01234567890A=\n{{input}}" }),
+      node("bad", "viber", {
+        receivers: Array.from({ length: 301 }, (_, i) => `id${i}`).join("\n"),
+        text: "",
+        senderName: "A sender name that is far too long",
+      }),
+    ],
+    ["ok", "bad"].map((id) => edge("t", id)),
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "bad")).toEqual([
+    "error: Viber broadcasts reach at most 300 people.",
+    "error: Enter the message.",
+    "error: Give the sender a name of 1 to 28 characters.",
+  ]);
+});

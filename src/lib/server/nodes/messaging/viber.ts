@@ -1,0 +1,85 @@
+// Viber, through a bot's REST API with its token kept as a secret. Checked against Viber's REST bot API
+// documentation (7.3.0) in December 2026. Since February 2024, Viber only creates bots on commercial terms.
+import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { fillSecrets } from "#lib/server/security/secrets.ts";
+import { VIBER_BROADCAST_LIMIT, VIBER_SENDER_LIMIT, VIBER_TEXT_LIMIT, viberReceivers } from "#lib/common/messaging.ts";
+import type { ViberConfig } from "#lib/common/types.ts";
+
+const API = "https://chatapi.viber.com/pa";
+
+/** What some of Viber's status codes mean for the person. */
+const HINTS: Record<number, string> = {
+  2: "Check the bot's token.",
+  5: "No Viber user has that id.",
+  6: "That person isn't subscribed to the bot: they must message it first.",
+  12: "Viber is limiting how fast the bot sends; try again shortly.",
+  23: "The bot has used this month's free messages.",
+  24: "The bot's account has no balance left.",
+};
+
+const reason = (status: number, message: string) =>
+  `${message} (status ${status}).${HINTS[status] ? ` ${HINTS[status]}` : ""}`;
+
+/** Sends a text message to one subscriber, or broadcasts it to several (up to 300). */
+export async function runViber(
+  c: ViberConfig,
+  filled: { receivers: string; text: string },
+  signal: AbortSignal,
+  policy: NetPolicy,
+): Promise<{ text: string; meta: Record<string, unknown> }> {
+  const token = fillSecrets(`{{secret.${c.tokenSecret.trim()}}}`);
+  const receivers = viberReceivers(filled.receivers);
+  if (!receivers.length) throw new Error("Give at least one receiver id.");
+  if (receivers.length > VIBER_BROADCAST_LIMIT) {
+    throw new Error(
+      `Viber broadcasts reach at most ${VIBER_BROADCAST_LIMIT} people; this list has ${receivers.length}.`,
+    );
+  }
+  const text = filled.text.trim();
+  if (!text) throw new Error("The message is empty.");
+  if ([...text].length > VIBER_TEXT_LIMIT) {
+    throw new Error(`Viber messages can be at most ${VIBER_TEXT_LIMIT} characters; this one has ${[...text].length}.`);
+  }
+  const sender = c.senderName.trim();
+  if (!sender || [...sender].length > VIBER_SENDER_LIMIT) {
+    throw new Error(`Give the sender a name of 1 to ${VIBER_SENDER_LIMIT} characters.`);
+  }
+
+  const broadcast = receivers.length > 1;
+  const res = await guardedFetch(
+    `${API}/${broadcast ? "broadcast_message" : "send_message"}`,
+    {
+      method: "POST",
+      headers: { "x-viber-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({
+        ...(broadcast ? { broadcast_list: receivers } : { receiver: receivers[0] }),
+        type: "text",
+        text,
+        sender: { name: sender },
+      }),
+      signal,
+    },
+    policy,
+  );
+  const raw = await res.text();
+  let data: { status?: number; status_message?: string; message_token?: number | string; failed_list?: unknown[] };
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    throw new Error(`Viber answered ${res.status}: ${raw.slice(0, 200)}`);
+  }
+  // Viber answers 200 even when it refuses; the status says what happened.
+  if (!res.ok || data.status !== 0) {
+    throw new Error(
+      `Viber refused the message: ${reason(data.status ?? res.status, data.status_message ?? "no reason given")}`,
+    );
+  }
+  const failed = ((data.failed_list ?? []) as { receiver: string; status: number; status_message: string }[]).map(
+    (f) => ({ receiver: f.receiver, reason: reason(f.status, f.status_message) }),
+  );
+  if (failed.length && failed.length === receivers.length) {
+    throw new Error(`Viber couldn't deliver to anyone. The first: ${failed[0].reason}`);
+  }
+  const result = { messageToken: String(data.message_token), sent: receivers.length - failed.length, failed };
+  return { text: JSON.stringify(result, null, 2), meta: { sent: result.sent, failed: failed.length } };
+}

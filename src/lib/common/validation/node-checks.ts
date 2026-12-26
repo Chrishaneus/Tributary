@@ -15,7 +15,16 @@ import {
   MAX_WAIT_SECONDS,
 } from "#lib/common/validation/limits.ts";
 import { templatedText } from "#lib/common/validation/templated-text.ts";
-import { TELEGRAM_CHAT, TELEGRAM_TEXT_LIMIT, WHATSAPP_TEXT_LIMIT, whatsappNumber } from "#lib/common/messaging.ts";
+import {
+  TELEGRAM_CHAT,
+  TELEGRAM_TEXT_LIMIT,
+  VIBER_BROADCAST_LIMIT,
+  VIBER_SENDER_LIMIT,
+  VIBER_TEXT_LIMIT,
+  viberReceivers,
+  WHATSAPP_TEXT_LIMIT,
+  whatsappNumber,
+} from "#lib/common/messaging.ts";
 
 /** Instagram's caption length limit. */
 const IG_CAPTION_LIMIT = 2200;
@@ -550,6 +559,26 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
         at("error", "Enter the message.");
       } else if (!c.text.includes("{{") && [...c.text].length > WHATSAPP_TEXT_LIMIT) {
         at("error", `WhatsApp messages can be at most ${WHATSAPP_TEXT_LIMIT} characters.`);
+      }
+      break;
+    }
+    case "viber": {
+      const c = data.config;
+      if (!/^[A-Za-z0-9_]+$/.test(c.tokenSecret)) {
+        at("error", "The bot token secret name may only contain letters, digits and _.");
+      }
+      const receivers = viberReceivers(c.receivers);
+      if (!receivers.length) at("error", "Enter at least one receiver id.");
+      else if (!c.receivers.includes("{{") && receivers.length > VIBER_BROADCAST_LIMIT) {
+        at("error", `Viber broadcasts reach at most ${VIBER_BROADCAST_LIMIT} people.`);
+      }
+      if (!c.text.trim()) at("error", "Enter the message.");
+      else if (!c.text.includes("{{") && [...c.text].length > VIBER_TEXT_LIMIT) {
+        at("error", `Viber messages can be at most ${VIBER_TEXT_LIMIT} characters.`);
+      }
+      const sender = c.senderName.trim();
+      if (!sender || [...sender].length > VIBER_SENDER_LIMIT) {
+        at("error", `Give the sender a name of 1 to ${VIBER_SENDER_LIMIT} characters.`);
       }
       break;
     }

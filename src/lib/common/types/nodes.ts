@@ -22,6 +22,7 @@ export type NodeKind =
   | "tiktok"
   | "telegram"
   | "whatsapp"
+  | "viber"
   | "browser"
   | "rss"
   | "mcp"
@@ -617,6 +618,18 @@ export interface WhatsAppConfig {
   params: string;
 }
 
+/** Sends a Viber message as a bot to people subscribed to it. */
+export interface ViberConfig {
+  /** Secret holding the bot's token: "VIBER_TOKEN" reads SECRET_VIBER_TOKEN. */
+  tokenSecret: string;
+  /** Receiver ids, one per line; more than one sends a broadcast. Placeholders work. */
+  receivers: string;
+  /** The message; placeholders work. */
+  text: string;
+  /** The name shown as the sender, up to 28 characters. */
+  senderName: string;
+}
+
 /** Runs another saved workflow as one step. */
 export interface CallConfig {
   /** Id of the saved workflow to run. */
@@ -662,6 +675,7 @@ export interface NodeConfigMap {
   tiktok: TikTokConfig;
   telegram: TelegramConfig;
   whatsapp: WhatsAppConfig;
+  viber: ViberConfig;
   file: FileConfig;
   datetime: DateTimeConfig;
   csv: CsvConfig;

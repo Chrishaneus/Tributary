@@ -33,6 +33,7 @@ import { runLinkedIn } from "#lib/server/nodes/social/linkedin.ts";
 import { runTikTok } from "#lib/server/nodes/social/tiktok.ts";
 import { runTelegram } from "#lib/server/nodes/messaging/telegram.ts";
 import { runWhatsApp } from "#lib/server/nodes/messaging/whatsapp.ts";
+import { runViber } from "#lib/server/nodes/messaging/viber.ts";
 import { parseParams, runQuery } from "#lib/server/nodes/database.ts";
 import { runAgent } from "#lib/server/agent/run-agent.ts";
 import { classify } from "#lib/server/nodes/classify.ts";
@@ -338,6 +339,12 @@ export async function executeNode(
         signal,
         netPolicy(),
       );
+      return { output: input, meta: result.meta };
+    }
+    case "viber": {
+      const c = data.config;
+      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const result = await runViber(c, { receivers: fill(c.receivers), text: fill(c.text) }, signal, netPolicy());
       return { output: input, meta: result.meta };
     }
     case "telegram": {

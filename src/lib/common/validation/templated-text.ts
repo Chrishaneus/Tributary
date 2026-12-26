@@ -32,6 +32,8 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
       return [data.config.text, data.config.replyTo];
     case "whatsapp":
       return [data.config.to, data.config.text, data.config.params];
+    case "viber":
+      return [data.config.receivers, data.config.text];
     case "telegram":
       return [data.config.chatId, data.config.text, data.config.replyTo];
     case "azure":

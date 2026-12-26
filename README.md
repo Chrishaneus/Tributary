@@ -70,6 +70,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | Teams message      | Posts to a Microsoft Teams channel through a workflow webhook, then passes its input on                    |
 | Telegram           | Sends a message as a bot, or reads the messages the bot got lately (to find chat ids)                      |
 | WhatsApp           | Sends text or an approved template from a business number (Cloud API)                                      |
+| Viber              | Sends a message as a bot to one subscriber, or broadcasts it to up to 300                                  |
 | Email              | Sends an email through the SMTP server in `SECRET_SMTP_URL`                                                |
 | **Social**         |                                                                                                            |
 | Facebook           | Posts to a Page (text and a link), or reads a post's comments                                              |

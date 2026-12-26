@@ -20,3 +20,15 @@ export function whatsappNumber(raw: string): string {
     .replace(/^(\+|00)/, "");
   return /^[1-9]\d{6,14}$/.test(digits) ? digits : "";
 }
+
+/** Viber's limits: message text, sender name, and receivers of one broadcast. */
+export const VIBER_TEXT_LIMIT = 7000;
+export const VIBER_SENDER_LIMIT = 28;
+export const VIBER_BROADCAST_LIMIT = 300;
+
+/** The receiver ids in a list written one per line (or separated by commas). */
+export const viberReceivers = (raw: string): string[] =>
+  raw
+    .split(/[\n,]/)
+    .map((r) => r.trim())
+    .filter(Boolean);
