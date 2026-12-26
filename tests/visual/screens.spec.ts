@@ -9,6 +9,9 @@ const changing = (page: Page) => [
 ];
 
 async function openEditor(page: Page) {
+  // A fixed time, so the run log's times (covered, but as wide as their text) don't change the picture
+  // with the time of day. Timers still run.
+  await page.clock.setFixedTime(new Date("2026-06-15T10:30:00"));
   await page.goto("/");
   await expect(page.locator(".wf-node")).toHaveCount(3);
   // Fit-to-view runs after the nodes appear; wait for the canvas to settle.
