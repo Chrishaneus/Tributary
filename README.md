@@ -56,10 +56,6 @@ result: each node passes its output to the next. Claude is the default AI step.
 | **Connect**        |                                                                                                            |
 | HTTP request       | Calls a URL; can convert HTML to readable text                                                             |
 | Git                | GitHub, GitLab or Phabricator: files, issues, comments; open, update and merge pull requests               |
-| Slack message      | Posts to a Slack channel through an incoming webhook, then passes its input on                             |
-| Discord message    | Posts to a Discord channel through a webhook, then passes its input on                                     |
-| Teams message      | Posts to a Microsoft Teams channel through a workflow webhook, then passes its input on                    |
-| Email              | Sends an email through the SMTP server in `SECRET_SMTP_URL`                                                |
 | Browser            | Opens a page in headless Chromium and reads its text, HTML, matching elements or links                     |
 | RSS feed           | Reads the newest items of an RSS or Atom feed as a JSON list                                               |
 | MCP tool           | Calls a tool, reads a resource or gets a prompt from an MCP server; arguments can use placeholders         |
@@ -68,6 +64,12 @@ result: each node passes its output to the next. Claude is the default AI step.
 | AWS                | Reads, writes or lists files in S3, calls a Lambda function, or sends an SQS message                       |
 | Google Cloud       | Reads, writes or lists Cloud Storage files, calls a Cloud Run service or function, or publishes to Pub/Sub |
 | Azure              | Reads, writes or lists Blob Storage files, calls an Azure Function, or sends a Service Bus message         |
+| **Messaging**      |                                                                                                            |
+| Slack message      | Posts to a Slack channel through an incoming webhook, then passes its input on                             |
+| Discord message    | Posts to a Discord channel through a webhook, then passes its input on                                     |
+| Teams message      | Posts to a Microsoft Teams channel through a workflow webhook, then passes its input on                    |
+| Telegram           | Sends a message as a bot, or reads the messages the bot got lately (to find chat ids)                      |
+| Email              | Sends an email through the SMTP server in `SECRET_SMTP_URL`                                                |
 | **Social**         |                                                                                                            |
 | Facebook           | Posts to a Page (text and a link), or reads a post's comments                                              |
 | Instagram          | Publishes a photo or a reel on a business or creator account, or reads a post's comments                   |

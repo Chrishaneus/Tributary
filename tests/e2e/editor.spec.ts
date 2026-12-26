@@ -392,6 +392,7 @@ test("groups the palette and filters it by search", async ({ page }) => {
     "Start",
     "AI",
     "Connect",
+    "Messaging",
     "Social",
     "Logic",
     "Lists and data",

@@ -15,6 +15,7 @@ import {
   MAX_WAIT_SECONDS,
 } from "#lib/common/validation/limits.ts";
 import { templatedText } from "#lib/common/validation/templated-text.ts";
+import { TELEGRAM_CHAT, TELEGRAM_TEXT_LIMIT } from "#lib/common/messaging.ts";
 
 /** Instagram's caption length limit. */
 const IG_CAPTION_LIMIT = 2200;
@@ -525,6 +526,29 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
         at("error", "Captions can be at most 2200 characters.");
       if (c.privacy !== "SELF_ONLY") {
         at("warning", 'Until TikTok has reviewed the app, only "Only me" works; other choices are refused.');
+      }
+      break;
+    }
+    case "telegram": {
+      const c = data.config;
+      if (!/^[A-Za-z0-9_]+$/.test(c.tokenSecret)) {
+        at("error", "The bot token secret name may only contain letters, digits and _.");
+      }
+      if (c.action === "send") {
+        const chat = c.chatId.trim();
+        if (!chat) at("error", 'Enter the chat\'s id (run the node with "Read recent messages" to find it).');
+        else if (!chat.includes("{{") && !TELEGRAM_CHAT.test(chat)) {
+          at("error", "The chat must be its id (a number) or a public channel's @name.");
+        }
+        if (!c.text.trim()) at("error", "Enter the message.");
+        else if (c.parseMode === "none" && !c.text.includes("{{") && [...c.text].length > TELEGRAM_TEXT_LIMIT) {
+          at("error", `Telegram messages can be at most ${TELEGRAM_TEXT_LIMIT} characters.`);
+        }
+        const reply = c.replyTo.trim();
+        if (reply && !reply.includes("{{") && !/^\d+$/.test(reply))
+          at("error", "The message to reply to must be its id.");
+      } else if (!Number.isInteger(c.limit) || c.limit < 1 || c.limit > 100) {
+        at("error", "Read between 1 and 100 messages.");
       }
       break;
     }

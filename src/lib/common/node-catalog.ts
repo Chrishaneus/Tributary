@@ -80,6 +80,19 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
   teams: { label: "Teams", config: { text: "{{input}}", webhookSecret: "TEAMS_WEBHOOK_URL" } },
   discord: { label: "Discord", config: { text: "{{input}}", webhookSecret: "DISCORD_WEBHOOK_URL" } },
   slack: { label: "Slack", config: { text: "{{input}}", webhookSecret: "SLACK_WEBHOOK_URL" } },
+  telegram: {
+    label: "Telegram",
+    config: {
+      action: "send",
+      tokenSecret: "TELEGRAM_BOT_TOKEN",
+      chatId: "",
+      text: "{{input}}",
+      parseMode: "none",
+      replyTo: "",
+      silent: false,
+      limit: 20,
+    },
+  },
   git: {
     label: "Git",
     config: {
@@ -268,6 +281,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
     icon: "◈",
   },
   slack: { title: "Slack message", description: "Post a message to a Slack channel", color: "#a855f7", icon: "#" },
+  telegram: { title: "Telegram", description: "Send a message as a bot", color: "#229ed9", icon: "➤" },
   git: {
     title: "Git",
     description: "GitHub, GitLab or Phabricator: issues, pull requests, files",
@@ -339,23 +353,9 @@ export const PALETTE: { title: string; kinds: NodeKind[] }[] = [
   { title: "AI", kinds: ["claude", "agent", "classify"] },
   {
     title: "Connect",
-    kinds: [
-      "http",
-      "git",
-      "slack",
-      "discord",
-      "teams",
-      "email",
-      "browser",
-      "rss",
-      "database",
-      "file",
-      "aws",
-      "gcp",
-      "azure",
-      "mcp",
-    ],
+    kinds: ["http", "git", "browser", "rss", "database", "file", "aws", "gcp", "azure", "mcp"],
   },
+  { title: "Messaging", kinds: ["slack", "discord", "teams", "telegram", "email"] },
   { title: "Social", kinds: ["facebook", "instagram", "x", "reddit", "linkedin", "tiktok"] },
   { title: "Logic", kinds: ["condition", "switch", "approval", "call", "merge", "wait", "code", "template"] },
   {

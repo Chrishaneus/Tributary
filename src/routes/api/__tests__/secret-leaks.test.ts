@@ -50,6 +50,7 @@ async function quoteBack(req: IncomingMessage, res: import("node:http").ServerRe
     req.headers["private-token"],
     req.headers["x-amz-security-token"],
     req.headers["x-functions-key"],
+    req.headers["x-viber-auth-token"],
     req.url,
     await bodyOf(req),
   ].join(" ");
@@ -101,6 +102,12 @@ beforeAll(async () => {
 
   echo = await listen(createServer((req, res) => void quoteBack(req, res)));
   echoUrl = `http://127.0.0.1:${port(echo)}`;
+  // Services at a fixed address are sent to the quoting server instead.
+  const realFetch = globalThis.fetch;
+  vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    return realFetch(FIXED_HOSTS.has(url.hostname) ? `${echoUrl}${url.pathname}${url.search}` : input, init);
+  });
   postgres = await listen(fakePostgres());
   smtp = new SMTPServer({
     authOptional: false,
@@ -125,6 +132,7 @@ beforeAll(async () => {
     SECRET_LEAK_DISCORD: `https://127.0.0.1:${port(echo)}/discord/${secret("discord")}`,
     SECRET_LEAK_TEAMS: `https://127.0.0.1:${port(echo)}/teams/${secret("teams")}`,
     SECRET_LEAK_MCP: secret("mcp"),
+    SECRET_LEAK_TELEGRAM: `123:${secret("telegram")}`,
     SECRET_LEAK_AWS_KEY: secret("aws-key"),
     SECRET_LEAK_AWS_SECRET: secret("aws-secret"),
     SECRET_LEAK_AWS_TOKEN: secret("aws-token"),
@@ -169,6 +177,9 @@ afterAll(async () => {
   delete process.env.MCP_CONFIG;
   await rm(tmp, { recursive: true, force: true });
 });
+
+/** Hosts of services that can't be pointed elsewhere, whose requests go to the quoting server. */
+const FIXED_HOSTS = new Set(["api.telegram.org"]);
 
 /** The node kinds that read a secret, each set up to reach the quoting servers. */
 const CASES: { name: string; kind: NodeKind; config: Record<string, unknown>; quoted: string | null }[] = [
@@ -224,6 +235,13 @@ const CASES: { name: string; kind: NodeKind; config: Record<string, unknown>; qu
   { name: "Slack", kind: "slack", config: { webhookSecret: "LEAK_SLACK" }, quoted: null },
   { name: "Discord", kind: "discord", config: { webhookSecret: "LEAK_DISCORD" }, quoted: null },
   { name: "Teams", kind: "teams", config: { webhookSecret: "LEAK_TEAMS" }, quoted: null },
+  // The bot token is part of the address, which the server quotes back.
+  {
+    name: "Telegram",
+    kind: "telegram",
+    config: { tokenSecret: "LEAK_TELEGRAM", chatId: "1" },
+    quoted: "LEAK_TELEGRAM",
+  },
   {
     name: "AWS (S3, with a session token)",
     kind: "aws",

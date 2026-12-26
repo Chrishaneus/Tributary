@@ -689,3 +689,25 @@ it("checks TikTok node settings", () => {
     'warning: Until TikTok has reviewed the app, only "Only me" works; other choices are refused.',
   ]);
 });
+
+it("checks Telegram node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "telegram", { chatId: "{{input}}" }),
+      node("channel", "telegram", { chatId: "@acme_news", text: "x".repeat(5000), parseMode: "HTML" }),
+      node("bad", "telegram", { chatId: "my group", text: "", replyTo: "last", tokenSecret: "BOT TOKEN" }),
+      node("read", "telegram", { action: "updates", limit: 0 }),
+    ],
+    ["ok", "channel", "bad", "read"].map((id) => edge("t", id)),
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "channel")).toEqual([]);
+  expect(messages(wf, "bad")).toEqual([
+    "error: The bot token secret name may only contain letters, digits and _.",
+    "error: The chat must be its id (a number) or a public channel's @name.",
+    "error: Enter the message.",
+    "error: The message to reply to must be its id.",
+  ]);
+  expect(messages(wf, "read")).toEqual(["error: Read between 1 and 100 messages."]);
+});

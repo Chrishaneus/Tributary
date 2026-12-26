@@ -30,6 +30,8 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
       return [data.config.videoUrl, data.config.title];
     case "x":
       return [data.config.text, data.config.replyTo];
+    case "telegram":
+      return [data.config.chatId, data.config.text, data.config.replyTo];
     case "azure":
       return [data.config.blob, data.config.content, data.config.url];
     case "claude": {

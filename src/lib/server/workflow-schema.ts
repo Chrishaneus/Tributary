@@ -52,6 +52,7 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   instagram: { action: ["image", "reel", "comments"] },
   reddit: { action: ["post", "comment", "new"], kind: ["self", "link"] },
   linkedin: { author: ["person", "organization"], visibility: ["PUBLIC", "CONNECTIONS"] },
+  telegram: { action: ["send", "updates"], parseMode: ["none", "MarkdownV2", "HTML"] },
   tiktok: { privacy: ["SELF_ONLY", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "PUBLIC_TO_EVERYONE"] },
   azure: { action: ["blob-get", "blob-put", "blob-list", "function-call", "servicebus-send"], method: ["POST", "GET"] },
   classify: { effort: ["low", "medium", "high", "xhigh", "max"] },

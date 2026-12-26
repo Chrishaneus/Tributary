@@ -20,6 +20,7 @@ export type NodeKind =
   | "reddit"
   | "linkedin"
   | "tiktok"
+  | "telegram"
   | "browser"
   | "rss"
   | "mcp"
@@ -576,6 +577,25 @@ export interface ClassifyConfig {
   effort: Effort;
 }
 
+/** Sends a Telegram message as a bot, or reads the messages the bot received lately. */
+export interface TelegramConfig {
+  action: "send" | "updates";
+  /** Secret holding the bot's token from @BotFather: "TELEGRAM_BOT_TOKEN" reads SECRET_TELEGRAM_BOT_TOKEN. */
+  tokenSecret: string;
+  /** The chat's id, or a public channel's @name; placeholders work. */
+  chatId: string;
+  /** The message; placeholders work. */
+  text: string;
+  /** How Telegram reads formatting marks in the text. */
+  parseMode: "none" | "MarkdownV2" | "HTML";
+  /** An optional message id to reply to; placeholders work. */
+  replyTo: string;
+  /** Deliver without a sound. */
+  silent: boolean;
+  /** updates: how many to read (1 to 100). */
+  limit: number;
+}
+
 /** Runs another saved workflow as one step. */
 export interface CallConfig {
   /** Id of the saved workflow to run. */
@@ -619,6 +639,7 @@ export interface NodeConfigMap {
   reddit: RedditConfig;
   linkedin: LinkedInConfig;
   tiktok: TikTokConfig;
+  telegram: TelegramConfig;
   file: FileConfig;
   datetime: DateTimeConfig;
   csv: CsvConfig;
