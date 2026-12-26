@@ -80,6 +80,13 @@ const json = async (res: Response, what: string): Promise<Record<string, unknown
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
+/**
+ * The Microsoft Entra directory to sign in to: MICROSOFT_TENANT, such as the directory's id or
+ * contoso.onmicrosoft.com, or "organizations" (any work or school account) when unset. Teams has no
+ * personal accounts.
+ */
+const microsoftTenant = () => encodeURIComponent(process.env.MICROSOFT_TENANT?.trim() || "organizations");
+
 export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
   meta: {
     id: "meta",
@@ -232,5 +239,46 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
       return { id, name: user?.display_name ?? id };
     },
     note: "Needs a TikTok app with Login Kit and the Content Posting API. Until TikTok has reviewed the app, videos can only be posted privately.",
+  },
+  microsoft: {
+    id: "microsoft",
+    name: "Microsoft Teams",
+    // Read when a sign-in starts, after .env is loaded.
+    get authorizeUrl() {
+      return `https://login.microsoftonline.com/${microsoftTenant()}/oauth2/v2.0/authorize`;
+    },
+    get tokenUrl() {
+      return `https://login.microsoftonline.com/${microsoftTenant()}/oauth2/v2.0/token`;
+    },
+    // offline_access gets a refresh token. None of these needs an administrator's consent.
+    scopes: [
+      "offline_access",
+      "User.Read",
+      "Team.ReadBasic.All",
+      "Channel.ReadBasic.All",
+      "ChannelMessage.Send",
+      "ChatMessage.Send",
+      "Chat.Read",
+    ],
+    // Reading a channel's messages needs a permission only an administrator can consent to.
+    optionalScopes: {
+      id: "channel-messages",
+      label: "with reading channel messages",
+      scopes: ["ChannelMessage.Read.All"],
+    },
+    scopeSeparator: " ",
+    clientIdParam: "client_id",
+    clientAuth: "body",
+    pkce: true,
+    async identify(tokens, fetch) {
+      const me = await json(
+        await fetch("https://graph.microsoft.com/v1.0/me?$select=id,displayName,userPrincipalName", {
+          headers: bearer(tokens.accessToken),
+        }),
+        "Reading the account",
+      );
+      return { id: String(me.id), name: `${me.displayName} (${me.userPrincipalName})` };
+    },
+    note: "Needs an app registered in Microsoft Entra ID (a web app with a client secret and these delegated Microsoft Graph permissions); work or school accounts only. Set MICROSOFT_TENANT to your directory to keep other directories out. Reading channel messages needs an administrator's consent.",
   },
 };

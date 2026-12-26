@@ -444,22 +444,25 @@ The desktop app's way uses its workflows and settings file and runs next to an o
 project's way uses the project's `.env` and `data` folder. Either way, schedules keep running only in
 the app you opened (`NO_SCHEDULES`).
 
-## Social media accounts
+## Connected accounts
 
-The social media nodes post as an account connected under **Settings › Connected accounts**. Each network
-needs an app you register with it (Meta for Facebook and Instagram, X, Reddit, LinkedIn, TikTok):
+The social media nodes, the Messenger node, and the Teams node when it sends as a person, act as an account
+connected under **Settings › Connected accounts**. Each service needs an app you register with it (Meta
+for Facebook, Instagram and Messenger; X; Reddit; LinkedIn; TikTok; Microsoft Entra ID for Teams):
 
 1. Register an app with the network, and add `<this app's address>/api/accounts/callback` (shown in the
    settings) as its redirect address.
 2. Put the app's ID and secret in `.env` as `SECRET_<NETWORK>_CLIENT_ID` and
-   `SECRET_<NETWORK>_CLIENT_SECRET` (`META`, `X`, `REDDIT`, `LINKEDIN`, `TIKTOK`), and restart.
+   `SECRET_<NETWORK>_CLIENT_SECRET` (`META`, `X`, `REDDIT`, `LINKEDIN`, `TIKTOK`, `MICROSOFT`), and
+   restart. For Microsoft, also set `MICROSOFT_TENANT` to your directory's id or domain; otherwise any
+   work or school account can sign in.
 3. Click **Connect**, sign in on the network's page, and allow the app. For LinkedIn company pages, use
    **Connect with company pages**, which also asks for `w_organization_social` (LinkedIn must have
    approved the app for it). For Messenger, use **Connect with Messenger** on the Meta row, which also
    asks for `pages_messaging` (again only once Meta has approved the app).
 
 Tokens are kept in `data/accounts.json` (readable only by its owner) and never sent to the browser.
-They're renewed by themselves where the network allows it (X, Reddit, TikTok); Meta's last about 60 days
+They're renewed by themselves where the network allows it (X, Reddit, TikTok, Microsoft); Meta's last about 60 days
 (Page tokens don't expire) and LinkedIn's 60 days, after which the settings ask you to reconnect. A run
 that needs a new sign-in fails saying so.
 

@@ -1,7 +1,10 @@
-/** The networks accounts can be connected for. Meta covers Facebook Pages and Instagram. */
-export type AccountProvider = "meta" | "x" | "reddit" | "linkedin" | "tiktok";
+/**
+ * The services accounts can be connected for. Meta covers Facebook Pages, Instagram and Messenger;
+ * Microsoft covers Teams.
+ */
+export type AccountProvider = "meta" | "x" | "reddit" | "linkedin" | "tiktok" | "microsoft";
 
-export const ACCOUNT_PROVIDERS: AccountProvider[] = ["meta", "x", "reddit", "linkedin", "tiktok"];
+export const ACCOUNT_PROVIDERS: AccountProvider[] = ["meta", "x", "reddit", "linkedin", "tiktok", "microsoft"];
 
 /** A connected account as the browser sees it: never its tokens. */
 export interface AccountSummary {

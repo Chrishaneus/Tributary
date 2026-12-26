@@ -32,14 +32,14 @@ let tmp: string;
 beforeAll(async () => {
   tmp = await mkdtemp(path.join(tmpdir(), "accounts-"));
   process.env.ACCOUNTS_FILE = path.join(tmp, "accounts.json");
-  for (const id of ["X", "META", "REDDIT", "LINKEDIN", "TIKTOK"]) {
+  for (const id of ["X", "META", "REDDIT", "LINKEDIN", "TIKTOK", "MICROSOFT"]) {
     process.env[`SECRET_${id}_CLIENT_ID`] = `${id.toLowerCase()}-client-id`;
     process.env[`SECRET_${id}_CLIENT_SECRET`] = `${id.toLowerCase()}-client-secret-value`;
   }
 });
 afterAll(async () => {
   delete process.env.ACCOUNTS_FILE;
-  for (const id of ["X", "META", "REDDIT", "LINKEDIN", "TIKTOK"]) {
+  for (const id of ["X", "META", "REDDIT", "LINKEDIN", "TIKTOK", "MICROSOFT"]) {
     delete process.env[`SECRET_${id}_CLIENT_ID`];
     delete process.env[`SECRET_${id}_CLIENT_SECRET`];
   }
@@ -315,5 +315,61 @@ describe("accountCall", () => {
       "Posting",
     ).catch((e: Error) => e.message);
     expect(error).toBe("Posting failed (403): token Bearer [the token] refused.");
+  });
+});
+
+describe("Microsoft Teams accounts", () => {
+  afterEach(() => {
+    delete process.env.MICROSOFT_TENANT;
+  });
+
+  it("signs in to work accounts, or to the directory in MICROSOFT_TENANT, with PKCE", () => {
+    const url = new URL(startConnect("microsoft", REDIRECT));
+    expect(url.origin + url.pathname).toBe("https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize");
+    expect(url.searchParams.get("scope")).toBe(
+      "offline_access User.Read Team.ReadBasic.All Channel.ReadBasic.All ChannelMessage.Send ChatMessage.Send Chat.Read",
+    );
+    expect(url.searchParams.get("code_challenge_method")).toBe("S256");
+    expect(new URL(startConnect("microsoft", REDIRECT, true)).searchParams.get("scope")).toMatch(
+      / ChannelMessage\.Read\.All$/,
+    );
+    process.env.MICROSOFT_TENANT = "contoso.onmicrosoft.com";
+    expect(new URL(startConnect("microsoft", REDIRECT)).pathname).toBe(
+      "/contoso.onmicrosoft.com/oauth2/v2.0/authorize",
+    );
+  });
+
+  it("finishes with the secret and verifier in the form, and keeps the new refresh token on renewal", async () => {
+    routes = [
+      [
+        "https://login.microsoftonline.com/organizations/oauth2/v2.0/token",
+        (call) =>
+          form(call).grant_type === "refresh_token"
+            ? reply({ access_token: "ms-a2", refresh_token: "ms-r2", expires_in: 3600 })
+            : reply({ access_token: "ms-a1", refresh_token: "ms-r1", expires_in: 3600 }),
+      ],
+      [
+        "https://graph.microsoft.com/v1.0/me",
+        () => reply({ id: "guid-1", displayName: "Ada Lovelace", userPrincipalName: "ada@contoso.com" }),
+      ],
+    ];
+    const started = startConnect("microsoft", REDIRECT);
+    await expect(finishConnect(stateOf(started), "code-1", open)).resolves.toEqual({
+      provider: "Microsoft Teams",
+      name: "Ada Lovelace (ada@contoso.com)",
+    });
+    expect(form(calls[0])).toMatchObject({
+      grant_type: "authorization_code",
+      client_id: "microsoft-client-id",
+      client_secret: "microsoft-client-secret-value",
+      code_verifier: expect.any(String),
+    });
+    expect(calls[1].headers.authorization).toBe("Bearer ms-a1");
+
+    await updateAccount("microsoft:guid-1", (a) => a && { ...a, tokens: { ...a.tokens, expiresAt: Date.now() } });
+    calls = [];
+    expect((await accessToken("microsoft:guid-1", open)).token).toBe("ms-a2");
+    expect(form(calls[0])).toMatchObject({ grant_type: "refresh_token", refresh_token: "ms-r1" });
+    expect(await readFile(process.env.ACCOUNTS_FILE!, "utf8")).toContain("ms-r2");
   });
 });
