@@ -53,6 +53,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | Claude             | Asks Claude; text or JSON output, web search and fetch, thinking summaries                                 |
 | Agent              | Claude works on a task over several turns with tools: HTTP, a browser, read-only git, MCP, web search      |
 | Classify           | Claude picks one of your categories (or "other"); the run takes that category's branch                     |
+| Embeddings         | Finds the items of a list most like a query, with an OpenAI-compatible or Gemini provider                  |
 | **Connect**        |                                                                                                            |
 | HTTP request       | Calls a URL; can convert HTML to readable text                                                             |
 | Git                | GitHub, GitLab or Phabricator: files, issues, comments; open, update and merge pull requests               |
@@ -329,6 +330,38 @@ A model can also come from a placeholder: choose **Other model id…** and enter
 …}`). Model fields also accept a field of an earlier node's JSON output, as `{{node.<id>.<field>}}`. The
 model is checked against the account's list when the node runs (with only the built-in list known, it must
 at least look like a model id); an empty field means the default.
+
+### Providers
+
+**Settings › Providers** lists where Claude, Classify and Agent nodes send their requests, and a
+**Provider** setting on those nodes picks one (empty: the default provider chosen there, or
+**Automatic**, which follows `CLAUDE_SIGN_IN`). The Claude API and the Claude Code login are always there;
+add others with **Add a provider** and check them with **Test**:
+
+| Kind                        | Settings                                                                                  | Notes                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Claude on Amazon Bedrock    | Region; a Bedrock API key, AWS keys, or neither (the usual AWS credentials)               | No web tools. Nodes keep Anthropic's model ids, sent as Bedrock's (`anthropic.…`)    |
+| Claude on Google Vertex AI  | Project id, region (`global`); a service account key, or Google's ADC                     | Web search, but not web fetch                                                        |
+| Claude on Microsoft Foundry | Resource name (or a deployment's address) and API key                                     | Models are deployment names; web search and fetch in their basic versions            |
+| OpenAI-compatible API       | Address (such as `http://localhost:11434/v1` for Ollama), optional API key, default model | OpenAI, Ollama, LM Studio, vLLM, OpenRouter. Text, JSON output and the Agent's tools |
+| Google Gemini               | API key (Google AI Studio), default model                                                 | Text, JSON output and the Agent's tools                                              |
+
+Keys stay in `.env`: the settings only name the secret that holds each one (`OPENAI_API_KEY` reads
+`SECRET_OPENAI_API_KEY`). Providers are kept in `data/providers.json` (`PROVIDERS_CONFIG`), never in a
+workflow, and can only be changed at a localhost address or with `APP_PASSWORD` set, since a provider
+decides where prompts and its key are sent. A server you set up there on this machine or network, such as
+Ollama, is allowed even with `HTTP_BLOCK_PRIVATE`.
+
+A node's settings follow its provider: features it doesn't offer (web tools, effort and thinking
+summaries for other model makers, web fetch on Vertex AI) are hidden, and errors if still switched on. On
+other model makers' providers, an empty model means the provider's default model, and the node runs with
+the prompt, system prompt, max tokens and JSON schema only. On the clouds, a declined request falls back to
+Claude Opus 4.8 through the SDK, since server-side fallbacks are only on the Claude API. Run history
+records the provider with the model; the cost estimate uses Anthropic's list prices for the Claude API and
+Foundry, and shows tokens only for Bedrock, Vertex AI and other model makers, which bill their own prices.
+
+`REAL_PROVIDERS=1 npm run test:real-providers` sends each provider in `providers.json` a request of a few
+tokens (`REAL_PROVIDERS_ONLY=ollama,aws` picks some), and an embedding request to those that make them.
 
 ## Webhooks
 

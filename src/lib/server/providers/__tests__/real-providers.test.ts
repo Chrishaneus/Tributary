@@ -1,0 +1,54 @@
+// Calls each provider set up in providers.json for real: `REAL_PROVIDERS=1 npm run test:real-providers`.
+// Each test sends a request of a few tokens, billed by the provider (or free on a local server). The
+// opt-in is read from the command line, not .env, so a line in .env can't switch them on for every run.
+import { describe, expect, it, vi } from "vitest";
+import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+
+const optedIn = process.env.REAL_PROVIDERS === "1";
+
+vi.mock("$app/env/private", async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  MOCK_CLAUDE: false,
+}));
+
+const { readProviders } = await import("#lib/server/providers/store.ts");
+const { runClaude } = await import("#lib/server/claude/client.ts");
+const { runEmbeddings } = await import("#lib/server/nodes/embeddings.ts");
+
+const providers = optedIn ? (await readProviders()).providers : [];
+// REAL_PROVIDERS_ONLY=ollama,aws picks some of them.
+const only = process.env.REAL_PROVIDERS_ONLY?.split(",").map((s) => s.trim());
+const chosen = providers.filter((p) => !only || only.includes(p.id));
+
+describe.skipIf(!optedIn || !chosen.length)("real providers", () => {
+  it.each(chosen.map((p) => [p.id, p] as const))(
+    "%s answers a Claude node",
+    async (_id, p) => {
+      const model = p.kind === "openai" || p.kind === "gemini" ? (p.defaultModel ?? "") : "claude-haiku-5-5";
+      const result = await runClaude(
+        { ...NODE_DEFAULTS.claude.config, provider: p.id, model, effort: "low", maxTokens: 1024 },
+        "Reply with the single word PONG.",
+        "",
+        () => {},
+        AbortSignal.timeout(120_000),
+      );
+      expect(result.text).toMatch(/pong/i);
+      expect(result.meta.provider).toBe(p.id);
+    },
+    130_000,
+  );
+
+  const embedding = chosen.filter((p) => p.kind === "openai" || p.kind === "gemini");
+  it.skipIf(!embedding.length).each(embedding.map((p) => [p.id, p] as const))(
+    "%s makes embeddings",
+    async (_id, p) => {
+      const result = await runEmbeddings(
+        { ...NODE_DEFAULTS.embeddings.config, provider: p.id, topK: 1 },
+        { query: "a small cat", items: "tax forms\na kitten\nrailway timetable" },
+        AbortSignal.timeout(60_000),
+      );
+      expect(JSON.parse(result.text)[0].item).toBe("a kitten");
+    },
+    70_000,
+  );
+});

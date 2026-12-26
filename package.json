@@ -25,6 +25,7 @@
     "test:docker": "node scripts/docker-smoke.js",
     "test:real-claude": "playwright test --config playwright.real-claude.config.ts",
     "test:real-claude:docker": "node scripts/real-claude-docker.js",
+    "test:real-providers": "vitest run src/lib/server/providers/__tests__/real-providers.test.ts",
     "test:desktop": "npm run build && playwright test --config playwright.desktop.config.ts",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write ."

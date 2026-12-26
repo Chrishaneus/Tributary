@@ -15,6 +15,8 @@ import { saveWorkflow } from "#lib/server/storage/workflows.ts";
 import * as mcpTools from "../mcp/[server]/tools/+server";
 import * as run from "../run/+server";
 import * as testMessage from "../test-message/+server";
+import * as testProvider from "../providers/test/+server";
+import { writeProviders } from "#lib/server/providers/store.ts";
 
 vi.mock("#lib/server/claude/client.ts", () => ({ runClaude: vi.fn() }));
 
@@ -51,6 +53,9 @@ async function quoteBack(req: IncomingMessage, res: import("node:http").ServerRe
     req.headers["x-amz-security-token"],
     req.headers["x-functions-key"],
     req.headers["x-viber-auth-token"],
+    req.headers["x-goog-api-key"],
+    req.headers["x-api-key"],
+    req.headers["api-key"],
     req.url,
     await bodyOf(req),
   ].join(" ");
@@ -134,6 +139,9 @@ beforeAll(async () => {
     SECRET_LEAK_MCP: secret("mcp"),
     SECRET_LEAK_WHATSAPP: secret("whatsapp"),
     SECRET_LEAK_VIBER: secret("viber"),
+    SECRET_LEAK_OPENAI: secret("openai"),
+    SECRET_LEAK_GEMINI: secret("gemini"),
+    SECRET_LEAK_FOUNDRY: secret("foundry"),
     SECRET_LEAK_TELEGRAM: `123:${secret("telegram")}`,
     SECRET_LEAK_AWS_KEY: secret("aws-key"),
     SECRET_LEAK_AWS_SECRET: secret("aws-secret"),
@@ -152,6 +160,23 @@ beforeAll(async () => {
       private_key_id: secret("gcp-key-id"),
       token_uri: `http://127.0.0.1:${port(echo)}/token`,
     }),
+  });
+  // Providers whose keys are secrets, at the quoting server.
+  process.env.PROVIDERS_CONFIG = path.join(tmp, "providers.json");
+  await writeProviders({
+    default: "",
+    providers: [
+      {
+        id: "leak-openai",
+        kind: "openai",
+        label: "",
+        baseUrl: `${echoUrl}/v1`,
+        apiKeySecret: "LEAK_OPENAI",
+        defaultModel: "m",
+      },
+      { id: "leak-gemini", kind: "gemini", label: "", apiKeySecret: "LEAK_GEMINI", defaultModel: "m" },
+      { id: "leak-foundry", kind: "foundry", label: "", baseUrl: `${echoUrl}/anthropic`, apiKeySecret: "LEAK_FOUNDRY" },
+    ],
   });
   process.env.MCP_CONFIG = path.join(tmp, "mcp.json");
   await writeFile(
@@ -177,11 +202,17 @@ afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
   delete process.env.MCP_CONFIG;
+  delete process.env.PROVIDERS_CONFIG;
   await rm(tmp, { recursive: true, force: true });
 });
 
 /** Hosts of services that can't be pointed elsewhere, whose requests go to the quoting server. */
-const FIXED_HOSTS = new Set(["api.telegram.org", "graph.facebook.com", "chatapi.viber.com"]);
+const FIXED_HOSTS = new Set([
+  "api.telegram.org",
+  "graph.facebook.com",
+  "chatapi.viber.com",
+  "generativelanguage.googleapis.com",
+]);
 
 /** The node kinds that read a secret, each set up to reach the quoting servers. */
 const CASES: { name: string; kind: NodeKind; config: Record<string, unknown>; quoted: string | null }[] = [
@@ -251,6 +282,19 @@ const CASES: { name: string; kind: NodeKind; config: Record<string, unknown>; qu
     quoted: "LEAK_WHATSAPP",
   },
   { name: "Viber", kind: "viber", config: { tokenSecret: "LEAK_VIBER", receivers: "abc==" }, quoted: "LEAK_VIBER" },
+  // Providers' keys are named in providers.json; the Embeddings node calls the provider itself.
+  {
+    name: "Embeddings (OpenAI-compatible provider)",
+    kind: "embeddings",
+    config: { provider: "leak-openai", items: "a\nb" },
+    quoted: "LEAK_OPENAI",
+  },
+  {
+    name: "Embeddings (Gemini provider)",
+    kind: "embeddings",
+    config: { provider: "leak-gemini", items: "a\nb" },
+    quoted: "LEAK_GEMINI",
+  },
   {
     name: "AWS (S3, with a session token)",
     kind: "aws",
@@ -404,6 +448,25 @@ describe("secrets never come back from routes that report errors", () => {
     expect(res.status).toBe(502);
     expect(message).toContain("[secret LEAK_SMTP]");
     expect(message).not.toContain(SENTINEL);
+  });
+
+  it("a provider's test", async () => {
+    for (const id of ["leak-openai", "leak-foundry"]) {
+      const { readProviders } = await import("#lib/server/providers/store.ts");
+      const provider = (await readProviders()).providers.find((p) => p.id === id);
+      const res = await call<Response>(testProvider.POST, {
+        request: new Request("http://localhost:3000/api/providers/test", {
+          method: "POST",
+          headers: { "content-type": "application/json", host: "localhost:3000" },
+          body: JSON.stringify({ provider }),
+        }),
+      });
+      const { message } = await res.json();
+      expect(res.status, message).toBe(502);
+      // The OpenAI-compatible server's own words come back, with the key hidden.
+      if (id === "leak-openai") expect(message).toContain("[secret LEAK_OPENAI]");
+      expect(message).not.toContain(SENTINEL);
+    }
   });
 
   it("an MCP server's tools", async () => {
