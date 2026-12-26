@@ -2,6 +2,7 @@
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import AccountsSettings from "#lib/components/settings/AccountsSettings.svelte";
   import McpServersSettings from "#lib/components/settings/McpServersSettings.svelte";
+  import ProvidersSettings from "#lib/components/settings/ProvidersSettings.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
 
   /**
@@ -22,6 +23,7 @@
   </header>
   <main class="settings-body">
     <h1>Settings</h1>
+    <ProvidersSettings />
     <McpServersSettings />
     <AccountsSettings />
   </main>

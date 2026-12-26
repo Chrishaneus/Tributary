@@ -1,4 +1,5 @@
 import type { AccountProvider, AccountSummary, ProviderStatus } from "#lib/common/accounts.ts";
+import type { ProviderConfig, ProvidersFile, ProviderSummary } from "#lib/common/providers.ts";
 import type { McpServerSettings } from "#lib/common/mcp.ts";
 import type { PendingApproval, RunEvent, RunRecord, RunSummary, Workflow } from "#lib/common/types.ts";
 
@@ -142,6 +143,20 @@ export const api = {
     ),
   disconnectAccount: (key: string) =>
     fetch(`/api/accounts/${encodeURIComponent(key)}`, { method: "DELETE" }).then((r) => json<{ ok: boolean }>(r)),
+  /** Replaces the providers set up and the default; answers with the providers as the browser sees them. */
+  saveProviders: (file: ProvidersFile) =>
+    fetch("/api/providers", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(file),
+    }).then((r) => json<{ default: string; resolvedDefault: string; providers: ProviderSummary[] }>(r)),
+  /** Tries a provider's settings, saved or not. */
+  testProvider: (provider: ProviderConfig) =>
+    fetch("/api/providers/test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider }),
+    }).then((r) => json<{ message: string }>(r)),
 };
 
 /** Starts a run and calls `onEvent` for each streamed event until the run ends. */

@@ -60,7 +60,8 @@
 
   /* The server list */
   .mcp-servers,
-  .account-providers {
+  .account-providers,
+  .provider-list {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -69,7 +70,8 @@
     gap: 10px;
   }
   .mcp-servers > li,
-  .account-providers > li {
+  .account-providers > li,
+  .provider-list > li {
     display: flex;
     flex-direction: column;
     gap: 8px;

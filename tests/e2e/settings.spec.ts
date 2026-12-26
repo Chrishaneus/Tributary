@@ -199,3 +199,52 @@ test("the accounts' sign-in return works without the app's own sign-in, and refu
   expect(res.status()).toBe(400);
   expect(await res.text()).toContain("expired or was already used");
 });
+
+test.describe("providers", () => {
+  // Saved providers are shared by every test on this server, so they're removed again.
+  test.afterEach(async ({ request }) => {
+    await request.put("/api/providers", { data: { default: "", providers: [] } });
+  });
+
+  test("a provider can be added, tested, used by a Claude node, and removed", async ({ page }) => {
+    await page.goto("/settings");
+    const section = page.getByRole("region", { name: "Providers" });
+    await expect(section.locator(".provider-list > li .mcp-server-title")).toHaveText([
+      "Claude API",
+      "Claude Code login",
+    ]);
+
+    await section.getByRole("button", { name: "Add a provider" }).click();
+    const form = section.getByRole("form", { name: "Provider settings" });
+    await form.getByLabel("Name", { exact: true }).fill("ollama");
+    await form.getByLabel("Shown as (optional)").fill("Ollama");
+    await form.getByLabel("Address").fill("http://localhost:11434/v1");
+    await form.getByLabel("API key secret (optional)").fill("");
+    await expect(form.locator(".issues li")).toHaveText(["Enter the model nodes use when they don't choose one."]);
+    await form.getByLabel("Default model").fill("llama3.3");
+    await form.getByRole("button", { name: "Test" }).click();
+    await expect(form.getByRole("status")).toHaveText("Mock mode: nothing was sent.");
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(form).toHaveCount(0);
+    await expect(section.locator(".provider-list > li").last()).toContainText(
+      "ollama · OpenAI-compatible API · http://localhost:11434/v1 · default model llama3.3",
+    );
+
+    // A Claude node on the new provider offers its models, and hides Claude's own settings.
+    await page.goto("/");
+    await page.locator(".wf-node", { hasText: "Claude" }).first().click();
+    const inspector = page.locator(".inspector");
+    await expect(inspector.getByLabel("Effort")).toBeVisible();
+    await inspector.getByLabel("Provider").click();
+    await page.getByRole("option", { name: "Ollama" }).click();
+    await expect(inspector.getByLabel("Model", { exact: true })).toHaveText("Provider default (llama3.3)");
+    await expect(inspector.getByLabel("Effort")).toHaveCount(0);
+    await expect(inspector.getByText("Web search")).toHaveCount(0);
+    await expect(page.locator(".wf-node", { hasText: "Ollama · llama3.3 (default)" })).toBeVisible();
+
+    await page.goto("/settings");
+    page.once("dialog", (dialog) => dialog.accept());
+    await section.getByRole("button", { name: "Remove Ollama" }).click();
+    await expect(section.locator(".provider-list > li")).toHaveCount(2);
+  });
+});
