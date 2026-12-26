@@ -16,6 +16,7 @@ import {
 } from "#lib/common/validation/limits.ts";
 import { templatedText } from "#lib/common/validation/templated-text.ts";
 import {
+  MESSENGER_TEXT_LIMIT,
   TELEGRAM_CHAT,
   TELEGRAM_TEXT_LIMIT,
   VIBER_BROADCAST_LIMIT,
@@ -559,6 +560,25 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
         at("error", "Enter the message.");
       } else if (!c.text.includes("{{") && [...c.text].length > WHATSAPP_TEXT_LIMIT) {
         at("error", `WhatsApp messages can be at most ${WHATSAPP_TEXT_LIMIT} characters.`);
+      }
+      break;
+    }
+    case "messenger": {
+      const c = data.config;
+      if (!c.account) at("error", "Choose the Facebook account to use (connect one under Settings).");
+      else if (!c.page) at("error", "Choose the Page to send from.");
+      if (c.action === "send") {
+        const recipient = c.recipient.trim();
+        if (!recipient) at("error", "Enter the person's id (list the Page's conversations to find it).");
+        else if (!recipient.includes("{{") && !/^\d+$/.test(recipient)) {
+          at("error", "The person's id is a number: their id for this Page.");
+        }
+        if (!c.text.trim()) at("error", "Enter the message.");
+        else if (!c.text.includes("{{") && [...c.text].length > MESSENGER_TEXT_LIMIT) {
+          at("error", `Messenger messages can be at most ${MESSENGER_TEXT_LIMIT} characters.`);
+        }
+      } else if (!Number.isInteger(c.limit) || c.limit < 1 || c.limit > 100) {
+        at("error", "List between 1 and 100 conversations.");
       }
       break;
     }

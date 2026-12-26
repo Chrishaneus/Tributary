@@ -32,3 +32,6 @@ export const viberReceivers = (raw: string): string[] =>
     .split(/[\n,]/)
     .map((r) => r.trim())
     .filter(Boolean);
+
+/** Messenger refuses longer text messages. */
+export const MESSENGER_TEXT_LIMIT = 2000;

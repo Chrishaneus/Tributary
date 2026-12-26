@@ -1,0 +1,101 @@
+// Messenger, through Meta's Send API with a Page's own token. Sending needs the pages_messaging
+// permission, which the account gets when connected with "Connect with Messenger". Meta's Messenger
+// reference pages couldn't be read in December 2026; the requests follow the long-standing Send API.
+import { AccountCallError, accountCall } from "#lib/server/accounts/connect.ts";
+import { GRAPH, metaPage } from "#lib/server/nodes/social/meta.ts";
+import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import { MESSENGER_TEXT_LIMIT } from "#lib/common/messaging.ts";
+import type { MessengerConfig } from "#lib/common/types.ts";
+
+/** Says what a Send API refusal means, by Graph error code and subcode. */
+function explain(err: unknown): never {
+  if (!(err instanceof AccountCallError)) throw err;
+  const error = (err.data.error ?? {}) as { code?: number; error_subcode?: number };
+  let hint = "";
+  if (error.code === 10 && error.error_subcode === 2018278) {
+    hint =
+      " More than 24 hours have passed since this person last wrote. Choose a message tag that fits the message, such as Human agent (up to 7 days, for a person's own reply).";
+  } else if (error.code === 100 && error.error_subcode === 2018001) {
+    hint = " No one with that id has written to this Page; take the id from the Page's conversations.";
+  } else if (error.code === 551) {
+    hint = " This person isn't available to message right now.";
+  } else if (error.code === 200 || error.code === 230 || error.code === 10) {
+    hint = ' The account may lack Messenger permission: reconnect it with "Connect with Messenger" under Settings.';
+  }
+  throw new AccountCallError(`${err.message}${hint}`, err.status, err.data);
+}
+
+/** Sends a message from a Facebook Page to someone who wrote to it, or lists the Page's conversations. */
+export async function runMessenger(
+  c: MessengerConfig,
+  filled: { recipient: string; text: string },
+  signal: AbortSignal,
+  policy: NetPolicy,
+): Promise<{ text: string; meta: Record<string, unknown> }> {
+  const page = await metaPage(c.account, c.page);
+  if (c.action === "conversations") {
+    const params = new URLSearchParams({
+      platform: "messenger",
+      fields: "participants,updated_time,snippet",
+      limit: String(c.limit),
+    });
+    const { data } = await accountCall(
+      page.accessToken,
+      `${GRAPH}/${page.id}/conversations?${params}`,
+      {},
+      policy,
+      signal,
+      "Reading the Page's conversations",
+    ).catch(explain);
+    const conversations = ((data.data as Record<string, unknown>[]) ?? []).map((t) => ({
+      id: t.id,
+      // The people in it other than the Page: their ids are what sending needs.
+      people: (
+        ((t.participants as { data?: { id: string; name?: string }[] })?.data ?? []) as {
+          id: string;
+          name?: string;
+        }[]
+      )
+        .filter((p) => p.id !== page.id)
+        .map((p) => ({ id: p.id, name: p.name })),
+      snippet: t.snippet,
+      updatedAt: t.updated_time,
+    }));
+    return {
+      text: JSON.stringify(conversations, null, 2),
+      meta: { page: page.name, conversations: conversations.length },
+    };
+  }
+
+  const recipient = filled.recipient.trim();
+  if (!/^\d+$/.test(recipient)) {
+    throw new Error("Give the person's id for this Page (a number; list the Page's conversations to find it).");
+  }
+  const text = filled.text.trim();
+  if (!text) throw new Error("The message is empty.");
+  if ([...text].length > MESSENGER_TEXT_LIMIT) {
+    throw new Error(
+      `Messenger messages can be at most ${MESSENGER_TEXT_LIMIT} characters; this one has ${[...text].length}.`,
+    );
+  }
+  const { data } = await accountCall(
+    page.accessToken,
+    `${GRAPH}/${page.id}/messages`,
+    {
+      method: "POST",
+      json: {
+        recipient: { id: recipient },
+        messaging_type: c.tag === "none" ? "RESPONSE" : "MESSAGE_TAG",
+        ...(c.tag === "none" ? {} : { tag: c.tag }),
+        message: { text },
+      },
+    },
+    policy,
+    signal,
+    "Sending the message",
+  ).catch(explain);
+  return {
+    text: JSON.stringify({ messageId: data.message_id, recipient: data.recipient_id }, null, 2),
+    meta: { page: page.name, messageId: data.message_id },
+  };
+}

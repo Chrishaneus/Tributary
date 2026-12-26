@@ -1,0 +1,90 @@
+<script lang="ts">
+  import Choice from "#lib/components/controls/Choice.svelte";
+  import AccountField from "#lib/components/inspector/AccountField.svelte";
+  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import PageField from "#lib/components/inspector/PageField.svelte";
+  import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
+  import { Input } from "#lib/components/ui/input/index.js";
+  import { Label } from "#lib/components/ui/label/index.js";
+  import { Textarea } from "#lib/components/ui/textarea/index.js";
+  import type { MessengerConfig } from "#lib/common/types.ts";
+
+  /** Settings fields of Messenger nodes. */
+  let {
+    nodeId,
+    config: ms,
+    set,
+  }: { nodeId: string; config: MessengerConfig; set: (patch: Partial<MessengerConfig>) => void } = $props();
+
+  const fid = (field: string) => fieldId(nodeId, field);
+</script>
+
+<AccountField
+  id={fid("account")}
+  provider="meta"
+  value={ms.account}
+  onchange={(account) => set({ account, page: "" })}
+/>
+{#if ms.account}
+  <PageField id={fid("page")} account={ms.account} value={ms.page} onchange={(page) => set({ page })} />
+{/if}
+<div class="field">
+  <Label for={fid("ms-action")}>Action</Label>
+  <Choice
+    id={fid("ms-action")}
+    value={ms.action}
+    options={[
+      { value: "send", label: "Send a message" },
+      { value: "conversations", label: "List the Page's conversations" },
+    ]}
+    onchange={(v) => set({ action: v })}
+  />
+</div>
+{#if ms.action === "send"}
+  <div class="field">
+    <Label for={fid("ms-to")}>To (the person's id)</Label>
+    <Input id={fid("ms-to")} class="mono" value={ms.recipient} oninput={(e) => set({ recipient: value(e) })} />
+  </div>
+  <div class="field">
+    <Label for={fid("ms-text")}>Message</Label>
+    <Textarea id={fid("ms-text")} rows={4} value={ms.text} oninput={(e) => set({ text: value(e) })} />
+  </div>
+  <div class="field">
+    <Label for={fid("ms-tag")}>After 24 hours</Label>
+    <Choice
+      id={fid("ms-tag")}
+      value={ms.tag}
+      options={[
+        { value: "none", label: "Only within 24 hours" },
+        { value: "HUMAN_AGENT", label: "Human agent: a person's reply, within 7 days" },
+        { value: "ACCOUNT_UPDATE", label: "Account update" },
+        { value: "CONFIRMED_EVENT_UPDATE", label: "Confirmed event update" },
+        { value: "POST_PURCHASE_UPDATE", label: "Post-purchase update" },
+      ]}
+      onchange={(v) => set({ tag: v })}
+    />
+  </div>
+  <PlaceholderHelp />
+  <p class="hint">
+    A Page can message only people who wrote to it, within 24 hours of their last message. After that, a tag lets it
+    send only that kind of message; Meta refuses anything promotional, and the Human agent tag needs Meta's approval.
+    The node passes its input on.
+  </p>
+{:else}
+  <div class="field" style="max-width: 120px">
+    <Label for={fid("ms-limit")}>How many</Label>
+    <Input
+      id={fid("ms-limit")}
+      type="number"
+      min="1"
+      max="100"
+      value={ms.limit}
+      oninput={(e) => set({ limit: Number(value(e)) })}
+    />
+  </div>
+  <p class="hint">Outputs a JSON list of the newest conversations, with each person's id for sending.</p>
+{/if}
+<p class="hint">
+  Connect the account with <strong>Connect with Messenger</strong> under Settings, which asks for permission to send Page
+  messages; Meta must have approved the app for it.
+</p>

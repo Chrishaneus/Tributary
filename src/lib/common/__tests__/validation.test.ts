@@ -760,3 +760,25 @@ it("checks Viber node settings", () => {
     "error: Give the sender a name of 1 to 28 characters.",
   ]);
 });
+
+it("checks Messenger node settings", () => {
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("ok", "messenger", { account: "meta:1", page: "p1", recipient: "{{input}}" }),
+      node("bad", "messenger", { account: "meta:1", recipient: "Bo", text: "" }),
+      node("list", "messenger", { action: "conversations", limit: 500 }),
+    ],
+    ["ok", "bad", "list"].map((id) => edge("t", id)),
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "bad")).toEqual([
+    "error: Choose the Page to send from.",
+    "error: The person's id is a number: their id for this Page.",
+    "error: Enter the message.",
+  ]);
+  expect(messages(wf, "list")).toEqual([
+    "error: Choose the Facebook account to use (connect one under Settings).",
+    "error: List between 1 and 100 conversations.",
+  ]);
+});

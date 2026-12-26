@@ -23,6 +23,7 @@ export type NodeKind =
   | "telegram"
   | "whatsapp"
   | "viber"
+  | "messenger"
   | "browser"
   | "rss"
   | "mcp"
@@ -630,6 +631,26 @@ export interface ViberConfig {
   senderName: string;
 }
 
+/** Sends a Messenger message from a Facebook Page, or lists the Page's conversations. */
+export interface MessengerConfig {
+  /** The connected Meta account, as "meta:<id>". */
+  account: string;
+  /** The Page's id, one the account manages. */
+  page: string;
+  action: "send" | "conversations";
+  /** send: the person's id for this Page (a page-scoped id); placeholders work. */
+  recipient: string;
+  /** send: the message; placeholders work. */
+  text: string;
+  /**
+   * Outside 24 hours since the person last wrote, a message needs a tag saying what it is, and may only be
+   * that kind of message.
+   */
+  tag: "none" | "HUMAN_AGENT" | "ACCOUNT_UPDATE" | "CONFIRMED_EVENT_UPDATE" | "POST_PURCHASE_UPDATE";
+  /** conversations: how many to list (1 to 100). */
+  limit: number;
+}
+
 /** Runs another saved workflow as one step. */
 export interface CallConfig {
   /** Id of the saved workflow to run. */
@@ -676,6 +697,7 @@ export interface NodeConfigMap {
   telegram: TelegramConfig;
   whatsapp: WhatsAppConfig;
   viber: ViberConfig;
+  messenger: MessengerConfig;
   file: FileConfig;
   datetime: DateTimeConfig;
   csv: CsvConfig;

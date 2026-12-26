@@ -104,6 +104,15 @@ describe("starting a connection", () => {
     });
   });
 
+  it("asks Meta for Messenger permissions only when connecting with Messenger", () => {
+    const scopes = (withOptional: boolean) =>
+      new URL(startConnect("meta", REDIRECT, withOptional)).searchParams.get("scope")!.split(",");
+    expect(scopes(false)).not.toContain("pages_messaging");
+    expect(scopes(true)).toEqual(
+      expect.arrayContaining(["pages_show_list", "pages_messaging", "pages_manage_metadata"]),
+    );
+  });
+
   it("says which secrets to set when a network's app isn't set up", () => {
     const saved = process.env.SECRET_LINKEDIN_CLIENT_SECRET;
     delete process.env.SECRET_LINKEDIN_CLIENT_SECRET;

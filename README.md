@@ -70,6 +70,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | Teams message      | Posts to a Microsoft Teams channel through a workflow webhook, then passes its input on                    |
 | Telegram           | Sends a message as a bot, or reads the messages the bot got lately (to find chat ids)                      |
 | WhatsApp           | Sends text or an approved template from a business number (Cloud API)                                      |
+| Messenger          | Messages someone who wrote to a Facebook Page, or lists its conversations                                  |
 | Viber              | Sends a message as a bot to one subscriber, or broadcasts it to up to 300                                  |
 | Email              | Sends an email through the SMTP server in `SECRET_SMTP_URL`                                                |
 | **Social**         |                                                                                                            |
@@ -454,7 +455,8 @@ needs an app you register with it (Meta for Facebook and Instagram, X, Reddit, L
    `SECRET_<NETWORK>_CLIENT_SECRET` (`META`, `X`, `REDDIT`, `LINKEDIN`, `TIKTOK`), and restart.
 3. Click **Connect**, sign in on the network's page, and allow the app. For LinkedIn company pages, use
    **Connect with company pages**, which also asks for `w_organization_social` (LinkedIn must have
-   approved the app for it).
+   approved the app for it). For Messenger, use **Connect with Messenger** on the Meta row, which also
+   asks for `pages_messaging` (again only once Meta has approved the app).
 
 Tokens are kept in `data/accounts.json` (readable only by its owner) and never sent to the browser.
 They're renewed by themselves where the network allows it (X, Reddit, TikTok); Meta's last about 60 days

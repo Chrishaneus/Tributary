@@ -93,6 +93,10 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
       params: "",
     },
   },
+  messenger: {
+    label: "Messenger",
+    config: { account: "", page: "", action: "send", recipient: "", text: "{{input}}", tag: "none", limit: 25 },
+  },
   viber: {
     label: "Viber",
     config: { tokenSecret: "VIBER_TOKEN", receivers: "", text: "{{input}}", senderName: "Tributary" },
@@ -299,6 +303,12 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   },
   slack: { title: "Slack message", description: "Post a message to a Slack channel", color: "#a855f7", icon: "#" },
   whatsapp: { title: "WhatsApp", description: "Send a message from a business number", color: "#25d366", icon: "✆" },
+  messenger: {
+    title: "Messenger",
+    description: "Message someone who wrote to a Facebook Page",
+    color: "#0866ff",
+    icon: "✉",
+  },
   viber: { title: "Viber", description: "Send a message as a bot", color: "#7360f2", icon: "☏" },
   telegram: { title: "Telegram", description: "Send a message as a bot", color: "#229ed9", icon: "➤" },
   git: {
@@ -374,7 +384,7 @@ export const PALETTE: { title: string; kinds: NodeKind[] }[] = [
     title: "Connect",
     kinds: ["http", "git", "browser", "rss", "database", "file", "aws", "gcp", "azure", "mcp"],
   },
-  { title: "Messaging", kinds: ["slack", "discord", "teams", "telegram", "whatsapp", "viber", "email"] },
+  { title: "Messaging", kinds: ["slack", "discord", "teams", "telegram", "whatsapp", "messenger", "viber", "email"] },
   { title: "Social", kinds: ["facebook", "instagram", "x", "reddit", "linkedin", "tiktok"] },
   { title: "Logic", kinds: ["condition", "switch", "approval", "call", "merge", "wait", "code", "template"] },
   {

@@ -95,6 +95,8 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
       "instagram_content_publish",
       "instagram_manage_comments",
     ],
+    // Messenger needs permissions Meta grants only after reviewing the app for them.
+    optionalScopes: { id: "messenger", label: "with Messenger", scopes: ["pages_messaging", "pages_manage_metadata"] },
     scopeSeparator: ",",
     clientIdParam: "client_id",
     clientAuth: "query",
@@ -142,7 +144,7 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
       });
       return { id: String(me.id), name: String(me.name), extra: { pages: list } };
     },
-    note: "Needs a Meta app with Facebook Login, and a role on each Page. Instagram accounts must be business or creator accounts linked to a Page.",
+    note: "Needs a Meta app with Facebook Login, and a role on each Page. Instagram accounts must be business or creator accounts linked to a Page. For Messenger, use Connect with Messenger.",
   },
   x: {
     id: "x",
