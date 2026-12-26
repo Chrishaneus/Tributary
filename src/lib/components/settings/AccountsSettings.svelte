@@ -67,9 +67,9 @@
     <div>
       <h2 id="accounts-title">Connected accounts</h2>
       <p class="hint">
-        Accounts the social media nodes post as. Each network needs an app you register with it: put its ID and secret
-        in <code>.env</code> as the secrets shown, and register <code class="mcp-file">{callback}</code> as the app's redirect
-        address. Tokens stay on this server.
+        Accounts the social media nodes, Messenger and Teams act as. Each service needs an app you register with it: put
+        its ID and secret in <code>.env</code> as the secrets shown, and register
+        <code class="mcp-file">{callback}</code> as the app's redirect address. Tokens stay on this server.
       </p>
     </div>
   </div>

@@ -667,3 +667,33 @@ test("a social media node asks for a connected account, and is in the Social gro
     "Choose the X account to use (connect one under Settings).",
   ]);
 });
+
+test("the Messaging group has the chat services, and Teams can send as a connected account", async ({ page }) => {
+  const messaging = page
+    .locator(".palette-category", { hasText: /^Messaging$/ })
+    .locator("xpath=following-sibling::div[contains(@class, 'palette')][1]");
+  await expect(messaging.locator(".palette-item strong")).toHaveText([
+    "Slack message",
+    "Discord message",
+    "Teams message",
+    "Telegram",
+    "WhatsApp",
+    "Messenger",
+    "Viber",
+    "Email",
+  ]);
+  await page
+    .locator(".palette-item")
+    .filter({ has: page.locator("strong", { hasText: /^Teams message$/ }) })
+    .click();
+  const inspector = page.locator(".inspector");
+  await expect(inspector.getByLabel("Webhook URL secret")).toHaveValue("TEAMS_WEBHOOK_URL");
+  await inspector.getByLabel("Send with").click();
+  await page.getByRole("option", { name: "A connected account" }).click();
+  await expect(inspector.getByLabel("Account")).toHaveText("No account connected");
+  await expect(inspector.getByLabel("Webhook URL secret")).toHaveCount(0);
+  await expect(inspector.locator(".issues li.error")).toContainText([
+    "Choose the Microsoft account to use (connect one under Settings).",
+    "Enter the channel's link (its ⋯ menu › Get link to channel).",
+  ]);
+});
