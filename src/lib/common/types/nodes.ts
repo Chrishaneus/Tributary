@@ -218,8 +218,28 @@ export type SlackConfig = ChatWebhookConfig;
 /** Posts a message to a Discord channel through a webhook. Discord markdown works; at most 2000 characters. */
 export type DiscordConfig = ChatWebhookConfig;
 
-/** Posts a message to a Teams channel through a Workflows webhook, as an Adaptive Card. Markdown works. */
-export type TeamsConfig = ChatWebhookConfig;
+/**
+ * Posts a message to a Teams channel through a Workflows webhook, as an Adaptive Card (markdown works);
+ * or, as a connected Microsoft account, posts to a channel, replies in a thread, sends to a chat, or reads
+ * messages.
+ */
+export interface TeamsConfig extends ChatWebhookConfig {
+  via: "webhook" | "account";
+  /** account: the connected account, as "microsoft:<id>". */
+  account: string;
+  /** account: what to do; list outputs the teams, channels and chats the account can use. */
+  action: "channel" | "reply" | "chat" | "read-channel" | "read-chat" | "list";
+  /** The channel's link, or "<team id>/<channel id>"; placeholders work. */
+  channel: string;
+  /** The chat's link or id; placeholders work. */
+  chat: string;
+  /** reply: the link or id of the channel message to reply to; placeholders work. */
+  message: string;
+  /** account: whether the text is plain or HTML. */
+  format: "text" | "html";
+  /** Reading: how many messages (1 to 50). */
+  limit: number;
+}
 
 /** Reads an RSS or Atom feed into a JSON list of items. */
 /** Calls one tool on one of the MCP servers in the MCP servers file. */

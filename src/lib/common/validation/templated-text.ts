@@ -67,8 +67,11 @@ export function templatedText(node: Workflow["nodes"][number]): string[] {
       return [data.config.label];
     case "slack":
     case "discord":
-    case "teams":
       return [data.config.text];
+    case "teams": {
+      const c = data.config;
+      return c.via === "webhook" ? [c.text] : [c.text, c.channel, c.chat, c.message];
+    }
     case "rss":
       return [data.config.url];
     case "mcp":

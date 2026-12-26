@@ -17,6 +17,9 @@ import {
 import { templatedText } from "#lib/common/validation/templated-text.ts";
 import {
   MESSENGER_TEXT_LIMIT,
+  teamsChannel,
+  teamsChat,
+  teamsMessage,
   TELEGRAM_CHAT,
   TELEGRAM_TEXT_LIMIT,
   VIBER_BROADCAST_LIMIT,
@@ -198,9 +201,40 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     }
     case "teams": {
       const c = data.config;
-      if (!c.text.trim()) at("error", "Enter the message.");
-      if (!/^[A-Za-z0-9_]+$/.test(c.webhookSecret)) {
-        at("error", "The webhook secret name may only contain letters, digits and _.");
+      if (c.via === "webhook") {
+        if (!c.text.trim()) at("error", "Enter the message.");
+        if (!/^[A-Za-z0-9_]+$/.test(c.webhookSecret)) {
+          at("error", "The webhook secret name may only contain letters, digits and _.");
+        }
+        break;
+      }
+      if (!c.account) at("error", "Choose the Microsoft account to use (connect one under Settings).");
+      const fixed = (text: string) => text.trim() && !text.includes("{{");
+      const message = c.action === "reply" && fixed(c.message) ? teamsMessage(c.message) : null;
+      if (c.action === "reply") {
+        if (!c.message.trim()) at("error", "Enter the link of the message to reply to.");
+        else if (fixed(c.message) && !message) {
+          at("error", "The message must be its link (its ⋯ menu › Copy link) or its id.");
+        }
+      }
+      if (c.action === "channel" || c.action === "read-channel" || (c.action === "reply" && !message?.channel)) {
+        if (!c.channel.trim()) at("error", "Enter the channel's link (its ⋯ menu › Get link to channel).");
+        else if (fixed(c.channel) && !teamsChannel(c.channel)) {
+          at("error", "The channel must be its link (its ⋯ menu › Get link to channel).");
+        }
+      }
+      if (c.action === "chat" || c.action === "read-chat") {
+        if (!c.chat.trim()) at("error", "Enter the chat's link or id (list the account's chats to find it).");
+        else if (fixed(c.chat) && !teamsChat(c.chat)) at("error", "The chat must be its link or its id (19:…).");
+      }
+      if (c.action === "channel" || c.action === "reply" || c.action === "chat") {
+        if (!c.text.trim()) at("error", "Enter the message.");
+      }
+      if (
+        (c.action === "read-channel" || c.action === "read-chat") &&
+        (!Number.isInteger(c.limit) || c.limit < 1 || c.limit > 50)
+      ) {
+        at("error", "Read between 1 and 50 messages.");
       }
       break;
     }

@@ -782,3 +782,42 @@ it("checks Messenger node settings", () => {
     "error: List between 1 and 100 conversations.",
   ]);
 });
+
+it("checks Teams node settings when it sends as an account", () => {
+  const team = "fbe2bf47-16c8-47cf-b4a5-4b9b187c508b";
+  const channel = `https://teams.microsoft.com/l/channel/19%3Aabc%40thread.tacv2/General?groupId=${team}`;
+  const wf = workflow(
+    [
+      node("t", "trigger"),
+      node("hook", "teams", {}),
+      node("ok", "teams", { via: "account", account: "microsoft:1", channel }),
+      node("reply", "teams", {
+        via: "account",
+        account: "microsoft:1",
+        action: "reply",
+        message: `https://teams.microsoft.com/l/message/19:abc@thread.tacv2/123?groupId=${team}`,
+      }),
+      node("bad", "teams", { via: "account", action: "chat", chat: "Bo", text: "" }),
+      node("read", "teams", {
+        via: "account",
+        account: "microsoft:1",
+        action: "read-channel",
+        channel: "General",
+        limit: 99,
+      }),
+    ],
+    ["hook", "ok", "reply", "bad", "read"].map((id) => edge("t", id)),
+  );
+  expect(messages(wf, "hook")).toEqual([]);
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "reply")).toEqual([]);
+  expect(messages(wf, "bad")).toEqual([
+    "error: Choose the Microsoft account to use (connect one under Settings).",
+    "error: The chat must be its link or its id (19:…).",
+    "error: Enter the message.",
+  ]);
+  expect(messages(wf, "read")).toEqual([
+    "error: The channel must be its link (its ⋯ menu › Get link to channel).",
+    "error: Read between 1 and 50 messages.",
+  ]);
+});

@@ -52,6 +52,11 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   instagram: { action: ["image", "reel", "comments"] },
   reddit: { action: ["post", "comment", "new"], kind: ["self", "link"] },
   linkedin: { author: ["person", "organization"], visibility: ["PUBLIC", "CONNECTIONS"] },
+  teams: {
+    via: ["webhook", "account"],
+    action: ["channel", "reply", "chat", "read-channel", "read-chat", "list"],
+    format: ["text", "html"],
+  },
   messenger: {
     action: ["send", "conversations"],
     tag: ["none", "HUMAN_AGENT", "ACCOUNT_UPDATE", "CONFIRMED_EVENT_UPDATE", "POST_PURCHASE_UPDATE"],

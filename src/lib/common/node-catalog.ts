@@ -77,7 +77,21 @@ export const NODE_DEFAULTS: { [K in NodeKind]: { label: string; config: NodeConf
     label: "Email",
     config: { to: "", subject: "", body: "{{input}}", html: false, from: "", smtpSecret: "SMTP_URL" },
   },
-  teams: { label: "Teams", config: { text: "{{input}}", webhookSecret: "TEAMS_WEBHOOK_URL" } },
+  teams: {
+    label: "Teams",
+    config: {
+      text: "{{input}}",
+      webhookSecret: "TEAMS_WEBHOOK_URL",
+      via: "webhook",
+      account: "",
+      action: "channel",
+      channel: "",
+      chat: "",
+      message: "",
+      format: "text",
+      limit: 20,
+    },
+  },
   discord: { label: "Discord", config: { text: "{{input}}", webhookSecret: "DISCORD_WEBHOOK_URL" } },
   slack: { label: "Slack", config: { text: "{{input}}", webhookSecret: "SLACK_WEBHOOK_URL" } },
   whatsapp: {
@@ -294,7 +308,7 @@ export const NODE_META: Record<NodeKind, { title: string; description: string; c
   claude: { title: "Claude", description: "Ask Claude to process the input", color: "#d97757", icon: "✦" },
   http: { title: "HTTP request", description: "Call an external URL or API", color: "#3b82f6", icon: "⇄" },
   email: { title: "Email", description: "Send an email", color: "#3b82f6", icon: "✉" },
-  teams: { title: "Teams message", description: "Post a message to a Teams channel", color: "#6264a7", icon: "T" },
+  teams: { title: "Teams message", description: "Post to a Teams channel or chat", color: "#6264a7", icon: "T" },
   discord: {
     title: "Discord message",
     description: "Post a message to a Discord channel",

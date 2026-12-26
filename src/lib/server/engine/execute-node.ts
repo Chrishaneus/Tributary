@@ -35,6 +35,7 @@ import { runTelegram } from "#lib/server/nodes/messaging/telegram.ts";
 import { runWhatsApp } from "#lib/server/nodes/messaging/whatsapp.ts";
 import { runViber } from "#lib/server/nodes/messaging/viber.ts";
 import { runMessenger } from "#lib/server/nodes/messaging/messenger.ts";
+import { runTeams } from "#lib/server/nodes/messaging/teams.ts";
 import { parseParams, runQuery } from "#lib/server/nodes/database.ts";
 import { runAgent } from "#lib/server/agent/run-agent.ts";
 import { classify } from "#lib/server/nodes/classify.ts";
@@ -145,9 +146,22 @@ export async function executeNode(
       return { output: input, meta: { to: sent.to, subject: fill(c.subject), messageId: sent.messageId } };
     }
     case "teams": {
-      const text = renderTemplate(data.config.text, input, ctx.outputs, vars);
-      await postChatMessage("teams", text, data.config.webhookSecret, signal, netPolicy());
-      return { output: input, meta: { sent: text } };
+      const c = data.config;
+      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      if (c.via === "webhook") {
+        const text = fill(c.text);
+        await postChatMessage("teams", text, c.webhookSecret, signal, netPolicy());
+        return { output: input, meta: { sent: text } };
+      }
+      const result = await runTeams(
+        c,
+        { text: fill(c.text), channel: fill(c.channel), chat: fill(c.chat), message: fill(c.message) },
+        signal,
+        netPolicy(),
+      );
+      // Sending passes the input on, as with the webhook; reading and listing output what they found.
+      const sends = c.action === "channel" || c.action === "reply" || c.action === "chat";
+      return { output: sends ? input : result.text, meta: result.meta };
     }
     case "discord": {
       const text = renderTemplate(data.config.text, input, ctx.outputs, vars);

@@ -32,7 +32,12 @@ const chatItems =
 
 export const slackItems = chatItems("Slack");
 export const discordItems = chatItems("Discord");
-export const teamsItems = chatItems("Teams");
+const teamsWebhookItems = chatItems("Teams");
+/** A test message goes through the webhook; a node that sends as an account is tested by running it. */
+export const teamsItems: NodeMenuItems<"teams"> = (ctx) =>
+  ctx.config.via === "webhook"
+    ? teamsWebhookItems(ctx)
+    : [testMessage(ctx, "Test messages go through a webhook; run the node to try the account", "")];
 
 export const emailItems: NodeMenuItems<"email"> = (ctx) => {
   const to = ctx.config.to.trim();

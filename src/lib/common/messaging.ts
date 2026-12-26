@@ -35,3 +35,57 @@ export const viberReceivers = (raw: string): string[] =>
 
 /** Messenger refuses longer text messages. */
 export const MESSENGER_TEXT_LIMIT = 2000;
+
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Teams thread ids: channels end in @thread.tacv2 (or the older @thread.skype), chats in @thread.v2 and others. */
+const THREAD = /^19:[^\s/?#]+@[^\s/?#]+$/;
+
+/** The parts of a link Teams copies ("Copy link"), such as /l/channel/<id>/<name>?groupId=<team>. */
+function teamsLink(raw: string): { kind: string; id: string; rest: string[]; params: URLSearchParams } | null {
+  let url: URL;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  const match = url.pathname.match(/^\/l\/(channel|chat|message)\/([^/]+)\/?(.*)$/);
+  if (!match) return null;
+  return { kind: match[1], id: decodeURIComponent(match[2]), rest: match[3].split("/"), params: url.searchParams };
+}
+
+/** A Teams channel from its link ("Get link to channel"), a message's link in it, or "<team id>/<channel id>". */
+export function teamsChannel(raw: string): { teamId: string; channelId: string } | null {
+  const link = teamsLink(raw);
+  if (link) {
+    const teamId = link.params.get("groupId") ?? "";
+    return (link.kind === "channel" || link.kind === "message") && GUID.test(teamId) && THREAD.test(link.id)
+      ? { teamId, channelId: link.id }
+      : null;
+  }
+  const [teamId, channelId, ...more] = raw.trim().split("/");
+  return !more.length && GUID.test(teamId ?? "") && THREAD.test(channelId ?? "") ? { teamId, channelId } : null;
+}
+
+/** A Teams chat's id, from its link or as the id itself (19:…@thread.v2). */
+export function teamsChat(raw: string): string | null {
+  const link = teamsLink(raw);
+  if (link) return link.kind === "chat" && THREAD.test(link.id) ? link.id : null;
+  return THREAD.test(raw.trim()) ? raw.trim() : null;
+}
+
+/**
+ * The channel message to reply to: from its link ("Copy link"), which also names the channel, or its id.
+ * A link to a reply points at the thread's first message, since replies can't have replies.
+ */
+export function teamsMessage(
+  raw: string,
+): { messageId: string; channel?: { teamId: string; channelId: string } } | null {
+  const link = teamsLink(raw);
+  if (link) {
+    if (link.kind !== "message") return null;
+    const messageId = link.params.get("parentMessageId") || link.rest[0];
+    const channel = teamsChannel(raw);
+    return /^\d+$/.test(messageId ?? "") && channel ? { messageId, channel } : null;
+  }
+  return /^\d+$/.test(raw.trim()) ? { messageId: raw.trim() } : null;
+}

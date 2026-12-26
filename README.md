@@ -67,7 +67,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | **Messaging**      |                                                                                                            |
 | Slack message      | Posts to a Slack channel through an incoming webhook, then passes its input on                             |
 | Discord message    | Posts to a Discord channel through a webhook, then passes its input on                                     |
-| Teams message      | Posts to a Microsoft Teams channel through a workflow webhook, then passes its input on                    |
+| Teams message      | Posts to a channel through a webhook; or, as a Microsoft account, posts, replies, chats or reads           |
 | Telegram           | Sends a message as a bot, or reads the messages the bot got lately (to find chat ids)                      |
 | WhatsApp           | Sends text or an approved template from a business number (Cloud API)                                      |
 | Messenger          | Messages someone who wrote to a Facebook Page, or lists its conversations                                  |
