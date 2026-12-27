@@ -14,6 +14,7 @@ vi.mock("$app/env/private", async (original) => ({
 const { readProviders } = await import("#lib/server/providers/store.ts");
 const { runClaude } = await import("#lib/server/claude/client.ts");
 const { runEmbeddings } = await import("#lib/server/nodes/embeddings.ts");
+const { generateWorkflow } = await import("#lib/server/generator/generate.ts");
 
 const providers = optedIn ? (await readProviders()).providers : [];
 // REAL_PROVIDERS_ONLY=ollama,aws picks some of them.
@@ -36,6 +37,32 @@ describe.skipIf(!optedIn || !chosen.length)("real providers", () => {
       expect(result.meta.provider).toBe(p.id);
     },
     130_000,
+  );
+
+  it.each(chosen.map((p) => [p.id, p] as const))(
+    "%s generates a workflow that passes the checks",
+    async (_id, p) => {
+      const model = p.kind === "openai" || p.kind === "gemini" ? (p.defaultModel ?? "") : "claude-sonnet-5-6";
+      const result = await generateWorkflow(
+        {
+          description:
+            "Read the RSS feed at https://example.com/feed.xml, summarize the three newest items in a few sentences, and output the summary.",
+          provider: p.id,
+          model,
+          // Answers up front, so a model that would ask still builds something.
+          answers: [{ question: "Anything else?", answer: "No, nothing else; build it." }],
+        },
+        AbortSignal.timeout(300_000),
+      );
+      expect(result.kind).toBe("workflow");
+      if (result.kind === "workflow") {
+        expect(result.problems).toEqual([]);
+        expect(result.workflow.nodes.map((n) => n.data.kind)).toEqual(
+          expect.arrayContaining(["trigger", "rss", "output"]),
+        );
+      }
+    },
+    310_000,
   );
 
   const embedding = chosen.filter((p) => p.kind === "openai" || p.kind === "gemini");

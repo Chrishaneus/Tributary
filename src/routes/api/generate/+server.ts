@@ -1,0 +1,50 @@
+import { json } from "@sveltejs/kit";
+import { describeClaudeError } from "#lib/server/claude/errors.ts";
+import { generateWorkflow } from "#lib/server/generator/generate.ts";
+import { readJson, workflowOr400 } from "#lib/server/request-body.ts";
+import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
+import type { RequestHandler } from "./$types";
+
+interface Body {
+  description?: unknown;
+  provider?: unknown;
+  model?: unknown;
+  current?: unknown;
+  answers?: unknown;
+}
+
+const text = (v: unknown) => (typeof v === "string" ? v : "");
+
+/**
+ * Generates a workflow from a description, or a change to `current`: { description, provider?, model?,
+ * current?, answers? }. Answers with the workflow to review, or with the model's questions. Nothing is
+ * saved. Closing the request stops the model.
+ */
+export const POST: RequestHandler = async ({ request }) => {
+  const body = await readJson<Body>(request);
+  const description = text(body.description);
+  if (!description.trim()) return json({ message: "Describe what the workflow should do." }, { status: 400 });
+  if (description.length > 20_000) return json({ message: "The description is too long." }, { status: 400 });
+  const answers = Array.isArray(body.answers)
+    ? body.answers
+        .filter((a): a is { question: unknown; answer: unknown } => typeof a === "object" && a !== null)
+        .map((a) => ({ question: text(a.question), answer: text(a.answer) }))
+        .filter((a) => a.question && a.answer.trim())
+    : [];
+  try {
+    const result = await generateWorkflow(
+      {
+        description,
+        provider: text(body.provider),
+        model: text(body.model),
+        ...(body.current ? { current: workflowOr400(body.current) } : {}),
+        answers,
+      },
+      request.signal,
+    );
+    return json(result);
+  } catch (err) {
+    if (err && typeof err === "object" && "status" in err && "body" in err) throw err;
+    return json({ message: hideSecrets(describeClaudeError(err)) }, { status: 502 });
+  }
+};

@@ -5,7 +5,9 @@ import { runToCompletion } from "#lib/server/engine/run-workflow.ts";
 import { handleMcpMessage } from "#lib/server/mcp/server.ts";
 import { workflowOr400 } from "#lib/server/request-body.ts";
 import { createRunRecorder, getRun, listRuns } from "#lib/server/storage/runs.ts";
-import { listWorkflows } from "#lib/server/storage/workflows.ts";
+import { listWorkflows, saveWorkflow } from "#lib/server/storage/workflows.ts";
+import { workflowFormat } from "#lib/server/generator/format.ts";
+import { createFromClient } from "#lib/server/generator/generate.ts";
 import type { RequestHandler } from "./$types";
 
 function tokenMatches(header: string | null): boolean {
@@ -57,6 +59,12 @@ export const POST: RequestHandler = async ({ request, url }) => {
       lastRun: async (workflowId) => {
         const [newest] = await listRuns(workflowId);
         return newest ? getRun(workflowId, newest.id) : null;
+      },
+      // The client's model writes the workflow; the format leaves out this server's secret names.
+      builder: {
+        format: () =>
+          `${workflowFormat()}\nPass the workflow object ({ name, description, nodes, edges }) to create_workflow.`,
+        create: (raw) => createFromClient(raw, saveWorkflow),
       },
     },
     request.signal,

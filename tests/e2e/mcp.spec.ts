@@ -160,7 +160,7 @@ test("offers a saved workflow to MCP clients, which can run it", async ({ page, 
       }),
     );
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toEqual(["summarize_text"]);
+    expect(tools.map((t) => t.name)).toEqual(["get_workflow_format", "create_workflow", "summarize_text"]);
     const result = await client.callTool({ name: "summarize_text", arguments: { input: "a long text" } });
     expect(result.isError).toBe(false);
     expect((result.content as { text: string }[])[0].text).toContain("[mock claude-opus-5-5]");

@@ -6,7 +6,7 @@ import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData }
 export class SchemaError extends Error {}
 
 /** Settings that only accept a fixed set of values, per node kind. */
-const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
+export const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
   claude: { effort: ["low", "medium", "high", "xhigh", "max"], outputFormat: ["text", "json"] },
   agent: { effort: ["low", "medium", "high", "xhigh", "max"] },
   mcp: { action: ["tool", "resource", "prompt"] },
@@ -69,7 +69,7 @@ const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
 };
 
 const NODE_ID = /^[\w-]{1,80}$/;
-const MAX_NODES = 500;
+export const MAX_NODES = 500;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 

@@ -165,3 +165,48 @@ describe("MCP server", () => {
     expect(await call("prompts/get", { name: "nope" })).toMatchObject({ error: { code: -32602 } });
   });
 });
+
+describe("building workflows over MCP", () => {
+  const created: unknown[] = [];
+  const withBuilder: McpServerDeps = {
+    ...deps,
+    builder: {
+      format: () => "# Tributary workflow format",
+      create: async (raw) => {
+        created.push(raw);
+        return (raw as { name?: string }).name === "Good"
+          ? { ok: true, workflow: { ...wf("wf-new", "Good"), mcp: undefined } }
+          : { ok: false, problems: ["Add a trigger node to start the workflow."] };
+      },
+    },
+  };
+  const callWith = (method: string, params?: Record<string, unknown>) =>
+    handleMcpMessage({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }, withBuilder, signal);
+
+  it("offers the format and create tools before the workflows", async () => {
+    const answer = (await callWith("tools/list")) as { result: { tools: { name: string }[] } };
+    expect(answer.result.tools.map((t) => t.name).slice(0, 2)).toEqual(["get_workflow_format", "create_workflow"]);
+    const without = (await call("tools/list")) as { result: { tools: { name: string }[] } };
+    expect(without.result.tools.map((t) => t.name)).not.toContain("create_workflow");
+  });
+
+  it("returns the format, saves a good workflow, and returns the problems of a broken one", async () => {
+    expect(await callWith("tools/call", { name: "get_workflow_format", arguments: {} })).toMatchObject({
+      result: { content: [{ type: "text", text: "# Tributary workflow format" }] },
+    });
+    expect(
+      await callWith("tools/call", { name: "create_workflow", arguments: { workflow: { name: "Good" } } }),
+    ).toMatchObject({
+      result: { content: [{ text: expect.stringContaining('Saved the workflow "Good" (wf-new)') }], isError: false },
+    });
+    expect(
+      await callWith("tools/call", { name: "create_workflow", arguments: { workflow: { name: "Bad" } } }),
+    ).toMatchObject({
+      result: { content: [{ text: expect.stringContaining("- Add a trigger node") }], isError: true },
+    });
+  });
+
+  it("keeps a workflow named like a builder tool from taking its name", () => {
+    expect(workflowTools([wf("x", "create workflow")]).map((t) => t.name)).not.toContain("create_workflow");
+  });
+});

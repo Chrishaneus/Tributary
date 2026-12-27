@@ -16,7 +16,40 @@ export interface McpServerDeps {
   run: (workflow: Workflow, input: string, signal: AbortSignal) => Promise<RunSummary>;
   /** The workflow's newest run in history, if any. */
   lastRun: (workflowId: string) => Promise<RunRecord | null>;
+  /**
+   * Building workflows: the format's instructions, and checking and saving a workflow an MCP client's
+   * model wrote. Without them, the server offers only the saved workflows.
+   */
+  builder?: {
+    format: () => string;
+    create: (raw: unknown) => Promise<{ ok: true; workflow: Workflow } | { ok: false; problems: string[] }>;
+  };
 }
+
+/** Tools that build workflows, named so no workflow's tool can take their names. */
+export const FORMAT_TOOL = "get_workflow_format";
+export const CREATE_TOOL = "create_workflow";
+
+const BUILDER_TOOLS = [
+  {
+    name: FORMAT_TOOL,
+    title: "How to write a Tributary workflow",
+    description:
+      "Returns the instructions for writing a Tributary workflow as JSON: its shape, the rules, every node kind with its settings, and examples. Read them before calling create_workflow.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: CREATE_TOOL,
+    title: "Create a Tributary workflow",
+    description:
+      "Checks a workflow written in the format get_workflow_format describes, and saves it in Tributary for the person to review and run. It is never switched on for webhooks, schedules or MCP. If it has problems, they're returned to fix; call again with the fixed workflow.",
+    inputSchema: {
+      type: "object",
+      properties: { workflow: { type: "object", description: "The workflow: { name, description, nodes, edges }." } },
+      required: ["workflow"],
+    },
+  },
+];
 
 type JsonRpcId = string | number;
 interface JsonRpcRequest {
@@ -40,7 +73,7 @@ export function workflowTools(workflows: Workflow[]): { name: string; workflow: 
   const offered = workflows
     .filter((w) => w.mcp?.enabled)
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-  const taken = new Set<string>();
+  const taken = new Set<string>([FORMAT_TOOL, CREATE_TOOL]);
   return offered.map((workflow) => {
     const base = mcpToolName(workflow.name);
     let name = base;
@@ -119,8 +152,11 @@ export async function handleMcpMessage(
           prompts: { listChanged: false },
         },
         serverInfo: { name: "tributary", title: "Tributary", version: "1.0.0" },
-        instructions:
-          "Each tool runs one saved Tributary workflow with the given input and returns its results. Each workflow's resource says what it does and how its last run went.",
+        instructions: `Each workflow tool runs one saved Tributary workflow with the given input and returns its results. Each workflow's resource says what it does and how its last run went.${
+          deps.builder
+            ? ` To build a new workflow for the person, read ${FORMAT_TOOL}, then call ${CREATE_TOOL}; they review and run it in Tributary.`
+            : ""
+        }`,
       });
     }
     case "ping":
@@ -135,12 +171,22 @@ export async function handleMcpMessage(
           properties: { input: { type: "string", description: "The run input: the text the workflow starts with." } },
         },
       }));
-      return result(id, { tools });
+      return result(id, { tools: [...(deps.builder ? BUILDER_TOOLS : []), ...tools] });
     }
     case "tools/call": {
       const name = params.name;
       const args = (params.arguments ?? {}) as Record<string, unknown>;
       if (typeof name !== "string") return failure(id, INVALID_PARAMS, "params.name must be a tool name.");
+      if (deps.builder && name === FORMAT_TOOL) {
+        return result(id, { content: [{ type: "text", text: deps.builder.format() }] });
+      }
+      if (deps.builder && name === CREATE_TOOL) {
+        const created = await deps.builder.create(args.workflow);
+        const text = created.ok
+          ? `Saved the workflow "${created.workflow.name}" (${created.workflow.id}) in Tributary. The person can open it from the sidebar's saved workflows, review it and run it; it isn't switched on for webhooks, schedules or MCP.`
+          : `The workflow wasn't saved. Fix these problems and call ${CREATE_TOOL} again:\n${created.problems.map((p) => `- ${p}`).join("\n")}`;
+        return result(id, { content: [{ type: "text", text }], isError: !created.ok });
+      }
       const tool = workflowTools(await deps.listWorkflows()).find((t) => t.name === name);
       if (!tool) return failure(id, INVALID_PARAMS, `There's no tool called "${name}".`);
       if (args.input !== undefined && typeof args.input !== "string") {
