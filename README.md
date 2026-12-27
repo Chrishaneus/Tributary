@@ -363,6 +363,35 @@ Foundry, and shows tokens only for Bedrock, Vertex AI and other model makers, wh
 `REAL_PROVIDERS=1 npm run test:real-providers` sends each provider in `providers.json` a request of a few
 tokens (`REAL_PROVIDERS_ONLY=ollama,aws` picks some), and an embedding request to those that make them.
 
+## Workflow generator
+
+Describe a workflow and a model builds it: **Workflow › New from description…** (also in the sidebar's
+Workflows tab and the empty canvas's right-click menu). Choose the provider and model in the dialog; they
+default to the app's. The model gets your description, what each kind of node does and its settings, two
+example workflows, and the names (never the values) of your secrets.
+
+- When the description leaves out something it can't sensibly choose, the model asks; answer and
+  continue.
+- Its reply is checked like an import and against the checks before running; problems go back to the
+  model to fix, up to twice, and anything left shows as the usual markers.
+- The result lists what to check before running: settings the model left empty or guessed, nodes that
+  send or write without an Approval step before them, and secrets that aren't set yet.
+- It opens as a new, unsaved workflow. Nothing is saved or run until you do it.
+
+**Workflow › Change with a description…** sends the open workflow with your request; the dialog lists
+the nodes and connections the change adds, removes and changes before **Apply**, which is one undo step.
+**Explain this workflow** asks for a plain-language summary, which can become the workflow's
+description.
+
+Any model can do it, inside the app or outside it:
+
+- **Copy instructions for an LLM** copies the format (every node kind, the rules and examples, without
+  your secret names) to paste into any chat with your description; import its reply with **Import…**.
+  The same text is at `GET /api/workflow-format`.
+- With `MCP_TOKEN` set, the app's MCP server also offers `get_workflow_format` and `create_workflow`, so an
+  MCP client (Claude Code, Claude Desktop, Cursor…) builds a workflow with its own model. It's checked and
+  saved, never switched on for webhooks, schedules or MCP; problems go back to the client to fix.
+
 ## Webhooks
 
 A saved workflow can be started from another system. Open **Webhook** in the side panel and turn it on to
