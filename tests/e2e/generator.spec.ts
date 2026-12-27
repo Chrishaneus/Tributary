@@ -31,6 +31,16 @@ test("a workflow can be generated from a description, after answering the model'
   await expect(page.locator(".wf-node", { hasText: "Do the work" })).toBeVisible();
   await expect(page.getByLabel("Workflow name")).toHaveValue("summarize");
   await expect(page.getByText("● Unsaved changes")).toBeVisible();
+
+  // What to check stays on the canvas: the node is marked, and the note leads to it.
+  const review = page.getByRole("region", { name: "Check before running" });
+  await expect(review.getByRole("button", { name: /Check before running \(1\)/ })).toBeVisible();
+  await expect(page.locator(".wf-node", { hasText: "Do the work" }).getByLabel("1 thing to check")).toBeVisible();
+  await review.getByRole("button", { name: "Do the work: Check the prompt." }).click();
+  await expect(page.locator(".inspector").getByLabel("Name", { exact: true })).toHaveValue("Do the work");
+  await review.getByRole("button", { name: "Done" }).click();
+  await expect(review).toHaveCount(0);
+  await expect(page.locator(".wf-node.needs-review")).toHaveCount(0);
 });
 
 test("a change is shown before it's applied, and undoes in one step", async ({ page }) => {

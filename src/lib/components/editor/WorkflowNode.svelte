@@ -3,6 +3,7 @@
   import { branchesOf, ERROR_BRANCH, hasErrorBranch } from "#lib/common/branches.ts";
   import { NODE_META } from "#lib/common/node-catalog.ts";
   import { nodeIssues } from "#lib/client/state/issues.svelte.ts";
+  import { notesFor } from "#lib/client/state/review-notes.svelte.ts";
   import { renaming } from "#lib/client/state/renaming.svelte.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
   import { effectiveModel, providerOf } from "#lib/client/state/model-list.svelte.ts";
@@ -37,6 +38,8 @@
   const BRANCH_TOP = 48;
   const BRANCH_GAP = 22;
   const issues = $derived(nodeIssues[id] ?? []);
+  // What to check in a generated workflow.
+  const reviewNotes = $derived(notesFor(id));
   const issueLevel = $derived(issues.some((i) => i.severity === "error") ? "error" : issues.length ? "warning" : null);
   const subtitle = $derived.by(() => {
     const perItem = (data.config as { forEach?: boolean }).forEach ? " · per item" : "";
@@ -60,6 +63,7 @@
 <div
   class="wf-node {run ? `status-${run.status}` : ''}"
   class:selected
+  class:needs-review={reviewNotes.length > 0}
   style:--accent={meta.color}
   style:min-height={branches ? `${BRANCH_TOP + branches.length * BRANCH_GAP}px` : undefined}
 >
@@ -88,6 +92,15 @@
       {/if}
       <div class="wf-node-sub" title={subtitle}>{subtitle}</div>
     </div>
+    {#if reviewNotes.length}
+      <span
+        class="wf-node-review"
+        title={reviewNotes.map((n) => n.note).join("\n")}
+        aria-label="{reviewNotes.length} thing{reviewNotes.length === 1 ? '' : 's'} to check"
+      >
+        ?
+      </span>
+    {/if}
     {#if issueLevel}
       <span
         class="wf-node-issue {issueLevel}"

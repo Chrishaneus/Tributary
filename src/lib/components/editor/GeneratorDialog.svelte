@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import { api, type GenerateResult, type ReviewNote } from "#lib/client/api.ts";
+  import { providerOf } from "#lib/client/state/model-list.svelte.ts";
+  import CheckField from "#lib/components/inspector/CheckField.svelte";
   import ModelField from "#lib/components/inspector/ModelField.svelte";
   import ProviderField from "#lib/components/inspector/ProviderField.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -28,8 +30,9 @@
     /** The open workflow, for changing or explaining it. */
     current: () => Workflow;
     onclose: () => void;
-    onopen: (workflow: Omit<Workflow, "id">) => void;
-    onapply: (workflow: Omit<Workflow, "id">) => void;
+    /** Called with the workflow, what to check in it, and the secrets it needs that aren't set. */
+    onopen: (workflow: Omit<Workflow, "id">, notes: ReviewNote[], missingSecrets: string[]) => void;
+    onapply: (workflow: Omit<Workflow, "id">, notes: ReviewNote[], missingSecrets: string[]) => void;
     ondescribe: (text: string) => void;
   } = $props();
 
@@ -49,6 +52,16 @@
   let answers = $state<{ question: string; answer: string }[]>([]);
   let result = $state<Extract<GenerateResult, { kind: "workflow" }> | null>(null);
   let explanation = $state("");
+  /** What the generator is doing, and the model's reply so far. */
+  let status = $state("");
+  let streamedText = $state("");
+  /** Short instructions: chosen, or (when null) on for servers on this machine or network. */
+  let compactChoice = $state<boolean | null>(null);
+  const chosenProvider = $derived(providerOf(provider));
+  const localServer = $derived(
+    chosenProvider?.kind === "openai" && !/^https:\/\/api\.openai\.com\//.test(chosenProvider.baseUrl ?? ""),
+  );
+  const shortInstructions = $derived(compactChoice ?? localServer);
   let controller: AbortController | undefined;
   let dialog: HTMLDivElement;
 
@@ -71,16 +84,30 @@
     controller = new AbortController();
     phase = "working";
     error = "";
+    status = mode === "explain" ? "Asking the model…" : "Starting…";
+    streamedText = "";
+    explanation = "";
     try {
       if (mode === "explain") {
-        explanation = (await api.explainWorkflow({ workflow: current(), provider, model }, controller.signal)).text;
+        explanation = (
+          await api.explainWorkflow({ workflow: current(), provider, model }, controller.signal, (e) => {
+            if (e.type === "text") explanation += e.text;
+          })
+        ).text;
         phase = "result";
         return;
       }
       before = mode === "change" ? current() : undefined;
       const reply = await api.generateWorkflow(
-        { description, provider, model, ...(before ? { current: before } : {}), answers },
+        { description, provider, model, ...(before ? { current: before } : {}), answers, compact: shortInstructions },
         controller.signal,
+        (e) => {
+          if (e.type === "status") {
+            status = e.text;
+            // Each attempt's reply starts over.
+            streamedText = "";
+          } else streamedText += e.text;
+        },
       );
       if (reply.kind === "questions") {
         questions = reply.questions;
@@ -137,6 +164,14 @@
         <ProviderField id="generator-provider" value={provider} onchange={(p) => ((provider = p), (model = ""))} />
         <ModelField id="generator-model" {provider} value={model} onchange={(m) => (model = m)} />
       </div>
+      {#if mode !== "explain"}
+        <CheckField
+          id="generator-compact"
+          label="Short instructions, for models with a small context"
+          checked={shortInstructions}
+          onchange={(v) => (compactChoice = v)}
+        />
+      {/if}
       {#if error}<p class="error-text" role="alert">{error}</p>{/if}
       <p class="hint">
         {#if mode === "explain"}
@@ -153,7 +188,15 @@
         </Button>
       </div>
     {:else if phase === "working"}
-      <p class="hint" role="status">Asking the model… This can take a minute.</p>
+      <p class="hint" role="status">{status} This can take a minute.</p>
+      {#if mode === "explain" && explanation}
+        <p class="generator-explanation">{explanation}</p>
+      {:else if streamedText}
+        <details class="generator-stream">
+          <summary>The model's reply so far ({streamedText.length.toLocaleString("en")} characters)</summary>
+          <pre>{streamedText.slice(-4000)}</pre>
+        </details>
+      {/if}
       <div class="dialog-actions">
         <Button variant="outline" onclick={() => (controller?.abort(), (phase = "ask"))}>Stop</Button>
       </div>
@@ -219,11 +262,13 @@
       <div class="dialog-actions">
         <Button variant="outline" onclick={startOver}>Try again</Button>
         {#if mode === "new"}
-          <Button onclick={() => result && (onopen(result.workflow), close())}>Open in the editor</Button>
+          <Button onclick={() => result && (onopen(result.workflow, result.review, result.missingSecrets), close())}>
+            Open in the editor
+          </Button>
         {:else}
           <Button
             disabled={!diff || !changesSomething(diff)}
-            onclick={() => result && (onapply(result.workflow), close())}
+            onclick={() => result && (onapply(result.workflow, result.review, result.missingSecrets), close())}
           >
             Apply
           </Button>

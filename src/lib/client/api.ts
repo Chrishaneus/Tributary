@@ -11,12 +11,54 @@ async function json<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** What the generator is doing: a status line, or the model's text as it arrives. */
+export type GenerateEvent = { type: "status"; text: string } | { type: "text"; text: string };
+
+/**
+ * Posts JSON to a route that streams newline-delimited events, passing them on, and returns the final
+ * result; throws with the route's error.
+ */
+async function streamedPost<T>(
+  url: string,
+  body: unknown,
+  signal: AbortSignal | undefined,
+  onEvent: (event: GenerateEvent) => void,
+): Promise<T> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!res.ok || !res.body) return json<T>(res);
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (value) buffer += value;
+    let newline: number;
+    while ((newline = buffer.indexOf("\n")) !== -1) {
+      const line = buffer.slice(0, newline).trim();
+      buffer = buffer.slice(newline + 1);
+      if (!line) continue;
+      const event = JSON.parse(line) as
+        GenerateEvent | { type: "result"; result: T } | { type: "error"; message: string };
+      if (event.type === "result") return event.result;
+      if (event.type === "error") throw new Error(event.message);
+      onEvent(event);
+    }
+    if (done) throw new Error("The connection closed before the model finished.");
+  }
+}
+
 export interface GenerateBody {
   description: string;
   provider: string;
   model: string;
   current?: Workflow;
   answers?: { question: string; answer: string }[];
+  /** Short instructions, for models with a small context. */
+  compact?: boolean;
 }
 
 export interface ReviewNote {
@@ -183,22 +225,18 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider }),
     }).then((r) => json<{ message: string }>(r)),
-  /** Generates a workflow (or a change to `current`) from a description, or the model's questions. */
-  generateWorkflow: (body: GenerateBody, signal?: AbortSignal) =>
-    fetch("/api/generate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal,
-    }).then((r) => json<GenerateResult>(r)),
-  /** A plain-language summary of a workflow. */
-  explainWorkflow: (body: { workflow: Workflow; provider: string; model: string }, signal?: AbortSignal) =>
-    fetch("/api/generate/explain", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal,
-    }).then((r) => json<{ text: string }>(r)),
+  /**
+   * Generates a workflow (or a change to `current`) from a description, or the model's questions, passing
+   * on its progress as it happens.
+   */
+  generateWorkflow: (body: GenerateBody, signal?: AbortSignal, onEvent: (e: GenerateEvent) => void = () => {}) =>
+    streamedPost<GenerateResult>("/api/generate", body, signal, onEvent),
+  /** A plain-language summary of a workflow, passed on as it's written. */
+  explainWorkflow: (
+    body: { workflow: Workflow; provider: string; model: string },
+    signal?: AbortSignal,
+    onEvent: (e: GenerateEvent) => void = () => {},
+  ) => streamedPost<{ text: string }>("/api/generate/explain", body, signal, onEvent),
   /** Instructions for writing a workflow, to paste into any LLM chat. */
   workflowFormat: () =>
     fetch("/api/workflow-format").then(async (r) => {

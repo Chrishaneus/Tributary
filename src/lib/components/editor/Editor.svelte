@@ -63,6 +63,9 @@
     type Draft,
   } from "#lib/client/editor/drafts.ts";
   import DraftBar from "#lib/components/editor/DraftBar.svelte";
+  import ReviewBar from "#lib/components/editor/ReviewBar.svelte";
+  import { clearReview, setReview } from "#lib/client/state/review-notes.svelte.ts";
+  import type { ReviewNote } from "#lib/client/api.ts";
   import SidePanel from "#lib/components/editor/SidePanel.svelte";
   import TopBar from "#lib/components/editor/TopBar.svelte";
   import SettingsView from "#lib/components/settings/SettingsView.svelte";
@@ -446,17 +449,19 @@
   // The workflow generator: a description becomes a new workflow, or a change to the open one.
   let generator = $state<GeneratorMode | null>(null);
 
-  /** Opens a generated workflow as a new, unsaved one. */
-  async function openGenerated(wf: Omit<Workflow, "id">) {
+  /** Opens a generated workflow as a new, unsaved one, with what to check before running it. */
+  async function openGenerated(wf: Omit<Workflow, "id">, notes: ReviewNote[], missingSecrets: string[]) {
     if (!confirmDiscard()) return;
     await loadWorkflow({ ...wf, id: newWorkflowId() } as Workflow);
+    setReview(notes, missingSecrets);
     // Marked unsaved, so leaving warns first and a draft keeps it: it cost a model call to make.
     unsaved.markUnsaved();
     flash(`Generated "${wf.name}". Review it, then save to keep it.`);
   }
 
   /** Applies a generated change to the open workflow, as one undo step. */
-  async function applyGenerated(wf: Omit<Workflow, "id">) {
+  async function applyGenerated(wf: Omit<Workflow, "id">, notes: ReviewNote[], missingSecrets: string[]) {
+    setReview(notes, missingSecrets);
     meta = { ...meta, name: wf.name, description: wf.description };
     nodes = wf.nodes as FlowNode[];
     edges = wf.edges as Edge[];
@@ -621,6 +626,7 @@
       else if (offered?.workflow.id === rest.id) offered = null;
     }
     meta = rest;
+    clearReview();
     nodes = wfNodes as FlowNode[];
     edges = wfEdges as Edge[];
     selectedId = null;
@@ -840,6 +846,14 @@
   {/if}
 
   <main class="canvas" ondragover={(e) => e.preventDefault()} ondrop={onDrop}>
+    <ReviewBar
+      nodeIds={new Set(nodes.map((n) => n.id))}
+      onshow={(id) => {
+        selectNode(id);
+        void flow.fitView({ nodes: [{ id }], padding: 1.5, duration: 300, maxZoom: 1.2 });
+      }}
+      ondone={clearReview}
+    />
     {#if offered}
       <DraftBar
         draft={offered}
