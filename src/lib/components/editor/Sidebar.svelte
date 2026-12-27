@@ -22,6 +22,8 @@
     onworkflowmenu: (event: MouseEvent, wf: Workflow) => void;
     ondraftmenu: (event: MouseEvent, draft: Draft) => void;
     onaddnode: (kind: NodeKind) => void;
+    /** Opens the workflow generator. */
+    ongenerate: () => void;
     onopen: (wf: Workflow) => void;
     ondelete: (wf: Workflow) => void;
     onopenpreset: (preset: Preset) => void;
@@ -37,6 +39,7 @@
     onworkflowmenu,
     ondraftmenu,
     onaddnode,
+    ongenerate,
     onopen,
     ondelete,
     onopenpreset,
@@ -140,6 +143,7 @@
 
     <Tabs.Content value="workflows" class="sidebar-tab">
       <Input type="search" placeholder="Search workflows" aria-label="Search workflows" bind:value={workflowSearch} />
+      <Button variant="outline" size="sm" onclick={ongenerate}>New from description…</Button>
 
       {#if shownNewDrafts.length > 0}
         <div class="section-title">Unsaved drafts</div>

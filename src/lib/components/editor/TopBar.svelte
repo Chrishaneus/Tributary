@@ -25,6 +25,10 @@
     onundo: () => void;
     onredo: () => void;
     onnew: () => void;
+    /** Opens the workflow generator. */
+    ongenerate: (mode: "new" | "change" | "explain") => void;
+    /** Copies instructions for writing a workflow with any LLM. */
+    oncopyformat: () => void;
     onduplicate: () => void;
     /** Called with the file the user picked; the input is cleared afterwards. */
     onimport: (file: File) => Promise<void> | void;
@@ -50,6 +54,8 @@
     onundo,
     onredo,
     onnew,
+    ongenerate,
+    oncopyformat,
     onduplicate,
     onimport,
     onexport,
@@ -102,9 +108,16 @@
           <Button variant="outline" {...props}>Workflow <ChevronDown /></Button>
         {/snippet}
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content align="end" class="min-w-40">
+      <DropdownMenu.Content align="end" class="min-w-60">
         <DropdownMenu.Item onSelect={onnew}>New</DropdownMenu.Item>
+        <DropdownMenu.Item onSelect={() => ongenerate("new")}>New from description…</DropdownMenu.Item>
         <DropdownMenu.Item onSelect={onduplicate}>Duplicate</DropdownMenu.Item>
+        <DropdownMenu.Separator />
+        <DropdownMenu.Item onSelect={() => ongenerate("change")}>Change with a description…</DropdownMenu.Item>
+        <DropdownMenu.Item onSelect={() => ongenerate("explain")}>Explain this workflow</DropdownMenu.Item>
+        <DropdownMenu.Item onSelect={oncopyformat} title="To write a workflow in any chat, then import its reply">
+          Copy instructions for an LLM
+        </DropdownMenu.Item>
         <DropdownMenu.Separator />
         <DropdownMenu.Item onSelect={() => importInput.click()}>Import…</DropdownMenu.Item>
         <DropdownMenu.Item onSelect={onexport}>Export</DropdownMenu.Item>

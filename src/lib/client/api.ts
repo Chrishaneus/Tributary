@@ -11,6 +11,32 @@ async function json<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export interface GenerateBody {
+  description: string;
+  provider: string;
+  model: string;
+  current?: Workflow;
+  answers?: { question: string; answer: string }[];
+}
+
+export interface ReviewNote {
+  node: string;
+  label: string;
+  note: string;
+}
+
+export type GenerateResult =
+  | { kind: "questions"; questions: string[] }
+  | {
+      kind: "workflow";
+      workflow: Omit<Workflow, "id">;
+      summary: string;
+      review: ReviewNote[];
+      problems: string[];
+      missingSecrets: string[];
+      attempts: number;
+    };
+
 /** An MCP server from the MCP servers file. */
 export interface McpServerInfo {
   name: string;
@@ -157,6 +183,28 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider }),
     }).then((r) => json<{ message: string }>(r)),
+  /** Generates a workflow (or a change to `current`) from a description, or the model's questions. */
+  generateWorkflow: (body: GenerateBody, signal?: AbortSignal) =>
+    fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    }).then((r) => json<GenerateResult>(r)),
+  /** A plain-language summary of a workflow. */
+  explainWorkflow: (body: { workflow: Workflow; provider: string; model: string }, signal?: AbortSignal) =>
+    fetch("/api/generate/explain", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    }).then((r) => json<{ text: string }>(r)),
+  /** Instructions for writing a workflow, to paste into any LLM chat. */
+  workflowFormat: () =>
+    fetch("/api/workflow-format").then(async (r) => {
+      if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+      return r.text();
+    }),
   /** A provider's embedding models, for the Embeddings node. */
   embeddingModels: (provider: string) =>
     fetch(`/api/models/embeddings?provider=${encodeURIComponent(provider)}`).then((r) => json<{ models: string[] }>(r)),

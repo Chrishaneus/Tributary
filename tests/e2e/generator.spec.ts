@@ -1,0 +1,82 @@
+import { expect, test } from "@playwright/test";
+
+// The test server runs in mock mode, where the generator's "model" builds a small workflow from the
+// description, or asks a question when the description is very short.
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".wf-node")).toHaveCount(3);
+});
+
+const dialog = (page: import("@playwright/test").Page) => page.getByRole("dialog");
+
+test("a workflow can be generated from a description, after answering the model's question", async ({ page }) => {
+  await page.getByRole("button", { name: "Workflow", exact: true }).click();
+  await page.getByRole("menuitem", { name: "New from description…" }).click();
+  await expect(dialog(page).getByRole("heading")).toHaveText("New workflow from a description");
+  await dialog(page).getByLabel("What should the workflow do?").fill("summarize");
+  await dialog(page).getByRole("button", { name: "Generate" }).click();
+
+  await expect(dialog(page).getByLabel("What should the workflow do with its input?")).toBeVisible();
+  await dialog(page).getByLabel("What should the workflow do with its input?").fill("Summarize it in one line");
+  await dialog(page).getByRole("button", { name: "Continue" }).click();
+
+  await expect(dialog(page).getByText("Mock: asks the model to do what the description says")).toBeVisible();
+  await expect(dialog(page).getByRole("list", { name: "Check before running" })).toHaveText(
+    "Do the work: Check the prompt.",
+  );
+  await dialog(page).getByRole("button", { name: "Open in the editor" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.locator(".wf-node")).toHaveCount(3);
+  await expect(page.locator(".wf-node", { hasText: "Do the work" })).toBeVisible();
+  await expect(page.getByLabel("Workflow name")).toHaveValue("summarize");
+  await expect(page.getByText("● Unsaved changes")).toBeVisible();
+});
+
+test("a change is shown before it's applied, and undoes in one step", async ({ page }) => {
+  await page.getByRole("button", { name: "Workflow", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Change with a description…" }).click();
+  await dialog(page).getByLabel("What should change?").fill("Add another output for the input");
+  await dialog(page).getByRole("button", { name: "Make the change" }).click();
+  const changes = dialog(page).getByRole("list", { name: "Changes" });
+  await expect(changes.locator("li")).toHaveText([
+    "Adds Extra",
+    'Changes Claude (changed): name (was "Claude")',
+    "Connections: 1 added, 0 removed",
+  ]);
+  await dialog(page).getByRole("button", { name: "Apply" }).click();
+  await expect(page.locator(".wf-node")).toHaveCount(4);
+  await expect(page.locator(".wf-node", { hasText: "Claude (changed)" })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator(".wf-node")).toHaveCount(3);
+  await expect(page.locator(".wf-node", { hasText: "Claude (changed)" })).toHaveCount(0);
+});
+
+test("a workflow can be explained, and the explanation used as its description", async ({ page }) => {
+  await page.getByRole("button", { name: "Workflow", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Explain this workflow" }).click();
+  await dialog(page).getByRole("button", { name: "Explain", exact: true }).click();
+  await expect(dialog(page).getByText("Mock: this workflow runs Claude, then Output.")).toBeVisible();
+  await dialog(page).getByRole("button", { name: "Use as the workflow's description" }).click();
+  await page.locator(".svelte-flow__pane").click({ position: { x: 5, y: 5 } });
+  await expect(page.getByLabel("Description")).toHaveValue("Mock: this workflow runs Claude, then Output.");
+});
+
+test("the empty canvas and the sidebar open the generator, and Escape closes it", async ({ page }) => {
+  await page.locator(".svelte-flow__pane").click({ button: "right", position: { x: 40, y: 40 } });
+  await page.getByRole("menuitem", { name: "New workflow from a description…" }).click();
+  await expect(dialog(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+  await page.getByRole("tab", { name: /^Workflows/ }).click();
+  await page.getByRole("button", { name: "New from description…" }).click();
+  await expect(dialog(page)).toBeVisible();
+});
+
+test("the instructions for other LLMs describe every node kind, without secret names", async ({ request }) => {
+  const res = await request.get("/api/workflow-format");
+  const text = await res.text();
+  expect(res.headers()["content-type"]).toContain("text/markdown");
+  expect(text).toContain("### embeddings (Embeddings)");
+  expect(text).toContain("No secrets exist yet");
+});

@@ -350,3 +350,55 @@
     padding-left: 16px;
   }
 }
+
+/* Dialogs over the editor, such as the workflow generator. */
+@layer components {
+  .dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 8vh 16px;
+    overflow-y: auto;
+    background: rgb(0 0 0 / 0.55);
+  }
+  .dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(640px, 100%);
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .dialog h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .generator-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .generator-list .added {
+    color: var(--ok);
+  }
+  .generator-list .removed {
+    color: var(--warn);
+  }
+  .generator-explanation {
+    margin: 0;
+    line-height: 1.5;
+  }
+}

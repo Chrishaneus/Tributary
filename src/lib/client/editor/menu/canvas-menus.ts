@@ -21,6 +21,8 @@ export interface EditorCommands {
   remove: (ids: Set<string>) => void;
   align: (ids: Set<string>, how: Alignment) => void;
   tidyUp: () => void;
+  /** Opens the workflow generator for a new workflow. */
+  generate: () => void;
   fitView: () => void;
   selectAll: () => void;
   insertOnEdge: (edgeId: string, kind: NodeKind) => void;
@@ -238,5 +240,6 @@ export function paneMenu(at: { x: number; y: number }, hasNodes: boolean, comman
       { type: "action", label: "Tidy up", run: () => commands.tidyUp() },
       { type: "action", label: "Fit view", run: () => commands.fitView() },
     ],
+    [{ type: "action", label: "New workflow from a description…", run: () => commands.generate() }],
   );
 }

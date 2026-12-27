@@ -171,7 +171,7 @@ test("exports a workflow and imports it back as a new workflow", async ({ page }
   const file = await download.path();
 
   await page.getByRole("button", { name: "Workflow", exact: true }).click();
-  await page.getByRole("menuitem", { name: "New" }).click();
+  await page.getByRole("menuitem", { name: "New", exact: true }).click();
   await expect(page.locator(".wf-node")).toHaveCount(3);
   await page.locator('input[type="file"]').setInputFiles(file);
   await expect(page.locator(".wf-name")).toHaveValue("Code review");
@@ -323,11 +323,11 @@ test("hides and shows the side columns, and starts with the palette hidden on na
 
 test("closes the Workflow menu when clicking elsewhere", async ({ page }) => {
   await page.getByRole("button", { name: "Workflow", exact: true }).click();
-  await expect(page.getByRole("menuitem", { name: "New" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "New", exact: true })).toBeVisible();
   // The open menu blocks pointer events on the page behind it, so click by position.
   const pane = (await page.locator(".svelte-flow__pane").boundingBox())!;
   await page.mouse.click(pane.x + 20, pane.y + 20);
-  await expect(page.getByRole("menuitem", { name: "New" })).toBeHidden();
+  await expect(page.getByRole("menuitem", { name: "New", exact: true })).toBeHidden();
 });
 
 test("works when opened at 127.0.0.1 as well as localhost", async ({ page, baseURL }) => {

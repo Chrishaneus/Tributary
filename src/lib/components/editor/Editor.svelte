@@ -68,6 +68,7 @@
   import SettingsView from "#lib/components/settings/SettingsView.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import Sidebar from "#lib/components/editor/Sidebar.svelte";
+  import GeneratorDialog, { type GeneratorMode } from "#lib/components/editor/GeneratorDialog.svelte";
   import EdgeArrowheads from "#lib/components/editor/EdgeArrowheads.svelte";
   import WorkflowEdgeView from "#lib/components/editor/WorkflowEdge.svelte";
   import WorkflowNodeView from "#lib/components/editor/WorkflowNode.svelte";
@@ -420,6 +421,7 @@
     },
     align: (ids, how) => (nodes = alignNodes(nodes, ids, how)),
     tidyUp: () => tidyUp(),
+    generate: () => (generator = "new"),
     fitView: () => flow.fitView({ padding: 0.2, duration: 300 }),
     selectAll,
     insertOnEdge: (edgeId, kind) => {
@@ -440,6 +442,39 @@
     },
     modelOptions: () => modelOptions(modelList.models, defaultModelLabel()),
   };
+
+  // The workflow generator: a description becomes a new workflow, or a change to the open one.
+  let generator = $state<GeneratorMode | null>(null);
+
+  /** Opens a generated workflow as a new, unsaved one. */
+  async function openGenerated(wf: Omit<Workflow, "id">) {
+    if (!confirmDiscard()) return;
+    await loadWorkflow({ ...wf, id: newWorkflowId() } as Workflow);
+    // Marked unsaved, so leaving warns first and a draft keeps it: it cost a model call to make.
+    unsaved.markUnsaved();
+    flash(`Generated "${wf.name}". Review it, then save to keep it.`);
+  }
+
+  /** Applies a generated change to the open workflow, as one undo step. */
+  async function applyGenerated(wf: Omit<Workflow, "id">) {
+    meta = { ...meta, name: wf.name, description: wf.description };
+    nodes = wf.nodes as FlowNode[];
+    edges = wf.edges as Edge[];
+    selectedId = null;
+    await tick();
+    flow.fitView({ padding: 0.2, duration: 300 });
+    flash("Applied the change. Undo with Ctrl+Z.");
+  }
+
+  /** Copies instructions for writing a workflow, to paste into any LLM chat. */
+  async function copyFormat() {
+    try {
+      await navigator.clipboard.writeText(await api.workflowFormat());
+      flash("Copied the instructions. Paste them into any chat with your description, then import its reply.");
+    } catch (err) {
+      flash(`Couldn't copy the instructions: ${(err as Error).message}`);
+    }
+  }
 
   /** The label of a node's empty model choice. */
   const defaultModelLabel = () => `Workflow default (${modelLabel(effectiveModel(""))})`;
@@ -765,6 +800,8 @@
     onundo={undo}
     onredo={redo}
     onnew={() => confirmDiscard() && loadWorkflow(starterWorkflow())}
+    ongenerate={(mode) => (generator = mode)}
+    oncopyformat={copyFormat}
     onduplicate={() => duplicate()}
     onimport={importWorkflow}
     onexport={() => downloadWorkflow(currentWorkflow())}
@@ -795,6 +832,7 @@
       ondraftmenu={(event, draft) =>
         openListMenu(event, `${draft.workflow.name} draft menu`, draftMenu(draft, listCommands))}
       onaddnode={(kind) => addNode(kind)}
+      ongenerate={() => (generator = "new")}
       onopen={(wf) => confirmDiscard() && loadWorkflow(wf)}
       ondelete={removeSaved}
       onopenpreset={openPreset}
@@ -874,6 +912,17 @@
     />
   {/if}
 </div>
+
+{#if generator}
+  <GeneratorDialog
+    mode={generator}
+    current={currentWorkflow}
+    onclose={() => (generator = null)}
+    onopen={openGenerated}
+    onapply={applyGenerated}
+    ondescribe={(text) => (meta = { ...meta, description: text })}
+  />
+{/if}
 
 <!-- Settings open over the editor, so the open workflow and its unsaved changes stay as they are. -->
 {#if page.state.settings}
