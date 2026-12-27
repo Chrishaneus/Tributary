@@ -21,7 +21,8 @@ vi.mock("#lib/server/claude/client.ts", () => ({
 }));
 
 const { extractJson, generateWorkflow, explainWorkflow } = await import("#lib/server/generator/generate.ts");
-const { NODE_GUIDE, workflowFormat } = await import("#lib/server/generator/format.ts");
+const { likelyKinds, NODE_GUIDE, workflowFormat } = await import("#lib/server/generator/format.ts");
+const { streamed } = await import("#lib/server/generator/stream.ts");
 
 const signal = () => new AbortController().signal;
 const node = (id: string, kind: string, config: Record<string, unknown> = {}, label = id) => ({
@@ -222,5 +223,66 @@ describe("workflows from MCP clients", async () => {
     const result = await createFromClient({ name: "Broken", nodes: [node("a", "nope")], edges: [] }, save);
     expect(result).toEqual({ ok: false, problems: [expect.stringContaining("nodes[0].data.kind must be one of")] });
     expect(saved).toEqual([]);
+  });
+});
+
+describe("short instructions, for models with a small context", () => {
+  it("describe in full only the kinds a description needs, and list the rest in a line each", () => {
+    const kinds = likelyKinds("Every morning read the RSS feed and post the top three items to Slack");
+    expect(kinds).toEqual(expect.arrayContaining(["trigger", "output", "claude", "rss", "slack", "limit"]));
+    expect(kinds).not.toContain("tiktok");
+    expect(likelyKinds("fix it", ["git"])).toContain("git");
+
+    const full = workflowFormat();
+    const short = workflowFormat([], { only: kinds });
+    expect(short.length).toBeLessThan(full.length / 2);
+    expect(short).toContain("### slack (Slack message)");
+    expect(short).not.toContain("### tiktok (TikTok)");
+    expect(short).toContain("- tiktok (TikTok): Post a video");
+  });
+
+  it("are what the model gets when asked for", async () => {
+    replies.push(JSON.stringify(good));
+    await generateWorkflow({ description: "Post my feed's newest item to Slack", compact: true }, signal());
+    expect(asked[0].system).toContain("### Other kinds");
+    expect(asked[0].system).toContain("### rss (RSS feed)");
+    expect(asked[0].system).not.toContain("### tiktok (TikTok)");
+  });
+});
+
+describe("progress", () => {
+  it("says what the generator is doing, round by round, and passes the model's text on", async () => {
+    const broken = structuredClone(good);
+    broken.workflow.nodes[1].data.kind = "rss-reader";
+    replies.push(JSON.stringify(broken), JSON.stringify(good));
+    const events: { type: string; text: string }[] = [];
+    await generateWorkflow({ description: "feed to slack please" }, signal(), (e) => events.push(e));
+    expect(events.filter((e) => e.type === "status").map((e) => e.text)).toEqual([
+      "Asking the model…",
+      "Asking the model to fix 1 problem (round 1 of 2)…",
+    ]);
+  });
+
+  it("streams events, then the result or the error, as lines of JSON", async () => {
+    const read = async (res: Response) =>
+      (await res.text())
+        .trim()
+        .split("\n")
+        .map((l) => JSON.parse(l));
+    const ok = streamed(new Request("http://localhost/x"), async (_signal, emit) => {
+      emit({ type: "status", text: "Working" });
+      return { done: true };
+    });
+    expect(ok.headers.get("content-type")).toContain("application/x-ndjson");
+    expect(await read(ok)).toEqual([
+      { type: "status", text: "Working" },
+      { type: "result", result: { done: true } },
+    ]);
+    process.env.SECRET_GENERATOR_TEST = "very-secret-value";
+    const failed = streamed(new Request("http://localhost/x"), async () => {
+      throw new Error("Refused very-secret-value");
+    });
+    expect(await read(failed)).toEqual([{ type: "error", message: "Refused [secret GENERATOR_TEST]" }]);
+    delete process.env.SECRET_GENERATOR_TEST;
   });
 });

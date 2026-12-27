@@ -5,7 +5,7 @@
 import { randomBytes } from "node:crypto";
 import { DEFAULT_CLAUDE_MODEL, MOCK_CLAUDE } from "$app/env/private";
 import { runClaude } from "#lib/server/claude/client.ts";
-import { ACTING_KINDS, NODE_GUIDE, REPLY_FORMAT, workflowFormat } from "#lib/server/generator/format.ts";
+import { ACTING_KINDS, likelyKinds, NODE_GUIDE, REPLY_FORMAT, workflowFormat } from "#lib/server/generator/format.ts";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
 import { ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security/secrets.ts";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
@@ -27,7 +27,12 @@ export interface GenerateRequest {
   current?: Workflow;
   /** Answers to the model's earlier questions. */
   answers?: { question: string; answer: string }[];
+  /** Short instructions, for models with a small context: full details only for the kinds the description needs. */
+  compact?: boolean;
 }
+
+/** What the generator is doing, as it happens: a status line, and the model's text as it arrives. */
+export type GenerateEvent = { type: "status"; text: string } | { type: "text"; text: string };
 
 export interface ReviewNote {
   node: string;
@@ -293,14 +298,19 @@ function mockReply(req: GenerateRequest): string {
   })}\n\`\`\``;
 }
 
-/** Asks the model once; returns its reply text and usage. */
+/** Asks the model once, passing its text on as it arrives; returns its reply text and usage. */
 async function ask(
   req: GenerateRequest,
   prompt: string,
   system: string,
   signal: AbortSignal,
+  onText: (delta: string) => void = () => {},
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
-  if (MOCK_CLAUDE) return { text: mockReply(req), meta: { mock: true } };
+  if (MOCK_CLAUDE) {
+    const text = req.description === "explain" ? prompt : mockReply(req);
+    for (let i = 0; i < text.length; i += 80) onText(text.slice(i, i + 80));
+    return { text, meta: { mock: true } };
+  }
   const provider = await resolveProvider(req.provider ?? "");
   const model =
     req.model?.trim() || (isClaudeKind(provider.kind) ? DEFAULT_CLAUDE_MODEL : (provider.defaultModel ?? ""));
@@ -311,7 +321,7 @@ async function ask(
     effort: "medium",
     maxTokens: 32_000,
   };
-  return runClaude(config, prompt, system, () => {}, signal);
+  return runClaude(config, prompt, system, onText, signal);
 }
 
 const addUsage = (a: Record<string, unknown>, b: Record<string, unknown>) => ({
@@ -321,9 +331,19 @@ const addUsage = (a: Record<string, unknown>, b: Record<string, unknown>) => ({
 });
 
 /** Generates a workflow, or a change to one, from a description. */
-export async function generateWorkflow(req: GenerateRequest, signal: AbortSignal): Promise<GenerateResult> {
+export async function generateWorkflow(
+  req: GenerateRequest,
+  signal: AbortSignal,
+  onEvent: (event: GenerateEvent) => void = () => {},
+): Promise<GenerateResult> {
   if (!req.description.trim()) throw new Error("Describe what the workflow should do.");
-  const system = `${workflowFormat(secretNames())}\n${REPLY_FORMAT}`;
+  const only = req.compact
+    ? likelyKinds(
+        `${req.description} ${req.answers?.map((a) => a.answer).join(" ") ?? ""}`,
+        req.current?.nodes.map((n) => n.data.kind),
+      )
+    : undefined;
+  const system = `${workflowFormat(secretNames(), { only })}\n${REPLY_FORMAT}`;
   const request = buildPrompt(req);
   let prompt = request;
   let meta: Record<string, unknown> = {};
@@ -332,7 +352,14 @@ export async function generateWorkflow(req: GenerateRequest, signal: AbortSignal
 
   for (let attempt = 1; attempt <= MAX_FIXES + 1; attempt++) {
     attempts = attempt;
-    const answer = await ask(req, prompt, system, signal);
+    onEvent({
+      type: "status",
+      text:
+        attempt === 1
+          ? "Asking the model…"
+          : `Asking the model to fix ${last.problems.length} problem${last.problems.length === 1 ? "" : "s"} (round ${attempt - 1} of ${MAX_FIXES})…`,
+    });
+    const answer = await ask(req, prompt, system, signal, (text) => onEvent({ type: "text", text }));
     meta = addUsage(meta, answer.meta);
     let reply: unknown;
     try {
@@ -378,11 +405,14 @@ export async function explainWorkflow(
   workflow: Workflow,
   options: { provider?: string; model?: string },
   signal: AbortSignal,
+  onText: (delta: string) => void = () => {},
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
   const kinds = [...new Set(workflow.nodes.map((n) => n.data.kind))];
   if (MOCK_CLAUDE) {
     const steps = workflow.nodes.filter((n) => n.data.kind !== "trigger").map((n) => n.data.label);
-    return { text: `Mock: this workflow runs ${steps.join(", then ") || "nothing yet"}.`, meta: { mock: true } };
+    const text = `Mock: this workflow runs ${steps.join(", then ") || "nothing yet"}.`;
+    onText(text);
+    return { text, meta: { mock: true } };
   }
   const system = [
     "You explain automation workflows to the person who uses them, in plain language: two to four sentences on what the workflow does, what it starts from and what it produces, and anything it sends or changes. No lists, no headings, no node ids.",
@@ -391,7 +421,7 @@ export async function explainWorkflow(
     ...kinds.map((k) => `- ${k}: ${NODE_GUIDE[k]}`),
   ].join("\n");
   const prompt = `<workflow>\n${JSON.stringify(forModel(workflow))}\n</workflow>`;
-  const answer = await ask({ description: "explain", ...options }, prompt, system, signal);
+  const answer = await ask({ description: "explain", ...options }, prompt, system, signal, onText);
   return { text: answer.text.trim(), meta: answer.meta };
 }
 

@@ -3,6 +3,7 @@ import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { generateWorkflow } from "#lib/server/generator/generate.ts";
 import { readJson, workflowOr400 } from "#lib/server/request-body.ts";
 import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
+import { streamed, wantsStream } from "#lib/server/generator/stream.ts";
 import type { RequestHandler } from "./$types";
 
 interface Body {
@@ -11,6 +12,7 @@ interface Body {
   model?: unknown;
   current?: unknown;
   answers?: unknown;
+  compact?: unknown;
 }
 
 const text = (v: unknown) => (typeof v === "string" ? v : "");
@@ -31,20 +33,19 @@ export const POST: RequestHandler = async ({ request }) => {
         .map((a) => ({ question: text(a.question), answer: text(a.answer) }))
         .filter((a) => a.question && a.answer.trim())
     : [];
+  const req = {
+    description,
+    provider: text(body.provider),
+    model: text(body.model),
+    ...(body.current ? { current: workflowOr400(body.current) } : {}),
+    answers,
+    compact: body.compact === true,
+  };
+  // Streamed for the editor, which shows progress; a plain answer otherwise.
+  if (wantsStream(request)) return streamed(request, (signal, emit) => generateWorkflow(req, signal, emit));
   try {
-    const result = await generateWorkflow(
-      {
-        description,
-        provider: text(body.provider),
-        model: text(body.model),
-        ...(body.current ? { current: workflowOr400(body.current) } : {}),
-        answers,
-      },
-      request.signal,
-    );
-    return json(result);
+    return json(await generateWorkflow(req, request.signal));
   } catch (err) {
-    if (err && typeof err === "object" && "status" in err && "body" in err) throw err;
     return json({ message: hideSecrets(describeClaudeError(err)) }, { status: 502 });
   }
 };
