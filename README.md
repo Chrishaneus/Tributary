@@ -376,7 +376,13 @@ example workflows, and the names (never the values) of your secrets.
   model to fix, up to twice, and anything left shows as the usual markers.
 - The result lists what to check before running: settings the model left empty or guessed, nodes that
   send or write without an Approval step before them, and secrets that aren't set yet.
-- It opens as a new, unsaved workflow. Nothing is saved or run until you do it.
+- It opens as a new, unsaved workflow. Nothing is saved or run until you do it. What to check stays
+  in a **Check before running** bar on the canvas, and those nodes are marked; a note takes you to its
+  node, and **Done** clears them.
+- The dialog shows what the generator is doing and, as it arrives, the model's reply.
+- **Short instructions** describe in full only the kinds of node the description seems to need (with a
+  line for each of the others), for models with a small context. It's on by default for an
+  OpenAI-compatible server other than OpenAI's, such as Ollama.
 
 **Workflow › Change with a description…** sends the open workflow with your request; the dialog lists
 the nodes and connections the change adds, removes and changes before **Apply**, which is one undo step.
