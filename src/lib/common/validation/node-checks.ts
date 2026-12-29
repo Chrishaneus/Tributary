@@ -1,4 +1,4 @@
-import { referencedNodeIds, upstreamOf } from "#lib/common/graph.ts";
+import { inputNodes, referencedInputNames, referencedNodeIds, upstreamOf } from "#lib/common/graph.ts";
 import { branchesOf, ERROR_BRANCH, hasErrorBranch, OTHER_CATEGORY } from "#lib/common/branches.ts";
 import { checkJsonSchema } from "#lib/common/json.ts";
 import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
@@ -106,10 +106,33 @@ export function checkNodeWiring(
 
   // Placeholders must point at nodes that run earlier.
   const upstream = upstreamOf(workflow, node.id);
+  // {{inputs.<name>}} must name a node connected straight into this one, by its name or id.
+  const inputs = inputNodes(workflow, node.id);
+  const reported = new Set<string>();
   for (const text of templatedText(node)) {
     for (const ref of referencedNodeIds(text)) {
       if (!ids.has(ref)) at("error", `{{node.${ref}}} refers to a node that doesn't exist.`);
       else if (!upstream.has(ref)) at("error", `{{node.${ref}}} refers to a node that doesn't run before this one.`);
+    }
+    for (const name of referencedInputNames(text)) {
+      const key = name.toLowerCase();
+      if (reported.has(key)) continue;
+      reported.add(key);
+      const byName = inputs.filter((n) => n.data.label.trim().toLowerCase() === key);
+      const byId = inputs.filter((n) => n.id.toLowerCase() === key);
+      if (!byName.length && !byId.length) {
+        at(
+          "error",
+          inputs.length
+            ? `{{inputs.${name}}}: no connected node is named "${name}". Connected: ${inputs.map((n) => `"${n.data.label}"`).join(", ")}.`
+            : `{{inputs.${name}}}: nothing is connected to this node.`,
+        );
+      } else if (byName.length > 1) {
+        at(
+          "warning",
+          `{{inputs.${name}}}: ${byName.length} connected nodes are named "${name}"; rename one, or use its id.`,
+        );
+      }
     }
   }
 }

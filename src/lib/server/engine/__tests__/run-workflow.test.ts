@@ -51,6 +51,22 @@ describe("runWorkflow", () => {
     expect(r.end().outputs.o).toBe("A\n\nB");
   });
 
+  it("lets a node with several inputs use each by its node's name", async () => {
+    const r = recorder();
+    const named = (n: ReturnType<typeof node>, label: string) => ({ ...n, data: { ...n.data, label } });
+    const wf = workflow(
+      [
+        named(node("a", "trigger", { sampleInput: "A" }), "First source"),
+        named(node("b", "trigger", { sampleInput: "B" }), "Second source"),
+        node("tpl", "template", { template: "2nd={{inputs.Second source}} 1st={{inputs.first source}}" }),
+        node("o", "output"),
+      ],
+      [edge("a", "tpl"), edge("b", "tpl"), edge("tpl", "o")],
+    );
+    await runWorkflow(wf, undefined, r.emit, signal());
+    expect(r.end().outputs.o).toBe("2nd=B 1st=A");
+  });
+
   it("takes only the matching branch of an If node and skips the other", async () => {
     const r = recorder();
     const wf = workflow(

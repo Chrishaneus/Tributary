@@ -839,3 +839,24 @@ it("checks Embeddings node settings", () => {
     "error: Output between 1 and 100 items.",
   ]);
 });
+
+it("checks {{inputs.<name>}} against the nodes connected into the node", () => {
+  const named = (n: ReturnType<typeof node>, label: string) => ({ ...n, data: { ...n.data, label } });
+  const wf = workflow(
+    [
+      named(node("t", "trigger"), "Start"),
+      named(node("a", "template", { template: "{{input}}" }), "Feed"),
+      named(node("b", "template", { template: "{{input}}" }), "feed"),
+      node("ok", "template", { template: "{{inputs.Start}}" }),
+      node("join", "template", { template: "{{inputs.Feed}} {{inputs.Weather}} {{inputs.a}}" }),
+      node("lone", "template", { template: "{{inputs.Anything}}" }),
+    ],
+    [edge("t", "a"), edge("t", "b"), edge("t", "ok"), edge("a", "join"), edge("b", "join")],
+  );
+  expect(messages(wf, "ok")).toEqual([]);
+  expect(messages(wf, "join")).toEqual([
+    'warning: {{inputs.Feed}}: 2 connected nodes are named "Feed"; rename one, or use its id.',
+    'error: {{inputs.Weather}}: no connected node is named "Weather". Connected: "Feed", "feed".',
+  ]);
+  expect(messages(wf, "lone")).toContain("error: {{inputs.Anything}}: nothing is connected to this node.");
+});

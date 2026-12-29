@@ -3,10 +3,14 @@ import { fillSecrets } from "#lib/server/security/secrets.ts";
 /** Values for `{{item}}` and `{{index}}` while a node runs once per list item. */
 export type ItemVars = { item: string; index: string };
 
-const PLACEHOLDER = /\{\{\s*(input|item|index|node\.([\w-]+)|secret\.[A-Za-z0-9_]+)\s*\}\}/g;
+const PLACEHOLDER = /\{\{\s*(input|item|index|node\.([\w-]+)|inputs\.([^{}]+?)|secret\.[A-Za-z0-9_]+)\s*\}\}/g;
+
+/** The key under which a connected input's output is kept in a node's outputs map. */
+export const inputKey = (name: string) => `inputs:${name.trim().toLowerCase()}`;
 
 /**
- * Replaces `{{input}}`, `{{node.<id>}}`, and (in "once per item" mode) `{{item}}` and `{{index}}`.
+ * Replaces `{{input}}`, `{{node.<id>}}`, `{{inputs.<name>}}` (a connected input, by its node's name or
+ * id; see withNamedInputs), and (in "once per item" mode) `{{item}}` and `{{index}}`.
  * Unknown node ids become empty strings; `{{item}}` outside that mode is left as written, and so is
  * `{{secret.NAME}}` (see renderTemplateWithSecrets).
  */
@@ -38,10 +42,28 @@ function render(
   secret: (match: string) => string,
 ): string {
   if (!template.includes("{{")) return template;
-  return template.replace(PLACEHOLDER, (match, key: string, nodeId?: string) => {
+  return template.replace(PLACEHOLDER, (match, key: string, nodeId?: string, inputName?: string) => {
     if (key === "input") return input;
+    if (inputName !== undefined) return outputs.get(inputKey(inputName)) ?? "";
     if (key === "item" || key === "index") return vars ? vars[key] : match;
     if (key.startsWith("secret.")) return secret(match);
     return outputs.get(nodeId ?? "") ?? "";
   });
+}
+
+/**
+ * A node's outputs map with its connected inputs added by name and by id, for `{{inputs.<name>}}`. Names
+ * match without regard to case; when two inputs share a name, the first connection wins (the checks
+ * warn about it).
+ */
+export function withNamedInputs(
+  outputs: Map<string, string>,
+  inputs: { nodeId: string; label: string; output: string }[],
+): Map<string, string> {
+  if (!inputs.length) return outputs;
+  const named = new Map(outputs);
+  for (const i of inputs) {
+    for (const key of [inputKey(i.label), inputKey(i.nodeId)]) if (!named.has(key)) named.set(key, i.output);
+  }
+  return named;
 }

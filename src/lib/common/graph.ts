@@ -49,3 +49,17 @@ export function referencedNodeIds(text: string): string[] {
   // A field after the id, as in {{node.pick.model}}, still refers to that node.
   return [...text.matchAll(/\{\{\s*node\.([\w-]+)(?:\.[\w.-]+)?\s*\}\}/g)].map((m) => m[1]);
 }
+
+/** The names (or ids) in a text's `{{inputs.<name>}}` placeholders. */
+export function referencedInputNames(text: string): string[] {
+  return [...text.matchAll(/\{\{\s*inputs\.([^{}]+?)\s*\}\}/g)].map((m) => m[1].trim());
+}
+
+/** The nodes connected straight into `nodeId`, once each, in the order of their connections. */
+export function inputNodes<N extends { id: string }>(
+  workflow: { nodes: N[]; edges: { source: string; target: string }[] },
+  nodeId: string,
+): N[] {
+  const ids = [...new Set(workflow.edges.filter((e) => e.target === nodeId).map((e) => e.source))];
+  return ids.map((id) => workflow.nodes.find((n) => n.id === id)).filter((n): n is N => Boolean(n));
+}

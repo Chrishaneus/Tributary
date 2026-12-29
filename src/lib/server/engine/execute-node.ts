@@ -2,7 +2,7 @@ import { CHROMIUM_PATH } from "$app/env/private";
 import { runClaude } from "#lib/server/claude/client.ts";
 import { nodeModel } from "#lib/server/claude/node-model.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
-import { renderTemplate, type ItemVars } from "#lib/server/engine/template.ts";
+import { renderTemplate, withNamedInputs, type ItemVars } from "#lib/server/engine/template.ts";
 import type { RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
 import { runBrowser } from "#lib/server/nodes/browser.ts";
 import { evaluateCondition } from "#lib/server/nodes/condition.ts";
@@ -57,6 +57,8 @@ export async function executeNode(
   vars?: ItemVars,
 ): Promise<NodeResult> {
   const { data } = node;
+  // Placeholders see the node's connected inputs by name too: {{inputs.<name>}}.
+  const outputs = withNamedInputs(ctx.outputs, inputs);
   // In "once per item" mode, partial text from several items would interleave, so it isn't streamed.
   const stream = (type: "node-delta" | "node-thinking") => (text: string) =>
     vars ? undefined : ctx.emit({ type, nodeId: node.id, text });
@@ -69,8 +71,8 @@ export async function executeNode(
       const c = { ...data.config, model: await nodeModel(data.config.model, ctx, input, vars, data.config.provider) };
       const { category, reason, meta } = await classify(
         c,
-        renderTemplate(c.text, input, ctx.outputs, vars),
-        renderTemplate(c.instructions, input, ctx.outputs, vars),
+        renderTemplate(c.text, input, outputs, vars),
+        renderTemplate(c.instructions, input, outputs, vars),
         signal,
       );
       const branch = category === OTHER_CATEGORY ? OTHER_CATEGORY : categoryHandle(category);
@@ -80,8 +82,8 @@ export async function executeNode(
       const c = { ...data.config, model: await nodeModel(data.config.model, ctx, input, vars, data.config.provider) };
       const result = await runAgent(
         c,
-        renderTemplate(c.task, input, ctx.outputs, vars),
-        renderTemplate(c.system, input, ctx.outputs, vars),
+        renderTemplate(c.task, input, outputs, vars),
+        renderTemplate(c.system, input, outputs, vars),
         {
           signal,
           policy: netPolicy(),
@@ -113,12 +115,12 @@ export async function executeNode(
     }
     case "claude": {
       const cfg = { ...data.config, model: await nodeModel(data.config.model, ctx, input, vars, data.config.provider) };
-      const prompt = renderTemplate(cfg.prompt, input, ctx.outputs, vars);
+      const prompt = renderTemplate(cfg.prompt, input, outputs, vars);
       if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
       const result = await runClaude(
         cfg,
         prompt,
-        renderTemplate(cfg.system, input, ctx.outputs, vars),
+        renderTemplate(cfg.system, input, outputs, vars),
         stream("node-delta"),
         signal,
         stream("node-thinking"),
@@ -126,12 +128,12 @@ export async function executeNode(
       return { output: result.text, meta: result.meta };
     }
     case "http": {
-      const result = await runHttp(data.config, input, ctx.outputs, signal, vars);
+      const result = await runHttp(data.config, input, outputs, signal, vars);
       return { output: result.text, meta: result.meta };
     }
     case "email": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const sent = await sendEmail(
         {
           to: fill(c.to),
@@ -148,7 +150,7 @@ export async function executeNode(
     }
     case "teams": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       if (c.via === "webhook") {
         const text = fill(c.text);
         await postChatMessage("teams", text, c.webhookSecret, signal, netPolicy());
@@ -165,18 +167,18 @@ export async function executeNode(
       return { output: sends ? input : result.text, meta: result.meta };
     }
     case "discord": {
-      const text = renderTemplate(data.config.text, input, ctx.outputs, vars);
+      const text = renderTemplate(data.config.text, input, outputs, vars);
       await postChatMessage("discord", text, data.config.webhookSecret, signal, netPolicy());
       return { output: input, meta: { sent: text } };
     }
     case "slack": {
-      const text = renderTemplate(data.config.text, input, ctx.outputs, vars);
+      const text = renderTemplate(data.config.text, input, outputs, vars);
       await postChatMessage("slack", text, data.config.webhookSecret, signal, netPolicy());
       return { output: input, meta: { sent: text } };
     }
     case "git": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const result = await runGit(
         {
           provider: c.provider,
@@ -205,7 +207,7 @@ export async function executeNode(
     case "mcp": {
       const result = await runMcpTool(
         data.config,
-        (text) => renderTemplate(text, input, ctx.outputs, vars),
+        (text) => renderTemplate(text, input, outputs, vars),
         signal,
         netPolicy(),
         (call) => ctx.emit({ type: "node-tool-call", nodeId: node.id, call }),
@@ -214,7 +216,7 @@ export async function executeNode(
     }
     case "rss": {
       const result = await readFeed(
-        renderTemplate(data.config.url, input, ctx.outputs, vars),
+        renderTemplate(data.config.url, input, outputs, vars),
         data.config.limit,
         signal,
         netPolicy(),
@@ -223,7 +225,7 @@ export async function executeNode(
     }
     case "browser": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const result = await runBrowser(
         { url: fill(c.url), action: c.action, selector: fill(c.selector), waitFor: fill(c.waitFor) },
         signal,
@@ -237,15 +239,15 @@ export async function executeNode(
       return { output: result.text, meta: result.meta };
     }
     case "template":
-      return { output: renderTemplate(data.config.template, input, ctx.outputs, vars) };
+      return { output: renderTemplate(data.config.template, input, outputs, vars) };
     case "call": {
       const c = data.config;
-      return callWorkflow(c.workflowId, renderTemplate(c.input, input, ctx.outputs, vars), ctx, signal, (text) =>
+      return callWorkflow(c.workflowId, renderTemplate(c.input, input, outputs, vars), ctx, signal, (text) =>
         ctx.emit({ type: "node-progress", nodeId: node.id, text }),
       );
     }
     case "approval": {
-      const message = renderTemplate(data.config.message, input, ctx.outputs, vars);
+      const message = renderTemplate(data.config.message, input, outputs, vars);
       const decision = await waitForApproval(
         {
           workflowId: ctx.workflow.id,
@@ -279,76 +281,71 @@ export async function executeNode(
       return mergeInputs(data.config, inputs);
     case "database": {
       const c = data.config;
-      const params = parseParams(renderTemplate(c.params, input, ctx.outputs, vars));
+      const params = parseParams(renderTemplate(c.params, input, outputs, vars));
       const result = await runQuery(c, params, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }
     case "file": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const result = await runFile(c, fill(c.path), fill(c.content), input);
       return { output: result.text, meta: result.meta };
     }
     case "aws": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const result = await runAws(c, fill(c.key), fill(c.content), input, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }
     case "gcp": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const filled = { object: fill(c.object), content: fill(c.content), url: fill(c.url) };
       const result = await runGcp(c, filled, input, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }
     case "azure": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const filled = { blob: fill(c.blob), content: fill(c.content), url: fill(c.url) };
       const result = await runAzure(c, filled, input, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }
     case "facebook": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const filled = { message: fill(c.message), link: fill(c.link), postId: fill(c.postId) };
       const result = await runFacebook(c, filled, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }
     case "instagram": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const filled = { mediaUrl: fill(c.mediaUrl), caption: fill(c.caption), mediaId: fill(c.mediaId) };
       const result = await runInstagram(c, filled, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }
     case "reddit": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const filled = { title: fill(c.title), text: fill(c.text), url: fill(c.url), thingId: fill(c.thingId) };
       const result = await runReddit(c, filled, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }
     case "linkedin": {
       const c = data.config;
-      const result = await runLinkedIn(
-        c,
-        { text: renderTemplate(c.text, input, ctx.outputs, vars) },
-        signal,
-        netPolicy(),
-      );
+      const result = await runLinkedIn(c, { text: renderTemplate(c.text, input, outputs, vars) }, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }
     case "tiktok": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const result = await runTikTok(c, { videoUrl: fill(c.videoUrl), title: fill(c.title) }, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }
     case "whatsapp": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const result = await runWhatsApp(
         c,
         { to: fill(c.to), text: fill(c.text), params: fill(c.params) },
@@ -359,13 +356,13 @@ export async function executeNode(
     }
     case "messenger": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const result = await runMessenger(c, { recipient: fill(c.recipient), text: fill(c.text) }, signal, netPolicy());
       return c.action === "send" ? { output: input, meta: result.meta } : { output: result.text, meta: result.meta };
     }
     case "viber": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const result = await runViber(c, { receivers: fill(c.receivers), text: fill(c.text) }, signal, netPolicy());
       return { output: input, meta: result.meta };
     }
@@ -374,8 +371,8 @@ export async function executeNode(
       const result = await runEmbeddings(
         c,
         {
-          query: renderTemplate(c.query, input, ctx.outputs, vars),
-          items: renderTemplate(c.items, input, ctx.outputs, vars),
+          query: renderTemplate(c.query, input, outputs, vars),
+          items: renderTemplate(c.items, input, outputs, vars),
         },
         signal,
       );
@@ -383,7 +380,7 @@ export async function executeNode(
     }
     case "telegram": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const result = await runTelegram(
         c,
         { chatId: fill(c.chatId), text: fill(c.text), replyTo: fill(c.replyTo) },
@@ -395,7 +392,7 @@ export async function executeNode(
     }
     case "x": {
       const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, ctx.outputs, vars);
+      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
       const result = await runX(c, { text: fill(c.text), replyTo: fill(c.replyTo) }, signal, netPolicy());
       return { output: result.text, meta: result.meta };
     }

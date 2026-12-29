@@ -222,8 +222,10 @@ are joined; a Merge node combines them deliberately).
   sourceHandle to the branch's handle, as each kind says. Other nodes have one output: sourceHandle null.
 - "errorBranch": true in a node's data adds an output with handle "error" that gets the error message
   when the node fails, instead of stopping the run.
-- Placeholders in text settings: {{input}} is the node's input; {{node.<id>}} is an earlier node's whole
-  output; {{item}} and {{index}} in "once per item" (forEach) mode. To use one field of JSON, pick it with
+- Placeholders in text settings: {{input}} is the node's input (all its connected nodes' outputs,
+  joined); {{inputs.<name>}} is one connected node's output, by that node's label (or id), for a node
+  with several inputs; {{node.<id>}} is any earlier node's whole output; {{item}} and {{index}} in
+  "once per item" (forEach) mode. To use one field of JSON, pick it with
   a json node first, or test it with condition or switch in field mode.
 - Secrets: never write a key, password, token or webhook URL. Settings ending in "Secret" take a secret's
   NAME (such as "SLACK_WEBHOOK_URL", read from SECRET_SLACK_WEBHOOK_URL in the app's .env); other text
