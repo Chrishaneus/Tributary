@@ -288,6 +288,9 @@ same time. If a node fails, the nodes still running are stopped and the run ends
 and the run goes on. Text fields accept placeholders:
 
 - `{{input}}`: the output of all connected upstream nodes, joined by blank lines.
+- `{{inputs.<name>}}`: the output of one connected node, by its name (or id), such as
+  `{{inputs.Read the feed}}`: for a node with several inputs. Case doesn't matter. Renaming that node
+  shows an error until the placeholder matches again; the settings list the selected node's inputs.
 - `{{node.<id>}}`: the output of a specific earlier node. A node's id is shown in its settings panel.
 
 Claude, HTTP and Template nodes can **run once per item** of a JSON list, such as the output of a Split
