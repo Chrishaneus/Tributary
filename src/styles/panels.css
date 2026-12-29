@@ -416,3 +416,9 @@
     word-break: break-word;
   }
 }
+
+@layer components {
+  .placeholder-chip:hover code {
+    text-decoration: underline;
+  }
+}

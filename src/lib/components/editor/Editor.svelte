@@ -64,6 +64,9 @@
   } from "#lib/client/editor/drafts.ts";
   import DraftBar from "#lib/components/editor/DraftBar.svelte";
   import ReviewBar from "#lib/components/editor/ReviewBar.svelte";
+  import { selectedInputs } from "#lib/client/state/selected-inputs.svelte.ts";
+  import { inputNodes } from "#lib/common/graph.ts";
+  import { followRenames } from "#lib/client/editor/follow-renames.ts";
   import { clearReview, setReview } from "#lib/client/state/review-notes.svelte.ts";
   import type { ReviewNote } from "#lib/client/api.ts";
   import SidePanel from "#lib/components/editor/SidePanel.svelte";
@@ -153,6 +156,20 @@
       },
     ),
   );
+  // Renaming a node updates the {{inputs.<name>}} placeholders that named it. The labels last seen are
+  // forgotten when another workflow opens (see loadWorkflow), so its nodes aren't taken for renamed ones.
+  let lastLabels = new Map<string, string>();
+  $effect(() => {
+    const current = nodes;
+    const next = untrack(() => followRenames(current, edges, lastLabels));
+    // An emptied name (while typing a new one) keeps the last one, so placeholders follow the new name.
+    lastLabels = new Map(current.map((n) => [n.id, n.data.label.trim() ? n.data.label : (lastLabels.get(n.id) ?? "")]));
+    if (next) untrack(() => (nodes = next as FlowNode[]));
+  });
+  // The placeholder help lists the selected node's inputs by name.
+  $effect(() => {
+    selectedInputs.names = selectedId ? inputNodes({ nodes, edges }, selectedId).map((n) => n.data.label) : [];
+  });
   // The checks need the models of each provider a node uses.
   $effect(() => {
     for (const n of nodes) {
@@ -627,6 +644,7 @@
     }
     meta = rest;
     clearReview();
+    lastLabels = new Map();
     nodes = wfNodes as FlowNode[];
     edges = wfEdges as Edge[];
     selectedId = null;
