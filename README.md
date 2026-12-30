@@ -40,8 +40,11 @@ result: each node passes its output to the next. Claude is the default AI step.
 - **MCP**: use the tools, resources and prompts of any MCP server in workflows (an MCP tool node, or an
   Agent's tools), and run saved workflows from MCP clients such as Claude Code and Claude Desktop, over
   HTTP or stdio. See [MCP](#mcp).
-- **Run history**: the last 50 runs of each saved workflow (from the editor, webhooks or schedules) are
-  kept in `data/runs/`. Open one from **History** to see its results, and the path it took, on the canvas.
+- **Run history**: the last 200 runs of each saved workflow (from the editor, webhooks, schedules or MCP;
+  `RUNS_KEEP_PER_WORKFLOW` changes how many) are kept in an SQLite database, `data/runs/history.sqlite`.
+  Open one from **History** to see its results, and the path it took, on the canvas. History kept as JSON
+  files by earlier versions is moved into the database the first time it opens, and the old files are
+  kept in `data/runs/before-sqlite/`.
 
 ## Nodes
 
@@ -595,7 +598,7 @@ src/
       mcp/                    MCP servers file (and the settings page's changes to it), MCP client
                               connections, and /mcp's request handling
       security/               Sign-in, network rules, secrets
-      storage/                Saved workflows and run history (JSON files)
+      storage/                Saved workflows (JSON files) and run history (SQLite)
       presets/                One file per preset workflow
       scheduler.ts            Cron schedules
       workflow-schema.ts      Checks request bodies
@@ -606,7 +609,7 @@ src/
 scripts/start.js              Production start with local-only defaults
 electron/main.js              The desktop app: starts the server inside Electron and opens the window
 forge.config.js               Desktop packaging (Electron Forge)
-data/workflows/, data/runs/   Saved workflows and run history (git-ignored)
+data/workflows/, data/runs/   Saved workflows, and the run history database (git-ignored)
 ```
 
 Modules in `src/lib` are imported as `#lib/...`, the subpath imports declared in `package.json`.
