@@ -18,6 +18,20 @@ export function makeNode(kind: NodeKind, position: { x: number; y: number }): Fl
   };
 }
 
+/**
+ * Nodes with every setting their kind has: a workflow saved, drafted or exported before a setting existed
+ * (such as a Claude node from before providers) gets that setting's default, as the server does when it
+ * runs or imports a workflow. Settings the node has are kept.
+ */
+export function withDefaultSettings<N extends { data: { kind: string; config: unknown } }>(nodes: N[]): N[] {
+  return nodes.map((n) => {
+    const defaults = NODE_DEFAULTS[n.data.kind as NodeKind];
+    if (!defaults) return n;
+    const config = { ...structuredClone(defaults.config), ...(n.data.config as object) };
+    return { ...n, data: { ...n.data, config } };
+  });
+}
+
 /** A new workflow starts as: trigger → Claude → output. */
 export function starterWorkflow(): Workflow {
   const trigger = makeNode("trigger", { x: 0, y: 0 });

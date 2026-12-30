@@ -92,6 +92,7 @@
     freeSpot,
     makeNode,
     newWorkflowId,
+    withDefaultSettings,
     shortId,
     starterWorkflow,
     toWorkflow,
@@ -295,7 +296,7 @@
       await loadWorkflow(copy, { offerDraft: false });
       const { nodes: draftNodes, edges: draftEdges, webhook: _w, updatedAt: _u, ...rest } = draft.workflow;
       meta = { ...rest, ...(copy.webhook ? { webhook: copy.webhook } : {}) };
-      nodes = draftNodes as FlowNode[];
+      nodes = withDefaultSettings(draftNodes) as FlowNode[];
       edges = draftEdges as Edge[];
       history.record(editable());
       await tick();
@@ -645,7 +646,7 @@
     meta = rest;
     clearReview();
     lastLabels = new Map();
-    nodes = wfNodes as FlowNode[];
+    nodes = withDefaultSettings(wfNodes) as FlowNode[];
     edges = wfEdges as Edge[];
     selectedId = null;
     session.reset();

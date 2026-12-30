@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeSpot, makeNode, starterWorkflow, toWorkflow } from "#lib/client/workflow-factory.ts";
+import { freeSpot, makeNode, starterWorkflow, toWorkflow, withDefaultSettings } from "#lib/client/workflow-factory.ts";
 
 describe("freeSpot", () => {
   it("keeps a free position", () => {
@@ -55,4 +55,14 @@ describe("copy and paste", async () => {
     expect(pasted.edges[0]).toMatchObject({ source: pa.id, target: pb.id });
     expect((pb.data.config as { template: string }).template).toBe(`{{node.${pa.id}}} and {{node.outside}}`);
   });
+});
+
+it("gives nodes saved before a setting existed that setting's default, keeping the ones they have", () => {
+  const old = [
+    { id: "c", data: { kind: "claude", label: "Claude", config: { model: "claude-opus-5-5", prompt: "Hi" } } },
+    { id: "x", data: { kind: "not-a-kind", label: "?", config: { a: 1 } } },
+  ];
+  const [claude, unknown] = withDefaultSettings(old);
+  expect(claude.data.config).toMatchObject({ provider: "", fallbackModel: "", model: "claude-opus-5-5", prompt: "Hi" });
+  expect(unknown).toBe(old[1]);
 });
