@@ -664,4 +664,13 @@ project follows.
 
 ## License
 
-_No license chosen yet._
+Tributary is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): free to use,
+change and share for any noncommercial purpose, such as personal projects, study, research, hobbies, and
+use by charities, schools, public research and government organizations. Commercial use, including use
+inside a company and selling it or access to it, isn't allowed under this license; for a commercial
+license, open an issue on [GitHub](https://github.com/Chrishaneus/Tributary).
+
+The Docker image and the desktop app include the [Claude Agent
+SDK](https://github.com/anthropics/claude-agent-sdk-typescript), whose use is governed by Anthropic's
+[Commercial Terms of Service](https://www.anthropic.com/legal/commercial-terms), not this license. The
+other dependencies keep their own licenses, almost all MIT, Apache-2.0, ISC or BSD.

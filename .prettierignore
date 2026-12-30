@@ -8,3 +8,6 @@ out/
 package-lock.json
 IMPROVEMENTS.md
 src/lib/components/ui/
+
+# The license text stays exactly as published.
+LICENSE.md

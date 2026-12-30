@@ -2,6 +2,7 @@
   "name": "ai-workflow-automation",
   "version": "0.1.0",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "description": "Visual AI workflow automation with Claude",
   "author": "Rey Christian Delos Reyes",
