@@ -358,8 +358,10 @@ Ollama, is allowed even with `HTTP_BLOCK_PRIVATE`.
 A node's settings follow its provider: features it doesn't offer (web tools, effort and thinking
 summaries for other model makers, web fetch on Vertex AI) are hidden, and errors if still switched on. On
 other model makers' providers, an empty model means the provider's default model, and the node runs with
-the prompt, system prompt, max tokens and JSON schema only. On the clouds, a declined request falls back to
-Claude Opus 4.8 through the SDK, since server-side fallbacks are only on the Claude API. Run history
+the prompt, system prompt, max tokens and JSON schema only. On the clouds, a request Claude declines is sent
+once more through the SDK, since server-side fallbacks are only on the Claude API: to Claude Opus 4.8, or
+to the model chosen in the provider's **When Claude declines a request** (on Foundry, one of your
+deployments), or not at all. Run history
 records the provider with the model; the cost estimate uses Anthropic's list prices for the Claude API and
 Foundry, and shows tokens only for Bedrock, Vertex AI and other model makers, which bill their own prices.
 
