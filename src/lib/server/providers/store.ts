@@ -31,6 +31,7 @@ const STRING_FIELDS = [
   "awsSecretKeySecret",
   "keySecret",
   "defaultModel",
+  "refusalFallback",
 ] as const;
 
 /** A provider from the file or the settings page, with only the fields it may have, trimmed. */

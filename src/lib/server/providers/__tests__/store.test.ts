@@ -31,13 +31,29 @@ describe("provider settings", () => {
       "Enter the Foundry resource's name, or the deployment's address.",
     ]);
     expect(providerProblems({ id: "v", kind: "vertex", label: "", projectId: "p", region: "global" })).toEqual([]);
+    expect(
+      providerProblems({
+        id: "v",
+        kind: "vertex",
+        label: "",
+        projectId: "p",
+        region: "global",
+        refusalFallback: "opus 4",
+      }),
+    ).toEqual(['The fallback model "opus 4" isn\'t a model id.']);
   });
 
   it("keeps providers in a file only its owner can read, with names of secrets only", async () => {
     await save(
       [
         { id: "ollama", kind: "openai", baseUrl: "http://localhost:11434/v1", defaultModel: "llama3.3" },
-        { id: "aws", kind: "bedrock", region: "us-east-1", extraModels: ["us.anthropic.claude-opus-5-5", " "] },
+        {
+          id: "aws",
+          kind: "bedrock",
+          region: "us-east-1",
+          refusalFallback: "off",
+          extraModels: ["us.anthropic.claude-opus-5-5", " "],
+        },
       ],
       "ollama",
     );
@@ -47,7 +63,14 @@ describe("provider settings", () => {
       default: "ollama",
       providers: [
         { id: "ollama", kind: "openai", label: "", baseUrl: "http://localhost:11434/v1", defaultModel: "llama3.3" },
-        { id: "aws", kind: "bedrock", label: "", region: "us-east-1", extraModels: ["us.anthropic.claude-opus-5-5"] },
+        {
+          id: "aws",
+          kind: "bedrock",
+          label: "",
+          region: "us-east-1",
+          refusalFallback: "off",
+          extraModels: ["us.anthropic.claude-opus-5-5"],
+        },
       ],
     });
     expect(await defaultProviderId()).toBe("ollama");

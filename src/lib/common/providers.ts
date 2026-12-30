@@ -33,6 +33,11 @@ export interface ProviderConfig {
   keySecret?: string;
   /** openai, gemini: the model nodes use when they don't choose one. */
   defaultModel?: string;
+  /**
+   * bedrock, vertex, foundry: the model a request Claude declines is sent to once more (Anthropic's id,
+   * or the cloud's); empty for Claude Opus 4.8, "off" to not fall back.
+   */
+  refusalFallback?: string;
   /** Model ids to offer besides the built-in or listed ones, such as a Foundry deployment's name. */
   extraModels?: string[];
 }
@@ -101,6 +106,10 @@ export function featuresOf(kind: ProviderKind): ProviderFeatures {
 }
 
 export const PROVIDER_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+/** The refusal fallback the clouds use when none is chosen, and the value that turns it off. */
+export const DEFAULT_REFUSAL_FALLBACK = "claude-opus-4-8";
+export const REFUSAL_FALLBACK_OFF = "off";
 const SECRET_NAME = /^[A-Za-z0-9_]+$/;
 
 /** What's wrong with a provider's settings, if anything; one sentence each. */
@@ -122,6 +131,10 @@ export function providerProblems(p: ProviderConfig, others: ProviderConfig[] = [
   ] as const) {
     if (field && !SECRET_NAME.test(field))
       problems.push(`The ${name} secret name may only contain letters, digits and _.`);
+  }
+  const fallback = p.refusalFallback?.trim() ?? "";
+  if (fallback && !/^[A-Za-z0-9][\w.:@/-]*$/.test(fallback)) {
+    problems.push(`The fallback model "${fallback}" isn't a model id.`);
   }
   switch (p.kind) {
     case "bedrock":

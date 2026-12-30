@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));
 vi.mock("$app/env/private", () => env);
 
-const { anthropicModelId, claudeClient, platformModelId, webToolsFor } =
+const { anthropicModelId, claudeClient, platformModelId, refusalFallbackModel, webToolsFor } =
   await import("#lib/server/providers/claude-clients.ts");
 
 const signal = AbortSignal.timeout(5000);
@@ -70,5 +70,34 @@ describe("Claude on the clouds", () => {
     await expect(claudeClient({ ...foundry, apiKeySecret: "MISSING" }, "m", signal, policy)).rejects.toThrow(
       "The secret MISSING isn't set",
     );
+  });
+});
+
+describe("the refusal fallback on the clouds", () => {
+  const bedrock = { id: "aws", kind: "bedrock" as const, label: "", region: "us-east-1" };
+  const vertex = { id: "gcp", kind: "vertex" as const, label: "", region: "global", projectId: "acme" };
+  const foundry = { id: "az", kind: "foundry" as const, label: "", resource: "acme" };
+
+  it("is Claude Opus 4.8 unless the provider chooses another, in the ids of the request's endpoint", () => {
+    expect(refusalFallbackModel(bedrock, "claude-opus-5-5")).toBe("anthropic.claude-opus-4-8");
+    // bedrock-runtime models fall back on bedrock-runtime.
+    expect(refusalFallbackModel(bedrock, "claude-opus-5-6")).toBe("global.anthropic.claude-opus-4-8");
+    expect(refusalFallbackModel({ ...bedrock, refusalFallback: "claude-sonnet-5-5" }, "claude-opus-5-5")).toBe(
+      "anthropic.claude-sonnet-5-5",
+    );
+    expect(
+      refusalFallbackModel({ ...bedrock, refusalFallback: "us.anthropic.claude-opus-4-7" }, "claude-opus-5-6"),
+    ).toBe("us.anthropic.claude-opus-4-7");
+    expect(refusalFallbackModel(vertex, "claude-opus-5-6")).toBe("claude-opus-4-8");
+    expect(refusalFallbackModel({ ...foundry, refusalFallback: "my-opus-deployment" }, "claude-opus-5-5")).toBe(
+      "my-opus-deployment",
+    );
+  });
+
+  it("is none when turned off, when it's the request's own model, and off the clouds", () => {
+    expect(refusalFallbackModel({ ...vertex, refusalFallback: "off" }, "claude-opus-5-6")).toBeNull();
+    expect(refusalFallbackModel(vertex, "claude-opus-4-8")).toBeNull();
+    expect(refusalFallbackModel(bedrock, "claude-opus-4-8")).toBeNull();
+    expect(refusalFallbackModel({ id: "anthropic", kind: "anthropic", label: "" }, "claude-opus-5-5")).toBeNull();
   });
 });

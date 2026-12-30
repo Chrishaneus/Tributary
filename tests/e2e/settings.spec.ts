@@ -206,6 +206,32 @@ test.describe("providers", () => {
     await request.put("/api/providers", { data: { default: "", providers: [] } });
   });
 
+  test("a cloud provider's refusal fallback can be another model, or off", async ({ page }) => {
+    await page.goto("/settings");
+    const section = page.getByRole("region", { name: "Providers" });
+    await section.getByRole("button", { name: "Add a provider" }).click();
+    const form = section.getByRole("form", { name: "Provider settings" });
+    await form.getByLabel("Kind").click();
+    await page.getByRole("option", { name: "Claude on Amazon Bedrock" }).click();
+    await form.getByLabel("Name", { exact: true }).fill("aws");
+    await expect(form.getByLabel("When Claude declines a request")).toHaveText(
+      "Send it to claude-opus-4-8 (the default)",
+    );
+    await form.getByLabel("When Claude declines a request").click();
+    await page.getByRole("option", { name: "Send it to another model" }).click();
+    await form.getByLabel("Fallback model").fill("claude-sonnet-5-5");
+    await form.getByRole("button", { name: "Save" }).click();
+    const row = section.locator(".provider-list > li").last();
+    await expect(row).toContainText("declined requests go to claude-sonnet-5-5");
+
+    await row.getByRole("button", { name: "Edit aws" }).click();
+    await form.getByLabel("When Claude declines a request").click();
+    await page.getByRole("option", { name: "Don't send it again" }).click();
+    await expect(form.getByLabel("Fallback model")).toHaveCount(0);
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(row).toContainText("no refusal fallback");
+  });
+
   test("a provider can be added, tested, used by a Claude node, and removed", async ({ page }) => {
     await page.goto("/settings");
     const section = page.getByRole("region", { name: "Providers" });

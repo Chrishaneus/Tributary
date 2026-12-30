@@ -7,6 +7,8 @@
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
   import {
+    DEFAULT_REFUSAL_FALLBACK,
+    REFUSAL_FALLBACK_OFF,
     kindName,
     PROVIDER_KINDS,
     providerProblems,
@@ -31,6 +33,18 @@
   let extraModelsText = $state("");
 
   const custom = $derived(providers.list.filter((p) => !p.builtin));
+  /** The kinds that run Claude on a cloud, where a declined request falls back in the SDK. */
+  const isCloud = (kind: ProviderKind) => kind === "bedrock" || kind === "vertex" || kind === "foundry";
+  /** The refusal fallback as the form shows it: the default, another model, or off. */
+  const fallbackChoice = $derived(
+    !draft?.refusalFallback?.trim()
+      ? "default"
+      : draft.refusalFallback.trim() === REFUSAL_FALLBACK_OFF
+        ? "off"
+        : "model",
+  );
+  /** Kept while "Another model" is chosen with no id typed yet. */
+  let pickingModel = $state(false);
   const name = (p: { label: string; id: string }) => p.label || p.id;
 
   function details(p: ProviderSummary): string {
@@ -40,6 +54,10 @@
     if (p.resource) parts.push(`resource ${p.resource}`);
     if (p.baseUrl) parts.push(p.baseUrl);
     if (p.defaultModel) parts.push(`default model ${p.defaultModel}`);
+    if (isCloud(p.kind)) {
+      const fallback = p.refusalFallback?.trim() || DEFAULT_REFUSAL_FALLBACK;
+      parts.push(fallback === REFUSAL_FALLBACK_OFF ? "no refusal fallback" : `declined requests go to ${fallback}`);
+    }
     return parts.join(" · ");
   }
 
@@ -70,12 +88,14 @@
   }
 
   function startAdding() {
+    pickingModel = false;
     draft = { id: "", kind: "openai", label: "", baseUrl: "https://api.openai.com/v1", apiKeySecret: "OPENAI_API_KEY" };
     editingId = "";
     extraModelsText = "";
   }
 
   function startEditing(p: ProviderSummary) {
+    pickingModel = false;
     const { builtin: _b, claude: _c, features: _f, ...config } = p;
     draft = { ...config };
     editingId = p.id;
@@ -370,6 +390,42 @@
             oninput={(e) => setField("defaultModel", e.currentTarget.value)}
           />
         </div>
+      {/if}
+      {#if isCloud(draft.kind)}
+        <div class="field">
+          <Label for="provider-fallback">When Claude declines a request</Label>
+          <Choice
+            id="provider-fallback"
+            value={pickingModel ? "model" : fallbackChoice}
+            options={[
+              { value: "default", label: `Send it to ${DEFAULT_REFUSAL_FALLBACK} (the default)` },
+              { value: "model", label: "Send it to another model" },
+              { value: "off", label: "Don't send it again" },
+            ]}
+            onchange={(v) => {
+              pickingModel = v === "model";
+              setField("refusalFallback", v === "off" ? REFUSAL_FALLBACK_OFF : "");
+            }}
+          />
+        </div>
+        {#if pickingModel || fallbackChoice === "model"}
+          <div class="field">
+            <Label for="provider-fallback-model">Fallback model</Label>
+            <Input
+              id="provider-fallback-model"
+              class="mono"
+              value={fallbackChoice === "model" ? text("refusalFallback") : ""}
+              oninput={(e) => setField("refusalFallback", e.currentTarget.value)}
+              placeholder="claude-opus-4-7, or the cloud's own id"
+            />
+          </div>
+        {/if}
+        <p class="hint">
+          The clouds don't fall back on their own, so the app sends a request Claude declines once more, to this model{draft.kind ===
+          "foundry"
+            ? ", which must be one of your deployments"
+            : ""}. Anthropic's ids work{draft.kind === "bedrock" ? "; they're sent as Bedrock's" : ""}.
+        </p>
       {/if}
       <div class="field">
         <Label for="provider-models">More models, one per line (optional)</Label>

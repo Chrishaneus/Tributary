@@ -9,7 +9,12 @@ import { getClient } from "#lib/server/claude/client-instance.ts";
 import { CLOUD_PLATFORM_SCOPE, googleToken, parseServiceAccountKey } from "#lib/server/nodes/cloud/google-auth.ts";
 import { fillSecrets } from "#lib/server/security/secrets.ts";
 import type { NetPolicy } from "#lib/server/security/network-guard.ts";
-import type { ProviderConfig, ProviderKind } from "#lib/common/providers.ts";
+import {
+  DEFAULT_REFUSAL_FALLBACK,
+  REFUSAL_FALLBACK_OFF,
+  type ProviderConfig,
+  type ProviderKind,
+} from "#lib/common/providers.ts";
 
 /** What this app calls on a client: the beta Messages API. */
 export interface ClaudeClient {
@@ -34,12 +39,30 @@ export const anthropicModelId = (id: string) => id.replace(/^([a-z]+\.)?anthropi
 
 const secret = (name: string | undefined) => (name ? fillSecrets(`{{secret.${name}}}`) : undefined);
 
-/** The model refused requests fall back to on the clouds, which don't offer server-side fallbacks. */
-const REFUSAL_FALLBACK = "claude-opus-4-8";
+/** Whether a Bedrock request for `model` goes to bedrock-runtime (else to the Mantle endpoint). */
+const onBedrockRuntime = (model: string) => !platformModelId("bedrock", model).startsWith("anthropic.");
 
 /**
- * A client for a Claude provider and model. On the clouds, refusals fall back to Claude Opus 4.8 through
- * the SDK's client-side middleware, since server-side fallbacks are only on the Claude API.
+ * The model a request Claude declines on a cloud is sent to once more, in the cloud's ids: the
+ * provider's choice, or Claude Opus 4.8. None when it's turned off, or when it's the request's own model.
+ * On Bedrock the id suits the endpoint the request goes to: anthropic.… on Mantle, global.anthropic.… on
+ * bedrock-runtime.
+ */
+export function refusalFallbackModel(provider: ProviderConfig, model: string): string | null {
+  if (provider.kind !== "bedrock" && provider.kind !== "vertex" && provider.kind !== "foundry") return null;
+  const chosen = provider.refusalFallback?.trim() || DEFAULT_REFUSAL_FALLBACK;
+  if (chosen === REFUSAL_FALLBACK_OFF) return null;
+  const id =
+    provider.kind === "bedrock" && !chosen.includes(".")
+      ? `${onBedrockRuntime(model) ? "global." : ""}anthropic.${chosen}`
+      : chosen;
+  return id === platformModelId(provider.kind, model) ? null : id;
+}
+
+/**
+ * A client for a Claude provider and model. On the clouds, a declined request is sent once more to the
+ * provider's refusal fallback model through the SDK's client-side middleware, since server-side fallbacks
+ * are only on the Claude API.
  */
 export async function claudeClient(
   provider: ProviderConfig,
@@ -48,7 +71,8 @@ export async function claudeClient(
   /** The app's network rules, for Vertex AI's sign-in with a service account key. */
   policy: () => NetPolicy,
 ): Promise<ClaudeClient> {
-  const fallbackFor = (id: string) => ({ middleware: [betaRefusalFallbackMiddleware([{ model: id }])] });
+  const fallback = refusalFallbackModel(provider, model);
+  const fallbacks = fallback ? { middleware: [betaRefusalFallbackMiddleware([{ model: fallback }])] } : {};
   switch (provider.kind) {
     case "anthropic":
       return getClient();
@@ -65,11 +89,11 @@ export async function claudeClient(
             : accessKey && secretKey
               ? { awsAccessKey: accessKey, awsSecretAccessKey: secretKey }
               : {}),
-          ...fallbackFor(platformModelId("bedrock", REFUSAL_FALLBACK)),
+          ...fallbacks,
         });
       }
       // bedrock-runtime, for models the Mantle endpoint doesn't serve.
-      const common = { awsRegion: provider.region, ...fallbackFor(`global.anthropic.${REFUSAL_FALLBACK}`) };
+      const common = { awsRegion: provider.region, ...fallbacks };
       if (apiKey) return new AnthropicBedrock({ ...common, apiKey });
       if (accessKey && secretKey)
         return new AnthropicBedrock({ ...common, awsAccessKey: accessKey, awsSecretKey: secretKey });
@@ -91,7 +115,7 @@ export async function claudeClient(
         projectId: provider.projectId,
         region: provider.region,
         ...(accessToken ? { accessToken } : {}),
-        ...fallbackFor(REFUSAL_FALLBACK),
+        ...fallbacks,
       });
     }
     case "foundry":
@@ -99,7 +123,7 @@ export async function claudeClient(
         apiKey: secret(provider.apiKeySecret),
         // A deployment hosted on Anthropic has its own address instead of a resource name.
         ...(provider.baseUrl ? { baseURL: provider.baseUrl, resource: null } : { resource: provider.resource }),
-        ...fallbackFor(REFUSAL_FALLBACK),
+        ...fallbacks,
       });
     default:
       throw new Error(`${provider.kind} doesn't run Claude through the Messages API.`);
