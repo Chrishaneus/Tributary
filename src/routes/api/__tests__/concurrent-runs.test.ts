@@ -1,12 +1,13 @@
 // Many runs at once (from the editor, the scheduler, or both) must each end up in the history whole,
 // while the history is being read and the workflow saved at the same time.
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
 import type { NodeKind, RunEvent, Workflow, WorkflowNode } from "#lib/common/types.ts";
 import { runScheduled } from "#lib/server/scheduler.ts";
+import { historyDb } from "#lib/server/storage/history-db.ts";
 import { getRun, listRuns, MAX_RUNS_PER_WORKFLOW } from "#lib/server/storage/runs.ts";
 import { getWorkflow, saveWorkflow } from "#lib/server/storage/workflows.ts";
 import * as run from "../run/+server";
@@ -92,15 +93,15 @@ async function readWhile(workflowId: string, done: () => boolean): Promise<Error
   return errors;
 }
 
-/** Every file in the workflow's history folder parses, and there's no leftover temporary file. */
+/** The history database is whole, and every run of the workflow reads back in full. */
 async function expectHistoryFilesWhole(workflowId: string) {
-  const dir = path.join(process.env.RUNS_DIR!, workflowId);
-  const files = await readdir(dir);
-  expect(
-    files.filter((f) => !f.endsWith(".json")),
-    "leftover files",
-  ).toEqual([]);
-  for (const f of files) JSON.parse(await readFile(path.join(dir, f), "utf8"));
+  const check = historyDb().prepare("PRAGMA integrity_check").get() as { integrity_check: string };
+  expect(check.integrity_check).toBe("ok");
+  for (const summary of await listRuns(workflowId)) {
+    const run = await getRun(workflowId, summary.id);
+    expect(run?.finishedAt, summary.id).toBeDefined();
+    expect(run?.nodes, summary.id).toBeTypeOf("object");
+  }
 }
 
 describe("concurrent runs", () => {

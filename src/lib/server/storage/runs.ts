@@ -1,24 +1,24 @@
-import { mkdir, readdir, readFile, rm } from "node:fs/promises";
-import path from "node:path";
 import { ERROR_BRANCH } from "#lib/common/branches.ts";
 import type { RunEvent, RunRecord, RunSummary, RunTrigger, Workflow } from "#lib/common/types.ts";
-import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
+import { historyDb, insertRun } from "#lib/server/storage/history-db.ts";
 
 export type { RunRecord, RunSummary, RunTrigger };
 
-/** Runs kept per workflow; older ones are deleted. */
-export const MAX_RUNS_PER_WORKFLOW = 50;
+/** Runs kept per workflow by default; older ones are deleted. RUNS_KEEP_PER_WORKFLOW changes it. */
+export const MAX_RUNS_PER_WORKFLOW = 200;
+
+/** How many runs to keep per workflow. */
+export function keepPerWorkflow(): number {
+  const n = Number(process.env.RUNS_KEEP_PER_WORKFLOW);
+  return Number.isInteger(n) && n > 0 ? n : MAX_RUNS_PER_WORKFLOW;
+}
 /** Longer node outputs are cut in the stored record to keep history files small. */
 const MAX_STORED_OUTPUT_CHARS = 50_000;
 
 const ID = /^[\w-]{1,80}$/;
 
-/** Where run records are kept. RUNS_DIR overrides it (the tests use a temporary folder). */
-const runsDir = () => path.resolve(process.env.RUNS_DIR || "data/runs");
-
-function dirFor(workflowId: string): string {
+function checkId(workflowId: string): void {
   if (!ID.test(workflowId)) throw new Error("Invalid workflow id");
-  return path.join(runsDir(), workflowId);
 }
 
 const clip = (text: string) =>
@@ -91,60 +91,70 @@ export function createRunRecorder(workflow: Workflow, input: string, trigger: Ru
   };
 }
 
+/** Saves a finished run, then deletes the workflow's runs beyond the newest keepPerWorkflow(). */
 export async function saveRun(record: RunRecord): Promise<void> {
-  const dir = dirFor(record.workflowId);
-  await mkdir(dir, { recursive: true });
-  // Names start with the start time, so sorting the names sorts the runs.
-  const name = `${record.startedAt.replace(/[:.]/g, "-")}_${record.id}.json`;
-  await writeFileWhole(path.join(dir, name), JSON.stringify(record));
-  const files = (await readdir(dir)).filter((f) => f.endsWith(".json")).sort();
-  await Promise.all(files.slice(0, -MAX_RUNS_PER_WORKFLOW).map((f) => rm(path.join(dir, f), { force: true })));
+  checkId(record.workflowId);
+  const db = historyDb();
+  db.exec("BEGIN");
+  try {
+    insertRun(db, record);
+    db.prepare(
+      `DELETE FROM runs WHERE workflow_id = ? AND id NOT IN
+         (SELECT id FROM runs WHERE workflow_id = ? ORDER BY started_at DESC, id DESC LIMIT ?)`,
+    ).run(record.workflowId, record.workflowId, keepPerWorkflow());
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
 }
+
+interface SummaryRow {
+  id: string;
+  workflow_id: string;
+  workflow_name: string;
+  trigger: string;
+  started_at: string;
+  finished_at: string | null;
+  ok: number | null;
+  error: string | null;
+}
+
+const toSummary = (r: SummaryRow): RunSummary => ({
+  id: r.id,
+  workflowId: r.workflow_id,
+  workflowName: r.workflow_name,
+  trigger: r.trigger as RunTrigger,
+  startedAt: r.started_at,
+  ...(r.finished_at !== null ? { finishedAt: r.finished_at } : {}),
+  ...(r.ok !== null ? { ok: r.ok === 1 } : {}),
+  ...(r.error !== null ? { error: r.error } : {}),
+});
+
+const SUMMARY_COLUMNS = "id, workflow_id, workflow_name, trigger, started_at, finished_at, ok, error";
 
 /** The workflow's runs, newest first, without node details. */
 export async function listRuns(workflowId: string): Promise<RunSummary[]> {
-  const dir = dirFor(workflowId);
-  let files: string[];
-  try {
-    files = (await readdir(dir))
-      .filter((f) => f.endsWith(".json"))
-      .sort()
-      .reverse();
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw err;
-  }
-  const runs = await Promise.all(
-    files.map(async (f) => {
-      try {
-        const {
-          nodes: _n,
-          outputs: _o,
-          input: _i,
-          ...summary
-        } = JSON.parse(await readFile(path.join(dir, f), "utf8")) as RunRecord;
-        return summary;
-      } catch {
-        return null; // A damaged record is left out rather than breaking the list.
-      }
-    }),
-  );
-  return runs.filter((r): r is RunSummary => r !== null);
+  checkId(workflowId);
+  const rows = historyDb()
+    .prepare(`SELECT ${SUMMARY_COLUMNS} FROM runs WHERE workflow_id = ? ORDER BY started_at DESC, id DESC`)
+    .all(workflowId) as unknown as SummaryRow[];
+  return rows.map(toSummary);
 }
 
+/** A run with its node details, or null. */
 export async function getRun(workflowId: string, runId: string): Promise<RunRecord | null> {
   if (!ID.test(runId)) return null;
-  const dir = dirFor(workflowId);
-  let files: string[];
-  try {
-    files = await readdir(dir);
-  } catch {
-    return null;
-  }
-  const file = files.find((f) => f.endsWith(`_${runId}.json`));
-  return file ? (JSON.parse(await readFile(path.join(dir, file), "utf8")) as RunRecord) : null;
+  checkId(workflowId);
+  const row = historyDb()
+    .prepare(`SELECT ${SUMMARY_COLUMNS}, input, outputs, nodes FROM runs WHERE workflow_id = ? AND id = ?`)
+    .get(workflowId, runId) as unknown as (SummaryRow & { input: string; outputs: string; nodes: string }) | undefined;
+  if (!row) return null;
+  return { ...toSummary(row), input: row.input, outputs: JSON.parse(row.outputs), nodes: JSON.parse(row.nodes) };
 }
 
+/** Deletes a workflow's history (when the workflow is deleted). */
 export async function deleteRuns(workflowId: string): Promise<void> {
-  await rm(dirFor(workflowId), { recursive: true, force: true });
+  checkId(workflowId);
+  historyDb().prepare("DELETE FROM runs WHERE workflow_id = ?").run(workflowId);
 }

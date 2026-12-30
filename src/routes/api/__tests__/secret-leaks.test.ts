@@ -17,6 +17,7 @@ import * as run from "../run/+server";
 import * as testMessage from "../test-message/+server";
 import * as testProvider from "../providers/test/+server";
 import { writeProviders } from "#lib/server/providers/store.ts";
+import { getRun, listRuns } from "#lib/server/storage/runs.ts";
 
 vi.mock("#lib/server/claude/client.ts", () => ({ runClaude: vi.fn() }));
 
@@ -411,9 +412,12 @@ describe("secrets never leave a run", () => {
     }
 
     expect(streamed).not.toContain(SENTINEL);
-    const saved = await filesUnder(path.join(process.env.RUNS_DIR!, id));
+    // The run as history keeps it, and the history database's files as they are on disk.
+    const runs = await listRuns(id);
+    const saved = JSON.stringify(await Promise.all(runs.map((r) => getRun(id, r.id))));
     expect(saved).toContain(id);
     expect(saved).not.toContain(SENTINEL);
+    expect(await filesUnder(process.env.RUNS_DIR!)).not.toContain(SENTINEL);
     expect(logged.join("\n")).not.toContain(SENTINEL);
   });
 

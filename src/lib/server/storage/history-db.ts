@@ -1,0 +1,149 @@
+// The run history database: one SQLite file (Node's built-in node:sqlite), history.sqlite in the runs
+// folder (RUNS_DIR, data/runs by default; RUNS_DB names another file). Run history used to be one JSON
+// file per run, in a folder per workflow; those are imported the first time the database opens, and
+// their folders moved to before-sqlite/ in the runs folder, as they were.
+import { mkdirSync, readdirSync, readFileSync, renameSync } from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import type { RunRecord } from "#lib/common/types.ts";
+
+/** The folder for run history. */
+export const runsDir = () => path.resolve(process.env.RUNS_DIR || "data/runs");
+const dbFile = () => path.resolve(process.env.RUNS_DB || path.join(runsDir(), "history.sqlite"));
+
+/** Where the old JSON history goes once it's imported. */
+export const JSON_BACKUP = "before-sqlite";
+
+const ID = /^[\w-]{1,80}$/;
+
+/** Schema changes, in order; PRAGMA user_version says how many have been applied. */
+const MIGRATIONS = [
+  `CREATE TABLE runs (
+     id TEXT PRIMARY KEY,
+     workflow_id TEXT NOT NULL,
+     workflow_name TEXT NOT NULL,
+     trigger TEXT NOT NULL,
+     started_at TEXT NOT NULL,
+     finished_at TEXT,
+     ok INTEGER,
+     error TEXT,
+     input TEXT NOT NULL,
+     outputs TEXT NOT NULL,
+     nodes TEXT NOT NULL
+   );
+   CREATE INDEX runs_by_workflow ON runs (workflow_id, started_at DESC, id DESC);
+   CREATE INDEX runs_by_time ON runs (started_at DESC, id DESC);`,
+];
+
+let opened: { file: string; db: DatabaseSync } | undefined;
+
+/** The open database (opened, migrated and filled from old JSON history on first use). */
+export function historyDb(): DatabaseSync {
+  const file = dbFile();
+  if (opened?.file === file) return opened.db;
+  opened?.db.close();
+  mkdirSync(path.dirname(file), { recursive: true });
+  const db = new DatabaseSync(file);
+  // Readers don't wait for writers; another process (the MCP stdio server) writing waits a moment.
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;");
+  migrate(db);
+  importJsonHistory(db, runsDir());
+  opened = { file, db };
+  return db;
+}
+
+/** Closes the database (for tests that change RUNS_DIR, and on shutdown). */
+export function closeHistoryDb(): void {
+  opened?.db.close();
+  opened = undefined;
+}
+
+function migrate(db: DatabaseSync) {
+  const { user_version: version } = db.prepare("PRAGMA user_version").get() as { user_version: number };
+  for (let i = version; i < MIGRATIONS.length; i++) {
+    db.exec("BEGIN");
+    try {
+      db.exec(MIGRATIONS[i]);
+      db.exec(`PRAGMA user_version = ${i + 1}`);
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
+  }
+}
+
+/** Adds a run, or replaces the one with its id. */
+export function insertRun(db: DatabaseSync, record: RunRecord, ignoreExisting = false): void {
+  db.prepare(
+    `INSERT ${ignoreExisting ? "OR IGNORE" : "OR REPLACE"} INTO runs
+       (id, workflow_id, workflow_name, trigger, started_at, finished_at, ok, error, input, outputs, nodes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    record.id,
+    record.workflowId,
+    record.workflowName,
+    record.trigger,
+    record.startedAt,
+    record.finishedAt ?? null,
+    record.ok === undefined ? null : record.ok ? 1 : 0,
+    record.error ?? null,
+    record.input,
+    JSON.stringify(record.outputs),
+    JSON.stringify(record.nodes),
+  );
+}
+
+/**
+ * Moves history kept the old way (data/runs/<workflow id>/<time>_<run id>.json) into the database. Each
+ * workflow's folder is imported in one transaction, then moved to before-sqlite/ untouched, so nothing is
+ * lost if something goes wrong. Files that can't be read stay in the moved folder.
+ */
+function importJsonHistory(db: DatabaseSync, dir: string) {
+  let entries: import("node:fs").Dirent[];
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  const folders = entries.filter((e) => e.isDirectory() && e.name !== JSON_BACKUP && ID.test(e.name));
+  let imported = 0;
+  for (const folder of folders) {
+    const from = path.join(dir, folder.name);
+    const files = readdirSync(from).filter((f) => f.endsWith(".json"));
+    db.exec("BEGIN");
+    try {
+      for (const f of files) {
+        try {
+          const record = JSON.parse(readFileSync(path.join(from, f), "utf8")) as RunRecord;
+          if (typeof record?.id !== "string" || typeof record.startedAt !== "string") continue;
+          insertRun(
+            db,
+            {
+              ...record,
+              workflowId: record.workflowId || folder.name,
+              input: record.input ?? "",
+              outputs: record.outputs ?? {},
+              nodes: record.nodes ?? {},
+            },
+            true,
+          );
+          imported++;
+        } catch {
+          // A damaged file stays in the backup.
+        }
+      }
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
+    mkdirSync(path.join(dir, JSON_BACKUP), { recursive: true });
+    renameSync(from, path.join(dir, JSON_BACKUP, folder.name));
+  }
+  if (imported) {
+    console.info(
+      `Moved ${imported} runs of history into ${dbFile()}; the old files are in ${path.join(dir, JSON_BACKUP)}.`,
+    );
+  }
+}

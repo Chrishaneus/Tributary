@@ -1,8 +1,16 @@
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createRunRecorder, deleteRuns, getRun, listRuns, MAX_RUNS_PER_WORKFLOW } from "#lib/server/storage/runs.ts";
+import {
+  createRunRecorder,
+  deleteRuns,
+  getRun,
+  keepPerWorkflow,
+  listRuns,
+  MAX_RUNS_PER_WORKFLOW,
+} from "#lib/server/storage/runs.ts";
+import { closeHistoryDb, JSON_BACKUP } from "#lib/server/storage/history-db.ts";
 import { node, workflow } from "#lib/testing/workflow-builders.ts";
 
 let tmp: string;
@@ -11,6 +19,7 @@ beforeAll(async () => {
   process.env.RUNS_DIR = tmp;
 });
 afterAll(async () => {
+  closeHistoryDb();
   delete process.env.RUNS_DIR;
   await rm(tmp, { recursive: true, force: true });
 });
@@ -77,16 +86,25 @@ describe("run history", () => {
     expect(list[0]).not.toHaveProperty("input");
   });
 
-  it(`keeps only the last ${MAX_RUNS_PER_WORKFLOW} runs`, async () => {
-    for (let i = 0; i < MAX_RUNS_PER_WORKFLOW + 3; i++) {
-      await recordRun(true, new Date(Date.UTC(2026, 5, 1, 0, 0, i)).toISOString());
+  it("keeps only the newest runs: RUNS_KEEP_PER_WORKFLOW, or 200", async () => {
+    expect(keepPerWorkflow()).toBe(MAX_RUNS_PER_WORKFLOW);
+    process.env.RUNS_KEEP_PER_WORKFLOW = "5";
+    try {
+      for (let i = 0; i < 8; i++) await recordRun(true, new Date(Date.UTC(2026, 5, 1, 0, 0, i)).toISOString());
+      const list = await listRuns("wf-runs");
+      expect(list).toHaveLength(5);
+      const times = list.map((r) => r.startedAt);
+      expect(times).toContain("2026-06-01T00:00:07.000Z");
+      expect(times).not.toContain("2026-06-01T00:00:00.000Z");
+    } finally {
+      delete process.env.RUNS_KEEP_PER_WORKFLOW;
     }
-    expect(await readdir(path.join(tmp, "wf-runs"))).toHaveLength(MAX_RUNS_PER_WORKFLOW);
   });
 
-  it("skips damaged records when listing", async () => {
-    await writeFile(path.join(tmp, "wf-runs", "9999-broken_x.json"), "{not json");
-    await expect(listRuns("wf-runs")).resolves.toBeInstanceOf(Array);
+  it("keeps the history when the database is opened again", async () => {
+    const before = await listRuns("wf-runs");
+    closeHistoryDb();
+    expect(await listRuns("wf-runs")).toEqual(before);
   });
 
   it("returns nothing for unknown runs and bad ids, and deletes a workflow's history", async () => {
@@ -95,5 +113,56 @@ describe("run history", () => {
     await expect(listRuns("../etc")).rejects.toThrow(/Invalid/);
     await deleteRuns("wf-runs");
     expect(await listRuns("wf-runs")).toEqual([]);
+  });
+});
+
+describe("history kept the old way", () => {
+  it("is moved into the database the first time it opens, and the old files kept aside", async () => {
+    closeHistoryDb();
+    const dir = await mkdtemp(path.join(tmpdir(), "runs-json-"));
+    const saved = process.env.RUNS_DIR;
+    process.env.RUNS_DIR = dir;
+    try {
+      await mkdir(path.join(dir, "old-wf"));
+      const record = (id: string, startedAt: string, ok: boolean) => ({
+        id,
+        workflowId: "old-wf",
+        workflowName: "Old workflow",
+        trigger: "schedule",
+        startedAt,
+        finishedAt: startedAt,
+        input: "in",
+        ok,
+        outputs: { Result: `out ${id}` },
+        nodes: { t: { status: "success", output: "in" } },
+      });
+      for (const [id, at, ok] of [
+        ["r1", "2026-03-01T09:00:00.000Z", true],
+        ["r2", "2026-03-02T09:00:00.000Z", false],
+      ] as const) {
+        await writeFile(
+          path.join(dir, "old-wf", `${at.replace(/[:.]/g, "-")}_${id}.json`),
+          JSON.stringify(record(id, at, ok)),
+        );
+      }
+      await writeFile(path.join(dir, "old-wf", "broken_x.json"), "{not json");
+
+      expect((await listRuns("old-wf")).map((r) => [r.id, r.ok, r.trigger])).toEqual([
+        ["r2", false, "schedule"],
+        ["r1", true, "schedule"],
+      ]);
+      expect((await getRun("old-wf", "r1"))?.outputs).toEqual({ Result: "out r1" });
+      expect((await readdir(dir)).sort()).toEqual([
+        JSON_BACKUP,
+        "history.sqlite",
+        "history.sqlite-shm",
+        "history.sqlite-wal",
+      ]);
+      expect((await readdir(path.join(dir, JSON_BACKUP, "old-wf"))).sort()).toHaveLength(3);
+    } finally {
+      closeHistoryDb();
+      process.env.RUNS_DIR = saved;
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
