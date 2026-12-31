@@ -6,7 +6,7 @@ import {
   isClaudeKind,
   type ProviderConfig,
   type ProviderSummary,
-} from "#lib/common/providers.ts";
+} from "#lib/common/providers/index.ts";
 
 /** The provider nodes use when they don't choose one: the one set in Settings, else as CLAUDE_SIGN_IN says. */
 export async function defaultProviderId(): Promise<string> {

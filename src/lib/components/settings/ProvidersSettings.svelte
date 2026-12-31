@@ -15,7 +15,7 @@
     type ProviderConfig,
     type ProviderKind,
     type ProviderSummary,
-  } from "#lib/common/providers.ts";
+  } from "#lib/common/providers/index.ts";
 
   /**
    * Where Claude, Classify and Agent nodes send their requests: list, add, change and remove providers,

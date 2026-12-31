@@ -4,7 +4,7 @@ import { guardedFetch } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat.ts";
 import type { ChatReply, ChatRequest, ChatToolCall } from "#lib/server/providers/types.ts";
-import type { ProviderConfig } from "#lib/common/providers.ts";
+import type { ProviderConfig } from "#lib/common/providers/index.ts";
 
 const base = (p: ProviderConfig) => (p.baseUrl ?? "").trim().replace(/\/+$/, "");
 const name = (p: ProviderConfig) => p.label || p.id;

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));
 vi.mock("$app/env/private", () => env);
 
-const { providerProblems } = await import("#lib/common/providers.ts");
+const { providerProblems } = await import("#lib/common/providers/index.ts");
 const { forgetProviders, readProviders } = await import("#lib/server/providers/store.ts");
 const { defaultProviderId, providerSummaries, resolveProvider } = await import("#lib/server/providers/resolve.ts");
 const { listModelsFor } = await import("#lib/server/providers/models.ts");

@@ -14,7 +14,7 @@ import {
   REFUSAL_FALLBACK_OFF,
   type ProviderConfig,
   type ProviderKind,
-} from "#lib/common/providers.ts";
+} from "#lib/common/providers/index.ts";
 
 /** What this app calls on a client: the beta Messages API. */
 export interface ClaudeClient {

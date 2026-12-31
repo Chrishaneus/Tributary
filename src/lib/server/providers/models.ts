@@ -2,7 +2,7 @@ import { listModels } from "#lib/server/claude/models.ts";
 import { MOCK_CLAUDE } from "$app/env/private";
 import { BUILTIN_MODELS } from "#lib/common/models.ts";
 import type { ModelList, ModelOption } from "#lib/common/types.ts";
-import { featuresOf, type ProviderConfig } from "#lib/common/providers.ts";
+import { featuresOf, type ProviderConfig } from "#lib/common/providers/index.ts";
 
 const LIST_TTL_MS = 60 * 60 * 1000;
 const cache = new Map<

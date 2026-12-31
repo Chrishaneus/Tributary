@@ -12,7 +12,7 @@ import {
   providerProblems,
   type ProviderConfig,
   type ProvidersFile,
-} from "#lib/common/providers.ts";
+} from "#lib/common/providers/index.ts";
 
 export class ProvidersConfigError extends Error {}
 
