@@ -45,6 +45,7 @@ export default defineConfig({
           name: "unit",
           include: ["src/**/*.test.ts"],
           exclude: ["**/node_modules/**", "**/*.live.test.ts", REAL_PROVIDERS],
+          globalSetup: ["src/lib/testing/setup-run.ts"],
           setupFiles: ["src/lib/testing/setup.ts"],
         },
       },
@@ -54,6 +55,7 @@ export default defineConfig({
         test: {
           name: "live",
           include: ["src/**/*.live.test.ts"],
+          globalSetup: ["src/lib/testing/setup-run.ts"],
           setupFiles: ["src/lib/testing/setup.ts"],
           // The test files share the servers (GitLab's main branch, for one), so they take turns.
           fileParallelism: false,
