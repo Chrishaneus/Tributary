@@ -39,6 +39,7 @@ export function autoLayout(
         ? parents.reduce((a, b) => a + b, 0) / parents.length
         : byId.get(id)!.position.y / ROW_HEIGHT;
     };
+
     // Ties (for example both branches of an If) keep their current top-to-bottom order.
     const sorted = [...ids].sort((a, b) => weight(a) - weight(b) || byId.get(a)!.position.y - byId.get(b)!.position.y);
     // Center each column on the same line.

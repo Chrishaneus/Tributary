@@ -112,6 +112,7 @@ export function effortOptions(
     label: string;
   }[] = offered.map((e) => ({ value: e, label: e }));
   if (!offered.includes(current)) options.push({ value: current, label: `${current} (not supported)` });
+
   return options;
 }
 

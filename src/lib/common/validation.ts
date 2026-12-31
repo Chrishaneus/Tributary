@@ -59,6 +59,7 @@ export function validateWorkflow(
     checkNodeWiring(node, workflow, ids, at);
     checkNodeSettings(node, workflow, at);
   }
+
   if (models) checkModels(workflow, models, issues);
 
   return issues;

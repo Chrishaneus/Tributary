@@ -18,13 +18,16 @@ export function topologicalOrder(workflow: Pick<Workflow, "nodes" | "edges">): W
   while (queue.length) {
     const node = queue.shift()!;
     order.push(node);
+
     for (const edge of edges.filter((e) => e.source === node.id)) {
       const remaining = (inDegree.get(edge.target) ?? 0) - 1;
       inDegree.set(edge.target, remaining);
       if (remaining === 0) queue.push(byId.get(edge.target)!);
     }
   }
+
   if (order.length !== workflow.nodes.length) throw new WorkflowLoopError();
+
   return order;
 }
 
@@ -41,6 +44,7 @@ export function upstreamOf(workflow: Pick<Workflow, "edges">, nodeId: string): S
       }
     }
   }
+
   return seen;
 }
 

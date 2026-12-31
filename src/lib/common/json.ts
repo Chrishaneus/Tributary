@@ -5,6 +5,7 @@ export function getPath(value: unknown, path: string): unknown {
     if (current === null || typeof current !== "object") return undefined;
     current = (current as Record<string, unknown>)[key];
   }
+
   return current;
 }
 
@@ -25,12 +26,15 @@ export function checkJsonSchema(text: string): {
   } catch {
     return { problems: ["The JSON schema is not valid JSON."] };
   }
+
   if (typeof schema !== "object" || schema === null || Array.isArray(schema)) {
     return { problems: ["The JSON schema must be a JSON object."] };
   }
+
   const problems: string[] = [];
   if ((schema as Record<string, unknown>).type !== "object") {
     problems.push('The JSON schema\'s top level must be {"type": "object", ...}.');
   }
+
   return { schema: schema as Record<string, unknown>, problems };
 }

@@ -128,6 +128,7 @@ function checkRetries(node: WorkflowNode, at: Report): void {
     if (!Number.isInteger(retries) || retries < 0 || retries > MAX_RETRIES) {
       at("error", `Retries must be a whole number from 0 to ${MAX_RETRIES}.`);
     }
+
     if (!Number.isFinite(timeoutSeconds) || timeoutSeconds < 0 || timeoutSeconds > MAX_TIMEOUT_SECONDS) {
       at("error", `Timeout must be from 0 to ${MAX_TIMEOUT_SECONDS} seconds.`);
     }
@@ -151,16 +152,19 @@ function checkConnections(node: WorkflowNode, workflow: NodesAndEdges, at: Repor
   const allOutgoing = workflow.edges.filter((e) => e.source === node.id);
   const errorEdges = allOutgoing.filter((e) => e.sourceHandle === ERROR_BRANCH);
   const outgoing = allOutgoing.filter((e) => e.sourceHandle !== ERROR_BRANCH);
+
   if (hasErrorBranch(data)) {
     if (errorEdges.length === 0) at("warning", "The error branch isn't connected, so a failure here ends this path.");
   } else if (errorEdges.length > 0) {
     at("error", "A connection starts from the error branch, which is switched off. Switch it on or remove it.");
   }
+
   if (branches) {
     const ids = new Set(branches.map((b) => b.id));
     if (outgoing.some((e) => !e.sourceHandle || !ids.has(e.sourceHandle))) {
       at("error", "A connection starts from a branch that no longer exists. Reconnect it to one of the branches.");
     }
+
     if (data.kind !== "condition" && outgoing.length === 0) {
       at("warning", "None of the branches is connected.");
     }
@@ -175,6 +179,7 @@ function checkItemPlaceholders(node: WorkflowNode, at: Report): void {
   if (perItem && !usesItem) {
     at("warning", "Runs once per item but never uses {{item}}, so every item gets the same request.");
   }
+
   if (!perItem && usesItem) {
     at("warning", '{{item}} and {{index}} are only filled in when "Run once per item" is on.');
   }
@@ -197,6 +202,7 @@ function checkReferences(node: WorkflowNode, workflow: NodesAndEdges, ids: Set<s
     for (const name of referencedInputNames(text)) {
       const key = name.toLowerCase();
       if (reported.has(key)) continue;
+
       reported.add(key);
       const byName = inputs.filter((n) => n.data.label.trim().toLowerCase() === key);
       const byId = inputs.filter((n) => n.id.toLowerCase() === key);
@@ -250,6 +256,7 @@ function checkCall(config: CallConfig, at: Report): void {
 function checkClassify(config: ClassifyConfig, at: Report): void {
   if (!config.text.trim()) at("error", "Enter what to classify.");
   if (config.categories.length === 0) at("error", "Add at least one category.");
+
   const seen = new Set<string>();
   for (const name of config.categories) {
     const key = name.trim().toLowerCase();
@@ -260,18 +267,22 @@ function checkClassify(config: ClassifyConfig, at: Report): void {
     } else if (seen.has(key)) {
       at("error", `The category "${name}" is listed twice.`);
     }
+
     seen.add(key);
   }
 }
 
 function checkAgent(config: AgentConfig, at: Report): void {
   if (!config.task.trim()) at("error", "Enter the task.");
+
   if (!Number.isInteger(config.maxTurns) || config.maxTurns < 1 || config.maxTurns > MAX_AGENT_TURNS) {
     at("error", `Allow between 1 and ${MAX_AGENT_TURNS} turns.`);
   }
+
   if (!Number.isInteger(config.maxTokens) || config.maxTokens < 1 || config.maxTokens > MAX_TOKENS_LIMIT) {
     at("error", `Max tokens must be a whole number from 1 to ${MAX_TOKENS_LIMIT.toLocaleString("en")}.`);
   }
+
   if (
     !config.httpTool &&
     !config.pageTool &&
@@ -282,12 +293,14 @@ function checkAgent(config: AgentConfig, at: Report): void {
   ) {
     at("warning", "No tools are switched on, so a Claude node would do the same.");
   }
+
   if (config.gitTool && config.phabricatorUrl.trim()) {
     if (!/^https?:\/\//i.test(config.phabricatorUrl.trim())) {
       at("error", "The Phabricator server's address must start with http:// or https://.");
     }
     if (!config.phabricatorTokenSecret.trim()) at("error", "Phabricator needs a token secret (a Conduit API token).");
   }
+
   for (const secret of [config.gitTokenSecret, config.phabricatorTokenSecret]) {
     if (secret && !SECRET_NAME.test(secret)) {
       at("error", "The token secret name may only contain letters, digits and _.");
@@ -297,9 +310,11 @@ function checkAgent(config: AgentConfig, at: Report): void {
 
 function checkClaude(config: ClaudeConfig, at: Report): void {
   if (!config.prompt.trim()) at("error", "The prompt is empty.");
+
   if (!Number.isInteger(config.maxTokens) || config.maxTokens < 1 || config.maxTokens > MAX_TOKENS_LIMIT) {
     at("error", `Max tokens must be a whole number from 1 to ${MAX_TOKENS_LIMIT.toLocaleString("en")}.`);
   }
+
   if (config.outputFormat === "json") {
     if (!config.jsonSchema.trim()) {
       at("error", "JSON output needs a JSON schema.");
@@ -314,6 +329,7 @@ function checkHttp(config: HttpConfig, at: Report): void {
   if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{")) {
     at("error", "The URL must start with http:// or https://.");
   }
+
   // Headers with placeholders can only be checked once the run fills them in.
   if (config.headers.trim() && !config.headers.includes("{{")) {
     try {
@@ -329,6 +345,7 @@ function checkEmail(config: EmailConfig, at: Report): void {
   if (!config.to.trim()) at("error", "Enter at least one recipient.");
   if (!config.subject.trim()) at("error", "Enter a subject.");
   if (!config.body.trim()) at("error", "Enter the message.");
+
   if (!SECRET_NAME.test(config.smtpSecret)) {
     at("error", "The SMTP secret name may only contain letters, digits and _.");
   }
@@ -342,6 +359,7 @@ function checkTeams(config: TeamsConfig, at: Report): void {
     }
     return;
   }
+
   if (!config.account) at("error", "Choose the Microsoft account to use (connect one under Settings).");
   const fixed = (text: string) => text.trim() && !text.includes("{{");
   const message = config.action === "reply" && fixed(config.message) ? teamsMessage(config.message) : null;
@@ -352,6 +370,7 @@ function checkTeams(config: TeamsConfig, at: Report): void {
       at("error", "The message must be its link (its ⋯ menu › Copy link) or its id.");
     }
   }
+
   if (
     config.action === "channel" ||
     config.action === "read-channel" ||
@@ -363,6 +382,7 @@ function checkTeams(config: TeamsConfig, at: Report): void {
       at("error", "The channel must be its link (its ⋯ menu › Get link to channel).");
     }
   }
+
   if (config.action === "chat" || config.action === "read-chat") {
     if (!config.chat.trim()) {
       at("error", "Enter the chat's link or id (list the account's chats to find it).");
@@ -370,9 +390,11 @@ function checkTeams(config: TeamsConfig, at: Report): void {
       at("error", "The chat must be its link or its id (19:…).");
     }
   }
+
   if (config.action === "channel" || config.action === "reply" || config.action === "chat") {
     if (!config.text.trim()) at("error", "Enter the message.");
   }
+
   if (
     (config.action === "read-channel" || config.action === "read-chat") &&
     (!Number.isInteger(config.limit) || config.limit < 1 || config.limit > 50)
@@ -402,23 +424,29 @@ const templated = (value: string) => value.includes("{{");
 function checkPhabricator(config: GitConfig, at: Report): void {
   if (!filled(config.baseUrl)) at("error", "Enter the Phabricator server's address.");
   if (config.action === "get-file") at("error", "Reading a file isn't available for Phabricator.");
+
   if (config.action === "comment-pr") {
     at("error", 'On Phabricator, use "Comment on a task or revision" with the revision (D34).');
   }
+
   if (config.action === "merge-pr") {
     at("error", "Phabricator revisions are landed from a working copy (arc land), not through its API.");
   }
+
   if (config.action === "create-pr") {
     if (!filled(config.diff)) at("error", "Enter the diff to make the revision from, such as {{input}}.");
     if (!filled(config.title)) at("error", "Enter the revision title.");
     if (!filled(config.testPlan)) at("warning", "Most Phabricator servers require a test plan.");
+
     if (filled(config.repo) && !templated(config.repo) && !config.repo.trim().startsWith("PHID-REPO-")) {
       at("error", "The repository must be a PHID (PHID-REPO-…), or empty.");
     }
   }
+
   if (config.action === "update-pr" && filled(config.targetBranch)) {
     at("error", "Phabricator revisions have no target branch to change.");
   }
+
   if (!filled(config.tokenSecret)) at("error", "Phabricator needs a token secret (a Conduit API token).");
   const n = config.number.trim();
   if (n && !templated(n)) {
@@ -434,6 +462,7 @@ function checkPhabricator(config: GitConfig, at: Report): void {
 function checkNewPullRequest(config: GitConfig, at: Report): void {
   if (!filled(config.sourceBranch)) at("error", "Enter the branch with the changes.");
   if (!filled(config.title)) at("error", "Enter the pull request title.");
+
   if (
     filled(config.sourceBranch) &&
     config.sourceBranch.trim() === config.targetBranch.trim() &&
@@ -453,18 +482,25 @@ function checkGit(config: GitConfig, at: Report): void {
       config.provider === "github" ? "Enter the repository as owner/name." : "Enter the project as group/name.",
     );
   }
+
   if (config.action === "get-file" && !phab && !filled(config.path)) at("error", "Enter the file path.");
+
   if (["get-pr", "comment", "comment-pr", "update-pr", "merge-pr"].includes(config.action) && !filled(config.number)) {
     at("error", missingNumberMessage(config.provider, config.action));
   }
+
   if (config.action === "create-issue" && !filled(config.title)) at("error", "Enter the issue title.");
+
   if ((config.action === "comment" || config.action === "comment-pr") && !filled(config.body)) {
     at("error", "Enter the comment.");
   }
+
   if (config.action === "merge-pr" && config.provider === "gitlab" && config.mergeMethod === "rebase") {
     at("error", "GitLab can't rebase while merging; the project's merge method decides that. Pick merge or squash.");
   }
+
   if (config.action === "create-pr" && !phab) checkNewPullRequest(config, at);
+
   if (
     config.action === "update-pr" &&
     !filled(config.title) &&
@@ -474,13 +510,16 @@ function checkGit(config: GitConfig, at: Report): void {
   ) {
     at("error", "Enter at least one change: a new title, description, target branch, or close or reopen.");
   }
+
   const writes = ["create-issue", "comment", "comment-pr", "create-pr", "update-pr", "merge-pr"];
   if (writes.includes(config.action) && !phab && !filled(config.tokenSecret)) {
     at("error", "Changing things on the server needs a token secret.");
   }
+
   if (config.tokenSecret && !SECRET_NAME.test(config.tokenSecret)) {
     at("error", "The token secret name may only contain letters, digits and _.");
   }
+
   if (
     config.baseUrl.trim() &&
     !/^https?:\/\//i.test(config.baseUrl.trim()) &&
@@ -500,6 +539,7 @@ function checkMcp(config: McpConfig, at: Report): void {
   } else if (config.action === "prompt" && !config.prompt.trim()) {
     at("error", "Pick a prompt.");
   }
+
   if (config.action !== "resource") {
     try {
       const args: unknown = JSON.parse(config.arguments.trim() || "{}");
@@ -510,6 +550,7 @@ function checkMcp(config: McpConfig, at: Report): void {
       at("error", 'The arguments aren\'t valid JSON. Put placeholders inside quotes: "{{input}}".');
     }
   }
+
   if (!Number.isInteger(config.timeoutSeconds) || config.timeoutSeconds < 0 || config.timeoutSeconds > 3600) {
     at("error", "Set a time limit between 0 and 3600 seconds (0 for the default).");
   }
@@ -520,6 +561,7 @@ function checkRss(config: RssConfig, at: Report): void {
   if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{")) {
     at("error", "The feed URL must start with http:// or https://.");
   }
+
   if (!Number.isInteger(config.limit) || config.limit < 1 || config.limit > MAX_FEED_ITEMS) {
     at("error", `Keep between 1 and ${MAX_FEED_ITEMS} items.`);
   }
@@ -578,18 +620,22 @@ function checkLimit(config: LimitConfig, at: Report): void {
 
 function checkDatabase(config: DatabaseConfig, at: Report): void {
   if (!config.query.trim()) at("error", "Enter the SQL query.");
+
   if (/\{\{/.test(config.query)) {
     at(
       "error",
       "Don't put placeholders in the SQL; use $1, $2… (Postgres) or ? (SQLite) and list the values under Parameters.",
     );
   }
+
   if (!Number.isInteger(config.maxRows) || config.maxRows < 1 || config.maxRows > MAX_DB_ROWS) {
     at("error", `Return between 1 and ${MAX_DB_ROWS} rows.`);
   }
+
   if (config.engine === "sqlite" && !config.sqlitePath.trim()) {
     at("error", "Enter the SQLite file, inside the files folder.");
   }
+
   if (config.engine === "postgres" && !SECRET_NAME.test(config.connectionSecret)) {
     at("error", "The connection secret name may only contain letters, digits and _.");
   }
@@ -606,26 +652,33 @@ function checkAws(config: AwsConfig, at: Report): void {
       at("error", `The ${label} secret name may only contain letters, digits and _.`);
     }
   }
+
   if (config.sessionTokenSecret && !SECRET_NAME.test(config.sessionTokenSecret)) {
     at("error", "The session token secret name may only contain letters, digits and _.");
   }
+
   if (config.endpoint.trim() && !CLOUD_ENDPOINT.test(config.endpoint.trim())) {
     at("error", "The endpoint must be an http:// or https:// address.");
   }
+
   if (config.action.startsWith("s3-")) {
     if (!S3_BUCKET.test(config.bucket.trim())) {
       at("error", "Enter the bucket's name: 3 to 63 lowercase letters, digits, dots and dashes.");
     }
+
     if (config.action !== "s3-list" && !config.key.trim()) {
       at("error", "Enter the object's key, such as reports/today.csv.");
     }
+
     if (config.key.startsWith("/")) {
       at("warning", "S3 keys don't usually start with /; this one makes a folder with no name.");
     }
   }
+
   if (config.action === "lambda-invoke" && !config.functionName.trim()) {
     at("error", "Enter the function's name or ARN.");
   }
+
   if (config.action === "sqs-send") {
     if (!SQS_QUEUE_URL.test(config.queueUrl.trim())) {
       at("error", "Enter the queue's URL, such as https://sqs.us-east-1.amazonaws.com/123456789012/orders.");
@@ -638,9 +691,11 @@ function checkGcp(config: GcpConfig, at: Report): void {
   if (!SECRET_NAME.test(config.keySecret)) {
     at("error", "The key secret name may only contain letters, digits and _.");
   }
+
   if (config.endpoint.trim() && !CLOUD_ENDPOINT.test(config.endpoint.trim())) {
     at("error", "The endpoint must be an http:// or https:// address.");
   }
+
   if (config.action.startsWith("gcs-")) {
     if (!GCS_BUCKET.test(config.bucket.trim())) {
       at("error", "Enter the bucket's name: lowercase letters, digits, dots, dashes and _.");
@@ -649,9 +704,11 @@ function checkGcp(config: GcpConfig, at: Report): void {
       at("error", "Enter the object's name, such as reports/today.csv.");
     }
   }
+
   if (config.action === "run-call" && !/^(https:\/\/|\{\{)/.test(config.url.trim())) {
     at("error", "Enter the service's https:// URL, such as https://report-abc123-uc.a.run.app/.");
   }
+
   if (config.action === "pubsub-publish") {
     if (!PUBSUB_TOPIC.test(config.topic.trim())) {
       at("error", "Enter the topic's name, or projects/<project>/topics/<name>.");
@@ -666,9 +723,11 @@ function checkFacebook(config: FacebookConfig, at: Report): void {
   } else if (!config.page) {
     at("error", "Choose the Page.");
   }
+
   if (config.action === "post" && !config.message.trim() && !config.link.trim()) {
     at("error", "Enter the post's message or a link.");
   }
+
   if (config.action === "comments") {
     if (!config.postId.trim()) at("error", "Enter the post's id.");
     if (!Number.isInteger(config.limit) || config.limit < 1 || config.limit > 100) {
@@ -690,6 +749,7 @@ function checkInstagram(config: InstagramConfig, at: Report): void {
     } else if (!url.includes("{{") && !/^https:\/\/\S+$/.test(url)) {
       at("error", "Instagram fetches the file itself, so give a public https:// address.");
     }
+
     if ([...config.caption].length > IG_CAPTION_LIMIT) {
       at("error", `Captions can be at most ${IG_CAPTION_LIMIT} characters.`);
     }
@@ -707,6 +767,7 @@ function checkReddit(config: RedditConfig, at: Report): void {
   if (config.action !== "comment" && !SUBREDDIT.test(sub)) {
     at("error", "Enter the subreddit's name, such as webdev.");
   }
+
   if (config.action === "post") {
     if (!config.title.trim()) {
       at("error", "Enter the post's title.");
@@ -715,10 +776,12 @@ function checkReddit(config: RedditConfig, at: Report): void {
     }
     if (config.kind === "link" && !config.url.trim()) at("error", "Enter the link's address.");
   }
+
   if (config.action === "comment") {
     if (!config.thingId.trim()) at("error", "Enter the post (t3_…) or comment (t1_…) to reply to.");
     if (!config.text.trim()) at("error", "Enter the comment.");
   }
+
   if (config.action === "new" && (!Number.isInteger(config.limit) || config.limit < 1 || config.limit > 100)) {
     at("error", "Read between 1 and 100 posts.");
   }
@@ -726,11 +789,13 @@ function checkReddit(config: RedditConfig, at: Report): void {
 
 function checkLinkedIn(config: LinkedInConfig, at: Report): void {
   if (!config.account) at("error", "Choose the LinkedIn account to use (connect one under Settings).");
+
   if (!config.text.trim()) {
     at("error", "Enter the post's text.");
   } else if (!config.text.includes("{{") && [...config.text].length > LINKEDIN_POST_LIMIT) {
     at("error", `LinkedIn posts can be at most ${LINKEDIN_POST_LIMIT} characters.`);
   }
+
   if (config.author === "organization") {
     if (!LINKEDIN_ORGANIZATION.test(config.organizationId.trim())) {
       at("error", "Enter the company page's organization id (the number in its admin address).");
@@ -747,9 +812,11 @@ function checkTikTok(config: TikTokConfig, at: Report): void {
   } else if (!url.includes("{{") && !/^https:\/\/\S+$/.test(url)) {
     at("error", "TikTok fetches the video itself, so give a public https:// address.");
   }
+
   if (!config.title.includes("{{") && [...config.title].length > TIKTOK_CAPTION_LIMIT) {
     at("error", `Captions can be at most ${TIKTOK_CAPTION_LIMIT} characters.`);
   }
+
   if (config.privacy !== "SELF_ONLY") {
     at("warning", 'Until TikTok has reviewed the app, only "Only me" works; other choices are refused.');
   }
@@ -759,15 +826,18 @@ function checkWhatsApp(config: WhatsAppConfig, at: Report): void {
   if (!SECRET_NAME.test(config.tokenSecret)) {
     at("error", "The access token secret name may only contain letters, digits and _.");
   }
+
   if (!/^\d+$/.test(config.phoneNumberId.trim())) {
     at("error", "Enter the phone number id: a number from the app's WhatsApp › API setup page.");
   }
+
   const to = config.to.trim();
   if (!to) {
     at("error", "Enter the recipient's number.");
   } else if (!to.includes("{{") && !whatsappNumber(to)) {
     at("error", "Give the recipient's number with its country code, such as +44 7700 900123.");
   }
+
   if (config.mode === "template") {
     if (!config.template.trim()) at("error", "Enter the approved template's name.");
     if (!TEMPLATE_LANGUAGE.test(config.language.trim())) {
@@ -793,6 +863,7 @@ function checkMessenger(config: MessengerConfig, at: Report): void {
     } else if (!recipient.includes("{{") && !/^\d+$/.test(recipient)) {
       at("error", "The person's id is a number: their id for this Page.");
     }
+
     if (!config.text.trim()) {
       at("error", "Enter the message.");
     } else if (!config.text.includes("{{") && [...config.text].length > MESSENGER_TEXT_LIMIT) {
@@ -807,17 +878,20 @@ function checkViber(config: ViberConfig, at: Report): void {
   if (!SECRET_NAME.test(config.tokenSecret)) {
     at("error", "The bot token secret name may only contain letters, digits and _.");
   }
+
   const receivers = viberReceivers(config.receivers);
   if (!receivers.length) {
     at("error", "Enter at least one receiver id.");
   } else if (!config.receivers.includes("{{") && receivers.length > VIBER_BROADCAST_LIMIT) {
     at("error", `Viber broadcasts reach at most ${VIBER_BROADCAST_LIMIT} people.`);
   }
+
   if (!config.text.trim()) {
     at("error", "Enter the message.");
   } else if (!config.text.includes("{{") && [...config.text].length > VIBER_TEXT_LIMIT) {
     at("error", `Viber messages can be at most ${VIBER_TEXT_LIMIT} characters.`);
   }
+
   const sender = config.senderName.trim();
   if (!sender || [...sender].length > VIBER_SENDER_LIMIT) {
     at("error", `Give the sender a name of 1 to ${VIBER_SENDER_LIMIT} characters.`);
@@ -828,8 +902,10 @@ function checkEmbeddings(config: EmbeddingsConfig, at: Report): void {
   if (!config.provider.trim()) {
     at("error", "Choose a provider that makes embeddings: an OpenAI-compatible API or Gemini (Settings › Providers).");
   }
+
   if (!config.query.trim()) at("error", "Enter the query to compare the items with.");
   if (!config.items.trim()) at("error", "Enter the items: a JSON list, or one per line.");
+
   if (!Number.isInteger(config.topK) || config.topK < 1 || config.topK > 100) {
     at("error", "Output between 1 and 100 items.");
   }
@@ -846,6 +922,7 @@ function checkTelegram(config: TelegramConfig, at: Report): void {
     } else if (!chat.includes("{{") && !TELEGRAM_CHAT.test(chat)) {
       at("error", "The chat must be its id (a number) or a public channel's @name.");
     }
+
     if (!config.text.trim()) {
       at("error", "Enter the message.");
     } else if (
@@ -855,6 +932,7 @@ function checkTelegram(config: TelegramConfig, at: Report): void {
     ) {
       at("error", `Telegram messages can be at most ${TELEGRAM_TEXT_LIMIT} characters.`);
     }
+
     const reply = config.replyTo.trim();
     if (reply && !reply.includes("{{") && !/^\d+$/.test(reply)) {
       at("error", "The message to reply to must be its id.");
@@ -866,6 +944,7 @@ function checkTelegram(config: TelegramConfig, at: Report): void {
 
 function checkX(config: XConfig, at: Report): void {
   if (!config.account) at("error", "Choose the X account to use (connect one under Settings).");
+
   if (config.action !== "mentions") {
     if (!config.text.trim()) {
       at("error", "Enter the post's text.");
@@ -873,9 +952,11 @@ function checkX(config: XConfig, at: Report): void {
       at("warning", `Posts over ${X_POST_LIMIT} characters need X Premium.`);
     }
   }
+
   if (config.action === "reply" && !config.replyTo.trim()) {
     at("error", "Enter the post to reply to (its id or address).");
   }
+
   if (
     config.action === "mentions" &&
     (!Number.isInteger(config.maxResults) || config.maxResults < 5 || config.maxResults > 100)
@@ -892,13 +973,16 @@ function checkAzure(config: AzureConfig, at: Report): void {
   };
   if (config.action.startsWith("blob-")) {
     secretName("storage", config.storageSecret);
+
     if (!AZURE_CONTAINER.test(config.container.trim())) {
       at("error", "Enter the container's name: 3 to 63 lowercase letters, digits and dashes.");
     }
+
     if (config.action !== "blob-list" && !config.blob.trim()) {
       at("error", "Enter the blob's name, such as reports/today.csv.");
     }
   }
+
   if (config.action === "function-call") {
     // http:// only on this machine, for trying a function locally.
     if (!/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/]|\{\{)/.test(config.url.trim())) {
@@ -906,6 +990,7 @@ function checkAzure(config: AzureConfig, at: Report): void {
     }
     if (config.functionKeySecret) secretName("function key", config.functionKeySecret);
   }
+
   if (config.action === "servicebus-send") {
     secretName("Service Bus", config.serviceBusSecret);
     if (!SERVICE_BUS_QUEUE.test(config.queue.trim())) at("error", "Enter the queue's name.");
@@ -916,14 +1001,17 @@ function checkAzure(config: AzureConfig, at: Report): void {
 function checkFile(config: FileConfig, at: Report): void {
   const p = config.path.trim();
   if (config.action !== "list" && !p) at("error", "Enter the file path, such as reports/today.txt.");
+
   if (p.startsWith("/") || /^[a-z]:/i.test(p)) {
     at("error", "Use a path inside the files folder, not an absolute path.");
   }
+
   if (p.replace(/\\/g, "/").split("/").includes("..")) at("error", 'Paths may not contain "..".');
 }
 
 function checkDateTime(config: DateTimeConfig, at: Report): void {
   if (!Number.isInteger(config.shiftAmount)) at("error", "Shift by a whole number.");
+
   if (config.timeZone.trim()) {
     try {
       new Intl.DateTimeFormat("en", { timeZone: config.timeZone.trim() });
@@ -931,6 +1019,7 @@ function checkDateTime(config: DateTimeConfig, at: Report): void {
       at("error", `"${config.timeZone}" isn't a time zone. Use a name such as Europe/Oslo or America/New_York.`);
     }
   }
+
   try {
     new Intl.DateTimeFormat(config.locale.trim() || "en-US");
   } catch {
@@ -980,10 +1069,13 @@ function checkCondition(
       at("error", "The regular expression is not valid.");
     }
   }
+
   if (config.mode === "field" && !config.field.trim()) {
     at("error", "Enter the JSON field to compare, for example urgency.");
   }
+
   if (!config.value) at("warning", "The value to compare against is empty.");
+
   if (!workflow.edges.some((e) => e.source === node.id)) {
     at(
       "warning",

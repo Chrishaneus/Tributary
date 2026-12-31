@@ -52,8 +52,10 @@ export interface Usage {
 /** Estimated cost in dollars, or null when the model's price isn't known. */
 export function estimateCost(usage: Usage): number | null {
   if (usage.providerKind && !["anthropic", "claude-code", "foundry"].includes(usage.providerKind)) return null;
+
   const price = PRICES[usage.model];
   if (!price) return null;
+
   return (
     (usage.inputTokens * price.input +
       usage.cacheWriteTokens * price.input * CACHE_WRITE_MULTIPLIER +
@@ -79,6 +81,7 @@ export function totalUsage(metas: (Record<string, unknown> | undefined)[]): RunT
   const totals: RunTotals = { calls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cost: 0, partial: false };
   for (const meta of metas) {
     if (!meta || meta.mock || typeof meta.outputTokens !== "number" || typeof meta.model !== "string") continue;
+
     const usage: Usage = {
       model: meta.model,
       ...(typeof meta.providerKind === "string" ? { providerKind: meta.providerKind } : {}),
@@ -91,6 +94,7 @@ export function totalUsage(metas: (Record<string, unknown> | undefined)[]): RunT
     totals.inputTokens += usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens;
     totals.outputTokens += usage.outputTokens;
     totals.cacheReadTokens += usage.cacheReadTokens;
+
     const cost = estimateCost(usage);
     if (cost === null) {
       totals.partial = true;
@@ -98,6 +102,7 @@ export function totalUsage(metas: (Record<string, unknown> | undefined)[]): RunT
       totals.cost += cost;
     }
   }
+
   return totals;
 }
 

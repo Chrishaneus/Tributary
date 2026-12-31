@@ -44,6 +44,7 @@ function checkChoice(id: string, list: ModelList, at: At, what: string) {
       `${what} "${id}" isn't one of the models this account can use: it may be retired, mistyped or from another account.${tryInstead(id, models)}`,
     );
   }
+
   if (info?.deprecated) {
     const when = info.deprecated.retiresAt ? ` on ${info.deprecated.retiresAt.slice(0, 10)}` : "";
     at("warning", `${what} ${info.label} is being retired${when}.${tryInstead(id, models)}`);
@@ -54,10 +55,12 @@ function checkChoice(id: string, list: ModelList, at: At, what: string) {
 function checkProviderSettings(node: WorkflowNode, provider: ProviderSummary, at: At) {
   const { data } = node;
   if (data.kind !== "claude" && data.kind !== "agent") return;
+
   const c = data.config;
   const name = provider.label || provider.id;
   if (c.webSearch && !provider.features.webSearch) at("error", `${name} doesn't offer web search.`);
   if (c.webFetch && !provider.features.webFetch) at("error", `${name} doesn't offer web fetch.`);
+
   if (data.kind === "claude" && data.config.showThinking && !provider.features.thinking) {
     at("error", `${name} doesn't show summaries of the model's thinking.`);
   }
@@ -67,6 +70,7 @@ function checkProviderSettings(node: WorkflowNode, provider: ProviderSummary, at
 function checkSettings(node: WorkflowNode, info: ModelOption, at: At) {
   const { data } = node;
   if (data.kind !== "claude" && data.kind !== "classify" && data.kind !== "agent") return;
+
   const c = data.config;
   if (info.efforts && !info.efforts.includes(c.effort)) {
     at(
@@ -76,12 +80,15 @@ function checkSettings(node: WorkflowNode, info: ModelOption, at: At) {
         : `${info.label} doesn't take an effort setting.`,
     );
   }
+
   if ((data.kind === "claude" || data.kind === "agent") && info.maxTokens && data.config.maxTokens > info.maxTokens) {
     at("error", `${info.label} answers with at most ${info.maxTokens.toLocaleString("en")} max tokens.`);
   }
+
   if (data.kind === "claude" && data.config.showThinking && info.thinking === false) {
     at("error", `${info.label} doesn't think, so there's no thinking to show.`);
   }
+
   if (
     (data.kind === "claude" || data.kind === "agent") &&
     (data.config.webSearch || data.config.webFetch) &&
@@ -109,8 +116,10 @@ export function checkModels(
       "The default model",
     );
   }
+
   for (const node of workflow.nodes) {
     if (!MODEL_KINDS.has(node.data.kind)) continue;
+
     const at: At = (severity, message) => issues.push({ nodeId: node.id, severity, message });
     const config = node.data.config as {
       model: string;
@@ -126,12 +135,15 @@ export function checkModels(
         at("error", `The provider "${providerId}" isn't set up. Add it under Settings › Providers, or choose another.`);
         continue;
       }
+
       list = providerId === options.providers.resolvedDefault ? options.models : options.modelsFor?.(providerId);
     }
+
     if (provider) checkProviderSettings(node, provider, at);
     const own = String(config.model).trim();
     // A model from a placeholder is checked when the node runs.
     if (hasPlaceholder(own)) continue;
+
     const claude = !provider || provider.claude;
     const effective = claude
       ? resolveModel(own, workflowDefault, options.serverDefault)
@@ -140,6 +152,7 @@ export function checkModels(
       at("error", "Choose the model to use.");
       continue;
     }
+
     // A node on the default model is covered by the default's own check.
     if (list && (own || !claude)) checkChoice(effective, list, at, "The model");
     const info = list?.models.find((m) => m.id === effective);

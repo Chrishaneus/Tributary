@@ -66,8 +66,10 @@ function teamsLink(raw: string): TeamsLink | null {
   } catch {
     return null;
   }
+
   const match = /^\/l\/(channel|chat|message)\/([^/]+)\/?(.*)$/.exec(url.pathname);
   if (!match) return null;
+
   const [, kind, id, rest] = match;
   return { kind, id: decodeURIComponent(id), rest: rest.split("/"), params: url.searchParams };
 }
@@ -81,6 +83,7 @@ export function teamsChannel(raw: string): TeamsChannel | null {
       ? { teamId, channelId: link.id }
       : null;
   }
+
   const [teamId, channelId, ...more] = raw.trim().split("/");
   return !more.length && GUID.test(teamId ?? "") && THREAD.test(channelId ?? "") ? { teamId, channelId } : null;
 }
@@ -104,5 +107,6 @@ export function teamsMessage(raw: string): TeamsMessage | null {
     const channel = teamsChannel(raw);
     return /^\d+$/.test(messageId ?? "") && channel ? { messageId, channel } : null;
   }
+
   return /^\d+$/.test(raw.trim()) ? { messageId: raw.trim() } : null;
 }

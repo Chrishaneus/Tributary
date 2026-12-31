@@ -32,17 +32,21 @@ export function workflowDiff(before: Shape, after: Shape): WorkflowDiff {
   for (const [id, n] of next) {
     const o = old.get(id);
     if (!o) continue;
+
     const what: string[] = [];
     if (o.data.kind !== n.data.kind) what.push(`kind (${o.data.kind} → ${n.data.kind})`);
     if (o.data.label !== n.data.label) what.push(`name (was "${o.data.label}")`);
     if (Boolean(o.data.errorBranch) !== Boolean(n.data.errorBranch)) what.push("error branch");
+
     const oc = o.data.config as unknown as Record<string, unknown>;
     const nc = n.data.config as unknown as Record<string, unknown>;
     for (const key of new Set([...Object.keys(oc), ...Object.keys(nc)])) {
       if (JSON.stringify(oc[key]) !== JSON.stringify(nc[key])) what.push(key);
     }
+
     if (what.length) changed.push({ label: n.data.label, what });
   }
+
   const oldEdges = new Set(before.edges.map(edgeKey));
   const newEdges = new Set(after.edges.map(edgeKey));
   return {

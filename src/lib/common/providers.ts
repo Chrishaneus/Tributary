@@ -168,6 +168,7 @@ function bedrockProblems(provider: ProviderConfig): string[] {
   if (hasOnlyOneAwsKey) {
     problems.push("Give both AWS key secrets, or neither to use the usual AWS credentials.");
   }
+
   return problems;
 }
 
