@@ -1,6 +1,6 @@
 # Phorge (the community fork of Phabricator) for testing the Git node's Phabricator provider.
 # Built from the official PHP image and Phorge's own repository; see compose.test.yaml.
-FROM php:8.2-apache
+FROM php:8.6-apache
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git libzip-dev libpng-dev libcurl4-openssl-dev \
  && docker-php-ext-install mysqli pcntl gd zip curl opcache \
