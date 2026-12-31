@@ -1,6 +1,6 @@
 import type { Workflow } from "#lib/common/types.ts";
-import { toWorkflow, type WorkflowMeta } from "#lib/client/workflow-factory.ts";
-import type { FlowNode } from "#lib/client/flow.ts";
+import { toWorkflow } from "#lib/client/workflow-factory.ts";
+import type { WorkflowMeta, FlowNode } from "#lib/client/types.ts";
 import type { Edge } from "@xyflow/svelte";
 
 /**

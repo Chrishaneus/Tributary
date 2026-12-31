@@ -10,12 +10,11 @@ import {
   duplicateNodes,
   insertOnEdge,
   selectedIn,
-  type Alignment,
-  type Graph,
 } from "#lib/client/editor/node-actions.ts";
-import type { FlowNode } from "#lib/client/flow.ts";
+import type { Alignment, Graph } from "#lib/client/editor/types.ts";
+import type { FlowNode, Clip, WorkflowMeta } from "#lib/client/types.ts";
 import { UndoHistory } from "#lib/client/state/undo-history.svelte.ts";
-import { toWorkflow, withDefaultSettings, type Clip, type WorkflowMeta } from "#lib/client/workflow-factory.ts";
+import { toWorkflow, withDefaultSettings } from "#lib/client/workflow-factory.ts";
 import { autoLayout } from "#lib/common/layout.ts";
 import { hasModel } from "#lib/common/node-specs/index.ts";
 import type { NodeKind, Point, Workflow, WorkflowNodeData } from "#lib/common/types.ts";

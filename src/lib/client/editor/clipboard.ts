@@ -1,7 +1,7 @@
 import type { Point } from "#lib/common/types.ts";
 import type { Edge } from "@xyflow/svelte";
-import type { FlowNode } from "#lib/client/flow.ts";
-import { copyNodes, pasteClip, type Clip } from "#lib/client/workflow-factory.ts";
+import type { FlowNode, Clip } from "#lib/client/types.ts";
+import { copyNodes, pasteClip } from "#lib/client/workflow-factory.ts";
 
 /** Copied nodes, kept in the page. Each paste lands a little further down and to the right. */
 export class NodeClipboard {

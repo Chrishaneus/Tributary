@@ -11,7 +11,7 @@ import {
   insertOnEdge,
   outputsOf,
 } from "#lib/client/editor/node-actions.ts";
-import type { FlowNode } from "#lib/client/flow.ts";
+import type { FlowNode } from "#lib/client/types.ts";
 import { makeNode } from "#lib/client/workflow-factory.ts";
 import type { NodeKind } from "#lib/common/types.ts";
 

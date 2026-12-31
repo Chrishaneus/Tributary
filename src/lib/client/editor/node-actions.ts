@@ -1,6 +1,7 @@
+import type { Graph, Alignment } from "#lib/client/editor/types.ts";
 import type { Edge } from "@xyflow/svelte";
 import { branchesOf, ERROR_BRANCH, hasErrorBranch } from "#lib/common/branches.ts";
-import type { FlowNode } from "#lib/client/flow.ts";
+import type { FlowNode } from "#lib/client/types.ts";
 import type { NodeKind, Point } from "#lib/common/types.ts";
 import { COLUMN_GAP, copyNodes, freeSpot, makeNode, pasteClip, shortId } from "#lib/client/workflow-factory.ts";
 
@@ -8,11 +9,6 @@ import { COLUMN_GAP, copyNodes, freeSpot, makeNode, pasteClip, shortId } from "#
  * Editing actions behind the canvas menus. Each takes the current nodes and edges and returns new ones,
  * so the editor can apply them in one step (one undo step) and they can be tested without a canvas.
  */
-
-export interface Graph {
-  nodes: FlowNode[];
-  edges: Edge[];
-}
 
 /** Whether a node can have connections going out of it, and coming into it. */
 export const hasOutput = (node: FlowNode) => node.data.kind !== "output";
@@ -155,8 +151,6 @@ export function insertOnEdge(graph: Graph, edgeId: string, kind: NodeKind): (Gra
     added: node,
   };
 }
-
-export type Alignment = "left" | "middle" | "top";
 
 /** Lines the given nodes up on their left edges, their vertical middles, or their tops. */
 export function alignNodes(nodes: FlowNode[], ids: Set<string>, how: Alignment): FlowNode[] {

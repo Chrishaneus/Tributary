@@ -1,6 +1,6 @@
+import type { WorkflowMeta, Clip, FlowNode } from "#lib/client/types.ts";
 import type { Edge } from "@xyflow/svelte";
 import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
-import type { FlowNode } from "#lib/client/flow.ts";
 import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData, Point } from "#lib/common/types.ts";
 
 export const shortId = () => Math.random().toString(36).slice(2, 7);
@@ -56,8 +56,6 @@ export function starterWorkflow(): Workflow {
   };
 }
 
-export type WorkflowMeta = Omit<Workflow, "nodes" | "edges" | "updatedAt">;
-
 /** Builds a plain Workflow from the editor's state, dropping canvas-only fields such as `selected`. */
 export function toWorkflow(meta: WorkflowMeta, nodes: FlowNode[], edges: Edge[]): Workflow {
   // An empty default model is the same as none, and isn't stored.
@@ -93,12 +91,6 @@ export function freeSpot(
   const spot = { ...preferred };
   for (let i = 0; i < 200 && existing.some((n) => overlaps(n.position, spot)); i++) spot.y += NODE_BOX.height + 10;
   return spot;
-}
-
-/** Nodes and the connections between them, copied from the canvas. */
-export interface Clip {
-  nodes: FlowNode[];
-  edges: Edge[];
 }
 
 /** Copies the given nodes and every connection that runs between two of them. */
