@@ -60,8 +60,8 @@ const count = (
 ) => haystack.split(needle).length - 1;
 
 describe("renderTemplate with random input", () => {
-  it("never throws", () => {
-    fc.assert(
+  it("never throws", async () => {
+    await fc.assert(
       fc.property(text, text, outputs, variables, (template, input, outputs, itemVariables) => {
         renderTemplate({
           template,
@@ -73,8 +73,8 @@ describe("renderTemplate with random input", () => {
     );
   });
 
-  it("returns a template without placeholders unchanged", () => {
-    fc.assert(
+  it("returns a template without placeholders unchanged", async () => {
+    await fc.assert(
       fc.property(fc.string(), text, outputs, (template, input, outputs) => {
         fc.pre(!template.includes("{{"));
         expect(
@@ -88,10 +88,10 @@ describe("renderTemplate with random input", () => {
     );
   });
 
-  it("puts the input and outputs in exactly as they are", () => {
+  it("puts the input and outputs in exactly as they are", async () => {
     // `$&` and friends must not be read as replacement patterns, and placeholders inside the values
     // must not be filled in a second time.
-    fc.assert(
+    await fc.assert(
       fc.property(text, outputs, variables, (input, outputs, itemVariables) => {
         const rendered = renderTemplate({
           template: "<{{input}}|{{node.a}}|{{ node.b-2 }}>",
@@ -104,8 +104,8 @@ describe("renderTemplate with random input", () => {
     );
   });
 
-  it("leaves {{secret.…}} as written", () => {
-    fc.assert(
+  it("leaves {{secret.…}} as written", async () => {
+    await fc.assert(
       fc.property(text, text, outputs, (template, input, outputs) => {
         expect(
           renderTemplate({
@@ -120,8 +120,8 @@ describe("renderTemplate with random input", () => {
 });
 
 describe("renderTemplateWithSecrets with random input", () => {
-  it("fills in a secret only where the template names it", () => {
-    fc.assert(
+  it("fills in a secret only where the template names it", async () => {
+    await fc.assert(
       fc.property(text, text, outputs, variables, (template, input, outputs, itemVariables) => {
         fc.pre(!template.includes("NOT_SET"));
         const rendered = renderTemplateWithSecrets({
@@ -139,8 +139,8 @@ describe("renderTemplateWithSecrets with random input", () => {
     );
   });
 
-  it("fails on a secret that isn't set, naming it but showing no value", () => {
-    fc.assert(
+  it("fails on a secret that isn't set, naming it but showing no value", async () => {
+    await fc.assert(
       fc.property(text, text, (before, input) => {
         let message = "";
         try {
@@ -159,8 +159,8 @@ describe("renderTemplateWithSecrets with random input", () => {
     );
   });
 
-  it("escapes secret values and nothing else", () => {
-    fc.assert(
+  it("escapes secret values and nothing else", async () => {
+    await fc.assert(
       fc.property(text, (input) => {
         const rendered = renderTemplateWithSecrets({
           template: '{"k": "{{secret.FUZZ}}"} {{input}}',

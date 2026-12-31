@@ -189,8 +189,8 @@ function expectWellFormed(workflow: Workflow) {
 }
 
 describe("parseWorkflow with random input", () => {
-  it("refuses any value that isn't a workflow without crashing", () => {
-    fc.assert(
+  it("refuses any value that isn't a workflow without crashing", async () => {
+    await fc.assert(
       fc.property(anything, (raw) => {
         parse(raw);
       }),
@@ -198,10 +198,10 @@ describe("parseWorkflow with random input", () => {
     );
   });
 
-  it("refuses or returns a well-formed workflow for near-valid input", () => {
+  it("refuses or returns a well-formed workflow for near-valid input", async () => {
     let accepted = 0;
 
-    fc.assert(
+    await fc.assert(
       fc.property(anyWorkflow, (raw) => {
         const result = parse(raw);
         if (result instanceof SchemaError) {
@@ -218,8 +218,8 @@ describe("parseWorkflow with random input", () => {
     expect(accepted).toBeGreaterThan(50);
   });
 
-  it("gives the same workflow when parsing its own output again", () => {
-    fc.assert(
+  it("gives the same workflow when parsing its own output again", async () => {
+    await fc.assert(
       fc.property(anyWorkflow, (raw) => {
         const result = parse(raw);
         if (result instanceof SchemaError) {
@@ -235,8 +235,8 @@ describe("parseWorkflow with random input", () => {
     );
   });
 
-  it("never touches Object.prototype", () => {
-    fc.assert(
+  it("never touches Object.prototype", async () => {
+    await fc.assert(
       fc.property(anyWorkflow, (raw) => {
         parse(JSON.parse(JSON.stringify(raw ?? null).replaceAll('"extra"', '"__proto__"')));
         expect(({} as Record<string, unknown>).polluted).toBeUndefined();
@@ -246,11 +246,11 @@ describe("parseWorkflow with random input", () => {
     );
   });
 
-  it("refuses or accepts every preset with one setting replaced by a random value", () => {
+  it("refuses or accepts every preset with one setting replaced by a random value", async () => {
     const cases = PRESETS.flatMap((preset) =>
       preset.nodes.flatMap((node, i) => Object.keys(node.data.config).map((key) => ({ preset, i, key }))),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...cases), anything, ({ preset, i, key }, value) => {
         const { category: _category, ...workflow } = structuredClone(preset);
 
