@@ -18,7 +18,7 @@ export async function runLinkedIn(
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<TextResult> {
-  const { account, token } = await accountFor(c.account, "linkedin", policy, signal);
+  const { account, token } = await accountFor({ key: c.account, provider: "linkedin", policy, signal });
   const text = filled.text.trim();
   if (!text) throw new Error("The post is empty.");
 
@@ -28,10 +28,10 @@ export async function runLinkedIn(
   }
 
   const author = c.author === "organization" ? `urn:li:organization:${organization}` : String(account.extra?.personUrn);
-  const { response } = await accountCall(
+  const { response } = await accountCall({
     token,
-    "https://api.linkedin.com/rest/posts",
-    {
+    url: "https://api.linkedin.com/rest/posts",
+    init: {
       method: "POST",
       headers: { "Linkedin-Version": LINKEDIN_VERSION, "X-Restli-Protocol-Version": "2.0.0" },
       json: {
@@ -45,8 +45,8 @@ export async function runLinkedIn(
     },
     policy,
     signal,
-    c.author === "organization" ? "Posting as the company page" : "Posting",
-  );
+    what: c.author === "organization" ? "Posting as the company page" : "Posting",
+  });
 
   // The new post's URN comes back in a header, not the body.
   const id = response.headers.get("x-restli-id");

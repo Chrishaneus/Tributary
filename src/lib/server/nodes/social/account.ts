@@ -10,12 +10,17 @@ const STARTS_WITH_VOWEL_SOUND = /^(X\b|[AEIOU])/;
 const anAccount = (name: string) => `${STARTS_WITH_VOWEL_SOUND.test(name) ? "an" : "a"} ${name} account`;
 
 /** The node's account and a working token for it; the account must be one of `provider`'s. */
-export async function accountFor(
-  key: string,
-  provider: AccountProvider,
-  policy: NetPolicy,
-  signal: AbortSignal,
-): Promise<{
+export async function accountFor({
+  key,
+  provider,
+  policy,
+  signal,
+}: {
+  key: string;
+  provider: AccountProvider;
+  policy: NetPolicy;
+  signal: AbortSignal;
+}): Promise<{
   account: StoredAccount;
   token: string;
 }> {

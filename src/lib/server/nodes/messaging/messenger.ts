@@ -58,14 +58,14 @@ async function listConversations(
     fields: "participants,updated_time,snippet",
     limit: String(c.limit),
   });
-  const { data } = await accountCall(
-    page.accessToken,
-    `${GRAPH}/${page.id}/conversations?${params}`,
-    {},
+  const { data } = await accountCall({
+    token: page.accessToken,
+    url: `${GRAPH}/${page.id}/conversations?${params}`,
+    init: {},
     policy,
     signal,
-    "Reading the Page's conversations",
-  ).catch(explain);
+    what: "Reading the Page's conversations",
+  }).catch(explain);
 
   const conversations = ((data.data as Conversation[]) ?? []).map((conversation) => ({
     id: conversation.id,
@@ -107,10 +107,10 @@ async function sendMessage(
     );
   }
 
-  const { data } = await accountCall(
-    page.accessToken,
-    `${GRAPH}/${page.id}/messages`,
-    {
+  const { data } = await accountCall({
+    token: page.accessToken,
+    url: `${GRAPH}/${page.id}/messages`,
+    init: {
       method: "POST",
       json: {
         recipient: { id: recipient },
@@ -121,8 +121,8 @@ async function sendMessage(
     },
     policy,
     signal,
-    "Sending the message",
-  ).catch(explain);
+    what: "Sending the message",
+  }).catch(explain);
 
   return {
     text: JSON.stringify({ messageId: data.message_id, recipient: data.recipient_id }, null, 2),

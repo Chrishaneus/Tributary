@@ -302,19 +302,26 @@ export class AccountCallError extends Error {
  * Calls a network as an account, with the app's network rules. A failed call throws with the network's
  * message, and the token never shows, even if the network quotes the request back.
  */
-export async function accountCall(
-  token: string,
-  url: string,
+export async function accountCall({
+  token,
+  url,
+  init,
+  policy,
+  signal,
+  what,
+}: {
+  token: string;
+  url: string;
   init: {
     method?: string;
     headers?: Record<string, string>;
     json?: unknown;
     form?: Record<string, string>;
-  },
-  policy: NetPolicy,
-  signal: AbortSignal,
-  what: string,
-): Promise<{
+  };
+  policy: NetPolicy;
+  signal: AbortSignal;
+  what: string;
+}): Promise<{
   response: Response;
   data: Record<string, unknown>;
 }> {

@@ -25,14 +25,14 @@ export async function runFacebook(
       filter: "toplevel",
       limit: String(c.limit),
     });
-    const { data } = await accountCall(
-      page.accessToken,
-      `${GRAPH}/${encodeURIComponent(postId)}/comments?${params}`,
-      {},
+    const { data } = await accountCall({
+      token: page.accessToken,
+      url: `${GRAPH}/${encodeURIComponent(postId)}/comments?${params}`,
+      init: {},
       policy,
       signal,
-      "Reading comments",
-    );
+      what: "Reading comments",
+    });
 
     const comments = ((data.data as Record<string, unknown>[]) ?? []).map((m) => ({
       id: m.id,
@@ -49,14 +49,14 @@ export async function runFacebook(
   if (!message && !link) throw new Error("The post is empty: give it a message or a link.");
   if (link && !/^https?:\/\/\S+$/.test(link)) throw new Error("The link must be an http:// or https:// address.");
 
-  const { data } = await accountCall(
-    page.accessToken,
-    `${GRAPH}/${page.id}/feed`,
-    { method: "POST", form: { ...(message ? { message } : {}), ...(link ? { link } : {}) } },
+  const { data } = await accountCall({
+    token: page.accessToken,
+    url: `${GRAPH}/${page.id}/feed`,
+    init: { method: "POST", form: { ...(message ? { message } : {}), ...(link ? { link } : {}) } },
     policy,
     signal,
-    "Posting to the Page",
-  );
+    what: "Posting to the Page",
+  });
 
   const id = String(data.id);
   return {

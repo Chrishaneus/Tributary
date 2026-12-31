@@ -14,7 +14,11 @@ const GRAPH = "https://graph.microsoft.com/v1.0";
 /** Graph returns at most 50 messages a page. */
 export const TEAMS_READ_LIMIT = 50;
 
-type Call = (url: string, init: Parameters<typeof accountCall>[2], what: string) => Promise<Record<string, unknown>>;
+type Call = (
+  url: string,
+  init: Parameters<typeof accountCall>[0]["init"],
+  what: string,
+) => Promise<Record<string, unknown>>;
 
 /** Adds what a refusal usually means for Teams. */
 function explain(err: unknown, action: TeamsConfig["action"]): never {
@@ -186,9 +190,9 @@ export async function runTeams(
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<TextResult> {
-  const { account, token } = await accountFor(c.account, "microsoft", policy, signal);
+  const { account, token } = await accountFor({ key: c.account, provider: "microsoft", policy, signal });
   const call: Call = (url, init, what) =>
-    accountCall(token, url, init, policy, signal, what).then(
+    accountCall({ token, url, init, policy, signal, what }).then(
       (r) => r.data,
       (err) => explain(err, c.action),
     );

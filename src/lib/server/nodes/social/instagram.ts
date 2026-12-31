@@ -23,8 +23,8 @@ export async function runInstagram(
   const ig = page.instagram;
   if (!ig) throw new Error(`The Page ${page.name} has no linked Instagram business or creator account.`);
 
-  const call = (url: string, init: Parameters<typeof accountCall>[2], what: string) =>
-    accountCall(page.accessToken, url, init, policy, signal, what);
+  const call = (url: string, init: Parameters<typeof accountCall>[0]["init"], what: string) =>
+    accountCall({ token: page.accessToken, url, init, policy, signal, what });
 
   if (c.action === "comments") {
     const mediaId = filled.mediaId.trim();

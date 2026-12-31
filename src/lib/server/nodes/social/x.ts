@@ -16,7 +16,7 @@ export async function runX(
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<TextResult> {
-  const { account, token } = await accountFor(c.account, "x", policy, signal);
+  const { account, token } = await accountFor({ key: c.account, provider: "x", policy, signal });
   if (c.action === "mentions") {
     const params = new URLSearchParams({
       max_results: String(c.maxResults),
@@ -25,14 +25,14 @@ export async function runX(
       "user.fields": "username",
     });
 
-    const { data } = await accountCall(
+    const { data } = await accountCall({
       token,
-      `${API}/users/${account.id}/mentions?${params}`,
-      {},
+      url: `${API}/users/${account.id}/mentions?${params}`,
+      init: {},
       policy,
       signal,
-      "Reading mentions",
-    );
+      what: "Reading mentions",
+    });
 
     const users = new Map(
       (
@@ -66,14 +66,17 @@ export async function runX(
     throw new Error("Give the post to reply to as its id or its address (https://x.com/…/status/123…).");
   }
 
-  const { data } = await accountCall(
+  const { data } = await accountCall({
     token,
-    `${API}/tweets`,
-    { method: "POST", json: { text, ...(c.action === "reply" ? { reply: { in_reply_to_tweet_id: replyTo } } : {}) } },
+    url: `${API}/tweets`,
+    init: {
+      method: "POST",
+      json: { text, ...(c.action === "reply" ? { reply: { in_reply_to_tweet_id: replyTo } } : {}) },
+    },
     policy,
     signal,
-    c.action === "reply" ? "Replying" : "Posting",
-  );
+    what: c.action === "reply" ? "Replying" : "Posting",
+  });
 
   const id = (data.data as { id: string }).id;
   return {

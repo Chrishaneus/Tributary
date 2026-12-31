@@ -49,14 +49,14 @@ const caller =
   (token: string, signal: AbortSignal, policy: NetPolicy): Call =>
   async (path, json, what) => {
     try {
-      const { data } = await accountCall(
+      const { data } = await accountCall({
         token,
-        `${API}/${path}`,
-        { method: "POST", json, headers: { "content-type": "application/json; charset=UTF-8" } },
+        url: `${API}/${path}`,
+        init: { method: "POST", json, headers: { "content-type": "application/json; charset=UTF-8" } },
         policy,
         signal,
         what,
-      );
+      });
 
       checkError(data, what);
       return (data.data as Record<string, unknown>) ?? {};
@@ -148,7 +148,7 @@ export async function runTikTok(
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<TextResult> {
-  const { account, token } = await accountFor(c.account, "tiktok", policy, signal);
+  const { account, token } = await accountFor({ key: c.account, provider: "tiktok", policy, signal });
   const videoUrl = filled.videoUrl.trim();
   if (!/^https:\/\/\S+$/.test(videoUrl)) {
     throw new Error("Give the video as a public https:// address; TikTok fetches it from there.");

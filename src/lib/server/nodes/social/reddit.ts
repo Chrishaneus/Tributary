@@ -42,14 +42,14 @@ function subredditName(c: RedditConfig): string {
 
 async function readNewest({ c, token, headers, signal, policy }: RedditRun): Promise<TextResult> {
   const subreddit = subredditName(c);
-  const { data } = await accountCall(
+  const { data } = await accountCall({
     token,
-    `${API}/r/${subreddit}/new?limit=${c.limit}&raw_json=1`,
-    { headers },
+    url: `${API}/r/${subreddit}/new?limit=${c.limit}&raw_json=1`,
+    init: { headers },
     policy,
     signal,
-    "Reading the subreddit",
-  );
+    what: "Reading the subreddit",
+  });
 
   const posts = ((data.data as { children?: { data: Record<string, unknown> }[] })?.children ?? []).map((child) => {
     const p = child.data;
@@ -75,14 +75,14 @@ async function comment({ filled, account, token, headers, signal, policy }: Redd
 
   if (!filled.text.trim()) throw new Error("The comment is empty.");
 
-  const { data } = await accountCall(
+  const { data } = await accountCall({
     token,
-    `${API}/api/comment`,
-    { method: "POST", headers, form: { thing_id: thing, text: filled.text, api_type: "json" } },
+    url: `${API}/api/comment`,
+    init: { method: "POST", headers, form: { thing_id: thing, text: filled.text, api_type: "json" } },
     policy,
     signal,
-    "Commenting",
-  );
+    what: "Commenting",
+  });
 
   checkErrors(data, "Commenting");
   const made =
@@ -106,10 +106,10 @@ async function submitPost({ c, filled, account, token, headers, signal, policy }
     throw new Error("A link post needs an http(s) address.");
   }
 
-  const { data } = await accountCall(
+  const { data } = await accountCall({
     token,
-    `${API}/api/submit`,
-    {
+    url: `${API}/api/submit`,
+    init: {
       method: "POST",
       headers,
       form: {
@@ -122,8 +122,8 @@ async function submitPost({ c, filled, account, token, headers, signal, policy }
     },
     policy,
     signal,
-    "Posting",
-  );
+    what: "Posting",
+  });
 
   checkErrors(data, "Posting");
   const made = (data.json as { data?: Record<string, unknown> })?.data ?? {};
@@ -145,7 +145,7 @@ export async function runReddit(
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<TextResult> {
-  const { account, token } = await accountFor(c.account, "reddit", policy, signal);
+  const { account, token } = await accountFor({ key: c.account, provider: "reddit", policy, signal });
   const headers = { "user-agent": redditAgent(account.name) };
   const run: RedditRun = { c, filled, account, token, headers, signal, policy };
   switch (c.action) {

@@ -346,14 +346,14 @@ describe("accountCall", () => {
         (call) => reply({ error: { message: `token ${call.headers.authorization} refused` } }, 403),
       ],
     ];
-    const error = await accountCall(
-      "secret-token-123",
-      "https://api.example.test/x",
-      {},
-      open,
-      AbortSignal.timeout(5000),
-      "Posting",
-    ).catch((e: Error) => e.message);
+    const error = await accountCall({
+      token: "secret-token-123",
+      url: "https://api.example.test/x",
+      init: {},
+      policy: open,
+      signal: AbortSignal.timeout(5000),
+      what: "Posting",
+    }).catch((e: Error) => e.message);
 
     expect(error).toBe("Posting failed (403): token Bearer [the token] refused.");
   });
