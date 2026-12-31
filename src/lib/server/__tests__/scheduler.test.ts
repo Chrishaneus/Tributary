@@ -1,12 +1,13 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { writeFile } from "node:fs/promises";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { describeSchedule } from "#lib/common/schedule.ts";
 import { listRuns } from "#lib/server/storage/runs.ts";
-import { nextScheduledRun, runScheduled, stopSchedule, syncSchedule } from "#lib/server/scheduler.ts";
+import { nextScheduledRun, runScheduled, runScheduleNow, stopSchedule, syncSchedule } from "#lib/server/scheduler.ts";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
-import { saveWorkflow } from "#lib/server/storage/workflows.ts";
+import { deleteWorkflow, saveWorkflow } from "#lib/server/storage/workflows.ts";
 import { edge, node, workflow } from "#lib/testing/workflow-builders.ts";
 
 let tmp: string;
@@ -72,5 +73,69 @@ describe("scheduler", () => {
     await saveWorkflow(scheduled(false));
     await runScheduled("wf-sched");
     expect(await listRuns("wf-sched")).toHaveLength(1);
+  });
+});
+
+describe("scheduled runs under way", () => {
+  /** A scheduled workflow that waits, so a run is still going when the test acts. */
+  const waiting = (id: string) => ({
+    ...workflow(
+      [node("t", "trigger"), node("w", "wait", { seconds: 30 }), node("o", "output")],
+      [edge("t", "w"), edge("w", "o")],
+    ),
+    id,
+    schedule: { enabled: true, cron: "0 9 * * *", input: "" },
+  });
+  const soon = () => new Promise((r) => setTimeout(r, 100));
+
+  it("stops when the schedule changes, and the stopped run is in history", async () => {
+    await saveWorkflow(waiting("wf-stop"));
+    syncSchedule(waiting("wf-stop"));
+    const run = runScheduleNow("wf-stop");
+    await soon();
+    const started = Date.now();
+    syncSchedule({ ...waiting("wf-stop"), schedule: { enabled: false, cron: "0 9 * * *", input: "" } });
+    await run;
+    expect(Date.now() - started).toBeLessThan(5000);
+    expect((await listRuns("wf-stop"))[0]).toMatchObject({ trigger: "schedule", ok: false });
+  });
+
+  it("stops when the workflow is deleted, and records nothing for it", async () => {
+    await saveWorkflow(waiting("wf-gone"));
+    syncSchedule(waiting("wf-gone"));
+    const run = runScheduleNow("wf-gone");
+    await soon();
+    await deleteWorkflow("wf-gone");
+    stopSchedule("wf-gone");
+    await run;
+    expect(await listRuns("wf-gone")).toEqual([]);
+  });
+
+  it("stops at SCHEDULED_RUN_TIMEOUT_MINUTES", async () => {
+    process.env.SCHEDULED_RUN_TIMEOUT_MINUTES = "0.002";
+    try {
+      await saveWorkflow(waiting("wf-slow"));
+      await runScheduled("wf-slow");
+      expect((await listRuns("wf-slow"))[0]).toMatchObject({ ok: false });
+    } finally {
+      delete process.env.SCHEDULED_RUN_TIMEOUT_MINUTES;
+    }
+  });
+
+  it("logs a run that can't start, instead of failing without a word", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      syncSchedule(waiting("wf-broken"));
+      // The saved file is broken: a node kind that doesn't exist.
+      await writeFile(
+        path.join(process.env.WORKFLOWS_DIR!, "wf-broken.json"),
+        JSON.stringify({ ...waiting("wf-broken"), nodes: [{ id: "x", data: { kind: "nope", config: {} } }] }),
+      );
+      await runScheduleNow("wf-broken");
+      expect(error).toHaveBeenCalledWith('Scheduled run of "Test" failed:', expect.stringContaining("kind"));
+    } finally {
+      stopSchedule("wf-broken");
+      error.mockRestore();
+    }
   });
 });

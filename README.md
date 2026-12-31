@@ -547,7 +547,10 @@ that needs a new sign-in fails saying so.
 Open **Schedule** in the side panel to run a saved workflow on a cron pattern, such as `0 9 * * 1-5`
 (9:00 on weekdays), with a fixed input. The panel shows the next run times as you type. Schedules use
 the server's time zone and only run while the server is running. Results go to the workflow's
-**History**.
+**History**. A run still going at the next time is left to finish, and that time is skipped (the log says so).
+Changing or turning off a schedule, or deleting the workflow, stops its run under way. Set
+`SCHEDULED_RUN_TIMEOUT_MINUTES` to stop scheduled runs that take longer (none by default, since a run can
+wait days at an Approval step).
 
 ## Presets
 
