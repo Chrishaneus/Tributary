@@ -9,8 +9,7 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
-  import { api, type McpServerInfo } from "#lib/client/api.ts";
-  import { mcpServersFile } from "#lib/client/state/mcp-servers.svelte.ts";
+  import { loadMcpServers, mcpServers } from "#lib/client/state/mcp-servers.svelte.ts";
   import type { AgentConfig } from "#lib/common/types.ts";
   import { MAX_AGENT_TURNS } from "#lib/common/validation/limits.ts";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
@@ -33,17 +32,11 @@
   // What the node's provider offers; Claude's own settings are hidden where it doesn't.
   const features = $derived(providerOf(agent.provider)?.features);
 
-  let mcpServers = $state<McpServerInfo[]>([]);
-  $effect(() => {
-    void mcpServersFile.version;
-    api
-      .listMcpServers()
-      .then((r) => (mcpServers = r.servers))
-      .catch(() => (mcpServers = []));
-  });
+  $effect(() => void loadMcpServers());
+  const listed = $derived((mcpServers.list ?? []).map((server) => server.name));
 
   // Servers the node uses that aren't in the servers file any more still show, so they can be removed.
-  const serverNames = $derived([...new Set([...mcpServers.map((s) => s.name), ...agent.mcpServers])]);
+  const serverNames = $derived([...new Set([...listed, ...agent.mcpServers])]);
 
   function toggleServer(name: string, on: boolean) {
     set(
@@ -166,7 +159,7 @@
 {#each serverNames as name (name)}
   <CheckField
     id={inputId(`mcp-${name}`)}
-    label={`Tools of the MCP server "${name}"${mcpServers.some((s) => s.name === name) ? "" : " (not in the servers file)"}`}
+    label={`Tools of the MCP server "${name}"${listed.includes(name) ? "" : " (not in the servers file)"}`}
     checked={agent.mcpServers.includes(name)}
     onchange={(v) => toggleServer(name, v)}
   />
