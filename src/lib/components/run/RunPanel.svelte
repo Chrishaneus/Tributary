@@ -1,11 +1,10 @@
 <script lang="ts">
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Section from "#lib/components/controls/Section.svelte";
   import { modelDefaults, modelLabel } from "#lib/client/state/model-list.svelte.ts";
   import ModelField from "#lib/components/inspector/ModelField.svelte";
   import ApprovalList from "#lib/components/run/ApprovalList.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { Snippet } from "svelte";
   import type { NodeDataOf, WorkflowNodeData } from "#lib/common/types.ts";
   import type { RunLogEntry } from "#lib/client/flow.ts";
@@ -87,10 +86,13 @@
 <div class="run-panel">
   <ApprovalList refreshKey={approvalsKey} />
 
-  <div class="field">
-    <Label for="wf-description">Description</Label>
-    <Textarea id="wf-description" rows={2} bind:value={description} placeholder="What does this workflow do?" />
-  </div>
+  <TextareaField
+    id="wf-description"
+    label="Description"
+    rows={2}
+    placeholder="What does this workflow do?"
+    bind:value={description}
+  />
 
   <ModelField
     id="wf-default-model"
@@ -101,16 +103,14 @@
   />
   <p class="hint">For Claude, Classify and Agent nodes that don't choose their own model.</p>
 
-  <div class="field">
-    <Label for="run-input">Run input</Label>
-    <Textarea
-      id="run-input"
-      class="mono"
-      rows={5}
-      bind:value={input}
-      placeholder="Leave empty to use the trigger's sample input"
-    />
-  </div>
+  <TextareaField
+    id="run-input"
+    label="Run input"
+    class="mono"
+    rows={5}
+    placeholder="Leave empty to use the trigger's sample input"
+    bind:value={input}
+  />
   {#if running}
     <Button variant="outline" size="lg" onclick={onstop}>■ Stop</Button>
   {:else}

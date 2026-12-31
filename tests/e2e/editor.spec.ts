@@ -60,6 +60,24 @@ test("loads a preset, edits a node and runs it to the end", async ({ page }) => 
   await expect(page.locator(".result pre")).toContainText("[mock claude-opus-5-5]");
 });
 
+test("a number can be cleared and typed again, and isn't 0 meanwhile", async ({ page }) => {
+  await page.locator(".wf-node", { hasText: "Claude" }).click();
+  const maxTokens = page.locator(".inspector").getByLabel("Max tokens");
+  await expect(maxTokens).toHaveValue("16000");
+
+  await maxTokens.fill("");
+  await expect(page.locator(".inspector .issues")).toHaveCount(0);
+  await maxTokens.fill("0");
+  await expect(page.locator(".inspector .issues")).toContainText("Max tokens must be a whole number");
+  await maxTokens.fill("2000");
+  await expect(page.locator(".inspector .issues")).toHaveCount(0);
+
+  // Leaving it empty keeps the last number.
+  await maxTokens.fill("");
+  await maxTokens.blur();
+  await expect(maxTokens).toHaveValue("2000");
+});
+
 test("adds a node from the palette", async ({ page }) => {
   await page.locator(".palette-item", { hasText: "HTTP request" }).click();
   await expect(page.locator(".wf-node")).toHaveCount(4);

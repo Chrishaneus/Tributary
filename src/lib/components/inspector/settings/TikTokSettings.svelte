@@ -1,12 +1,12 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/AccountField.svelte";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { TikTokConfig } from "#lib/common/types.ts";
 
   /** Settings fields of TikTok nodes. */
@@ -24,20 +24,15 @@
 </script>
 
 <AccountField id={inputId("account")} provider="tiktok" value={tt.account} onchange={(account) => set({ account })} />
-<div class="field">
-  <Label for={inputId("tt-url")}>Video address</Label>
-  <Input
-    id={inputId("tt-url")}
-    class="mono"
-    value={tt.videoUrl}
-    oninput={(e) => set({ videoUrl: value(e) })}
-    placeholder="https://…/video.mp4"
-  />
-</div>
-<div class="field">
-  <Label for={inputId("tt-title")}>Caption</Label>
-  <Textarea id={inputId("tt-title")} rows={3} value={tt.title} oninput={(e) => set({ title: value(e) })} />
-</div>
+<TextField
+  id={inputId("tt-url")}
+  label="Video address"
+  class="mono"
+  placeholder="https://…/video.mp4"
+  value={tt.videoUrl}
+  onchange={(v) => set({ videoUrl: v })}
+/>
+<TextareaField id={inputId("tt-title")} label="Caption" rows={3} value={tt.title} onchange={(v) => set({ title: v })} />
 <div class="field">
   <Label for={inputId("tt-privacy")}>Who can see it</Label>
   <Choice

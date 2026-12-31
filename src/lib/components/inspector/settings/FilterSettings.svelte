@@ -1,10 +1,10 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { FilterConfig } from "#lib/common/types.ts";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Filter nodes. */
   let {
@@ -48,20 +48,15 @@
     />
   </div>
   {#if filter.mode === "field"}
-    <div class="field">
-      <Label for={inputId("filter-field")}>Field</Label>
-      <Input
-        id={inputId("filter-field")}
-        value={filter.field}
-        oninput={(e) => set({ field: value(e) })}
-        placeholder="status"
-      />
-    </div>
+    <TextField
+      id={inputId("filter-field")}
+      label="Field"
+      placeholder="status"
+      value={filter.field}
+      onchange={(v) => set({ field: v })}
+    />
   {/if}
-  <div class="field">
-    <Label for={inputId("filter-value")}>Value</Label>
-    <Input id={inputId("filter-value")} value={filter.value} oninput={(e) => set({ value: value(e) })} />
-  </div>
+  <TextField id={inputId("filter-value")} label="Value" value={filter.value} onchange={(v) => set({ value: v })} />
 </div>
 <CheckField
   id={inputId("filter-case")}

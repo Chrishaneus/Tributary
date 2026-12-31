@@ -1,8 +1,8 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
-  import { Input } from "#lib/components/ui/input/index.js";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { CsvConfig } from "#lib/common/types.ts";
 
@@ -33,10 +33,14 @@
       onchange={(v) => set({ direction: v })}
     />
   </div>
-  <div class="field" style="flex: 0 0 100px">
-    <Label for={inputId("delimiter")}>Separator</Label>
-    <Input id={inputId("delimiter")} class="mono" value={csv.delimiter} oninput={(e) => set({ delimiter: value(e) })} />
-  </div>
+  <TextField
+    id={inputId("delimiter")}
+    label="Separator"
+    class="mono"
+    fieldStyle="flex: 0 0 100px"
+    value={csv.delimiter}
+    onchange={(v) => set({ delimiter: v })}
+  />
 </div>
 <CheckField
   id={inputId("header")}

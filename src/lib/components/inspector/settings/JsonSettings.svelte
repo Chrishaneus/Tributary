@@ -1,9 +1,8 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
   import type { JsonConfig } from "#lib/common/types.ts";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of JSON nodes. */
   let {
@@ -19,10 +18,13 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<div class="field">
-  <Label for={inputId("path")}>Field</Label>
-  <Input id={inputId("path")} value={pick.path} oninput={(e) => set({ path: value(e) })} placeholder="items.0.title" />
-</div>
+<TextField
+  id={inputId("path")}
+  label="Field"
+  placeholder="items.0.title"
+  value={pick.path}
+  onchange={(v) => set({ path: v })}
+/>
 <CheckField
   id={inputId("pretty")}
   label="Indent objects and lists"

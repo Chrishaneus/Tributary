@@ -1,7 +1,8 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
-  import { Input } from "#lib/components/ui/input/index.js";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { DateTimeConfig } from "#lib/common/types.ts";
 
@@ -33,27 +34,23 @@
     />
   </div>
   {#if dt.source === "input"}
-    <div class="field">
-      <Label for={inputId("date-field")}>JSON field (optional)</Label>
-      <Input
-        id={inputId("date-field")}
-        value={dt.field}
-        oninput={(e) => set({ field: value(e) })}
-        placeholder="published"
-      />
-    </div>
+    <TextField
+      id={inputId("date-field")}
+      label="JSON field (optional)"
+      placeholder="published"
+      value={dt.field}
+      onchange={(v) => set({ field: v })}
+    />
   {/if}
 </div>
 <div class="row">
-  <div class="field" style="flex: 0 0 90px">
-    <Label for={inputId("shift")}>Shift by</Label>
-    <Input
-      id={inputId("shift")}
-      type="number"
-      value={dt.shiftAmount}
-      oninput={(e) => set({ shiftAmount: Number(value(e)) })}
-    />
-  </div>
+  <NumberField
+    id={inputId("shift")}
+    label="Shift by"
+    fieldStyle="flex: 0 0 90px"
+    value={dt.shiftAmount}
+    onchange={(v) => set({ shiftAmount: v })}
+  />
   <div class="field">
     <Label for={inputId("unit")}>Unit</Label>
     <Choice
@@ -81,19 +78,20 @@
   />
 </div>
 <div class="row">
-  <div class="field">
-    <Label for={inputId("zone")}>Time zone</Label>
-    <Input
-      id={inputId("zone")}
-      value={dt.timeZone}
-      oninput={(e) => set({ timeZone: value(e) })}
-      placeholder="server's (e.g. Europe/Oslo)"
-    />
-  </div>
-  <div class="field" style="flex: 0 0 100px">
-    <Label for={inputId("locale")}>Language</Label>
-    <Input id={inputId("locale")} value={dt.locale} oninput={(e) => set({ locale: value(e) })} />
-  </div>
+  <TextField
+    id={inputId("zone")}
+    label="Time zone"
+    placeholder="server's (e.g. Europe/Oslo)"
+    value={dt.timeZone}
+    onchange={(v) => set({ timeZone: v })}
+  />
+  <TextField
+    id={inputId("locale")}
+    label="Language"
+    fieldStyle="flex: 0 0 100px"
+    value={dt.locale}
+    onchange={(v) => set({ locale: v })}
+  />
 </div>
 <p class="hint">
   Use a negative shift to go back, for example −7 days for "a week ago". Dates in the input can be ISO dates, dates as

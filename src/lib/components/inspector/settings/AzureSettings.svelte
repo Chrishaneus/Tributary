@@ -1,10 +1,10 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { AzureConfig } from "#lib/common/types.ts";
 
   /** Settings fields of Azure nodes. */
@@ -50,36 +50,28 @@
   />
 </div>
 {#if storage}
-  <div class="field">
-    <Label for={inputId("azure-container")}>Container</Label>
-    <Input
-      id={inputId("azure-container")}
-      class="mono"
-      value={azure.container}
-      oninput={(e) => set({ container: value(e) })}
-    />
-  </div>
-  <div class="field">
-    <Label for={inputId("azure-blob")}>
-      {azure.action === "blob-list" ? "Folder (empty for the top)" : "Blob (file path)"}
-    </Label>
-    <Input
-      id={inputId("azure-blob")}
-      class="mono"
-      value={azure.blob}
-      oninput={(e) => set({ blob: value(e) })}
-      placeholder={azure.action === "blob-list" ? "reports" : "reports/today.csv"}
-    />
-  </div>
-  <div class="field">
-    <Label for={inputId("azure-storage-secret")}>Connection string secret</Label>
-    <Input
-      id={inputId("azure-storage-secret")}
-      class="mono"
-      value={azure.storageSecret}
-      oninput={(e) => set({ storageSecret: value(e) })}
-    />
-  </div>
+  <TextField
+    id={inputId("azure-container")}
+    label="Container"
+    class="mono"
+    value={azure.container}
+    onchange={(v) => set({ container: v })}
+  />
+  <TextField
+    id={inputId("azure-blob")}
+    label={azure.action === "blob-list" ? "Folder (empty for the top)" : "Blob (file path)"}
+    class="mono"
+    placeholder={azure.action === "blob-list" ? "reports" : "reports/today.csv"}
+    value={azure.blob}
+    onchange={(v) => set({ blob: v })}
+  />
+  <TextField
+    id={inputId("azure-storage-secret")}
+    label="Connection string secret"
+    class="mono"
+    value={azure.storageSecret}
+    onchange={(v) => set({ storageSecret: v })}
+  />
 {:else if azure.action === "function-call"}
   <div class="row">
     <div class="field" style="flex: 0 0 96px">
@@ -94,53 +86,48 @@
         onchange={(v) => set({ method: v })}
       />
     </div>
-    <div class="field">
-      <Label for={inputId("azure-url")}>URL</Label>
-      <Input
-        id={inputId("azure-url")}
-        class="mono"
-        value={azure.url}
-        oninput={(e) => set({ url: value(e) })}
-        placeholder="https://my-app.azurewebsites.net/api/report"
-      />
-    </div>
-  </div>
-  <div class="field">
-    <Label for={inputId("azure-function-key")}>Function key secret (optional)</Label>
-    <Input
-      id={inputId("azure-function-key")}
+    <TextField
+      id={inputId("azure-url")}
+      label="URL"
       class="mono"
-      value={azure.functionKeySecret}
-      oninput={(e) => set({ functionKeySecret: value(e) })}
-      placeholder="Empty for an anonymous function"
+      placeholder="https://my-app.azurewebsites.net/api/report"
+      value={azure.url}
+      onchange={(v) => set({ url: v })}
     />
   </div>
+  <TextField
+    id={inputId("azure-function-key")}
+    label="Function key secret (optional)"
+    class="mono"
+    placeholder="Empty for an anonymous function"
+    value={azure.functionKeySecret}
+    onchange={(v) => set({ functionKeySecret: v })}
+  />
 {:else}
-  <div class="field">
-    <Label for={inputId("azure-queue")}>Queue or topic</Label>
-    <Input id={inputId("azure-queue")} class="mono" value={azure.queue} oninput={(e) => set({ queue: value(e) })} />
-  </div>
-  <div class="field">
-    <Label for={inputId("azure-sb-secret")}>Connection string secret</Label>
-    <Input
-      id={inputId("azure-sb-secret")}
-      class="mono"
-      value={azure.serviceBusSecret}
-      oninput={(e) => set({ serviceBusSecret: value(e) })}
-    />
-  </div>
+  <TextField
+    id={inputId("azure-queue")}
+    label="Queue or topic"
+    class="mono"
+    value={azure.queue}
+    onchange={(v) => set({ queue: v })}
+  />
+  <TextField
+    id={inputId("azure-sb-secret")}
+    label="Connection string secret"
+    class="mono"
+    value={azure.serviceBusSecret}
+    onchange={(v) => set({ serviceBusSecret: v })}
+  />
 {/if}
 {#if hasContent}
-  <div class="field">
-    <Label for={inputId("azure-content")}>{contentLabel}</Label>
-    <Textarea
-      id={inputId("azure-content")}
-      class="mono"
-      rows={5}
-      value={azure.content}
-      oninput={(e) => set({ content: value(e) })}
-    />
-  </div>
+  <TextareaField
+    id={inputId("azure-content")}
+    label={contentLabel}
+    class="mono"
+    rows={5}
+    value={azure.content}
+    onchange={(v) => set({ content: v })}
+  />
 {/if}
 <PlaceholderHelp />
 <p class="hint">

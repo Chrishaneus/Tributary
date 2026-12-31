@@ -1,10 +1,10 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { FileConfig } from "#lib/common/types.ts";
 
   /** Settings fields of File nodes. */
@@ -35,27 +35,23 @@
     onchange={(v) => set({ action: v })}
   />
 </div>
-<div class="field">
-  <Label for={inputId("file-path")}>{file.action === "list" ? "Folder (empty for the top)" : "File path"}</Label>
-  <Input
-    id={inputId("file-path")}
-    class="mono"
-    value={file.path}
-    oninput={(e) => set({ path: value(e) })}
-    placeholder={file.action === "list" ? "reports" : "reports/today.txt"}
-  />
-</div>
+<TextField
+  id={inputId("file-path")}
+  label={file.action === "list" ? "Folder (empty for the top)" : "File path"}
+  class="mono"
+  placeholder={file.action === "list" ? "reports" : "reports/today.txt"}
+  value={file.path}
+  onchange={(v) => set({ path: v })}
+/>
 {#if file.action === "write" || file.action === "append"}
-  <div class="field">
-    <Label for={inputId("file-content")}>Content</Label>
-    <Textarea
-      id={inputId("file-content")}
-      class="mono"
-      rows={5}
-      value={file.content}
-      oninput={(e) => set({ content: value(e) })}
-    />
-  </div>
+  <TextareaField
+    id={inputId("file-content")}
+    label="Content"
+    class="mono"
+    rows={5}
+    value={file.content}
+    onchange={(v) => set({ content: v })}
+  />
 {/if}
 <PlaceholderHelp />
 <p class="hint">

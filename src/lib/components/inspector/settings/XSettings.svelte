@@ -1,11 +1,12 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/AccountField.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { XConfig } from "#lib/common/types.ts";
 
   /** Settings fields of X nodes. */
@@ -37,29 +38,26 @@
   />
 </div>
 {#if x.action === "reply"}
-  <div class="field">
-    <Label for={inputId("x-reply-to")}>Post to reply to (id or address)</Label>
-    <Input id={inputId("x-reply-to")} class="mono" value={x.replyTo} oninput={(e) => set({ replyTo: value(e) })} />
-  </div>
+  <TextField
+    id={inputId("x-reply-to")}
+    label="Post to reply to (id or address)"
+    class="mono"
+    value={x.replyTo}
+    onchange={(v) => set({ replyTo: v })}
+  />
 {/if}
 {#if x.action === "mentions"}
-  <div class="field">
-    <Label for={inputId("x-max")}>How many</Label>
-    <Input
-      id={inputId("x-max")}
-      type="number"
-      min="5"
-      max="100"
-      value={x.maxResults}
-      oninput={(e) => set({ maxResults: Number(value(e)) })}
-    />
-  </div>
+  <NumberField
+    id={inputId("x-max")}
+    label="How many"
+    min="5"
+    max="100"
+    value={x.maxResults}
+    onchange={(v) => set({ maxResults: v })}
+  />
   <p class="hint">Outputs a JSON list of posts (id, text, author, time and address), newest first.</p>
 {:else}
-  <div class="field">
-    <Label for={inputId("x-text")}>Text</Label>
-    <Textarea id={inputId("x-text")} rows={4} value={x.text} oninput={(e) => set({ text: value(e) })} />
-  </div>
+  <TextareaField id={inputId("x-text")} label="Text" rows={4} value={x.text} onchange={(v) => set({ text: v })} />
   <PlaceholderHelp />
   <p class="hint">
     Posts publicly as the account straight away; put an <strong>Ask a person</strong> step before this node to check each

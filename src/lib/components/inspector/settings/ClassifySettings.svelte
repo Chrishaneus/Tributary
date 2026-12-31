@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import ModelField from "#lib/components/inspector/ModelField.svelte";
   import { effectiveModel, modelInfo, providerOf } from "#lib/client/state/model-list.svelte.ts";
   import ProviderField from "#lib/components/inspector/ProviderField.svelte";
@@ -44,11 +45,16 @@
   onchange={(fallbackModel) => set({ fallbackModel })}
 />
 <p class="hint">Tried when the model is overloaded or no longer offered, after any retries.</p>
-<div class="field">
-  <Label for={inputId("text")}>Text to classify</Label>
-  <Textarea id={inputId("text")} class="mono" rows={3} value={cls.text} oninput={(e) => set({ text: value(e) })} />
+<TextareaField
+  id={inputId("text")}
+  label="Text to classify"
+  class="mono"
+  rows={3}
+  value={cls.text}
+  onchange={(v) => set({ text: v })}
+>
   <PlaceholderHelp />
-</div>
+</TextareaField>
 <div class="field">
   <Label for={inputId("categories")}>Categories, one per line</Label>
   <Textarea
@@ -64,17 +70,15 @@
       })}
   />
 </div>
-<div class="field">
-  <Label for={inputId("instructions")}>Instructions</Label>
-  <Textarea
-    id={inputId("instructions")}
-    class="mono"
-    rows={3}
-    value={cls.instructions}
-    oninput={(e) => set({ instructions: value(e) })}
-    placeholder="Optional: what each category means, or how to decide between them"
-  />
-</div>
+<TextareaField
+  id={inputId("instructions")}
+  label="Instructions"
+  class="mono"
+  rows={3}
+  placeholder="Optional: what each category means, or how to decide between them"
+  value={cls.instructions}
+  onchange={(v) => set({ instructions: v })}
+/>
 {#if features?.effort !== false}
   <div class="field">
     <Label for={inputId("effort")}>Effort</Label>

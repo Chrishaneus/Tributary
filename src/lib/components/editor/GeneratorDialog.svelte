@@ -1,4 +1,6 @@
 <script lang="ts">
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
   import { onMount, tick } from "svelte";
   import { api } from "#lib/client/api.ts";
   import type { GenerateResult, ReviewNote } from "#lib/common/types.ts";
@@ -7,9 +9,6 @@
   import ModelField from "#lib/components/inspector/ModelField.svelte";
   import ProviderField from "#lib/components/inspector/ProviderField.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import { Input } from "#lib/components/ui/input/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import { changesSomething, workflowDiff } from "#lib/common/workflow-diff.ts";
   import type { Workflow } from "#lib/common/types.ts";
 
@@ -162,19 +161,15 @@
 
     {#if phase === "ask" || phase === "error"}
       {#if mode !== "explain"}
-        <div class="field">
-          <Label for="generator-description">
-            {mode === "new" ? "What should the workflow do?" : "What should change?"}
-          </Label>
-          <Textarea
-            id="generator-description"
-            rows={5}
-            bind:value={description}
-            placeholder={mode === "new"
-              ? "Every morning, read the RSS feed at …, pick the three items most about AI, and post them to Slack."
-              : "Ask a person before posting, and send failures to Slack."}
-          />
-        </div>
+        <TextareaField
+          id="generator-description"
+          label={mode === "new" ? "What should the workflow do?" : "What should change?"}
+          rows={5}
+          placeholder={mode === "new"
+            ? "Every morning, read the RSS feed at …, pick the three items most about AI, and post them to Slack."
+            : "Ask a person before posting, and send failures to Slack."}
+          bind:value={description}
+        />
       {/if}
       <div class="row">
         <ProviderField id="generator-provider" value={provider} onchange={(p) => ((provider = p), (model = ""))} />
@@ -219,10 +214,7 @@
     {:else if phase === "questions"}
       <p class="hint">The model needs to know a little more:</p>
       {#each questions as question, i (question)}
-        <div class="field">
-          <Label for={`generator-answer-${i}`}>{question}</Label>
-          <Input id={`generator-answer-${i}`} bind:value={replies[i]} />
-        </div>
+        <TextField id={`generator-answer-${i}`} label={question} bind:value={replies[i]} />
       {/each}
       <div class="dialog-actions">
         <Button variant="outline" onclick={startOver}>Back</Button>

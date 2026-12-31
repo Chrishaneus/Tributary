@@ -1,8 +1,8 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
-  import { Input } from "#lib/components/ui/input/index.js";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { ExtractConfig } from "#lib/common/types.ts";
 
@@ -35,16 +35,14 @@
   />
 </div>
 {#if extract.pattern === "custom"}
-  <div class="field">
-    <Label for={inputId("regex")}>Regular expression</Label>
-    <Input
-      id={inputId("regex")}
-      class="mono"
-      value={extract.regex}
-      oninput={(e) => set({ regex: value(e) })}
-      placeholder="#(\d+)"
-    />
-  </div>
+  <TextField
+    id={inputId("regex")}
+    label="Regular expression"
+    class="mono"
+    placeholder="#(\d+)"
+    value={extract.regex}
+    onchange={(v) => set({ regex: v })}
+  />
   <CheckField
     id={inputId("extract-case")}
     label="Case sensitive"

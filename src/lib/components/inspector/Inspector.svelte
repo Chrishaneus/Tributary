@@ -1,8 +1,9 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
   import type { Component } from "svelte";
   import { nodeIssues } from "#lib/client/state/issues.svelte.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PerItemSetting from "#lib/components/inspector/PerItemSetting.svelte";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import ReliabilitySettings from "#lib/components/inspector/ReliabilitySettings.svelte";
@@ -58,8 +59,6 @@
   import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
   import MenuEntries from "#lib/components/editor/MenuEntries.svelte";
   import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
-  import { Input } from "#lib/components/ui/input/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
   import { NODE_META } from "#lib/common/node-catalog.ts";
   import { canRetry, canRunPerItem } from "#lib/common/node-specs/index.ts";
   import type { NodeConfigMap, NodeKind, WorkflowNodeData } from "#lib/common/types.ts";
@@ -183,10 +182,12 @@
     </ul>
   {/if}
 
-  <div class="field">
-    <Label for={fieldId(nodeId, "name")}>Name</Label>
-    <Input id={fieldId(nodeId, "name")} value={data.label} oninput={(e) => onchange({ ...data, label: value(e) })} />
-  </div>
+  <TextField
+    id={fieldId(nodeId, "name")}
+    label="Name"
+    value={data.label}
+    onchange={(v) => onchange({ ...data, label: v })}
+  />
 
   <Settings {nodeId} config={data.config} {set} />
 

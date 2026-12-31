@@ -1,10 +1,10 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { ConditionConfig } from "#lib/common/types.ts";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of If nodes. */
   let {
@@ -36,20 +36,15 @@
     />
   </div>
   {#if condition.mode === "field"}
-    <div class="field">
-      <Label for={inputId("field")}>Field</Label>
-      <Input
-        id={inputId("field")}
-        value={condition.field}
-        oninput={(e) => set({ field: value(e) })}
-        placeholder="urgency"
-      />
-    </div>
+    <TextField
+      id={inputId("field")}
+      label="Field"
+      placeholder="urgency"
+      value={condition.field}
+      onchange={(v) => set({ field: v })}
+    />
   {/if}
-  <div class="field">
-    <Label for={inputId("value")}>Value</Label>
-    <Input id={inputId("value")} value={condition.value} oninput={(e) => set({ value: value(e) })} />
-  </div>
+  <TextField id={inputId("value")} label="Value" value={condition.value} onchange={(v) => set({ value: v })} />
 </div>
 <CheckField
   id={inputId("case")}

@@ -1,12 +1,13 @@
 <script lang="ts">
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/AccountField.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PageField from "#lib/components/inspector/PageField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { FacebookConfig } from "#lib/common/types.ts";
 
   /** Settings fields of Facebook nodes. */
@@ -45,32 +46,39 @@
   />
 </div>
 {#if fb.action === "post"}
-  <div class="field">
-    <Label for={inputId("fb-message")}>Message</Label>
-    <Textarea id={inputId("fb-message")} rows={4} value={fb.message} oninput={(e) => set({ message: value(e) })} />
-  </div>
-  <div class="field">
-    <Label for={inputId("fb-link")}>Link (optional)</Label>
-    <Input id={inputId("fb-link")} class="mono" value={fb.link} oninput={(e) => set({ link: value(e) })} />
-  </div>
+  <TextareaField
+    id={inputId("fb-message")}
+    label="Message"
+    rows={4}
+    value={fb.message}
+    onchange={(v) => set({ message: v })}
+  />
+  <TextField
+    id={inputId("fb-link")}
+    label="Link (optional)"
+    class="mono"
+    value={fb.link}
+    onchange={(v) => set({ link: v })}
+  />
   <p class="hint">Posts publicly as the Page straight away. Outputs the new post's id and address.</p>
 {:else}
   <div class="row">
-    <div class="field">
-      <Label for={inputId("fb-post")}>Post id</Label>
-      <Input id={inputId("fb-post")} class="mono" value={fb.postId} oninput={(e) => set({ postId: value(e) })} />
-    </div>
-    <div class="field" style="flex: 0 0 96px">
-      <Label for={inputId("fb-limit")}>How many</Label>
-      <Input
-        id={inputId("fb-limit")}
-        type="number"
-        min="1"
-        max="100"
-        value={fb.limit}
-        oninput={(e) => set({ limit: Number(value(e)) })}
-      />
-    </div>
+    <TextField
+      id={inputId("fb-post")}
+      label="Post id"
+      class="mono"
+      value={fb.postId}
+      onchange={(v) => set({ postId: v })}
+    />
+    <NumberField
+      id={inputId("fb-limit")}
+      label="How many"
+      min="1"
+      max="100"
+      fieldStyle="flex: 0 0 96px"
+      value={fb.limit}
+      onchange={(v) => set({ limit: v })}
+    />
   </div>
   <p class="hint">Outputs a JSON list of the top-level comments (id, message, who and when).</p>
 {/if}

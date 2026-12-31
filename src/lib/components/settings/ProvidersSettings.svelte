@@ -1,11 +1,11 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import { api } from "#lib/client/api.ts";
   import { loadProviders, providers } from "#lib/client/state/model-list.svelte.ts";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import {
     DEFAULT_REFUSAL_FALLBACK,
     REFUSAL_FALLBACK_OFF,
@@ -262,52 +262,46 @@
         />
       </div>
       <div class="row">
-        <div class="field">
-          <Label for="provider-id">Name</Label>
-          <Input
-            id="provider-id"
-            class="mono"
-            value={draft.id}
-            oninput={(e) => setField("id", e.currentTarget.value)}
-            placeholder="such as bedrock-us"
-          />
-        </div>
-        <div class="field">
-          <Label for="provider-label">Shown as (optional)</Label>
-          <Input id="provider-label" value={draft.label} oninput={(e) => setField("label", e.currentTarget.value)} />
-        </div>
+        <TextField
+          id="provider-id"
+          label="Name"
+          class="mono"
+          placeholder="such as bedrock-us"
+          value={draft.id}
+          onchange={(v) => setField("id", v)}
+        />
+        <TextField
+          id="provider-label"
+          label="Shown as (optional)"
+          value={draft.label}
+          onchange={(v) => setField("label", v)}
+        />
       </div>
 
       {#if draft.kind === "bedrock" || draft.kind === "vertex"}
-        <div class="field">
-          <Label for="provider-region">Region</Label>
-          <Input
-            id="provider-region"
-            class="mono"
-            value={text("region")}
-            oninput={(e) => setField("region", e.currentTarget.value)}
-          />
-        </div>
+        <TextField
+          id="provider-region"
+          label="Region"
+          class="mono"
+          value={text("region")}
+          onchange={(v) => setField("region", v)}
+        />
       {/if}
       {#if draft.kind === "vertex"}
-        <div class="field">
-          <Label for="provider-project">Project id</Label>
-          <Input
-            id="provider-project"
-            class="mono"
-            value={text("projectId")}
-            oninput={(e) => setField("projectId", e.currentTarget.value)}
-          />
-        </div>
-        <div class="field">
-          <Label for="provider-key">Service account key secret (optional)</Label>
-          <Input
-            id="provider-key"
-            class="mono"
-            value={text("keySecret")}
-            oninput={(e) => setField("keySecret", e.currentTarget.value)}
-          />
-        </div>
+        <TextField
+          id="provider-project"
+          label="Project id"
+          class="mono"
+          value={text("projectId")}
+          onchange={(v) => setField("projectId", v)}
+        />
+        <TextField
+          id="provider-key"
+          label="Service account key secret (optional)"
+          class="mono"
+          value={text("keySecret")}
+          onchange={(v) => setField("keySecret", v)}
+        />
         <p class="hint">
           Without a key, Google's application default credentials are used (<code>
             gcloud auth application-default login
@@ -316,24 +310,20 @@
       {/if}
       {#if draft.kind === "foundry"}
         <div class="row">
-          <div class="field">
-            <Label for="provider-resource">Resource</Label>
-            <Input
-              id="provider-resource"
-              class="mono"
-              value={text("resource")}
-              oninput={(e) => setField("resource", e.currentTarget.value)}
-            />
-          </div>
-          <div class="field">
-            <Label for="provider-address">Or address</Label>
-            <Input
-              id="provider-address"
-              class="mono"
-              value={text("baseUrl")}
-              oninput={(e) => setField("baseUrl", e.currentTarget.value)}
-            />
-          </div>
+          <TextField
+            id="provider-resource"
+            label="Resource"
+            class="mono"
+            value={text("resource")}
+            onchange={(v) => setField("resource", v)}
+          />
+          <TextField
+            id="provider-address"
+            label="Or address"
+            class="mono"
+            value={text("baseUrl")}
+            onchange={(v) => setField("baseUrl", v)}
+          />
         </div>
         <p class="hint">
           The resource's name, from <code>https://&lbrace;resource&rbrace;.services.ai.azure.com</code>; or, for a
@@ -341,15 +331,13 @@
         </p>
       {/if}
       {#if draft.kind === "openai"}
-        <div class="field">
-          <Label for="provider-base">Address</Label>
-          <Input
-            id="provider-base"
-            class="mono"
-            value={text("baseUrl")}
-            oninput={(e) => setField("baseUrl", e.currentTarget.value)}
-          />
-        </div>
+        <TextField
+          id="provider-base"
+          label="Address"
+          class="mono"
+          value={text("baseUrl")}
+          onchange={(v) => setField("baseUrl", v)}
+        />
         <p class="hint">
           Such as <code>https://api.openai.com/v1</code>, <code>http://localhost:11434/v1</code> (Ollama),
           <code>http://localhost:1234/v1</code> (LM Studio) or <code>https://openrouter.ai/api/v1</code>. A server on
@@ -357,38 +345,30 @@
         </p>
       {/if}
       {#if draft.kind !== "vertex"}
-        <div class="field">
-          <Label for="provider-api-key">
-            API key secret{draft.kind === "bedrock" || draft.kind === "openai" ? " (optional)" : ""}
-          </Label>
-          <Input
-            id="provider-api-key"
-            class="mono"
-            value={text("apiKeySecret")}
-            oninput={(e) => setField("apiKeySecret", e.currentTarget.value)}
-          />
-        </div>
+        <TextField
+          id="provider-api-key"
+          label={`API key secret${draft.kind === "bedrock" || draft.kind === "openai" ? " (optional)" : ""}`}
+          class="mono"
+          value={text("apiKeySecret")}
+          onchange={(v) => setField("apiKeySecret", v)}
+        />
       {/if}
       {#if draft.kind === "bedrock"}
         <div class="row">
-          <div class="field">
-            <Label for="provider-aws-access">AWS access key secret (optional)</Label>
-            <Input
-              id="provider-aws-access"
-              class="mono"
-              value={text("awsAccessKeySecret")}
-              oninput={(e) => setField("awsAccessKeySecret", e.currentTarget.value)}
-            />
-          </div>
-          <div class="field">
-            <Label for="provider-aws-secret">AWS secret key secret (optional)</Label>
-            <Input
-              id="provider-aws-secret"
-              class="mono"
-              value={text("awsSecretKeySecret")}
-              oninput={(e) => setField("awsSecretKeySecret", e.currentTarget.value)}
-            />
-          </div>
+          <TextField
+            id="provider-aws-access"
+            label="AWS access key secret (optional)"
+            class="mono"
+            value={text("awsAccessKeySecret")}
+            onchange={(v) => setField("awsAccessKeySecret", v)}
+          />
+          <TextField
+            id="provider-aws-secret"
+            label="AWS secret key secret (optional)"
+            class="mono"
+            value={text("awsSecretKeySecret")}
+            onchange={(v) => setField("awsSecretKeySecret", v)}
+          />
         </div>
         <p class="hint">
           A Bedrock API key, AWS keys, or neither to use the usual AWS credentials (environment, profile or role). Nodes
@@ -396,15 +376,13 @@
         </p>
       {/if}
       {#if draft.kind === "openai" || draft.kind === "gemini"}
-        <div class="field">
-          <Label for="provider-model">Default model</Label>
-          <Input
-            id="provider-model"
-            class="mono"
-            value={text("defaultModel")}
-            oninput={(e) => setField("defaultModel", e.currentTarget.value)}
-          />
-        </div>
+        <TextField
+          id="provider-model"
+          label="Default model"
+          class="mono"
+          value={text("defaultModel")}
+          onchange={(v) => setField("defaultModel", v)}
+        />
       {/if}
       {#if isCloud(draft.kind)}
         <div class="field">
@@ -424,16 +402,14 @@
           />
         </div>
         {#if pickingModel || fallbackChoice === "model"}
-          <div class="field">
-            <Label for="provider-fallback-model">Fallback model</Label>
-            <Input
-              id="provider-fallback-model"
-              class="mono"
-              value={fallbackChoice === "model" ? text("refusalFallback") : ""}
-              oninput={(e) => setField("refusalFallback", e.currentTarget.value)}
-              placeholder="claude-opus-4-7, or the cloud's own id"
-            />
-          </div>
+          <TextField
+            id="provider-fallback-model"
+            label="Fallback model"
+            class="mono"
+            placeholder="claude-opus-4-7, or the cloud's own id"
+            value={fallbackChoice === "model" ? text("refusalFallback") : ""}
+            onchange={(v) => setField("refusalFallback", v)}
+          />
         {/if}
         <p class="hint">
           The clouds don't fall back on their own, so the app sends a request Claude declines once more, to this model{draft.kind ===
@@ -442,16 +418,14 @@
             : ""}. Anthropic's ids work{draft.kind === "bedrock" ? "; they're sent as Bedrock's" : ""}.
         </p>
       {/if}
-      <div class="field">
-        <Label for="provider-models">More models, one per line (optional)</Label>
-        <Textarea
-          id="provider-models"
-          class="mono"
-          rows={2}
-          bind:value={extraModelsText}
-          placeholder="model ids that aren't listed, such as a Foundry deployment"
-        />
-      </div>
+      <TextareaField
+        id="provider-models"
+        label="More models, one per line (optional)"
+        class="mono"
+        rows={2}
+        placeholder="model ids that aren't listed, such as a Foundry deployment"
+        bind:value={extraModelsText}
+      />
       {#if draftProblems.length}
         <ul class="issues">
           {#each draftProblems as problem (problem)}<li class="error">{problem}</li>{/each}

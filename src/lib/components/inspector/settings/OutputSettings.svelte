@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { Input } from "#lib/components/ui/input/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
+  import TextField from "#lib/components/controls/TextField.svelte";
   import type { OutputConfig } from "#lib/common/types.ts";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Output nodes. */
   let {
@@ -18,7 +17,4 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<div class="field">
-  <Label for={inputId("result-label")}>Result label</Label>
-  <Input id={inputId("result-label")} value={output.label} oninput={(e) => set({ label: value(e) })} />
-</div>
+<TextField id={inputId("result-label")} label="Result label" value={output.label} onchange={(v) => set({ label: v })} />

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
   import ModelField from "#lib/components/inspector/ModelField.svelte";
   import { effectiveModel, modelInfo, providerOf } from "#lib/client/state/model-list.svelte.ts";
   import ProviderField from "#lib/components/inspector/ProviderField.svelte";
@@ -6,13 +9,11 @@
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import { loadMcpServers, mcpServers } from "#lib/client/state/mcp-servers.svelte.ts";
   import type { AgentConfig } from "#lib/common/types.ts";
   import { MAX_AGENT_TURNS } from "#lib/common/validation/limits.ts";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Agent nodes. */
   let {
@@ -62,22 +63,25 @@
   onchange={(fallbackModel) => set({ fallbackModel })}
 />
 <p class="hint">Tried when the model is overloaded or no longer offered, after any retries.</p>
-<div class="field">
-  <Label for={inputId("task")}>Task</Label>
-  <Textarea id={inputId("task")} class="mono" rows={8} value={agent.task} oninput={(e) => set({ task: value(e) })} />
+<TextareaField
+  id={inputId("task")}
+  label="Task"
+  class="mono"
+  rows={8}
+  value={agent.task}
+  onchange={(v) => set({ task: v })}
+>
   <PlaceholderHelp />
-</div>
-<div class="field">
-  <Label for={inputId("system")}>System prompt</Label>
-  <Textarea
-    id={inputId("system")}
-    class="mono"
-    rows={3}
-    value={agent.system}
-    oninput={(e) => set({ system: value(e) })}
-    placeholder="Optional: role and rules for the agent"
-  />
-</div>
+</TextareaField>
+<TextareaField
+  id={inputId("system")}
+  label="System prompt"
+  class="mono"
+  rows={3}
+  placeholder="Optional: role and rules for the agent"
+  value={agent.system}
+  onchange={(v) => set({ system: v })}
+/>
 <div class="section-title">Tools</div>
 <CheckField
   id={inputId("http-tool")}
@@ -98,40 +102,34 @@
   onchange={(v) => set({ gitTool: v })}
 />
 {#if agent.gitTool}
-  <div class="field">
-    <Label for={inputId("git-token")}>Git token secret</Label>
-    <Input
-      id={inputId("git-token")}
-      class="mono"
-      value={agent.gitTokenSecret}
-      oninput={(e) => set({ gitTokenSecret: value(e) })}
-      placeholder="GITHUB_TOKEN"
-    />
-  </div>
+  <TextField
+    id={inputId("git-token")}
+    label="Git token secret"
+    class="mono"
+    placeholder="GITHUB_TOKEN"
+    value={agent.gitTokenSecret}
+    onchange={(v) => set({ gitTokenSecret: v })}
+  />
   <p class="hint">
     "GITHUB_TOKEN" reads the SECRET_GITHUB_TOKEN environment variable. Leave empty for public repositories.
   </p>
   <div class="row">
-    <div class="field">
-      <Label for={inputId("phab-url")}>Phabricator server (optional)</Label>
-      <Input
-        id={inputId("phab-url")}
-        value={agent.phabricatorUrl}
-        oninput={(e) => set({ phabricatorUrl: value(e) })}
-        placeholder="https://phabricator.example.com"
-      />
-    </div>
+    <TextField
+      id={inputId("phab-url")}
+      label="Phabricator server (optional)"
+      placeholder="https://phabricator.example.com"
+      value={agent.phabricatorUrl}
+      onchange={(v) => set({ phabricatorUrl: v })}
+    />
     {#if agent.phabricatorUrl.trim()}
-      <div class="field">
-        <Label for={inputId("phab-token")}>Phabricator token secret</Label>
-        <Input
-          id={inputId("phab-token")}
-          class="mono"
-          value={agent.phabricatorTokenSecret}
-          oninput={(e) => set({ phabricatorTokenSecret: value(e) })}
-          placeholder="PHABRICATOR_TOKEN"
-        />
-      </div>
+      <TextField
+        id={inputId("phab-token")}
+        label="Phabricator token secret"
+        class="mono"
+        placeholder="PHABRICATOR_TOKEN"
+        value={agent.phabricatorTokenSecret}
+        onchange={(v) => set({ phabricatorTokenSecret: v })}
+      />
     {/if}
   </div>
   <p class="hint">
@@ -180,17 +178,14 @@
   <strong>Approvals</strong> (or an hour passes).
 </p>
 <div class="row">
-  <div class="field">
-    <Label for={inputId("max-turns")}>Max turns</Label>
-    <Input
-      id={inputId("max-turns")}
-      type="number"
-      min="1"
-      max={MAX_AGENT_TURNS}
-      value={agent.maxTurns}
-      oninput={(e) => set({ maxTurns: Number(value(e)) })}
-    />
-  </div>
+  <NumberField
+    id={inputId("max-turns")}
+    label="Max turns"
+    min="1"
+    max={MAX_AGENT_TURNS}
+    value={agent.maxTurns}
+    onchange={(v) => set({ maxTurns: v })}
+  />
   {#if features?.effort !== false}
     <div class="field">
       <Label for={inputId("effort")}>Effort</Label>
@@ -202,17 +197,14 @@
       />
     </div>
   {/if}
-  <div class="field">
-    <Label for={inputId("max-tokens")}>Max tokens per turn</Label>
-    <Input
-      id={inputId("max-tokens")}
-      type="number"
-      min="256"
-      max={maxTokensFor(info)}
-      step="256"
-      value={agent.maxTokens}
-      oninput={(e) => set({ maxTokens: Number(value(e)) })}
-    />
-  </div>
+  <NumberField
+    id={inputId("max-tokens")}
+    label="Max tokens per turn"
+    min="256"
+    max={maxTokensFor(info)}
+    step="256"
+    value={agent.maxTokens}
+    onchange={(v) => set({ maxTokens: v })}
+  />
 </div>
 <p class="hint">Each turn is one request to Claude. On the last turn the agent must answer with what it has.</p>

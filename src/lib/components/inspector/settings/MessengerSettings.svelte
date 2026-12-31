@@ -1,12 +1,13 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/AccountField.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PageField from "#lib/components/inspector/PageField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { MessengerConfig } from "#lib/common/types.ts";
 
   /** Settings fields of Messenger nodes. */
@@ -45,14 +46,14 @@
   />
 </div>
 {#if ms.action === "send"}
-  <div class="field">
-    <Label for={inputId("ms-to")}>To (the person's id)</Label>
-    <Input id={inputId("ms-to")} class="mono" value={ms.recipient} oninput={(e) => set({ recipient: value(e) })} />
-  </div>
-  <div class="field">
-    <Label for={inputId("ms-text")}>Message</Label>
-    <Textarea id={inputId("ms-text")} rows={4} value={ms.text} oninput={(e) => set({ text: value(e) })} />
-  </div>
+  <TextField
+    id={inputId("ms-to")}
+    label="To (the person's id)"
+    class="mono"
+    value={ms.recipient}
+    onchange={(v) => set({ recipient: v })}
+  />
+  <TextareaField id={inputId("ms-text")} label="Message" rows={4} value={ms.text} onchange={(v) => set({ text: v })} />
   <div class="field">
     <Label for={inputId("ms-tag")}>After 24 hours</Label>
     <Choice
@@ -75,17 +76,15 @@
     The node passes its input on.
   </p>
 {:else}
-  <div class="field" style="max-width: 120px">
-    <Label for={inputId("ms-limit")}>How many</Label>
-    <Input
-      id={inputId("ms-limit")}
-      type="number"
-      min="1"
-      max="100"
-      value={ms.limit}
-      oninput={(e) => set({ limit: Number(value(e)) })}
-    />
-  </div>
+  <NumberField
+    id={inputId("ms-limit")}
+    label="How many"
+    min="1"
+    max="100"
+    fieldStyle="max-width: 120px"
+    value={ms.limit}
+    onchange={(v) => set({ limit: v })}
+  />
   <p class="hint">Outputs a JSON list of the newest conversations, with each person's id for sending.</p>
 {/if}
 <p class="hint">

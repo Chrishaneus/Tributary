@@ -1,9 +1,10 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
   import { api } from "#lib/client/api.ts";
@@ -192,16 +193,14 @@
     {:else if resources}
       <p class="hint">This server lists no resources; enter a URI it knows.</p>
     {/if}
-    <div class="field">
-      <Label for={inputId("mcp-uri")}>Resource URI</Label>
-      <Input
-        id={inputId("mcp-uri")}
-        class="mono"
-        value={mcp.uri}
-        oninput={(e) => set({ uri: value(e) })}
-        placeholder={"file:///notes/{{input}}.md"}
-      />
-    </div>
+    <TextField
+      id={inputId("mcp-uri")}
+      label="Resource URI"
+      class="mono"
+      placeholder={"file:///notes/{{input}}.md"}
+      value={mcp.uri}
+      onchange={(v) => set({ uri: v })}
+    />
     {#if resource?.template}
       <p class="hint">Replace the parts in braces, such as <code>{"{name}"}</code>, with text or a placeholder.</p>
     {/if}
@@ -247,17 +246,14 @@
     />
   </div>
 {/if}
-<div class="field">
-  <Label for={inputId("mcp-timeout")}>Time limit (seconds, 0 for 2 minutes)</Label>
-  <Input
-    id={inputId("mcp-timeout")}
-    type="number"
-    min="0"
-    max="3600"
-    value={mcp.timeoutSeconds}
-    oninput={(e) => set({ timeoutSeconds: Number(value(e)) || 0 })}
-  />
-</div>
+<NumberField
+  id={inputId("mcp-timeout")}
+  label="Time limit (seconds, 0 for 2 minutes)"
+  min="0"
+  max="3600"
+  value={mcp.timeoutSeconds}
+  onchange={(v) => set({ timeoutSeconds: v || 0 })}
+/>
 <p class="hint">
   {#if mcp.action === "tool"}
     Placeholders go inside quoted text values. A value that is only a placeholder, like <code>"{"{{input}}"}"</code>,

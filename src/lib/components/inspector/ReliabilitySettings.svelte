@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
-  import { Input } from "#lib/components/ui/input/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import { MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/common/validation/limits.ts";
 
   interface Props {
@@ -18,27 +17,21 @@
 
 <!-- Retries and timeout, for Claude, HTTP and Browser nodes. -->
 <div class="row">
-  <div class="field">
-    <Label for={fieldId(nodeId, "retries")}>Retries</Label>
-    <Input
-      id={fieldId(nodeId, "retries")}
-      type="number"
-      min="0"
-      max={MAX_RETRIES}
-      value={retries}
-      oninput={(e) => set({ retries: Number(value(e)) })}
-    />
-  </div>
-  <div class="field">
-    <Label for={fieldId(nodeId, "timeout")}>Timeout (seconds)</Label>
-    <Input
-      id={fieldId(nodeId, "timeout")}
-      type="number"
-      min="0"
-      max={MAX_TIMEOUT_SECONDS}
-      value={timeoutSeconds}
-      oninput={(e) => set({ timeoutSeconds: Number(value(e)) })}
-    />
-  </div>
+  <NumberField
+    id={fieldId(nodeId, "retries")}
+    label="Retries"
+    min="0"
+    max={MAX_RETRIES}
+    value={retries}
+    onchange={(v) => set({ retries: v })}
+  />
+  <NumberField
+    id={fieldId(nodeId, "timeout")}
+    label="Timeout (seconds)"
+    min="0"
+    max={MAX_TIMEOUT_SECONDS}
+    value={timeoutSeconds}
+    onchange={(v) => set({ timeoutSeconds: v })}
+  />
 </div>
 <p class="hint">Retries wait 1, 2, 4… seconds between attempts. A timeout of 0 means {noTimeoutMeans}.</p>

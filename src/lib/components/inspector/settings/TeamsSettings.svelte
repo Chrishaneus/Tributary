@@ -1,12 +1,13 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/AccountField.svelte";
   import ChatWebhookFields from "#lib/components/inspector/ChatWebhookFields.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { TeamsConfig } from "#lib/common/types.ts";
 
   /** Settings fields of Teams message nodes. */
@@ -68,40 +69,40 @@
     />
   </div>
   {#if config.action === "reply"}
-    <div class="field">
-      <Label for={inputId("teams-message")}>Message to reply to</Label>
-      <Input
-        id={inputId("teams-message")}
-        class="mono"
-        value={config.message}
-        oninput={(e) => set({ message: value(e) })}
-      />
-    </div>
+    <TextField
+      id={inputId("teams-message")}
+      label="Message to reply to"
+      class="mono"
+      value={config.message}
+      onchange={(v) => set({ message: v })}
+    />
   {/if}
   {#if config.action === "channel" || config.action === "read-channel" || config.action === "reply"}
-    <div class="field">
-      <Label for={inputId("teams-channel")}>
-        Channel{config.action === "reply" ? " (if the message is an id)" : ""}
-      </Label>
-      <Input
-        id={inputId("teams-channel")}
-        class="mono"
-        value={config.channel}
-        oninput={(e) => set({ channel: value(e) })}
-      />
-    </div>
+    <TextField
+      id={inputId("teams-channel")}
+      label={`Channel${config.action === "reply" ? " (if the message is an id)" : ""}`}
+      class="mono"
+      value={config.channel}
+      onchange={(v) => set({ channel: v })}
+    />
   {/if}
   {#if config.action === "chat" || config.action === "read-chat"}
-    <div class="field">
-      <Label for={inputId("teams-chat")}>Chat</Label>
-      <Input id={inputId("teams-chat")} class="mono" value={config.chat} oninput={(e) => set({ chat: value(e) })} />
-    </div>
+    <TextField
+      id={inputId("teams-chat")}
+      label="Chat"
+      class="mono"
+      value={config.chat}
+      onchange={(v) => set({ chat: v })}
+    />
   {/if}
   {#if sends}
-    <div class="field">
-      <Label for={inputId("teams-text")}>Message</Label>
-      <Textarea id={inputId("teams-text")} rows={5} value={config.text} oninput={(e) => set({ text: value(e) })} />
-    </div>
+    <TextareaField
+      id={inputId("teams-text")}
+      label="Message"
+      rows={5}
+      value={config.text}
+      onchange={(v) => set({ text: v })}
+    />
     <div class="field">
       <Label for={inputId("teams-format")}>Format</Label>
       <Choice
@@ -116,17 +117,15 @@
     </div>
     <PlaceholderHelp />
   {:else if config.action !== "list"}
-    <div class="field" style="max-width: 120px">
-      <Label for={inputId("teams-limit")}>How many</Label>
-      <Input
-        id={inputId("teams-limit")}
-        type="number"
-        min="1"
-        max="50"
-        value={config.limit}
-        oninput={(e) => set({ limit: Number(value(e)) })}
-      />
-    </div>
+    <NumberField
+      id={inputId("teams-limit")}
+      label="How many"
+      min="1"
+      max="50"
+      fieldStyle="max-width: 120px"
+      value={config.limit}
+      onchange={(v) => set({ limit: v })}
+    />
   {/if}
   <p class="hint">
     {#if config.action === "list"}

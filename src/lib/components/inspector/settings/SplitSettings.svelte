@@ -1,9 +1,9 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { SplitConfig } from "#lib/common/types.ts";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Split nodes. */
   let {
@@ -34,10 +34,13 @@
     />
   </div>
   {#if split.mode === "separator"}
-    <div class="field" style="flex: 0 0 110px">
-      <Label for={inputId("separator")}>Separator</Label>
-      <Input id={inputId("separator")} value={split.separator} oninput={(e) => set({ separator: value(e) })} />
-    </div>
+    <TextField
+      id={inputId("separator")}
+      label="Separator"
+      fieldStyle="flex: 0 0 110px"
+      value={split.separator}
+      onchange={(v) => set({ separator: v })}
+    />
   {/if}
 </div>
 <p class="hint">

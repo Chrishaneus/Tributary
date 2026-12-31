@@ -1,9 +1,10 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { McpServerForm } from "#lib/client/mcp-settings.ts";
   import { HIDDEN_VALUE } from "#lib/common/mcp.ts";
 
@@ -58,10 +59,7 @@
   }}
 >
   <div class="row">
-    <div class="field">
-      <Label for="mcp-name">Name</Label>
-      <Input id="mcp-name" bind:value={form.name} placeholder="github" autocomplete="off" required />
-    </div>
+    <TextField id="mcp-name" label="Name" placeholder="github" autocomplete="off" required bind:value={form.name} />
     <div class="field">
       <Label for="mcp-type">Kind</Label>
       <Choice
@@ -78,28 +76,38 @@
   <p class="hint">Agent nodes name this server's tools <code>{form.name || "name"}__tool</code>.</p>
 
   {#if form.type === "stdio"}
-    <div class="field">
-      <Label for="mcp-command">Command</Label>
-      <Input id="mcp-command" class="mono" bind:value={form.command} placeholder="npx" autocomplete="off" />
-    </div>
-    <div class="field">
-      <Label for="mcp-args">Arguments, one per line</Label>
-      <Textarea id="mcp-args" class="mono" rows={3} bind:value={form.args} placeholder={ARGS_EXAMPLE} />
-    </div>
-    <div class="field">
-      <Label for="mcp-env">Environment variables, NAME=value per line</Label>
-      <Textarea
-        id="mcp-env"
-        class="mono"
-        rows={2}
-        bind:value={form.env}
-        placeholder={"GITHUB_TOKEN={{secret.GITHUB_TOKEN}}"}
-      />
-    </div>
-    <div class="field">
-      <Label for="mcp-cwd">Folder to run in (optional)</Label>
-      <Input id="mcp-cwd" class="mono" bind:value={form.cwd} placeholder="The app's folder" autocomplete="off" />
-    </div>
+    <TextField
+      id="mcp-command"
+      label="Command"
+      class="mono"
+      placeholder="npx"
+      autocomplete="off"
+      bind:value={form.command}
+    />
+    <TextareaField
+      id="mcp-args"
+      label="Arguments, one per line"
+      class="mono"
+      rows={3}
+      placeholder={ARGS_EXAMPLE}
+      bind:value={form.args}
+    />
+    <TextareaField
+      id="mcp-env"
+      label="Environment variables, NAME=value per line"
+      class="mono"
+      rows={2}
+      placeholder={"GITHUB_TOKEN={{secret.GITHUB_TOKEN}}"}
+      bind:value={form.env}
+    />
+    <TextField
+      id="mcp-cwd"
+      label="Folder to run in (optional)"
+      class="mono"
+      placeholder="The app's folder"
+      autocomplete="off"
+      bind:value={form.cwd}
+    />
     <p class="hint">
       The command runs on the machine the app runs on, with its permissions. Only add servers you trust.
     </p>
@@ -115,16 +123,14 @@
         autocomplete="off"
       />
     </div>
-    <div class="field">
-      <Label for="mcp-headers">Headers, Name: value per line</Label>
-      <Textarea
-        id="mcp-headers"
-        class="mono"
-        rows={2}
-        bind:value={form.headers}
-        placeholder={"Authorization: Bearer {{secret.EXAMPLE_TOKEN}}"}
-      />
-    </div>
+    <TextareaField
+      id="mcp-headers"
+      label="Headers, Name: value per line"
+      class="mono"
+      rows={2}
+      placeholder={"Authorization: Bearer {{secret.EXAMPLE_TOKEN}}"}
+      bind:value={form.headers}
+    />
     <fieldset class="mcp-oauth-app">
       <legend>OAuth app (optional)</legend>
       <p class="hint">
@@ -132,25 +138,24 @@
         registers Tributary on its own. Register <code>{callbackUrl}</code> as the app's redirect URL.
       </p>
       <div class="row">
-        <div class="field">
-          <Label for="mcp-client-id">Client ID</Label>
-          <Input id="mcp-client-id" class="mono" bind:value={form.clientId} autocomplete="off" />
-        </div>
-        <div class="field">
-          <Label for="mcp-client-secret">Client secret, if it has one</Label>
-          <Input
-            id="mcp-client-secret"
-            class="mono"
-            bind:value={form.clientSecret}
-            placeholder={SECRET_EXAMPLE}
-            autocomplete="off"
-          />
-        </div>
+        <TextField id="mcp-client-id" label="Client ID" class="mono" autocomplete="off" bind:value={form.clientId} />
+        <TextField
+          id="mcp-client-secret"
+          label="Client secret, if it has one"
+          class="mono"
+          placeholder={SECRET_EXAMPLE}
+          autocomplete="off"
+          bind:value={form.clientSecret}
+        />
       </div>
-      <div class="field">
-        <Label for="mcp-scope">Scopes to ask for, if the server needs them</Label>
-        <Input id="mcp-scope" class="mono" bind:value={form.scope} placeholder="read write" autocomplete="off" />
-      </div>
+      <TextField
+        id="mcp-scope"
+        label="Scopes to ask for, if the server needs them"
+        class="mono"
+        placeholder="read write"
+        autocomplete="off"
+        bind:value={form.scope}
+      />
     </fieldset>
     <p class="hint">Remote servers follow the same network rules as HTTP request nodes.</p>
   {/if}

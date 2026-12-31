@@ -1,10 +1,10 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { AwsConfig } from "#lib/common/types.ts";
 
   /** Settings fields of AWS nodes. */
@@ -44,109 +44,92 @@
     onchange={(v) => set({ action: v })}
   />
 </div>
-<div class="field">
-  <Label for={inputId("aws-region")}>Region</Label>
-  <Input
-    id={inputId("aws-region")}
-    class="mono"
-    value={aws.region}
-    oninput={(e) => set({ region: value(e) })}
-    placeholder="us-east-1"
-  />
-</div>
+<TextField
+  id={inputId("aws-region")}
+  label="Region"
+  class="mono"
+  placeholder="us-east-1"
+  value={aws.region}
+  onchange={(v) => set({ region: v })}
+/>
 {#if s3}
-  <div class="field">
-    <Label for={inputId("aws-bucket")}>Bucket</Label>
-    <Input id={inputId("aws-bucket")} class="mono" value={aws.bucket} oninput={(e) => set({ bucket: value(e) })} />
-  </div>
-  <div class="field">
-    <Label for={inputId("aws-key")}>
-      {aws.action === "s3-list" ? "Folder (empty for the top)" : "Key (file path)"}
-    </Label>
-    <Input
-      id={inputId("aws-key")}
-      class="mono"
-      value={aws.key}
-      oninput={(e) => set({ key: value(e) })}
-      placeholder={aws.action === "s3-list" ? "reports" : "reports/today.csv"}
-    />
-  </div>
+  <TextField
+    id={inputId("aws-bucket")}
+    label="Bucket"
+    class="mono"
+    value={aws.bucket}
+    onchange={(v) => set({ bucket: v })}
+  />
+  <TextField
+    id={inputId("aws-key")}
+    label={aws.action === "s3-list" ? "Folder (empty for the top)" : "Key (file path)"}
+    class="mono"
+    placeholder={aws.action === "s3-list" ? "reports" : "reports/today.csv"}
+    value={aws.key}
+    onchange={(v) => set({ key: v })}
+  />
 {:else if aws.action === "lambda-invoke"}
-  <div class="field">
-    <Label for={inputId("aws-function")}>Function name or ARN</Label>
-    <Input
-      id={inputId("aws-function")}
-      class="mono"
-      value={aws.functionName}
-      oninput={(e) => set({ functionName: value(e) })}
-    />
-  </div>
+  <TextField
+    id={inputId("aws-function")}
+    label="Function name or ARN"
+    class="mono"
+    value={aws.functionName}
+    onchange={(v) => set({ functionName: v })}
+  />
 {:else}
-  <div class="field">
-    <Label for={inputId("aws-queue")}>Queue URL</Label>
-    <Input
-      id={inputId("aws-queue")}
-      class="mono"
-      value={aws.queueUrl}
-      oninput={(e) => set({ queueUrl: value(e) })}
-      placeholder="https://sqs.us-east-1.amazonaws.com/123456789012/orders"
-    />
-  </div>
+  <TextField
+    id={inputId("aws-queue")}
+    label="Queue URL"
+    class="mono"
+    placeholder="https://sqs.us-east-1.amazonaws.com/123456789012/orders"
+    value={aws.queueUrl}
+    onchange={(v) => set({ queueUrl: v })}
+  />
 {/if}
 {#if aws.action === "s3-put" || aws.action === "lambda-invoke" || aws.action === "sqs-send"}
-  <div class="field">
-    <Label for={inputId("aws-content")}>{contentLabel}</Label>
-    <Textarea
-      id={inputId("aws-content")}
-      class="mono"
-      rows={5}
-      value={aws.content}
-      oninput={(e) => set({ content: value(e) })}
-    />
-  </div>
+  <TextareaField
+    id={inputId("aws-content")}
+    label={contentLabel}
+    class="mono"
+    rows={5}
+    value={aws.content}
+    onchange={(v) => set({ content: v })}
+  />
 {/if}
 <PlaceholderHelp />
 
 <div class="row">
-  <div class="field">
-    <Label for={inputId("aws-access-key")}>Access key secret</Label>
-    <Input
-      id={inputId("aws-access-key")}
-      class="mono"
-      value={aws.accessKeySecret}
-      oninput={(e) => set({ accessKeySecret: value(e) })}
-    />
-  </div>
-  <div class="field">
-    <Label for={inputId("aws-secret-key")}>Secret key secret</Label>
-    <Input
-      id={inputId("aws-secret-key")}
-      class="mono"
-      value={aws.secretKeySecret}
-      oninput={(e) => set({ secretKeySecret: value(e) })}
-    />
-  </div>
-</div>
-<div class="field">
-  <Label for={inputId("aws-session-token")}>Session token secret (optional)</Label>
-  <Input
-    id={inputId("aws-session-token")}
+  <TextField
+    id={inputId("aws-access-key")}
+    label="Access key secret"
     class="mono"
-    value={aws.sessionTokenSecret}
-    oninput={(e) => set({ sessionTokenSecret: value(e) })}
-    placeholder="For temporary credentials"
+    value={aws.accessKeySecret}
+    onchange={(v) => set({ accessKeySecret: v })}
+  />
+  <TextField
+    id={inputId("aws-secret-key")}
+    label="Secret key secret"
+    class="mono"
+    value={aws.secretKeySecret}
+    onchange={(v) => set({ secretKeySecret: v })}
   />
 </div>
-<div class="field">
-  <Label for={inputId("aws-endpoint")}>Endpoint (optional)</Label>
-  <Input
-    id={inputId("aws-endpoint")}
-    class="mono"
-    value={aws.endpoint}
-    oninput={(e) => set({ endpoint: value(e) })}
-    placeholder="Empty for AWS; or an S3-compatible service"
-  />
-</div>
+<TextField
+  id={inputId("aws-session-token")}
+  label="Session token secret (optional)"
+  class="mono"
+  placeholder="For temporary credentials"
+  value={aws.sessionTokenSecret}
+  onchange={(v) => set({ sessionTokenSecret: v })}
+/>
+<TextField
+  id={inputId("aws-endpoint")}
+  label="Endpoint (optional)"
+  class="mono"
+  placeholder="Empty for AWS; or an S3-compatible service"
+  value={aws.endpoint}
+  onchange={(v) => set({ endpoint: v })}
+/>
 <p class="hint">
   The keys are read from <code>SECRET_AWS_ACCESS_KEY_ID</code> and <code>SECRET_AWS_SECRET_ACCESS_KEY</code> (or the
   names above) in <code>.env</code>. Give the key only what the workflow needs, such as reading one bucket. Files are

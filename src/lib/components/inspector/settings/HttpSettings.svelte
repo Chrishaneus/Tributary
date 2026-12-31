@@ -1,12 +1,12 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { HttpConfig } from "#lib/common/types.ts";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of HTTP request nodes. */
   let {
@@ -32,26 +32,25 @@
       onchange={(v) => set({ method: v })}
     />
   </div>
-  <div class="field">
-    <Label for={inputId("url")}>URL</Label>
-    <Input id={inputId("url")} value={http.url} oninput={(e) => set({ url: value(e) })} />
-  </div>
+  <TextField id={inputId("url")} label="URL" value={http.url} onchange={(v) => set({ url: v })} />
 </div>
-<div class="field">
-  <Label for={inputId("headers")}>Headers (JSON)</Label>
-  <Textarea
-    id={inputId("headers")}
-    class="mono"
-    rows={3}
-    value={http.headers}
-    oninput={(e) => set({ headers: value(e) })}
-  />
-</div>
+<TextareaField
+  id={inputId("headers")}
+  label="Headers (JSON)"
+  class="mono"
+  rows={3}
+  value={http.headers}
+  onchange={(v) => set({ headers: v })}
+/>
 {#if http.method !== "GET"}
-  <div class="field">
-    <Label for={inputId("body")}>Body</Label>
-    <Textarea id={inputId("body")} class="mono" rows={5} value={http.body} oninput={(e) => set({ body: value(e) })} />
-  </div>
+  <TextareaField
+    id={inputId("body")}
+    label="Body"
+    class="mono"
+    rows={5}
+    value={http.body}
+    onchange={(v) => set({ body: v })}
+  />
 {/if}
 <CheckField
   id={inputId("extract")}

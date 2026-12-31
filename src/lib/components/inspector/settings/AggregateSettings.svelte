@@ -1,7 +1,7 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
-  import { Input } from "#lib/components/ui/input/index.js";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { AggregateConfig } from "#lib/common/types.ts";
 
@@ -37,25 +37,21 @@
 </div>
 <div class="row">
   {#if agg.operation !== "count"}
-    <div class="field">
-      <Label for={inputId("agg-field")}>Of field</Label>
-      <Input
-        id={inputId("agg-field")}
-        value={agg.field}
-        oninput={(e) => set({ field: value(e) })}
-        placeholder="items"
-      />
-    </div>
-  {/if}
-  <div class="field">
-    <Label for={inputId("group-by")}>Group by (optional)</Label>
-    <Input
-      id={inputId("group-by")}
-      value={agg.groupBy}
-      oninput={(e) => set({ groupBy: value(e) })}
-      placeholder="author"
+    <TextField
+      id={inputId("agg-field")}
+      label="Of field"
+      placeholder="items"
+      value={agg.field}
+      onchange={(v) => set({ field: v })}
     />
-  </div>
+  {/if}
+  <TextField
+    id={inputId("group-by")}
+    label="Group by (optional)"
+    placeholder="author"
+    value={agg.groupBy}
+    onchange={(v) => set({ groupBy: v })}
+  />
 </div>
 <p class="hint">
   The input must be a JSON list. Without grouping the output is one value; with grouping it's a JSON object with one

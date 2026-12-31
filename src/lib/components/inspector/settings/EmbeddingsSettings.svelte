@@ -1,12 +1,13 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
   import { api } from "#lib/client/api.ts";
   import { loadProviders, providers } from "#lib/client/state/model-list.svelte.ts";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { EmbeddingsConfig } from "#lib/common/types.ts";
 
   /** Settings fields of Embeddings nodes. */
@@ -68,45 +69,46 @@
     Add an OpenAI-compatible or Gemini provider under <strong>Settings › Providers</strong> first; Claude doesn't make embeddings.
   </p>
 {/if}
-<div class="field">
-  <Label for={inputId("em-model")}>Model</Label>
-  <Input
-    id={inputId("em-model")}
-    class="mono"
-    list={inputId("em-models")}
-    value={em.model}
-    oninput={(e) => set({ model: value(e) })}
-    placeholder={usualModel}
-  />
+<TextField
+  id={inputId("em-model")}
+  label="Model"
+  class="mono"
+  list={inputId("em-models")}
+  placeholder={usualModel}
+  value={em.model}
+  onchange={(v) => set({ model: v })}
+>
   <datalist id={inputId("em-models")}>
     {#each suggestions as model (model)}<option value={model}></option>{/each}
   </datalist>
-</div>
-<div class="field">
-  <Label for={inputId("em-query")}>Query</Label>
-  <Textarea id={inputId("em-query")} rows={2} value={em.query} oninput={(e) => set({ query: value(e) })} />
-</div>
-<div class="field">
-  <Label for={inputId("em-items")}>Items</Label>
-  <Textarea id={inputId("em-items")} class="mono" rows={5} value={em.items} oninput={(e) => set({ items: value(e) })} />
-</div>
+</TextField>
+<TextareaField id={inputId("em-query")} label="Query" rows={2} value={em.query} onchange={(v) => set({ query: v })} />
+<TextareaField
+  id={inputId("em-items")}
+  label="Items"
+  class="mono"
+  rows={5}
+  value={em.items}
+  onchange={(v) => set({ items: v })}
+/>
 <PlaceholderHelp />
 <div class="row">
-  <div class="field">
-    <Label for={inputId("em-field")}>Field (for a list of objects)</Label>
-    <Input id={inputId("em-field")} class="mono" value={em.field} oninput={(e) => set({ field: value(e) })} />
-  </div>
-  <div class="field" style="flex: 0 0 96px">
-    <Label for={inputId("em-top")}>How many</Label>
-    <Input
-      id={inputId("em-top")}
-      type="number"
-      min="1"
-      max="100"
-      value={em.topK}
-      oninput={(e) => set({ topK: Number(value(e)) })}
-    />
-  </div>
+  <TextField
+    id={inputId("em-field")}
+    label="Field (for a list of objects)"
+    class="mono"
+    value={em.field}
+    onchange={(v) => set({ field: v })}
+  />
+  <NumberField
+    id={inputId("em-top")}
+    label="How many"
+    min="1"
+    max="100"
+    fieldStyle="flex: 0 0 96px"
+    value={em.topK}
+    onchange={(v) => set({ topK: v })}
+  />
 </div>
 <p class="hint">
   Items are a JSON list (such as an RSS or Database node's output) or one per line. Outputs the closest items as a JSON

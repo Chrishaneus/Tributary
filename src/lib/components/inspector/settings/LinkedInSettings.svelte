@@ -1,11 +1,11 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/AccountField.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { LinkedInConfig } from "#lib/common/types.ts";
 
   /** Settings fields of LinkedIn nodes. */
@@ -36,16 +36,14 @@
   />
 </div>
 {#if li.author === "organization"}
-  <div class="field">
-    <Label for={inputId("li-org")}>Organization id</Label>
-    <Input
-      id={inputId("li-org")}
-      class="mono"
-      value={li.organizationId}
-      oninput={(e) => set({ organizationId: value(e) })}
-      placeholder="12345678"
-    />
-  </div>
+  <TextField
+    id={inputId("li-org")}
+    label="Organization id"
+    class="mono"
+    placeholder="12345678"
+    value={li.organizationId}
+    onchange={(v) => set({ organizationId: v })}
+  />
   <p class="hint">
     Needs the account connected with <strong>Connect with company pages</strong> in Settings (LinkedIn must have approved
     the app for it), and an admin or content admin role on the page.
@@ -64,9 +62,6 @@
     />
   </div>
 {/if}
-<div class="field">
-  <Label for={inputId("li-text")}>Text</Label>
-  <Textarea id={inputId("li-text")} rows={6} value={li.text} oninput={(e) => set({ text: value(e) })} />
-</div>
+<TextareaField id={inputId("li-text")} label="Text" rows={6} value={li.text} onchange={(v) => set({ text: v })} />
 <PlaceholderHelp />
 <p class="hint">Posts straight away. Outputs the new post's id and address.</p>

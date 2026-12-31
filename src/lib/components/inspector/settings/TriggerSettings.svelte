@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import type { TriggerConfig } from "#lib/common/types.ts";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Manual trigger nodes. */
   let {
@@ -18,14 +17,12 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<div class="field">
-  <Label for={inputId("sample")}>Sample input</Label>
-  <Textarea
-    id={inputId("sample")}
-    class="mono"
-    rows={6}
-    value={trigger.sampleInput}
-    oninput={(e) => set({ sampleInput: value(e) })}
-    placeholder="Used when you run without typing an input"
-  />
-</div>
+<TextareaField
+  id={inputId("sample")}
+  label="Sample input"
+  class="mono"
+  rows={6}
+  placeholder="Used when you run without typing an input"
+  value={trigger.sampleInput}
+  onchange={(v) => set({ sampleInput: v })}
+/>

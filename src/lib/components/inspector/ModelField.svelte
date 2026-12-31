@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
   import {
     loadModels,
     modelDefaults,
@@ -7,7 +8,6 @@
     providerOf,
   } from "#lib/client/state/model-list.svelte.ts";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
 
   /**
@@ -77,16 +77,14 @@
   />
 </div>
 {#if showCustom}
-  <div class="field">
-    <Label for={`${id}-id`}>{label} id</Label>
-    <Input
-      id={`${id}-id`}
-      class="mono"
-      {value}
-      oninput={(e) => onchange(e.currentTarget.value)}
-      placeholder={info && !info.claude ? "a model id, or {{input.model}}" : "claude-… or {{input.model}}"}
-    />
-  </div>
+  <TextField
+    id={`${id}-id`}
+    label={`${label} id`}
+    class="mono"
+    placeholder={info && !info.claude ? "a model id, or {{input.model}}" : "claude-… or {{input.model}}"}
+    {value}
+    {onchange}
+  />
   {#if value.includes("{{")}
     <p class="hint">
       Filled in when the node runs, such as from a webhook's JSON, and checked against the models this account can use.

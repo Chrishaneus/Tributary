@@ -1,11 +1,12 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/AccountField.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { RedditConfig } from "#lib/common/types.ts";
 
   /** Settings fields of Reddit nodes. */
@@ -37,16 +38,14 @@
   />
 </div>
 {#if r.action !== "comment"}
-  <div class="field">
-    <Label for={inputId("reddit-sub")}>Subreddit</Label>
-    <Input
-      id={inputId("reddit-sub")}
-      class="mono"
-      value={r.subreddit}
-      oninput={(e) => set({ subreddit: value(e) })}
-      placeholder="webdev"
-    />
-  </div>
+  <TextField
+    id={inputId("reddit-sub")}
+    label="Subreddit"
+    class="mono"
+    placeholder="webdev"
+    value={r.subreddit}
+    onchange={(v) => set({ subreddit: v })}
+  />
 {/if}
 {#if r.action === "post"}
   <div class="field">
@@ -61,41 +60,38 @@
       onchange={(v) => set({ kind: v })}
     />
   </div>
-  <div class="field">
-    <Label for={inputId("reddit-title")}>Title</Label>
-    <Input id={inputId("reddit-title")} value={r.title} oninput={(e) => set({ title: value(e) })} />
-  </div>
+  <TextField id={inputId("reddit-title")} label="Title" value={r.title} onchange={(v) => set({ title: v })} />
   {#if r.kind === "link"}
-    <div class="field">
-      <Label for={inputId("reddit-url")}>Link</Label>
-      <Input id={inputId("reddit-url")} class="mono" value={r.url} oninput={(e) => set({ url: value(e) })} />
-    </div>
+    <TextField id={inputId("reddit-url")} label="Link" class="mono" value={r.url} onchange={(v) => set({ url: v })} />
   {/if}
 {/if}
 {#if r.action === "comment"}
-  <div class="field">
-    <Label for={inputId("reddit-thing")}>Reply to (t3_… for a post, t1_… for a comment)</Label>
-    <Input id={inputId("reddit-thing")} class="mono" value={r.thingId} oninput={(e) => set({ thingId: value(e) })} />
-  </div>
+  <TextField
+    id={inputId("reddit-thing")}
+    label="Reply to (t3_… for a post, t1_… for a comment)"
+    class="mono"
+    value={r.thingId}
+    onchange={(v) => set({ thingId: v })}
+  />
 {/if}
 {#if (r.action === "post" && r.kind === "self") || r.action === "comment"}
-  <div class="field">
-    <Label for={inputId("reddit-text")}>Text (Markdown)</Label>
-    <Textarea id={inputId("reddit-text")} rows={5} value={r.text} oninput={(e) => set({ text: value(e) })} />
-  </div>
+  <TextareaField
+    id={inputId("reddit-text")}
+    label="Text (Markdown)"
+    rows={5}
+    value={r.text}
+    onchange={(v) => set({ text: v })}
+  />
 {/if}
 {#if r.action === "new"}
-  <div class="field">
-    <Label for={inputId("reddit-limit")}>How many</Label>
-    <Input
-      id={inputId("reddit-limit")}
-      type="number"
-      min="1"
-      max="100"
-      value={r.limit}
-      oninput={(e) => set({ limit: Number(value(e)) })}
-    />
-  </div>
+  <NumberField
+    id={inputId("reddit-limit")}
+    label="How many"
+    min="1"
+    max="100"
+    value={r.limit}
+    onchange={(v) => set({ limit: v })}
+  />
   <p class="hint">
     Outputs a JSON list of posts (full name, title, author, text, address and time), newest first; use
     <strong>Run once per item</strong> on the next node to handle each one.

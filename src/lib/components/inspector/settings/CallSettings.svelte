@@ -1,10 +1,10 @@
 <script lang="ts">
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import { api } from "#lib/client/api.ts";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { CallConfig } from "#lib/common/types.ts";
 
   /** Settings fields of Call workflow nodes. */
@@ -49,11 +49,16 @@
 {#if loadError}
   <p class="hint">Couldn't list the saved workflows: {loadError}</p>
 {/if}
-<div class="field">
-  <Label for={inputId("input")}>Input</Label>
-  <Textarea id={inputId("input")} class="mono" rows={3} value={call.input} oninput={(e) => set({ input: value(e) })} />
+<TextareaField
+  id={inputId("input")}
+  label="Input"
+  class="mono"
+  rows={3}
+  value={call.input}
+  onchange={(v) => set({ input: v })}
+>
   <PlaceholderHelp />
-</div>
+</TextareaField>
 <p class="hint">
   Runs the saved version of that workflow with this input. Its Output results become this node's output: the text itself
   when there is one Output, otherwise a JSON object keyed by result label. If it fails, this node fails.

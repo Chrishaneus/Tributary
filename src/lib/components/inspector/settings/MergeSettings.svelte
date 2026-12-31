@@ -1,9 +1,9 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { MergeConfig } from "#lib/common/types.ts";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Merge nodes. */
   let {
@@ -34,14 +34,13 @@
     />
   </div>
   {#if merge.mode === "text"}
-    <div class="field" style="flex: 0 0 110px">
-      <Label for={inputId("merge-separator")}>Separator</Label>
-      <Input
-        id={inputId("merge-separator")}
-        value={merge.separator.replaceAll("\n", "\\n")}
-        oninput={(e) => set({ separator: value(e).replaceAll("\\n", "\n") })}
-      />
-    </div>
+    <TextField
+      id={inputId("merge-separator")}
+      label="Separator"
+      fieldStyle="flex: 0 0 110px"
+      value={merge.separator.replaceAll("\n", "\\n")}
+      onchange={(v) => set({ separator: v.replaceAll("\\n", "\n") })}
+    />
   {/if}
 </div>
 <p class="hint">

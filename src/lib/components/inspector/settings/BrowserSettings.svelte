@@ -1,10 +1,10 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { BrowserConfig } from "#lib/common/types.ts";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Browser nodes. */
   let {
@@ -20,10 +20,7 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<div class="field">
-  <Label for={inputId("page-url")}>Page URL</Label>
-  <Input id={inputId("page-url")} value={browser.url} oninput={(e) => set({ url: value(e) })} />
-</div>
+<TextField id={inputId("page-url")} label="Page URL" value={browser.url} onchange={(v) => set({ url: v })} />
 <div class="field">
   <Label for={inputId("browser-action")}>Read</Label>
   <Choice
@@ -39,27 +36,23 @@
   />
 </div>
 {#if browser.action === "selector"}
-  <div class="field">
-    <Label for={inputId("selector")}>CSS selector</Label>
-    <Input
-      id={inputId("selector")}
-      class="mono"
-      value={browser.selector}
-      oninput={(e) => set({ selector: value(e) })}
-      placeholder="article h2"
-    />
-  </div>
-{/if}
-<div class="field">
-  <Label for={inputId("wait-for")}>Wait for (optional)</Label>
-  <Input
-    id={inputId("wait-for")}
+  <TextField
+    id={inputId("selector")}
+    label="CSS selector"
     class="mono"
-    value={browser.waitFor}
-    oninput={(e) => set({ waitFor: value(e) })}
-    placeholder=".results"
+    placeholder="article h2"
+    value={browser.selector}
+    onchange={(v) => set({ selector: v })}
   />
-</div>
+{/if}
+<TextField
+  id={inputId("wait-for")}
+  label="Wait for (optional)"
+  class="mono"
+  placeholder=".results"
+  value={browser.waitFor}
+  onchange={(v) => set({ waitFor: v })}
+/>
 <p class="hint">
   Opens the page in headless Chromium, so pages that build their content with JavaScript work too. "Wait for" waits
   until an element matching the selector appears. Matching elements and links come out as JSON lists.

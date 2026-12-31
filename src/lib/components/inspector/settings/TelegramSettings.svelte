@@ -1,11 +1,13 @@
 <script lang="ts">
+  import SecretName from "#lib/components/controls/SecretName.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { TelegramConfig } from "#lib/common/types.ts";
 
   /** Settings fields of Telegram nodes. */
@@ -35,14 +37,8 @@
   />
 </div>
 {#if tg.action === "send"}
-  <div class="field">
-    <Label for={inputId("tg-chat")}>Chat</Label>
-    <Input id={inputId("tg-chat")} class="mono" value={tg.chatId} oninput={(e) => set({ chatId: value(e) })} />
-  </div>
-  <div class="field">
-    <Label for={inputId("tg-text")}>Message</Label>
-    <Textarea id={inputId("tg-text")} rows={5} value={tg.text} oninput={(e) => set({ text: value(e) })} />
-  </div>
+  <TextField id={inputId("tg-chat")} label="Chat" class="mono" value={tg.chatId} onchange={(v) => set({ chatId: v })} />
+  <TextareaField id={inputId("tg-text")} label="Message" rows={5} value={tg.text} onchange={(v) => set({ text: v })} />
   <div class="row">
     <div class="field">
       <Label for={inputId("tg-format")}>Formatting</Label>
@@ -57,10 +53,13 @@
         onchange={(v) => set({ parseMode: v })}
       />
     </div>
-    <div class="field">
-      <Label for={inputId("tg-reply")}>Reply to (optional)</Label>
-      <Input id={inputId("tg-reply")} class="mono" value={tg.replyTo} oninput={(e) => set({ replyTo: value(e) })} />
-    </div>
+    <TextField
+      id={inputId("tg-reply")}
+      label="Reply to (optional)"
+      class="mono"
+      value={tg.replyTo}
+      onchange={(v) => set({ replyTo: v })}
+    />
   </div>
   <CheckField
     id={inputId("tg-silent")}
@@ -75,27 +74,28 @@
     passes its input on.
   </p>
 {:else}
-  <div class="field" style="max-width: 120px">
-    <Label for={inputId("tg-limit")}>How many</Label>
-    <Input
-      id={inputId("tg-limit")}
-      type="number"
-      min="1"
-      max="100"
-      value={tg.limit}
-      oninput={(e) => set({ limit: Number(value(e)) })}
-    />
-  </div>
+  <NumberField
+    id={inputId("tg-limit")}
+    label="How many"
+    min="1"
+    max="100"
+    fieldStyle="max-width: 120px"
+    value={tg.limit}
+    onchange={(v) => set({ limit: v })}
+  />
   <p class="hint">
     Outputs a JSON list of the messages the bot got in the last 24 hours, with each chat's id: send the bot a message,
     then run this to find a chat's id. It doesn't work while the bot has a webhook set.
   </p>
 {/if}
-<div class="field">
-  <Label for={inputId("tg-token")}>Bot token secret</Label>
-  <Input id={inputId("tg-token")} class="mono" value={tg.tokenSecret} oninput={(e) => set({ tokenSecret: value(e) })} />
-</div>
+<TextField
+  id={inputId("tg-token")}
+  label="Bot token secret"
+  class="mono"
+  value={tg.tokenSecret}
+  onchange={(v) => set({ tokenSecret: v })}
+/>
 <p class="hint">
   Create a bot by messaging <code>@BotFather</code> on Telegram, and put the token it gives you in <code>.env</code> as
-  <code>SECRET_{tg.tokenSecret || "NAME"}</code>.
+  <SecretName name={tg.tokenSecret} />.
 </p>

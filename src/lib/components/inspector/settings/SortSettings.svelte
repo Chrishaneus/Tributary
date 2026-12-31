@@ -1,7 +1,7 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
-  import { Input } from "#lib/components/ui/input/index.js";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { SortConfig } from "#lib/common/types.ts";
 
@@ -19,15 +19,13 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<div class="field">
-  <Label for={inputId("sort-field")}>Sort by field (optional)</Label>
-  <Input
-    id={inputId("sort-field")}
-    value={sort.field}
-    oninput={(e) => set({ field: value(e) })}
-    placeholder="the items themselves"
-  />
-</div>
+<TextField
+  id={inputId("sort-field")}
+  label="Sort by field (optional)"
+  placeholder="the items themselves"
+  value={sort.field}
+  onchange={(v) => set({ field: v })}
+/>
 <div class="row">
   <div class="field">
     <Label for={inputId("order")}>Order</Label>

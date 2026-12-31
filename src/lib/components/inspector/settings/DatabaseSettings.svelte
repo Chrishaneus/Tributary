@@ -1,9 +1,11 @@
 <script lang="ts">
+  import SecretName from "#lib/components/controls/SecretName.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
-  import { Input } from "#lib/components/ui/input/index.js";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { DatabaseConfig } from "#lib/common/types.ts";
   import { MAX_DB_ROWS } from "#lib/common/validation/limits.ts";
 
@@ -36,60 +38,55 @@
     />
   </div>
   {#if db.engine === "postgres"}
-    <div class="field">
-      <Label for={inputId("connection")}>Connection secret</Label>
-      <Input
-        id={inputId("connection")}
-        class="mono"
-        value={db.connectionSecret}
-        oninput={(e) => set({ connectionSecret: value(e) })}
-      />
-    </div>
+    <TextField
+      id={inputId("connection")}
+      label="Connection secret"
+      class="mono"
+      value={db.connectionSecret}
+      onchange={(v) => set({ connectionSecret: v })}
+    />
   {:else}
-    <div class="field">
-      <Label for={inputId("sqlite-file")}>Database file</Label>
-      <Input
-        id={inputId("sqlite-file")}
-        class="mono"
-        value={db.sqlitePath}
-        oninput={(e) => set({ sqlitePath: value(e) })}
-        placeholder="shop.db"
-      />
-    </div>
+    <TextField
+      id={inputId("sqlite-file")}
+      label="Database file"
+      class="mono"
+      placeholder="shop.db"
+      value={db.sqlitePath}
+      onchange={(v) => set({ sqlitePath: v })}
+    />
   {/if}
 </div>
-<div class="field">
-  <Label for={inputId("query")}>SQL</Label>
-  <Textarea
-    id={inputId("query")}
-    class="mono"
-    rows={6}
-    spellcheck={false}
-    value={db.query}
-    oninput={(e) => set({ query: value(e) })}
-  />
-</div>
-<div class="field">
-  <Label for={inputId("params")}>Parameters, one per line (for {marker})</Label>
-  <Textarea id={inputId("params")} class="mono" rows={3} value={db.params} oninput={(e) => set({ params: value(e) })} />
-</div>
-<div class="field">
-  <Label for={inputId("max-rows")}>At most this many rows</Label>
-  <Input
-    id={inputId("max-rows")}
-    type="number"
-    min="1"
-    max={MAX_DB_ROWS}
-    value={db.maxRows}
-    oninput={(e) => set({ maxRows: Number(value(e)) })}
-  />
-</div>
+<TextareaField
+  id={inputId("query")}
+  label="SQL"
+  class="mono"
+  rows={6}
+  spellcheck={false}
+  value={db.query}
+  onchange={(v) => set({ query: v })}
+/>
+<TextareaField
+  id={inputId("params")}
+  label={`Parameters, one per line (for ${marker})`}
+  class="mono"
+  rows={3}
+  value={db.params}
+  onchange={(v) => set({ params: v })}
+/>
+<NumberField
+  id={inputId("max-rows")}
+  label="At most this many rows"
+  min="1"
+  max={MAX_DB_ROWS}
+  value={db.maxRows}
+  onchange={(v) => set({ maxRows: v })}
+/>
 <p class="hint">
   Queries are read-only: Postgres runs them in a read-only transaction that's rolled back, and SQLite files are opened
   read-only. Put values from the input under Parameters, for example <code>{"{{input}}"}</code>, and refer to them as
   {marker} in the SQL. They never become part of the SQL text, so they can't change the query.
-  {#if db.engine === "postgres"}Set <code>SECRET_{db.connectionSecret || "NAME"}</code> in <code>.env</code> to a URL
-    such as <code>postgres://user:password@host:5432/db</code>.{:else}The file must be inside the files folder (<code>
+  {#if db.engine === "postgres"}Set <SecretName name={db.connectionSecret} /> in <code>.env</code> to a URL such as
+    <code>postgres://user:password@host:5432/db</code>.{:else}The file must be inside the files folder (<code>
       data/files
     </code>).{/if} The output is a JSON list of rows.
 </p>

@@ -1,8 +1,7 @@
 <script lang="ts">
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import { onDestroy } from "svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import McpServerForm from "#lib/components/settings/McpServerForm.svelte";
   import { api } from "#lib/client/api.ts";
   import {
@@ -280,10 +279,14 @@
         usePasted();
       }}
     >
-      <div class="field">
-        <Label for="mcp-paste">Server JSON</Label>
-        <Textarea id="mcp-paste" class="mono" rows={7} bind:value={pasting.text} placeholder={PASTE_EXAMPLE} />
-      </div>
+      <TextareaField
+        id="mcp-paste"
+        label="Server JSON"
+        class="mono"
+        rows={7}
+        placeholder={PASTE_EXAMPLE}
+        bind:value={pasting.text}
+      />
       <p class="hint">
         Paste the settings from a server's README or another app's file: <code>{'{ "mcpServers": … }'}</code>, a
         <code>"name": {"{ … }"}</code> entry, or one server's settings. One server opens in the form to check before adding;

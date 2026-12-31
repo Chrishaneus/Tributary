@@ -1,8 +1,8 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { SwitchConfig } from "#lib/common/types.ts";
@@ -34,15 +34,13 @@
       onchange={(v) => set({ mode: v })}
     />
   </div>
-  <div class="field">
-    <Label for={inputId("switch-field")}>JSON field (optional)</Label>
-    <Input
-      id={inputId("switch-field")}
-      value={sw.field}
-      oninput={(e) => set({ field: value(e) })}
-      placeholder="whole input"
-    />
-  </div>
+  <TextField
+    id={inputId("switch-field")}
+    label="JSON field (optional)"
+    placeholder="whole input"
+    value={sw.field}
+    onchange={(v) => set({ field: v })}
+  />
 </div>
 <div class="field">
   <Label for={inputId("cases")}>Cases, one per line</Label>

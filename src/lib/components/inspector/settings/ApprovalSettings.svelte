@@ -1,9 +1,8 @@
 <script lang="ts">
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { ApprovalConfig } from "#lib/common/types.ts";
   import { MAX_APPROVAL_MINUTES } from "#lib/common/validation/limits.ts";
 
@@ -21,28 +20,23 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<div class="field">
-  <Label for={inputId("ask")}>What to ask</Label>
-  <Textarea
-    id={inputId("ask")}
-    class="mono"
-    rows={5}
-    value={approval.message}
-    oninput={(e) => set({ message: value(e) })}
-  />
-</div>
+<TextareaField
+  id={inputId("ask")}
+  label="What to ask"
+  class="mono"
+  rows={5}
+  value={approval.message}
+  onchange={(v) => set({ message: v })}
+/>
 <PlaceholderHelp />
-<div class="field">
-  <Label for={inputId("approval-timeout")}>Wait at most (minutes)</Label>
-  <Input
-    id={inputId("approval-timeout")}
-    type="number"
-    min="1"
-    max={MAX_APPROVAL_MINUTES}
-    value={approval.timeoutMinutes}
-    oninput={(e) => set({ timeoutMinutes: Number(value(e)) })}
-  />
-</div>
+<NumberField
+  id={inputId("approval-timeout")}
+  label="Wait at most (minutes)"
+  min="1"
+  max={MAX_APPROVAL_MINUTES}
+  value={approval.timeoutMinutes}
+  onchange={(v) => set({ timeoutMinutes: v })}
+/>
 <p class="hint">
   The run pauses here and the question appears under <strong>Approvals</strong> in the side panel, also for runs started
   by a webhook or a schedule. Approving continues down the <code>approved</code> branch, rejecting down

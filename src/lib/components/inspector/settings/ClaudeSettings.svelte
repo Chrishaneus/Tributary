@@ -1,4 +1,6 @@
 <script lang="ts">
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
   import ModelField from "#lib/components/inspector/ModelField.svelte";
   import { effectiveModel, modelInfo, providerOf } from "#lib/client/state/model-list.svelte.ts";
   import ProviderField from "#lib/components/inspector/ProviderField.svelte";
@@ -6,11 +8,9 @@
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { ClaudeConfig } from "#lib/common/types.ts";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Claude nodes. */
   let {
@@ -51,28 +51,25 @@
   onchange={(fallbackModel) => set({ fallbackModel })}
 />
 <p class="hint">Tried when the model is overloaded or no longer offered, after any retries.</p>
-<div class="field">
-  <Label for={inputId("system")}>System prompt</Label>
-  <Textarea
-    id={inputId("system")}
-    class="mono"
-    rows={3}
-    value={claude.system}
-    oninput={(e) => set({ system: value(e) })}
-    placeholder="Optional: role and rules for Claude"
-  />
-</div>
-<div class="field">
-  <Label for={inputId("prompt")}>Prompt</Label>
-  <Textarea
-    id={inputId("prompt")}
-    class="mono"
-    rows={8}
-    value={claude.prompt}
-    oninput={(e) => set({ prompt: value(e) })}
-  />
+<TextareaField
+  id={inputId("system")}
+  label="System prompt"
+  class="mono"
+  rows={3}
+  placeholder="Optional: role and rules for Claude"
+  value={claude.system}
+  onchange={(v) => set({ system: v })}
+/>
+<TextareaField
+  id={inputId("prompt")}
+  label="Prompt"
+  class="mono"
+  rows={8}
+  value={claude.prompt}
+  onchange={(v) => set({ prompt: v })}
+>
   <PlaceholderHelp />
-</div>
+</TextareaField>
 <div class="row">
   {#if features?.effort !== false}
     <div class="field">
@@ -85,18 +82,15 @@
       />
     </div>
   {/if}
-  <div class="field">
-    <Label for={inputId("max-tokens")}>Max tokens</Label>
-    <Input
-      id={inputId("max-tokens")}
-      type="number"
-      min="256"
-      max={maxTokensFor(info)}
-      step="256"
-      value={claude.maxTokens}
-      oninput={(e) => set({ maxTokens: Number(value(e)) })}
-    />
-  </div>
+  <NumberField
+    id={inputId("max-tokens")}
+    label="Max tokens"
+    min="256"
+    max={maxTokensFor(info)}
+    step="256"
+    value={claude.maxTokens}
+    onchange={(v) => set({ maxTokens: v })}
+  />
 </div>
 {#if features?.effort !== false}
   <p class="hint">Higher effort lets Claude think longer: better on hard tasks, slower and costlier.</p>
@@ -148,17 +142,15 @@
   />
 </div>
 {#if claude.outputFormat === "json"}
-  <div class="field">
-    <Label for={inputId("schema")}>JSON schema</Label>
-    <Textarea
-      id={inputId("schema")}
-      class="mono"
-      rows={8}
-      value={claude.jsonSchema}
-      oninput={(e) => set({ jsonSchema: value(e) })}
-      placeholder={'{"type": "object", "properties": {"urgency": {"type": "string", "enum": ["urgent", "routine"]}}, "required": ["urgency"], "additionalProperties": false}'}
-    />
-  </div>
+  <TextareaField
+    id={inputId("schema")}
+    label="JSON schema"
+    class="mono"
+    rows={8}
+    placeholder={'{"type": "object", "properties": {"urgency": {"type": "string", "enum": ["urgent", "routine"]}}, "required": ["urgency"], "additionalProperties": false}'}
+    value={claude.jsonSchema}
+    onchange={(v) => set({ jsonSchema: v })}
+  />
   <p class="hint">
     Claude's reply will be JSON matching this schema. Read a field with an If node in "JSON field" mode.
   </p>

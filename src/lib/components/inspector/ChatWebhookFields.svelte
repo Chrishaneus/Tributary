@@ -1,10 +1,10 @@
 <script lang="ts">
+  import SecretName from "#lib/components/controls/SecretName.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
   import type { Snippet } from "svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { ChatWebhookConfig } from "#lib/common/types.ts";
 
   interface Props {
@@ -21,21 +21,23 @@
 </script>
 
 <!-- Message and webhook secret, shared by the Slack, Discord and Teams nodes. -->
-<div class="field">
-  <Label for={inputId("text")}>Message</Label>
-  <Textarea id={inputId("text")} class="mono" rows={5} value={config.text} oninput={(e) => set({ text: value(e) })} />
-</div>
+<TextareaField
+  id={inputId("text")}
+  label="Message"
+  class="mono"
+  rows={5}
+  value={config.text}
+  onchange={(v) => set({ text: v })}
+/>
 <PlaceholderHelp />
-<div class="field">
-  <Label for={inputId("webhook")}>Webhook URL secret</Label>
-  <Input
-    id={inputId("webhook")}
-    class="mono"
-    value={config.webhookSecret}
-    oninput={(e) => set({ webhookSecret: value(e) })}
-  />
-</div>
+<TextField
+  id={inputId("webhook")}
+  label="Webhook URL secret"
+  class="mono"
+  value={config.webhookSecret}
+  onchange={(v) => set({ webhookSecret: v })}
+/>
 <p class="hint">
-  {@render help()} Put its URL in <code>.env</code> as <code>SECRET_{config.webhookSecret || "NAME"}</code>. The node
-  passes its input on unchanged, so a workflow can carry on after it.
+  {@render help()} Put its URL in <code>.env</code> as <SecretName name={config.webhookSecret} />. The node passes its
+  input on unchanged, so a workflow can carry on after it.
 </p>

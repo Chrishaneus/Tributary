@@ -1,10 +1,10 @@
 <script lang="ts">
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { GcpConfig } from "#lib/common/types.ts";
 
   /** Settings fields of Google Cloud nodes. */
@@ -48,22 +48,21 @@
   />
 </div>
 {#if storage}
-  <div class="field">
-    <Label for={inputId("gcp-bucket")}>Bucket</Label>
-    <Input id={inputId("gcp-bucket")} class="mono" value={gcp.bucket} oninput={(e) => set({ bucket: value(e) })} />
-  </div>
-  <div class="field">
-    <Label for={inputId("gcp-object")}>
-      {gcp.action === "gcs-list" ? "Folder (empty for the top)" : "Object (file path)"}
-    </Label>
-    <Input
-      id={inputId("gcp-object")}
-      class="mono"
-      value={gcp.object}
-      oninput={(e) => set({ object: value(e) })}
-      placeholder={gcp.action === "gcs-list" ? "reports" : "reports/today.csv"}
-    />
-  </div>
+  <TextField
+    id={inputId("gcp-bucket")}
+    label="Bucket"
+    class="mono"
+    value={gcp.bucket}
+    onchange={(v) => set({ bucket: v })}
+  />
+  <TextField
+    id={inputId("gcp-object")}
+    label={gcp.action === "gcs-list" ? "Folder (empty for the top)" : "Object (file path)"}
+    class="mono"
+    placeholder={gcp.action === "gcs-list" ? "reports" : "reports/today.csv"}
+    value={gcp.object}
+    onchange={(v) => set({ object: v })}
+  />
 {:else if gcp.action === "run-call"}
   <div class="row">
     <div class="field" style="flex: 0 0 96px">
@@ -78,57 +77,52 @@
         onchange={(v) => set({ method: v })}
       />
     </div>
-    <div class="field">
-      <Label for={inputId("gcp-url")}>URL</Label>
-      <Input
-        id={inputId("gcp-url")}
-        class="mono"
-        value={gcp.url}
-        oninput={(e) => set({ url: value(e) })}
-        placeholder="https://report-abc123-uc.a.run.app/"
-      />
-    </div>
+    <TextField
+      id={inputId("gcp-url")}
+      label="URL"
+      class="mono"
+      placeholder="https://report-abc123-uc.a.run.app/"
+      value={gcp.url}
+      onchange={(v) => set({ url: v })}
+    />
   </div>
 {:else}
-  <div class="field">
-    <Label for={inputId("gcp-topic")}>Topic</Label>
-    <Input
-      id={inputId("gcp-topic")}
-      class="mono"
-      value={gcp.topic}
-      oninput={(e) => set({ topic: value(e) })}
-      placeholder="orders, or projects/my-project/topics/orders"
-    />
-  </div>
+  <TextField
+    id={inputId("gcp-topic")}
+    label="Topic"
+    class="mono"
+    placeholder="orders, or projects/my-project/topics/orders"
+    value={gcp.topic}
+    onchange={(v) => set({ topic: v })}
+  />
 {/if}
 {#if hasContent}
-  <div class="field">
-    <Label for={inputId("gcp-content")}>{contentLabel}</Label>
-    <Textarea
-      id={inputId("gcp-content")}
-      class="mono"
-      rows={5}
-      value={gcp.content}
-      oninput={(e) => set({ content: value(e) })}
-    />
-  </div>
+  <TextareaField
+    id={inputId("gcp-content")}
+    label={contentLabel}
+    class="mono"
+    rows={5}
+    value={gcp.content}
+    onchange={(v) => set({ content: v })}
+  />
 {/if}
 <PlaceholderHelp />
 
-<div class="field">
-  <Label for={inputId("gcp-key")}>Service account key secret</Label>
-  <Input id={inputId("gcp-key")} class="mono" value={gcp.keySecret} oninput={(e) => set({ keySecret: value(e) })} />
-</div>
-<div class="field">
-  <Label for={inputId("gcp-endpoint")}>Endpoint (optional)</Label>
-  <Input
-    id={inputId("gcp-endpoint")}
-    class="mono"
-    value={gcp.endpoint}
-    oninput={(e) => set({ endpoint: value(e) })}
-    placeholder="Empty for Google; or an emulator"
-  />
-</div>
+<TextField
+  id={inputId("gcp-key")}
+  label="Service account key secret"
+  class="mono"
+  value={gcp.keySecret}
+  onchange={(v) => set({ keySecret: v })}
+/>
+<TextField
+  id={inputId("gcp-endpoint")}
+  label="Endpoint (optional)"
+  class="mono"
+  placeholder="Empty for Google; or an emulator"
+  value={gcp.endpoint}
+  onchange={(v) => set({ endpoint: v })}
+/>
 <p class="hint">
   The service account's JSON key is read from <code>SECRET_GCP_SERVICE_ACCOUNT</code> (or the name above) in
   <code>.env</code>, as the file's text or in base64. Give the account only the roles the workflow needs, such as
