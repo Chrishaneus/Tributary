@@ -1,12 +1,12 @@
 // Many runs at once (from the editor, the scheduler, or both) must each end up in the history whole,
 // while the history is being read and the workflow saved at the same time.
 import { describe, expect, it, vi } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants";
-import type { NodeKind, RunEvent, Workflow, WorkflowNode } from "#lib/common/types";
+import type { RunEvent, Workflow } from "#lib/common/types";
 import { runScheduled } from "#lib/server/scheduler.ts";
 import { historyDb } from "#lib/server/storage/history-db.ts";
 import { getRun, listRuns, MAX_RUNS_PER_WORKFLOW } from "#lib/server/storage/runs.ts";
 import { getWorkflow, saveWorkflow } from "#lib/server/storage/workflows.ts";
+import { edge, makeWorkflow, node } from "#lib/testing/workflow-builders.ts";
 import * as run from "../run/+server";
 
 vi.mock("$app/env/private", () => ({
@@ -22,37 +22,20 @@ vi.mock("$app/env/private", () => ({
   DEFAULT_CLAUDE_MODEL: "claude-opus-5-5",
 }));
 
-function node<K extends NodeKind>(
-  id: string,
-  kind: K,
-  config: Record<string, unknown> = {},
-): WorkflowNode {
-  return {
-    id,
-    type: "workflow",
-    position: { x: 0, y: 0 },
-    data: { kind, label: id, config: { ...NODE_DEFAULTS[kind].config, ...config } },
-  } as WorkflowNode;
-}
-
 /** Trigger → Claude (mocked, which takes a few milliseconds per word, so runs overlap) → Output. */
-function makeWorkflow(id: string): Workflow {
-  return {
-    id,
-    name: `Concurrent ${id}`,
-    description: "",
-    nodes: [
+const echoing = (id: string): Workflow => ({
+  ...makeWorkflow(
+    [
       node("trigger", "trigger"),
       node("claude", "claude", { prompt: "Echo {{input}} one two three four five six" }),
       node("out", "output"),
     ],
-    edges: [
-      { id: "t-c", source: "trigger", target: "claude" },
-      { id: "c-o", source: "claude", target: "out" },
-    ],
-    schedule: { enabled: true, cron: "0 9 * * 1", input: "scheduled" },
-  };
-}
+    [edge("trigger", "claude"), edge("claude", "out")],
+  ),
+  id,
+  name: `Concurrent ${id}`,
+  schedule: { enabled: true, cron: "0 9 * * 1", input: "scheduled" },
+});
 
 async function runFromEditor(
   workflow: Workflow,
@@ -113,7 +96,7 @@ async function expectHistoryFilesWhole(workflowId: string) {
 
 describe("concurrent runs", () => {
   it("records every run from the editor whole, while the history is read", async () => {
-    const workflow = makeWorkflow("editor-runs");
+    const workflow = echoing("editor-runs");
 
     await saveWorkflow(workflow);
 
@@ -153,7 +136,7 @@ describe("concurrent runs", () => {
   });
 
   it(`keeps only the newest ${MAX_RUNS_PER_WORKFLOW} when more runs than that finish at once`, async () => {
-    const workflow = makeWorkflow("many-runs");
+    const workflow = echoing("many-runs");
 
     await saveWorkflow(workflow);
     await Promise.all(Array.from({ length: MAX_RUNS_PER_WORKFLOW + 15 }, (_, i) => runFromEditor(workflow, `n-${i}`)));
@@ -162,7 +145,7 @@ describe("concurrent runs", () => {
   });
 
   it("records overlapping scheduled and editor runs, while the workflow is saved again and again", async () => {
-    const workflow = makeWorkflow("scheduled-runs");
+    const workflow = echoing("scheduled-runs");
 
     await saveWorkflow(workflow);
 

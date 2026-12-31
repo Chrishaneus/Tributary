@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { Workflow } from "#lib/common/types";
+import { edge } from "#lib/testing/workflow-builders.ts";
 
 const env = vi.hoisted(() => ({
   MOCK_CLAUDE: false,
@@ -38,6 +39,7 @@ const { likelyKinds, NODE_GUIDE, workflowFormat } = await import("#lib/server/ge
 const { streamed } = await import("#lib/server/generator/stream.ts");
 
 const signal = () => new AbortController().signal;
+/** A node as a model writes it: without the settings it leaves out, or a kind that doesn't exist. */
 const node = (
   id: string,
   kind: string,
@@ -46,17 +48,6 @@ const node = (
 ) => ({
   id,
   data: { kind, label, config },
-});
-
-const edge = (
-  source: string,
-  target: string,
-  sourceHandle: string | null = null,
-) => ({
-  id: `${source}-${target}`,
-  source,
-  target,
-  sourceHandle,
 });
 
 const good = {

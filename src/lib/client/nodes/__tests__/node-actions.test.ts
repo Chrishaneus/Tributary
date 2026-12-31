@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { Edge } from "@xyflow/svelte";
 import {
   addFromPalette,
   addNodeAfter,
@@ -12,34 +11,17 @@ import {
   outputsOf,
 } from "#lib/client/nodes/node-actions.ts";
 import type { FlowNode } from "#lib/client/nodes/types.ts";
-import { makeNode } from "#lib/client/nodes/node-factory.ts";
 import type { NodeKind } from "#lib/common/types";
-
-const at = (
-  kind: NodeKind,
-  id: string,
-  x: number,
-  y = 0,
-): FlowNode => ({
-  ...makeNode(kind, {
-    x,
-    y,
-  }),
-  id,
-});
-const edge = (
-  source: string,
-  target: string,
-  sourceHandle?: string,
-): Edge => ({
-  id: `${source}-${target}`,
-  source,
-  target,
-  ...(sourceHandle ? { sourceHandle } : {}),
-});
+import { flowNode } from "#lib/testing/editor-builders.ts";
+import { edge } from "#lib/testing/workflow-builders.ts";
 
 const graph = () => ({
-  nodes: [at("trigger", "t", 0), at("condition", "if", 300), at("template", "a", 600), at("output", "o", 900)],
+  nodes: [
+    flowNode("t", "trigger", { x: 0 }),
+    flowNode("if", "condition", { x: 300 }),
+    flowNode("a", "template", { x: 600 }),
+    flowNode("o", "output", { x: 900 }),
+  ],
   edges: [edge("t", "if"), edge("if", "a", "true"), edge("a", "o")],
 });
 
@@ -116,10 +98,10 @@ describe("node actions", () => {
   });
 
   it("inserts a node into a connection, keeping the branch it came from", () => {
-    const result = insertOnEdge(graph(), "if-a", "wait")!;
+    const result = insertOnEdge(graph(), "if-a-true", "wait")!;
     const id = result.added.id;
 
-    expect(result.edges.find((edge) => edge.id === "if-a")).toBeUndefined();
+    expect(result.edges.find((edge) => edge.id === "if-a-true")).toBeUndefined();
     expect(result.edges).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -133,11 +115,24 @@ describe("node actions", () => {
         }),
       ]),
     );
-    expect(insertOnEdge(graph(), "if-a", "trigger")).toBeNull();
+    expect(insertOnEdge(graph(), "if-a-true", "trigger")).toBeNull();
   });
 
   it("aligns nodes on their left edges, tops or middles", () => {
-    const nodes = [at("template", "a", 100, 50), at("template", "b", 40, 200), at("template", "c", 500, 0)];
+    const nodes = [
+      flowNode("a", "template", {
+        x: 100,
+        y: 50,
+      }),
+      flowNode("b", "template", {
+        x: 40,
+        y: 200,
+      }),
+      flowNode("c", "template", {
+        x: 500,
+        y: 0,
+      }),
+    ];
     const ids = new Set(["a", "b"]);
 
     expect(alignNodes(nodes, ids, "left").map((node) => node.position.x)).toEqual([40, 40, 500]);
@@ -169,7 +164,15 @@ describe("adding a node from the palette", () => {
 
   it("puts it beside a node with branches, or an Output, without connecting it", () => {
     for (const kind of ["condition", "switch", "classify", "approval", "output"] as NodeKind[]) {
-      const start = { nodes: [at(kind, "from", 300, 100)], edges: [] };
+      const start = {
+        nodes: [
+          flowNode("from", kind, {
+            x: 300,
+            y: 100,
+          }),
+        ],
+        edges: [],
+      };
       const result = addFromPalette({
         graph: start,
         kind: "wait",

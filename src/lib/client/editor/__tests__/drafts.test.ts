@@ -7,8 +7,8 @@ import {
   savedSinceDraft,
 } from "#lib/client/editor/drafts.ts";
 import { memoryStorage } from "#lib/client/editor/__tests__/memory-storage.ts";
-import { starterWorkflow } from "#lib/client/workflow-factory.ts";
 import type { Workflow } from "#lib/common/types";
+import { namedWorkflow } from "#lib/testing/editor-builders.ts";
 
 function setup(start = 1_000_000) {
   let time = start;
@@ -18,12 +18,14 @@ function setup(start = 1_000_000) {
   return { storage, store, advance: (ms: number) => (time += ms) };
 }
 
-const makeWorkflow = (name = "Untitled workflow"): Workflow => ({ ...starterWorkflow(), name });
-
 describe("DraftStore", () => {
   it("keeps a draft without the webhook token or save time", () => {
     const { store } = setup();
-    const workflow = { ...makeWorkflow(), webhook: { token: "secret-token" }, updatedAt: "2026-01-01T00:00:00.000Z" };
+    const workflow = {
+      ...namedWorkflow("Untitled workflow"),
+      webhook: { token: "secret-token" },
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
 
     expect(store.save(workflow, "2026-01-01T00:00:00.000Z")).toBe(true);
 
@@ -40,8 +42,8 @@ describe("DraftStore", () => {
 
   it("lists drafts newest first and removes them", () => {
     const { store, advance } = setup();
-    const older = makeWorkflow("A");
-    const newer = makeWorkflow("B");
+    const older = namedWorkflow("A");
+    const newer = namedWorkflow("B");
 
     store.save(older);
     advance(1000);
@@ -69,12 +71,12 @@ describe("DraftStore", () => {
 
   it("deletes drafts older than 30 days", () => {
     const { store, advance } = setup();
-    const old = makeWorkflow("Old");
+    const old = namedWorkflow("Old");
 
     store.save(old);
     advance(DRAFT_MAX_AGE_MS - 1000);
 
-    const recent = makeWorkflow("Recent");
+    const recent = namedWorkflow("Recent");
 
     store.save(recent);
     advance(2000);
@@ -85,20 +87,20 @@ describe("DraftStore", () => {
   it("turning drafts off deletes them and keeps no more until turned on", () => {
     const { storage, store } = setup();
 
-    store.save(makeWorkflow());
+    store.save(namedWorkflow("Untitled workflow"));
     store.setEnabled(false);
     expect(store.enabled).toBe(false);
     expect(store.list()).toEqual([]);
-    expect(store.save(makeWorkflow())).toBe(false);
+    expect(store.save(namedWorkflow("Untitled workflow"))).toBe(false);
 
     // The choice is kept in the browser, so a new store (a reload) sees it.
     expect(new DraftStore(storage).enabled).toBe(false);
     store.setEnabled(true);
-    expect(store.save(makeWorkflow())).toBe(true);
+    expect(store.save(namedWorkflow("Untitled workflow"))).toBe(true);
   });
 
   it("fails quietly without storage or when the browser refuses", () => {
-    expect(new DraftStore(undefined).save(makeWorkflow())).toBe(false);
+    expect(new DraftStore(undefined).save(namedWorkflow("Untitled workflow"))).toBe(false);
     expect(new DraftStore(undefined).list()).toEqual([]);
 
     const full = {
@@ -108,13 +110,13 @@ describe("DraftStore", () => {
       },
     };
 
-    expect(new DraftStore(full).save(makeWorkflow())).toBe(false);
+    expect(new DraftStore(full).save(namedWorkflow("Untitled workflow"))).toBe(false);
   });
 });
 
 describe("comparing drafts with saved copies", () => {
   it("ignores key order, canvas-only fields, the webhook and the save time", () => {
-    const workflow = makeWorkflow();
+    const workflow = namedWorkflow("Untitled workflow");
 
     // The same content with its keys in reverse order, as a server might send it back.
     const reverseKeys = (value: unknown): unknown => {
@@ -155,15 +157,15 @@ describe("comparing drafts with saved copies", () => {
 
   it("offers drafts with changes and deletes the ones that match their saved copy", () => {
     const { store, advance } = setup();
-    const savedWorkflow = { ...makeWorkflow("Saved"), updatedAt: "2026-01-01T00:00:00.000Z" };
-    const neverSaved = makeWorkflow("Never saved");
+    const savedWorkflow = { ...namedWorkflow("Saved"), updatedAt: "2026-01-01T00:00:00.000Z" };
+    const neverSaved = namedWorkflow("Never saved");
 
     store.save(savedWorkflow, savedWorkflow.updatedAt); // same as the saved copy
     advance(1000);
     store.save(neverSaved);
     advance(1000);
 
-    const changed = { ...makeWorkflow("Changed"), updatedAt: "2026-01-02T00:00:00.000Z" };
+    const changed = { ...namedWorkflow("Changed"), updatedAt: "2026-01-02T00:00:00.000Z" };
 
     store.save(
       {
@@ -184,7 +186,7 @@ describe("comparing drafts with saved copies", () => {
 
   it("notices when the workflow was saved after the draft's changes started", () => {
     const { store } = setup();
-    const workflow = { ...makeWorkflow(), updatedAt: "2026-01-01T00:00:00.000Z" };
+    const workflow = { ...namedWorkflow("Untitled workflow"), updatedAt: "2026-01-01T00:00:00.000Z" };
 
     store.save(
       {
@@ -201,7 +203,7 @@ describe("comparing drafts with saved copies", () => {
     expect(savedSinceDraft(draft, [])).toBe(false);
 
     // A workflow that had never been saved when the draft was made, but has been saved since.
-    const fresh = makeWorkflow();
+    const fresh = namedWorkflow("Untitled workflow");
 
     store.save({
       ...fresh,

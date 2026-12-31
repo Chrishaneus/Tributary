@@ -7,11 +7,10 @@ import { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
 import { review } from "#lib/client/state";
 import { starterWorkflow } from "#lib/client/workflow-factory.ts";
 import type { Preset, Workflow } from "#lib/common/types";
+import { namedWorkflow } from "#lib/testing/editor-builders.ts";
 
 const EARLIER = "2026-01-01T00:00:00.000Z";
 const LATER = "2026-01-02T00:00:00.000Z";
-
-const makeWorkflow = (name: string): Workflow => ({ ...starterWorkflow(), name, updatedAt: EARLIER });
 
 /** Documents with one saved workflow, and a new one open. */
 function setup() {
@@ -20,7 +19,7 @@ function setup() {
   const messages: string[] = [];
   const onopen = vi.fn();
   const fitView = vi.fn();
-  const saved = makeWorkflow("Saved one");
+  const saved = namedWorkflow("Saved one", EARLIER);
   const documents = new Documents({
     workflow,
     saved: [saved],
@@ -81,7 +80,7 @@ describe("Documents", () => {
 
   it("opens a preset as a new workflow", async () => {
     const { workflow, messages, documents } = setup();
-    const preset = { ...makeWorkflow("Triage"), category: "Support" } as unknown as Preset;
+    const preset = { ...namedWorkflow("Triage", EARLIER), category: "Support" } as unknown as Preset;
 
     await documents.openPreset(preset);
     expect(workflow.meta.name).toBe("Triage");
@@ -152,7 +151,7 @@ describe("Documents", () => {
 
   it("leaves a workflow opened during a save or a webhook change as it is", async () => {
     const { workflow, saved, documents } = setup();
-    const other = makeWorkflow("Other");
+    const other = namedWorkflow("Other", EARLIER);
 
     vi.spyOn(api, "saveWorkflow").mockImplementation(async (sent) => {
       await documents.open(saved);
@@ -241,7 +240,7 @@ describe("Documents", () => {
 
   it("restores a draft of a workflow that was never saved as unsaved", async () => {
     const { workflow, store, documents } = setup();
-    const draft = makeWorkflow("Never saved");
+    const draft = namedWorkflow("Never saved", EARLIER);
 
     store.save(draft);
     await documents.restoreDraft(store.get(draft.id)!);
@@ -251,7 +250,7 @@ describe("Documents", () => {
 
   it("opens a generated workflow as unsaved, with its notes, which another workflow clears", async () => {
     const { saved, documents } = setup();
-    const { id: _id, ...generated } = makeWorkflow("Generated");
+    const { id: _id, ...generated } = namedWorkflow("Generated", EARLIER);
 
     await documents.openGenerated(generated, [], ["SLACK_TOKEN"]);
     expect(documents.dirty).toBe(true);

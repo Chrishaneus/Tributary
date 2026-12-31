@@ -9,6 +9,7 @@ import type {
   WorkflowNode,
 } from "#lib/common/types";
 
+/** A node of `kind` with its default settings and these changes. */
 export function node<K extends NodeKind>(
   id: string,
   kind: K,

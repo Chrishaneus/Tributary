@@ -3,9 +3,10 @@
 //   docker compose -f compose.test.yaml up -d --wait            (add --profile gitlab for GitLab)
 //   npm run test:live
 import { describe, expect, it, vi } from "vitest";
-import type { Workflow } from "#lib/common/types";
+import type { GitConfig, Workflow } from "#lib/common/types";
 import { getRun, listRuns } from "#lib/server/storage/runs.ts";
-import { chain, ended, node, outputOf, ranNodes, runWorkflow } from "./run-helpers";
+import { node } from "#lib/testing/workflow-builders.ts";
+import { chain, ended, outputOf, ranNodes, runWorkflow } from "./run-helpers";
 
 // Claude is mocked (it repeats the start of its prompt), and the services are on 127.0.0.1.
 vi.mock("$app/env/private", () => ({
@@ -50,31 +51,21 @@ describe("Postgres → CSV → Email", () => {
       description: "",
       nodes: [
         node("trigger", "trigger"),
-        node(
-          "query",
-          "database",
-          {
-            engine: "postgres",
-            connectionSecret: "DATABASE_URL",
-            query: "SELECT name, email FROM customers WHERE plan = $1 ORDER BY id",
-            params: "{{input}}",
-          },
-          200,
-        ),
-        node("csv", "csv", { direction: "format" }, 400),
-        node(
-          "email",
-          "email",
-          {
-            to: "team@example.com",
-            from: "reports@example.com",
-            subject,
-            body: "Customers:\n\n{{input}}",
-            smtpSecret: "SMTP_URL",
-          },
-          600,
-        ),
-        node("out", "output", {}, 800),
+        node("query", "database", {
+          engine: "postgres",
+          connectionSecret: "DATABASE_URL",
+          query: "SELECT name, email FROM customers WHERE plan = $1 ORDER BY id",
+          params: "{{input}}",
+        }),
+        node("csv", "csv", { direction: "format" }),
+        node("email", "email", {
+          to: "team@example.com",
+          from: "reports@example.com",
+          subject,
+          body: "Customers:\n\n{{input}}",
+          smtpSecret: "SMTP_URL",
+        }),
+        node("out", "output", {}),
       ],
       edges: chain("trigger>query", "query>csv", "csv>email", "email>out"),
     };
@@ -147,7 +138,7 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab merge reque
     return (await mergeRequest.json()).iid;
   }
 
-  const git = (config: Record<string, unknown>) => ({
+  const git = (config: Partial<GitConfig>): Partial<GitConfig> => ({
     provider: "gitlab",
     baseUrl: `${GITLAB}/api/v4`,
     repo: "root/sandbox",
@@ -169,9 +160,8 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab merge reque
           action: "get-pr",
           number: "{{input}}",
         }),
-        200,
       ),
-      node("review", "claude", { prompt: "Review this merge request:\n{{input}}" }, 400),
+      node("review", "claude", { prompt: "Review this merge request:\n{{input}}" }),
       node(
         "comment",
         "git",
@@ -180,17 +170,11 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab merge reque
           number: "{{node.trigger}}",
           body: "{{input}}",
         }),
-        600,
       ),
-      node(
-        "ask",
-        "approval",
-        {
-          message: "Merge !{{node.trigger}}?",
-          timeoutMinutes: 5,
-        },
-        800,
-      ),
+      node("ask", "approval", {
+        message: "Merge !{{node.trigger}}?",
+        timeoutMinutes: 5,
+      }),
       node(
         "merge",
         "git",
@@ -199,9 +183,8 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab merge reque
           number: "{{node.trigger}}",
           mergeMethod: "squash",
         }),
-        1000,
       ),
-      node("out", "output", {}, 1200),
+      node("out", "output", {}),
     ],
     edges: chain("trigger>get", "get>review", "review>comment", "comment>ask", "ask>merge:approved", "merge>out"),
   });

@@ -3,21 +3,16 @@ import { memoryStorage } from "#lib/client/editor/__tests__/memory-storage.ts";
 import { DraftKeeper } from "#lib/client/editor/draft-keeper.svelte.ts";
 import { DraftStore } from "#lib/client/editor/drafts.ts";
 import { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
-import { starterWorkflow } from "#lib/client/workflow-factory.ts";
 import type { Workflow } from "#lib/common/types";
+import { namedWorkflow } from "#lib/testing/editor-builders.ts";
 
 const EARLIER = "2026-01-01T00:00:00.000Z";
 const LATER = "2026-01-02T00:00:00.000Z";
 
-const makeWorkflow = (
-  name: string,
-  updatedAt = EARLIER,
-): Workflow => ({ ...starterWorkflow(), name, updatedAt });
-
 /** A keeper for an open workflow, where a test says whether it's dirty and what is saved. */
 function setup({
   saved = [],
-  opened = makeWorkflow("Open"),
+  opened = namedWorkflow("Open", EARLIER),
 }: {
   saved?: Workflow[];
   opened?: Workflow;
@@ -87,11 +82,11 @@ describe("DraftKeeper", () => {
     const { store, keeper } = setup();
 
     vi.setSystemTime(1000);
-    const older = makeWorkflow("Older");
+    const older = namedWorkflow("Older", EARLIER);
 
     store.save(older);
     vi.setSystemTime(2000);
-    const newer = makeWorkflow("Newer");
+    const newer = namedWorkflow("Newer", EARLIER);
 
     store.save(newer);
 
@@ -139,7 +134,7 @@ describe("DraftKeeper", () => {
   });
 
   it("notes which saved copy a draft's changes started from", () => {
-    const opened = makeWorkflow("Open");
+    const opened = namedWorkflow("Open", EARLIER);
     const { store, state, keeper } = setup({
       opened,
       saved: [opened],
@@ -170,7 +165,7 @@ describe("DraftKeeper", () => {
   it("deletes every draft when it's turned off", () => {
     const { store, state, keeper, opened } = setup();
 
-    store.save(makeWorkflow("Other"));
+    store.save(namedWorkflow("Other", EARLIER));
     keeper.start();
     keeper.setOn(false);
     expect(keeper.on).toBe(false);

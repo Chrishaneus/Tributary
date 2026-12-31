@@ -6,27 +6,7 @@ import {
   type RadioEntry,
   type SubmenuEntry,
 } from "#lib/client/editor/menu";
-import { type FlowNode, makeNode } from "#lib/client/nodes";
-import type { NodeKind } from "#lib/common/types";
-
-const node = (
-  kind: NodeKind,
-  id: string,
-  model?: string,
-): FlowNode => {
-  const node = {
-    ...makeNode(kind, {
-      x: 0,
-      y: 0,
-    }),
-    id,
-  };
-  if (model !== undefined) {
-    node.data = { ...node.data, config: { ...node.data.config, model } } as FlowNode["data"];
-  }
-
-  return node;
-};
+import { flowNode } from "#lib/testing/editor-builders.ts";
 
 function commands() {
   return {
@@ -46,7 +26,12 @@ const radio = (menu: SubmenuEntry | undefined) => menu?.entries[0] as RadioEntry
 describe("the selection's Model submenu", () => {
   it("sets the model of every node that has one, in one go", () => {
     const editorCommands = commands();
-    const selected = [node("claude", "a", ""), node("agent", "b", ""), node("classify", "c", ""), node("http", "d")];
+    const selected = [
+      flowNode("a", "claude", { config: { model: "" } }),
+      flowNode("b", "agent", { config: { model: "" } }),
+      flowNode("c", "classify", { config: { model: "" } }),
+      flowNode("d", "http"),
+    ];
     const menu = modelMenu(selectionMenu(selected, [], editorCommands));
 
     expect(menu?.label).toBe("Model (3 nodes)");
@@ -59,7 +44,10 @@ describe("the selection's Model submenu", () => {
   });
 
   it("marks nothing when the models differ, and lists models that aren't on offer", () => {
-    const selected = [node("claude", "a", "claude-opus-5-5"), node("claude", "b", "claude-old-1")];
+    const selected = [
+      flowNode("a", "claude", { config: { model: "claude-opus-5-5" } }),
+      flowNode("b", "claude", { config: { model: "claude-old-1" } }),
+    ];
     const menu = modelMenu(selectionMenu(selected, [], commands()));
 
     expect(menu?.label).toBe("Model");
@@ -68,6 +56,6 @@ describe("the selection's Model submenu", () => {
   });
 
   it("isn't there when no selected node has a model", () => {
-    expect(modelMenu(selectionMenu([node("http", "a"), node("wait", "b")], [], commands()))).toBeUndefined();
+    expect(modelMenu(selectionMenu([flowNode("a", "http"), flowNode("b", "wait")], [], commands()))).toBeUndefined();
   });
 });

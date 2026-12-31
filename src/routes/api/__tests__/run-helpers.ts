@@ -1,25 +1,9 @@
 // Helpers for tests that run whole workflows through /api/run, as the editor does. The test file
 // itself must mock "$app/env/private".
-import { NODE_DEFAULTS } from "#lib/common/constants";
-import type { NodeKind, RunEvent, Workflow, WorkflowNode } from "#lib/common/types";
+import type { RunEvent, Workflow } from "#lib/common/types";
 import { saveWorkflow } from "#lib/server/storage/workflows.ts";
 import * as decide from "../approvals/[id]/+server";
 import * as run from "../run/+server";
-
-/** A node of `kind` with its default settings and these changes. */
-export function node<K extends NodeKind>(
-  id: string,
-  kind: K,
-  config: Record<string, unknown> = {},
-  x = 0,
-): WorkflowNode {
-  return {
-    id,
-    type: "workflow",
-    position: { x, y: 0 },
-    data: { kind, label: id, config: { ...NODE_DEFAULTS[kind].config, ...config } },
-  } as WorkflowNode;
-}
 
 /** Connects the nodes in a chain; "a>b:approved" connects a's approved branch to b. */
 export const chain = (...links: string[]) =>
