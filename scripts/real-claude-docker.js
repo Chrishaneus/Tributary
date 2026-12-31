@@ -4,10 +4,11 @@
 // environment or .env, runs the tests against it, and removes the container. The calls are billed.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { PORTS } from "../tests/ports.js";
 
 const IMAGE = "ai-workflow-automation:real-claude";
 const CONTAINER = "awa-real-claude";
-const PORT = process.env.REAL_CLAUDE_PORT || "4176";
+const PORT = process.env.REAL_CLAUDE_PORT || String(PORTS.realClaudeDocker);
 const URL = `http://127.0.0.1:${PORT}`;
 
 // Real Claude calls only when asked by name; read before .env, so a line there can't switch it on.

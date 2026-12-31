@@ -24,6 +24,8 @@ const result = spawnSync(
     "HOME=/tmp",
     "-e",
     "CI",
+    "-e",
+    "APP_BUILT",
     "-v",
     `${process.cwd()}:/work`,
     "-w",

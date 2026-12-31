@@ -2,31 +2,23 @@
 // show up in review. Fonts and rendering differ between machines, so these run only in Playwright's
 // Docker image, locally (npm run test:visual:docker) and in CI, and the screenshots have no platform
 // suffix. Update them after an intended change with: npm run test:visual:docker -- --update-snapshots
-import { copyFileSync, mkdirSync, rmSync } from "node:fs";
-import path from "node:path";
-import { defineConfig, devices } from "@playwright/test";
+import { cpSync } from "node:fs";
+import { defineConfig } from "@playwright/test";
+import { appServer, chromium, PORTS, suite, temporaryData } from "./tests/suite";
 
-const PORT = 4175;
-const DATA = "test-results/visual-data";
-// The settings page shows this file's full path, so it's the same in every checkout.
+// The settings page shows this file's full path, so unlike the other data it's in the same place every time.
 const MCP_FILE = "/tmp/tributary-visual/mcp.json";
 
-// Every run starts from the same empty storage. The config is loaded again in each test worker; only
-// the first load (before the server starts) resets it.
+// The config is loaded again in each test worker; only the first load (before the server starts) copies.
 if (!process.env.TEST_WORKER_INDEX) {
-  rmSync(DATA, {
-    recursive: true,
-    force: true,
-  });
-  mkdirSync(DATA, { recursive: true });
-  mkdirSync(path.dirname(MCP_FILE), { recursive: true });
-  copyFileSync("tests/fixtures/mcp.json", MCP_FILE);
+  cpSync("tests/fixtures/mcp.json", MCP_FILE);
 }
 
+const base = suite("visual");
+
 export default defineConfig({
-  testDir: "tests/visual",
+  ...base,
   snapshotPathTemplate: "tests/visual/__screenshots__/{testFileName}/{arg}{ext}",
-  workers: 1,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   expect: {
     toHaveScreenshot: {
@@ -39,26 +31,19 @@ export default defineConfig({
     },
   },
   use: {
-    baseURL: `http://localhost:${PORT}`,
-    headless: true,
-    trace: "retain-on-failure",
+    ...base.use,
+    baseURL: `http://localhost:${PORTS.visual}`,
     timezoneId: "UTC",
     locale: "en-US",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } }],
-  webServer: {
-    command: "npm run build && node scripts/start.js",
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: false,
-    timeout: 180_000,
+  projects: [chromium],
+  webServer: appServer({
+    port: PORTS.visual,
+    folder: temporaryData(),
     env: {
-      PORT: String(PORT),
-      MOCK_CLAUDE: "1",
       NO_SCHEDULES: "1",
-      WORKFLOWS_DIR: `${DATA}/workflows`,
-      RUNS_DIR: `${DATA}/runs`,
       MCP_CONFIG: MCP_FILE,
       TZ: "UTC",
     },
-  },
+  }),
 });

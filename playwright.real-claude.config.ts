@@ -1,7 +1,8 @@
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig } from "@playwright/test";
+import { appServer, chromium, PORTS, suite, temporaryData } from "./tests/suite";
 
 // Runs the real-Claude tests: `REAL_CLAUDE=1 npm run test:real-claude`. These call Claude for real: billed to the API key
 // (a few cents a run), or counted against the plan of the Claude Code login on this machine. So they're
@@ -9,7 +10,6 @@ import { defineConfig, devices } from "@playwright/test";
 //
 // With REAL_CLAUDE_URL set, the tests run against an app already running there, such as the Docker
 // container `npm run test:real-claude:docker` starts, instead of building and starting one here.
-const PORT = 4175;
 const externalUrl = process.env.REAL_CLAUDE_URL;
 
 /**
@@ -45,42 +45,20 @@ export const hasCredentials = Boolean(
   (!externalUrl && (hasProfile() || hasClaudeLogin() || process.env.CLAUDE_SIGN_IN === "claude-login")),
 );
 
+const base = suite("real-claude");
+
 export default defineConfig({
-  testDir: "tests/real-claude",
-  fullyParallel: false,
-  retries: 0,
+  ...base,
   timeout: 180_000,
   reporter: "list",
-  use: {
-    baseURL: externalUrl || `http://localhost:${PORT}`,
-    trace: "retain-on-failure",
-    // Browsers run without a window (only the --headed flag shows one).
-    headless: true,
-  },
-  projects: [
-    {
-      name: "chromium",
-      use: {
-        ...devices["Desktop Chrome"],
-        viewport: { width: 1440, height: 900 },
-        launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined },
-      },
-    },
-  ],
+  use: { ...base.use, baseURL: externalUrl || `http://localhost:${PORTS.realClaude}` },
+  projects: [chromium],
   webServer:
     optedIn && hasCredentials && !externalUrl
-      ? {
-          command: "npm run build && node scripts/start.js",
-          url: `http://localhost:${PORT}`,
-          reuseExistingServer: false,
-          timeout: 120_000,
-          env: {
-            PORT: String(PORT),
-            MOCK_CLAUDE: "",
-            APP_PASSWORD: "",
-            WORKFLOWS_DIR: "test-results/real-claude/workflows",
-            RUNS_DIR: "test-results/real-claude/runs",
-          },
-        }
+      ? appServer({
+          port: PORTS.realClaude,
+          folder: temporaryData(),
+          env: { MOCK_CLAUDE: "" },
+        })
       : undefined,
 });

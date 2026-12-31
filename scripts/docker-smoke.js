@@ -3,11 +3,12 @@
 // and volume.
 //   npm run test:docker
 import { spawnSync } from "node:child_process";
+import { PORTS } from "../tests/ports.js";
 
 const IMAGE = "ai-workflow-automation:smoke";
 const CONTAINER = "tributary-smoke";
 const VOLUME = "tributary-smoke-data";
-const PORT = process.env.DOCKER_SMOKE_PORT || "4177";
+const PORT = process.env.DOCKER_SMOKE_PORT || String(PORTS.docker);
 const PASSWORD = "smoke-test-password";
 const URL = `http://127.0.0.1:${PORT}`;
 

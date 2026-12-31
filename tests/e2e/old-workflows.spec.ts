@@ -1,10 +1,11 @@
 import { rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { MCP_FILE } from "../../playwright.config";
 
 // A workflow file saved by an earlier version: its Claude node has no provider or fallback model, and its
 // Teams node only a webhook. The editor must open it with those settings at their defaults.
-const file = path.join("test-results/workflows", "old-format.json");
+const file = path.join(path.dirname(MCP_FILE), "workflows", "old-format.json");
 const workflow = {
   id: "old-format",
   name: "Saved before providers",
