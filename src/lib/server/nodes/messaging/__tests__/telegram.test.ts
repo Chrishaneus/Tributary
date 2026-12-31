@@ -22,12 +22,12 @@ const run = (
     replyTo: string;
   }> = {},
 ) =>
-  runTelegram(
-    { ...NODE_DEFAULTS.telegram.config, ...patch },
-    { chatId: "-1001", text: "Hello", replyTo: "", ...filled },
-    signal(),
-    open,
-  );
+  runTelegram({
+    config: { ...NODE_DEFAULTS.telegram.config, ...patch },
+    filled: { chatId: "-1001", text: "Hello", replyTo: "", ...filled },
+    signal: signal(),
+    policy: open,
+  });
 
 describe("Telegram node", () => {
   it("sends a message with the chosen formatting, silently, as a reply", async () => {

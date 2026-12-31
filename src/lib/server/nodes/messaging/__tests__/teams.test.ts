@@ -20,12 +20,12 @@ type Filled = {
 
 const run = async (patch: Partial<TeamsConfig>, filled: Partial<Filled> = {}) => {
   const account = await connectAccount("microsoft", "guid-1", "Ada (ada@contoso.com)");
-  return runTeams(
-    { ...NODE_DEFAULTS.teams.config, via: "account", account, ...patch },
-    { text: "Hello team", channel: CHANNEL_LINK, chat: "", message: "", ...filled },
-    signal(),
-    open,
-  );
+  return runTeams({
+    config: { ...NODE_DEFAULTS.teams.config, via: "account", account, ...patch },
+    filled: { text: "Hello team", channel: CHANNEL_LINK, chat: "", message: "", ...filled },
+    signal: signal(),
+    policy: open,
+  });
 };
 
 describe("Teams node, as a connected account", () => {

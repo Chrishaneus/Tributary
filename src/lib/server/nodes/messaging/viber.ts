@@ -22,16 +22,21 @@ const reason = (status: number, message: string) =>
   `${message} (status ${status}).${HINTS[status] ? ` ${HINTS[status]}` : ""}`;
 
 /** Sends a text message to one subscriber, or broadcasts it to several (up to 300). */
-export async function runViber(
-  c: ViberConfig,
+export async function runViber({
+  config,
+  filled,
+  signal,
+  policy,
+}: {
+  config: ViberConfig;
   filled: {
     receivers: string;
     text: string;
-  },
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
-  const token = requireSecret(c.tokenSecret, "bot token");
+  };
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
+  const token = requireSecret(config.tokenSecret, "bot token");
   const receivers = viberReceivers(filled.receivers);
   if (!receivers.length) throw new Error("Give at least one receiver id.");
 
@@ -48,7 +53,7 @@ export async function runViber(
     throw new Error(`Viber messages can be at most ${VIBER_TEXT_LIMIT} characters; this one has ${[...text].length}.`);
   }
 
-  const sender = c.senderName.trim();
+  const sender = config.senderName.trim();
   if (!sender || [...sender].length > VIBER_SENDER_LIMIT) {
     throw new Error(`Give the sender a name of 1 to ${VIBER_SENDER_LIMIT} characters.`);
   }

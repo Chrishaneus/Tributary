@@ -18,14 +18,21 @@ interface BotReply {
 }
 
 /** Calls a Bot API method. Errors say what to fix; the engine hides the token if Telegram quotes it. */
-async function botCall(
-  token: string,
-  method: string,
-  params: Record<string, unknown>,
-  policy: NetPolicy,
-  signal: AbortSignal,
-  what: string,
-): Promise<unknown> {
+async function botCall({
+  token,
+  method,
+  params,
+  policy,
+  signal,
+  what,
+}: {
+  token: string;
+  method: string;
+  params: Record<string, unknown>;
+  policy: NetPolicy;
+  signal: AbortSignal;
+  what: string;
+}): Promise<unknown> {
   const response = await guardedFetch(
     `https://api.telegram.org/bot${token}/${method}`,
     {
@@ -77,27 +84,32 @@ const chatName = (chat: Record<string, unknown> | undefined) =>
     : undefined;
 
 /** Sends a message as the bot, or reads the messages it has received lately. */
-export async function runTelegram(
-  c: TelegramConfig,
+export async function runTelegram({
+  config,
+  filled,
+  signal,
+  policy,
+}: {
+  config: TelegramConfig;
   filled: {
     chatId: string;
     text: string;
     replyTo: string;
-  },
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
-  const token = requireSecret(c.tokenSecret, "bot token");
-  if (c.action === "updates") {
+  };
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
+  const token = requireSecret(config.tokenSecret, "bot token");
+  if (config.action === "updates") {
     // Without an offset nothing is marked as read, so running this again shows the same messages.
-    const updates = (await botCall(
+    const updates = (await botCall({
       token,
-      "getUpdates",
-      { limit: c.limit, allowed_updates: ["message", "channel_post"] },
+      method: "getUpdates",
+      params: { limit: config.limit, allowed_updates: ["message", "channel_post"] },
       policy,
       signal,
-      "Reading messages",
-    )) as Record<string, unknown>[];
+      what: "Reading messages",
+    })) as Record<string, unknown>[];
 
     const messages = updates
       .map((u) => (u.message ?? u.channel_post) as Record<string, unknown> | undefined)
@@ -127,7 +139,7 @@ export async function runTelegram(
   const text = filled.text.trim();
   if (!text) throw new Error("The message is empty.");
 
-  if (c.parseMode === "none" && [...text].length > TELEGRAM_TEXT_LIMIT) {
+  if (config.parseMode === "none" && [...text].length > TELEGRAM_TEXT_LIMIT) {
     throw new Error(
       `Telegram messages can be at most ${TELEGRAM_TEXT_LIMIT} characters; this one has ${[...text].length}.`,
     );
@@ -136,21 +148,21 @@ export async function runTelegram(
   const replyTo = filled.replyTo.trim();
   if (replyTo && !/^\d+$/.test(replyTo)) throw new Error("The message to reply to must be its id, a number.");
 
-  const sent = (await botCall(
+  const sent = (await botCall({
     token,
-    "sendMessage",
-    {
+    method: "sendMessage",
+    params: {
       chat_id: /^-?\d+$/.test(chatId) ? Number(chatId) : chatId,
       text,
-      ...(c.parseMode !== "none" ? { parse_mode: c.parseMode } : {}),
-      ...(c.silent ? { disable_notification: true } : {}),
+      ...(config.parseMode !== "none" ? { parse_mode: config.parseMode } : {}),
+      ...(config.silent ? { disable_notification: true } : {}),
       // If that message is gone, send anyway rather than fail.
       ...(replyTo ? { reply_parameters: { message_id: Number(replyTo), allow_sending_without_reply: true } } : {}),
     },
     policy,
     signal,
-    "Sending the message",
-  )) as Record<string, unknown>;
+    what: "Sending the message",
+  })) as Record<string, unknown>;
 
   const chat = sent.chat as Record<string, unknown>;
   return {

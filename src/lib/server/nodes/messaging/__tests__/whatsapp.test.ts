@@ -22,12 +22,12 @@ const run = (
     params: string;
   }> = {},
 ) =>
-  runWhatsApp(
-    { ...NODE_DEFAULTS.whatsapp.config, phoneNumberId: "106540352242922", ...patch },
-    { to: "+44 7700 900123", text: "Hello", params: "", ...filled },
-    signal(),
-    open,
-  );
+  runWhatsApp({
+    config: { ...NODE_DEFAULTS.whatsapp.config, phoneNumberId: "106540352242922", ...patch },
+    filled: { to: "+44 7700 900123", text: "Hello", params: "", ...filled },
+    signal: signal(),
+    policy: open,
+  });
 
 const accepted = () =>
   reply({

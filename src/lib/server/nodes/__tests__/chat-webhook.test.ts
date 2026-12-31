@@ -16,7 +16,13 @@ describe("Slack node", () => {
   it("posts the message as JSON to the webhook from the secret", async () => {
     process.env.SECRET_SLACK_WEBHOOK_URL = HOOK;
     const api = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
-    await postChatMessage("slack", "*Urgent* ticket", "SLACK_WEBHOOK_URL", signal(), open);
+    await postChatMessage({
+      service: "slack",
+      text: "*Urgent* ticket",
+      webhookSecret: "SLACK_WEBHOOK_URL",
+      signal: signal(),
+      policy: open,
+    });
     expect(String(api.mock.calls[0][0])).toBe(HOOK);
     expect(JSON.parse(api.mock.calls[0][1]!.body as string)).toEqual({ text: "*Urgent* ticket" });
   });
@@ -40,19 +46,37 @@ describe("Slack node", () => {
   it("never shows the webhook URL in errors", async () => {
     process.env.SECRET_SLACK_WEBHOOK_URL = HOOK;
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("no_service", { status: 404 }));
-    const error = await postChatMessage("slack", "hi", "SLACK_WEBHOOK_URL", signal(), open).catch((e: Error) => e);
+    const error = await postChatMessage({
+      service: "slack",
+      text: "hi",
+      webhookSecret: "SLACK_WEBHOOK_URL",
+      signal: signal(),
+      policy: open,
+    }).catch((e: Error) => e);
     expect(String(error)).toMatch(/Slack answered 404\. Check that the webhook URL is still active/);
     expect(String(error)).not.toContain("secretpart");
   });
 
   it("explains a missing or non-https webhook secret", async () => {
-    await expect(postChatMessage("slack", "hi", "SLACK_WEBHOOK_URL", signal(), open)).rejects.toThrow(
-      /SECRET_SLACK_WEBHOOK_URL/,
-    );
+    await expect(
+      postChatMessage({
+        service: "slack",
+        text: "hi",
+        webhookSecret: "SLACK_WEBHOOK_URL",
+        signal: signal(),
+        policy: open,
+      }),
+    ).rejects.toThrow(/SECRET_SLACK_WEBHOOK_URL/);
     process.env.SECRET_SLACK_WEBHOOK_URL = "http://plain.test/hook";
-    await expect(postChatMessage("slack", "hi", "SLACK_WEBHOOK_URL", signal(), open)).rejects.toThrow(
-      /must be an https/,
-    );
+    await expect(
+      postChatMessage({
+        service: "slack",
+        text: "hi",
+        webhookSecret: "SLACK_WEBHOOK_URL",
+        signal: signal(),
+        policy: open,
+      }),
+    ).rejects.toThrow(/must be an https/);
   });
 });
 
@@ -62,16 +86,28 @@ describe("Discord node", () => {
   it("posts the message as Discord's `content` field", async () => {
     process.env.SECRET_DISCORD_WEBHOOK_URL = "https://discord.test/api/webhooks/1/abc";
     const api = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 204 }));
-    await postChatMessage("discord", "**Deploy** done", "DISCORD_WEBHOOK_URL", signal(), open);
+    await postChatMessage({
+      service: "discord",
+      text: "**Deploy** done",
+      webhookSecret: "DISCORD_WEBHOOK_URL",
+      signal: signal(),
+      policy: open,
+    });
     expect(JSON.parse(api.mock.calls[0][1]!.body as string)).toEqual({ content: "**Deploy** done" });
   });
 
   it("refuses messages over Discord's 2000-character limit before sending", async () => {
     process.env.SECRET_DISCORD_WEBHOOK_URL = "https://discord.test/api/webhooks/1/abc";
     const api = vi.spyOn(globalThis, "fetch");
-    await expect(postChatMessage("discord", "x".repeat(2001), "DISCORD_WEBHOOK_URL", signal(), open)).rejects.toThrow(
-      "Discord messages can be at most 2000 characters; this one has 2001.",
-    );
+    await expect(
+      postChatMessage({
+        service: "discord",
+        text: "x".repeat(2001),
+        webhookSecret: "DISCORD_WEBHOOK_URL",
+        signal: signal(),
+        policy: open,
+      }),
+    ).rejects.toThrow("Discord messages can be at most 2000 characters; this one has 2001.");
     expect(api).not.toHaveBeenCalled();
   });
 });
@@ -82,7 +118,13 @@ describe("Teams node", () => {
   it("posts the message as an Adaptive Card", async () => {
     process.env.SECRET_TEAMS_WEBHOOK_URL = "https://prod.workflows.test/hooks/1";
     const api = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 202 }));
-    await postChatMessage("teams", "**Build** failed", "TEAMS_WEBHOOK_URL", signal(), open);
+    await postChatMessage({
+      service: "teams",
+      text: "**Build** failed",
+      webhookSecret: "TEAMS_WEBHOOK_URL",
+      signal: signal(),
+      policy: open,
+    });
 
     const body = JSON.parse(api.mock.calls[0][1]!.body as string);
     expect(body.type).toBe("message");

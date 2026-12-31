@@ -22,12 +22,12 @@ export const POST: RequestHandler = async ({ request }) => {
   }
 
   try {
-    const message = await sendTestMessage(
-      body.kind as TestMessageKind,
-      body.config,
-      AbortSignal.timeout(TIMEOUT_MS),
-      netPolicy(),
-    );
+    const message = await sendTestMessage({
+      kind: body.kind as TestMessageKind,
+      config: body.config,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      policy: netPolicy(),
+    });
     return json({ message });
   } catch (err) {
     // A server's reply can quote what it was sent, secrets included.

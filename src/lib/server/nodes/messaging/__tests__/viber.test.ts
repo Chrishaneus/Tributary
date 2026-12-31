@@ -19,12 +19,12 @@ const run = (
     text: string;
   }> = {},
 ) =>
-  runViber(
-    { ...NODE_DEFAULTS.viber.config, ...patch },
-    { receivers: "01234567890A=", text: "Hello", ...filled },
-    signal(),
-    open,
-  );
+  runViber({
+    config: { ...NODE_DEFAULTS.viber.config, ...patch },
+    filled: { receivers: "01234567890A=", text: "Hello", ...filled },
+    signal: signal(),
+    policy: open,
+  });
 
 describe("Viber node", () => {
   it("sends to one subscriber with the bot's token and sender name", async () => {

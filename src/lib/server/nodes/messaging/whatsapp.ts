@@ -22,26 +22,31 @@ const HINTS: Record<number, string> = {
 };
 
 /** Sends a WhatsApp message: free text inside the 24-hour window, or an approved template at any time. */
-export async function runWhatsApp(
-  c: WhatsAppConfig,
+export async function runWhatsApp({
+  config,
+  filled,
+  signal,
+  policy,
+}: {
+  config: WhatsAppConfig;
   filled: {
     to: string;
     text: string;
     params: string;
-  },
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
-  const token = requireSecret(c.tokenSecret, "access token");
-  const from = c.phoneNumberId.trim();
+  };
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
+  const token = requireSecret(config.tokenSecret, "access token");
+  const from = config.phoneNumberId.trim();
   if (!/^\d+$/.test(from)) throw new Error("Enter the phone number id (a number, from the app's WhatsApp settings).");
 
   const to = whatsappNumber(filled.to);
   if (!to) throw new Error("Give the recipient's number with its country code, such as +44 7700 900123.");
 
   let message: Record<string, unknown>;
-  if (c.mode === "template") {
-    const name = c.template.trim();
+  if (config.mode === "template") {
+    const name = config.template.trim();
     if (!name) throw new Error("Enter the template's name.");
 
     const values = filled.params.split("\n").map((v) => v.trim());
@@ -50,7 +55,7 @@ export async function runWhatsApp(
       type: "template",
       template: {
         name,
-        language: { code: c.language.trim() || "en_US" },
+        language: { code: config.language.trim() || "en_US" },
         ...(values.length
           ? { components: [{ type: "body", parameters: values.map((text) => ({ type: "text", text })) }] }
           : {}),

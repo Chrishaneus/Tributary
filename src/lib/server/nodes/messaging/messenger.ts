@@ -47,16 +47,21 @@ interface Conversation {
   updated_time?: string;
 }
 
-async function listConversations(
-  page: Page,
-  c: MessengerConfig,
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
+async function listConversations({
+  page,
+  config,
+  signal,
+  policy,
+}: {
+  page: Page;
+  config: MessengerConfig;
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
   const params = new URLSearchParams({
     platform: "messenger",
     fields: "participants,updated_time,snippet",
-    limit: String(c.limit),
+    limit: String(config.limit),
   });
   const { data } = await accountCall({
     token: page.accessToken,
@@ -83,16 +88,22 @@ async function listConversations(
   };
 }
 
-async function sendMessage(
-  page: Page,
-  c: MessengerConfig,
+async function sendMessage({
+  page,
+  config,
+  filled,
+  signal,
+  policy,
+}: {
+  page: Page;
+  config: MessengerConfig;
   filled: {
     recipient: string;
     text: string;
-  },
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
+  };
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
   const recipient = filled.recipient.trim();
   if (!/^\d+$/.test(recipient)) {
     throw new Error("Give the person's id for this Page (a number; list the Page's conversations to find it).");
@@ -114,8 +125,8 @@ async function sendMessage(
       method: "POST",
       json: {
         recipient: { id: recipient },
-        messaging_type: c.tag === "none" ? "RESPONSE" : "MESSAGE_TAG",
-        ...(c.tag === "none" ? {} : { tag: c.tag }),
+        messaging_type: config.tag === "none" ? "RESPONSE" : "MESSAGE_TAG",
+        ...(config.tag === "none" ? {} : { tag: config.tag }),
         message: { text },
       },
     },
@@ -131,17 +142,22 @@ async function sendMessage(
 }
 
 /** Sends a message from a Facebook Page to someone who wrote to it, or lists the Page's conversations. */
-export async function runMessenger(
-  c: MessengerConfig,
+export async function runMessenger({
+  config,
+  filled,
+  signal,
+  policy,
+}: {
+  config: MessengerConfig;
   filled: {
     recipient: string;
     text: string;
-  },
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
-  const page = await metaPage(c.account, c.page);
-  return c.action === "conversations"
-    ? listConversations(page, c, signal, policy)
-    : sendMessage(page, c, filled, signal, policy);
+  };
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
+  const page = await metaPage(config.account, config.page);
+  return config.action === "conversations"
+    ? listConversations({ page, config, signal, policy })
+    : sendMessage({ page, config, filled, signal, policy });
 }

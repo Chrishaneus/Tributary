@@ -17,12 +17,17 @@ const text = (config: Record<string, unknown>, key: string) =>
   typeof config[key] === "string" ? (config[key] as string) : "";
 
 /** Sends the test message. Returns what was done, for the editor to show. */
-export async function sendTestMessage(
-  kind: TestMessageKind,
-  config: unknown,
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<string> {
+export async function sendTestMessage({
+  kind,
+  config,
+  signal,
+  policy,
+}: {
+  kind: TestMessageKind;
+  config: unknown;
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<string> {
   if (!isObject(config)) throw new Error("Send the node's settings.");
 
   if (kind === "email") {
@@ -49,7 +54,7 @@ export async function sendTestMessage(
   const c: ChatWebhookConfig = { text: TEST_TEXT, webhookSecret: text(config, "webhookSecret") };
   if (!c.webhookSecret.trim()) throw new Error("Enter the secret that holds the webhook URL first.");
 
-  await postChatMessage(kind as ChatService, c.text, c.webhookSecret, signal, policy);
+  await postChatMessage({ service: kind as ChatService, text: c.text, webhookSecret: c.webhookSecret, signal, policy });
   const names: Record<ChatService, string> = { slack: "Slack", discord: "Discord", teams: "Teams" };
   return `Sent a test message to ${names[kind as ChatService]}.`;
 }

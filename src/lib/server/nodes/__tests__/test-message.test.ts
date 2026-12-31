@@ -13,12 +13,12 @@ describe("test messages", () => {
   it("posts the fixed text, not the node's own (which may need a run), to the webhook in the secret", async () => {
     process.env.SECRET_TEST_HOOK = "https://hooks.slack.test/services/T/B/x";
     const api = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
-    const done = await sendTestMessage(
-      "slack",
-      { text: "Ticket {{input}}", webhookSecret: "TEST_HOOK" },
-      signal(),
-      open,
-    );
+    const done = await sendTestMessage({
+      kind: "slack",
+      config: { text: "Ticket {{input}}", webhookSecret: "TEST_HOOK" },
+      signal: signal(),
+      policy: open,
+    });
 
     expect(done).toBe("Sent a test message to Slack.");
     expect(JSON.parse(api.mock.calls[0][1]!.body as string)).toEqual({ text: TEST_TEXT });
@@ -27,19 +27,26 @@ describe("test messages", () => {
 
   it("says what's missing, and never shows a secret's value", async () => {
     const api = vi.spyOn(globalThis, "fetch");
-    await expect(sendTestMessage("discord", { webhookSecret: " " }, signal(), open)).rejects.toThrow(
-      "Enter the secret that holds the webhook URL first.",
-    );
-    await expect(sendTestMessage("teams", { webhookSecret: "TEST_HOOK" }, signal(), open)).rejects.toThrow(
-      "The secret TEST_HOOK isn't set",
-    );
     await expect(
-      sendTestMessage("email", { to: "{{input}}", from: "", smtpSecret: "SMTP" }, signal(), open),
+      sendTestMessage({ kind: "discord", config: { webhookSecret: " " }, signal: signal(), policy: open }),
+    ).rejects.toThrow("Enter the secret that holds the webhook URL first.");
+    await expect(
+      sendTestMessage({ kind: "teams", config: { webhookSecret: "TEST_HOOK" }, signal: signal(), policy: open }),
+    ).rejects.toThrow("The secret TEST_HOOK isn't set");
+    await expect(
+      sendTestMessage({
+        kind: "email",
+        config: { to: "{{input}}", from: "", smtpSecret: "SMTP" },
+        signal: signal(),
+        policy: open,
+      }),
     ).rejects.toThrow("only a run fills in");
-    await expect(sendTestMessage("email", { to: "a@b.example", smtpSecret: "" }, signal(), open)).rejects.toThrow(
-      "SMTP URL first",
+    await expect(
+      sendTestMessage({ kind: "email", config: { to: "a@b.example", smtpSecret: "" }, signal: signal(), policy: open }),
+    ).rejects.toThrow("SMTP URL first");
+    await expect(sendTestMessage({ kind: "slack", config: null, signal: signal(), policy: open })).rejects.toThrow(
+      "Send the node's settings.",
     );
-    await expect(sendTestMessage("slack", null, signal(), open)).rejects.toThrow("Send the node's settings.");
     expect(api).not.toHaveBeenCalled();
   });
 });

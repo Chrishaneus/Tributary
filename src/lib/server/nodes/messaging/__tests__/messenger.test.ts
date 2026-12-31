@@ -14,12 +14,12 @@ const run = (
     text: string;
   }> = {},
 ) =>
-  runMessenger(
-    { ...NODE_DEFAULTS.messenger.config, page: "p1", ...patch },
-    { recipient: "6543210", text: "Thanks for writing", ...filled },
-    signal(),
-    open,
-  );
+  runMessenger({
+    config: { ...NODE_DEFAULTS.messenger.config, page: "p1", ...patch },
+    filled: { recipient: "6543210", text: "Thanks for writing", ...filled },
+    signal: signal(),
+    policy: open,
+  });
 
 describe("Messenger node", () => {
   it("replies within the 24-hour window with the Page's token", async () => {

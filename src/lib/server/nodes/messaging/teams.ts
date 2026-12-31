@@ -179,26 +179,31 @@ async function sendMessage(run: TeamsRun): Promise<TextResult> {
 }
 
 /** Runs a Teams node that uses a connected account. */
-export async function runTeams(
-  c: TeamsConfig,
+export async function runTeams({
+  config,
+  filled,
+  signal,
+  policy,
+}: {
+  config: TeamsConfig;
   filled: {
     text: string;
     channel: string;
     chat: string;
     message: string;
-  },
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
-  const { account, token } = await accountFor({ key: c.account, provider: "microsoft", policy, signal });
+  };
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
+  const { account, token } = await accountFor({ key: config.account, provider: "microsoft", policy, signal });
   const call: Call = (url, init, what) =>
     accountCall({ token, url, init, policy, signal, what }).then(
       (r) => r.data,
-      (err) => explain(err, c.action),
+      (err) => explain(err, config.action),
     );
 
-  const run: TeamsRun = { c, filled, account, call };
-  switch (c.action) {
+  const run: TeamsRun = { c: config, filled, account, call };
+  switch (config.action) {
     case "list":
       return listPlaces(run);
     case "read-channel":

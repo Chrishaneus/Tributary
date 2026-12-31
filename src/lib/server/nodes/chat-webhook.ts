@@ -42,13 +42,19 @@ const SERVICES: Record<ChatService, ServiceInfo> = {
  * Posts a message to a chat service's incoming webhook. The webhook URL is a secret, so it's read from
  * SECRET_<name> and never appears in errors, run logs or history.
  */
-export async function postChatMessage(
-  service: ChatService,
-  text: string,
-  webhookSecret: string,
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<void> {
+export async function postChatMessage({
+  service,
+  text,
+  webhookSecret,
+  signal,
+  policy,
+}: {
+  service: ChatService;
+  text: string;
+  webhookSecret: string;
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<void> {
   const info = SERVICES[service];
   if (!text.trim()) throw new Error("The message is empty.");
 
