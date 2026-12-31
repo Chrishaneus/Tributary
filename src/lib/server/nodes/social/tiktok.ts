@@ -39,22 +39,12 @@ function checkError(data: Record<string, unknown>, what: string) {
   throw new Error(`${what} failed: ${error.message || error.code}.`);
 }
 
-/** Posts a video to TikTok from a public address. */
-export async function runTikTok(
-  c: TikTokConfig,
-  filled: {
-    videoUrl: string;
-    title: string;
-  },
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
-  const { account, token } = await accountFor(c.account, "tiktok", policy, signal);
-  const videoUrl = filled.videoUrl.trim();
-  if (!/^https:\/\/\S+$/.test(videoUrl)) {
-    throw new Error("Give the video as a public https:// address; TikTok fetches it from there.");
-  }
-  const call = async (path: string, json: unknown, what: string) => {
+/** Calls TikTok with the account's token, and returns the reply's data. */
+type Call = (path: string, json: unknown, what: string) => Promise<Record<string, unknown>>;
+
+const caller =
+  (token: string, signal: AbortSignal, policy: NetPolicy): Call =>
+  async (path, json, what) => {
     try {
       const { data } = await accountCall(
         token,
@@ -77,20 +67,24 @@ export async function runTikTok(
     }
   };
 
-  // The privacy levels this creator can post with right now.
+/** Throws when this creator can't post with the node's privacy level right now. */
+async function checkPrivacy(c: TikTokConfig, accountName: string, call: Call): Promise<void> {
   const creator = await call("creator_info/query/", {}, "Checking the account");
   const allowed = (creator.privacy_level_options as string[] | undefined) ?? [];
   if (allowed.length && !allowed.includes(c.privacy)) {
     throw new Error(
-      `${account.name} can't post for "${PRIVACY_NAMES[c.privacy]}" right now; TikTok allows: ${allowed.map((p) => PRIVACY_NAMES[p] ?? p).join(", ")}.`,
+      `${accountName} can't post for "${PRIVACY_NAMES[c.privacy]}" right now; TikTok allows: ${allowed.map((p) => PRIVACY_NAMES[p] ?? p).join(", ")}.`,
     );
   }
+}
 
+/** Asks TikTok to fetch and post the video; returns the post's id, to follow it by. */
+async function startPost(c: TikTokConfig, title: string, videoUrl: string, call: Call): Promise<string> {
   const init = await call(
     "video/init/",
     {
       post_info: {
-        title: filled.title,
+        title,
         privacy_level: c.privacy,
         disable_comment: c.disableComment,
         disable_duet: false,
@@ -102,9 +96,17 @@ export async function runTikTok(
     },
     "Posting the video",
   );
-  const publishId = String(init.publish_id);
+  return String(init.publish_id);
+}
 
-  // TikTok downloads and processes the video, then publishes it.
+/** Waits while TikTok downloads, processes and publishes the video. */
+async function waitUntilPublished(
+  publishId: string,
+  c: TikTokConfig,
+  accountName: string,
+  call: Call,
+  signal: AbortSignal,
+): Promise<TextResult> {
   for (let i = 0; ; i++) {
     const status = await call("status/fetch/", { publish_id: publishId }, "Checking the post");
     const state = String(status.status);
@@ -112,7 +114,7 @@ export async function runTikTok(
       const ids = (status.publicaly_available_post_id as (string | number)[] | undefined) ?? [];
       return {
         text: JSON.stringify({ publishId, status: state, postIds: ids.map(String) }, null, 2),
-        meta: { account: account.name, publishId, privacy: c.privacy },
+        meta: { account: accountName, publishId, privacy: c.privacy },
       };
     }
     if (state === "FAILED") {
@@ -121,9 +123,30 @@ export async function runTikTok(
     if (i >= PUBLISHING.tries) {
       return {
         text: JSON.stringify({ publishId, status: state, postIds: [] }, null, 2),
-        meta: { account: account.name, publishId, note: "Still processing after 5 minutes; check the account." },
+        meta: { account: accountName, publishId, note: "Still processing after 5 minutes; check the account." },
       };
     }
     await sleep(PUBLISHING.intervalMs, signal);
   }
+}
+
+/** Posts a video to TikTok from a public address. */
+export async function runTikTok(
+  c: TikTokConfig,
+  filled: {
+    videoUrl: string;
+    title: string;
+  },
+  signal: AbortSignal,
+  policy: NetPolicy,
+): Promise<TextResult> {
+  const { account, token } = await accountFor(c.account, "tiktok", policy, signal);
+  const videoUrl = filled.videoUrl.trim();
+  if (!/^https:\/\/\S+$/.test(videoUrl)) {
+    throw new Error("Give the video as a public https:// address; TikTok fetches it from there.");
+  }
+  const call = caller(token, signal, policy);
+  await checkPrivacy(c, account.name, call);
+  const publishId = await startPost(c, filled.title, videoUrl, call);
+  return waitUntilPublished(publishId, c, account.name, call, signal);
 }
