@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Edge } from "@xyflow/svelte";
 import {
+  addFromPalette,
   addNodeAfter,
   alignNodes,
   connectionCount,
@@ -95,5 +96,35 @@ describe("node actions", () => {
     expect(alignNodes(nodes, ids, "top").map((n) => n.position.y)).toEqual([50, 50, 0]);
     expect(alignNodes(nodes, ids, "middle").map((n) => n.position.y)).toEqual([125, 125, 0]);
     expect(alignNodes(nodes, new Set(["a"]), "left")).toBe(nodes);
+  });
+});
+
+describe("adding a node from the palette", () => {
+  const middle = { x: 50, y: 50 };
+
+  it("connects it after the selected node when that node has one output", () => {
+    const g = graph();
+    const result = addFromPalette(g, "wait", g.nodes[2], middle);
+    expect(result.edges.at(-1)).toMatchObject({ source: "a", target: result.added.id });
+    expect(result.edges.at(-1)).not.toHaveProperty("sourceHandle");
+    expect(result.added.position.x).toBeGreaterThan(g.nodes[2].position.x);
+  });
+
+  it("puts it beside a node with branches, or an Output, without connecting it", () => {
+    for (const kind of ["condition", "switch", "classify", "approval", "output"] as NodeKind[]) {
+      const g = { nodes: [at(kind, "from", 300, 100)], edges: [] };
+      const result = addFromPalette(g, "wait", g.nodes[0], middle);
+      expect(result.edges, kind).toEqual([]);
+      expect(result.added.position.x, kind).toBeGreaterThan(300);
+      expect(result.added.selected, kind).toBe(true);
+    }
+  });
+
+  it("doesn't connect a new trigger, and puts a node in the middle when nothing is selected", () => {
+    const g = graph();
+    expect(addFromPalette(g, "trigger", g.nodes[2], middle).edges).toEqual(g.edges);
+    const alone = addFromPalette({ nodes: [], edges: [] }, "wait", undefined, middle);
+    expect(alone.added.position).toEqual(middle);
+    expect(alone.edges).toEqual([]);
   });
 });

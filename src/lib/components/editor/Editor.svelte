@@ -41,6 +41,7 @@
   import { runState } from "#lib/client/state/run-state.svelte.ts";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import {
+    addFromPalette,
     addNodeAfter,
     addNodeAt,
     alignNodes,
@@ -88,12 +89,8 @@
   import { UndoHistory } from "#lib/client/state/undo-history.svelte.ts";
   import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
   import {
-    COLUMN_GAP,
-    freeSpot,
-    makeNode,
     newWorkflowId,
     withDefaultSettings,
-    shortId,
     starterWorkflow,
     toWorkflow,
     type WorkflowMeta,
@@ -669,19 +666,18 @@
    * Adds a node. Dropped nodes go where they were dropped. Clicked ones go next to the selected node
    * (and are connected to it) or in the middle of the view, moved down until they don't overlap anything.
    */
+  /** Adds a node from the palette: at a dropped position, or after (and connected to) the selected node. */
   function addNode(kind: NodeKind, position?: { x: number; y: number }) {
-    const from = position ? undefined : selected;
-    const preferred =
-      position ??
-      (from
-        ? { x: from.position.x + COLUMN_GAP, y: from.position.y }
-        : flow.screenToFlowPosition({ x: window.innerWidth / 2 - 110, y: window.innerHeight / 2 - 35 }));
-    const node = makeNode(kind, position ? preferred : freeSpot(preferred, nodes));
-    nodes = [...nodes.map((n) => ({ ...n, selected: false })), { ...node, selected: true }];
-    // An If node has two outputs, so picking the branch is left to the user.
-    const connect = from && kind !== "trigger" && from.data.kind !== "output" && from.data.kind !== "condition";
-    if (connect) edges = [...edges, { id: `e-${shortId()}`, source: from.id, target: node.id }];
-    selectedId = node.id;
+    const result = position
+      ? addNodeAt({ nodes, edges }, kind, position)
+      : addFromPalette(
+          { nodes, edges },
+          kind,
+          selected,
+          flow.screenToFlowPosition({ x: window.innerWidth / 2 - 110, y: window.innerHeight / 2 - 35 }),
+        );
+    apply(result);
+    selectedId = result.added.id;
   }
 
   function onDrop(e: DragEvent) {

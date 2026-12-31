@@ -87,6 +87,25 @@ export function addNodeAfter(
   };
 }
 
+/**
+ * Adds a node picked from the palette: after `from` (the selected node), connected to it when it has a
+ * single output; otherwise beside it, or at `fallback` (the middle of the view) when nothing is selected.
+ * A node with branches (If, Switch, Classify, Approval) isn't connected, since which branch is the user's
+ * choice; nor is an Output, which has no output, or a new trigger, which takes no input.
+ */
+export function addFromPalette(
+  graph: Graph,
+  kind: NodeKind,
+  from: FlowNode | undefined,
+  fallback: { x: number; y: number },
+): Graph & { added: FlowNode } {
+  if (from && hasOutput(from) && !branchesOf(from.data) && kind !== "trigger") {
+    return addNodeAfter(graph, from, kind);
+  }
+  const preferred = from ? { x: from.position.x + COLUMN_GAP, y: from.position.y } : fallback;
+  return addNodeAt(graph, kind, freeSpot(preferred, graph.nodes));
+}
+
 /** Adds a node of `kind` at a position on the canvas, selected and unconnected. */
 export function addNodeAt(
   graph: Graph,
