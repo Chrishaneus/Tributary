@@ -43,7 +43,7 @@ describe("Call workflow", () => {
     );
 
     const r = recorder();
-    await runWorkflow(caller("main", "shout"), "hi", r.emit, signal());
+    await runWorkflow({ workflow: caller("main", "shout"), triggerInput: "hi", report: r.emit, signal: signal() });
 
     expect(r.end()).toMatchObject({ ok: true, outputs: { o: "hi!" } });
     expect(r.events).toContainEqual({ type: "node-progress", nodeId: "c", text: "shout › tpl: done" });
@@ -61,7 +61,7 @@ describe("Call workflow", () => {
     );
 
     const r = recorder();
-    await runWorkflow(caller("main", "two"), "x", r.emit, signal());
+    await runWorkflow({ workflow: caller("main", "two"), triggerInput: "x", report: r.emit, signal: signal() });
     expect(JSON.parse(r.end().outputs.o)).toEqual({ first: "x", second: "x" });
   });
 
@@ -70,14 +70,14 @@ describe("Call workflow", () => {
     await saveWorkflow(caller("pong", "ping"));
 
     const r = recorder();
-    await runWorkflow(caller("ping", "pong"), "x", r.emit, signal());
+    await runWorkflow({ workflow: caller("ping", "pong"), triggerInput: "x", report: r.emit, signal: signal() });
     expect(r.end().ok).toBe(false);
     expect(r.end().error).toMatch(/loop/);
   });
 
   it("fails when the workflow doesn't exist", async () => {
     const r = recorder();
-    await runWorkflow(caller("main", "missing"), "x", r.emit, signal());
+    await runWorkflow({ workflow: caller("main", "missing"), triggerInput: "x", report: r.emit, signal: signal() });
     expect(r.end().error).toMatch(/no saved workflow with the id "missing"/);
   });
 
@@ -93,7 +93,12 @@ describe("Call workflow", () => {
     );
 
     const r = recorder();
-    await runWorkflow(caller("main", "broken"), "not json", r.emit, signal());
+    await runWorkflow({
+      workflow: caller("main", "broken"),
+      triggerInput: "not json",
+      report: r.emit,
+      signal: signal(),
+    });
     expect(r.end().error).toMatch(/^"broken" failed: /);
   });
 });

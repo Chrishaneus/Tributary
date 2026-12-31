@@ -30,7 +30,7 @@ describe("Slack node", () => {
       [node("t", "trigger"), node("s", "slack", { text: "New: {{input}}" }), node("o", "output")],
       [edge("t", "s"), edge("s", "o")],
     );
-    await runWorkflow(workflow, "ticket 42", r.emit, signal());
+    await runWorkflow({ workflow, triggerInput: "ticket 42", report: r.emit, signal: signal() });
     expect(r.end().outputs.o).toBe("ticket 42");
     expect(r.events).toContainEqual(
       expect.objectContaining({ type: "node-end", nodeId: "s", meta: { sent: "New: ticket 42" } }),

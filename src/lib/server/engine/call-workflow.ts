@@ -73,7 +73,7 @@ export async function callWorkflow({
     }
   };
 
-  const summary = await runToCompletion(workflow, input, signal, report, stack);
+  const summary = await runToCompletion({ workflow, input, signal, observe: report, callStack: stack });
   if (!summary.ok) throw new Error(`"${workflow.name}" failed: ${summary.error ?? "unknown error"}`);
 
   return {

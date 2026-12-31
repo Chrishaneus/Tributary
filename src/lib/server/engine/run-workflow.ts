@@ -8,8 +8,21 @@ import { previewOf, type RunEvent, type Workflow, type WorkflowEdge, type Workfl
 import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
 import { hideSecretsIn, secretHider } from "#lib/server/security/hide-secrets.ts";
 
+interface RunOptions {
+  workflow: Workflow;
+  triggerInput?: string;
+  emit: Emit;
+  signal: AbortSignal;
+  /** The ids of the workflows that called this one, outermost first. */
+  callStack: string[];
+}
+
 /** One run in progress: which nodes are waiting, running and done, and what they passed on. */
 class WorkflowRun {
+  readonly workflow: Workflow;
+  readonly emit: Emit;
+  readonly signal: AbortSignal;
+
   readonly #order: WorkflowNode[];
   readonly #outputs = new Map<string, string>();
   readonly #branchTaken = new Map<string, string>();
@@ -25,13 +38,11 @@ class WorkflowRun {
   readonly #runSignal: AbortSignal;
   #failure: string | undefined;
 
-  constructor(
-    private readonly workflow: Workflow,
-    triggerInput: string | undefined,
-    private readonly emit: Emit,
-    private readonly signal: AbortSignal,
-    callStack: string[],
-  ) {
+  constructor({ workflow, triggerInput, emit, signal, callStack }: RunOptions) {
+    this.workflow = workflow;
+    this.emit = emit;
+    this.signal = signal;
+
     this.#order = topologicalOrder(workflow);
     this.#pending = new Set(this.#order.map((n) => n.id));
     this.#runSignal = AbortSignal.any([signal, this.#stopRun.signal]);
@@ -173,13 +184,19 @@ class WorkflowRun {
  * skipped too. If a node fails, the nodes still running are cancelled and the run stops, unless the node
  * has an error branch: then the error message goes down that branch and the run goes on.
  */
-export async function runWorkflow(
-  workflow: Workflow,
-  triggerInput: string | undefined,
-  report: Emit,
-  signal: AbortSignal,
-  callStack: string[] = [],
-): Promise<void> {
+export async function runWorkflow({
+  workflow,
+  triggerInput,
+  report,
+  signal,
+  callStack = [],
+}: {
+  workflow: Workflow;
+  triggerInput?: string;
+  report: Emit;
+  signal: AbortSignal;
+  callStack?: string[];
+}): Promise<void> {
   // Everything a run reports (the live view, history, the run log, approvals, webhook and MCP replies)
   // goes through here, so a secret that comes back in a server's reply or error never leaves the run.
   // Nodes still hand each other the real text.
@@ -199,7 +216,7 @@ export async function runWorkflow(
     return;
   }
 
-  await new WorkflowRun(workflow, triggerInput, emit, signal, callStack).run();
+  await new WorkflowRun({ workflow, triggerInput, emit, signal, callStack }).run();
 }
 
 export interface RunSummary {
@@ -210,24 +227,30 @@ export interface RunSummary {
 }
 
 /** Runs a workflow without streaming and returns the final results, for webhooks, schedules and Call workflow. */
-export async function runToCompletion(
-  workflow: Workflow,
-  input: string,
-  signal: AbortSignal,
-  observe: Emit = () => {},
-  callStack: string[] = [],
-): Promise<RunSummary> {
+export async function runToCompletion({
+  workflow,
+  input,
+  signal,
+  observe = () => {},
+  callStack = [],
+}: {
+  workflow: Workflow;
+  input: string;
+  signal: AbortSignal;
+  observe?: Emit;
+  callStack?: string[];
+}): Promise<RunSummary> {
   let end: Extract<RunEvent, { type: "run-end" }> | undefined;
-  await runWorkflow(
+  await runWorkflow({
     workflow,
-    input,
-    (event) => {
+    triggerInput: input,
+    report: (event) => {
       observe(event);
       if (event.type === "run-end") end = event;
     },
     signal,
     callStack,
-  );
+  });
 
   const results: Record<string, string> = {};
   for (const [nodeId, output] of Object.entries(end?.outputs ?? {})) {

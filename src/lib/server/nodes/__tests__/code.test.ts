@@ -51,7 +51,7 @@ describe("Code node", () => {
       [node("t", "trigger"), node("c", "code", { code: "return input.split(',').map(Number);" }), node("o", "output")],
       [edge("t", "c"), edge("c", "o")],
     );
-    await runWorkflow(workflow, "1,2,3", r.emit, new AbortController().signal);
+    await runWorkflow({ workflow, triggerInput: "1,2,3", report: r.emit, signal: new AbortController().signal });
     expect(JSON.parse(r.end().outputs.o)).toEqual([1, 2, 3]);
   });
 });

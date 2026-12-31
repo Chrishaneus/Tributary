@@ -90,7 +90,7 @@ describe("Email node", () => {
       [edge("t", "e"), edge("e", "o")],
     );
 
-    await runWorkflow(workflow, "invoice 7", r.emit, new AbortController().signal);
+    await runWorkflow({ workflow, triggerInput: "invoice 7", report: r.emit, signal: new AbortController().signal });
     expect(r.end().outputs.o).toBe("invoice 7");
     expect(received[0].data).toContain("Subject: Re: invoice 7");
   });

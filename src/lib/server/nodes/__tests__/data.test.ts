@@ -65,7 +65,7 @@ describe("Merge node", () => {
       [edge("t", "a"), edge("t", "b"), edge("a", "m"), edge("b", "m"), edge("m", "o")],
     );
 
-    await runWorkflow(workflow, "x", r.emit, signal());
+    await runWorkflow({ workflow, triggerInput: "x", report: r.emit, signal: signal() });
     expect(JSON.parse(r.end().outputs.o)).toEqual({ a: "A:x", b: "B:x" });
   });
 });

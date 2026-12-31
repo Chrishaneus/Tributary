@@ -35,7 +35,7 @@ export const POST: RequestHandler = async ({ request }) => {
       emit({ type: "run-start", runId: recorder?.record.id ?? crypto.randomUUID() });
 
       try {
-        await runWorkflow(workflow, input, emit, controller.signal);
+        await runWorkflow({ workflow, triggerInput: input, report: emit, signal: controller.signal });
       } catch (err) {
         emit({ type: "run-end", ok: false, outputs: {}, error: (err as Error).message });
       }

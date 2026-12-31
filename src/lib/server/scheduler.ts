@@ -89,7 +89,7 @@ export async function runScheduled(workflowId: string, signal: AbortSignal = new
   const limit = runTimeLimit();
   const runSignal = limit ? AbortSignal.any([signal, AbortSignal.timeout(limit)]) : signal;
   const recorder = createRunRecorder(workflow, input, "schedule");
-  const summary = await runToCompletion(workflow, input, runSignal, recorder.observe);
+  const summary = await runToCompletion({ workflow, input, signal: runSignal, observe: recorder.observe });
 
   // A workflow deleted while its run was under way gets no history.
   if (await getWorkflow(workflowId).catch(() => null)) {

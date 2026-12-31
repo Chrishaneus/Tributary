@@ -56,7 +56,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
       run: async (workflow, input, signal) => {
         const parsed = workflowOr400(workflow);
         const recorder = createRunRecorder(parsed, input, "mcp");
-        const summary = await runToCompletion(parsed, input, signal, recorder.observe);
+        const summary = await runToCompletion({ workflow: parsed, input, signal, observe: recorder.observe });
         await recorder.save().catch((err) => console.error("Couldn't save the run to history:", err));
         return summary;
       },

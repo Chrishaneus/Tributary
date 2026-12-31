@@ -31,7 +31,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 
   const parsed = workflowOr400(workflow);
   const recorder = createRunRecorder(parsed, input, "webhook");
-  const summary = await runToCompletion(parsed, input, request.signal, recorder.observe);
+  const summary = await runToCompletion({ workflow: parsed, input, signal: request.signal, observe: recorder.observe });
   await recorder.save().catch((err) => console.error("Couldn't save the run to history:", err));
 
   return json(summary, { status: summary.ok ? 200 : 422 });

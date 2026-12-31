@@ -12,7 +12,7 @@ describe("Wait node", () => {
       [node("t", "trigger"), node("w", "wait", { seconds: 3 }), node("o", "output")],
       [edge("t", "w"), edge("w", "o")],
     );
-    const done = runWorkflow(workflow, "later", r.emit, signal());
+    const done = runWorkflow({ workflow, triggerInput: "later", report: r.emit, signal: signal() });
 
     await vi.advanceTimersByTimeAsync(2999);
     expect(r.statusOf("o")).toBeUndefined();
@@ -26,7 +26,7 @@ describe("Wait node", () => {
     const controller = new AbortController();
     const r = recorder();
     const workflow = makeWorkflow([node("t", "trigger"), node("w", "wait", { seconds: 3600 })], [edge("t", "w")]);
-    const done = runWorkflow(workflow, "x", r.emit, controller.signal);
+    const done = runWorkflow({ workflow, triggerInput: "x", report: r.emit, signal: controller.signal });
     setTimeout(() => controller.abort(), 20);
     await done;
     expect(r.end()).toMatchObject({ ok: false, error: "Run cancelled." });

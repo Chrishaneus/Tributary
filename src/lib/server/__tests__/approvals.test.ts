@@ -63,7 +63,12 @@ describe("Approval node", () => {
     [false, "no", "yes"],
   ])("approved=%s continues down %s and skips %s", async (approved, taken, skipped) => {
     const r = recorder();
-    const done = runWorkflow(workflow(), "the report", r.emit, new AbortController().signal);
+    const done = runWorkflow({
+      workflow: workflow(),
+      triggerInput: "the report",
+      report: r.emit,
+      signal: new AbortController().signal,
+    });
     await vi.waitFor(() => expect(r.events.some((e) => e.type === "node-waiting")).toBe(true));
 
     const waiting = r.events.find((e) => e.type === "node-waiting") as {
