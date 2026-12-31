@@ -2,14 +2,8 @@
 // Request and reply fields checked against Google's API reference in December 2026.
 import { guardedFetch } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
-import {
-  failure,
-  PROVIDER_POLICY,
-  readEvents,
-  type ChatReply,
-  type ChatRequest,
-  type ChatToolCall,
-} from "#lib/server/providers/chat.ts";
+import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat.ts";
+import type { ChatReply, ChatRequest, ChatToolCall } from "#lib/server/providers/types.ts";
 import type { ProviderConfig } from "#lib/common/providers.ts";
 
 const API = "https://generativelanguage.googleapis.com/v1beta";

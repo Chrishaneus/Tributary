@@ -8,7 +8,8 @@ import { CREDENTIALS_HINT } from "#lib/server/claude/errors.ts";
 import { baseRequest } from "#lib/server/claude/request.ts";
 import { addUsage, noUsage, usageMeta } from "#lib/server/claude/usage.ts";
 import { anthropicModelId, claudeClient, platformModelId, webToolsFor } from "#lib/server/providers/claude-clients.ts";
-import { runChatModel, type ChatMessage } from "#lib/server/providers/chat.ts";
+import { runChatModel } from "#lib/server/providers/chat.ts";
+import type { ChatMessage } from "#lib/server/providers/types.ts";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
 import type { ProviderConfig } from "#lib/common/providers.ts";
 
