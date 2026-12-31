@@ -49,7 +49,7 @@ describe("renderTemplate with random input", () => {
   it("never throws", () => {
     fc.assert(
       fc.property(text, text, outputs, vars, (template, input, outs, v) => {
-        renderTemplate(template, input, outs, v);
+        renderTemplate({ template, input, outputs: outs, vars: v });
       }),
     );
   });
@@ -58,7 +58,7 @@ describe("renderTemplate with random input", () => {
     fc.assert(
       fc.property(fc.string(), text, outputs, (template, input, outs) => {
         fc.pre(!template.includes("{{"));
-        expect(renderTemplate(template, input, outs)).toBe(template);
+        expect(renderTemplate({ template, input, outputs: outs })).toBe(template);
       }),
     );
   });
@@ -68,7 +68,12 @@ describe("renderTemplate with random input", () => {
     // must not be filled in a second time.
     fc.assert(
       fc.property(text, outputs, vars, (input, outs, v) => {
-        const rendered = renderTemplate("<{{input}}|{{node.a}}|{{ node.b-2 }}>", input, outs, v);
+        const rendered = renderTemplate({
+          template: "<{{input}}|{{node.a}}|{{ node.b-2 }}>",
+          input,
+          outputs: outs,
+          vars: v,
+        });
         expect(rendered).toBe(`<${input}|${outs.get("a")}|${outs.get("b-2")}>`);
       }),
     );
@@ -77,7 +82,7 @@ describe("renderTemplate with random input", () => {
   it("leaves {{secret.…}} as written", () => {
     fc.assert(
       fc.property(text, text, outputs, (template, input, outs) => {
-        expect(renderTemplate(template, input, outs)).not.toContain(SECRET);
+        expect(renderTemplate({ template, input, outputs: outs })).not.toContain(SECRET);
       }),
     );
   });
@@ -88,7 +93,7 @@ describe("renderTemplateWithSecrets with random input", () => {
     fc.assert(
       fc.property(text, text, outputs, vars, (template, input, outs, v) => {
         fc.pre(!template.includes("NOT_SET"));
-        const rendered = renderTemplateWithSecrets(template, input, outs, v);
+        const rendered = renderTemplateWithSecrets({ template, input, outputs: outs, vars: v });
         // Each secret in the result comes from a placeholder in the template itself. (Counting what the
         // template holds: the input and outputs hold no secret values, only placeholders.)
         const named = (template.match(/\{\{\s*secret\.FUZZ\s*\}\}/g) ?? []).length;
@@ -102,7 +107,11 @@ describe("renderTemplateWithSecrets with random input", () => {
       fc.property(text, text, (before, input) => {
         let message = "";
         try {
-          renderTemplateWithSecrets(`${before.replace(/secret\.FUZZ/g, "")}{{secret.NOT_SET}}`, input, new Map());
+          renderTemplateWithSecrets({
+            template: `${before.replace(/secret\.FUZZ/g, "")}{{secret.NOT_SET}}`,
+            input,
+            outputs: new Map(),
+          });
         } catch (err) {
           message = (err as Error).message;
         }
@@ -116,13 +125,12 @@ describe("renderTemplateWithSecrets with random input", () => {
   it("escapes secret values and nothing else", () => {
     fc.assert(
       fc.property(text, (input) => {
-        const rendered = renderTemplateWithSecrets(
-          '{"k": "{{secret.FUZZ}}"} {{input}}',
+        const rendered = renderTemplateWithSecrets({
+          template: '{"k": "{{secret.FUZZ}}"} {{input}}',
           input,
-          new Map(),
-          undefined,
-          (value) => `[${value}]`,
-        );
+          outputs: new Map(),
+          escape: (value) => `[${value}]`,
+        });
         expect(rendered).toBe(`{"k": "[${SECRET}]"} ${input}`);
       }),
     );

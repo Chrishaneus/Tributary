@@ -13,7 +13,17 @@ const MODEL_ID = /^claude-[a-z0-9][a-z0-9.-]*$/;
  * Fills `{{input.<field>}}` and `{{node.<id>.<field>}}` with a field of a JSON input or output (dots
  * for nested fields), then the usual placeholders.
  */
-export function renderWithFields(template: string, input: string, outputs: Map<string, string>, vars?: ItemVars) {
+export function renderWithFields({
+  template,
+  input,
+  outputs,
+  vars,
+}: {
+  template: string;
+  input: string;
+  outputs: Map<string, string>;
+  vars?: ItemVars;
+}) {
   const withFields = template.replace(
     /\{\{\s*(input|node\.[\w-]+)\.([\w.-]+)\s*\}\}/g,
     (_match, source: string, path: string) => {
@@ -34,7 +44,7 @@ export function renderWithFields(template: string, input: string, outputs: Map<s
       return typeof value === "string" ? value : JSON.stringify(value);
     },
   );
-  return renderTemplate(withFields, input, outputs, vars);
+  return renderTemplate({ template: withFields, input, outputs, vars });
 }
 
 /**
@@ -43,13 +53,19 @@ export function renderWithFields(template: string, input: string, outputs: Map<s
  * provider's own default stands in for them. A model given by a placeholder, such as `{{input.model}}`
  * from a webhook or MCP caller, is filled in and must be one the provider offers.
  */
-export async function nodeModel(
-  model: string,
-  context: RunContext,
+export async function nodeModel({
+  model,
+  context,
   input = "",
-  vars?: ItemVars,
+  vars,
   providerId = "",
-): Promise<string> {
+}: {
+  model: string;
+  context: RunContext;
+  input?: string;
+  vars?: ItemVars;
+  providerId?: string;
+}): Promise<string> {
   const provider = await resolveProvider(providerId);
   const claude = isClaudeKind(provider.kind);
   const fallback = (own: string) =>
@@ -58,7 +74,7 @@ export async function nodeModel(
       : own.trim() || provider.defaultModel || "";
   if (!model.includes("{{")) return fallback(model);
 
-  const filled = renderWithFields(model, input, context.outputs, vars).trim();
+  const filled = renderWithFields({ template: model, input, outputs: context.outputs, vars }).trim();
   // An empty field falls back to the defaults, like an empty model.
   if (!filled) return fallback("");
 

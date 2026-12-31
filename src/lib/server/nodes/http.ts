@@ -18,12 +18,12 @@ export async function runHttp(
 ): Promise<TextResult> {
   // Error messages quote the URL with its secrets left as placeholders, so values never show up in run
   // logs or history. Secrets are filled only where the node's settings name them, never from the input.
-  const urlWithoutSecrets = renderTemplate(config.url, input, outputs, vars).trim();
+  const urlWithoutSecrets = renderTemplate({ template: config.url, input, outputs, vars }).trim();
   if (!/^(https?:\/\/|\{\{\s*secret\.)/i.test(urlWithoutSecrets)) {
     throw new Error(`URL must start with http:// or https:// (got "${urlWithoutSecrets}")`);
   }
 
-  const url = renderTemplateWithSecrets(config.url, input, outputs, vars).trim();
+  const url = renderTemplateWithSecrets({ template: config.url, input, outputs, vars }).trim();
   try {
     new URL(url);
   } catch {
@@ -33,7 +33,13 @@ export async function runHttp(
   let headers: Record<string, string> = {};
   if (config.headers.trim()) {
     // A secret's value goes inside a JSON string, so it's escaped to keep the JSON valid.
-    const text = renderTemplateWithSecrets(config.headers, input, outputs, vars, (v) => JSON.stringify(v).slice(1, -1));
+    const text = renderTemplateWithSecrets({
+      template: config.headers,
+      input,
+      outputs,
+      vars,
+      escape: (v) => JSON.stringify(v).slice(1, -1),
+    });
     try {
       headers = JSON.parse(text);
     } catch {
@@ -43,7 +49,8 @@ export async function runHttp(
     headers = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k, String(v)]));
   }
 
-  const body = config.method === "GET" ? undefined : renderTemplateWithSecrets(config.body, input, outputs, vars);
+  const body =
+    config.method === "GET" ? undefined : renderTemplateWithSecrets({ template: config.body, input, outputs, vars });
 
   // A node-level timeout, when set, arrives through `signal`; otherwise use the default.
   const timeout = AbortSignal.timeout(

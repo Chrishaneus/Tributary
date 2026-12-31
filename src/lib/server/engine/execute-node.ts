@@ -104,7 +104,10 @@ async function withModel<
   },
 >(config: Config, run: NodeRun) {
   const { input, context, vars } = run;
-  return { ...config, model: await nodeModel(config.model, context, input, vars, config.provider) };
+  return {
+    ...config,
+    model: await nodeModel({ model: config.model, context, input, vars, providerId: config.provider }),
+  };
 }
 
 /** Asks a person to approve something, and waits for the answer. */
@@ -495,7 +498,7 @@ export async function executeNode(
   const { data } = node;
   // Placeholders see the node's connected inputs by name too: {{inputs.<name>}}.
   const outputs = withNamedInputs(context.outputs, inputs);
-  const fill = (text: string) => renderTemplate(text, input, outputs, vars);
+  const fill = (text: string) => renderTemplate({ template: text, input, outputs, vars });
   const run: NodeRun = { node, input, outputs, context, signal, vars, fill };
   switch (data.kind) {
     case "trigger":

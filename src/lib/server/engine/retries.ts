@@ -33,7 +33,7 @@ export async function executeWithRetries(
     const fallback = data.config.fallbackModel.trim();
     if (!fallback || signal.aborted || !isModelUnavailable(err)) throw err;
 
-    const from = await nodeModel(data.config.model, context, input, vars, data.config.provider);
+    const from = await nodeModel({ model: data.config.model, context, input, vars, providerId: data.config.provider });
     if (fallback === from) throw err;
 
     context.emit({

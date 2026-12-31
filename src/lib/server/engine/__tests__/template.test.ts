@@ -5,19 +5,21 @@ describe("renderTemplate", () => {
   const outputs = new Map([["a", "alpha"]]);
 
   it("fills {{input}} and {{node.<id>}}", () => {
-    expect(renderTemplate("in={{input}} a={{ node.a }}", "x", outputs)).toBe("in=x a=alpha");
+    expect(renderTemplate({ template: "in={{input}} a={{ node.a }}", input: "x", outputs })).toBe("in=x a=alpha");
   });
 
   it("replaces unknown node ids with an empty string", () => {
-    expect(renderTemplate("[{{node.missing}}]", "", outputs)).toBe("[]");
+    expect(renderTemplate({ template: "[{{node.missing}}]", input: "", outputs })).toBe("[]");
   });
 
   it("leaves other braces alone", () => {
-    expect(renderTemplate("{{other}} {x}", "", outputs)).toBe("{{other}} {x}");
+    expect(renderTemplate({ template: "{{other}} {x}", input: "", outputs })).toBe("{{other}} {x}");
   });
 
   it("leaves {{item}} alone outside per-item mode", () => {
-    expect(renderTemplate("{{item}}/{{index}}", "", new Map())).toBe("{{item}}/{{index}}");
+    expect(renderTemplate({ template: "{{item}}/{{index}}", input: "", outputs: new Map() })).toBe(
+      "{{item}}/{{index}}",
+    );
   });
 });
 
@@ -31,12 +33,16 @@ describe("named inputs", () => {
 
   it("fills {{inputs.<name>}} by a connected node's name, without regard to case or spacing, or by its id", () => {
     expect(
-      renderTemplate("{{inputs.Read the feed}} / {{ inputs.read the feed }} / {{inputs.fetch-1}}", "", outputs),
+      renderTemplate({
+        template: "{{inputs.Read the feed}} / {{ inputs.read the feed }} / {{inputs.fetch-1}}",
+        input: "",
+        outputs,
+      }),
     ).toBe("news / news / news");
 
     // Two inputs with one name: the first connection wins.
-    expect(renderTemplate("{{inputs.WEATHER}}", "", outputs)).toBe("sunny");
-    expect(renderTemplate("[{{inputs.Nope}}] {{node.a}}", "", outputs)).toBe("[] alpha");
+    expect(renderTemplate({ template: "{{inputs.WEATHER}}", input: "", outputs })).toBe("sunny");
+    expect(renderTemplate({ template: "[{{inputs.Nope}}] {{node.a}}", input: "", outputs })).toBe("[] alpha");
   });
 
   it("leaves the outputs map alone when there are no inputs", () => {
