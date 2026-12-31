@@ -2,7 +2,7 @@
 // stay on the server: the browser only ever gets summaries.
 import path from "node:path";
 import type { AccountProvider, AccountSummary } from "#lib/common/accounts.ts";
-import type { Identity, TokenSet } from "#lib/server/accounts/providers.ts";
+import type { Identity, TokenSet } from "#lib/server/accounts/types.ts";
 import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
 
 export interface StoredAccount extends Identity {
