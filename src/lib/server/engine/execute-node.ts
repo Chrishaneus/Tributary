@@ -42,10 +42,419 @@ import { runAgent } from "#lib/server/agent/run-agent.ts";
 import { classify } from "#lib/server/nodes/classify.ts";
 import { categoryHandle, OTHER_CATEGORY } from "#lib/common/branches.ts";
 import { callWorkflow } from "#lib/server/engine/call-workflow.ts";
-import type { WorkflowNode } from "#lib/common/types.ts";
+import type {
+  AgentConfig,
+  ApprovalConfig,
+  AwsConfig,
+  AzureConfig,
+  BrowserConfig,
+  CallConfig,
+  ClassifyConfig,
+  ClaudeConfig,
+  CodeConfig,
+  ConditionConfig,
+  DatabaseConfig,
+  DiscordConfig,
+  EmailConfig,
+  EmbeddingsConfig,
+  FacebookConfig,
+  FileConfig,
+  GcpConfig,
+  GitConfig,
+  HttpConfig,
+  InstagramConfig,
+  LinkedInConfig,
+  McpConfig,
+  MessengerConfig,
+  RedditConfig,
+  RssConfig,
+  SlackConfig,
+  SwitchConfig,
+  TeamsConfig,
+  TelegramConfig,
+  TikTokConfig,
+  TriggerConfig,
+  ViberConfig,
+  WhatsAppConfig,
+  WorkflowNode,
+  XConfig,
+} from "#lib/common/types.ts";
 
 /** How long an Agent waits for a person to approve one of its MCP tool calls. */
 const AGENT_APPROVAL_MINUTES = 60;
+
+/** One node's run: what it works on, and what its run shares. */
+interface NodeRun {
+  node: WorkflowNode;
+  input: string;
+  /** The outputs placeholders can name, with the connected inputs under their own names. */
+  outputs: Map<string, string>;
+  ctx: RunContext;
+  signal: AbortSignal;
+  vars?: ItemVars;
+  /** Fills in a setting's placeholders. */
+  fill: (text: string) => string;
+}
+
+/** An AI node's settings with the model it runs on, which may come from the input or the defaults. */
+async function withModel<Config extends { model: string; provider: string }>(config: Config, run: NodeRun) {
+  const { input, ctx, vars } = run;
+  return { ...config, model: await nodeModel(config.model, ctx, input, vars, config.provider) };
+}
+
+/** Asks a person to approve something, and waits for the answer. */
+function askPerson(run: NodeRun, message: string, timeoutMinutes: number) {
+  const { node, ctx, signal } = run;
+  const request = {
+    workflowId: ctx.workflow.id,
+    workflowName: ctx.workflow.name,
+    nodeId: node.id,
+    nodeLabel: node.data.label,
+    message,
+  };
+  return waitForApproval(request, timeoutMinutes, signal, (approvalId) =>
+    ctx.emit({ type: "node-waiting", nodeId: node.id, approvalId, message }),
+  );
+}
+
+function runTriggerNode(config: TriggerConfig, run: NodeRun): NodeResult {
+  const { ctx } = run;
+  return { output: ctx.triggerInput !== undefined && ctx.triggerInput !== "" ? ctx.triggerInput : config.sampleInput };
+}
+
+async function runClassifyNode(config: ClassifyConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, signal, fill } = run;
+  const settings = await withModel(config, run);
+  const { category, reason, meta } = await classify(settings, fill(config.text), fill(config.instructions), signal);
+  const branch = category === OTHER_CATEGORY ? OTHER_CATEGORY : categoryHandle(category);
+  return { output: input, meta: { ...meta, category, reason, branch }, branch };
+}
+
+async function runAgentNode(config: AgentConfig, run: NodeRun): Promise<NodeResult> {
+  const { node, ctx, signal, vars, fill } = run;
+  const settings = await withModel(config, run);
+  const result = await runAgent(
+    settings,
+    fill(config.task),
+    fill(config.system),
+    {
+      signal,
+      policy: netPolicy(),
+      chromiumPath: CHROMIUM_PATH,
+      askApproval: async (message) => {
+        const decision = await askPerson(run, message, AGENT_APPROVAL_MINUTES);
+        ctx.emit({ type: "node-progress", nodeId: node.id, text: decision.approved ? "approved" : "rejected" });
+        return decision;
+      },
+    },
+    {
+      onText: (text) => (vars ? undefined : ctx.emit({ type: "node-delta", nodeId: node.id, text })),
+      onProgress: (text) => ctx.emit({ type: "node-progress", nodeId: node.id, text }),
+      onToolCall: (call) => ctx.emit({ type: "node-tool-call", nodeId: node.id, call }),
+    },
+  );
+  return { output: result.text, meta: result.meta };
+}
+
+async function runClaudeNode(config: ClaudeConfig, run: NodeRun): Promise<NodeResult> {
+  const { node, ctx, signal, vars, fill } = run;
+  // In "once per item" mode, partial text from several items would interleave, so it isn't streamed.
+  const onDelta = (type: "node-delta" | "node-thinking") => (text: string) =>
+    vars ? undefined : ctx.emit({ type, nodeId: node.id, text });
+  const settings = await withModel(config, run);
+  const prompt = fill(config.prompt);
+  if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
+  const result = await runClaude(
+    settings,
+    prompt,
+    fill(config.system),
+    onDelta("node-delta"),
+    signal,
+    onDelta("node-thinking"),
+  );
+  return { output: result.text, meta: result.meta };
+}
+
+async function runHttpNode(config: HttpConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, outputs, signal, vars } = run;
+  const result = await runHttp(config, input, outputs, signal, vars);
+  return { output: result.text, meta: result.meta };
+}
+
+async function runEmailNode(config: EmailConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, signal, fill } = run;
+  const sent = await sendEmail(
+    {
+      to: fill(config.to),
+      subject: fill(config.subject),
+      body: fill(config.body),
+      html: config.html,
+      from: fill(config.from),
+      smtpSecret: config.smtpSecret,
+    },
+    signal,
+    netPolicy(),
+  );
+  return { output: input, meta: { to: sent.to, subject: fill(config.subject), messageId: sent.messageId } };
+}
+
+async function runTeamsNode(config: TeamsConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, signal, fill } = run;
+  if (config.via === "webhook") {
+    const text = fill(config.text);
+    await postChatMessage("teams", text, config.webhookSecret, signal, netPolicy());
+    return { output: input, meta: { sent: text } };
+  }
+  const result = await runTeams(
+    config,
+    { text: fill(config.text), channel: fill(config.channel), chat: fill(config.chat), message: fill(config.message) },
+    signal,
+    netPolicy(),
+  );
+  // Sending passes the input on, as with the webhook; reading and listing output what they found.
+  const sends = config.action === "channel" || config.action === "reply" || config.action === "chat";
+  return { output: sends ? input : result.text, meta: result.meta };
+}
+
+async function runDiscordNode(config: DiscordConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, signal, fill } = run;
+  const text = fill(config.text);
+  await postChatMessage("discord", text, config.webhookSecret, signal, netPolicy());
+  return { output: input, meta: { sent: text } };
+}
+
+async function runSlackNode(config: SlackConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, signal, fill } = run;
+  const text = fill(config.text);
+  await postChatMessage("slack", text, config.webhookSecret, signal, netPolicy());
+  return { output: input, meta: { sent: text } };
+}
+
+async function runGitNode(config: GitConfig, run: NodeRun): Promise<NodeResult> {
+  const { signal, fill } = run;
+  const result = await runGit(
+    {
+      provider: config.provider,
+      action: config.action,
+      baseUrl: fill(config.baseUrl),
+      repo: fill(config.repo),
+      path: fill(config.path),
+      ref: fill(config.ref),
+      number: fill(config.number),
+      title: fill(config.title),
+      body: fill(config.body),
+      sourceBranch: fill(config.sourceBranch),
+      targetBranch: fill(config.targetBranch),
+      diff: fill(config.diff),
+      testPlan: fill(config.testPlan),
+      draft: config.draft,
+      state: config.state,
+      mergeMethod: config.mergeMethod,
+      tokenSecret: config.tokenSecret,
+    },
+    signal,
+    netPolicy(),
+  );
+  return { output: result.text, meta: result.meta };
+}
+
+async function runMcpNode(config: McpConfig, run: NodeRun): Promise<NodeResult> {
+  const { node, ctx, signal, fill } = run;
+  const result = await runMcpTool(config, fill, signal, netPolicy(), (call) =>
+    ctx.emit({ type: "node-tool-call", nodeId: node.id, call }),
+  );
+  return { output: result.text, meta: result.meta };
+}
+
+async function runRssNode(config: RssConfig, run: NodeRun): Promise<NodeResult> {
+  const { signal, fill } = run;
+  const result = await readFeed(fill(config.url), config.limit, signal, netPolicy());
+  return { output: result.text, meta: result.meta };
+}
+
+async function runBrowserNode(config: BrowserConfig, run: NodeRun): Promise<NodeResult> {
+  const { signal, fill } = run;
+  const result = await runBrowser(
+    { url: fill(config.url), action: config.action, selector: fill(config.selector), waitFor: fill(config.waitFor) },
+    signal,
+    netPolicy(),
+    CHROMIUM_PATH,
+  );
+  return { output: result.text, meta: result.meta };
+}
+
+async function runCodeNode(config: CodeConfig, run: NodeRun): Promise<NodeResult> {
+  const { input } = run;
+  const result = await runCode(config.code, input, config.timeoutSeconds);
+  return { output: result.text, meta: result.meta };
+}
+
+function runCallNode(config: CallConfig, run: NodeRun): Promise<NodeResult> {
+  const { node, ctx, signal, fill } = run;
+  return callWorkflow(config.workflowId, fill(config.input), ctx, signal, (text) =>
+    ctx.emit({ type: "node-progress", nodeId: node.id, text }),
+  );
+}
+
+async function runApprovalNode(config: ApprovalConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, fill } = run;
+  const message = fill(config.message);
+  const decision = await askPerson(run, message, config.timeoutMinutes);
+  const branch = decision.approved ? "approved" : "rejected";
+  return { output: input, meta: { branch, note: decision.note }, branch };
+}
+
+function runSwitchNode(config: SwitchConfig, run: NodeRun): NodeResult {
+  const { input } = run;
+  const { branch, matched } = chooseBranch(config, input);
+  return { output: input, meta: { branch, matched }, branch };
+}
+
+function runConditionNode(config: ConditionConfig, run: NodeRun): NodeResult {
+  const { input } = run;
+  const branch = evaluateCondition(config, input) ? "true" : "false";
+  return { output: input, meta: { branch }, branch };
+}
+
+async function runDatabaseNode(config: DatabaseConfig, run: NodeRun): Promise<NodeResult> {
+  const { signal, fill } = run;
+  const params = parseParams(fill(config.params));
+  const result = await runQuery(config, params, signal, netPolicy());
+  return { output: result.text, meta: result.meta };
+}
+
+async function runFileNode(config: FileConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, fill } = run;
+  const result = await runFile(config, fill(config.path), fill(config.content), input);
+  return { output: result.text, meta: result.meta };
+}
+
+async function runAwsNode(config: AwsConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, signal, fill } = run;
+  const result = await runAws(config, fill(config.key), fill(config.content), input, signal, netPolicy());
+  return { output: result.text, meta: result.meta };
+}
+
+async function runGcpNode(config: GcpConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, signal, fill } = run;
+  const filled = { object: fill(config.object), content: fill(config.content), url: fill(config.url) };
+  const result = await runGcp(config, filled, input, signal, netPolicy());
+  return { output: result.text, meta: result.meta };
+}
+
+async function runAzureNode(config: AzureConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, signal, fill } = run;
+  const filled = { blob: fill(config.blob), content: fill(config.content), url: fill(config.url) };
+  const result = await runAzure(config, filled, input, signal, netPolicy());
+  return { output: result.text, meta: result.meta };
+}
+
+async function runFacebookNode(config: FacebookConfig, run: NodeRun): Promise<NodeResult> {
+  const { signal, fill } = run;
+  const filled = { message: fill(config.message), link: fill(config.link), postId: fill(config.postId) };
+  const result = await runFacebook(config, filled, signal, netPolicy());
+  return { output: result.text, meta: result.meta };
+}
+
+async function runInstagramNode(config: InstagramConfig, run: NodeRun): Promise<NodeResult> {
+  const { signal, fill } = run;
+  const filled = { mediaUrl: fill(config.mediaUrl), caption: fill(config.caption), mediaId: fill(config.mediaId) };
+  const result = await runInstagram(config, filled, signal, netPolicy());
+  return { output: result.text, meta: result.meta };
+}
+
+async function runRedditNode(config: RedditConfig, run: NodeRun): Promise<NodeResult> {
+  const { signal, fill } = run;
+  const filled = {
+    title: fill(config.title),
+    text: fill(config.text),
+    url: fill(config.url),
+    thingId: fill(config.thingId),
+  };
+  const result = await runReddit(config, filled, signal, netPolicy());
+  return { output: result.text, meta: result.meta };
+}
+
+async function runLinkedInNode(config: LinkedInConfig, run: NodeRun): Promise<NodeResult> {
+  const { signal, fill } = run;
+  const result = await runLinkedIn(config, { text: fill(config.text) }, signal, netPolicy());
+  return { output: result.text, meta: result.meta };
+}
+
+async function runTikTokNode(config: TikTokConfig, run: NodeRun): Promise<NodeResult> {
+  const { signal, fill } = run;
+  const result = await runTikTok(
+    config,
+    { videoUrl: fill(config.videoUrl), title: fill(config.title) },
+    signal,
+    netPolicy(),
+  );
+  return { output: result.text, meta: result.meta };
+}
+
+async function runWhatsAppNode(config: WhatsAppConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, signal, fill } = run;
+  const result = await runWhatsApp(
+    config,
+    { to: fill(config.to), text: fill(config.text), params: fill(config.params) },
+    signal,
+    netPolicy(),
+  );
+  return { output: input, meta: result.meta };
+}
+
+async function runMessengerNode(config: MessengerConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, signal, fill } = run;
+  const result = await runMessenger(
+    config,
+    { recipient: fill(config.recipient), text: fill(config.text) },
+    signal,
+    netPolicy(),
+  );
+  return config.action === "send" ? { output: input, meta: result.meta } : { output: result.text, meta: result.meta };
+}
+
+async function runViberNode(config: ViberConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, signal, fill } = run;
+  const result = await runViber(
+    config,
+    { receivers: fill(config.receivers), text: fill(config.text) },
+    signal,
+    netPolicy(),
+  );
+  return { output: input, meta: result.meta };
+}
+
+async function runEmbeddingsNode(config: EmbeddingsConfig, run: NodeRun): Promise<NodeResult> {
+  const { signal, fill } = run;
+  const result = await runEmbeddings(
+    config,
+    {
+      query: fill(config.query),
+      items: fill(config.items),
+    },
+    signal,
+  );
+  return { output: result.text, meta: result.meta };
+}
+
+async function runTelegramNode(config: TelegramConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, signal, fill } = run;
+  const result = await runTelegram(
+    config,
+    { chatId: fill(config.chatId), text: fill(config.text), replyTo: fill(config.replyTo) },
+    signal,
+    netPolicy(),
+  );
+  // A sent message passes the input on, like the other messaging nodes; reading outputs the messages.
+  return config.action === "send" ? { output: input, meta: result.meta } : { output: result.text, meta: result.meta };
+}
+
+async function runXNode(config: XConfig, run: NodeRun): Promise<NodeResult> {
+  const { signal, fill } = run;
+  const result = await runX(config, { text: fill(config.text), replyTo: fill(config.replyTo) }, signal, netPolicy());
+  return { output: result.text, meta: result.meta };
+}
 
 /** Runs a single node on its input. */
 export async function executeNode(
@@ -59,218 +468,47 @@ export async function executeNode(
   const { data } = node;
   // Placeholders see the node's connected inputs by name too: {{inputs.<name>}}.
   const outputs = withNamedInputs(ctx.outputs, inputs);
-  // In "once per item" mode, partial text from several items would interleave, so it isn't streamed.
-  const stream = (type: "node-delta" | "node-thinking") => (text: string) =>
-    vars ? undefined : ctx.emit({ type, nodeId: node.id, text });
+  const fill = (text: string) => renderTemplate(text, input, outputs, vars);
+  const run: NodeRun = { node, input, outputs, ctx, signal, vars, fill };
   switch (data.kind) {
-    case "trigger": {
-      const cfg = data.config;
-      return { output: ctx.triggerInput !== undefined && ctx.triggerInput !== "" ? ctx.triggerInput : cfg.sampleInput };
-    }
-    case "classify": {
-      const c = { ...data.config, model: await nodeModel(data.config.model, ctx, input, vars, data.config.provider) };
-      const { category, reason, meta } = await classify(
-        c,
-        renderTemplate(c.text, input, outputs, vars),
-        renderTemplate(c.instructions, input, outputs, vars),
-        signal,
-      );
-      const branch = category === OTHER_CATEGORY ? OTHER_CATEGORY : categoryHandle(category);
-      return { output: input, meta: { ...meta, category, reason, branch }, branch };
-    }
-    case "agent": {
-      const c = { ...data.config, model: await nodeModel(data.config.model, ctx, input, vars, data.config.provider) };
-      const result = await runAgent(
-        c,
-        renderTemplate(c.task, input, outputs, vars),
-        renderTemplate(c.system, input, outputs, vars),
-        {
-          signal,
-          policy: netPolicy(),
-          chromiumPath: CHROMIUM_PATH,
-          askApproval: async (message) => {
-            const decision = await waitForApproval(
-              {
-                workflowId: ctx.workflow.id,
-                workflowName: ctx.workflow.name,
-                nodeId: node.id,
-                nodeLabel: data.label,
-                message,
-              },
-              AGENT_APPROVAL_MINUTES,
-              signal,
-              (approvalId) => ctx.emit({ type: "node-waiting", nodeId: node.id, approvalId, message }),
-            );
-            ctx.emit({ type: "node-progress", nodeId: node.id, text: decision.approved ? "approved" : "rejected" });
-            return decision;
-          },
-        },
-        {
-          onText: (text) => (vars ? undefined : ctx.emit({ type: "node-delta", nodeId: node.id, text })),
-          onProgress: (text) => ctx.emit({ type: "node-progress", nodeId: node.id, text }),
-          onToolCall: (call) => ctx.emit({ type: "node-tool-call", nodeId: node.id, call }),
-        },
-      );
-      return { output: result.text, meta: result.meta };
-    }
-    case "claude": {
-      const cfg = { ...data.config, model: await nodeModel(data.config.model, ctx, input, vars, data.config.provider) };
-      const prompt = renderTemplate(cfg.prompt, input, outputs, vars);
-      if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
-      const result = await runClaude(
-        cfg,
-        prompt,
-        renderTemplate(cfg.system, input, outputs, vars),
-        stream("node-delta"),
-        signal,
-        stream("node-thinking"),
-      );
-      return { output: result.text, meta: result.meta };
-    }
-    case "http": {
-      const result = await runHttp(data.config, input, outputs, signal, vars);
-      return { output: result.text, meta: result.meta };
-    }
-    case "email": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const sent = await sendEmail(
-        {
-          to: fill(c.to),
-          subject: fill(c.subject),
-          body: fill(c.body),
-          html: c.html,
-          from: fill(c.from),
-          smtpSecret: c.smtpSecret,
-        },
-        signal,
-        netPolicy(),
-      );
-      return { output: input, meta: { to: sent.to, subject: fill(c.subject), messageId: sent.messageId } };
-    }
-    case "teams": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      if (c.via === "webhook") {
-        const text = fill(c.text);
-        await postChatMessage("teams", text, c.webhookSecret, signal, netPolicy());
-        return { output: input, meta: { sent: text } };
-      }
-      const result = await runTeams(
-        c,
-        { text: fill(c.text), channel: fill(c.channel), chat: fill(c.chat), message: fill(c.message) },
-        signal,
-        netPolicy(),
-      );
-      // Sending passes the input on, as with the webhook; reading and listing output what they found.
-      const sends = c.action === "channel" || c.action === "reply" || c.action === "chat";
-      return { output: sends ? input : result.text, meta: result.meta };
-    }
-    case "discord": {
-      const text = renderTemplate(data.config.text, input, outputs, vars);
-      await postChatMessage("discord", text, data.config.webhookSecret, signal, netPolicy());
-      return { output: input, meta: { sent: text } };
-    }
-    case "slack": {
-      const text = renderTemplate(data.config.text, input, outputs, vars);
-      await postChatMessage("slack", text, data.config.webhookSecret, signal, netPolicy());
-      return { output: input, meta: { sent: text } };
-    }
-    case "git": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const result = await runGit(
-        {
-          provider: c.provider,
-          action: c.action,
-          baseUrl: fill(c.baseUrl),
-          repo: fill(c.repo),
-          path: fill(c.path),
-          ref: fill(c.ref),
-          number: fill(c.number),
-          title: fill(c.title),
-          body: fill(c.body),
-          sourceBranch: fill(c.sourceBranch),
-          targetBranch: fill(c.targetBranch),
-          diff: fill(c.diff),
-          testPlan: fill(c.testPlan),
-          draft: c.draft,
-          state: c.state,
-          mergeMethod: c.mergeMethod,
-          tokenSecret: c.tokenSecret,
-        },
-        signal,
-        netPolicy(),
-      );
-      return { output: result.text, meta: result.meta };
-    }
-    case "mcp": {
-      const result = await runMcpTool(
-        data.config,
-        (text) => renderTemplate(text, input, outputs, vars),
-        signal,
-        netPolicy(),
-        (call) => ctx.emit({ type: "node-tool-call", nodeId: node.id, call }),
-      );
-      return { output: result.text, meta: result.meta };
-    }
-    case "rss": {
-      const result = await readFeed(
-        renderTemplate(data.config.url, input, outputs, vars),
-        data.config.limit,
-        signal,
-        netPolicy(),
-      );
-      return { output: result.text, meta: result.meta };
-    }
-    case "browser": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const result = await runBrowser(
-        { url: fill(c.url), action: c.action, selector: fill(c.selector), waitFor: fill(c.waitFor) },
-        signal,
-        netPolicy(),
-        CHROMIUM_PATH,
-      );
-      return { output: result.text, meta: result.meta };
-    }
-    case "code": {
-      const result = await runCode(data.config.code, input, data.config.timeoutSeconds);
-      return { output: result.text, meta: result.meta };
-    }
+    case "trigger":
+      return runTriggerNode(data.config, run);
+    case "classify":
+      return runClassifyNode(data.config, run);
+    case "agent":
+      return runAgentNode(data.config, run);
+    case "claude":
+      return runClaudeNode(data.config, run);
+    case "http":
+      return runHttpNode(data.config, run);
+    case "email":
+      return runEmailNode(data.config, run);
+    case "teams":
+      return runTeamsNode(data.config, run);
+    case "discord":
+      return runDiscordNode(data.config, run);
+    case "slack":
+      return runSlackNode(data.config, run);
+    case "git":
+      return runGitNode(data.config, run);
+    case "mcp":
+      return runMcpNode(data.config, run);
+    case "rss":
+      return runRssNode(data.config, run);
+    case "browser":
+      return runBrowserNode(data.config, run);
+    case "code":
+      return runCodeNode(data.config, run);
     case "template":
-      return { output: renderTemplate(data.config.template, input, outputs, vars) };
-    case "call": {
-      const c = data.config;
-      return callWorkflow(c.workflowId, renderTemplate(c.input, input, outputs, vars), ctx, signal, (text) =>
-        ctx.emit({ type: "node-progress", nodeId: node.id, text }),
-      );
-    }
-    case "approval": {
-      const message = renderTemplate(data.config.message, input, outputs, vars);
-      const decision = await waitForApproval(
-        {
-          workflowId: ctx.workflow.id,
-          workflowName: ctx.workflow.name,
-          nodeId: node.id,
-          nodeLabel: data.label,
-          message,
-        },
-        data.config.timeoutMinutes,
-        signal,
-        (approvalId) => ctx.emit({ type: "node-waiting", nodeId: node.id, approvalId, message }),
-      );
-      const branch = decision.approved ? "approved" : "rejected";
-      return { output: input, meta: { branch, note: decision.note }, branch };
-    }
-    case "switch": {
-      const { branch, matched } = chooseBranch(data.config, input);
-      return { output: input, meta: { branch, matched }, branch };
-    }
-    case "condition": {
-      const branch = evaluateCondition(data.config, input) ? "true" : "false";
-      return { output: input, meta: { branch }, branch };
-    }
+      return { output: fill(data.config.template) };
+    case "call":
+      return runCallNode(data.config, run);
+    case "approval":
+      return runApprovalNode(data.config, run);
+    case "switch":
+      return runSwitchNode(data.config, run);
+    case "condition":
+      return runConditionNode(data.config, run);
     case "split":
       return splitItems(data.config, input);
     case "extract":
@@ -279,123 +517,38 @@ export async function executeNode(
       return pickJson(data.config, input);
     case "merge":
       return mergeInputs(data.config, inputs);
-    case "database": {
-      const c = data.config;
-      const params = parseParams(renderTemplate(c.params, input, outputs, vars));
-      const result = await runQuery(c, params, signal, netPolicy());
-      return { output: result.text, meta: result.meta };
-    }
-    case "file": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const result = await runFile(c, fill(c.path), fill(c.content), input);
-      return { output: result.text, meta: result.meta };
-    }
-    case "aws": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const result = await runAws(c, fill(c.key), fill(c.content), input, signal, netPolicy());
-      return { output: result.text, meta: result.meta };
-    }
-    case "gcp": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const filled = { object: fill(c.object), content: fill(c.content), url: fill(c.url) };
-      const result = await runGcp(c, filled, input, signal, netPolicy());
-      return { output: result.text, meta: result.meta };
-    }
-    case "azure": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const filled = { blob: fill(c.blob), content: fill(c.content), url: fill(c.url) };
-      const result = await runAzure(c, filled, input, signal, netPolicy());
-      return { output: result.text, meta: result.meta };
-    }
-    case "facebook": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const filled = { message: fill(c.message), link: fill(c.link), postId: fill(c.postId) };
-      const result = await runFacebook(c, filled, signal, netPolicy());
-      return { output: result.text, meta: result.meta };
-    }
-    case "instagram": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const filled = { mediaUrl: fill(c.mediaUrl), caption: fill(c.caption), mediaId: fill(c.mediaId) };
-      const result = await runInstagram(c, filled, signal, netPolicy());
-      return { output: result.text, meta: result.meta };
-    }
-    case "reddit": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const filled = { title: fill(c.title), text: fill(c.text), url: fill(c.url), thingId: fill(c.thingId) };
-      const result = await runReddit(c, filled, signal, netPolicy());
-      return { output: result.text, meta: result.meta };
-    }
-    case "linkedin": {
-      const c = data.config;
-      const result = await runLinkedIn(c, { text: renderTemplate(c.text, input, outputs, vars) }, signal, netPolicy());
-      return { output: result.text, meta: result.meta };
-    }
-    case "tiktok": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const result = await runTikTok(c, { videoUrl: fill(c.videoUrl), title: fill(c.title) }, signal, netPolicy());
-      return { output: result.text, meta: result.meta };
-    }
-    case "whatsapp": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const result = await runWhatsApp(
-        c,
-        { to: fill(c.to), text: fill(c.text), params: fill(c.params) },
-        signal,
-        netPolicy(),
-      );
-      return { output: input, meta: result.meta };
-    }
-    case "messenger": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const result = await runMessenger(c, { recipient: fill(c.recipient), text: fill(c.text) }, signal, netPolicy());
-      return c.action === "send" ? { output: input, meta: result.meta } : { output: result.text, meta: result.meta };
-    }
-    case "viber": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const result = await runViber(c, { receivers: fill(c.receivers), text: fill(c.text) }, signal, netPolicy());
-      return { output: input, meta: result.meta };
-    }
-    case "embeddings": {
-      const c = data.config;
-      const result = await runEmbeddings(
-        c,
-        {
-          query: renderTemplate(c.query, input, outputs, vars),
-          items: renderTemplate(c.items, input, outputs, vars),
-        },
-        signal,
-      );
-      return { output: result.text, meta: result.meta };
-    }
-    case "telegram": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const result = await runTelegram(
-        c,
-        { chatId: fill(c.chatId), text: fill(c.text), replyTo: fill(c.replyTo) },
-        signal,
-        netPolicy(),
-      );
-      // A sent message passes the input on, like the other messaging nodes; reading outputs the messages.
-      return c.action === "send" ? { output: input, meta: result.meta } : { output: result.text, meta: result.meta };
-    }
-    case "x": {
-      const c = data.config;
-      const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-      const result = await runX(c, { text: fill(c.text), replyTo: fill(c.replyTo) }, signal, netPolicy());
-      return { output: result.text, meta: result.meta };
-    }
+    case "database":
+      return runDatabaseNode(data.config, run);
+    case "file":
+      return runFileNode(data.config, run);
+    case "aws":
+      return runAwsNode(data.config, run);
+    case "gcp":
+      return runGcpNode(data.config, run);
+    case "azure":
+      return runAzureNode(data.config, run);
+    case "facebook":
+      return runFacebookNode(data.config, run);
+    case "instagram":
+      return runInstagramNode(data.config, run);
+    case "reddit":
+      return runRedditNode(data.config, run);
+    case "linkedin":
+      return runLinkedInNode(data.config, run);
+    case "tiktok":
+      return runTikTokNode(data.config, run);
+    case "whatsapp":
+      return runWhatsAppNode(data.config, run);
+    case "messenger":
+      return runMessengerNode(data.config, run);
+    case "viber":
+      return runViberNode(data.config, run);
+    case "embeddings":
+      return runEmbeddingsNode(data.config, run);
+    case "telegram":
+      return runTelegramNode(data.config, run);
+    case "x":
+      return runXNode(data.config, run);
     case "datetime":
       return dateTime(data.config, input);
     case "csv":
