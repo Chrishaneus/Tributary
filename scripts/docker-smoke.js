@@ -50,6 +50,7 @@ try {
   const started = sh("docker", [
     "run",
     "-d",
+    "--init",
     "--name",
     CONTAINER,
     "-p",

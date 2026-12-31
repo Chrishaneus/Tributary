@@ -60,6 +60,7 @@ const started = sh("docker", [
   "run",
   "-d",
   "--rm",
+  "--init",
   "--name",
   CONTAINER,
   "-p",

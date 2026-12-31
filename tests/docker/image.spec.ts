@@ -30,6 +30,12 @@ test("runs as a user without root rights, and refuses the API without signing in
   expect((await request.get("/api/workflows")).status()).toBe(401);
 });
 
+test("reports that it's healthy", async () => {
+  const health = () =>
+    execFileSync("docker", ["inspect", "-f", "{{.State.Health.Status}}", CONTAINER], { encoding: "utf8" }).trim();
+  await expect.poll(health, { timeout: 30_000 }).toBe("healthy");
+});
+
 test("signs in, runs a preset and saves it", async ({ page }) => {
   await signIn(page);
   await showWorkflows(page);

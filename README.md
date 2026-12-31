@@ -256,10 +256,13 @@ The same app runs as an Electron desktop app, with its server inside the app:
 
 ```bash
 docker build -t ai-workflow-automation .
-docker run -p 3000:3000 -v workflow-data:/app/data \
+docker run --init -p 3000:3000 -v workflow-data:/app/data \
   -e APP_PASSWORD=choose-a-password -e ANTHROPIC_API_KEY=your-key \
   ai-workflow-automation
 ```
+
+`--init` adds a small first process that cleans up after the programs the app starts, such as MCP servers; Node
+doesn't do that itself. The image has a health check, so `docker ps` shows whether the app is answering.
 
 The image leaves out Claude Code, so a container signs in with `ANTHROPIC_API_KEY` (or
 `ANTHROPIC_AUTH_TOKEN`), never a Claude Code login. Workflows and run history live in the `/app/data` volume. Inside the container the server listens on all
@@ -528,6 +531,7 @@ or from the Docker image, with the volume that holds your workflows:
         "-i",
         "--rm",
         "--init",
+        "--no-healthcheck",
         "-v",
         "workflow-data:/app/data",
         "-e",

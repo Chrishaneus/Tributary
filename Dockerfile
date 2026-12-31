@@ -1,17 +1,22 @@
 # Builds the app and runs the production server.
 #   docker build -t ai-workflow-automation .
-#   docker run -p 3000:3000 -v workflow-data:/app/data -e APP_PASSWORD=… -e ANTHROPIC_API_KEY=… ai-workflow-automation
+#   docker run --init -p 3000:3000 -v workflow-data:/app/data -e APP_PASSWORD=… -e ANTHROPIC_API_KEY=… ai-workflow-automation
 
-FROM node:24-alpine AS build
+# Pinned, so every build starts from the same image. To update it (Node and Alpine security fixes come this
+# way), put in the digest that `docker buildx imagetools inspect node:24-alpine` shows.
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS base
+
+FROM base AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# Downloads are kept between builds, for when the lock file changes.
+RUN --mount=type=cache,target=/root/.npm npm ci
 COPY . .
 # The Claude Code binary (about 300 MB) is only for the Claude login on a desktop, which a container
 # can't use, so it's left out; Claude nodes in the container sign in with ANTHROPIC_API_KEY.
 RUN npm run build && npm prune --omit=dev && rm -rf node_modules/@anthropic-ai/claude-agent-sdk-*
 
-FROM node:24-alpine
+FROM base
 WORKDIR /app
 ENV NODE_ENV=production \
     # Inside a container the server has to listen on all interfaces to be reachable through -p.
@@ -29,4 +34,7 @@ RUN mkdir -p data && chown -R node:node data
 USER node
 VOLUME /app/data
 EXPOSE 3000
+# Without APP_PASSWORD, /login redirects to the editor, which wget follows.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=2s \
+  CMD wget -q -O /dev/null "http://127.0.0.1:$PORT/login" || exit 1
 CMD ["node", "scripts/start.js"]
