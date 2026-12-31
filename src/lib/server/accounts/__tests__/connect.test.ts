@@ -284,6 +284,27 @@ describe("tokens when a node runs", () => {
     expect(await readFile(process.env.ACCOUNTS_FILE!, "utf8")).toContain('"refreshToken": "r2"');
   });
 
+  it("renews once when several runs need the same account at the same moment", async () => {
+    await store(Date.now() + 10_000, "r1");
+    // X refuses a refresh token once it's been used, as the second of two refreshes would find.
+    let used = false;
+    routes = [
+      [
+        "https://api.x.com/2/oauth2/token",
+        () => {
+          if (used) return reply({ error: "invalid_grant" }, 400);
+          used = true;
+          return reply({ access_token: "new-access", refresh_token: "r2", expires_in: 7200 });
+        },
+      ],
+    ];
+    const tokens = await Promise.all([1, 2, 3].map(() => accessToken("x:42", open)));
+    expect(tokens.map((t) => t.token)).toEqual(["new-access", "new-access", "new-access"]);
+    expect(calls.filter((c) => c.url.includes("oauth2/token"))).toHaveLength(1);
+    // Later callers find the new token stored, and don't renew again.
+    expect((await accessToken("x:42", open)).token).toBe("new-access");
+  });
+
   it("asks to reconnect when a token can't be renewed", async () => {
     await store(Date.now() - 1000);
     await expect(accessToken("x:42", open)).rejects.toThrow(

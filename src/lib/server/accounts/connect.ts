@@ -185,14 +185,35 @@ export async function disconnectAccount(key: string): Promise<void> {
 export async function accessToken(
   key: string,
   policy: NetPolicy,
-  signal?: AbortSignal,
+  // Kept for callers; a refresh is shared by every caller, so it uses its own time limit instead.
+  _signal?: AbortSignal,
 ): Promise<{ account: StoredAccount; token: string }> {
   const account = await getAccount(key);
   if (!account)
     throw new Error("That account isn't connected any more. Connect it under Settings, then choose it in the node.");
+  if (fresh(account)) return { account, token: account.tokens.accessToken };
+  // One refresh per account at a time: networks that rotate refresh tokens (TikTok, X) refuse the old one
+  // once it's been used, so a second refresh at the same moment would fail.
+  let pending = refreshing.get(key);
+  if (!pending) {
+    pending = refresh(key, policy).finally(() => refreshing.delete(key));
+    refreshing.set(key, pending);
+  }
+  return pending;
+}
+
+/** Refreshes under way, by account. */
+const refreshing = new Map<string, Promise<{ account: StoredAccount; token: string }>>();
+
+const fresh = (account: StoredAccount) =>
+  !account.tokens.expiresAt || account.tokens.expiresAt - Date.now() > REFRESH_MARGIN_MS;
+
+async function refresh(key: string, policy: NetPolicy): Promise<{ account: StoredAccount; token: string }> {
+  // Read again: a refresh that just finished has already stored new tokens.
+  const account = await getAccount(key);
+  if (!account) throw new Error("That account isn't connected any more. Connect it under Settings.");
   const { tokens } = account;
-  if (!tokens.expiresAt || tokens.expiresAt - Date.now() > REFRESH_MARGIN_MS)
-    return { account, token: tokens.accessToken };
+  if (fresh(account)) return { account, token: tokens.accessToken };
   const spec = PROVIDERS[account.provider];
   if (!tokens.refreshToken) {
     throw new Error(`The ${spec.name} sign-in for ${account.name} has expired. Reconnect it under Settings.`);
@@ -202,14 +223,12 @@ export async function accessToken(
     ({ tokens: refreshed } = await tokenRequest(
       spec,
       { grant_type: "refresh_token", refresh_token: tokens.refreshToken },
-      policed(policy, signal),
+      policed(policy),
     ));
   } catch (err) {
     throw new Error(
       `Couldn't renew the ${spec.name} sign-in for ${account.name}; reconnect it under Settings. (${(err as Error).message})`,
-      {
-        cause: err,
-      },
+      { cause: err },
     );
   }
   // Some networks (TikTok, X) send a new refresh token each time, and the old one stops working.
