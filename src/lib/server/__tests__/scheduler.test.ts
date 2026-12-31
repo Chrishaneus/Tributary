@@ -1,30 +1,12 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { writeFile } from "node:fs/promises";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { describeSchedule } from "#lib/common/schedule.ts";
 import { listRuns } from "#lib/server/storage/runs.ts";
 import { nextScheduledRun, runScheduled, runScheduleNow, stopSchedule, syncSchedule } from "#lib/server/scheduler.ts";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 import { deleteWorkflow, saveWorkflow } from "#lib/server/storage/workflows.ts";
 import { edge, node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
-
-let temporaryFolder: string;
-
-beforeAll(async () => {
-  temporaryFolder = await mkdtemp(path.join(tmpdir(), "sched-"));
-  process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
-  process.env.RUNS_DIR = path.join(temporaryFolder, "runs");
-});
-afterAll(async () => {
-  delete process.env.WORKFLOWS_DIR;
-  delete process.env.RUNS_DIR;
-  await rm(temporaryFolder, {
-    recursive: true,
-    force: true,
-  });
-});
 
 const scheduled = (
   enabled: boolean,

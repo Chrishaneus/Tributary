@@ -1,7 +1,6 @@
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
-import os from "node:os";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { HIDDEN_VALUE } from "#lib/common/constants";
 import {
   draftServer,
@@ -11,23 +10,14 @@ import {
   saveServer,
 } from "#lib/server/mcp/config-file.ts";
 import { loadServers } from "#lib/server/mcp/config.ts";
+import { newFolder } from "#lib/testing/test-folder.ts";
 
-let folder: string;
 let file: string;
 const fileContents = async () => JSON.parse(await readFile(file, "utf8"));
 
 beforeEach(async () => {
-  folder = await mkdtemp(path.join(os.tmpdir(), "mcp-settings-"));
-  file = path.join(folder, "nested", "mcp.json");
+  file = path.join(newFolder(), "nested", "mcp.json");
   process.env.MCP_CONFIG = file;
-});
-
-afterAll(async () => {
-  delete process.env.MCP_CONFIG;
-  await rm(folder, {
-    recursive: true,
-    force: true,
-  });
 });
 
 async function seed(raw: unknown) {

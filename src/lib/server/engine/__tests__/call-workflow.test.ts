@@ -1,25 +1,8 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { saveWorkflow } from "#lib/server/storage/workflows.ts";
 import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 import type { Workflow } from "#lib/common/types";
-
-let temporaryFolder: string;
-
-beforeAll(async () => {
-  temporaryFolder = await mkdtemp(path.join(tmpdir(), "call-"));
-  process.env.WORKFLOWS_DIR = temporaryFolder;
-});
-afterAll(async () => {
-  delete process.env.WORKFLOWS_DIR;
-  await rm(temporaryFolder, {
-    recursive: true,
-    force: true,
-  });
-});
 
 const signal = () => new AbortController().signal;
 const named = (

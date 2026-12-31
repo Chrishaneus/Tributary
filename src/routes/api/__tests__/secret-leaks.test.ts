@@ -2,10 +2,9 @@
 // Phabricator quotes a bad API token, and fails. The secret must not show up anywhere a person or a
 // log could read it: the streamed run, the saved run, the console, or a route's error reply.
 import { generateKeyPairSync } from "node:crypto";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { createServer as createTcpServer, type AddressInfo, type Server as TcpServer } from "node:net";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { SMTPServer } from "smtp-server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -18,6 +17,7 @@ import * as testMessage from "../test-message/+server";
 import * as testProvider from "../providers/test/+server";
 import { writeProviders } from "#lib/server/providers/store.ts";
 import { getRun, listRuns } from "#lib/server/storage/runs.ts";
+import { testFolder } from "#lib/testing/test-folder.ts";
 
 vi.mock("#lib/server/claude/client.ts", () => ({ runClaude: vi.fn() }));
 
@@ -25,7 +25,6 @@ vi.mock("#lib/server/claude/client.ts", () => ({ runClaude: vi.fn() }));
 const SENTINEL = "leak-sentinel";
 const secret = (name: string) => `${SENTINEL}-${name.toLowerCase()}-7f3a9c`;
 
-let temporaryFolder: string;
 let echo: Server;
 let smtp: SMTPServer;
 let postgres: TcpServer;
@@ -125,10 +124,6 @@ function fakePostgres() {
 }
 
 beforeAll(async () => {
-  temporaryFolder = await mkdtemp(path.join(tmpdir(), "secret-leaks-"));
-  process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
-  process.env.RUNS_DIR = path.join(temporaryFolder, "runs");
-
   echo = await listen(createServer((request, response) => void quoteBack(request, response)));
   echoUrl = `http://127.0.0.1:${port(echo)}`;
 
@@ -194,7 +189,7 @@ beforeAll(async () => {
   });
 
   // Providers whose keys are secrets, at the quoting server.
-  process.env.PROVIDERS_CONFIG = path.join(temporaryFolder, "providers.json");
+  process.env.PROVIDERS_CONFIG = path.join(testFolder, "providers.json");
   await writeProviders({
     default: "",
     providers: [
@@ -211,7 +206,7 @@ beforeAll(async () => {
     ],
   });
 
-  process.env.MCP_CONFIG = path.join(temporaryFolder, "mcp.json");
+  process.env.MCP_CONFIG = path.join(testFolder, "mcp.json");
   await writeFile(
     process.env.MCP_CONFIG,
     JSON.stringify({
@@ -240,15 +235,6 @@ afterAll(async () => {
       delete process.env[key];
     }
   }
-
-  delete process.env.WORKFLOWS_DIR;
-  delete process.env.RUNS_DIR;
-  delete process.env.MCP_CONFIG;
-  delete process.env.PROVIDERS_CONFIG;
-  await rm(temporaryFolder, {
-    recursive: true,
-    force: true,
-  });
 });
 
 /** Hosts of services that can't be pointed elsewhere, whose requests go to the quoting server. */

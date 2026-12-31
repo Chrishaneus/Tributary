@@ -2,11 +2,12 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { appendFile, lstat, mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { FileConfig } from "#lib/common/types";
+import { dataPath } from "#lib/server/storage/data-path.ts";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
 /** The folder File nodes work in. FILES_DIR overrides it. */
-export const filesRoot = () => path.resolve(process.env.FILES_DIR || "data/files");
+export const filesRoot = () => dataPath("FILES_DIR", "data/files");
 
 /**
  * Resolves a path inside the files folder, refusing anything that would leave it: absolute paths, "..",

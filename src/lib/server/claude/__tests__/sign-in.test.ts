@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import os from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
+import { newFolder } from "#lib/testing/test-folder.ts";
 
 const env = vi.hoisted(() => ({ ANTHROPIC_API_KEY: undefined as string | undefined, CLAUDE_SIGN_IN: "auto" }));
 
@@ -13,7 +13,7 @@ vi.mock("#lib/server/claude/claude-code.ts", () => ({ claudeCodeExecutable: () =
 
 const { hasApiCredentials, signIn } = await import("#lib/server/claude/sign-in.ts");
 
-const emptyConfig = () => ({ XDG_CONFIG_HOME: mkdtempSync(path.join(os.tmpdir(), "sign-in-")) });
+const emptyConfig = () => ({ XDG_CONFIG_HOME: newFolder() });
 
 beforeEach(() => {
   env.ANTHROPIC_API_KEY = undefined;

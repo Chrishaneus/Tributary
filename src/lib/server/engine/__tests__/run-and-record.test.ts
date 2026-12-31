@@ -1,7 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { runAndRecord } from "#lib/server/engine/run-and-record.ts";
 import { closeApp } from "#lib/server/shutdown.ts";
 import * as historyDb from "#lib/server/storage/history-db.ts";
@@ -9,22 +6,8 @@ import { listRuns } from "#lib/server/storage/runs.ts";
 import { saveWorkflow } from "#lib/server/storage/workflows.ts";
 import { edge, makeWorkflow, node } from "#lib/testing/workflow-builders.ts";
 
-let folder: string;
-
-beforeAll(async () => {
-  folder = await mkdtemp(path.join(tmpdir(), "record-"));
-  process.env.WORKFLOWS_DIR = path.join(folder, "workflows");
-  process.env.RUNS_DIR = path.join(folder, "runs");
-});
-
 afterAll(async () => {
   historyDb.closeHistoryDb();
-  delete process.env.WORKFLOWS_DIR;
-  delete process.env.RUNS_DIR;
-  await rm(folder, {
-    recursive: true,
-    force: true,
-  });
 });
 
 const signal = () => new AbortController().signal;

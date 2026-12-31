@@ -1,22 +1,12 @@
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
-import os from "node:os";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { HttpServer } from "#lib/server/mcp/types.ts";
 import { finishSignIn, isSignedIn, moveSignIn, oauthFile, signInFor, signOut } from "#lib/server/mcp/oauth.ts";
-
-let folder: string;
+import { testFolder } from "#lib/testing/test-folder.ts";
 
 beforeAll(async () => {
-  folder = await mkdtemp(path.join(os.tmpdir(), "mcp-oauth-"));
-  process.env.MCP_CONFIG = path.join(folder, "mcp.json");
-});
-afterAll(async () => {
-  delete process.env.MCP_CONFIG;
-  await rm(folder, {
-    recursive: true,
-    force: true,
-  });
+  process.env.MCP_CONFIG = path.join(testFolder, "mcp.json");
 });
 
 const server = (
@@ -37,7 +27,7 @@ const unusedFetch = async () => {
 
 describe("MCP OAuth sign-ins", () => {
   it("keeps tokens next to the servers file, readable only by its owner, for the address they're for", async () => {
-    expect(oauthFile()).toBe(path.join(folder, "mcp-oauth.json"));
+    expect(oauthFile()).toBe(path.join(testFolder, "mcp-oauth.json"));
     expect(await signInFor("a", SERVER)).toBeUndefined();
 
     // A finished sign-in, as the SDK leaves it.

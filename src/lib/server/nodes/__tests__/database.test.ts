@@ -1,9 +1,9 @@
-import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdir, readdir } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseConfig } from "#lib/common/types";
+import { filesRoot } from "#lib/server/nodes/files.ts";
 
 // A fake Postgres client that records what it's sent.
 const sent: {
@@ -69,14 +69,10 @@ const query = (
     policy: open,
   });
 
-let temporaryFolder: string;
-
 beforeAll(async () => {
-  temporaryFolder = await mkdtemp(path.join(tmpdir(), "db-"));
-  process.env.FILES_DIR = temporaryFolder;
-  await mkdir(temporaryFolder, { recursive: true });
+  await mkdir(filesRoot(), { recursive: true });
 
-  const db = new DatabaseSync(path.join(temporaryFolder, "shop.db"));
+  const db = new DatabaseSync(path.join(filesRoot(), "shop.db"));
 
   db.exec(`CREATE TABLE orders (id INTEGER, customer TEXT, total REAL);
     INSERT INTO orders VALUES (1, 'ann', 10.5), (2, 'bo', 3), (3, 'ann', 7);`);
@@ -84,12 +80,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  delete process.env.FILES_DIR;
   delete process.env.SECRET_DATABASE_URL;
-  await rm(temporaryFolder, {
-    recursive: true,
-    force: true,
-  });
 });
 beforeEach(() => {
   sent.length = 0;
@@ -126,14 +117,14 @@ describe("Database node with SQLite", () => {
   });
 
   it("refuses statements that reach other files, and writes behind a WITH", async () => {
-    const outside = path.join(temporaryFolder, "copy.db");
+    const outside = path.join(filesRoot(), "copy.db");
 
     await expect(query({ query: `VACUUM INTO '${outside}'` })).rejects.toThrow(/only reads/);
     await expect(query({ query: `/* a */ -- b\n ATTACH DATABASE '${outside}' AS other` })).rejects.toThrow(
       /only reads/,
     );
     await expect(query({ query: "WITH all_ids AS (SELECT 1) DELETE FROM orders" })).rejects.toThrow(/readonly/);
-    expect(await readdir(temporaryFolder)).not.toContain("copy.db");
+    expect(await readdir(filesRoot())).not.toContain("copy.db");
   });
 
   it("only opens files inside the files folder", async () => {

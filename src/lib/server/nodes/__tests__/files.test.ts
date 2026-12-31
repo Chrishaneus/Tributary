@@ -1,24 +1,13 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { runFile } from "#lib/server/nodes/files.ts";
 import type { FileConfig } from "#lib/common/types";
-
-let temporaryFolder: string;
+import { testFolder } from "#lib/testing/test-folder.ts";
 
 beforeAll(async () => {
-  temporaryFolder = await mkdtemp(path.join(tmpdir(), "files-"));
-  process.env.FILES_DIR = path.join(temporaryFolder, "files");
-  await mkdir(path.join(temporaryFolder, "outside"), { recursive: true });
-  await writeFile(path.join(temporaryFolder, "outside", "secret.txt"), "top secret");
-});
-afterAll(async () => {
-  delete process.env.FILES_DIR;
-  await rm(temporaryFolder, {
-    recursive: true,
-    force: true,
-  });
+  await mkdir(path.join(testFolder, "outside"), { recursive: true });
+  await writeFile(path.join(testFolder, "outside", "secret.txt"), "top secret");
 });
 
 const run = (
@@ -64,10 +53,8 @@ describe("File node", () => {
 
   it("refuses paths that leave the files folder", async () => {
     await expect(run("read", "../outside/secret.txt")).rejects.toThrow(/may not contain/);
-    await expect(run("read", path.join(temporaryFolder, "outside", "secret.txt"))).rejects.toThrow(
-      /not an absolute path/,
-    );
-    await symlink(path.join(temporaryFolder, "outside"), path.join(temporaryFolder, "files", "escape"));
+    await expect(run("read", path.join(testFolder, "outside", "secret.txt"))).rejects.toThrow(/not an absolute path/);
+    await symlink(path.join(testFolder, "outside"), path.join(testFolder, "files", "escape"));
     await expect(run("read", "escape/secret.txt")).rejects.toThrow(/leads outside the files folder/);
     await expect(run("write", "escape/new.txt", "x")).rejects.toThrow(/leads outside/);
   });

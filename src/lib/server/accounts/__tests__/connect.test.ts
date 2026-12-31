@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { readFile, rm, stat } from "node:fs/promises";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   accessToken,
@@ -35,12 +33,7 @@ const reply = (
     headers: { "content-type": "application/json" },
   });
 
-let temporaryFolder: string;
-
 beforeAll(async () => {
-  temporaryFolder = await mkdtemp(path.join(tmpdir(), "accounts-"));
-  process.env.ACCOUNTS_FILE = path.join(temporaryFolder, "accounts.json");
-
   for (const id of ["X", "META", "REDDIT", "LINKEDIN", "TIKTOK", "MICROSOFT"]) {
     process.env[`SECRET_${id}_CLIENT_ID`] = `${id.toLowerCase()}-client-id`;
     process.env[`SECRET_${id}_CLIENT_SECRET`] = `${id.toLowerCase()}-client-secret-value`;
@@ -48,17 +41,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  delete process.env.ACCOUNTS_FILE;
-
   for (const id of ["X", "META", "REDDIT", "LINKEDIN", "TIKTOK", "MICROSOFT"]) {
     delete process.env[`SECRET_${id}_CLIENT_ID`];
     delete process.env[`SECRET_${id}_CLIENT_SECRET`];
   }
-
-  await rm(temporaryFolder, {
-    recursive: true,
-    force: true,
-  });
 });
 
 beforeEach(() => {

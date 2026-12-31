@@ -1,7 +1,6 @@
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import {
   createRunRecorder,
   deleteRuns,
@@ -12,20 +11,10 @@ import {
 } from "#lib/server/storage/runs.ts";
 import { closeHistoryDb, JSON_BACKUP } from "#lib/server/storage/history-db.ts";
 import { node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
+import { newFolder } from "#lib/testing/test-folder.ts";
 
-let temporaryFolder: string;
-
-beforeAll(async () => {
-  temporaryFolder = await mkdtemp(path.join(tmpdir(), "runs-"));
-  process.env.RUNS_DIR = temporaryFolder;
-});
 afterAll(async () => {
   closeHistoryDb();
-  delete process.env.RUNS_DIR;
-  await rm(temporaryFolder, {
-    recursive: true,
-    force: true,
-  });
 });
 
 const workflow = { ...makeWorkflow([node("t", "trigger"), node("o", "output")], []), id: "wf-runs" };
@@ -220,7 +209,7 @@ describe("run history", () => {
 describe("history kept the old way", () => {
   it("is moved into the database the first time it opens, and the old files kept aside", async () => {
     closeHistoryDb();
-    const folder = await mkdtemp(path.join(tmpdir(), "runs-json-"));
+    const folder = newFolder();
     const saved = process.env.RUNS_DIR;
 
     process.env.RUNS_DIR = folder;
@@ -271,10 +260,6 @@ describe("history kept the old way", () => {
     } finally {
       closeHistoryDb();
       process.env.RUNS_DIR = saved;
-      await rm(folder, {
-        recursive: true,
-        force: true,
-      });
     }
   });
 });

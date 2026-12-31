@@ -1,5 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import os from "node:os";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
@@ -16,16 +15,14 @@ import {
 } from "#lib/server/mcp/client.ts";
 import { McpConfigError, parseConfig } from "#lib/server/mcp/config.ts";
 import { fillArguments, runMcpTool } from "#lib/server/nodes/mcp.ts";
+import { testFolder } from "#lib/testing/test-folder.ts";
 
 const open = { blockPrivate: false, allowedHosts: [] };
 const signal = () => new AbortController().signal;
 const testServer = path.resolve("tests/fixtures/mcp-test-server.mjs");
 
-let folder: string;
-
 beforeAll(async () => {
-  folder = await mkdtemp(path.join(os.tmpdir(), "mcp-test-"));
-  process.env.MCP_CONFIG = path.join(folder, "mcp.json");
+  process.env.MCP_CONFIG = path.join(testFolder, "mcp.json");
   process.env.SECRET_MCP_TEST = "from a secret";
   await writeFile(
     process.env.MCP_CONFIG,
@@ -40,12 +37,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await closeAll();
-  delete process.env.MCP_CONFIG;
   delete process.env.SECRET_MCP_TEST;
-  await rm(folder, {
-    recursive: true,
-    force: true,
-  });
 });
 
 describe("MCP client", () => {

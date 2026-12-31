@@ -3,10 +3,7 @@
 // certificate npm run test:live trusts (NODE_EXTRA_CA_CERTS). Claude is mocked.
 //   docker compose -f compose.test.yaml up -d --wait
 //   npm run test:live
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Workflow } from "#lib/common/types";
 import { chain, ended, node, outputOf, runWorkflow } from "./run-helpers";
 
@@ -29,28 +26,11 @@ const SITE = "http://127.0.0.1:8091";
 const HOOKS = "https://127.0.0.1:8443";
 const START = "Start it with: docker compose -f compose.test.yaml up -d --wait";
 
-let temporaryFolder: string;
-
 beforeAll(async () => {
   try {
     await fetch(`${SITE}/health`, { signal: AbortSignal.timeout(3000) });
   } catch {
     throw new Error(`The web test service isn't running. ${START}`);
-  }
-
-  temporaryFolder = await mkdtemp(path.join(tmpdir(), "live-web-"));
-  process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
-  process.env.RUNS_DIR = path.join(temporaryFolder, "runs");
-});
-
-afterAll(async () => {
-  delete process.env.WORKFLOWS_DIR;
-  delete process.env.RUNS_DIR;
-  if (temporaryFolder) {
-    await rm(temporaryFolder, {
-      recursive: true,
-      force: true,
-    });
   }
 });
 

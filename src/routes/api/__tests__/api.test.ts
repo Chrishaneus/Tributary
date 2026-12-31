@@ -1,8 +1,5 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { isHttpError } from "@sveltejs/kit";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { handle } from "../../../hooks.server";
 import * as one from "../workflows/[id]/+server";
 import * as list from "../workflows/+server";
@@ -12,21 +9,6 @@ vi.mock("#lib/server/claude/client.ts", () => ({ runClaude: vi.fn() }));
 vi.mock("#lib/server/claude/models.ts", () => ({ listModels: vi.fn() }));
 
 const BASE = "http://localhost:3000";
-let temporaryFolder: string;
-
-beforeAll(async () => {
-  temporaryFolder = await mkdtemp(path.join(tmpdir(), "workflows-"));
-  process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
-  process.env.RUNS_DIR = path.join(temporaryFolder, "runs");
-});
-afterAll(async () => {
-  delete process.env.WORKFLOWS_DIR;
-  delete process.env.RUNS_DIR;
-  await rm(temporaryFolder, {
-    recursive: true,
-    force: true,
-  });
-});
 
 const json = (
   method: string,

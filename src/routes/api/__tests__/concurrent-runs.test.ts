@@ -1,9 +1,6 @@
 // Many runs at once (from the editor, the scheduler, or both) must each end up in the history whole,
 // while the history is being read and the workflow saved at the same time.
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { NodeKind, RunEvent, Workflow, WorkflowNode } from "#lib/common/types";
 import { runScheduled } from "#lib/server/scheduler.ts";
@@ -24,22 +21,6 @@ vi.mock("$app/env/private", () => ({
   CHROMIUM_PATH: undefined,
   DEFAULT_CLAUDE_MODEL: "claude-opus-5-5",
 }));
-
-let temporaryFolder: string;
-
-beforeAll(async () => {
-  temporaryFolder = await mkdtemp(path.join(tmpdir(), "concurrent-runs-"));
-  process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
-  process.env.RUNS_DIR = path.join(temporaryFolder, "runs");
-});
-afterAll(async () => {
-  delete process.env.WORKFLOWS_DIR;
-  delete process.env.RUNS_DIR;
-  await rm(temporaryFolder, {
-    recursive: true,
-    force: true,
-  });
-});
 
 function node<K extends NodeKind>(
   id: string,

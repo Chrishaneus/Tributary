@@ -1,25 +1,19 @@
-import { chmod, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { chmod, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
+import { newFolder } from "#lib/testing/test-folder.ts";
 
 let folder: string;
 let file: string;
 let store: JsonMapFile<{ n: number }>;
 
-beforeEach(async () => {
-  folder = await mkdtemp(path.join(tmpdir(), "json-map-"));
+beforeEach(() => {
+  folder = newFolder();
   file = path.join(folder, "things.json");
   store = new JsonMapFile(() => file, "things");
 });
-afterEach(async () => {
-  vi.restoreAllMocks();
-  await rm(folder, {
-    recursive: true,
-    force: true,
-  });
-});
+afterEach(() => vi.restoreAllMocks());
 
 describe("JSON map files", () => {
   it("starts empty, keeps every change made at once, and is readable only by its owner", async () => {

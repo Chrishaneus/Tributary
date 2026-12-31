@@ -1,32 +1,21 @@
 // Test helpers for providers: a temporary providers.json, and server-sent event replies.
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { rm } from "node:fs/promises";
 import path from "node:path";
-import { afterAll, afterEach, beforeAll } from "vitest";
+import { afterEach, beforeAll } from "vitest";
 import { forgetModelLists } from "#lib/server/providers/models.ts";
 import { forgetProviders, writeProviders } from "#lib/server/providers/store.ts";
+import { testFolder } from "#lib/testing/test-folder.ts";
 import type { ProviderConfig } from "#lib/common/providers";
 
 /** Points PROVIDERS_CONFIG at a temporary file for the test file; returns a function that writes it. */
 export function temporaryProviders() {
-  let temporaryFolder = "";
-
-  beforeAll(async () => {
-    temporaryFolder = await mkdtemp(path.join(tmpdir(), "providers-"));
-    process.env.PROVIDERS_CONFIG = path.join(temporaryFolder, "providers.json");
+  beforeAll(() => {
+    process.env.PROVIDERS_CONFIG = path.join(testFolder, "providers.json");
   });
   afterEach(async () => {
     await rm(process.env.PROVIDERS_CONFIG!, { force: true });
     forgetProviders();
     forgetModelLists();
-  });
-  afterAll(async () => {
-    delete process.env.PROVIDERS_CONFIG;
-    forgetProviders();
-    await rm(temporaryFolder, {
-      recursive: true,
-      force: true,
-    });
   });
 
   return (

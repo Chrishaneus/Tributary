@@ -1,10 +1,8 @@
 // Test helpers for the social media nodes: a temporary accounts file with a connected account, and a fake
 // network that answers by URL and records what it was sent.
 import type { SentCall } from "#lib/testing/types.ts";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
+import { rm } from "node:fs/promises";
+import { afterEach, beforeEach, vi } from "vitest";
 import type { AccountProvider } from "#lib/common/types";
 import { accountKey, updateAccount } from "#lib/server/accounts";
 
@@ -31,19 +29,6 @@ export function fakeNetwork() {
     routes: {} as Record<string, (call: SentCall) => Response | Promise<Response>>,
   };
 
-  let temporaryFolder = "";
-
-  beforeAll(async () => {
-    temporaryFolder = await mkdtemp(path.join(tmpdir(), "social-"));
-    process.env.ACCOUNTS_FILE = path.join(temporaryFolder, "accounts.json");
-  });
-  afterAll(async () => {
-    delete process.env.ACCOUNTS_FILE;
-    await rm(temporaryFolder, {
-      recursive: true,
-      force: true,
-    });
-  });
   beforeEach(() => {
     state.calls = [];
     state.routes = {};

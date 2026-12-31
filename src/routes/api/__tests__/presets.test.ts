@@ -1,10 +1,7 @@
 // Runs every preset end to end through /api/run, as the editor runs it, with Claude mocked. The
 // schema test only checks presets are valid; this one catches a node change that quietly breaks one.
-import { mkdtemp, rm } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Preset, RunEvent, Workflow } from "#lib/common/types";
 import { PRESETS } from "#lib/server/presets";
@@ -28,14 +25,10 @@ vi.mock("$app/env/private", () => ({
 const PAGE =
   "<html><head><title>Rivers</title></head><body><nav>Menu</nav><p>Tributaries feed rivers.</p></body></html>";
 
-let temporaryFolder: string;
 let server: Server;
 let pageUrl: string;
 
 beforeAll(async () => {
-  temporaryFolder = await mkdtemp(path.join(tmpdir(), "presets-"));
-  process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
-  process.env.RUNS_DIR = path.join(temporaryFolder, "runs");
   server = createServer((_request, response) => response.writeHead(200, { "content-type": "text/html" }).end(PAGE));
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   pageUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/rivers`;
@@ -43,12 +36,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   server.close();
-  delete process.env.WORKFLOWS_DIR;
-  delete process.env.RUNS_DIR;
-  await rm(temporaryFolder, {
-    recursive: true,
-    force: true,
-  });
 });
 
 async function runPreset(

@@ -10,6 +10,7 @@ import type { OAuthApp, McpServerConfig } from "#lib/server/mcp/types.ts";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { MCP_SERVER_NAME } from "#lib/common/constants";
+import { dataPath } from "#lib/server/storage/data-path.ts";
 
 /** A server's name: also the first part of its tools' names in an Agent node. */
 export const SERVER_NAME = MCP_SERVER_NAME;
@@ -20,7 +21,7 @@ export function configPath(): string {
     return path.resolve(process.env.MCP_CONFIG);
   }
 
-  return path.join(path.dirname(path.resolve(process.env.WORKFLOWS_DIR || "data/workflows")), "mcp.json");
+  return path.join(path.dirname(dataPath("WORKFLOWS_DIR", "data/workflows")), "mcp.json");
 }
 
 export class McpConfigError extends Error {}

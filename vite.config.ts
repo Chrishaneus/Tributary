@@ -48,5 +48,6 @@ export default defineConfig({
     // Live test files share the servers (GitLab's main branch, for one), so they take turns.
     fileParallelism: !live,
     environment: "node",
+    setupFiles: ["src/lib/testing/setup.ts"],
   },
 });

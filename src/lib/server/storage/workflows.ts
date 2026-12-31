@@ -2,10 +2,11 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import type { Workflow } from "#lib/common/types";
+import { dataPath } from "#lib/server/storage/data-path.ts";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 
 /** Where workflows are saved. WORKFLOWS_DIR overrides it (the tests use a temporary folder). */
-const folder = () => path.resolve(process.env.WORKFLOWS_DIR || "data/workflows");
+const folder = () => dataPath("WORKFLOWS_DIR", "data/workflows");
 const ID_PATTERN = /^[a-zA-Z0-9_-]{1,80}$/;
 
 export class InvalidIdError extends Error {}

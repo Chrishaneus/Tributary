@@ -2,10 +2,7 @@
 // compose.test.yaml, with Claude mocked. Start the services first (see services.live.test.ts):
 //   docker compose -f compose.test.yaml up -d --wait            (add --profile gitlab for GitLab)
 //   npm run test:live
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Workflow } from "#lib/common/types";
 import { getRun, listRuns } from "#lib/server/storage/runs.ts";
 import { chain, ended, node, outputOf, ranNodes, runWorkflow } from "./run-helpers";
@@ -39,22 +36,6 @@ async function reachable(url: string) {
     return false;
   }
 }
-
-let temporaryFolder: string;
-
-beforeAll(async () => {
-  temporaryFolder = await mkdtemp(path.join(tmpdir(), "live-workflows-"));
-  process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
-  process.env.RUNS_DIR = path.join(temporaryFolder, "runs");
-});
-afterAll(async () => {
-  delete process.env.WORKFLOWS_DIR;
-  delete process.env.RUNS_DIR;
-  await rm(temporaryFolder, {
-    recursive: true,
-    force: true,
-  });
-});
 
 describe("Postgres → CSV → Email", () => {
   it("emails a plan's customers as CSV", async () => {

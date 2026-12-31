@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import { dataPath } from "#lib/server/storage/data-path.ts";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 import { providerProblems, isBuiltinProvider, type ProviderConfig, type ProvidersFile } from "#lib/common/providers";
 import { BUILTIN_PROVIDERS, PROVIDER_KINDS } from "#lib/common/constants";
@@ -15,7 +16,7 @@ export function providersPath(): string {
     return path.resolve(process.env.PROVIDERS_CONFIG);
   }
 
-  return path.join(path.dirname(path.resolve(process.env.WORKFLOWS_DIR || "data/workflows")), "providers.json");
+  return path.join(path.dirname(dataPath("WORKFLOWS_DIR", "data/workflows")), "providers.json");
 }
 
 const STRING_FIELDS = [

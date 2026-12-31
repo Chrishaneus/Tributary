@@ -6,9 +6,10 @@ import { chmodSync, mkdirSync, readdirSync, readFileSync, renameSync } from "nod
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { RunRecord } from "#lib/common/types";
+import { dataPath } from "#lib/server/storage/data-path.ts";
 
 /** The folder for run history. */
-export const runsFolder = () => path.resolve(process.env.RUNS_DIR || "data/runs");
+export const runsFolder = () => dataPath("RUNS_DIR", "data/runs");
 const dbFile = () => path.resolve(process.env.RUNS_DB || path.join(runsFolder(), "history.sqlite"));
 
 /** Where the old JSON history goes once it's imported. */
