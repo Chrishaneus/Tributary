@@ -98,6 +98,16 @@ describe("validateWorkflow", () => {
   });
 });
 
+describe("Git node placeholders", () => {
+  it.each(["sourceBranch", "targetBranch", "diff", "testPlan"])("checks the ones in %s", (field) => {
+    const workflow = makeWorkflow(
+      [node("t", "trigger"), node("g", "git", { repo: "a/b", [field]: "{{node.missing}}" })],
+      [edge("t", "g")],
+    );
+    expect(messages(workflow, "g")).toContain("error: {{node.missing}} refers to a node that doesn't exist.");
+  });
+});
+
 describe("presets", async () => {
   const { PRESETS } = await import("#lib/server/presets/index.ts");
   it.each(PRESETS.map((p) => [p.name, p] as const))("%s has no problems", (_name, preset) => {

@@ -239,7 +239,19 @@ export const connectSpecs: SpecsOf<"http" | "git" | "browser" | "rss" | "databas
     check: checkHttp,
   },
   git: {
-    templated: ["baseUrl", "repo", "path", "ref", "number", "title", "body"],
+    templated: [
+      "baseUrl",
+      "repo",
+      "path",
+      "ref",
+      "number",
+      "title",
+      "body",
+      "sourceBranch",
+      "targetBranch",
+      "diff",
+      "testPlan",
+    ],
     choices: {
       provider: ["github", "gitlab", "phabricator"],
       action: [
