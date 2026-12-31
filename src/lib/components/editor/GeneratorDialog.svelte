@@ -9,7 +9,7 @@
   import ModelField from "#lib/components/inspector/ModelField.svelte";
   import ProviderField from "#lib/components/inspector/ProviderField.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import { changesSomething, workflowDiff } from "#lib/common/workflow-diff.ts";
+  import { changesSomething, workflowDiff } from "#lib/common/nodes/workflow-diff.ts";
 
   export type GeneratorMode = "new" | "change" | "explain";
 

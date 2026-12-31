@@ -41,7 +41,7 @@
   import DraftBar from "#lib/components/editor/DraftBar.svelte";
   import ReviewBar from "#lib/components/editor/ReviewBar.svelte";
   import { selectedInputs } from "#lib/client/state/selected-inputs.svelte.ts";
-  import { inputNodes } from "#lib/common/graph.ts";
+  import { inputNodes } from "#lib/common/nodes/graph.ts";
   import { clearReview, setReview } from "#lib/client/state/review-notes.svelte.ts";
   import type {
     ReviewNote,

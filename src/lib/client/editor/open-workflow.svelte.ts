@@ -15,8 +15,8 @@ import type { Alignment, Graph } from "#lib/client/editor/types.ts";
 import type { FlowNode, Clip, WorkflowMeta } from "#lib/client/types.ts";
 import { UndoHistory } from "#lib/client/state/undo-history.svelte.ts";
 import { toWorkflow, withDefaultSettings } from "#lib/client/workflow-factory.ts";
-import { autoLayout } from "#lib/common/layout.ts";
-import { hasModel } from "#lib/common/node-specs/index.ts";
+import { autoLayout } from "#lib/common/nodes/layout.ts";
+import { hasModel } from "#lib/common/nodes/specs/index.ts";
 import type { NodeKind, Point, Workflow, WorkflowNodeData } from "#lib/common/types.ts";
 
 /** What undo and redo go back and forth between: everything the user edits on the canvas. */

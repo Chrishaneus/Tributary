@@ -19,7 +19,7 @@ import type {
   ViberConfig,
   WhatsAppConfig,
 } from "#lib/common/types.ts";
-import type { SpecsOf } from "#lib/common/node-specs/types.ts";
+import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import { teamsChannel, teamsChat, teamsMessage, viberReceivers, whatsappNumber } from "#lib/common/messaging.ts";
 import {
   wholeNumberInRange,

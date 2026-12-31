@@ -1,6 +1,6 @@
-import { topologicalOrder, WorkflowLoopError } from "#lib/common/graph.ts";
-import { checkNodeSettings } from "#lib/common/node-specs/index.ts";
-import { checkNodeWiring } from "#lib/common/validation/node-checks.ts";
+import { topologicalOrder, WorkflowLoopError } from "#lib/common/nodes/graph.ts";
+import { checkNodeSettings } from "#lib/common/nodes/specs/index.ts";
+import { checkNodeWiring } from "#lib/common/nodes/node-checks.ts";
 import { checkModels, type ModelCheckOptions } from "#lib/common/validation/model-checks.ts";
 import type { Workflow } from "#lib/common/types.ts";
 

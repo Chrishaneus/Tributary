@@ -611,11 +611,12 @@ src/
   lib/
     common/                   Used by the browser and the server
       types/                  Node, workflow and run types (import them from common/types.ts)
-      validation/             Checks a workflow before it runs (limits, checks every node gets)
-      node-specs/             Each node kind's placeholders, choices, abilities and checks
+      validation/             Checks a workflow before it runs (limits, setting and model checks)
+      nodes/                  Everything about nodes and their connections: run order (graph.ts), branches,
+                              Tidy up layout, comparing workflows, connection checks
+        specs/                Each node kind's placeholders, choices, abilities and checks
       constants/              Limits, formats, models, prices, and each node kind's defaults, title,
                               color and icon (node-catalog.ts), one file per topic
-      graph.ts, layout.ts     Run order, Tidy up layout
     client/                   Browser only
       api.ts, files.ts        Calls to the API, import and export
       api/                    Sends the requests and reads streamed replies; the replies' types

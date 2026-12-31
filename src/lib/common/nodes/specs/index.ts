@@ -1,10 +1,10 @@
-import { aiSpecs } from "#lib/common/node-specs/ai.ts";
-import { cloudSpecs } from "#lib/common/node-specs/cloud.ts";
-import { connectSpecs } from "#lib/common/node-specs/connect.ts";
-import { listSpecs } from "#lib/common/node-specs/lists.ts";
-import { logicSpecs } from "#lib/common/node-specs/logic.ts";
-import { messagingSpecs } from "#lib/common/node-specs/messaging.ts";
-import { socialSpecs } from "#lib/common/node-specs/social.ts";
+import { aiSpecs } from "#lib/common/nodes/specs/ai.ts";
+import { cloudSpecs } from "#lib/common/nodes/specs/cloud.ts";
+import { connectSpecs } from "#lib/common/nodes/specs/connect.ts";
+import { listSpecs } from "#lib/common/nodes/specs/lists.ts";
+import { logicSpecs } from "#lib/common/nodes/specs/logic.ts";
+import { messagingSpecs } from "#lib/common/nodes/specs/messaging.ts";
+import { socialSpecs } from "#lib/common/nodes/specs/social.ts";
 import type {
   CheckedNode,
   DataOf,
@@ -13,7 +13,7 @@ import type {
   PerItemKind,
   RetryKind,
   SpecsOf,
-} from "#lib/common/node-specs/types.ts";
+} from "#lib/common/nodes/specs/types.ts";
 import type { NodeKind, WorkflowNode, WorkflowNodeData } from "#lib/common/types.ts";
 import type { Report } from "#lib/common/validation/setting-checks.ts";
 

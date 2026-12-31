@@ -1,7 +1,7 @@
-import { branchesOf, hasErrorBranch } from "#lib/common/branches.ts";
+import { branchesOf, hasErrorBranch } from "#lib/common/nodes/branches.ts";
 import { ERROR_BRANCH } from "#lib/common/constants/branches.ts";
-import { inputNodes, referencedInputNames, referencedNodeIds, upstreamOf } from "#lib/common/graph.ts";
-import { canRetry, canRunPerItem, needsInput, templatedText } from "#lib/common/node-specs/index.ts";
+import { inputNodes, referencedInputNames, referencedNodeIds, upstreamOf } from "#lib/common/nodes/graph.ts";
+import { canRetry, canRunPerItem, needsInput, templatedText } from "#lib/common/nodes/specs/index.ts";
 import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
 import { MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/common/constants/limits.ts";
 import { inRange, wholeNumberInRange, type Report } from "#lib/common/validation/setting-checks.ts";

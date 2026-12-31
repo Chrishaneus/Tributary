@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoLayout } from "#lib/common/layout.ts";
+import { autoLayout } from "#lib/common/nodes/layout.ts";
 
 const nodeAt = (
   id: string,

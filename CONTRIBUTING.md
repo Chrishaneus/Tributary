@@ -151,7 +151,7 @@ These are up to you and the reviewer:
    checks then point at every table below that still misses the kind.
 2. Add its defaults, title, color and icon in `src/lib/common/constants/node-catalog.ts`, and add it to a category in
    `PALETTE` in the same file (a test fails if a kind is missing).
-3. Describe it in `src/lib/common/node-specs/`, in its category's file: the settings that take placeholders,
+3. Describe it in `src/lib/common/nodes/specs/`, in its category's file: the settings that take placeholders,
    the ones with fixed choices, and the function that checks the settings.
 4. Put the work it does in `src/lib/server/nodes/`, and call it from its category's file in
    `src/lib/server/node-runners/`.

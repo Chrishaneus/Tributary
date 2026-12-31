@@ -1,4 +1,4 @@
-import { branchesOf } from "#lib/common/branches.ts";
+import { branchesOf } from "#lib/common/nodes/branches.ts";
 import { ERROR_BRANCH } from "#lib/common/constants/branches.ts";
 import type { NodeStatus, WorkflowNodeData } from "#lib/common/types.ts";
 

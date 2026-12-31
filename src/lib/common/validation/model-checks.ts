@@ -3,7 +3,7 @@
 // and settings the chosen model doesn't support.
 import { resolveModel, suggestReplacement } from "#lib/common/models.ts";
 import type { ModelList, ModelOption, Workflow, WorkflowNode } from "#lib/common/types.ts";
-import { hasModel } from "#lib/common/node-specs/index.ts";
+import { hasModel } from "#lib/common/nodes/specs/index.ts";
 import type { Issue } from "#lib/common/validation.ts";
 import type { ProviderSummary } from "#lib/common/providers/types.ts";
 

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { canRunPerItem } from "#lib/common/node-specs/index.ts";
+  import { canRunPerItem } from "#lib/common/nodes/specs/index.ts";
   import { Handle, Position, useSvelteFlow, type NodeProps } from "@xyflow/svelte";
-  import { branchesOf, hasErrorBranch } from "#lib/common/branches.ts";
+  import { branchesOf, hasErrorBranch } from "#lib/common/nodes/branches.ts";
   import { ERROR_BRANCH } from "#lib/common/constants/branches.ts";
   import { NODE_META } from "#lib/common/constants/node-catalog.ts";
   import { nodeIssues } from "#lib/client/state/issues.svelte.ts";

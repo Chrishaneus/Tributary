@@ -3,7 +3,7 @@
 // so they can't drift apart. The settings and their defaults come from the node catalog; the allowed
 // values from the import checks.
 import { NODE_DEFAULTS, NODE_META, PALETTE } from "#lib/common/constants/node-catalog.ts";
-import { choicesOf } from "#lib/common/node-specs/index.ts";
+import { choicesOf } from "#lib/common/nodes/specs/index.ts";
 import { supportTriage } from "#lib/server/presets/support-triage.ts";
 import { webDigest } from "#lib/server/presets/web-digest.ts";
 import type { NodeKind, Preset, Workflow } from "#lib/common/types.ts";

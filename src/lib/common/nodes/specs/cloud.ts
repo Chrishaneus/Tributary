@@ -10,7 +10,7 @@ import {
   SERVICE_BUS_QUEUE,
 } from "#lib/common/constants/cloud.ts";
 import type { AwsConfig, AzureConfig, GcpConfig } from "#lib/common/types.ts";
-import type { SpecsOf } from "#lib/common/node-specs/types.ts";
+import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import { required, secretName, type Report } from "#lib/common/validation/setting-checks.ts";
 
 function checkAws(

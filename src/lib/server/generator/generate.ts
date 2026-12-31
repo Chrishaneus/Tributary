@@ -19,7 +19,8 @@ import { ACTING_KINDS, likelyKinds, NODE_GUIDE, REPLY_FORMAT, workflowFormat } f
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
 import { ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security/secrets.ts";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
-import { autoLayout } from "#lib/common/layout.ts";
+import { upstreamOf } from "#lib/common/nodes/graph.ts";
+import { autoLayout } from "#lib/common/nodes/layout.ts";
 import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import { isClaudeKind } from "#lib/common/providers/catalog.ts";
 import { validateWorkflow } from "#lib/common/validation.ts";
@@ -176,26 +177,6 @@ function secretsUsed(workflow: Workflow): string[] {
   return [...names].sort();
 }
 
-/** Nodes upstream of `id`. */
-function upstream(
-  workflow: Workflow,
-  id: string,
-): Set<string> {
-  const seen = new Set<string>();
-  const stack = [id];
-  while (stack.length) {
-    const current = stack.pop()!;
-    for (const edge of workflow.edges) {
-      if (edge.target === current && !seen.has(edge.source)) {
-        seen.add(edge.source);
-        stack.push(edge.source);
-      }
-    }
-  }
-
-  return seen;
-}
-
 /** The model's review notes for nodes that exist, plus a note on each acting node without an approval before it. */
 function reviewNotes(
   workflow: Workflow,
@@ -223,7 +204,7 @@ function reviewNotes(
       continue;
     }
 
-    const before = upstream(workflow, node.id);
+    const before = upstreamOf(workflow, node.id);
     if (![...before].some((id) => byId.get(id)?.data.kind === "approval")) {
       notes.push({
         node: node.id,

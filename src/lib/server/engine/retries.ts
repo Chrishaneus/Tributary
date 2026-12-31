@@ -4,7 +4,7 @@ import { executeNode } from "#lib/server/engine/execute-node.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import type { ItemVariables } from "#lib/server/engine/template.ts";
 import type { RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
-import { canRetry, hasModel } from "#lib/common/node-specs/index.ts";
+import { canRetry, hasModel } from "#lib/common/nodes/specs/index.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Wait before retry n is 1 s, 2 s, 4 s, … */
