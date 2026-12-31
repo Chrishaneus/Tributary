@@ -28,6 +28,7 @@
     if (value && providers.loaded && !providers.list.some((p) => p.id === value)) {
       list.push({ value, label: `${value} (not set up)` });
     }
+
     return list;
   });
 </script>

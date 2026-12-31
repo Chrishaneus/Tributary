@@ -68,6 +68,7 @@
     tools = resources = prompts = null;
     listError = "";
     if (!server) return;
+
     const current = () => mcp.server === server && mcp.action === action;
     const fail = (err: Error) => current() && (listError = err.message);
     if (action === "resource") {
@@ -82,6 +83,7 @@
   const tool = $derived(tools?.find((t) => t.name === mcp.tool));
   const prompt = $derived(prompts?.find((p) => p.name === mcp.prompt));
   const resource = $derived(resources?.find((r) => r.uri === mcp.uri));
+
   /** The picked tool's or prompt's parameters. */
   const params = $derived(
     mcp.action === "prompt"
@@ -98,12 +100,15 @@
           required: tool?.inputSchema.required?.includes(name) ?? false,
         })),
   );
+
   const picked = $derived({ prompt, tool, resource }[mcp.action]);
+
   /** What a list shows until it's loaded. */
   const waiting = $derived.by(() => {
     if (!mcp.server) return "Pick a server first";
     return listError ? "—" : "Loading…";
   });
+
   /** What a list shows while nothing in it is picked. */
   function listPlaceholder(list: unknown[] | null, one: string): string {
     if (!list) return waiting;
@@ -120,13 +125,16 @@
           inputUsed = true;
           return [p.name, v];
         }
+
         if (p.type === "number" || p.type === "integer") return [p.name, 0];
         if (p.type === "boolean") return [p.name, false];
         if (p.type === "array") return [p.name, []];
         if (p.type === "object") return [p.name, {}];
+
         return [p.name, null];
       }),
     );
+
     return JSON.stringify(args, null, 2);
   }
 

@@ -40,14 +40,17 @@
     const provider = em.provider;
     suggestions = [];
     if (!provider || !usable.some((p) => p.id === provider)) return;
+
     // Suggestions for a provider that's no longer chosen are ignored.
     let current = true;
     api
       .embeddingModels(provider)
       .then((r) => current && (suggestions = r.models))
       .catch(() => {});
+
     return () => (current = false);
   });
+
   const usualModel = $derived(chosen?.kind === "gemini" ? "gemini-embedding-001" : "text-embedding-3-small");
 </script>
 

@@ -41,6 +41,7 @@
       ? form.env.includes(HIDDEN_VALUE)
       : form.headers.includes(HIDDEN_VALUE) || form.clientSecret === HIDDEN_VALUE,
   );
+
   /** Where the server's sign-in page sends people back to: an app registered by hand must allow it. */
   const callbackUrl = $derived(
     typeof location === "undefined" ? "/api/mcp-oauth/callback" : `${location.origin}/api/mcp-oauth/callback`,

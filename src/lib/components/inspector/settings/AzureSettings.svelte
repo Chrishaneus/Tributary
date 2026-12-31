@@ -25,6 +25,7 @@
       azure.action === "servicebus-send" ||
       (azure.action === "function-call" && azure.method === "POST"),
   );
+
   /** What the content field holds, for the actions where it isn't a file's content. */
   const CONTENT_LABELS: Partial<Record<typeof azure.action, string>> = {
     "servicebus-send": "Message",

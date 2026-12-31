@@ -25,6 +25,7 @@
     // Reload when the panel opens, the workflow changes, or a run finishes.
     void refreshKey;
     if (!open || !isSaved) return;
+
     // An answer for a workflow that's no longer open is ignored, so it can't replace the current list.
     let current = true;
     api
@@ -35,6 +36,7 @@
         error = "";
       })
       .catch((err) => current && (error = (err as Error).message));
+
     return () => (current = false);
   });
 

@@ -25,6 +25,7 @@
       .filter((p) => !instagram || p.instagram)
       .map((p) => ({ value: p.id, label: instagram && p.instagram ? `@${p.instagram.username} (${p.name})` : p.name }));
     if (value && !list.some((o) => o.value === value)) list.push({ value, label: `${value} (not found)` });
+
     const nothingToChoose = instagram ? "No linked Instagram account" : "No Pages";
     return [{ value: NONE, label: list.length ? "Choose" : nothingToChoose }, ...list];
   });

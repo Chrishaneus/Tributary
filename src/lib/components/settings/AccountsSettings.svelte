@@ -48,10 +48,13 @@
       } else {
         window.open(url, "_blank", "noopener");
       }
+
       messages[provider] = { ok: true, text: "Finish signing in on the page that opened…" };
+
       for (let i = 0; i < 150 && !destroyed; i++) {
         await new Promise((r) => setTimeout(r, 2000));
         await loadAccounts();
+
         const added = accounts.list.find((a) => a.provider === provider && !before.has(a.key));
         if (added) {
           messages[provider] = { ok: true, text: `Connected ${added.name}.` };

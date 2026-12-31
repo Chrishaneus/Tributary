@@ -37,6 +37,7 @@
       loadError = (err as Error).message;
     }
   }
+
   load();
 
   /** The form that's open: a new server (previousName undefined) or a saved one. */
@@ -55,11 +56,14 @@
 
   async function save() {
     if (!editing) return;
+
     saving = true;
     formError = "";
+
     try {
       const { previousName } = editing;
       const saved = await api.saveMcpServer(serverFrom(editing.form), previousName);
+
       editing = null;
       delete tests[saved.name];
       if (previousName) delete tests[previousName];
@@ -89,6 +93,7 @@
     null,
     2,
   );
+
   /** The "Paste JSON" box, while it's open. */
   let pasting = $state<{
     text: string;
@@ -99,6 +104,7 @@
   /** One pasted server opens in the form to check; several are added straight away. */
   async function usePasted() {
     if (!pasting) return;
+
     let found: McpServerSettings[];
     try {
       found = parseServerSnippet(pasting.text);
@@ -106,6 +112,7 @@
       pasting.error = (err as Error).message;
       return;
     }
+
     if (found.length === 1) {
       pasting = null;
       editing = { form: formFrom(found[0]) };
@@ -113,13 +120,16 @@
       draftTest = null;
       return;
     }
+
     pasting.busy = true;
     const failed: string[] = [];
     for (const server of found) {
       await api.saveMcpServer(server).catch((err: Error) => failed.push(`${server.name}: ${err.message}`));
     }
+
     await load();
     mcpServersChanged();
+
     if (failed.length) {
       pasting = { ...pasting, busy: false, error: `Not added: ${failed.join(" ")}` };
     } else {
@@ -167,6 +177,7 @@
     const tab = window.open("", "_blank");
     if (tab) tab.opener = null;
     tests[name] = { busy: true };
+
     try {
       const { authorizationUrl } = await api.signInMcpServer(name);
       if (!authorizationUrl) {
@@ -174,13 +185,16 @@
         tests[name] = { busy: false, ok: true, text: "Signed in." };
         return load();
       }
+
       if (tab) {
         tab.location.href = authorizationUrl;
       } else {
         window.open(authorizationUrl, "_blank", "noopener");
       }
+
       tests[name] = { busy: false, ok: true, text: "Finish signing in on the page that opened…" };
       signingIn[name] = true;
+
       for (let i = 0; i < 150 && !destroyed && signingIn[name]; i++) {
         await new Promise((r) => setTimeout(r, 2000));
         const r = await api.getMcpServerSettings().catch(() => null);
@@ -215,6 +229,7 @@
 
   async function testDraft() {
     if (!editing) return;
+
     let settings;
     try {
       settings = serverFrom(editing.form);
@@ -222,6 +237,7 @@
       draftTest = { busy: false, ok: false, text: (err as Error).message };
       return;
     }
+
     draftTest = { busy: true };
     draftTest = await outcome(api.testMcpServerDraft(settings, editing.previousName));
   }

@@ -49,6 +49,7 @@
   // server-rendered page and the browser agree.
   const TAB_KEY = "awa:sidebar-tab";
   type Tab = "nodes" | "workflows";
+
   let tab = $state<Tab>("nodes");
   onMount(() => {
     try {
@@ -57,6 +58,7 @@
       // Storage can be blocked; the Nodes tab is a fine default.
     }
   });
+
   function remember(value: string) {
     try {
       localStorage.setItem(TAB_KEY, value);
@@ -85,8 +87,10 @@
     const matches = matcher(workflowSearch);
     return saved.filter((workflow) => matches(workflow.name, workflow.description));
   });
+
   /** Saved workflows with a draft, by id: marked in the list, and opening one offers the draft. */
   const draftOf = $derived(new Map(drafts.map((d) => [d.workflow.id, d])));
+
   /** Drafts of workflows that were never saved: they're only in this list (and the bar). */
   const shownNewDrafts = $derived.by(() => {
     const matches = matcher(workflowSearch);
@@ -94,6 +98,7 @@
       (d) => !saved.some((w) => w.id === d.workflow.id) && matches(d.workflow.name, d.workflow.description),
     );
   });
+
   const shownPresets = $derived.by(() => {
     const matches = matcher(workflowSearch);
     return presets.filter((p) => matches(p.name, p.description, p.category));

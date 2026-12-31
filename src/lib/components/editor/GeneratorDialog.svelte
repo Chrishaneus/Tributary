@@ -41,6 +41,7 @@
     change: "Change this workflow",
     explain: "Explain this workflow",
   };
+
   const GO_LABELS: Record<GeneratorMode, string> = {
     new: "Generate",
     change: "Make the change",
@@ -97,6 +98,7 @@
     status = mode === "explain" ? "Asking the model…" : "Starting…";
     streamedText = "";
     explanation = "";
+
     try {
       if (mode === "explain") {
         explanation = (
@@ -107,6 +109,7 @@
         phase = "result";
         return;
       }
+
       before = mode === "change" ? current() : undefined;
       const reply = await api.generateWorkflow(
         { description, provider, model, ...(before ? { current: before } : {}), answers, compact: shortInstructions },

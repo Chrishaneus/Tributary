@@ -28,12 +28,14 @@
 
   const meta = $derived(NODE_META[data.kind]);
   const run = $derived(runState[id]);
+
   // With an error branch, a node without branches gets an "ok" output (no handle id) next to "error".
   const branches = $derived.by(() => {
     const own = branchesOf(data);
     if (!hasErrorBranch(data)) return own;
     return [...(own ?? [{ id: undefined, label: "ok" }]), { id: ERROR_BRANCH, label: "error" }];
   });
+
   // Branch handles sit in a column below the header, one row each, with their labels inside the node.
   const BRANCH_TOP = 48;
   const BRANCH_GAP = 22;
@@ -44,6 +46,7 @@
     if (issues.some((i) => i.severity === "error")) return "error";
     return issues.length ? "warning" : null;
   });
+
   const subtitle = $derived.by(() => {
     const perItem = (data.config as { forEach?: boolean }).forEach ? " · per item" : "";
     // A node on the workflow's default model shows that model, marked as the default; a node on another
@@ -55,10 +58,12 @@
       const where = chosen ? `${provider?.label || chosen} · ` : "";
       return where + (own || `${effectiveModel("", chosen) || "no model"} (default)`) + perItem;
     }
+
     if (data.kind === "http") {
       const config = data.config;
       return `${config.method} ${config.url}${perItem}`;
     }
+
     return meta.title + perItem;
   });
 </script>

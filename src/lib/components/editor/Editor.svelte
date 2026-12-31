@@ -142,10 +142,12 @@
   const session = new RunSession(labelOf);
 
   const selected = $derived(nodes.find((n) => n.id === selectedId));
+
   // Selecting a node always shows its settings.
   $effect(() => {
     if (selectedId) untrack(() => (showPanel = true));
   });
+
   const isSaved = $derived(saved.some((w) => w.id === meta.id));
   const issues = $derived(
     validateWorkflow(
@@ -162,6 +164,7 @@
       },
     ),
   );
+
   // Renaming a node updates the {{inputs.<name>}} placeholders that named it. The labels last seen are
   // forgotten when another workflow opens (see loadWorkflow), so its nodes aren't taken for renamed ones.
   let lastLabels = new Map<string, string>();
@@ -172,10 +175,12 @@
     lastLabels = new Map(current.map((n) => [n.id, n.data.label.trim() ? n.data.label : (lastLabels.get(n.id) ?? "")]));
     if (next) untrack(() => (nodes = next as FlowNode[]));
   });
+
   // The placeholder help lists the selected node's inputs by name.
   $effect(() => {
     selectedInputs.names = selectedId ? inputNodes({ nodes, edges }, selectedId).map((n) => n.data.label) : [];
   });
+
   // The checks need the models of each provider a node uses.
   $effect(() => {
     for (const n of nodes) {
@@ -198,6 +203,7 @@
     return { name, description, defaultModel, nodes: n, edges: e };
   };
   type Editable = ReturnType<typeof editable>;
+
   const history = new UndoHistory<Editable>(untrack(editable));
   // After an undo or a reset the history already holds this state, so recording it again is a no-op.
   $effect(() => {
@@ -208,6 +214,7 @@
 
   function restore(state: Editable | undefined) {
     if (!state) return;
+
     meta.name = state.name;
     meta.description = state.description;
     meta.defaultModel = state.defaultModel;
@@ -222,6 +229,7 @@
     const { webhook: _w, ...workflow } = currentWorkflow();
     return JSON.stringify(workflow);
   });
+
   /** Asks before throwing away unsaved changes; throwing them away also deletes their draft. */
   function confirmDiscard(): boolean {
     const hadChanges = unsaved.dirty;
@@ -252,13 +260,16 @@
 
   function writeDraft() {
     if (!draftsOn || offered?.workflow.id === meta.id) return;
+
     if (unsaved.dirty) {
       drafts.save(currentWorkflow(), baseUpdatedAt);
     } else {
       drafts.remove(meta.id);
     }
+
     draftsVersion++;
   }
+
   $effect(() => {
     // Tracks every edit, and the switches that change what writeDraft does.
     currentWorkflow();
@@ -274,6 +285,7 @@
   function showSettingsPage() {
     if (!page.state.settings) pushState(resolve("/settings"), { settings: true });
   }
+
   onMount(() => {
     window.addEventListener("tributary:open-settings", showSettingsPage);
     return () => window.removeEventListener("tributary:open-settings", showSettingsPage);
@@ -286,6 +298,7 @@
     const flushIfHidden = () => document.visibilityState === "hidden" && writeDraft();
     window.addEventListener("pagehide", flush);
     document.addEventListener("visibilitychange", flushIfHidden);
+
     return () => {
       window.removeEventListener("pagehide", flush);
       document.removeEventListener("visibilitychange", flushIfHidden);
@@ -298,6 +311,7 @@
    */
   async function restoreDraft(draft = offered) {
     if (!draft || !confirmDiscard()) return;
+
     if (offered?.workflow.id === draft.workflow.id) offered = null;
     const copy = saved.find((w) => w.id === draft.workflow.id);
     if (copy) {
@@ -313,6 +327,7 @@
       await loadWorkflow(draft.workflow, { offerDraft: false });
       unsaved.markUnsaved();
     }
+
     baseUpdatedAt = draft.baseUpdatedAt;
     draftsVersion++;
     flash("Restored the unsaved changes. Save to keep them.");
@@ -329,6 +344,7 @@
     drafts.setEnabled(on);
     draftsOn = on;
     draftsVersion++;
+
     if (on) {
       writeDraft();
       flash("Unsaved changes are kept in this browser until you save.");
@@ -344,6 +360,7 @@
     history.record(editable());
     restore(history.undo());
   };
+
   const redo = () => restore(history.redo());
 
   const clipboard = new NodeClipboard();
@@ -358,9 +375,11 @@
   function paste(at?: Point): boolean {
     const pasted = clipboard.paste(at);
     if (!pasted) return false;
+
     nodes = [...nodes.map((n) => ({ ...n, selected: false })), ...pasted.nodes];
     edges = [...edges, ...pasted.edges];
     selectedId = pasted.nodes.length === 1 ? pasted.nodes[0].id : null;
+
     return true;
   }
 
@@ -478,8 +497,10 @@
   /** Opens a generated workflow as a new, unsaved one, with what to check before running it. */
   async function openGenerated(workflow: Omit<Workflow, "id">, notes: ReviewNote[], missingSecrets: string[]) {
     if (!confirmDiscard()) return;
+
     await loadWorkflow({ ...workflow, id: newWorkflowId() } as Workflow);
     setReview(notes, missingSecrets);
+
     // Marked unsaved, so leaving warns first and a draft keeps it: it cost a model call to make.
     unsaved.markUnsaved();
     flash(`Generated "${workflow.name}". Review it, then save to keep it.`);
@@ -522,6 +543,7 @@
       x = box ? box.left + 8 : window.innerWidth / 2;
       y = box ? box.bottom : window.innerHeight / 2;
     }
+
     menu = { x, y, label, entries };
   }
 
@@ -547,9 +569,11 @@
         selectNode(node.id);
         showPanel = true;
         if (!field) return;
+
         await tick();
         const input = document.getElementById(fieldId(node.id, field)) as HTMLInputElement | HTMLTextAreaElement | null;
         if (!input) return;
+
         input.focus();
         input.setSelectionRange?.(input.value.length, input.value.length);
         input.scrollIntoView({ block: "center" });
@@ -584,6 +608,7 @@
   function openNodeMenu(event: MouseEvent | null, node: FlowNode) {
     // Right-click inside the rename field keeps the browser's menu (spelling, paste).
     if ((event?.target as Element | null)?.closest?.("input, textarea")) return;
+
     const element = document.querySelector(`.svelte-flow__node[data-id="${CSS.escape(node.id)}"]`);
     const selectedNodes = nodes.filter((n) => n.selected);
     // Right-clicking inside a selection of several keeps it; anywhere else selects just that node.
@@ -591,6 +616,7 @@
       openMenu(event, element, "Selection menu", selectionMenu(selectedNodes, edges, commands));
       return;
     }
+
     selectNode(node.id);
     const current = nodes.find((n) => n.id === node.id) ?? node;
     const context = menuContext(current);
@@ -606,8 +632,10 @@
   function openMenuFromKeyboard(): boolean {
     const ids = selectedIds();
     if (ids.size === 0) return false;
+
     const node = nodes.find((n) => ids.has(n.id));
     if (!node) return false;
+
     openNodeMenu(null, { ...node, selected: true });
     return true;
   }
@@ -653,7 +681,9 @@
       updatedAt: _updated,
       ...rest
     } = $state.snapshot(source) as Workflow;
+
     baseUpdatedAt = saved.find((w) => w.id === rest.id)?.updatedAt;
+
     if (offerDraft) {
       const draft = drafts.get(rest.id);
       if (draft && sameContent(draft.workflow, source)) {
@@ -664,6 +694,7 @@
         offered = null;
       }
     }
+
     meta = rest;
     clearReview();
     lastLabels = new Map();
@@ -700,6 +731,7 @@
           selected,
           flow.screenToFlowPosition({ x: window.innerWidth / 2 - 110, y: window.innerHeight / 2 - 35 }),
         );
+
     apply(result);
     selectedId = result.added.id;
   }
@@ -737,12 +769,14 @@
 
   async function removeSaved(workflow: Workflow) {
     if (!confirm(`Delete "${workflow.name}"? This can't be undone.`)) return;
+
     try {
       await api.deleteWorkflow(workflow.id);
     } catch (err) {
       flash(`Couldn't delete "${workflow.name}": ${(err as Error).message}`);
       return;
     }
+
     saved = saved.filter((w) => w.id !== workflow.id);
     drafts.remove(workflow.id);
     if (offered?.workflow.id === workflow.id) offered = nextOffer();
@@ -780,6 +814,7 @@
       flash("Fix the problems listed in the side panel before running.");
       return;
     }
+
     selectNode(null);
     session.start(currentWorkflow(), runInput);
   }

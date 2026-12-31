@@ -30,10 +30,13 @@
       // Storage can be blocked or hold something else; every category open is a fine default.
     }
   });
+
   function setOpen(category: string, open: boolean) {
     // Opening or closing during a search doesn't change what's remembered.
     if (searching) return;
+
     closed = open ? closed.filter((c) => c !== category) : [...closed, category];
+
     try {
       localStorage.setItem(CLOSED_KEY, JSON.stringify(closed));
     } catch {

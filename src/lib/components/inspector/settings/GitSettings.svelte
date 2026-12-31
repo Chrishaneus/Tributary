@@ -29,11 +29,13 @@
     gitlab: "GITLAB_TOKEN",
     phabricator: "PHABRICATOR_TOKEN",
   };
+
   const API_URL_EXAMPLES: Record<Provider, string> = {
     github: "https://api.github.com",
     gitlab: "https://gitlab.com/api/v4",
     phabricator: "https://phabricator.example.com",
   };
+
   /** What a pull request is called on each provider. */
   const REQUEST: Record<Provider, string> = {
     github: "pull request",
@@ -105,6 +107,7 @@
     if (git.action === "comment") return phab ? "Task or revision (T12 or D34)" : "Issue number";
     return phab ? "Revision (D34)" : `${request[0].toUpperCase()}${request.slice(1)} number`;
   });
+
   const numberExample = $derived.by(() => {
     if (!phab) return "42";
     return git.action === "comment" ? "T12" : "D34";
@@ -134,6 +137,7 @@
     const name = phab && (creating || updating) ? "Summary" : "Description";
     return updating ? `New ${name.toLowerCase()}` : name;
   });
+
   const merging = $derived(git.action === "merge-pr");
 </script>
 
