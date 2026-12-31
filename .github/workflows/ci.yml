@@ -94,6 +94,9 @@ jobs:
         with:
           path: ~/.cache/electron
           key: electron-${{ runner.os }}-${{ steps.electron.outputs.version }}
+      # Electron's sandbox needs user namespaces, which Ubuntu keeps from programs it doesn't know. The app
+      # started as an MCP client would start it runs with its sandbox; Playwright's own start turns it off.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: xvfb-run -a npx playwright test --config playwright.desktop.config.ts
       - run: npx electron-forge package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
