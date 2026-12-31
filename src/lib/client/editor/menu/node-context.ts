@@ -50,6 +50,3 @@ export type MenuTools = Omit<NodeMenuContext, "config" | "updateConfig">;
 
 /** One node kind's own menu items. */
 export type NodeMenuItems<K extends NodeKind> = (context: NodeMenuContext<K>) => MenuEntry[];
-
-/** Web addresses that can be opened as they are: http(s), and no {{placeholders}} left to fill in. */
-export const isOpenableUrl = (url: string) => /^https?:\/\/\S+$/i.test(url.trim()) && !url.includes("{{");

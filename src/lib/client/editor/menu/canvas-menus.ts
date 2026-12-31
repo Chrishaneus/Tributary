@@ -1,6 +1,7 @@
 import type { Edge } from "@xyflow/svelte";
 import { connectionCount, hasInput, outputsOf, type Alignment } from "#lib/client/editor/node-actions.ts";
-import { count, groups, shortcut, type MenuEntry } from "#lib/client/editor/menu/types.ts";
+import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
+import { count, groups, shortcut } from "#lib/client/editor/menu/entries.ts";
 import type { FlowNode } from "#lib/client/flow.ts";
 import { NODE_META, PALETTE } from "#lib/common/node-catalog.ts";
 import { hasModel } from "#lib/common/node-specs/index.ts";

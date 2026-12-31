@@ -16,7 +16,8 @@
   } from "#lib/client/editor/menu/canvas-menus.ts";
   import type { NodeMenuContext } from "#lib/client/editor/menu/node-context.ts";
   import { commonEntries, ownEntries } from "#lib/client/editor/menu/nodes/index.ts";
-  import { groups, type MenuEntry, type OpenMenu } from "#lib/client/editor/menu/types.ts";
+  import type { MenuEntry, OpenMenu } from "#lib/client/editor/menu/types.ts";
+  import { groups } from "#lib/client/editor/menu/entries.ts";
   import { draftMenu, runMenu, workflowMenu, type ListCommands } from "#lib/client/editor/menu/list-menus.ts";
   import {
     effectiveModel,
