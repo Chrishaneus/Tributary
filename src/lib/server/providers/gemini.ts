@@ -68,13 +68,32 @@ function stopReason(finish: string, usesTools: boolean): ChatReply["stop"] {
   return usesTools ? "tool_use" : "end_turn";
 }
 
-export async function chatGemini(
-  provider: ProviderConfig,
-  request: ChatRequest,
-  onText: (delta: string) => void,
-  signal: AbortSignal,
-): Promise<ChatReply> {
-  const body = {
+/** One event of a streamed reply. */
+interface Chunk {
+  candidates?: {
+    content?: { parts?: Part[] };
+    finishReason?: string;
+  }[];
+  promptFeedback?: { blockReason?: string };
+  usageMetadata?: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+    thoughtsTokenCount?: number;
+  };
+  modelVersion?: string;
+  error?: { message?: string };
+}
+
+function parseChunk(data: string): Chunk | null {
+  try {
+    return JSON.parse(data) as Chunk;
+  } catch {
+    return null;
+  }
+}
+
+function requestBody(request: ChatRequest) {
+  return {
     ...(request.system.trim() ? { systemInstruction: { parts: [{ text: request.system }] } } : {}),
     contents: contentsFor(request),
     ...(request.tools?.length
@@ -96,39 +115,25 @@ export async function chatGemini(
       ...(request.schema ? { responseMimeType: "application/json", responseJsonSchema: request.schema } : {}),
     },
   };
-  const response = await guardedFetch(
-    `${API}/${modelPath(request.model)}:streamGenerateContent?alt=sse`,
-    { method: "POST", headers: headers(provider), body: JSON.stringify(body), signal },
-    PROVIDER_POLICY,
-  );
-  if (!response.ok) throw await failure(response, name(provider));
+}
 
+/** Reads a streamed reply to its end, passing its text on as it arrives. */
+async function readReply(
+  response: Response,
+  provider: ProviderConfig,
+  requestedModel: string,
+  onText: (delta: string) => void,
+): Promise<ChatReply> {
   const parts: Part[] = [];
   let text = "";
   let finish = "";
   let blocked = "";
-  let model = request.model;
+  let model = requestedModel;
   const usage = { input: 0, output: 0 };
+
   await readEvents(response, (data) => {
-    let chunk: {
-      candidates?: {
-        content?: { parts?: Part[] };
-        finishReason?: string;
-      }[];
-      promptFeedback?: { blockReason?: string };
-      usageMetadata?: {
-        promptTokenCount?: number;
-        candidatesTokenCount?: number;
-        thoughtsTokenCount?: number;
-      };
-      modelVersion?: string;
-      error?: { message?: string };
-    };
-    try {
-      chunk = JSON.parse(data);
-    } catch {
-      return;
-    }
+    const chunk = parseChunk(data);
+    if (!chunk) return;
     if (chunk.error) throw new Error(`${name(provider)}: ${chunk.error.message ?? "the stream failed"}`);
     if (chunk.modelVersion) model = chunk.modelVersion;
     if (chunk.promptFeedback?.blockReason) blocked = chunk.promptFeedback.blockReason;
@@ -160,6 +165,22 @@ export async function chatGemini(
     }));
   const stop = stopReason(finish, toolCalls.length > 0);
   return { text, toolCalls, stop, usage, model, raw: { role: "model", parts } };
+}
+
+export async function chatGemini(
+  provider: ProviderConfig,
+  request: ChatRequest,
+  onText: (delta: string) => void,
+  signal: AbortSignal,
+): Promise<ChatReply> {
+  const response = await guardedFetch(
+    `${API}/${modelPath(request.model)}:streamGenerateContent?alt=sse`,
+    { method: "POST", headers: headers(provider), body: JSON.stringify(requestBody(request)), signal },
+    PROVIDER_POLICY,
+  );
+  if (!response.ok) throw await failure(response, name(provider));
+
+  return readReply(response, provider, request.model, onText);
 }
 
 interface GeminiModel {
