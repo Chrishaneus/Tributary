@@ -158,7 +158,8 @@ test("serves its workflows to an MCP client over stdio with --mcp-stdio, next to
 
   try {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toEqual(["desktop_stdio"]);
+    // Next to the tools for building workflows, which are always there.
+    expect(tools.map((t) => t.name)).toContain("desktop_stdio");
     const result = await client.callTool({ name: "desktop_stdio", arguments: { input: "hi" } });
     expect(result.isError).toBe(false);
     expect((result.content as { text: string }[])[0].text).toContain("[mock");
