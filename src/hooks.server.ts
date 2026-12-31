@@ -4,9 +4,15 @@ import { building } from "$app/env";
 import { APP_PASSWORD, NO_SCHEDULES } from "$app/env/private";
 import { isValidSession, SESSION_COOKIE } from "#lib/server/security/auth.ts";
 import { startScheduler } from "#lib/server/scheduler.ts";
+import { ensureEnvLoaded } from "#lib/server/security/secrets.ts";
 
-/** Starts scheduled workflows when the server starts (not while building, nor with NO_SCHEDULES). */
+/**
+ * When the server starts: loads .env into the environment first (in `npm run dev` nothing else does, and
+ * the folders and files settings, such as WORKFLOWS_DIR, are read from it), then starts scheduled
+ * workflows (not while building, nor with NO_SCHEDULES).
+ */
 export const init: ServerInit = async () => {
+  ensureEnvLoaded();
   if (!building && !NO_SCHEDULES) await startScheduler();
 };
 
