@@ -16,16 +16,23 @@ export class NodeTimeoutError extends Error {}
  * A cancelled run is never retried. When a Claude, Classify or Agent node's model is overloaded or no
  * longer offered, and the node has a fallback model, the node runs once more (with its retries) on that.
  */
-export async function executeWithRetries(
-  node: WorkflowNode,
-  input: string,
-  inputs: NodeInput[],
-  context: RunContext,
-  signal: AbortSignal,
-  vars?: ItemVars,
-): Promise<NodeResult> {
+export async function executeWithRetries({
+  node,
+  input,
+  inputs,
+  context,
+  signal,
+  vars,
+}: {
+  node: WorkflowNode;
+  input: string;
+  inputs: NodeInput[];
+  context: RunContext;
+  signal: AbortSignal;
+  vars?: ItemVars;
+}): Promise<NodeResult> {
   try {
-    return await withRetries(node, input, inputs, context, signal, vars);
+    return await withRetries({ node, input, inputs, context, signal, vars });
   } catch (err) {
     const { data } = node;
     if (data.kind !== "claude" && data.kind !== "classify" && data.kind !== "agent") throw err;
@@ -46,20 +53,27 @@ export async function executeWithRetries(
       ...node,
       data: { ...data, config: { ...data.config, model: fallback, fallbackModel: "" } },
     } as WorkflowNode;
-    const result = await withRetries(onFallback, input, inputs, context, signal, vars);
+    const result = await withRetries({ node: onFallback, input, inputs, context, signal, vars });
     // Recorded with the run, so History says which model answered.
     return { ...result, meta: { ...result.meta, model: fallback, fallbackFrom: from } };
   }
 }
 
-async function withRetries(
-  node: WorkflowNode,
-  input: string,
-  inputs: NodeInput[],
-  context: RunContext,
-  signal: AbortSignal,
-  vars?: ItemVars,
-): Promise<NodeResult> {
+async function withRetries({
+  node,
+  input,
+  inputs,
+  context,
+  signal,
+  vars,
+}: {
+  node: WorkflowNode;
+  input: string;
+  inputs: NodeInput[];
+  context: RunContext;
+  signal: AbortSignal;
+  vars?: ItemVars;
+}): Promise<NodeResult> {
   const { data } = node;
   const settings = data.kind === "claude" || data.kind === "http" || data.kind === "browser" ? data.config : undefined;
   const retries = settings?.retries ?? 0;
@@ -69,7 +83,7 @@ async function withRetries(
     const timeout = timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined;
     const attemptSignal = timeout ? AbortSignal.any([signal, timeout]) : signal;
     try {
-      return await executeNode(node, input, inputs, context, attemptSignal, vars);
+      return await executeNode({ node, input, inputs, context, signal: attemptSignal, vars });
     } catch (err) {
       if (signal.aborted) throw err;
       const error = timeout?.aborted ? new NodeTimeoutError(`Timed out after ${timeoutMs / 1000} seconds.`) : err;

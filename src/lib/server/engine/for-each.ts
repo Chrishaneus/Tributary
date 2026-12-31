@@ -17,13 +17,19 @@ export function runsPerItem(node: WorkflowNode): boolean {
  * Runs a node once per item of its JSON list input and outputs a JSON list of the results, in order.
  * Token counts from Claude calls are added up across items.
  */
-export async function executeForEach(
-  node: WorkflowNode,
-  input: string,
-  inputs: NodeInput[],
-  context: RunContext,
-  signal: AbortSignal,
-): Promise<NodeResult> {
+export async function executeForEach({
+  node,
+  input,
+  inputs,
+  context,
+  signal,
+}: {
+  node: WorkflowNode;
+  input: string;
+  inputs: NodeInput[];
+  context: RunContext;
+  signal: AbortSignal;
+}): Promise<NodeResult> {
   let items: unknown;
   try {
     items = JSON.parse(input);
@@ -48,7 +54,7 @@ export async function executeForEach(
       const item = items[index];
       const vars = { item: typeof item === "string" ? item : JSON.stringify(item), index: String(index) };
       try {
-        const result = await executeWithRetries(node, input, inputs, context, itemSignal, vars);
+        const result = await executeWithRetries({ node, input, inputs, context, signal: itemSignal, vars });
         results[index] = parseIfJson(node, result.output);
         metas.push(result.meta);
       } catch (err) {

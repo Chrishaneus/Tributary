@@ -314,9 +314,13 @@ async function runCodeNode(config: CodeConfig, run: NodeRun): Promise<NodeResult
 
 function runCallNode(config: CallConfig, run: NodeRun): Promise<NodeResult> {
   const { node, context, signal, fill } = run;
-  return callWorkflow(config.workflowId, fill(config.input), context, signal, (text) =>
-    context.emit({ type: "node-progress", nodeId: node.id, text }),
-  );
+  return callWorkflow({
+    id: config.workflowId,
+    input: fill(config.input),
+    context,
+    signal,
+    onProgress: (text) => context.emit({ type: "node-progress", nodeId: node.id, text }),
+  });
 }
 
 async function runApprovalNode(config: ApprovalConfig, run: NodeRun): Promise<NodeResult> {
@@ -487,14 +491,21 @@ async function runXNode(config: XConfig, run: NodeRun): Promise<NodeResult> {
 }
 
 /** Runs a single node on its input. */
-export async function executeNode(
-  node: WorkflowNode,
-  input: string,
-  inputs: NodeInput[],
-  context: RunContext,
-  signal: AbortSignal,
-  vars?: ItemVars,
-): Promise<NodeResult> {
+export async function executeNode({
+  node,
+  input,
+  inputs,
+  context,
+  signal,
+  vars,
+}: {
+  node: WorkflowNode;
+  input: string;
+  inputs: NodeInput[];
+  context: RunContext;
+  signal: AbortSignal;
+  vars?: ItemVars;
+}): Promise<NodeResult> {
   const { data } = node;
   // Placeholders see the node's connected inputs by name too: {{inputs.<name>}}.
   const outputs = withNamedInputs(context.outputs, inputs);

@@ -40,13 +40,19 @@ function resultsAsText(results: Record<string, string>): string {
  * Runs the saved workflow `id` with `input`, as one step of the current run. Its Output results become
  * this step's output: the text itself when there is one, otherwise a JSON object keyed by result label.
  */
-export async function callWorkflow(
-  id: string,
-  input: string,
-  context: RunContext,
-  signal: AbortSignal,
-  onProgress: (line: string) => void,
-): Promise<NodeResult> {
+export async function callWorkflow({
+  id,
+  input,
+  context,
+  signal,
+  onProgress,
+}: {
+  id: string;
+  input: string;
+  context: RunContext;
+  signal: AbortSignal;
+  onProgress: (line: string) => void;
+}): Promise<NodeResult> {
   const stack = [...context.callStack, context.workflow.id];
   if (stack.includes(id)) {
     throw new Error("This call would start a loop: a workflow can't call itself, even through others.");

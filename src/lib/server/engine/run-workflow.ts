@@ -104,7 +104,7 @@ class WorkflowRun {
     this.emit({ type: "node-start", nodeId: node.id, input: previewOf(input) });
 
     const execute = runsPerItem(node) ? executeForEach : executeWithRetries;
-    const task = execute(node, input, inputs, this.#context, this.#runSignal).then(
+    const task = execute({ node, input, inputs, context: this.#context, signal: this.#runSignal }).then(
       (result) => this.#succeed(node, result),
       (err) => this.#fail(node, err),
     );
