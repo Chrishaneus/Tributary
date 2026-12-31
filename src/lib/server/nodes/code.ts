@@ -1,5 +1,10 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { getQuickJS, shouldInterruptAfterDeadline, type QuickJSWASMModule } from "quickjs-emscripten";
+import engineFile from "@jitl/quickjs-wasmfile-release-sync";
+import {
+  newQuickJSWASMModuleFromVariant,
+  shouldInterruptAfterDeadline,
+  type QuickJSWASMModule,
+} from "quickjs-emscripten-core";
 
 const MEMORY_LIMIT_MB = 32;
 const STACK_LIMIT_BYTES = 1024 * 1024;
@@ -19,7 +24,7 @@ function resultText(value: unknown): string {
  * The code sees `input` (text) and `data` (the input parsed as JSON, or null); what it returns is the output.
  */
 export async function runCode(source: string, input: string, timeoutSeconds: number): Promise<TextResult> {
-  const QuickJS = await (engine ??= getQuickJS());
+  const QuickJS = await (engine ??= newQuickJSWASMModuleFromVariant(engineFile));
   const runtime = QuickJS.newRuntime();
   runtime.setMemoryLimit(MEMORY_LIMIT_MB * 1024 * 1024);
   runtime.setMaxStackSize(STACK_LIMIT_BYTES);
