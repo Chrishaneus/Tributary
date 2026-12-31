@@ -101,7 +101,6 @@ export async function guardedFetch(
     signal: AbortSignal;
   },
   policy: NetPolicy,
-  lookup?: Lookup,
 ): Promise<Response> {
   let url = new URL(input);
   let { method, body } = init;
@@ -109,7 +108,7 @@ export async function guardedFetch(
   const origin = url.origin;
 
   for (let hop = 0; ; hop++) {
-    await assertAllowed(url, policy, lookup);
+    await assertAllowed(url, policy);
     const response = await fetch(url, { method, headers, body, signal: init.signal, redirect: "manual" });
     const location = response.headers.get("location");
     if (![301, 302, 303, 307, 308].includes(response.status) || !location) return response;
