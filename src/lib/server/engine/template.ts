@@ -67,6 +67,7 @@ function render({
   secret: (match: string) => string;
 }): string {
   if (!template.includes("{{")) return template;
+  // eslint-disable-next-line max-params -- String.replace passes the match and each group on its own.
   return template.replace(PLACEHOLDER, (match, key: string, nodeId?: string, inputName?: string) => {
     if (key === "input") return input;
     if (inputName !== undefined) return outputs.get(inputKey(inputName)) ?? "";

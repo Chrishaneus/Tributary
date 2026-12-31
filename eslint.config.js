@@ -70,6 +70,8 @@ export default ts.config(
       // Braces on everything except one-line guards, such as `if (!id) return null;`.
       curly: ["error", "multi-line"],
       "no-nested-ternary": "error",
+      // More than three: take one options object, so the arguments are named and empty ones can be left out.
+      "max-params": ["error", 3],
       // Names are written out, except for very common abbreviations (id, url, min, max...).
       "id-denylist": [
         "error",
@@ -95,6 +97,11 @@ export default ts.config(
         },
       ],
     },
+  },
+  {
+    // Tests' small builders and tables read better with one short line per case.
+    files: ["**/__tests__/**", "tests/**"],
+    rules: { "max-params": "off" },
   },
   {
     files: ["**/*.svelte", "**/*.svelte.ts"],
