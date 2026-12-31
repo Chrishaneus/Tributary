@@ -1,8 +1,7 @@
 import { Cron } from "croner";
 import type { Workflow } from "#lib/common/types.ts";
-import { runToCompletion } from "#lib/server/engine/run-workflow.ts";
-import { createRunRecorder } from "#lib/server/storage/runs.ts";
-import { parseWorkflow } from "#lib/server/workflow-schema.ts";
+import { runAndRecord } from "#lib/server/engine/run-and-record.ts";
+import { loadSavedWorkflow } from "#lib/server/storage/load-workflow.ts";
 import { getWorkflow, listWorkflows } from "#lib/server/storage/workflows.ts";
 
 /** A scheduled workflow's job, and the runs of it under way (so they can be stopped). */
@@ -84,18 +83,11 @@ export async function runScheduled(workflowId: string, signal: AbortSignal = new
   const saved = await getWorkflow(workflowId);
   if (!saved?.schedule?.enabled) return stopSchedule(workflowId);
 
-  const workflow = parseWorkflow(saved);
+  const workflow = await loadSavedWorkflow(workflowId);
   const input = saved.schedule.input;
   const limit = runTimeLimit();
   const runSignal = limit ? AbortSignal.any([signal, AbortSignal.timeout(limit)]) : signal;
-  const recorder = createRunRecorder(workflow, input, "schedule");
-  const summary = await runToCompletion({ workflow, input, signal: runSignal, observe: recorder.observe });
-
-  // A workflow deleted while its run was under way gets no history.
-  if (await getWorkflow(workflowId).catch(() => null)) {
-    await recorder.save().catch((err) => console.error(`Couldn't save the run of "${workflow.name}":`, err));
-  }
-
+  const summary = await runAndRecord({ workflow, input, trigger: "schedule", signal: runSignal });
   if (!summary.ok) console.error(`Scheduled run of "${workflow.name}" failed: ${summary.error}`);
 }
 

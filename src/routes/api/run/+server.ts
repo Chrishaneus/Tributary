@@ -1,8 +1,9 @@
 import { error } from "@sveltejs/kit";
+import { keepRun } from "#lib/server/engine/run-and-record.ts";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { readJson, workflowOr400 } from "#lib/server/request-body.ts";
 import { createRunRecorder } from "#lib/server/storage/runs.ts";
-import { getWorkflow } from "#lib/server/storage/workflows.ts";
+import { findSavedWorkflow } from "#lib/server/storage/load-workflow.ts";
 import type { RunEvent } from "#lib/common/types.ts";
 import type { RequestHandler } from "./$types";
 
@@ -19,7 +20,9 @@ export const POST: RequestHandler = async ({ request }) => {
   const input = payload.input as string | undefined;
 
   // Runs of saved workflows are kept in their history.
-  const recorder = (await isSaved(workflow.id)) ? createRunRecorder(workflow, input ?? "", "editor") : undefined;
+  const recorder = (await findSavedWorkflow(workflow.id).catch(() => null))
+    ? createRunRecorder(workflow, input ?? "", "editor")
+    : undefined;
 
   const encoder = new TextEncoder();
   // Stops the run when the browser disconnects or the user presses Stop.
@@ -40,7 +43,7 @@ export const POST: RequestHandler = async ({ request }) => {
         emit({ type: "run-end", ok: false, outputs: {}, error: (err as Error).message });
       }
 
-      await recorder?.save().catch((err) => console.error("Couldn't save the run to history:", err));
+      if (recorder) await keepRun(recorder);
 
       try {
         stream.close();
@@ -57,11 +60,3 @@ export const POST: RequestHandler = async ({ request }) => {
     headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-cache" },
   });
 };
-
-async function isSaved(id: string): Promise<boolean> {
-  try {
-    return (await getWorkflow(id)) !== null;
-  } catch {
-    return false; // Ids that can't be stored can't have history either.
-  }
-}

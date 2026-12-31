@@ -1,8 +1,8 @@
 import { error, json } from "@sveltejs/kit";
-import { runToCompletion } from "#lib/server/engine/run-workflow.ts";
+import { runAndRecord } from "#lib/server/engine/run-and-record.ts";
 import { readJson, workflowOr400 } from "#lib/server/request-body.ts";
-import { createRunRecorder } from "#lib/server/storage/runs.ts";
-import { getWorkflow, InvalidIdError, webhookTokenMatches } from "#lib/server/storage/workflows.ts";
+import { findSavedWorkflow } from "#lib/server/storage/load-workflow.ts";
+import { webhookTokenMatches } from "#lib/server/storage/workflows.ts";
 import type { RequestHandler } from "./$types";
 
 /**
@@ -11,14 +11,7 @@ import type { RequestHandler } from "./$types";
  * input; otherwise the whole body is passed in as JSON text.
  */
 export const POST: RequestHandler = async ({ params, request }) => {
-  let workflow;
-  try {
-    workflow = await getWorkflow(params.id);
-  } catch (err) {
-    if (err instanceof InvalidIdError) error(404, "Not found");
-    throw err;
-  }
-
+  const workflow = await findSavedWorkflow(params.id);
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
   // The same answer for a missing workflow, a disabled webhook and a wrong token.
   if (!workflow || !webhookTokenMatches(workflow, token)) error(404, "Not found");
@@ -29,10 +22,12 @@ export const POST: RequestHandler = async ({ params, request }) => {
       ? (body as { input: string }).input
       : JSON.stringify(body);
 
-  const parsed = workflowOr400(workflow);
-  const recorder = createRunRecorder(parsed, input, "webhook");
-  const summary = await runToCompletion({ workflow: parsed, input, signal: request.signal, observe: recorder.observe });
-  await recorder.save().catch((err) => console.error("Couldn't save the run to history:", err));
+  const summary = await runAndRecord({
+    workflow: workflowOr400(workflow),
+    input,
+    trigger: "webhook",
+    signal: request.signal,
+  });
 
   return json(summary, { status: summary.ok ? 200 : 422 });
 };

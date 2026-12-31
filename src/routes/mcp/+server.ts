@@ -1,10 +1,10 @@
 import { json } from "@sveltejs/kit";
 import { timingSafeEqual } from "node:crypto";
 import { MCP_TOKEN } from "$app/env/private";
-import { runToCompletion } from "#lib/server/engine/run-workflow.ts";
+import { runAndRecord } from "#lib/server/engine/run-and-record.ts";
 import { handleMcpMessage } from "#lib/server/mcp/server.ts";
 import { workflowOr400 } from "#lib/server/request-body.ts";
-import { createRunRecorder, getRun, listRuns } from "#lib/server/storage/runs.ts";
+import { getRun, listRuns } from "#lib/server/storage/runs.ts";
 import { listWorkflows, saveWorkflow } from "#lib/server/storage/workflows.ts";
 import { workflowFormat } from "#lib/server/generator/format.ts";
 import { createFromClient } from "#lib/server/generator/generate.ts";
@@ -53,13 +53,8 @@ export const POST: RequestHandler = async ({ request, url }) => {
     message,
     {
       listWorkflows,
-      run: async (workflow, input, signal) => {
-        const parsed = workflowOr400(workflow);
-        const recorder = createRunRecorder(parsed, input, "mcp");
-        const summary = await runToCompletion({ workflow: parsed, input, signal, observe: recorder.observe });
-        await recorder.save().catch((err) => console.error("Couldn't save the run to history:", err));
-        return summary;
-      },
+      run: async (workflow, input, signal) =>
+        runAndRecord({ workflow: workflowOr400(workflow), input, trigger: "mcp", signal }),
       lastRun: async (workflowId) => {
         const [newest] = await listRuns(workflowId);
         return newest ? getRun(workflowId, newest.id) : null;
