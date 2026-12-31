@@ -138,6 +138,129 @@ const failure = (id: JsonRpcId | null, code: number, message: string) => ({
   error: { code, message },
 });
 
+type Params = Record<string, unknown>;
+
+/** A tool's answer as MCP wants it. */
+const textContent = (text: string, isError?: boolean) => ({
+  content: [{ type: "text", text }],
+  ...(isError === undefined ? {} : { isError }),
+});
+
+const offeredTools = async (deps: McpServerDeps) => workflowTools(await deps.listWorkflows());
+
+const runsWorkflow = (workflow: Workflow) => workflow.description.trim() || `Runs the workflow "${workflow.name}".`;
+
+function initialize(id: JsonRpcId, params: Params, deps: McpServerDeps) {
+  const asked = String(params.protocolVersion ?? "");
+  return result(id, {
+    protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
+    capabilities: {
+      tools: { listChanged: false },
+      resources: { listChanged: false },
+      prompts: { listChanged: false },
+    },
+    serverInfo: { name: "tributary", title: "Tributary", version: "1.0.0" },
+    instructions: `Each workflow tool runs one saved Tributary workflow with the given input and returns its results. Each workflow's resource says what it does and how its last run went.${
+      deps.builder
+        ? ` To build a new workflow for the person, read ${FORMAT_TOOL}, then call ${CREATE_TOOL}; they review and run it in Tributary.`
+        : ""
+    }`,
+  });
+}
+
+async function listTools(id: JsonRpcId, deps: McpServerDeps) {
+  const tools = (await offeredTools(deps)).map(({ name, workflow }) => ({
+    name,
+    title: workflow.name,
+    description: runsWorkflow(workflow),
+    inputSchema: {
+      type: "object",
+      properties: { input: { type: "string", description: "The run input: the text the workflow starts with." } },
+    },
+  }));
+  return result(id, { tools: [...(deps.builder ? BUILDER_TOOLS : []), ...tools] });
+}
+
+/** Checks and saves a workflow the client's model wrote, and says how that went. */
+async function createWorkflow(builder: NonNullable<McpServerDeps["builder"]>, raw: unknown) {
+  const created = await builder.create(raw);
+  if (!created.ok) {
+    const problems = created.problems.map((p) => `- ${p}`).join("\n");
+    return textContent(
+      `The workflow wasn't saved. Fix these problems and call ${CREATE_TOOL} again:\n${problems}`,
+      true,
+    );
+  }
+
+  const { name, id } = created.workflow;
+  return textContent(
+    `Saved the workflow "${name}" (${id}) in Tributary. The person can open it from the sidebar's saved workflows, review it and run it; it isn't switched on for webhooks, schedules or MCP.`,
+    false,
+  );
+}
+
+async function callTool(id: JsonRpcId, params: Params, deps: McpServerDeps, signal: AbortSignal) {
+  const name = params.name;
+  const args = (params.arguments ?? {}) as Record<string, unknown>;
+  if (typeof name !== "string") return failure(id, INVALID_PARAMS, "params.name must be a tool name.");
+  if (deps.builder && name === FORMAT_TOOL) return result(id, textContent(deps.builder.format()));
+  if (deps.builder && name === CREATE_TOOL) return result(id, await createWorkflow(deps.builder, args.workflow));
+
+  const tool = (await offeredTools(deps)).find((t) => t.name === name);
+  if (!tool) return failure(id, INVALID_PARAMS, `There's no tool called "${name}".`);
+  if (args.input !== undefined && typeof args.input !== "string") {
+    return result(id, textContent('"input" must be text.', true));
+  }
+  const summary = await deps.run(tool.workflow, (args.input as string | undefined) ?? "", signal);
+  return result(id, textContent(resultText(summary), !summary.ok));
+}
+
+async function listResources(id: JsonRpcId, deps: McpServerDeps) {
+  const resources = (await offeredTools(deps)).map(({ name, workflow }) => ({
+    uri: RESOURCE_PREFIX + name,
+    name,
+    title: workflow.name,
+    description: workflow.description.trim() || `The workflow "${workflow.name}" and its last run.`,
+    mimeType: "text/markdown",
+  }));
+  return result(id, { resources });
+}
+
+async function readResource(id: JsonRpcId, params: Params, deps: McpServerDeps) {
+  const uri = params.uri;
+  if (typeof uri !== "string") return failure(id, INVALID_PARAMS, "params.uri must be a resource URI.");
+  const tool = (await offeredTools(deps)).find((t) => RESOURCE_PREFIX + t.name === uri);
+  if (!tool) return failure(id, RESOURCE_NOT_FOUND, `There's no resource "${uri}".`);
+  const text = workflowResourceText(tool.name, tool.workflow, await deps.lastRun(tool.workflow.id));
+  return result(id, { contents: [{ uri, mimeType: "text/markdown", text }] });
+}
+
+async function listPrompts(id: JsonRpcId, deps: McpServerDeps) {
+  const prompts = (await offeredTools(deps)).map(({ name, workflow }) => ({
+    name,
+    title: workflow.name,
+    description: runsWorkflow(workflow),
+    arguments: [{ name: "input", description: "The text the workflow starts with.", required: false }],
+  }));
+  return result(id, { prompts });
+}
+
+async function getPrompt(id: JsonRpcId, params: Params, deps: McpServerDeps) {
+  const name = params.name;
+  if (typeof name !== "string") return failure(id, INVALID_PARAMS, "params.name must be a prompt name.");
+  const tool = (await offeredTools(deps)).find((t) => t.name === name);
+  if (!tool) return failure(id, INVALID_PARAMS, `There's no prompt called "${name}".`);
+  const input = (params.arguments as Record<string, unknown> | undefined)?.input;
+  const text =
+    `Run the Tributary workflow "${tool.workflow.name}" with the tool \`${tool.name}\`` +
+    (typeof input === "string" && input.trim() ? ` and this input:\n\n${input}\n\n` : ". ") +
+    "Then show me its result.";
+  return result(id, {
+    description: tool.workflow.description.trim() || undefined,
+    messages: [{ role: "user", content: { type: "text", text } }],
+  });
+}
+
 /**
  * Answers one JSON-RPC message. Notifications (no id) get no answer: the caller replies 202 with no
  * body.
@@ -159,106 +282,24 @@ export async function handleMcpMessage(
   const params = request.params ?? {};
 
   switch (request.method) {
-    case "initialize": {
-      const asked = String(params.protocolVersion ?? "");
-      return result(id, {
-        protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
-        capabilities: {
-          tools: { listChanged: false },
-          resources: { listChanged: false },
-          prompts: { listChanged: false },
-        },
-        serverInfo: { name: "tributary", title: "Tributary", version: "1.0.0" },
-        instructions: `Each workflow tool runs one saved Tributary workflow with the given input and returns its results. Each workflow's resource says what it does and how its last run went.${
-          deps.builder
-            ? ` To build a new workflow for the person, read ${FORMAT_TOOL}, then call ${CREATE_TOOL}; they review and run it in Tributary.`
-            : ""
-        }`,
-      });
-    }
+    case "initialize":
+      return initialize(id, params, deps);
     case "ping":
       return result(id, {});
-    case "tools/list": {
-      const tools = workflowTools(await deps.listWorkflows()).map(({ name, workflow }) => ({
-        name,
-        title: workflow.name,
-        description: workflow.description.trim() || `Runs the workflow "${workflow.name}".`,
-        inputSchema: {
-          type: "object",
-          properties: { input: { type: "string", description: "The run input: the text the workflow starts with." } },
-        },
-      }));
-      return result(id, { tools: [...(deps.builder ? BUILDER_TOOLS : []), ...tools] });
-    }
-    case "tools/call": {
-      const name = params.name;
-      const args = (params.arguments ?? {}) as Record<string, unknown>;
-      if (typeof name !== "string") return failure(id, INVALID_PARAMS, "params.name must be a tool name.");
-      if (deps.builder && name === FORMAT_TOOL) {
-        return result(id, { content: [{ type: "text", text: deps.builder.format() }] });
-      }
-      if (deps.builder && name === CREATE_TOOL) {
-        const created = await deps.builder.create(args.workflow);
-        const text = created.ok
-          ? `Saved the workflow "${created.workflow.name}" (${created.workflow.id}) in Tributary. The person can open it from the sidebar's saved workflows, review it and run it; it isn't switched on for webhooks, schedules or MCP.`
-          : `The workflow wasn't saved. Fix these problems and call ${CREATE_TOOL} again:\n${created.problems.map((p) => `- ${p}`).join("\n")}`;
-        return result(id, { content: [{ type: "text", text }], isError: !created.ok });
-      }
-      const tool = workflowTools(await deps.listWorkflows()).find((t) => t.name === name);
-      if (!tool) return failure(id, INVALID_PARAMS, `There's no tool called "${name}".`);
-      if (args.input !== undefined && typeof args.input !== "string") {
-        return result(id, { content: [{ type: "text", text: '"input" must be text.' }], isError: true });
-      }
-      const summary = await deps.run(tool.workflow, (args.input as string | undefined) ?? "", signal);
-      return result(id, {
-        content: [{ type: "text", text: resultText(summary) }],
-        isError: !summary.ok,
-      });
-    }
-    case "resources/list": {
-      const resources = workflowTools(await deps.listWorkflows()).map(({ name, workflow }) => ({
-        uri: RESOURCE_PREFIX + name,
-        name,
-        title: workflow.name,
-        description: workflow.description.trim() || `The workflow "${workflow.name}" and its last run.`,
-        mimeType: "text/markdown",
-      }));
-      return result(id, { resources });
-    }
+    case "tools/list":
+      return listTools(id, deps);
+    case "tools/call":
+      return callTool(id, params, deps, signal);
+    case "resources/list":
+      return listResources(id, deps);
     case "resources/templates/list":
       return result(id, { resourceTemplates: [] });
-    case "resources/read": {
-      const uri = params.uri;
-      if (typeof uri !== "string") return failure(id, INVALID_PARAMS, "params.uri must be a resource URI.");
-      const tool = workflowTools(await deps.listWorkflows()).find((t) => RESOURCE_PREFIX + t.name === uri);
-      if (!tool) return failure(id, RESOURCE_NOT_FOUND, `There's no resource "${uri}".`);
-      const text = workflowResourceText(tool.name, tool.workflow, await deps.lastRun(tool.workflow.id));
-      return result(id, { contents: [{ uri, mimeType: "text/markdown", text }] });
-    }
-    case "prompts/list": {
-      const prompts = workflowTools(await deps.listWorkflows()).map(({ name, workflow }) => ({
-        name,
-        title: workflow.name,
-        description: workflow.description.trim() || `Runs the workflow "${workflow.name}".`,
-        arguments: [{ name: "input", description: "The text the workflow starts with.", required: false }],
-      }));
-      return result(id, { prompts });
-    }
-    case "prompts/get": {
-      const name = params.name;
-      if (typeof name !== "string") return failure(id, INVALID_PARAMS, "params.name must be a prompt name.");
-      const tool = workflowTools(await deps.listWorkflows()).find((t) => t.name === name);
-      if (!tool) return failure(id, INVALID_PARAMS, `There's no prompt called "${name}".`);
-      const input = (params.arguments as Record<string, unknown> | undefined)?.input;
-      const text =
-        `Run the Tributary workflow "${tool.workflow.name}" with the tool \`${tool.name}\`` +
-        (typeof input === "string" && input.trim() ? ` and this input:\n\n${input}\n\n` : ". ") +
-        "Then show me its result.";
-      return result(id, {
-        description: tool.workflow.description.trim() || undefined,
-        messages: [{ role: "user", content: { type: "text", text } }],
-      });
-    }
+    case "resources/read":
+      return readResource(id, params, deps);
+    case "prompts/list":
+      return listPrompts(id, deps);
+    case "prompts/get":
+      return getPrompt(id, params, deps);
     default:
       return failure(id, METHOD_NOT_FOUND, `This server doesn't support "${request.method}".`);
   }
