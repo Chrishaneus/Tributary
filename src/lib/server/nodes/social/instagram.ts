@@ -9,28 +9,33 @@ import type { InstagramConfig } from "#lib/common/types.ts";
 export const PROCESSING = { intervalMs: 5000, tries: 60 };
 
 /** Publishes a photo or a reel on an Instagram account linked to a Page, or reads a post's comments. */
-export async function runInstagram(
-  c: InstagramConfig,
+export async function runInstagram({
+  config,
+  filled,
+  signal,
+  policy,
+}: {
+  config: InstagramConfig;
   filled: {
     mediaUrl: string;
     caption: string;
     mediaId: string;
-  },
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
-  const page = await metaPage(c.account, c.page);
+  };
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
+  const page = await metaPage(config.account, config.page);
   const ig = page.instagram;
   if (!ig) throw new Error(`The Page ${page.name} has no linked Instagram business or creator account.`);
 
   const call = (url: string, init: Parameters<typeof accountCall>[0]["init"], what: string) =>
     accountCall({ token: page.accessToken, url, init, policy, signal, what });
 
-  if (c.action === "comments") {
+  if (config.action === "comments") {
     const mediaId = filled.mediaId.trim();
     if (!mediaId) throw new Error("Enter the post's media id.");
 
-    const params = new URLSearchParams({ fields: "id,text,username,timestamp", limit: String(c.limit) });
+    const params = new URLSearchParams({ fields: "id,text,username,timestamp", limit: String(config.limit) });
     const { data } = await call(`${GRAPH}/${encodeURIComponent(mediaId)}/comments?${params}`, {}, "Reading comments");
     const comments = ((data.data as Record<string, unknown>[]) ?? []).map((m) => ({
       id: m.id,
@@ -53,7 +58,9 @@ export async function runInstagram(
     {
       method: "POST",
       form:
-        c.action === "reel" ? { media_type: "REELS", video_url: mediaUrl, caption } : { image_url: mediaUrl, caption },
+        config.action === "reel"
+          ? { media_type: "REELS", video_url: mediaUrl, caption }
+          : { image_url: mediaUrl, caption },
     },
     "Uploading to Instagram",
   );
@@ -68,7 +75,7 @@ export async function runInstagram(
 
     if (status === "ERROR" || status === "EXPIRED") {
       throw new Error(
-        `Instagram couldn't process the ${c.action === "reel" ? "video" : "photo"} (${status}). Check that the address is public and the file is in a supported format.`,
+        `Instagram couldn't process the ${config.action === "reel" ? "video" : "photo"} (${status}). Check that the address is public and the file is in a supported format.`,
       );
     }
 

@@ -18,12 +18,12 @@ const run = (
     mediaId: string;
   }> = {},
 ) =>
-  runInstagram(
-    { ...NODE_DEFAULTS.instagram.config, page: "p1", ...patch },
-    { mediaUrl: "", caption: "", mediaId: "", ...filled },
-    signal(),
-    open,
-  );
+  runInstagram({
+    config: { ...NODE_DEFAULTS.instagram.config, page: "p1", ...patch },
+    filled: { mediaUrl: "", caption: "", mediaId: "", ...filled },
+    signal: signal(),
+    policy: open,
+  });
 
 const saved = { ...PROCESSING };
 beforeEach(() => Object.assign(PROCESSING, { intervalMs: 1, tries: 3 }));

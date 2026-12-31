@@ -12,22 +12,28 @@ import type { LinkedInConfig } from "#lib/common/types.ts";
 export const escapeLittleText = (text: string) => text.replace(/[\\|{}@[\]()<>#*_~]/g, (character) => `\\${character}`);
 
 /** Posts text to LinkedIn as the connected member, or as a company page they administer. */
-export async function runLinkedIn(
-  c: LinkedInConfig,
-  filled: { text: string },
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
-  const { account, token } = await accountFor({ key: c.account, provider: "linkedin", policy, signal });
+export async function runLinkedIn({
+  config,
+  filled,
+  signal,
+  policy,
+}: {
+  config: LinkedInConfig;
+  filled: { text: string };
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
+  const { account, token } = await accountFor({ key: config.account, provider: "linkedin", policy, signal });
   const text = filled.text.trim();
   if (!text) throw new Error("The post is empty.");
 
-  const organization = c.organizationId.trim().replace(/^urn:li:organization:/, "");
-  if (c.author === "organization" && !/^\d+$/.test(organization)) {
+  const organization = config.organizationId.trim().replace(/^urn:li:organization:/, "");
+  if (config.author === "organization" && !/^\d+$/.test(organization)) {
     throw new Error("Give the company page's organization id (the number in its admin address).");
   }
 
-  const author = c.author === "organization" ? `urn:li:organization:${organization}` : String(account.extra?.personUrn);
+  const author =
+    config.author === "organization" ? `urn:li:organization:${organization}` : String(account.extra?.personUrn);
   const { response } = await accountCall({
     token,
     url: "https://api.linkedin.com/rest/posts",
@@ -37,7 +43,7 @@ export async function runLinkedIn(
       json: {
         author,
         commentary: escapeLittleText(text),
-        visibility: c.visibility,
+        visibility: config.visibility,
         distribution: { feedDistribution: "MAIN_FEED", targetEntities: [], thirdPartyDistributionChannels: [] },
         lifecycleState: "PUBLISHED",
         isReshareDisabledByAuthor: false,
@@ -45,7 +51,7 @@ export async function runLinkedIn(
     },
     policy,
     signal,
-    what: c.author === "organization" ? "Posting as the company page" : "Posting",
+    what: config.author === "organization" ? "Posting as the company page" : "Posting",
   });
 
   // The new post's URN comes back in a header, not the body.

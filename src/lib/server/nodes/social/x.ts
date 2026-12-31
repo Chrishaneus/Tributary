@@ -7,19 +7,24 @@ import type { XConfig } from "#lib/common/types.ts";
 const API = "https://api.x.com/2";
 
 /** Posts to X, replies to a post, or reads the account's recent mentions. */
-export async function runX(
-  c: XConfig,
+export async function runX({
+  config,
+  filled,
+  signal,
+  policy,
+}: {
+  config: XConfig;
   filled: {
     text: string;
     replyTo: string;
-  },
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
-  const { account, token } = await accountFor({ key: c.account, provider: "x", policy, signal });
-  if (c.action === "mentions") {
+  };
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
+  const { account, token } = await accountFor({ key: config.account, provider: "x", policy, signal });
+  if (config.action === "mentions") {
     const params = new URLSearchParams({
-      max_results: String(c.maxResults),
+      max_results: String(config.maxResults),
       "tweet.fields": "created_at,author_id,conversation_id",
       expansions: "author_id",
       "user.fields": "username",
@@ -62,7 +67,7 @@ export async function runX(
   if (!text) throw new Error("The post is empty.");
 
   const replyTo = filled.replyTo.trim().replace(/^.*\/status\/(\d+).*$/, "$1");
-  if (c.action === "reply" && !/^\d+$/.test(replyTo)) {
+  if (config.action === "reply" && !/^\d+$/.test(replyTo)) {
     throw new Error("Give the post to reply to as its id or its address (https://x.com/…/status/123…).");
   }
 
@@ -71,11 +76,11 @@ export async function runX(
     url: `${API}/tweets`,
     init: {
       method: "POST",
-      json: { text, ...(c.action === "reply" ? { reply: { in_reply_to_tweet_id: replyTo } } : {}) },
+      json: { text, ...(config.action === "reply" ? { reply: { in_reply_to_tweet_id: replyTo } } : {}) },
     },
     policy,
     signal,
-    what: c.action === "reply" ? "Replying" : "Posting",
+    what: config.action === "reply" ? "Replying" : "Posting",
   });
 
   const id = (data.data as { id: string }).id;

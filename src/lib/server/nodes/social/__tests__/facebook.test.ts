@@ -15,12 +15,12 @@ const run = (
     postId: string;
   }> = {},
 ) =>
-  runFacebook(
-    { ...NODE_DEFAULTS.facebook.config, page: "p1", ...patch },
-    { message: "", link: "", postId: "", ...filled },
-    signal(),
-    open,
-  );
+  runFacebook({
+    config: { ...NODE_DEFAULTS.facebook.config, page: "p1", ...patch },
+    filled: { message: "", link: "", postId: "", ...filled },
+    signal: signal(),
+    policy: open,
+  });
 
 describe("Facebook node", () => {
   it("posts to the Page with the Page's own token", async () => {

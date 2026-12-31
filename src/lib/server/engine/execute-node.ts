@@ -395,14 +395,14 @@ async function runAzureNode(config: AzureConfig, run: NodeRun): Promise<NodeResu
 async function runFacebookNode(config: FacebookConfig, run: NodeRun): Promise<NodeResult> {
   const { signal, fill } = run;
   const filled = { message: fill(config.message), link: fill(config.link), postId: fill(config.postId) };
-  const result = await runFacebook(config, filled, signal, netPolicy());
+  const result = await runFacebook({ config, filled, signal, policy: netPolicy() });
   return { output: result.text, meta: result.meta };
 }
 
 async function runInstagramNode(config: InstagramConfig, run: NodeRun): Promise<NodeResult> {
   const { signal, fill } = run;
   const filled = { mediaUrl: fill(config.mediaUrl), caption: fill(config.caption), mediaId: fill(config.mediaId) };
-  const result = await runInstagram(config, filled, signal, netPolicy());
+  const result = await runInstagram({ config, filled, signal, policy: netPolicy() });
   return { output: result.text, meta: result.meta };
 }
 
@@ -415,24 +415,24 @@ async function runRedditNode(config: RedditConfig, run: NodeRun): Promise<NodeRe
     thingId: fill(config.thingId),
   };
 
-  const result = await runReddit(config, filled, signal, netPolicy());
+  const result = await runReddit({ config, filled, signal, policy: netPolicy() });
   return { output: result.text, meta: result.meta };
 }
 
 async function runLinkedInNode(config: LinkedInConfig, run: NodeRun): Promise<NodeResult> {
   const { signal, fill } = run;
-  const result = await runLinkedIn(config, { text: fill(config.text) }, signal, netPolicy());
+  const result = await runLinkedIn({ config, filled: { text: fill(config.text) }, signal, policy: netPolicy() });
   return { output: result.text, meta: result.meta };
 }
 
 async function runTikTokNode(config: TikTokConfig, run: NodeRun): Promise<NodeResult> {
   const { signal, fill } = run;
-  const result = await runTikTok(
+  const result = await runTikTok({
     config,
-    { videoUrl: fill(config.videoUrl), title: fill(config.title) },
+    filled: { videoUrl: fill(config.videoUrl), title: fill(config.title) },
     signal,
-    netPolicy(),
-  );
+    policy: netPolicy(),
+  });
 
   return { output: result.text, meta: result.meta };
 }
@@ -502,7 +502,12 @@ async function runTelegramNode(config: TelegramConfig, run: NodeRun): Promise<No
 
 async function runXNode(config: XConfig, run: NodeRun): Promise<NodeResult> {
   const { signal, fill } = run;
-  const result = await runX(config, { text: fill(config.text), replyTo: fill(config.replyTo) }, signal, netPolicy());
+  const result = await runX({
+    config,
+    filled: { text: fill(config.text), replyTo: fill(config.replyTo) },
+    signal,
+    policy: netPolicy(),
+  });
   return { output: result.text, meta: result.meta };
 }
 

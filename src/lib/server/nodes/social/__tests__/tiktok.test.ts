@@ -8,7 +8,12 @@ const net = fakeNetwork();
 const API = "https://open.tiktokapis.com/v2/post/publish";
 const ok = (data: unknown) => reply({ data, error: { code: "ok", message: "" } });
 const run = (patch: Partial<TikTokConfig>, videoUrl = "https://cdn.example.com/v.mp4", title = "Hi") =>
-  runTikTok({ ...NODE_DEFAULTS.tiktok.config, ...patch }, { videoUrl, title }, signal(), open);
+  runTikTok({
+    config: { ...NODE_DEFAULTS.tiktok.config, ...patch },
+    filled: { videoUrl, title },
+    signal: signal(),
+    policy: open,
+  });
 
 const saved = { ...PUBLISHING };
 beforeEach(() => Object.assign(PUBLISHING, { intervalMs: 1, tries: 3 }));

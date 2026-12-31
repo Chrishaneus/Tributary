@@ -5,25 +5,30 @@ import type { NetPolicy } from "#lib/server/security/network-guard.ts";
 import type { FacebookConfig } from "#lib/common/types.ts";
 
 /** Posts to a Facebook Page, or reads a post's comments. */
-export async function runFacebook(
-  c: FacebookConfig,
+export async function runFacebook({
+  config,
+  filled,
+  signal,
+  policy,
+}: {
+  config: FacebookConfig;
   filled: {
     message: string;
     link: string;
     postId: string;
-  },
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
-  const page = await metaPage(c.account, c.page);
-  if (c.action === "comments") {
+  };
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
+  const page = await metaPage(config.account, config.page);
+  if (config.action === "comments") {
     const postId = filled.postId.trim();
     if (!postId) throw new Error("Enter the post's id.");
 
     const params = new URLSearchParams({
       fields: "id,message,from,created_time",
       filter: "toplevel",
-      limit: String(c.limit),
+      limit: String(config.limit),
     });
     const { data } = await accountCall({
       token: page.accessToken,

@@ -134,21 +134,26 @@ async function submitPost({ c, filled, account, token, headers, signal, policy }
 }
 
 /** Submits a post to a subreddit, comments on a post or comment, or reads a subreddit's newest posts. */
-export async function runReddit(
-  c: RedditConfig,
+export async function runReddit({
+  config,
+  filled,
+  signal,
+  policy,
+}: {
+  config: RedditConfig;
   filled: {
     title: string;
     text: string;
     url: string;
     thingId: string;
-  },
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
-  const { account, token } = await accountFor({ key: c.account, provider: "reddit", policy, signal });
+  };
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
+  const { account, token } = await accountFor({ key: config.account, provider: "reddit", policy, signal });
   const headers = { "user-agent": redditAgent(account.name) };
-  const run: RedditRun = { c, filled, account, token, headers, signal, policy };
-  switch (c.action) {
+  const run: RedditRun = { c: config, filled, account, token, headers, signal, policy };
+  switch (config.action) {
     case "new":
       return readNewest(run);
     case "comment":

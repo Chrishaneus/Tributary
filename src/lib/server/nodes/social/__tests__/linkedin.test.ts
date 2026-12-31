@@ -6,7 +6,12 @@ import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/s
 
 const net = fakeNetwork();
 const run = (patch: Partial<LinkedInConfig>, text: string) =>
-  runLinkedIn({ ...NODE_DEFAULTS.linkedin.config, ...patch }, { text }, signal(), open);
+  runLinkedIn({
+    config: { ...NODE_DEFAULTS.linkedin.config, ...patch },
+    filled: { text },
+    signal: signal(),
+    policy: open,
+  });
 
 describe("LinkedIn node", () => {
   it("posts as the member, with the API version headers, and reads the new post's id from a header", async () => {

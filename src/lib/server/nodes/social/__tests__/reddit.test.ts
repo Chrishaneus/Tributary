@@ -14,12 +14,12 @@ const run = (
     thingId: string;
   }> = {},
 ) =>
-  runReddit(
-    { ...NODE_DEFAULTS.reddit.config, ...patch },
-    { title: "", text: "", url: "", thingId: "", ...filled },
-    signal(),
-    open,
-  );
+  runReddit({
+    config: { ...NODE_DEFAULTS.reddit.config, ...patch },
+    filled: { title: "", text: "", url: "", thingId: "", ...filled },
+    signal: signal(),
+    policy: open,
+  });
 
 describe("Reddit node", () => {
   it("submits a text post, naming the app and account in its User-Agent", async () => {
