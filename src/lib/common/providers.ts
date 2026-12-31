@@ -2,6 +2,8 @@
 // login are always there; the others are set up in Settings and kept in providers.json (addresses and the
 // names of secrets only: keys stay in .env).
 
+import { SECRET_NAME } from "#lib/common/secret-name.ts";
+
 export type ProviderKind = "anthropic" | "claude-code" | "bedrock" | "vertex" | "foundry" | "openai" | "gemini";
 
 /** A provider as providers.json keeps it. Which fields apply depends on the kind. */
@@ -113,7 +115,6 @@ export const PROVIDER_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 /** The refusal fallback the clouds use when none is chosen, and the value that turns it off. */
 export const DEFAULT_REFUSAL_FALLBACK = "claude-opus-4-8";
 export const REFUSAL_FALLBACK_OFF = "off";
-const SECRET_NAME = /^[A-Za-z0-9_]+$/;
 /** A model's id: Anthropic's, or a cloud's, such as "us.anthropic.claude-opus-4-8-v1:0". */
 const MODEL_ID = /^[A-Za-z0-9][\w.:@/-]*$/;
 const HTTP_ADDRESS = /^https?:\/\/\S+$/;

@@ -1,3 +1,4 @@
+import { SECRET_NAME } from "#lib/common/secret-name.ts";
 import { existsSync } from "node:fs";
 
 /** Environment variables holding secrets start with this prefix: {{secret.GITHUB_TOKEN}} reads SECRET_GITHUB_TOKEN. */
@@ -27,9 +28,6 @@ export function fillSecrets(text: string, env: Record<string, string | undefined
     return value;
   });
 }
-
-/** A secret's name: SECRET_<name> holds its value. */
-export const SECRET_NAME = /^[A-Za-z0-9_]+$/;
 
 /**
  * The value of the secret a setting names, such as a node's bot token secret. `what` says what it holds
