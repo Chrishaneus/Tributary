@@ -181,6 +181,149 @@ export function serviceBusToken(resource: string, keyName: string, key: string, 
   return `SharedAccessSignature sr=${sr}&sig=${encodeURIComponent(sig)}&se=${expiry}&skn=${encodeURIComponent(keyName)}`;
 }
 
+/** One Azure node's run: its settings, with `blob`, `content` and `url` filled in. */
+interface AzureRun {
+  c: AzureConfig;
+  blob: string;
+  content: string;
+  url: string;
+  input: string;
+  signal: AbortSignal;
+  policy: NetPolicy;
+}
+
+async function getBlob(run: AzureRun): Promise<TextResult> {
+  const { c, blob, signal, policy } = run;
+  const account = storageAccount(c.storageSecret.trim());
+  const container = encodeURIComponent(c.container.trim());
+  const response = await blobCall({
+    account,
+    method: "GET",
+    path: `${container}/${encodePath(blob)}`,
+    signal,
+    policy,
+  });
+  const text = await readLimited(response, `${c.container}/${blob}`);
+  return {
+    text,
+    meta: {
+      container: c.container,
+      blob,
+      bytes: Buffer.byteLength(text),
+      contentType: response.headers.get("content-type"),
+    },
+  };
+}
+
+async function putBlob(run: AzureRun): Promise<TextResult> {
+  const { c, blob, content, input, signal, policy } = run;
+  const bytes = checkSize(content);
+  const account = storageAccount(c.storageSecret.trim());
+  const container = encodeURIComponent(c.container.trim());
+  const response = await blobCall({
+    account,
+    method: "PUT",
+    path: `${container}/${encodePath(blob)}`,
+    headers: { "content-type": contentTypeFor(content), "x-ms-blob-type": "BlockBlob" },
+    body: content,
+    signal,
+    policy,
+  });
+  // Like the File node, writing passes the input on.
+  return {
+    text: input,
+    meta: { container: c.container, blob, bytes, etag: response.headers.get("etag")?.replace(/"/g, "") },
+  };
+}
+
+/** Lists one "folder": blobs directly under the prefix, and the folders below it. */
+async function listBlobs(run: AzureRun): Promise<TextResult> {
+  const { c, blob, signal, policy } = run;
+  const account = storageAccount(c.storageSecret.trim());
+  const container = encodeURIComponent(c.container.trim());
+  const prefix = folderPrefix(blob);
+  const response = await blobCall({
+    account,
+    method: "GET",
+    path: container,
+    query: { restype: "container", comp: "list", delimiter: "/", maxresults: String(MAX_LIST), prefix },
+    signal,
+    policy,
+  });
+  const xml = await response.text();
+  const value = (block: string, tag: string) =>
+    decodeXml(block.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1] ?? "");
+  const folders = [...xml.matchAll(/<BlobPrefix>([\s\S]*?)<\/BlobPrefix>/g)].map(([, block]): ListEntry => ({
+    name: value(block, "Name").slice(prefix.length),
+    type: "folder",
+    size: null,
+    modified: null,
+  }));
+  const files = [...xml.matchAll(/<Blob>([\s\S]*?)<\/Blob>/g)]
+    .map(([, block]): ListEntry => ({
+      name: value(block, "Name").slice(prefix.length),
+      type: "file",
+      size: Number(value(block, "Content-Length")),
+      modified: new Date(value(block, "Last-Modified")).toISOString(),
+    }))
+    .filter((f) => f.name !== "");
+  const items = sortEntries([...folders, ...files]);
+  const truncated = value(xml, "NextMarker") !== "";
+  return {
+    text: JSON.stringify(items, null, 2),
+    meta: { container: c.container, prefix, entries: items.length, truncated },
+  };
+}
+
+async function callFunction(run: AzureRun): Promise<TextResult> {
+  const { c, content, signal, policy } = run;
+  const url = new URL(run.url.trim());
+  if (url.protocol !== "https:" && !["127.0.0.1", "localhost"].includes(url.hostname)) {
+    throw new Error("The function's URL must start with https://.");
+  }
+  const key = c.functionKeySecret.trim() ? secretValue(c.functionKeySecret) : "";
+  const headers: Record<string, string> = key ? { "x-functions-key": key } : {};
+  const init =
+    c.method === "GET"
+      ? { method: "GET", headers }
+      : { method: "POST", headers: { ...headers, "content-type": contentTypeFor(content) }, body: content };
+  const response = await check(await guardedFetch(url.toString(), { ...init, signal }, policy));
+  const text = await readLimited(response, "The function's reply");
+  return {
+    text,
+    meta: { url: url.toString(), status: response.status, contentType: response.headers.get("content-type") },
+  };
+}
+
+async function sendToServiceBus(run: AzureRun): Promise<TextResult> {
+  const { c, content, input, signal, policy } = run;
+  if (!content) throw new Error("The message is empty.");
+  checkSize(content);
+  const name = c.serviceBusSecret.trim();
+  const parts = parseConnectionString(secretValue(name));
+  if (!parts.Endpoint || !parts.SharedAccessKeyName || !parts.SharedAccessKey) {
+    throw new Error(
+      `SECRET_${name} isn't a Service Bus connection string: it needs Endpoint, SharedAccessKeyName and SharedAccessKey.`,
+    );
+  }
+  const host = new URL(parts.Endpoint.replace(/^sb:/, "https:")).host;
+  const resource = `https://${host}/${c.queue.trim()}`;
+  const token = serviceBusToken(resource, parts.SharedAccessKeyName, parts.SharedAccessKey);
+  const response = await guardedFetch(
+    `${resource}/messages`,
+    {
+      method: "POST",
+      headers: { authorization: token, "content-type": contentTypeFor(content) },
+      body: content,
+      signal,
+    },
+    policy,
+  );
+  await check(response, [decodeURIComponent(token.match(/sig=([^&]+)/)?.[1] ?? "")]);
+  // Like the chat nodes, sending passes the input on.
+  return { text: input, meta: { queue: c.queue.trim(), namespace: host } };
+}
+
 /** Runs an Azure node. `blob`, `content` and `url` arrive with their placeholders filled in. */
 export async function runAzure(
   c: AzureConfig,
@@ -193,127 +336,18 @@ export async function runAzure(
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<TextResult> {
-  const { blob, content } = filled;
-  const container = encodeURIComponent(c.container.trim());
+  const run: AzureRun = { c, ...filled, input, signal, policy };
   switch (c.action) {
-    case "blob-get": {
-      const account = storageAccount(c.storageSecret.trim());
-      const response = await blobCall({
-        account,
-        method: "GET",
-        path: `${container}/${encodePath(blob)}`,
-        signal,
-        policy,
-      });
-      const text = await readLimited(response, `${c.container}/${blob}`);
-      return {
-        text,
-        meta: {
-          container: c.container,
-          blob,
-          bytes: Buffer.byteLength(text),
-          contentType: response.headers.get("content-type"),
-        },
-      };
-    }
-    case "blob-put": {
-      const bytes = checkSize(content);
-      const account = storageAccount(c.storageSecret.trim());
-      const response = await blobCall({
-        account,
-        method: "PUT",
-        path: `${container}/${encodePath(blob)}`,
-        headers: { "content-type": contentTypeFor(content), "x-ms-blob-type": "BlockBlob" },
-        body: content,
-        signal,
-        policy,
-      });
-      // Like the File node, writing passes the input on.
-      return {
-        text: input,
-        meta: { container: c.container, blob, bytes, etag: response.headers.get("etag")?.replace(/"/g, "") },
-      };
-    }
-    case "blob-list": {
-      const account = storageAccount(c.storageSecret.trim());
-      const prefix = folderPrefix(blob);
-      const response = await blobCall({
-        account,
-        method: "GET",
-        path: container,
-        query: { restype: "container", comp: "list", delimiter: "/", maxresults: String(MAX_LIST), prefix },
-        signal,
-        policy,
-      });
-      const xml = await response.text();
-      const value = (block: string, tag: string) =>
-        decodeXml(block.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1] ?? "");
-      const folders = [...xml.matchAll(/<BlobPrefix>([\s\S]*?)<\/BlobPrefix>/g)].map(([, block]): ListEntry => ({
-        name: value(block, "Name").slice(prefix.length),
-        type: "folder",
-        size: null,
-        modified: null,
-      }));
-      const files = [...xml.matchAll(/<Blob>([\s\S]*?)<\/Blob>/g)]
-        .map(([, block]): ListEntry => ({
-          name: value(block, "Name").slice(prefix.length),
-          type: "file",
-          size: Number(value(block, "Content-Length")),
-          modified: new Date(value(block, "Last-Modified")).toISOString(),
-        }))
-        .filter((f) => f.name !== "");
-      const items = sortEntries([...folders, ...files]);
-      const truncated = value(xml, "NextMarker") !== "";
-      return {
-        text: JSON.stringify(items, null, 2),
-        meta: { container: c.container, prefix, entries: items.length, truncated },
-      };
-    }
-    case "function-call": {
-      const url = new URL(filled.url.trim());
-      if (url.protocol !== "https:" && !["127.0.0.1", "localhost"].includes(url.hostname)) {
-        throw new Error("The function's URL must start with https://.");
-      }
-      const key = c.functionKeySecret.trim() ? secretValue(c.functionKeySecret) : "";
-      const headers: Record<string, string> = key ? { "x-functions-key": key } : {};
-      const init =
-        c.method === "GET"
-          ? { method: "GET", headers }
-          : { method: "POST", headers: { ...headers, "content-type": contentTypeFor(content) }, body: content };
-      const response = await check(await guardedFetch(url.toString(), { ...init, signal }, policy));
-      const text = await readLimited(response, "The function's reply");
-      return {
-        text,
-        meta: { url: url.toString(), status: response.status, contentType: response.headers.get("content-type") },
-      };
-    }
-    case "servicebus-send": {
-      if (!content) throw new Error("The message is empty.");
-      checkSize(content);
-      const name = c.serviceBusSecret.trim();
-      const parts = parseConnectionString(secretValue(name));
-      if (!parts.Endpoint || !parts.SharedAccessKeyName || !parts.SharedAccessKey) {
-        throw new Error(
-          `SECRET_${name} isn't a Service Bus connection string: it needs Endpoint, SharedAccessKeyName and SharedAccessKey.`,
-        );
-      }
-      const host = new URL(parts.Endpoint.replace(/^sb:/, "https:")).host;
-      const resource = `https://${host}/${c.queue.trim()}`;
-      const token = serviceBusToken(resource, parts.SharedAccessKeyName, parts.SharedAccessKey);
-      const response = await guardedFetch(
-        `${resource}/messages`,
-        {
-          method: "POST",
-          headers: { authorization: token, "content-type": contentTypeFor(content) },
-          body: content,
-          signal,
-        },
-        policy,
-      );
-      await check(response, [decodeURIComponent(token.match(/sig=([^&]+)/)?.[1] ?? "")]);
-      // Like the chat nodes, sending passes the input on.
-      return { text: input, meta: { queue: c.queue.trim(), namespace: host } };
-    }
+    case "blob-get":
+      return getBlob(run);
+    case "blob-put":
+      return putBlob(run);
+    case "blob-list":
+      return listBlobs(run);
+    case "function-call":
+      return callFunction(run);
+    case "servicebus-send":
+      return sendToServiceBus(run);
   }
 }
 
