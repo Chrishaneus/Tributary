@@ -10,7 +10,12 @@ afterEach(() => vi.useRealTimers());
 describe("waitForApproval", () => {
   it("lists the approval and resolves with the decision and note", async () => {
     let id = "";
-    const waiting = waitForApproval(details, 60, new AbortController().signal, (i) => (id = i));
+    const waiting = waitForApproval({
+      details,
+      timeoutMinutes: 60,
+      signal: new AbortController().signal,
+      onWaiting: (i) => (id = i),
+    });
     expect(listApprovals()).toEqual([expect.objectContaining({ id, message: "OK?", workflowName: "Flow" })]);
     expect(decide(id, true, "  looks good ")).toBe(true);
     await expect(waiting).resolves.toEqual({ approved: true, note: "looks good" });
@@ -20,7 +25,7 @@ describe("waitForApproval", () => {
 
   it("gives up after the timeout", async () => {
     vi.useFakeTimers();
-    const waiting = waitForApproval(details, 2, new AbortController().signal);
+    const waiting = waitForApproval({ details, timeoutMinutes: 2, signal: new AbortController().signal });
     const outcome = expect(waiting).rejects.toThrow("No one approved or rejected within 2 minutes.");
 
     await vi.advanceTimersByTimeAsync(2 * 60_000);
@@ -30,7 +35,7 @@ describe("waitForApproval", () => {
 
   it("stops waiting when the run is cancelled", async () => {
     const controller = new AbortController();
-    const waiting = waitForApproval(details, 60, controller.signal);
+    const waiting = waitForApproval({ details, timeoutMinutes: 60, signal: controller.signal });
     controller.abort();
     await expect(waiting).rejects.toThrow("Run cancelled.");
     expect(listApprovals()).toEqual([]);

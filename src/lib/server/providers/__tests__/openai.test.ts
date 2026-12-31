@@ -127,16 +127,16 @@ describe("OpenAI-compatible providers", () => {
     };
 
     const progress: string[] = [];
-    const result = await runAgent(
+    const result = await runAgent({
       config,
-      "What does the data say?",
-      "",
-      { signal: signal(), policy: { blockPrivate: false, allowedHosts: [] } },
-      {
+      task: "What does the data say?",
+      system: "",
+      context: { signal: signal(), policy: { blockPrivate: false, allowedHosts: [] } },
+      callbacks: {
         onText: () => {},
         onProgress: (line) => progress.push(line),
       },
-    );
+    });
 
     expect(result.text).toBe("The data says 42.");
     expect(progress).toEqual(["http_request https://example.com/data"]);

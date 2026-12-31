@@ -71,17 +71,17 @@ function run(
 ) {
   const progress: string[] = [];
   const calls: ToolCallRecord[] = [];
-  const result = runAgent(
+  const result = runAgent({
     config,
-    "the task",
-    "",
-    {
+    task: "the task",
+    system: "",
+    context: {
       signal: new AbortController().signal,
       policy: { blockPrivate: true, allowedHosts: [] } as never,
       ...(askApproval ? { askApproval } : {}),
     },
-    { onText: () => {}, onProgress: (line) => progress.push(line), onToolCall: (call) => calls.push(call) },
-  );
+    callbacks: { onText: () => {}, onProgress: (line) => progress.push(line), onToolCall: (call) => calls.push(call) },
+  });
 
   return { result, progress, calls };
 }

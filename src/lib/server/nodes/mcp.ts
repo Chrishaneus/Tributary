@@ -84,11 +84,11 @@ export async function runMcpTool(
   try {
     text = await call();
   } catch (err) {
-    if (!signal.aborted) onToolCall?.(toolCallRecord(name, false, input, (err as Error).message));
+    if (!signal.aborted) onToolCall?.(toolCallRecord({ name, ok: false, input, result: (err as Error).message }));
     throw err;
   }
 
-  const record = toolCallRecord(name, true, input, text);
+  const record = toolCallRecord({ name, ok: true, input, result: text });
   onToolCall?.(record);
 
   const what = {

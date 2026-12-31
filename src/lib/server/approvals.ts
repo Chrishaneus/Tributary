@@ -16,12 +16,17 @@ const waiting: Map<string, Waiting> = ((globalThis as { __approvals?: Map<string
  * Waits until someone approves or rejects, the run is cancelled, or `timeoutMinutes` pass.
  * `onWaiting` is called once the approval is listed, with its id.
  */
-export function waitForApproval(
-  details: Omit<PendingApproval, "id" | "createdAt" | "expiresAt">,
-  timeoutMinutes: number,
-  signal: AbortSignal,
-  onWaiting: (id: string) => void = () => {},
-): Promise<{
+export function waitForApproval({
+  details,
+  timeoutMinutes,
+  signal,
+  onWaiting = () => {},
+}: {
+  details: Omit<PendingApproval, "id" | "createdAt" | "expiresAt">;
+  timeoutMinutes: number;
+  signal: AbortSignal;
+  onWaiting?: (id: string) => void;
+}): Promise<{
   approved: boolean;
   note: string;
 }> {

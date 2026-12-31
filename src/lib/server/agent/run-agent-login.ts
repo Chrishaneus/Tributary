@@ -32,15 +32,23 @@ function shapeOf(schema: Anthropic.Beta.BetaTool["input_schema"]) {
  * run in this app, under its network rules and secrets; Claude Code's own tools stay off, apart from
  * the web tools the node switches on.
  */
-export async function runAgentWithClaudeLogin(
-  config: AgentConfig,
-  task: string,
-  system: string,
-  tools: AgentTool[],
-  context: ToolContext,
-  callbacks: AgentCallbacks,
-  describeCall: (name: string, input: Record<string, unknown>) => string,
-): Promise<TextResult> {
+export async function runAgentWithClaudeLogin({
+  config,
+  task,
+  system,
+  tools,
+  context,
+  callbacks,
+  describeCall,
+}: {
+  config: AgentConfig;
+  task: string;
+  system: string;
+  tools: AgentTool[];
+  context: ToolContext;
+  callbacks: AgentCallbacks;
+  describeCall: (name: string, input: Record<string, unknown>) => string;
+}): Promise<TextResult> {
   const toolCalls: ToolCallRecord[] = [];
   const server = createSdkMcpServer({
     name: SERVER,
@@ -49,7 +57,7 @@ export async function runAgentWithClaudeLogin(
         const call = { type: "tool_use", id: "", name: t.definition.name, input: args, caller: { type: "direct" } };
         const { result, ok } = await runToolCall(tools, call as Anthropic.Beta.BetaToolUseBlock, context);
         const text = String(result.content);
-        const record = toolCallRecord(t.definition.name, ok, args, text);
+        const record = toolCallRecord({ name: t.definition.name, ok, input: args, result: text });
         toolCalls.push(record);
         callbacks.onToolCall?.(record);
 

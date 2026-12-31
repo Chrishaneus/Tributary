@@ -278,12 +278,12 @@ describe("/api/approvals", async () => {
 
   it("lists waiting approvals and records a decision", async () => {
     let id = "";
-    const waiting = waitForApproval(
-      { workflowId: "w", workflowName: "W", nodeId: "a", nodeLabel: "A", message: "Go?" },
-      60,
-      new AbortController().signal,
-      (i) => (id = i),
-    );
+    const waiting = waitForApproval({
+      details: { workflowId: "w", workflowName: "W", nodeId: "a", nodeLabel: "A", message: "Go?" },
+      timeoutMinutes: 60,
+      signal: new AbortController().signal,
+      onWaiting: (i) => (id = i),
+    });
 
     const listed = await (await call<Response>(listRoute.GET, {})).json();
     expect(listed).toEqual([expect.objectContaining({ id, message: "Go?" })]);

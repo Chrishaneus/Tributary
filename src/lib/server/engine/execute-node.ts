@@ -118,9 +118,12 @@ function askPerson(run: NodeRun, message: string, timeoutMinutes: number) {
     message,
   };
 
-  return waitForApproval(request, timeoutMinutes, signal, (approvalId) =>
-    context.emit({ type: "node-waiting", nodeId: node.id, approvalId, message }),
-  );
+  return waitForApproval({
+    details: request,
+    timeoutMinutes,
+    signal,
+    onWaiting: (approvalId) => context.emit({ type: "node-waiting", nodeId: node.id, approvalId, message }),
+  });
 }
 
 function runTriggerNode(config: TriggerConfig, run: NodeRun): NodeResult {
@@ -142,11 +145,11 @@ async function runClassifyNode(config: ClassifyConfig, run: NodeRun): Promise<No
 async function runAgentNode(config: AgentConfig, run: NodeRun): Promise<NodeResult> {
   const { node, context, signal, vars, fill } = run;
   const settings = await withModel(config, run);
-  const result = await runAgent(
-    settings,
-    fill(config.task),
-    fill(config.system),
-    {
+  const result = await runAgent({
+    config: settings,
+    task: fill(config.task),
+    system: fill(config.system),
+    context: {
       signal,
       policy: netPolicy(),
       chromiumPath: CHROMIUM_PATH,
@@ -156,12 +159,12 @@ async function runAgentNode(config: AgentConfig, run: NodeRun): Promise<NodeResu
         return decision;
       },
     },
-    {
+    callbacks: {
       onText: (text) => (vars ? undefined : context.emit({ type: "node-delta", nodeId: node.id, text })),
       onProgress: (text) => context.emit({ type: "node-progress", nodeId: node.id, text }),
       onToolCall: (call) => context.emit({ type: "node-tool-call", nodeId: node.id, call }),
     },
-  );
+  });
 
   return { output: result.text, meta: result.meta };
 }

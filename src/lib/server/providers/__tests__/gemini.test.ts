@@ -87,16 +87,16 @@ describe("Gemini", () => {
       httpTool: true,
     };
 
-    const result = await runAgent(
+    const result = await runAgent({
       config,
-      "Read it",
-      "",
-      { signal: signal(), policy: { blockPrivate: false, allowedHosts: [] } },
-      {
+      task: "Read it",
+      system: "",
+      context: { signal: signal(), policy: { blockPrivate: false, allowedHosts: [] } },
+      callbacks: {
         onText: () => {},
         onProgress: () => {},
       },
-    );
+    });
 
     expect(result.text).toBe("It says 42.");
     const second = net.calls.filter((c) => c.url.includes(":streamGenerateContent"))[1].json as {

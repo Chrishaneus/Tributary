@@ -50,13 +50,19 @@ const CUT_OFF_TOOL_CALL = "A tool call was cut off at Max tokens. Raise Max toke
  * Runs an Agent node: Claude works on the task over several turns, calling the node's tools, until it
  * answers or reaches the turn limit. The tools run in this app, under its network rules and secrets.
  */
-export async function runAgent(
-  config: AgentConfig,
-  task: string,
-  system: string,
-  context: Omit<ToolContext, "config">,
-  callbacks: AgentCallbacks,
-): Promise<TextResult> {
+export async function runAgent({
+  config,
+  task,
+  system,
+  context,
+  callbacks,
+}: {
+  config: AgentConfig;
+  task: string;
+  system: string;
+  context: Omit<ToolContext, "config">;
+  callbacks: AgentCallbacks;
+}): Promise<TextResult> {
   if (!task.trim()) throw new Error("The task is empty.");
 
   const tools = await toolsFor(config, context.policy);
@@ -66,7 +72,7 @@ export async function runAgent(
 
   const provider = await resolveProvider(config.provider);
   if (provider.kind === "claude-code") {
-    return runAgentWithClaudeLogin(config, task, system, tools, toolContext, callbacks, describeCall);
+    return runAgentWithClaudeLogin({ config, task, system, tools, context: toolContext, callbacks, describeCall });
   }
 
   if (provider.kind === "openai" || provider.kind === "gemini") return runChatAgent(run, provider);
@@ -89,7 +95,7 @@ async function runToolCalls(run: AgentRun, calls: Anthropic.Beta.BetaToolUseBloc
 
   const results = await Promise.all(calls.map((call) => runToolCall(tools, call, toolContext)));
   for (const [i, { ok, result }] of results.entries()) {
-    const record = toolCallRecord(calls[i].name, ok, calls[i].input, String(result.content));
+    const record = toolCallRecord({ name: calls[i].name, ok, input: calls[i].input, result: String(result.content) });
     toolCalls.push(record);
     callbacks.onToolCall?.(record);
   }

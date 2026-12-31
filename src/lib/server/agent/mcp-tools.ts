@@ -7,7 +7,17 @@ import type { NetPolicy } from "#lib/server/security/network-guard.ts";
 const toolName = (server: string, tool: string) => `${server}__${tool}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64);
 
 /** Waits for a person to approve a call to a server marked "ask first"; a rejection throws. */
-async function approve(server: string, tool: string, input: Record<string, unknown>, context: ToolContext) {
+async function approve({
+  server,
+  tool,
+  input,
+  context,
+}: {
+  server: string;
+  tool: string;
+  input: Record<string, unknown>;
+  context: ToolContext;
+}) {
   if (!context.askApproval) {
     throw new Error(`Calls to the MCP server "${server}" need approval, which isn't available here.`);
   }
@@ -52,7 +62,7 @@ export async function mcpAgentTools(
             ? { ok: true, value: input as Record<string, unknown> }
             : { ok: false, error: "The input must be a JSON object." },
         run: async (input, context) => {
-          if (context.config.mcpAsk.includes(server)) await approve(server, tool.name, input, context);
+          if (context.config.mcpAsk.includes(server)) await approve({ server, tool: tool.name, input, context });
           return clip(await callTool(server, tool.name, input, { signal: context.signal, policy: context.policy }));
         },
       });
@@ -63,7 +73,7 @@ export async function mcpAgentTools(
       let name = toolName(server, "read_resource");
       for (let n = 2; taken.has(name); n++) name = `${toolName(server, "read_resource").slice(0, 60)}_${n}`;
       taken.add(name);
-      result.push(readResourceTool(name, server, resources, clip));
+      result.push(readResourceTool({ name, server, resources, clip }));
     }
   }
 
@@ -74,12 +84,17 @@ export async function mcpAgentTools(
 const LISTED_RESOURCES = 25;
 
 /** A tool that reads one of a server's resources by URI; its description lists what the server offers. */
-function readResourceTool(
-  name: string,
-  server: string,
-  resources: McpResource[],
-  clip: (text: string) => string,
-): AgentTool {
+function readResourceTool({
+  name,
+  server,
+  resources,
+  clip,
+}: {
+  name: string;
+  server: string;
+  resources: McpResource[];
+  clip: (text: string) => string;
+}): AgentTool {
   const listed = resources
     .slice(0, LISTED_RESOURCES)
     .map((r) => {

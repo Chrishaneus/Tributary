@@ -152,6 +152,16 @@ const shorten = (text: string) =>
     ? `${text.slice(0, TOOL_PREVIEW_CHARS)}\n… (${text.length - TOOL_PREVIEW_CHARS} more characters)`
     : text;
 
-export function toolCallRecord(name: string, ok: boolean, input: unknown, result: string): ToolCallRecord {
+export function toolCallRecord({
+  name,
+  ok,
+  input,
+  result,
+}: {
+  name: string;
+  ok: boolean;
+  input: unknown;
+  result: string;
+}): ToolCallRecord {
   return { name, ok, input: shorten(JSON.stringify(input ?? {}, null, 2)), result: shorten(result) };
 }

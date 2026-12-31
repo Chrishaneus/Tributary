@@ -80,16 +80,16 @@ describe("Claude nodes on a cloud provider", () => {
   it("runs an Agent on the cloud too", async () => {
     replies.push(answer("anthropic.claude-sonnet-5-5", "done"));
     const config: AgentConfig = { ...NODE_DEFAULTS.agent.config, provider: "aws", model: "claude-sonnet-5-5" };
-    const result = await runAgent(
+    const result = await runAgent({
       config,
-      "task",
-      "",
-      { signal: signal(), policy: { blockPrivate: false, allowedHosts: [] } },
-      {
+      task: "task",
+      system: "",
+      context: { signal: signal(), policy: { blockPrivate: false, allowedHosts: [] } },
+      callbacks: {
         onText: () => {},
         onProgress: () => {},
       },
-    );
+    });
 
     expect(requests[0].model).toBe("anthropic.claude-sonnet-5-5");
     expect(result).toMatchObject({ text: "done", meta: { provider: "aws", model: "claude-sonnet-5-5" } });

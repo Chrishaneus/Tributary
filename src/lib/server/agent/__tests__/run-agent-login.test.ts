@@ -68,13 +68,13 @@ beforeEach(() => {
 
 it("runs the node's tools in this app when Claude Code calls them", async () => {
   const progress: string[] = [];
-  const { text, meta } = await runAgent(
-    config({ httpTool: true, pageTool: false, gitTool: false, webSearch: true, maxTurns: 7 }),
-    "the task",
-    "",
-    { signal: new AbortController().signal, policy: { blockPrivate: true, allowedHosts: [] } },
-    { onText: () => {}, onProgress: (line) => progress.push(line) },
-  );
+  const { text, meta } = await runAgent({
+    config: config({ httpTool: true, pageTool: false, gitTool: false, webSearch: true, maxTurns: 7 }),
+    task: "the task",
+    system: "",
+    context: { signal: new AbortController().signal, policy: { blockPrivate: true, allowedHosts: [] } },
+    callbacks: { onText: () => {}, onProgress: (line) => progress.push(line) },
+  });
 
   expect(fetched).toEqual(["https://example.com/"]);
   expect(text).toContain("page body");
