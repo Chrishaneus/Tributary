@@ -69,16 +69,50 @@ function stopReason(finish: string, usesTools: boolean): ChatReply["stop"] {
   return usesTools ? "tool_use" : "end_turn";
 }
 
-export async function chatOpenAI(
-  provider: ProviderConfig,
-  request: ChatRequest,
-  onText: (delta: string) => void,
-  signal: AbortSignal,
-): Promise<ChatReply> {
-  const url = `${base(provider)}/chat/completions`;
+/** One event of a streamed reply. */
+interface Chunk {
+  model?: string;
+  choices?: {
+    delta?: {
+      content?: string | null;
+      tool_calls?: {
+        index: number;
+        id?: string;
+        function?: {
+          name?: string;
+          arguments?: string;
+        };
+      }[];
+    };
+    finish_reason?: string | null;
+  }[];
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+  } | null;
+  error?: { message?: string };
+}
+
+/** A tool call as it's streamed: its arguments come in pieces. */
+interface PartialCall {
+  id: string;
+  name: string;
+  args: string;
+}
+
+function parseChunk(data: string): Chunk | null {
+  try {
+    return JSON.parse(data) as Chunk;
+  } catch {
+    return null;
+  }
+}
+
+/** The request as the Chat Completions API takes it. */
+function requestBody(request: ChatRequest, url: string) {
   // OpenAI's own API wants max_completion_tokens; compatible servers know max_tokens.
   const isOpenAI = /^https:\/\/api\.openai\.com\//.test(url);
-  const body = {
+  return {
     model: request.model,
     messages: messagesFor(request),
     stream: true,
@@ -102,51 +136,38 @@ export async function chatOpenAI(
         }
       : {}),
   };
-  const response = await guardedFetch(
-    url,
-    { method: "POST", headers: headers(provider), body: JSON.stringify(body), signal },
-    PROVIDER_POLICY,
-  );
-  if (!response.ok) throw await failure(response, name(provider));
+}
 
+function toolCallsFrom(calls: PartialCall[]): ChatToolCall[] {
+  return calls.filter(Boolean).map((c, i) => {
+    let input: Record<string, unknown>;
+    try {
+      input = c.args.trim() ? JSON.parse(c.args) : {};
+    } catch {
+      // Passed on as it came; the tool's input check says what's wrong.
+      input = { _unparsed: c.args };
+    }
+    return { id: c.id || `call_${i}`, name: c.name, input };
+  });
+}
+
+/** Reads a streamed reply to its end, passing its text on as it arrives. */
+async function readReply(
+  response: Response,
+  provider: ProviderConfig,
+  requestedModel: string,
+  onText: (delta: string) => void,
+): Promise<ChatReply> {
   let text = "";
-  let model = request.model;
+  let model = requestedModel;
   let finish = "";
   const usage = { input: 0, output: 0 };
-  const calls: {
-    id: string;
-    name: string;
-    args: string;
-  }[] = [];
+  const calls: PartialCall[] = [];
+
   await readEvents(response, (data) => {
     if (data === "[DONE]") return;
-    let chunk: {
-      model?: string;
-      choices?: {
-        delta?: {
-          content?: string | null;
-          tool_calls?: {
-            index: number;
-            id?: string;
-            function?: {
-              name?: string;
-              arguments?: string;
-            };
-          }[];
-        };
-        finish_reason?: string | null;
-      }[];
-      usage?: {
-        prompt_tokens?: number;
-        completion_tokens?: number;
-      } | null;
-      error?: { message?: string };
-    };
-    try {
-      chunk = JSON.parse(data);
-    } catch {
-      return;
-    }
+    const chunk = parseChunk(data);
+    if (!chunk) return;
     if (chunk.error) throw new Error(`${name(provider)}: ${chunk.error.message ?? "the stream failed"}`);
     if (chunk.model) model = chunk.model;
     if (chunk.usage) {
@@ -168,18 +189,25 @@ export async function chatOpenAI(
     if (choice.finish_reason) finish = choice.finish_reason;
   });
 
-  const toolCalls: ChatToolCall[] = calls.filter(Boolean).map((c, i) => {
-    let input: Record<string, unknown>;
-    try {
-      input = c.args.trim() ? JSON.parse(c.args) : {};
-    } catch {
-      // Passed on as it came; the tool's input check says what's wrong.
-      input = { _unparsed: c.args };
-    }
-    return { id: c.id || `call_${i}`, name: c.name, input };
-  });
-  const stop = stopReason(finish, toolCalls.length > 0);
-  return { text, toolCalls, stop, usage, model };
+  const toolCalls = toolCallsFrom(calls);
+  return { text, toolCalls, stop: stopReason(finish, toolCalls.length > 0), usage, model };
+}
+
+export async function chatOpenAI(
+  provider: ProviderConfig,
+  request: ChatRequest,
+  onText: (delta: string) => void,
+  signal: AbortSignal,
+): Promise<ChatReply> {
+  const url = `${base(provider)}/chat/completions`;
+  const response = await guardedFetch(
+    url,
+    { method: "POST", headers: headers(provider), body: JSON.stringify(requestBody(request, url)), signal },
+    PROVIDER_POLICY,
+  );
+  if (!response.ok) throw await failure(response, name(provider));
+
+  return readReply(response, provider, request.model, onText);
 }
 
 /** Model ids the server offers for chat (embedding, speech and image models are left out). */
