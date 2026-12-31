@@ -9,13 +9,19 @@ const HTTP_DEFAULT_TIMEOUT_MS = 30_000;
 const HTTP_MAX_CHARS = 500_000;
 
 /** Runs an HTTP request node. */
-export async function runHttp(
-  config: HttpConfig,
-  input: string,
-  outputs: Map<string, string>,
-  signal: AbortSignal,
-  vars?: ItemVars,
-): Promise<TextResult> {
+export async function runHttp({
+  config,
+  input,
+  outputs,
+  signal,
+  vars,
+}: {
+  config: HttpConfig;
+  input: string;
+  outputs: Map<string, string>;
+  signal: AbortSignal;
+  vars?: ItemVars;
+}): Promise<TextResult> {
   // Error messages quote the URL with its secrets left as placeholders, so values never show up in run
   // logs or history. Secrets are filled only where the node's settings name them, never from the input.
   const urlWithoutSecrets = renderTemplate({ template: config.url, input, outputs, vars }).trim();

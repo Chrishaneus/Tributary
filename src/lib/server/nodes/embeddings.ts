@@ -68,13 +68,19 @@ function mockVector(text: string): number[] {
   return vector;
 }
 
-async function embed(
-  provider: ProviderConfig,
-  model: string,
-  texts: string[],
-  kind: "query" | "document",
-  signal: AbortSignal,
-): Promise<{
+async function embed({
+  provider,
+  model,
+  texts,
+  kind,
+  signal,
+}: {
+  provider: ProviderConfig;
+  model: string;
+  texts: string[];
+  kind: "query" | "document";
+  signal: AbortSignal;
+}): Promise<{
   vectors: number[][];
   tokens: number;
 }> {
@@ -129,8 +135,8 @@ export async function runEmbeddings(
     queryVector = mockVector(query);
     vectors = texts.map(mockVector);
   } else {
-    const q = await embed(provider, model, [query], "query", signal);
-    const d = await embed(provider, model, texts, "document", signal);
+    const q = await embed({ provider, model, texts: [query], kind: "query", signal });
+    const d = await embed({ provider, model, texts, kind: "document", signal });
     [queryVector] = q.vectors;
     vectors = d.vectors;
     tokens = q.tokens + d.tokens;

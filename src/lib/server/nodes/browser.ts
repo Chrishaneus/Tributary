@@ -36,7 +36,17 @@ async function launchBrowser(executablePath?: string): Promise<Browser> {
 }
 
 /** Opens the request's page, and waits for the element it names, if any. */
-async function openPage(browser: Browser, r: BrowserRequest, url: URL, policy: NetPolicy): Promise<Page> {
+async function openPage({
+  browser,
+  request,
+  url,
+  policy,
+}: {
+  browser: Browser;
+  request: BrowserRequest;
+  url: URL;
+  policy: NetPolicy;
+}): Promise<Page> {
   const context = await browser.newContext({ acceptDownloads: false, serviceWorkers: "block" });
   // Pages load scripts, images and API calls of their own; each one must follow the same rules.
   await context.route("**/*", async (route) => {
@@ -54,7 +64,7 @@ async function openPage(browser: Browser, r: BrowserRequest, url: URL, policy: N
   const response = await page.goto(url.href, { waitUntil: "load" });
   if (response && !response.ok()) throw new Error(`The page answered ${response.status()} ${response.statusText()}.`);
 
-  if (r.waitFor.trim()) await page.waitForSelector(r.waitFor.trim());
+  if (request.waitFor.trim()) await page.waitForSelector(request.waitFor.trim());
   return page;
 }
 
@@ -84,29 +94,34 @@ async function readPage(page: Page, r: BrowserRequest): Promise<string> {
  * Opens a page in headless Chromium and returns its text, HTML, matching elements, or links.
  * Every request the page makes is checked against the network policy; downloads are refused.
  */
-export async function runBrowser(
-  r: BrowserRequest,
-  signal: AbortSignal,
-  policy: NetPolicy,
-  executablePath?: string,
-): Promise<TextResult> {
+export async function runBrowser({
+  request,
+  signal,
+  policy,
+  executablePath,
+}: {
+  request: BrowserRequest;
+  signal: AbortSignal;
+  policy: NetPolicy;
+  executablePath?: string;
+}): Promise<TextResult> {
   let url: URL;
   try {
-    url = new URL(r.url.trim());
+    url = new URL(request.url.trim());
   } catch {
-    throw new Error(`"${r.url}" isn't a valid URL.`);
+    throw new Error(`"${request.url}" isn't a valid URL.`);
   }
 
   await assertAllowed(url, policy);
-  if (r.action === "selector" && !r.selector.trim()) throw new Error("Enter a CSS selector.");
+  if (request.action === "selector" && !request.selector.trim()) throw new Error("Enter a CSS selector.");
 
   const browser = await launchBrowser(executablePath);
   const close = () => browser.close().catch(() => {});
   signal.addEventListener("abort", close, { once: true });
 
   try {
-    const page = await openPage(browser, r, url, policy);
-    const text = await readPage(page, r);
+    const page = await openPage({ browser, request, url, policy });
+    const text = await readPage(page, request);
     const truncated = text.length > MAX_CHARS;
     return {
       text: truncated ? text.slice(0, MAX_CHARS) : text,

@@ -70,12 +70,17 @@ export function parseFeed(
 }
 
 /** Fetches a feed (following the network rules) and returns its newest `limit` items. */
-export async function readFeed(
-  url: string,
-  limit: number,
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
+export async function readFeed({
+  url,
+  limit,
+  signal,
+  policy,
+}: {
+  url: string;
+  limit: number;
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
   if (!/^https?:\/\//i.test(url.trim())) {
     throw new Error(`The feed URL must start with http:// or https:// (got "${url}").`);
   }

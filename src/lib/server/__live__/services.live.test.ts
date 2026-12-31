@@ -48,12 +48,18 @@ const git = async (patch: Partial<GitRequest>) => {
 
 describe("Postgres (Database node)", () => {
   const query = (sql: string, params = "") =>
-    runQuery(
-      { ...NODE_DEFAULTS.database.config, engine: "postgres", connectionSecret: "DATABASE_URL", query: sql, params },
-      params ? params.split("\n") : [],
-      signal(),
-      open,
-    );
+    runQuery({
+      config: {
+        ...NODE_DEFAULTS.database.config,
+        engine: "postgres",
+        connectionSecret: "DATABASE_URL",
+        query: sql,
+        params,
+      },
+      params: params ? params.split("\n") : [],
+      signal: signal(),
+      policy: open,
+    });
 
   it("reads the sample data with parameters", async () => {
     const result = await query("SELECT name FROM customers WHERE plan = $1 ORDER BY id", "pro").catch((err) => {

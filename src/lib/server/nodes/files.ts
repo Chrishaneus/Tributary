@@ -48,12 +48,17 @@ export async function resolveInside(relative: string): Promise<string> {
 const label = (target: string) => path.relative(filesRoot(), target) || ".";
 
 /** Reads, writes, appends to or lists files in the files folder. */
-export async function runFile(
-  config: FileConfig,
-  filePath: string,
-  content: string,
-  input: string,
-): Promise<TextResult> {
+export async function runFile({
+  config,
+  filePath,
+  content,
+  input,
+}: {
+  config: FileConfig;
+  filePath: string;
+  content: string;
+  input: string;
+}): Promise<TextResult> {
   const target = await resolveInside(filePath);
   switch (config.action) {
     case "read": {

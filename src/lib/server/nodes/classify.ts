@@ -8,12 +8,17 @@ const MAX_TOKENS = 4000;
 const SYSTEM = `You sort text into categories. Read the text, pick the one category that fits it best, and give a one-sentence reason. Pick "${OTHER_CATEGORY}" only when none of the listed categories fits.`;
 
 /** Asks Claude which category `text` belongs to. Returns one of the configured names, or "other". */
-export async function classify(
-  config: ClassifyConfig,
-  text: string,
-  instructions: string,
-  signal: AbortSignal,
-): Promise<{
+export async function classify({
+  config,
+  text,
+  instructions,
+  signal,
+}: {
+  config: ClassifyConfig;
+  text: string;
+  instructions: string;
+  signal: AbortSignal;
+}): Promise<{
   category: string;
   reason: string;
   meta: Record<string, unknown>;

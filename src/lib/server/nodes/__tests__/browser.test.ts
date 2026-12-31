@@ -48,12 +48,12 @@ afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 
 const open: NetPolicy = { blockPrivate: false, allowedHosts: [] };
 const run = (patch: Partial<BrowserRequest>, policy = open) =>
-  runBrowser(
-    { url: `${base}/`, action: "text", selector: "", waitFor: "", ...patch },
-    new AbortController().signal,
+  runBrowser({
+    request: { url: `${base}/`, action: "text", selector: "", waitFor: "", ...patch },
+    signal: new AbortController().signal,
     policy,
     executablePath,
-  );
+  });
 
 describe("Browser node", () => {
   it("returns the rendered text, including what scripts add", async ({ skip }) => {

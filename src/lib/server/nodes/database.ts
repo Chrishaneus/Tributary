@@ -17,13 +17,19 @@ export const parseParams = (text: string) =>
     .filter((line, i, all) => line !== "" || i < all.length - 1);
 
 /** Postgres: run the query inside a read-only transaction that's always rolled back. */
-async function queryPostgres(
-  config: DatabaseConfig,
-  params: string[],
-  maxRows: number,
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<Record<string, unknown>[]> {
+async function queryPostgres({
+  config,
+  params,
+  maxRows,
+  signal,
+  policy,
+}: {
+  config: DatabaseConfig;
+  params: string[];
+  maxRows: number;
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<Record<string, unknown>[]> {
   const connectionString = requireSecret(config.connectionSecret, "connection URL");
   let host: string;
   try {
@@ -89,18 +95,23 @@ async function querySqlite(
 }
 
 /** Runs a read-only query and outputs the rows as a JSON list. */
-export async function runQuery(
-  config: DatabaseConfig,
-  params: string[],
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
+export async function runQuery({
+  config,
+  params,
+  signal,
+  policy,
+}: {
+  config: DatabaseConfig;
+  params: string[];
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
   if (!config.query.trim()) throw new Error("Enter the SQL query.");
 
   const maxRows = Math.min(Math.max(1, config.maxRows), MAX_DB_ROWS);
   const rows =
     config.engine === "postgres"
-      ? await queryPostgres(config, params, maxRows, signal, policy)
+      ? await queryPostgres({ config, params, maxRows, signal, policy })
       : await querySqlite(config, params, maxRows);
   const truncated = rows.length > maxRows;
   const kept = rows.slice(0, maxRows);

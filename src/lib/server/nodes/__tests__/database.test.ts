@@ -39,7 +39,7 @@ const config = (patch: Partial<DatabaseConfig>): DatabaseConfig => ({
 });
 
 const query = (patch: Partial<DatabaseConfig>, params: string[] = []) =>
-  runQuery(config(patch), params, new AbortController().signal, open);
+  runQuery({ config: config(patch), params, signal: new AbortController().signal, policy: open });
 
 let tempFolder: string;
 beforeAll(async () => {

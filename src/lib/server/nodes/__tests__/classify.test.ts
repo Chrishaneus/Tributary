@@ -50,7 +50,12 @@ beforeEach(() => {
 describe("classify", () => {
   it("limits Claude's answer to the categories plus other, and returns its pick", async () => {
     reply({ reason: "mentions an invoice", category: "billing" });
-    const result = await classify(config(), "Where is my invoice?", "Billing covers payments.", signal);
+    const result = await classify({
+      config: config(),
+      text: "Where is my invoice?",
+      instructions: "Billing covers payments.",
+      signal,
+    });
 
     expect(result).toMatchObject({ category: "billing", reason: "mentions an invoice" });
     const format = (requests[0].output_config as { format: { schema: { properties: { category: unknown } } } }).format;
@@ -64,18 +69,20 @@ describe("classify", () => {
 
   it("returns other when Claude picks it", async () => {
     reply({ reason: "a greeting", category: "other" });
-    expect((await classify(config(), "hi", "", signal)).category).toBe("other");
+    expect((await classify({ config: config(), text: "hi", instructions: "", signal })).category).toBe("other");
   });
 
   it("refuses to run without categories or text", async () => {
-    await expect(classify(config({ categories: [" "] }), "x", "", signal)).rejects.toThrow(/category/);
-    await expect(classify(config(), "  ", "", signal)).rejects.toThrow(/no text/);
+    await expect(
+      classify({ config: config({ categories: [" "] }), text: "x", instructions: "", signal }),
+    ).rejects.toThrow(/category/);
+    await expect(classify({ config: config(), text: "  ", instructions: "", signal })).rejects.toThrow(/no text/);
     expect(requests).toHaveLength(0);
   });
 
   it("picks the first category in mock mode", async () => {
     env.MOCK_CLAUDE = true;
-    const result = await classify(config(), "anything", "", signal);
+    const result = await classify({ config: config(), text: "anything", instructions: "", signal });
     expect(result.category).toBe("billing");
     expect(requests).toHaveLength(0);
   });

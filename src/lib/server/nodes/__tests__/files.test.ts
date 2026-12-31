@@ -18,7 +18,7 @@ afterAll(async () => {
 });
 
 const run = (action: FileConfig["action"], filePath: string, content = "") =>
-  runFile({ action, path: filePath, content }, filePath, content, "the input");
+  runFile({ config: { action, path: filePath, content }, filePath, content, input: "the input" });
 
 describe("File node", () => {
   it("writes, appends and reads files, creating folders, and passes the input on when writing", async () => {

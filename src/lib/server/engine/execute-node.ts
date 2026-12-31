@@ -140,7 +140,12 @@ function runTriggerNode(config: TriggerConfig, run: NodeRun): NodeResult {
 async function runClassifyNode(config: ClassifyConfig, run: NodeRun): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const settings = await withModel(config, run);
-  const { category, reason, meta } = await classify(settings, fill(config.text), fill(config.instructions), signal);
+  const { category, reason, meta } = await classify({
+    config: settings,
+    text: fill(config.text),
+    instructions: fill(config.instructions),
+    signal,
+  });
   const branch = category === OTHER_CATEGORY ? OTHER_CATEGORY : categoryHandle(category);
   return { output: input, meta: { ...meta, category, reason, branch }, branch };
 }
@@ -195,7 +200,7 @@ async function runClaudeNode(config: ClaudeConfig, run: NodeRun): Promise<NodeRe
 
 async function runHttpNode(config: HttpConfig, run: NodeRun): Promise<NodeResult> {
   const { input, outputs, signal, vars } = run;
-  const result = await runHttp(config, input, outputs, signal, vars);
+  const result = await runHttp({ config, input, outputs, signal, vars });
   return { output: result.text, meta: result.meta };
 }
 
@@ -299,18 +304,23 @@ async function runMcpNode(config: McpConfig, run: NodeRun): Promise<NodeResult> 
 
 async function runRssNode(config: RssConfig, run: NodeRun): Promise<NodeResult> {
   const { signal, fill } = run;
-  const result = await readFeed(fill(config.url), config.limit, signal, netPolicy());
+  const result = await readFeed({ url: fill(config.url), limit: config.limit, signal, policy: netPolicy() });
   return { output: result.text, meta: result.meta };
 }
 
 async function runBrowserNode(config: BrowserConfig, run: NodeRun): Promise<NodeResult> {
   const { signal, fill } = run;
-  const result = await runBrowser(
-    { url: fill(config.url), action: config.action, selector: fill(config.selector), waitFor: fill(config.waitFor) },
+  const result = await runBrowser({
+    request: {
+      url: fill(config.url),
+      action: config.action,
+      selector: fill(config.selector),
+      waitFor: fill(config.waitFor),
+    },
     signal,
-    netPolicy(),
-    CHROMIUM_PATH,
-  );
+    policy: netPolicy(),
+    executablePath: CHROMIUM_PATH,
+  });
 
   return { output: result.text, meta: result.meta };
 }
@@ -355,13 +365,13 @@ function runConditionNode(config: ConditionConfig, run: NodeRun): NodeResult {
 async function runDatabaseNode(config: DatabaseConfig, run: NodeRun): Promise<NodeResult> {
   const { signal, fill } = run;
   const params = parseParams(fill(config.params));
-  const result = await runQuery(config, params, signal, netPolicy());
+  const result = await runQuery({ config, params, signal, policy: netPolicy() });
   return { output: result.text, meta: result.meta };
 }
 
 async function runFileNode(config: FileConfig, run: NodeRun): Promise<NodeResult> {
   const { input, fill } = run;
-  const result = await runFile(config, fill(config.path), fill(config.content), input);
+  const result = await runFile({ config, filePath: fill(config.path), content: fill(config.content), input });
   return { output: result.text, meta: result.meta };
 }
 

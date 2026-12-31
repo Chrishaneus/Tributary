@@ -75,9 +75,14 @@ describe("readFeed", () => {
 
   it("fetches the feed and outputs a JSON list", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(RSS));
-    const result = await readFeed("https://example.com/feed", 1, new AbortController().signal, {
-      blockPrivate: false,
-      allowedHosts: [],
+    const result = await readFeed({
+      url: "https://example.com/feed",
+      limit: 1,
+      signal: new AbortController().signal,
+      policy: {
+        blockPrivate: false,
+        allowedHosts: [],
+      },
     });
     expect(JSON.parse(result.text)).toHaveLength(1);
     expect(result.meta).toEqual({ feedTitle: "Example & Co blog", items: 1 });
@@ -85,9 +90,14 @@ describe("readFeed", () => {
 
   it("follows the network rules", async () => {
     await expect(
-      readFeed("http://169.254.169.254/feed", 5, new AbortController().signal, {
-        blockPrivate: false,
-        allowedHosts: [],
+      readFeed({
+        url: "http://169.254.169.254/feed",
+        limit: 5,
+        signal: new AbortController().signal,
+        policy: {
+          blockPrivate: false,
+          allowedHosts: [],
+        },
       }),
     ).rejects.toThrow(/link-local/);
   });

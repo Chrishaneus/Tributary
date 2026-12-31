@@ -150,12 +150,12 @@ const readPage: AgentTool = {
   check: (input) => checkFields(input, { url: { type: "string", required: true }, selector: { type: "string" } }),
   async run(input, context) {
     const selector = (input.selector as string | undefined)?.trim() ?? "";
-    const result = await runBrowser(
-      { url: String(input.url), action: selector ? "selector" : "text", selector, waitFor: "" },
-      context.signal,
-      context.policy,
-      context.chromiumPath,
-    );
+    const result = await runBrowser({
+      request: { url: String(input.url), action: selector ? "selector" : "text", selector, waitFor: "" },
+      signal: context.signal,
+      policy: context.policy,
+      executablePath: context.chromiumPath,
+    });
 
     return clip(result.text);
   },
