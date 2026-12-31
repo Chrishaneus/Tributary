@@ -82,11 +82,13 @@ const json = async (response: Response, what: string): Promise<Record<string, un
   } catch {
     // Not JSON.
   }
+
   if (!response.ok) {
     const error = data.error as { message?: string } | string | undefined;
     const message = typeof error === "object" ? error?.message : error;
     throw new Error(`${what} failed (${response.status}): ${message ?? text.slice(0, 200)}`);
   }
+
   return data;
 };
 
@@ -129,6 +131,7 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
         client_secret: clientSecret,
         fb_exchange_token: tokens.accessToken,
       });
+
       const data = await json(
         await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token?${params}`),
         "Getting a long-lived token",
@@ -145,6 +148,7 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
         }),
         "Reading the account",
       );
+
       const pages = await json(
         await fetch(
           `https://graph.facebook.com/${GRAPH_VERSION}/${me.id}/accounts?fields=id,name,access_token,instagram_business_account{id,username}`,
@@ -152,6 +156,7 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
         ),
         "Listing the account's Pages",
       );
+
       const list = ((pages.data as Record<string, unknown>[]) ?? []).map((p) => {
         const ig = p.instagram_business_account as
           | {
@@ -166,6 +171,7 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
           ...(ig?.id ? { instagram: { id: ig.id, username: ig.username ?? "" } } : {}),
         };
       });
+
       return { id: String(me.id), name: String(me.name), extra: { pages: list } };
     },
     note: "Needs a Meta app with Facebook Login, and a role on each Page. Instagram accounts must be business or creator accounts linked to a Page. For Messenger, use Connect with Messenger.",
@@ -254,6 +260,7 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
         }),
         "Reading the account",
       );
+
       const user = (
         info.data as
           | {
@@ -264,6 +271,7 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
             }
           | undefined
       )?.user;
+
       const id = String(user?.open_id ?? reply.open_id);
       return { id, name: user?.display_name ?? id };
     },

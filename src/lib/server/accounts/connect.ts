@@ -33,6 +33,7 @@ function appCredentials(spec: ProviderSpec): {
       `To connect ${spec.name}, set ${idName} and ${secretName} in .env to your ${spec.name} app's ID and secret.`,
     );
   }
+
   return { clientId, clientSecret };
 }
 
@@ -82,9 +83,11 @@ export function startConnect(provider: AccountProvider, redirectUri: string, wit
   const spec = PROVIDERS[provider];
   const { clientId } = appCredentials(spec);
   for (const [state, p] of pending) if (Date.now() - p.startedAt > SIGN_IN_MS) pending.delete(state);
+
   const state = randomBytes(24).toString("base64url");
   const verifier = spec.pkce ? randomBytes(48).toString("base64url") : undefined;
   pending.set(state, { provider, verifier, redirectUri, startedAt: Date.now() });
+
   const params = new URLSearchParams({
     [spec.clientIdParam]: clientId,
     response_type: "code",
@@ -96,6 +99,7 @@ export function startConnect(provider: AccountProvider, redirectUri: string, wit
       ? { code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" }
       : {}),
   });
+
   return `${spec.authorizeUrl}?${params}`;
 }
 
@@ -124,8 +128,10 @@ async function tokenRequest(
     if (spec.clientAuth === "basic") {
       headers.authorization = `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`;
     }
+
     response = await fetch(spec.tokenUrl, { method: "POST", headers, body: body.toString() });
   }
+
   const text = await response.text();
   let reply: Record<string, unknown> = {};
   try {
@@ -133,6 +139,7 @@ async function tokenRequest(
   } catch {
     // Not JSON.
   }
+
   if (!response.ok || typeof reply.access_token !== "string") {
     const reason =
       reply.error_description ?? (reply.error as { message?: string })?.message ?? reply.error ?? text.slice(0, 200);
@@ -141,6 +148,7 @@ async function tokenRequest(
       `${spec.name} refused the sign-in (${response.status}): ${String(reason).replaceAll(clientSecret, "[the app secret]")}`,
     );
   }
+
   return {
     reply,
     tokens: {
@@ -162,9 +170,11 @@ export async function finishConnect(
 }> {
   const started = pending.get(state);
   pending.delete(state);
+
   if (!started || Date.now() - started.startedAt > SIGN_IN_MS) {
     throw new Error("This sign-in has expired or was already used. Start again from Settings.");
   }
+
   const spec = PROVIDERS[started.provider];
   const fetch = policed(policy);
   const { tokens: first, reply } = await tokenRequest(
@@ -177,6 +187,7 @@ export async function finishConnect(
     },
     fetch,
   );
+
   const tokens = spec.finishTokens ? await spec.finishTokens(first, { fetch, ...appCredentials(spec) }) : first;
   const identity = await spec.identify(tokens, fetch, reply);
   await updateAccount(accountKey(spec.id, identity.id), () => ({
@@ -185,6 +196,7 @@ export async function finishConnect(
     tokens,
     connectedAt: new Date().toISOString(),
   }));
+
   return { provider: spec.name, name: identity.name };
 }
 
@@ -209,7 +221,9 @@ export async function accessToken(
   if (!account) {
     throw new Error("That account isn't connected any more. Connect it under Settings, then choose it in the node.");
   }
+
   if (fresh(account)) return { account, token: account.tokens.accessToken };
+
   // One refresh per account at a time: networks that rotate refresh tokens (TikTok, X) refuse the old one
   // once it's been used, so a second refresh at the same moment would fail.
   let pending = refreshing.get(key);
@@ -217,6 +231,7 @@ export async function accessToken(
     pending = refresh(key, policy).finally(() => refreshing.delete(key));
     refreshing.set(key, pending);
   }
+
   return pending;
 }
 
@@ -242,12 +257,15 @@ async function refresh(
   // Read again: a refresh that just finished has already stored new tokens.
   const account = await getAccount(key);
   if (!account) throw new Error("That account isn't connected any more. Connect it under Settings.");
+
   const { tokens } = account;
   if (fresh(account)) return { account, token: tokens.accessToken };
+
   const spec = PROVIDERS[account.provider];
   if (!tokens.refreshToken) {
     throw new Error(`The ${spec.name} sign-in for ${account.name} has expired. Reconnect it under Settings.`);
   }
+
   let refreshed: TokenSet;
   try {
     ({ tokens: refreshed } = await tokenRequest(
@@ -261,9 +279,11 @@ async function refresh(
       { cause: err },
     );
   }
+
   // Some networks (TikTok, X) send a new refresh token each time, and the old one stops working.
   const next: TokenSet = { ...refreshed, refreshToken: refreshed.refreshToken ?? tokens.refreshToken };
   await updateAccount(key, (current) => (current ? { ...current, tokens: next } : current));
+
   return { account: { ...account, tokens: next }, token: next.accessToken };
 }
 
@@ -303,6 +323,7 @@ export async function accountCall(
     accept: "application/json",
     ...init.headers,
   };
+
   let body: string | undefined;
   if (init.json !== undefined) {
     headers["content-type"] = "application/json";
@@ -311,6 +332,7 @@ export async function accountCall(
     headers["content-type"] = "application/x-www-form-urlencoded";
     body = new URLSearchParams(init.form).toString();
   }
+
   const response = await guardedFetch(url, { method: init.method ?? "GET", headers, body, signal }, policy);
   const text = await response.text();
   let data: Record<string, unknown> = {};
@@ -319,6 +341,7 @@ export async function accountCall(
   } catch {
     // Not JSON.
   }
+
   if (!response.ok) {
     const error = data.error as { message?: string } | string | undefined;
     const detail =
@@ -326,6 +349,7 @@ export async function accountCall(
       (data.detail as string) ??
       (data.message as string) ??
       text.slice(0, 200);
+
     const hint =
       response.status === 401 ? " The sign-in may have been revoked; reconnect the account under Settings." : "";
     throw new AccountCallError(
@@ -337,5 +361,6 @@ export async function accountCall(
       data,
     );
   }
+
   return { response, data };
 }
