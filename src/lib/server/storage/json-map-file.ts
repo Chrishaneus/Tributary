@@ -27,15 +27,18 @@ export class JsonMapFile<T> {
       if ((err as NodeJS.ErrnoException).code === "ENOENT") return {};
       throw new Error(`Couldn't read the ${this.what} file (${file}): ${(err as Error).message}`, { cause: err });
     }
+
     try {
       const raw: unknown = JSON.parse(text);
       if (typeof raw === "object" && raw !== null && !Array.isArray(raw)) return raw as Record<string, T>;
     } catch {
       // Not JSON: moved aside below.
     }
+
     const aside = `${file}.broken-${new Date().toISOString().replace(/[:.]/g, "-")}`;
     await rename(file, aside);
     console.error(`The ${this.what} file wasn't valid JSON, so it was moved to ${aside} and a new one started.`);
+
     return {};
   }
 
@@ -53,10 +56,12 @@ export class JsonMapFile<T> {
       } else {
         delete all[key];
       }
+
       const file = this.file();
       await mkdir(path.dirname(file), { recursive: true });
       await writeFileWhole(file, JSON.stringify(all, null, 2) + "\n", { mode: 0o600 });
     });
+
     this.queue = next.catch(() => {});
     return next;
   }

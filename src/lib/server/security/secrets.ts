@@ -19,6 +19,7 @@ export function ensureEnvLoaded() {
  */
 export function fillSecrets(text: string, env: Record<string, string | undefined> = process.env): string {
   if (!text.includes("{{")) return text;
+
   if (env === process.env) ensureEnvLoaded();
   return text.replace(/\{\{\s*secret\.([A-Za-z0-9_]+)\s*\}\}/g, (_match, name: string) => {
     const value = env[SECRET_PREFIX + name];
@@ -37,8 +38,10 @@ export function fillSecrets(text: string, env: Record<string, string | undefined
 export function requireSecret(name: string | undefined, what: string): string {
   const trimmed = (name ?? "").trim();
   if (!trimmed) throw new Error(`Enter the name of the secret that holds the ${what}.`);
+
   if (!SECRET_NAME.test(trimmed)) {
     throw new Error(`The ${what} secret's name "${trimmed}" may only contain letters, digits and _.`);
   }
+
   return fillSecrets(`{{secret.${trimmed}}}`);
 }

@@ -31,6 +31,7 @@ export async function listWorkflows(): Promise<Workflow[]> {
       }
     }),
   );
+
   return workflows
     .filter((w): w is Workflow => w !== null)
     .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));

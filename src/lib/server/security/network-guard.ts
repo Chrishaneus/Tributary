@@ -15,6 +15,7 @@ export class BlockedUrlError extends Error {}
 const linkLocal = new BlockList();
 linkLocal.addSubnet("169.254.0.0", 16, "ipv4");
 linkLocal.addSubnet("fe80::", 10, "ipv6");
+
 const METADATA_HOSTS = new Set(["metadata.google.internal", "metadata", "instance-data", "instance-data.ec2.internal"]);
 
 const privateRanges = new BlockList();
@@ -28,6 +29,7 @@ for (const [net, bits] of [
 ] as const) {
   privateRanges.addSubnet(net, bits, "ipv4");
 }
+
 privateRanges.addAddress("::", "ipv6");
 privateRanges.addAddress("::1", "ipv6");
 privateRanges.addSubnet("fc00::", 7, "ipv6");
@@ -62,11 +64,13 @@ export async function assertAllowed(url: URL, policy: NetPolicy, lookup: Lookup 
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new BlockedUrlError(`Only http and https URLs can be called (got ${url.protocol}).`);
   }
+
   const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
 
   if (policy.allowedHosts.length && !hostAllowed(host, policy.allowedHosts)) {
     throw new BlockedUrlError(`${host} isn't in HTTP_ALLOWED_HOSTS.`);
   }
+
   if (METADATA_HOSTS.has(host)) throw new BlockedUrlError(`${host} is a cloud metadata address and can't be called.`);
 
   for (const address of await addressesToCheck(host, policy, lookup)) {
@@ -74,6 +78,7 @@ export async function assertAllowed(url: URL, policy: NetPolicy, lookup: Lookup 
     if (kind === "link-local") {
       throw new BlockedUrlError(`${host} is a link-local address (used by cloud metadata) and can't be called.`);
     }
+
     if (kind === "private" && policy.blockPrivate) {
       throw new BlockedUrlError(`${host} is a private or local address, and HTTP_BLOCK_PRIVATE is on.`);
     }
@@ -111,11 +116,13 @@ export async function guardedFetch(
     if (hop >= MAX_REDIRECTS) throw new Error(`Stopped after ${MAX_REDIRECTS} redirects.`);
 
     url = new URL(location, url);
+
     // Like browsers: 303, and 301/302 after a POST, continue as a GET without a body.
     if (response.status === 303 || ((response.status === 301 || response.status === 302) && method === "POST")) {
       method = "GET";
       body = undefined;
     }
+
     if (url.origin !== origin) {
       headers = Object.fromEntries(
         Object.entries(headers).filter(([k]) => !SENSITIVE_HEADERS.includes(k.toLowerCase())),

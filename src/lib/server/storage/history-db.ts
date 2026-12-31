@@ -46,14 +46,17 @@ let opened:
 export function historyDb(): DatabaseSync {
   const file = dbFile();
   if (opened?.file === file) return opened.db;
+
   opened?.db.close();
   mkdirSync(path.dirname(file), { recursive: true });
+
   const db = new DatabaseSync(file);
   // Readers don't wait for writers; another process (the MCP stdio server) writing waits a moment.
   db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;");
   migrate(db);
   importJsonHistory(db, runsDir());
   opened = { file, db };
+
   return db;
 }
 
@@ -117,17 +120,21 @@ function importJsonHistory(db: DatabaseSync, dir: string) {
   } catch {
     return;
   }
+
   const folders = entries.filter((e) => e.isDirectory() && e.name !== JSON_BACKUP && ID.test(e.name));
   let imported = 0;
   for (const folder of folders) {
     const from = path.join(dir, folder.name);
     const files = readdirSync(from).filter((f) => f.endsWith(".json"));
+
     db.exec("BEGIN");
+
     try {
       for (const f of files) {
         try {
           const record = JSON.parse(readFileSync(path.join(from, f), "utf8")) as RunRecord;
           if (typeof record?.id !== "string" || typeof record.startedAt !== "string") continue;
+
           insertRun(
             db,
             {
@@ -139,6 +146,7 @@ function importJsonHistory(db: DatabaseSync, dir: string) {
             },
             true,
           );
+
           imported++;
         } catch {
           // A damaged file stays in the backup.
@@ -149,9 +157,11 @@ function importJsonHistory(db: DatabaseSync, dir: string) {
       db.exec("ROLLBACK");
       throw err;
     }
+
     mkdirSync(path.join(dir, JSON_BACKUP), { recursive: true });
     renameSync(from, path.join(dir, JSON_BACKUP, folder.name));
   }
+
   if (imported) {
     console.info(
       `Moved ${imported} runs of history into ${dbFile()}; the old files are in ${path.join(dir, JSON_BACKUP)}.`,

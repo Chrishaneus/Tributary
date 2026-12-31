@@ -27,6 +27,7 @@ export function waitForApproval(
 }> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(new Error("Run cancelled."));
+
     const id = crypto.randomUUID();
     const now = Date.now();
     const info: PendingApproval = {
@@ -45,6 +46,7 @@ export function waitForApproval(
       finish();
       reject(new Error("Run cancelled."));
     };
+
     const timer = setTimeout(() => {
       finish();
       reject(

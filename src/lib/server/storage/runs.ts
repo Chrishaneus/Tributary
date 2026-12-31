@@ -12,6 +12,7 @@ export function keepPerWorkflow(): number {
   const n = Number(process.env.RUNS_KEEP_PER_WORKFLOW);
   return Number.isInteger(n) && n > 0 ? n : MAX_RUNS_PER_WORKFLOW;
 }
+
 /** Longer node outputs are cut in the stored record to keep history files small. */
 const MAX_STORED_OUTPUT_CHARS = 50_000;
 
@@ -96,6 +97,7 @@ export async function saveRun(record: RunRecord): Promise<void> {
   checkId(record.workflowId);
   const db = historyDb();
   db.exec("BEGIN");
+
   try {
     insertRun(db, record);
     db.prepare(
@@ -145,6 +147,7 @@ export async function listRuns(workflowId: string): Promise<RunSummary[]> {
 /** A run with its node details, or null. */
 export async function getRun(workflowId: string, runId: string): Promise<RunRecord | null> {
   if (!ID.test(runId)) return null;
+
   checkId(workflowId);
   const row = historyDb()
     .prepare(`SELECT ${SUMMARY_COLUMNS}, input, outputs, nodes FROM runs WHERE workflow_id = ? AND id = ?`)
@@ -156,6 +159,7 @@ export async function getRun(workflowId: string, runId: string): Promise<RunReco
       })
     | undefined;
   if (!row) return null;
+
   return { ...toSummary(row), input: row.input, outputs: JSON.parse(row.outputs), nodes: JSON.parse(row.nodes) };
 }
 

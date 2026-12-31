@@ -50,5 +50,6 @@ export const handle: Handle = async ({ event, resolve }) => {
   ) {
     return json({ message: "Cross-site requests are not allowed" }, { status: 403 });
   }
+
   return resolve(event);
 };

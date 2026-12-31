@@ -41,6 +41,7 @@ export function syncSchedule(workflow: Workflow): void {
   endJob(workflow.id);
   const schedule = workflow.schedule;
   if (!schedule?.enabled || !schedule.cron.trim()) return;
+
   const running = new Set<AbortController>();
   try {
     const cron = new Cron(
@@ -55,6 +56,7 @@ export function syncSchedule(workflow: Workflow): void {
       async () => {
         const controller = new AbortController();
         running.add(controller);
+
         try {
           await runScheduled(workflow.id, controller.signal);
         } finally {
@@ -81,16 +83,19 @@ export function stopSchedule(workflowId: string): void {
 export async function runScheduled(workflowId: string, signal: AbortSignal = new AbortController().signal) {
   const saved = await getWorkflow(workflowId);
   if (!saved?.schedule?.enabled) return stopSchedule(workflowId);
+
   const workflow = parseWorkflow(saved);
   const input = saved.schedule.input;
   const limit = runTimeLimit();
   const runSignal = limit ? AbortSignal.any([signal, AbortSignal.timeout(limit)]) : signal;
   const recorder = createRunRecorder(workflow, input, "schedule");
   const summary = await runToCompletion(workflow, input, runSignal, recorder.observe);
+
   // A workflow deleted while its run was under way gets no history.
   if (await getWorkflow(workflowId).catch(() => null)) {
     await recorder.save().catch((err) => console.error(`Couldn't save the run of "${workflow.name}":`, err));
   }
+
   if (!summary.ok) console.error(`Scheduled run of "${workflow.name}" failed: ${summary.error}`);
 }
 
