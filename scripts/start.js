@@ -13,6 +13,15 @@ process.env.PORT ||= "3000";
 // process 10 seconds after asking.
 process.env.SHUTDOWN_TIMEOUT ||= "5";
 
+/** Addresses only this machine can reach. */
+const LOCAL_ADDRESS = /^(localhost|127\.|::1$)/;
+
+if (!process.env.APP_PASSWORD && !LOCAL_ADDRESS.test(process.env.HOST)) {
+  console.warn(
+    `Anyone who can reach ${process.env.HOST}:${process.env.PORT} can use the app and its secrets: APP_PASSWORD isn't set.`,
+  );
+}
+
 // Sent by the app (src/lib/server/shutdown.ts) once its database and MCP connections are closed.
 /** @type {NodeJS.EventEmitter} */
 const events = process;

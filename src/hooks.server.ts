@@ -2,7 +2,7 @@ import { json, redirect } from "@sveltejs/kit";
 import type { Handle, ServerInit } from "@sveltejs/kit/hooks";
 import { building } from "$app/env";
 import { APP_PASSWORD, NO_SCHEDULES } from "$app/env/private";
-import { isValidSession, SESSION_COOKIE, ensureEnvLoaded } from "#lib/server/security";
+import { ensureEnvLoaded, isOwnHost, isValidSession, SESSION_COOKIE } from "#lib/server/security";
 import { startScheduler } from "#lib/server/scheduler.ts";
 import { closeOnShutdown } from "#lib/server/shutdown.ts";
 
@@ -36,11 +36,32 @@ const isPublic = (path: string) =>
   path === "/api/mcp-oauth/callback" ||
   path === "/api/accounts/callback";
 
+/** Sent with every answer, next to the Content Security Policy that SvelteKit adds to pages. */
+const SECURITY_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  // Addresses can name workflows and sign-in codes; other sites don't get them.
+  "referrer-policy": "same-origin",
+};
+
 export const handle: Handle = async ({
   event,
   resolve,
 }) => {
   const path = event.url.pathname;
+
+  // Without a password, anyone who gets a request in can use the app, so it only answers at its own address:
+  // another website can point its hostname at this machine. A session cookie rules that out by itself.
+  if (
+    !APP_PASSWORD &&
+    !isPublic(path) &&
+    !isOwnHost(event.request.headers.get("host"), process.env.ORIGIN)
+  ) {
+    return new Response(
+      "Tributary doesn't answer at this address without a password. Set APP_PASSWORD, or set ORIGIN to this address.",
+      { status: 403 },
+    );
+  }
 
   // Sign-in, when APP_PASSWORD is set.
   if (
@@ -69,5 +90,10 @@ export const handle: Handle = async ({
     return json({ message: "Cross-site requests are not allowed" }, { status: 403 });
   }
 
-  return resolve(event);
+  const response = await resolve(event);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    response.headers.set(name, value);
+  }
+
+  return response;
 };
