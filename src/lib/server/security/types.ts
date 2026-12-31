@@ -1,7 +1,18 @@
+import type { BlockedUrlError } from "#lib/server/security/network-guard.ts";
+
 /** What HTTP nodes may reach. */
 export interface NetworkPolicy {
   /** Refuse loopback and private-network addresses (resolving hostnames to check). */
   blockPrivate: boolean;
   /** When non-empty, only these hosts (and their subdomains) may be called. */
   allowedHosts: string[];
+}
+
+/** See startGuardedProxy. */
+export interface GuardedProxy {
+  /** The proxy's address, for the browser. */
+  url: string;
+  /** Why the last refused request was refused, to explain a page that didn't load. */
+  lastRefusal: () => BlockedUrlError | undefined;
+  close: () => void;
 }

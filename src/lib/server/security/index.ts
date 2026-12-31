@@ -1,4 +1,5 @@
 export * from "#lib/server/security/auth.ts";
+export * from "#lib/server/security/guarded-proxy.ts";
 export * from "#lib/server/security/hide-secrets.ts";
 export * from "#lib/server/security/network-guard.ts";
 export * from "#lib/server/security/network-policy.ts";

@@ -25,6 +25,8 @@ const PAGE = `<!doctype html><html><head><title>Test page</title></head><body>
   </script>
 </body></html>`;
 
+const port = () => (server.address() as AddressInfo).port;
+
 beforeAll(async () => {
   server = createServer((request, response) => {
     hits.push(request.url ?? "");
@@ -32,9 +34,23 @@ beforeAll(async () => {
       return void response.writeHead(404).end("nope");
     }
 
+    if (request.url === "/redirect") {
+      return void response.writeHead(302, { location: `http://localhost:${port()}/refused` }).end();
+    }
+
+    if (request.url === "/socket") {
+      return void response
+        .writeHead(200, { "content-type": "text/html" })
+        .end(`<script>new WebSocket("ws://localhost:${port()}/refused-socket")</script>`);
+    }
+
     response
       .writeHead(200, { "content-type": "text/html" })
       .end(PAGE.replace("PORT", String((server.address() as AddressInfo).port)));
+  });
+  server.on("upgrade", (request, socket) => {
+    hits.push(request.url ?? "");
+    socket.destroy();
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -132,6 +148,22 @@ describe("Browser node", { timeout: 20_000 }, () => {
     );
     // The page itself loaded from 127.0.0.1; its image from "localhost" was not allowed.
     expect(hits).toEqual(["/"]);
+  });
+
+  it("applies the rules to redirects and WebSockets too", async ({ skip }) => {
+    if (!chromiumAvailable) {
+      skip();
+    }
+
+    const policy = { blockPrivate: false, allowedHosts: ["127.0.0.1"] };
+
+    hits.length = 0;
+    await expect(run({ url: `${base}/redirect` }, policy)).rejects.toThrow(/localhost isn't in HTTP_ALLOWED_HOSTS/);
+    await run({ url: `${base}/socket` }, policy);
+    expect(hits).toEqual(["/redirect", "/socket"]);
+    // The same page does reach its WebSocket when that's allowed.
+    await run({ url: `${base}/socket` });
+    expect(hits).toContain("/refused-socket");
   });
 
   it("refuses page URLs outside the rules before starting a browser", async () => {

@@ -1,6 +1,6 @@
 import type { BrowserRequest } from "#lib/server/nodes/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { assertAllowed, type NetworkPolicy } from "#lib/server/security";
+import { checkUrl, type GuardedProxy, type NetworkPolicy, startGuardedProxy } from "#lib/server/security";
 
 /** Longer results are cut, like HTTP responses. */
 const MAX_CHARACTERS = 500_000;
@@ -9,8 +9,11 @@ const NAVIGATION_TIMEOUT_MS = 30_000;
 type Browser = import("playwright-core").Browser;
 type Page = import("playwright-core").Page;
 
-/** Starts headless Chromium, or says how to install it. */
-async function launchBrowser(executablePath?: string): Promise<Browser> {
+/** Starts headless Chromium behind the proxy, or says how to install it. */
+async function launchBrowser(
+  proxy: GuardedProxy,
+  executablePath?: string,
+): Promise<Browser> {
   let chromium: typeof import("playwright-core").chromium;
   try {
     ({ chromium } = await import("playwright-core"));
@@ -21,6 +24,10 @@ async function launchBrowser(executablePath?: string): Promise<Browser> {
   try {
     return await chromium.launch({
       headless: true,
+      // "<-loopback>": also requests to this machine, which Chromium would otherwise send directly.
+      proxy: { server: proxy.url, bypass: "<-loopback>" },
+      // WebRTC would send UDP around the proxy.
+      args: ["--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
       ...(executablePath ? { executablePath } : {}),
     });
   } catch (error) {
@@ -36,35 +43,29 @@ async function openPage({
   browser,
   request,
   url,
-  policy,
+  proxy,
 }: {
   browser: Browser;
   request: BrowserRequest;
   url: URL;
-  policy: NetworkPolicy;
+  proxy: GuardedProxy;
 }): Promise<Page> {
   const context = await browser.newContext({
     acceptDownloads: false,
     serviceWorkers: "block",
   });
 
-  // Pages load scripts, images and API calls of their own; each one must follow the same rules.
-  await context.route("**/*", async (route) => {
-    try {
-      await assertAllowed(new URL(route.request().url()), policy);
-      await route.continue();
-    } catch {
-      await route.abort("blockedbyclient");
-    }
-  });
-
   const page = await context.newPage();
 
   page.setDefaultTimeout(NAVIGATION_TIMEOUT_MS);
 
-  const response = await page.goto(url.href, { waitUntil: "load" });
+  // The page may redirect to an address the proxy refuses; its reason says more than the browser's.
+  const response = await page.goto(url.href, { waitUntil: "load" }).catch((error: Error) => {
+    throw proxy.lastRefusal() ?? error;
+  });
   if (response && !response.ok()) {
-    throw new Error(`The page answered ${response.status()} ${response.statusText()}.`);
+    const refusal = response.status() === 403 ? proxy.lastRefusal() : undefined;
+    throw refusal ?? new Error(`The page answered ${response.status()} ${response.statusText()}.`);
   }
 
   if (request.waitFor.trim()) {
@@ -104,7 +105,7 @@ async function readPage(
 
 /**
  * Opens a page in headless Chromium and returns its text, HTML, matching elements, or links.
- * Every request the page makes is checked against the network policy; downloads are refused.
+ * Everything the page loads goes through a proxy that applies the network policy; downloads are refused.
  */
 export async function runBrowser({
   request,
@@ -124,13 +125,20 @@ export async function runBrowser({
     throw new Error(`"${request.url}" isn't a valid URL.`);
   }
 
-  await assertAllowed(url, policy);
+  checkUrl(url, policy);
   if (request.action === "selector" && !request.selector.trim()) {
     throw new Error("Enter a CSS selector.");
   }
 
-  const browser = await launchBrowser(executablePath);
-  const close = () => browser.close().catch(() => {});
+  const proxy = await startGuardedProxy(policy);
+  const browser = await launchBrowser(proxy, executablePath).catch((error: unknown) => {
+    proxy.close();
+    throw error;
+  });
+  const close = async () => {
+    await browser.close().catch(() => {});
+    proxy.close();
+  };
 
   signal.addEventListener("abort", close, { once: true });
 
@@ -139,7 +147,7 @@ export async function runBrowser({
       browser,
       request,
       url,
-      policy,
+      proxy,
     });
     const text = await readPage(page, request);
     const truncated = text.length > MAX_CHARACTERS;
