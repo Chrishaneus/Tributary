@@ -7,28 +7,63 @@ export const blogPipeline: Preset = {
   category: "Content",
   description: "Turn a topic into an outline, a full draft, and a set of social posts.",
   nodes: [
-    node("trigger", "trigger", 0, 80, "Topic", {
-      sampleInput: "Why small teams should automate their weekly reporting with AI",
+    node({
+      id: "trigger",
+      kind: "trigger",
+      x: 0,
+      y: 80,
+      label: "Topic",
+      config: {
+        sampleInput: "Why small teams should automate their weekly reporting with AI",
+      },
     }),
-    node("outline", "claude", X, 80, "Outline", {
-      system: "You are an editor who plans concise, well-structured articles.",
-      prompt:
-        "Create an outline for a ~800-word blog post on this topic. Include a working title, 4-6 section headings, and one line on what each section covers.\n\nTopic: {{input}}",
-      effort: "medium",
+    node({
+      id: "outline",
+      kind: "claude",
+      x: X,
+      y: 80,
+      label: "Outline",
+      config: {
+        system: "You are an editor who plans concise, well-structured articles.",
+        prompt:
+          "Create an outline for a ~800-word blog post on this topic. Include a working title, 4-6 section headings, and one line on what each section covers.\n\nTopic: {{input}}",
+        effort: "medium",
+      },
     }),
-    node("draft", "claude", X * 2, 0, "Write draft", {
-      system: "You are a clear, practical writer. Avoid buzzwords and filler.",
-      prompt:
-        "Write the full blog post in Markdown following this outline.\n\nTopic: {{node.trigger}}\n\nOutline:\n{{input}}",
-      effort: "medium",
+    node({
+      id: "draft",
+      kind: "claude",
+      x: X * 2,
+      y: 0,
+      label: "Write draft",
+      config: {
+        system: "You are a clear, practical writer. Avoid buzzwords and filler.",
+        prompt:
+          "Write the full blog post in Markdown following this outline.\n\nTopic: {{node.trigger}}\n\nOutline:\n{{input}}",
+        effort: "medium",
+      },
     }),
-    node("social", "claude", X * 3, 160, "Social posts", {
-      prompt:
-        "Write three short social media posts (under 280 characters each) promoting this article. Vary the angle of each.\n\nArticle:\n{{input}}",
-      effort: "low",
+    node({
+      id: "social",
+      kind: "claude",
+      x: X * 3,
+      y: 160,
+      label: "Social posts",
+      config: {
+        prompt:
+          "Write three short social media posts (under 280 characters each) promoting this article. Vary the angle of each.\n\nArticle:\n{{input}}",
+        effort: "low",
+      },
     }),
-    node("out-draft", "output", X * 3, 0, "Article", { label: "Article" }),
-    node("out-social", "output", X * 4, 160, "Social posts", { label: "Social posts" }),
+    node({ id: "out-draft", kind: "output", x: X * 3, y: 0, label: "Article", config: { label: "Article" } }),
+    node({
+      id: "out-social",
+      kind: "output",
+      x: X * 4,
+      y: 160,
+      label: "Social posts",
+      config: { label: "Social posts" },
+    }),
   ],
   edges: [
     edge("trigger", "outline"),

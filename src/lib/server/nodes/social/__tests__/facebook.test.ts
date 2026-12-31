@@ -24,7 +24,7 @@ const run = (
 
 describe("Facebook node", () => {
   it("posts to the Page with the Page's own token", async () => {
-    const account = await connectAccount("meta", "u1", "Ada", { pages: PAGES });
+    const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
     net.routes["POST https://graph.facebook.com/v27.0/p1/feed"] = () => reply({ id: "p1_99" });
     const result = await run({ account }, { message: "New post", link: "https://example.com/news" });
     expect(JSON.parse(result.text)).toEqual({ id: "p1_99", url: "https://www.facebook.com/p1_99" });
@@ -33,7 +33,7 @@ describe("Facebook node", () => {
   });
 
   it("reads a post's top-level comments", async () => {
-    const account = await connectAccount("meta", "u1", "Ada", { pages: PAGES });
+    const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
     net.routes["GET https://graph.facebook.com/v27.0/p1_99/comments"] = () =>
       reply({ data: [{ id: "c1", message: "Nice", from: { name: "Bo" }, created_time: "2026-12-24T10:00:00+0000" }] });
     const result = await run({ account, action: "comments", limit: 10 }, { postId: "p1_99" });
@@ -47,7 +47,7 @@ describe("Facebook node", () => {
   });
 
   it("explains a Page the account no longer manages, an empty post, and a bad link", async () => {
-    const account = await connectAccount("meta", "u1", "Ada", { pages: PAGES });
+    const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
     await expect(run({ account, page: "p9" }, { message: "x" })).rejects.toThrow("doesn't manage that Page any more");
     await expect(run({ account }, { message: " " })).rejects.toThrow("The post is empty");
     await expect(run({ account }, { link: "javascript:alert(1)" })).rejects.toThrow("must be an http:// or https://");
@@ -55,7 +55,7 @@ describe("Facebook node", () => {
   });
 
   it("keeps working after the person's own sign-in expires, since Page tokens don't", async () => {
-    const account = await connectAccount("meta", "u1", "Ada", { pages: PAGES });
+    const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
     await updateAccount(
       account,
       (a) => a && { ...a, tokens: { accessToken: "expired", expiresAt: Date.now() - 1000 } },

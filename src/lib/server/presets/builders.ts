@@ -2,14 +2,21 @@ import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
 import type { NodeConfigMap, NodeKind, WorkflowNodeData, WorkflowEdge, WorkflowNode } from "#lib/common/types.ts";
 
 /** Builds a preset node with the kind's default settings plus `config`. */
-export function node<K extends NodeKind>(
-  id: string,
-  kind: K,
-  x: number,
-  y: number,
-  label: string,
-  config: Partial<NodeConfigMap[K]> = {},
-): WorkflowNode {
+export function node<K extends NodeKind>({
+  id,
+  kind,
+  x,
+  y,
+  label,
+  config = {},
+}: {
+  id: string;
+  kind: K;
+  x: number;
+  y: number;
+  label: string;
+  config?: Partial<NodeConfigMap[K]>;
+}): WorkflowNode {
   return {
     id,
     type: "workflow",

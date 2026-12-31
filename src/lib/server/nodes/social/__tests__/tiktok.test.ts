@@ -21,7 +21,7 @@ afterEach(() => Object.assign(PUBLISHING, saved));
 
 describe("TikTok node", () => {
   it("checks the allowed privacy, starts the post from the URL, and waits until it's published", async () => {
-    const account = await connectAccount("tiktok", "oid", "Ada TT");
+    const account = await connectAccount({ provider: "tiktok", id: "oid", name: "Ada TT" });
     const statuses = ["PROCESSING_DOWNLOAD", "PUBLISH_COMPLETE"];
 
     net.routes[`POST ${API}/creator_info/query/`] = () =>
@@ -52,7 +52,7 @@ describe("TikTok node", () => {
   });
 
   it("refuses a privacy level the account can't use, listing the ones it can", async () => {
-    const account = await connectAccount("tiktok", "oid", "Ada TT");
+    const account = await connectAccount({ provider: "tiktok", id: "oid", name: "Ada TT" });
     net.routes[`POST ${API}/creator_info/query/`] = () => ok({ privacy_level_options: ["SELF_ONLY"] });
     await expect(run({ account, privacy: "PUBLIC_TO_EVERYONE" })).rejects.toThrow(
       'Ada TT can\'t post for "everyone" right now; TikTok allows: only me.',
@@ -61,7 +61,7 @@ describe("TikTok node", () => {
   });
 
   it("explains an app TikTok hasn't reviewed, and an unverified video domain", async () => {
-    const account = await connectAccount("tiktok", "oid", "Ada TT");
+    const account = await connectAccount({ provider: "tiktok", id: "oid", name: "Ada TT" });
     net.routes[`POST ${API}/creator_info/query/`] = () => ok({ privacy_level_options: [] });
     net.routes[`POST ${API}/video/init/`] = () =>
       reply({ error: { code: "unaudited_client_can_only_post_to_private_accounts", message: "x" } }, 403);
@@ -74,7 +74,7 @@ describe("TikTok node", () => {
   });
 
   it("reports a failed post, and gives up waiting after a while without failing", async () => {
-    const account = await connectAccount("tiktok", "oid", "Ada TT");
+    const account = await connectAccount({ provider: "tiktok", id: "oid", name: "Ada TT" });
     net.routes[`POST ${API}/creator_info/query/`] = () => ok({ privacy_level_options: ["SELF_ONLY"] });
     net.routes[`POST ${API}/video/init/`] = () => ok({ publish_id: "p" });
     net.routes[`POST ${API}/status/fetch/`] = () => ok({ status: "FAILED", fail_reason: "file_format_check_failed" });
@@ -85,7 +85,7 @@ describe("TikTok node", () => {
   });
 
   it("needs the video at a public https address", async () => {
-    const account = await connectAccount("tiktok", "oid", "Ada TT");
+    const account = await connectAccount({ provider: "tiktok", id: "oid", name: "Ada TT" });
     await expect(run({ account }, "http://cdn.example.com/v.mp4")).rejects.toThrow("public https:// address");
   });
 });

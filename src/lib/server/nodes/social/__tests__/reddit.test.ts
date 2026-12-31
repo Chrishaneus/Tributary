@@ -23,7 +23,7 @@ const run = (
 
 describe("Reddit node", () => {
   it("submits a text post, naming the app and account in its User-Agent", async () => {
-    const account = await connectAccount("reddit", "abc", "u/tributary");
+    const account = await connectAccount({ provider: "reddit", id: "abc", name: "u/tributary" });
     net.routes["POST https://oauth.reddit.com/api/submit"] = () =>
       reply({ json: { errors: [], data: { name: "t3_xyz", url: "https://www.reddit.com/r/test/comments/xyz/hi/" } } });
     const result = await run({ account, subreddit: "r/test" }, { title: "Hi", text: "**Body**" });
@@ -33,7 +33,7 @@ describe("Reddit node", () => {
   });
 
   it("submits a link post", async () => {
-    const account = await connectAccount("reddit", "abc", "u/tributary");
+    const account = await connectAccount({ provider: "reddit", id: "abc", name: "u/tributary" });
     net.routes["POST https://oauth.reddit.com/api/submit"] = () =>
       reply({ json: { errors: [], data: { name: "t3_l" } } });
     await run({ account, subreddit: "test", kind: "link" }, { title: "Look", url: "https://example.com/a" });
@@ -42,7 +42,7 @@ describe("Reddit node", () => {
   });
 
   it("reports the errors Reddit sends with a 200", async () => {
-    const account = await connectAccount("reddit", "abc", "u/tributary");
+    const account = await connectAccount({ provider: "reddit", id: "abc", name: "u/tributary" });
     net.routes["POST https://oauth.reddit.com/api/submit"] = () =>
       reply({ json: { errors: [["SUBREDDIT_NOEXIST", "that subreddit doesn't exist", "sr"]] } });
     await expect(run({ account, subreddit: "nope" }, { title: "Hi" })).rejects.toThrow(
@@ -51,7 +51,7 @@ describe("Reddit node", () => {
   });
 
   it("comments on a post", async () => {
-    const account = await connectAccount("reddit", "abc", "u/tributary");
+    const account = await connectAccount({ provider: "reddit", id: "abc", name: "u/tributary" });
     net.routes["POST https://oauth.reddit.com/api/comment"] = () =>
       reply({
         json: { errors: [], data: { things: [{ data: { name: "t1_c", permalink: "/r/test/comments/xyz/hi/c/" } }] } },
@@ -66,7 +66,7 @@ describe("Reddit node", () => {
   });
 
   it("reads a subreddit's newest posts", async () => {
-    const account = await connectAccount("reddit", "abc", "u/tributary");
+    const account = await connectAccount({ provider: "reddit", id: "abc", name: "u/tributary" });
     net.routes["GET https://oauth.reddit.com/r/test/new"] = () =>
       reply({
         data: {

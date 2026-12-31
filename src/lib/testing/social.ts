@@ -85,13 +85,19 @@ export function fakeNetwork() {
 }
 
 /** Stores a connected account with a token that's good for an hour; returns its key. */
-export async function connectAccount(
-  provider: AccountProvider,
-  id: string,
-  name: string,
-  extra?: Record<string, unknown>,
+export async function connectAccount({
+  provider,
+  id,
+  name,
+  extra,
   token = "account-token-1",
-): Promise<string> {
+}: {
+  provider: AccountProvider;
+  id: string;
+  name: string;
+  extra?: Record<string, unknown>;
+  token?: string;
+}): Promise<string> {
   const key = accountKey(provider, id);
   await updateAccount(key, () => ({
     provider,

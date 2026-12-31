@@ -23,7 +23,7 @@ const run = (
 
 describe("Messenger node", () => {
   it("replies within the 24-hour window with the Page's token", async () => {
-    const account = await connectAccount("meta", "u1", "Ada", { pages: PAGES });
+    const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
     net.routes[SEND] = () => reply({ recipient_id: "6543210", message_id: "m_1" });
     const result = await run({ account });
     expect(JSON.parse(result.text)).toEqual({ messageId: "m_1", recipient: "6543210" });
@@ -36,14 +36,14 @@ describe("Messenger node", () => {
   });
 
   it("sends with a message tag after the window", async () => {
-    const account = await connectAccount("meta", "u1", "Ada", { pages: PAGES });
+    const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
     net.routes[SEND] = () => reply({ recipient_id: "6543210", message_id: "m_2" });
     await run({ account, tag: "HUMAN_AGENT" });
     expect(net.calls[0].json).toMatchObject({ messaging_type: "MESSAGE_TAG", tag: "HUMAN_AGENT" });
   });
 
   it("lists conversations with the people's ids, leaving out the Page", async () => {
-    const account = await connectAccount("meta", "u1", "Ada", { pages: PAGES });
+    const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
     net.routes["GET https://graph.facebook.com/v27.0/p1/conversations"] = () =>
       reply({
         data: [
@@ -76,7 +76,7 @@ describe("Messenger node", () => {
   });
 
   it("explains the 24-hour window and missing permission", async () => {
-    const account = await connectAccount("meta", "u1", "Ada", { pages: PAGES });
+    const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
     net.routes[SEND] = () =>
       reply(
         {
@@ -91,7 +91,7 @@ describe("Messenger node", () => {
   });
 
   it("refuses a bad recipient, an empty or long message", async () => {
-    const account = await connectAccount("meta", "u1", "Ada", { pages: PAGES });
+    const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
     await expect(run({ account }, { recipient: "Bo" })).rejects.toThrow("Give the person's id");
     await expect(run({ account }, { text: "" })).rejects.toThrow("The message is empty");
     await expect(run({ account }, { text: "x".repeat(2001) })).rejects.toThrow("at most 2000");

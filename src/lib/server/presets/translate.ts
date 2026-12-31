@@ -7,20 +7,41 @@ export const translate: Preset = {
   category: "Writing",
   description: "Translate text into another language, then check it with a second pass.",
   nodes: [
-    node("trigger", "trigger", 0, 0, "Source text", {
-      sampleInput: "Your order has shipped! Track it any time from your account page.",
+    node({
+      id: "trigger",
+      kind: "trigger",
+      x: 0,
+      y: 0,
+      label: "Source text",
+      config: {
+        sampleInput: "Your order has shipped! Track it any time from your account page.",
+      },
     }),
-    node("translate", "claude", X, 0, "Translate", {
-      system: "You are a professional translator. Keep meaning, tone, and formatting.",
-      prompt: "Translate the following into Spanish (Latin America). Return only the translation.\n\n{{input}}",
-      effort: "low",
+    node({
+      id: "translate",
+      kind: "claude",
+      x: X,
+      y: 0,
+      label: "Translate",
+      config: {
+        system: "You are a professional translator. Keep meaning, tone, and formatting.",
+        prompt: "Translate the following into Spanish (Latin America). Return only the translation.\n\n{{input}}",
+        effort: "low",
+      },
     }),
-    node("check", "claude", X * 2, 0, "Quality check", {
-      prompt:
-        "Compare the source and translation. If the translation is accurate and natural, return it unchanged. Otherwise return a corrected version followed by a short note on what changed.\n\nSource:\n{{node.trigger}}\n\nTranslation:\n{{input}}",
-      effort: "low",
+    node({
+      id: "check",
+      kind: "claude",
+      x: X * 2,
+      y: 0,
+      label: "Quality check",
+      config: {
+        prompt:
+          "Compare the source and translation. If the translation is accurate and natural, return it unchanged. Otherwise return a corrected version followed by a short note on what changed.\n\nSource:\n{{node.trigger}}\n\nTranslation:\n{{input}}",
+        effort: "low",
+      },
     }),
-    node("out", "output", X * 3, 0, "Translation", { label: "Translation" }),
+    node({ id: "out", kind: "output", x: X * 3, y: 0, label: "Translation", config: { label: "Translation" } }),
   ],
   edges: [edge("trigger", "translate"), edge("translate", "check"), edge("check", "out")],
 };

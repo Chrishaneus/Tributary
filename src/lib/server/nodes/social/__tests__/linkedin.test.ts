@@ -15,7 +15,12 @@ const run = (patch: Partial<LinkedInConfig>, text: string) =>
 
 describe("LinkedIn node", () => {
   it("posts as the member, with the API version headers, and reads the new post's id from a header", async () => {
-    const account = await connectAccount("linkedin", "abc", "Ada L", { personUrn: "urn:li:person:abc" });
+    const account = await connectAccount({
+      provider: "linkedin",
+      id: "abc",
+      name: "Ada L",
+      extra: { personUrn: "urn:li:person:abc" },
+    });
     net.routes["POST https://api.linkedin.com/rest/posts"] = () =>
       reply({}, 201, { "x-restli-id": "urn:li:share:123" });
     const result = await run({ account }, "Shipped it (finally) #launch");
@@ -37,7 +42,12 @@ describe("LinkedIn node", () => {
   });
 
   it("posts as a company page", async () => {
-    const account = await connectAccount("linkedin", "abc", "Ada L", { personUrn: "urn:li:person:abc" });
+    const account = await connectAccount({
+      provider: "linkedin",
+      id: "abc",
+      name: "Ada L",
+      extra: { personUrn: "urn:li:person:abc" },
+    });
     net.routes["POST https://api.linkedin.com/rest/posts"] = () => reply({}, 201, { "x-restli-id": "urn:li:share:9" });
     await run({ account, author: "organization", organizationId: "urn:li:organization:777" }, "News");
     expect(net.calls[0].json).toMatchObject({ author: "urn:li:organization:777" });
@@ -47,7 +57,12 @@ describe("LinkedIn node", () => {
   });
 
   it("explains a refusal, such as a missing permission", async () => {
-    const account = await connectAccount("linkedin", "abc", "Ada L", { personUrn: "urn:li:person:abc" });
+    const account = await connectAccount({
+      provider: "linkedin",
+      id: "abc",
+      name: "Ada L",
+      extra: { personUrn: "urn:li:person:abc" },
+    });
     net.routes["POST https://api.linkedin.com/rest/posts"] = () =>
       reply({ message: "Not enough permissions to access: partnerApiPostsExternal.CREATE", status: 403 }, 403);
     await expect(run({ account }, "Hi")).rejects.toThrow("Posting failed (403): Not enough permissions");

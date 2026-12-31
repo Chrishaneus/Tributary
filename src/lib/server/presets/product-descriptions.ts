@@ -7,17 +7,31 @@ export const productDescriptions: Preset = {
   category: "Content",
   description: "List products one per line and get a short description for each, written in parallel.",
   nodes: [
-    node("trigger", "trigger", 0, 0, "Product list", {
-      sampleInput: "Insulated steel water bottle, 750 ml\nFolding standing desk\nNoise-cancelling wireless earbuds",
+    node({
+      id: "trigger",
+      kind: "trigger",
+      x: 0,
+      y: 0,
+      label: "Product list",
+      config: {
+        sampleInput: "Insulated steel water bottle, 750 ml\nFolding standing desk\nNoise-cancelling wireless earbuds",
+      },
     }),
-    node("split", "split", X, 0, "One per line", { mode: "lines" }),
-    node("describe", "claude", X * 2, 0, "Describe each", {
-      system: "You write concise, honest product copy. No superlatives you can't back up.",
-      prompt: "Write a two-sentence product description for: {{item}}",
-      effort: "low",
-      forEach: true,
+    node({ id: "split", kind: "split", x: X, y: 0, label: "One per line", config: { mode: "lines" } }),
+    node({
+      id: "describe",
+      kind: "claude",
+      x: X * 2,
+      y: 0,
+      label: "Describe each",
+      config: {
+        system: "You write concise, honest product copy. No superlatives you can't back up.",
+        prompt: "Write a two-sentence product description for: {{item}}",
+        effort: "low",
+        forEach: true,
+      },
     }),
-    node("out", "output", X * 3, 0, "Descriptions", { label: "Descriptions" }),
+    node({ id: "out", kind: "output", x: X * 3, y: 0, label: "Descriptions", config: { label: "Descriptions" } }),
   ],
   edges: [edge("trigger", "split"), edge("split", "describe"), edge("describe", "out")],
 };
