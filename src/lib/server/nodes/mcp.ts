@@ -64,13 +64,19 @@ export function fillArguments(
 }
 
 /** Runs an MCP tool node: calls a tool, reads a resource or gets a prompt, with placeholders filled in. */
-export async function runMcpTool(
-  config: McpConfig,
-  render: (text: string) => string,
-  signal: AbortSignal,
-  policy: NetPolicy,
-  onToolCall?: (call: ToolCallRecord) => void,
-): Promise<TextResult> {
+export async function runMcpTool({
+  config,
+  render,
+  signal,
+  policy,
+  onToolCall,
+}: {
+  config: McpConfig;
+  render: (text: string) => string;
+  signal: AbortSignal;
+  policy: NetPolicy;
+  onToolCall?: (call: ToolCallRecord) => void;
+}): Promise<TextResult> {
   if (!config.server.trim()) throw new Error("Pick an MCP server.");
 
   const options = {
@@ -78,7 +84,7 @@ export async function runMcpTool(
     policy,
     ...(config.timeoutSeconds > 0 ? { timeoutMs: config.timeoutSeconds * 1000 } : {}),
   };
-  const { name, input, call } = await prepare(config, render, policy, options);
+  const { name, input, call } = await prepare({ config, render, policy, options });
 
   let text: string;
   try {
@@ -100,16 +106,21 @@ export async function runMcpTool(
 }
 
 /** What the node will ask the server, for the record, and the call that asks it. */
-async function prepare(
-  config: McpConfig,
-  render: (text: string) => string,
-  policy: NetPolicy,
+async function prepare({
+  config,
+  render,
+  policy,
+  options,
+}: {
+  config: McpConfig;
+  render: (text: string) => string;
+  policy: NetPolicy;
   options: {
     signal: AbortSignal;
     policy: NetPolicy;
     timeoutMs?: number;
-  },
-): Promise<{
+  };
+}): Promise<{
   name: string;
   input: Record<string, unknown>;
   call: () => Promise<string>;
@@ -135,7 +146,7 @@ async function prepare(
     return {
       name: `${server} › prompt ${config.prompt}`,
       input: args,
-      call: () => getPrompt(server, config.prompt, args, options),
+      call: () => getPrompt({ server, prompt: config.prompt, args, ...options }),
     };
   }
 
@@ -146,5 +157,9 @@ async function prepare(
   if (!tool) throw new Error(`The MCP server "${server}" has no tool called "${config.tool}".`);
 
   const args = fillArguments(config.arguments, render, tool.inputSchema);
-  return { name: `${server} › ${config.tool}`, input: args, call: () => callTool(server, config.tool, args, options) };
+  return {
+    name: `${server} › ${config.tool}`,
+    input: args,
+    call: () => callTool({ server, tool: config.tool, args, ...options }),
+  };
 }

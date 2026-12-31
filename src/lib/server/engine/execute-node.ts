@@ -282,9 +282,13 @@ async function runGitNode(config: GitConfig, run: NodeRun): Promise<NodeResult> 
 
 async function runMcpNode(config: McpConfig, run: NodeRun): Promise<NodeResult> {
   const { node, context, signal, fill } = run;
-  const result = await runMcpTool(config, fill, signal, netPolicy(), (call) =>
-    context.emit({ type: "node-tool-call", nodeId: node.id, call }),
-  );
+  const result = await runMcpTool({
+    config,
+    render: fill,
+    signal,
+    policy: netPolicy(),
+    onToolCall: (call) => context.emit({ type: "node-tool-call", nodeId: node.id, call }),
+  });
   return { output: result.text, meta: result.meta };
 }
 

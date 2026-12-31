@@ -203,7 +203,17 @@ async function createWorkflow(builder: NonNullable<McpServerDeps["builder"]>, ra
   );
 }
 
-async function callTool(id: JsonRpcId, params: Params, deps: McpServerDeps, signal: AbortSignal) {
+async function callTool({
+  id,
+  params,
+  deps,
+  signal,
+}: {
+  id: JsonRpcId;
+  params: Params;
+  deps: McpServerDeps;
+  signal: AbortSignal;
+}) {
   const name = params.name;
   const args = (params.arguments ?? {}) as Record<string, unknown>;
   if (typeof name !== "string") return failure(id, INVALID_PARAMS, "params.name must be a tool name.");
@@ -302,7 +312,7 @@ export async function handleMcpMessage(
     case "tools/list":
       return listTools(id, deps);
     case "tools/call":
-      return callTool(id, params, deps, signal);
+      return callTool({ id, params, deps, signal });
     case "resources/list":
       return listResources(id, deps);
     case "resources/templates/list":

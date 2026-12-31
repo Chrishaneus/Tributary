@@ -206,20 +206,18 @@ export function resultText(result: Record<string, unknown>): string {
 }
 
 /** Calls a tool and returns its result as text. A result the server marks as an error throws. */
-export async function callTool(
-  server: string,
-  tool: string,
-  args: Record<string, unknown>,
-  {
-    signal,
-    policy,
-    timeoutMs = CALL_TIMEOUT_MS,
-  }: {
-    signal: AbortSignal;
-    policy: NetPolicy;
-    timeoutMs?: number;
-  },
-): Promise<string> {
+export async function callTool({
+  server,
+  tool,
+  args,
+  signal,
+  policy,
+  timeoutMs = CALL_TIMEOUT_MS,
+}: CallOptions & {
+  server: string;
+  tool: string;
+  args: Record<string, unknown>;
+}): Promise<string> {
   const client = await clientFor(server, policy);
   const result = await client.callTool({ name: tool, arguments: args }, undefined, { signal, timeout: timeoutMs });
   const text = resultText(result);
@@ -355,13 +353,19 @@ export async function readResource(
 }
 
 /** A prompt's messages as text; with more than one message, each starts with who says it. */
-export async function getPrompt(
-  name: string,
-  prompt: string,
-  args: Record<string, string>,
-  { signal, policy, timeoutMs = CALL_TIMEOUT_MS }: CallOptions,
-): Promise<string> {
-  const client = await clientFor(name, policy);
+export async function getPrompt({
+  server,
+  prompt,
+  args,
+  signal,
+  policy,
+  timeoutMs = CALL_TIMEOUT_MS,
+}: CallOptions & {
+  server: string;
+  prompt: string;
+  args: Record<string, string>;
+}): Promise<string> {
+  const client = await clientFor(server, policy);
   const result = await client.getPrompt({ name: prompt, arguments: args }, { signal, timeout: timeoutMs });
   const messages = result.messages.map((m) => ({
     role: m.role,

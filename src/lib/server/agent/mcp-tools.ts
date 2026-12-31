@@ -63,7 +63,9 @@ export async function mcpAgentTools(
             : { ok: false, error: "The input must be a JSON object." },
         run: async (input, context) => {
           if (context.config.mcpAsk.includes(server)) await approve({ server, tool: tool.name, input, context });
-          return clip(await callTool(server, tool.name, input, { signal: context.signal, policy: context.policy }));
+          return clip(
+            await callTool({ server, tool: tool.name, args: input, signal: context.signal, policy: context.policy }),
+          );
         },
       });
     }

@@ -66,35 +66,37 @@ export async function isSignedIn(name: string, server: SignInTarget): Promise<bo
 /** The SDK's view of one server's stored sign-in. */
 class StoredSignIn implements OAuthClientProvider {
   constructor(
-    private readonly name: string,
-    private readonly server: HttpServer,
-    private readonly redirect: string,
-    /** Set while signing in from the settings page; a run has none and can't sign in again. */
-    private readonly onRedirect?: (authorizationUrl: URL) => void,
+    private readonly options: {
+      name: string;
+      server: HttpServer;
+      redirect: string;
+      /** Set while signing in from the settings page; a run has none and can't sign in again. */
+      onRedirect?: (authorizationUrl: URL) => void;
+    },
   ) {}
 
   private change(patch: Partial<SignIn>) {
-    return update(this.name, (current) => ({
-      ...(matches(current, this.server) ? current : {}),
-      url: this.server.url,
-      redirectUrl: this.redirect,
-      clientId: this.server.oauth?.clientId,
+    return update(this.options.name, (current) => ({
+      ...(matches(current, this.options.server) ? current : {}),
+      url: this.options.server.url,
+      redirectUrl: this.options.redirect,
+      clientId: this.options.server.oauth?.clientId,
       ...patch,
     }));
   }
 
   get redirectUrl() {
-    return this.redirect;
+    return this.options.redirect;
   }
 
   get clientMetadata(): OAuthClientMetadata {
     return {
       client_name: "Tributary",
-      redirect_uris: [this.redirect],
+      redirect_uris: [this.options.redirect],
       grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],
       token_endpoint_auth_method: "none",
-      ...(this.server.oauth?.scope ? { scope: this.server.oauth.scope } : {}),
+      ...(this.options.server.oauth?.scope ? { scope: this.options.server.oauth.scope } : {}),
     };
   }
 
@@ -105,8 +107,8 @@ class StoredSignIn implements OAuthClientProvider {
   }
 
   async clientInformation(): Promise<OAuthClientInformationMixed | undefined> {
-    const stored = (await entryFor(this.name, this.server))?.client;
-    const app = this.server.oauth;
+    const stored = (await entryFor(this.options.name, this.options.server))?.client;
+    const app = this.options.server.oauth;
     if (!app) return stored;
 
     // The secret is read from the settings (and the environment) each time, never kept with the tokens.
@@ -120,12 +122,12 @@ class StoredSignIn implements OAuthClientProvider {
 
   async saveClientInformation(client: OAuthClientInformationMixed) {
     await this.change({
-      client: this.server.oauth ? { client_id: client.client_id, issuer: client.issuer } : client,
+      client: this.options.server.oauth ? { client_id: client.client_id, issuer: client.issuer } : client,
     });
   }
 
   async tokens() {
-    return (await entryFor(this.name, this.server))?.tokens;
+    return (await entryFor(this.options.name, this.options.server))?.tokens;
   }
 
   async saveTokens(tokens: OAuthTokens) {
@@ -133,10 +135,10 @@ class StoredSignIn implements OAuthClientProvider {
   }
 
   redirectToAuthorization(authorizationUrl: URL) {
-    if (!this.onRedirect) {
-      throw new Error(`Sign in to the MCP server "${this.name}" again: Settings → MCP servers → Sign in.`);
+    if (!this.options.onRedirect) {
+      throw new Error(`Sign in to the MCP server "${this.options.name}" again: Settings → MCP servers → Sign in.`);
     }
-    this.onRedirect(authorizationUrl);
+    this.options.onRedirect(authorizationUrl);
   }
 
   async saveCodeVerifier(codeVerifier: string) {
@@ -144,13 +146,13 @@ class StoredSignIn implements OAuthClientProvider {
   }
 
   async codeVerifier() {
-    const verifier = (await entryFor(this.name, this.server))?.codeVerifier;
+    const verifier = (await entryFor(this.options.name, this.options.server))?.codeVerifier;
     if (!verifier) throw new Error("The sign-in has no code verifier; start it again.");
     return verifier;
   }
 
   async invalidateCredentials(scope: "all" | "client" | "tokens" | "verifier" | "discovery") {
-    if (scope === "all") return update(this.name, () => undefined);
+    if (scope === "all") return update(this.options.name, () => undefined);
     if (scope === "client") return this.change({ client: undefined, tokens: undefined });
     if (scope === "tokens") return this.change({ tokens: undefined });
     if (scope === "verifier") return this.change({ codeVerifier: undefined });
@@ -162,21 +164,31 @@ class StoredSignIn implements OAuthClientProvider {
  */
 export async function signInFor(name: string, server: HttpServer): Promise<OAuthClientProvider | undefined> {
   const entry = await entryFor(name, server);
-  return entry?.tokens ? new StoredSignIn(name, server, entry.redirectUrl) : undefined;
+  return entry?.tokens ? new StoredSignIn({ name, server, redirect: entry.redirectUrl }) : undefined;
 }
 
 /**
  * Starts signing in to a server. Returns the address of its sign-in page to open, or nothing when the
  * stored tokens still work.
  */
-export async function startSignIn(
-  name: string,
-  server: HttpServer,
-  redirectUrl: string,
-  fetchFn: FetchLike,
-): Promise<{ authorizationUrl?: string }> {
+export async function startSignIn({
+  name,
+  server,
+  redirectUrl,
+  fetchFn,
+}: {
+  name: string;
+  server: HttpServer;
+  redirectUrl: string;
+  fetchFn: FetchLike;
+}): Promise<{ authorizationUrl?: string }> {
   let authorizationUrl: string | undefined;
-  const provider = new StoredSignIn(name, server, redirectUrl, (u) => (authorizationUrl = u.href));
+  const provider = new StoredSignIn({
+    name,
+    server,
+    redirect: redirectUrl,
+    onRedirect: (u) => (authorizationUrl = u.href),
+  });
   // A sign-in for another address or client ID, or with another way back, starts afresh.
   const current = (await readAll())[name];
   if (current && (!matches(current, server) || current.redirectUrl !== redirectUrl)) {
@@ -201,7 +213,7 @@ export async function finishSignIn(state: string, code: string, fetchFn: FetchLi
     throw new Error(`The settings of the MCP server "${name}" changed during the sign-in. Start it again.`);
   }
 
-  const provider = new StoredSignIn(name, server, entry.redirectUrl);
+  const provider = new StoredSignIn({ name, server, redirect: entry.redirectUrl });
   await auth(provider, { serverUrl: server.url, authorizationCode: code, fetchFn });
   await update(name, (e) => e && { ...e, state: undefined, startedAt: undefined, codeVerifier: undefined });
 

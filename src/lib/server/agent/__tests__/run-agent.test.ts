@@ -49,9 +49,9 @@ vi.mock("#lib/server/mcp/client.ts", () => ({
   ],
   listResources: async () => [{ uri: "notes://today", name: "today", description: "Today's notes." }],
   readResource: async (server: string, uri: string) => `${server} read ${uri}`,
-  callTool: async (...args: unknown[]) => {
-    mcpCalls.push(args.slice(0, 3));
-    return `echo: ${(args[2] as { text: string }).text}`;
+  callTool: async ({ server, tool, args }: { server: string; tool: string; args: { text: string } }) => {
+    mcpCalls.push([server, tool, args]);
+    return `echo: ${args.text}`;
   },
 }));
 

@@ -21,12 +21,12 @@ export const POST: RequestHandler = async ({ params, request, url }) => {
   }
 
   try {
-    const { authorizationUrl } = await startSignIn(
-      params.name,
+    const { authorizationUrl } = await startSignIn({
+      name: params.name,
       server,
-      `${url.origin}/api/mcp-oauth/callback`,
-      policedFetch(netPolicy()),
-    );
+      redirectUrl: `${url.origin}/api/mcp-oauth/callback`,
+      fetchFn: policedFetch(netPolicy()),
+    });
     if (!authorizationUrl) await disconnect(params.name);
 
     return json(authorizationUrl ? { authorizationUrl } : { signedIn: true });
