@@ -73,6 +73,10 @@ describe("Postgres (Database node)", () => {
 
   it("can't change anything", async () => {
     await expect(query("DELETE FROM orders")).rejects.toThrow();
+    // Closing the subquery and ending the read-only transaction would let the rest write.
+    await expect(query("SELECT 1) AS a; COMMIT; DELETE FROM orders; SELECT * FROM (SELECT 1")).rejects.toThrow(
+      /multiple commands/,
+    );
     const left = await query("SELECT count(*)::int AS n FROM orders");
 
     expect(JSON.parse(left.text)).toEqual([{ n: 5 }]);

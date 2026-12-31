@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -9,6 +9,7 @@ import type { DatabaseConfig } from "#lib/common/types";
 const sent: {
   sql: string;
   params?: unknown[];
+  queryMode?: string;
 }[] = [];
 
 let rows: Record<string, unknown>[] = [];
@@ -18,12 +19,24 @@ vi.mock("pg", () => ({
     Client: class {
       async connect() {}
       async query(
-        sql: string,
-        params?: unknown[],
+        query:
+          | string
+          | {
+              text: string;
+              values: unknown[];
+              queryMode: string;
+            },
       ) {
+        const {
+          text: sql,
+          values: params,
+          queryMode,
+        } = typeof query === "string" ? { text: query, values: undefined, queryMode: undefined } : query;
+
         sent.push({
           sql,
           params,
+          queryMode,
         });
         return { rows: sql.startsWith("SELECT * FROM (") ? rows : [] };
       }
@@ -108,8 +121,19 @@ describe("Database node with SQLite", () => {
   });
 
   it("can't change the database", async () => {
-    await expect(query({ query: "DELETE FROM orders" })).rejects.toThrow(/readonly/);
+    await expect(query({ query: "DELETE FROM orders" })).rejects.toThrow(/only reads/);
     expect(JSON.parse((await query({ query: "SELECT count(*) AS n FROM orders" })).text)).toEqual([{ n: 3 }]);
+  });
+
+  it("refuses statements that reach other files, and writes behind a WITH", async () => {
+    const outside = path.join(temporaryFolder, "copy.db");
+
+    await expect(query({ query: `VACUUM INTO '${outside}'` })).rejects.toThrow(/only reads/);
+    await expect(query({ query: `/* a */ -- b\n ATTACH DATABASE '${outside}' AS other` })).rejects.toThrow(
+      /only reads/,
+    );
+    await expect(query({ query: "WITH all_ids AS (SELECT 1) DELETE FROM orders" })).rejects.toThrow(/readonly/);
+    expect(await readdir(temporaryFolder)).not.toContain("copy.db");
   });
 
   it("only opens files inside the files folder", async () => {
@@ -142,6 +166,8 @@ describe("Database node with Postgres", () => {
       "ROLLBACK",
     ]);
     expect(sent[2].params).toEqual(["ann"]);
+    // One statement only: see the live test that tries to leave the transaction.
+    expect(sent[2].queryMode).toBe("extended");
     expect(JSON.parse(result.text)).toEqual([{ id: 1 }, { id: 2 }]);
   });
 

@@ -56,7 +56,14 @@ async function queryPostgres({
 
     // Wrapping keeps at most maxRows + 1 rows from leaving the database (the extra one detects "more").
     const sql = config.query.trim().replace(/;\s*$/, "");
-    const result = await client.query(`SELECT * FROM (${sql}) AS result LIMIT ${maxRows + 1}`, params);
+    // The extended protocol takes one statement only, so the query can't end the transaction and go on to
+    // write; by default, pg sends a query without parameters in a way that allows several.
+    const bounded: pg.QueryConfig & { queryMode: "extended" } = {
+      text: `SELECT * FROM (${sql}) AS result LIMIT ${maxRows + 1}`,
+      values: params,
+      queryMode: "extended",
+    };
+    const result = await client.query<Record<string, unknown>>(bounded);
 
     return result.rows;
   } catch (error) {
@@ -72,12 +79,22 @@ async function queryPostgres({
   }
 }
 
+/** Comments before a statement, then its first word. */
+const FIRST_WORD = /^(?:\s|--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*([a-z]+)/i;
+/** Statements that only read. Others, such as VACUUM INTO and ATTACH, reach other files even when read-only. */
+const READING_STATEMENTS = new Set(["select", "with", "values", "explain", "pragma"]);
+
 /** SQLite: open the file read-only, so the database itself refuses any change. */
 async function querySqlite(
   config: DatabaseConfig,
   params: string[],
   maxRows: number,
 ): Promise<Record<string, unknown>[]> {
+  const [, firstWord = ""] = FIRST_WORD.exec(config.query) ?? [];
+  if (!READING_STATEMENTS.has(firstWord.toLowerCase())) {
+    throw new Error("The query must start with SELECT, WITH, VALUES, EXPLAIN or PRAGMA: this node only reads.");
+  }
+
   const file = await resolveInside(config.sqlitePath);
   let db: DatabaseSync;
   try {
