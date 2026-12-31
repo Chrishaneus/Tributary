@@ -6,7 +6,6 @@
 // Servers that let apps register themselves get Tributary registered on the first sign-in. Others need an
 // app registered by hand, whose client ID (and secret, if it has one) the server's "oauth" settings give.
 import { randomBytes } from "node:crypto";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { auth, type OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
 import type { FetchLike } from "@modelcontextprotocol/sdk/shared/transport.js";
@@ -17,6 +16,7 @@ import type {
 } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { configPath, loadServers, type HttpServer } from "#lib/server/mcp/config.ts";
 import { fillSecrets } from "#lib/server/security/secrets.ts";
+import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
 
 /** What's kept for one server's sign-in. */
 interface SignIn {
@@ -39,39 +39,12 @@ const SIGN_IN_MINUTES = 10;
 
 export const oauthFile = () => path.join(path.dirname(configPath()), "mcp-oauth.json");
 
-async function readAll(): Promise<Record<string, SignIn>> {
-  try {
-    const raw: unknown = JSON.parse(await readFile(oauthFile(), "utf8"));
-    return typeof raw === "object" && raw !== null && !Array.isArray(raw) ? (raw as Record<string, SignIn>) : {};
-  } catch {
-    return {};
-  }
-}
-
-// Changes are made one at a time, so two token refreshes can't lose each other's writes.
-let queue: Promise<unknown> = Promise.resolve();
+const signIns = new JsonMapFile<SignIn>(oauthFile, "MCP sign-ins");
+const readAll = () => signIns.readAll();
 
 /** Changes one server's sign-in (undefined removes it) and writes the file whole. */
-function update(name: string, change: (current: SignIn | undefined) => SignIn | undefined): Promise<void> {
-  const next = queue.then(async () => {
-    const all = await readAll();
-    const changed = change(all[name]);
-    if (changed) all[name] = changed;
-    else delete all[name];
-    const file = oauthFile();
-    await mkdir(path.dirname(file), { recursive: true });
-    const temp = `${file}.${process.pid}.tmp`;
-    try {
-      await writeFile(temp, JSON.stringify(all, null, 2) + "\n", { mode: 0o600 });
-      await rename(temp, file);
-    } catch (err) {
-      await rm(temp, { force: true });
-      throw err;
-    }
-  });
-  queue = next.catch(() => {});
-  return next;
-}
+const update = (name: string, change: (current: SignIn | undefined) => SignIn | undefined) =>
+  signIns.update(name, change);
 
 /** What a sign-in is for: a server's address and the client ID from its settings, if any. */
 type SignInTarget = Pick<HttpServer, "url"> & { oauth?: { clientId: string } };
