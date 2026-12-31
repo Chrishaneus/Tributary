@@ -27,3 +27,10 @@ updates:
     directories: ["/", "/docker/test-services/phorge"]
     schedule:
       interval: weekly
+    ignore:
+      # Node's major version is chosen by hand, along with the one in .github/actions/setup.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+      # Phorge decides which PHP it runs on.
+      - dependency-name: php
+        update-types: [version-update:semver-major, version-update:semver-minor]
