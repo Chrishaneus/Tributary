@@ -198,6 +198,8 @@ const paletteItem = (page: Page, title: string) =>
   page.locator(".palette-item").filter({ has: page.locator("strong", { hasText: new RegExp(`^${title}$`) }) });
 
 test("every kind of node has a menu, with a section of its own items where it has some", async ({ page }) => {
+  // It goes through every kind, which takes most of the usual limit even when nothing else runs.
+  test.slow();
   const titles = await page.locator(".palette-item strong").allTextContents();
   expect(titles.length).toBeGreaterThan(25);
 
