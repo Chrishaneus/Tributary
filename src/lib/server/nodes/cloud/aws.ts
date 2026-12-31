@@ -122,6 +122,132 @@ const decodeXml = (text: string) =>
     .replace(/&#(\d+);/g, (_m, n: string) => String.fromCodePoint(Number(n)))
     .replace(/&amp;/g, "&");
 
+/** One AWS node's run: its settings, with `key` and `content` filled in. */
+interface AwsRun {
+  c: AwsConfig;
+  key: string;
+  content: string;
+  input: string;
+  signal: AbortSignal;
+  policy: NetPolicy;
+}
+
+async function getObject(run: AwsRun): Promise<TextResult> {
+  const { c, key, signal, policy } = run;
+  const response = await send(c, { service: "s3", method: "GET", url: bucketUrl(c, encodeKey(key)) }, signal, policy);
+  const text = await readLimited(response, `s3://${c.bucket}/${key}`);
+  return {
+    text,
+    meta: {
+      bucket: c.bucket,
+      key,
+      bytes: Buffer.byteLength(text),
+      contentType: response.headers.get("content-type"),
+    },
+  };
+}
+
+async function putObject(run: AwsRun): Promise<TextResult> {
+  const { c, key, content, input, signal, policy } = run;
+  const bytes = checkSize(content);
+  const response = await send(
+    c,
+    {
+      service: "s3",
+      method: "PUT",
+      url: bucketUrl(c, encodeKey(key)),
+      headers: { "content-type": contentTypeFor(content) },
+      body: content,
+    },
+    signal,
+    policy,
+  );
+  // Like the File node, writing passes the input on.
+  return {
+    text: input,
+    meta: { bucket: c.bucket, key, bytes, etag: response.headers.get("etag")?.replace(/"/g, "") },
+  };
+}
+
+/** Lists one "folder": objects directly under the prefix, and the folders below it. */
+async function listObjects(run: AwsRun): Promise<TextResult> {
+  const { c, key, signal, policy } = run;
+  const prefix = folderPrefix(key);
+  const params = new URLSearchParams({ "list-type": "2", delimiter: "/", "max-keys": String(MAX_LIST), prefix });
+  const response = await send(c, { service: "s3", method: "GET", url: bucketUrl(c, `?${params}`) }, signal, policy);
+  const xml = await response.text();
+  const folders = [...xml.matchAll(/<CommonPrefixes>([\s\S]*?)<\/CommonPrefixes>/g)].map(([, block]): ListEntry => ({
+    name: xmlValues(block, "Prefix")[0].slice(prefix.length),
+    type: "folder",
+    size: null,
+    modified: null,
+  }));
+  const files = [...xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)]
+    .map(([, block]): ListEntry => ({
+      name: xmlValues(block, "Key")[0].slice(prefix.length),
+      type: "file",
+      size: Number(xmlValues(block, "Size")[0]),
+      modified: xmlValues(block, "LastModified")[0],
+    }))
+    .filter((f) => f.name !== "");
+  const items = sortEntries([...folders, ...files]);
+  const truncated = xmlValues(xml, "IsTruncated")[0] === "true";
+  return {
+    text: JSON.stringify(items, null, 2),
+    meta: { bucket: c.bucket, prefix, entries: items.length, truncated },
+  };
+}
+
+async function invokeLambda(run: AwsRun): Promise<TextResult> {
+  const { c, content, signal, policy } = run;
+  // The event must be JSON; plain text is sent as a JSON string.
+  const event = isJson(content) ? content : JSON.stringify(content);
+  const name = encodeURIComponent(c.functionName.trim());
+  const response = await send(
+    c,
+    {
+      service: "lambda",
+      method: "POST",
+      url: `${serviceUrl(c, "lambda")}/2015-03-31/functions/${name}/invocations`,
+      headers: { "content-type": "application/json" },
+      body: event,
+    },
+    signal,
+    policy,
+  );
+  const result = await readLimited(response, "The function's result");
+  // A function that throws still answers 200, with the error as its result.
+  if (response.headers.get("x-amz-function-error")) {
+    throw new Error(`The function failed: ${errorMessage(result)}`);
+  }
+  return {
+    text: result,
+    meta: { functionName: c.functionName, version: response.headers.get("x-amz-executed-version") },
+  };
+}
+
+async function sendToQueue(run: AwsRun): Promise<TextResult> {
+  const { c, content, input, signal, policy } = run;
+  if (!content) throw new Error("The message is empty.");
+  const queueUrl = c.queueUrl.trim();
+  const response = await send(
+    c,
+    {
+      service: "sqs",
+      method: "POST",
+      // With an endpoint set, the call goes there; else to the queue's own host.
+      url: c.endpoint.trim() ? `${serviceUrl(c, "sqs")}/` : `${new URL(queueUrl).origin}/`,
+      headers: { "content-type": "application/x-amz-json-1.0", "x-amz-target": "AmazonSQS.SendMessage" },
+      body: JSON.stringify({ QueueUrl: queueUrl, MessageBody: content }),
+    },
+    signal,
+    policy,
+  );
+  const data = (await response.json()) as { MessageId?: string };
+  // Like the chat nodes, sending passes the input on.
+  return { text: input, meta: { queueUrl, messageId: data.MessageId } };
+}
+
 /** Runs an AWS node. `key` and `content` arrive with their placeholders filled in. */
 export async function runAws(
   c: AwsConfig,
@@ -131,119 +257,17 @@ export async function runAws(
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<TextResult> {
+  const run: AwsRun = { c, key, content, input, signal, policy };
   switch (c.action) {
-    case "s3-get": {
-      const response = await send(
-        c,
-        { service: "s3", method: "GET", url: bucketUrl(c, encodeKey(key)) },
-        signal,
-        policy,
-      );
-      const text = await readLimited(response, `s3://${c.bucket}/${key}`);
-      return {
-        text,
-        meta: {
-          bucket: c.bucket,
-          key,
-          bytes: Buffer.byteLength(text),
-          contentType: response.headers.get("content-type"),
-        },
-      };
-    }
-    case "s3-put": {
-      const bytes = checkSize(content);
-      const response = await send(
-        c,
-        {
-          service: "s3",
-          method: "PUT",
-          url: bucketUrl(c, encodeKey(key)),
-          headers: { "content-type": contentTypeFor(content) },
-          body: content,
-        },
-        signal,
-        policy,
-      );
-      // Like the File node, writing passes the input on.
-      return {
-        text: input,
-        meta: { bucket: c.bucket, key, bytes, etag: response.headers.get("etag")?.replace(/"/g, "") },
-      };
-    }
-    case "s3-list": {
-      // Lists one "folder": objects directly under the prefix, and the folders below it.
-      const prefix = folderPrefix(key);
-      const params = new URLSearchParams({ "list-type": "2", delimiter: "/", "max-keys": String(MAX_LIST), prefix });
-      const response = await send(c, { service: "s3", method: "GET", url: bucketUrl(c, `?${params}`) }, signal, policy);
-      const xml = await response.text();
-      const folders = [...xml.matchAll(/<CommonPrefixes>([\s\S]*?)<\/CommonPrefixes>/g)].map(
-        ([, block]): ListEntry => ({
-          name: xmlValues(block, "Prefix")[0].slice(prefix.length),
-          type: "folder",
-          size: null,
-          modified: null,
-        }),
-      );
-      const files = [...xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)]
-        .map(([, block]): ListEntry => ({
-          name: xmlValues(block, "Key")[0].slice(prefix.length),
-          type: "file",
-          size: Number(xmlValues(block, "Size")[0]),
-          modified: xmlValues(block, "LastModified")[0],
-        }))
-        .filter((f) => f.name !== "");
-      const items = sortEntries([...folders, ...files]);
-      const truncated = xmlValues(xml, "IsTruncated")[0] === "true";
-      return {
-        text: JSON.stringify(items, null, 2),
-        meta: { bucket: c.bucket, prefix, entries: items.length, truncated },
-      };
-    }
-    case "lambda-invoke": {
-      // The event must be JSON; plain text is sent as a JSON string.
-      const event = isJson(content) ? content : JSON.stringify(content);
-      const name = encodeURIComponent(c.functionName.trim());
-      const response = await send(
-        c,
-        {
-          service: "lambda",
-          method: "POST",
-          url: `${serviceUrl(c, "lambda")}/2015-03-31/functions/${name}/invocations`,
-          headers: { "content-type": "application/json" },
-          body: event,
-        },
-        signal,
-        policy,
-      );
-      const result = await readLimited(response, "The function's result");
-      // A function that throws still answers 200, with the error as its result.
-      if (response.headers.get("x-amz-function-error")) {
-        throw new Error(`The function failed: ${errorMessage(result)}`);
-      }
-      return {
-        text: result,
-        meta: { functionName: c.functionName, version: response.headers.get("x-amz-executed-version") },
-      };
-    }
-    case "sqs-send": {
-      if (!content) throw new Error("The message is empty.");
-      const queueUrl = c.queueUrl.trim();
-      const response = await send(
-        c,
-        {
-          service: "sqs",
-          method: "POST",
-          // With an endpoint set, the call goes there; else to the queue's own host.
-          url: c.endpoint.trim() ? `${serviceUrl(c, "sqs")}/` : `${new URL(queueUrl).origin}/`,
-          headers: { "content-type": "application/x-amz-json-1.0", "x-amz-target": "AmazonSQS.SendMessage" },
-          body: JSON.stringify({ QueueUrl: queueUrl, MessageBody: content }),
-        },
-        signal,
-        policy,
-      );
-      const data = (await response.json()) as { MessageId?: string };
-      // Like the chat nodes, sending passes the input on.
-      return { text: input, meta: { queueUrl, messageId: data.MessageId } };
-    }
+    case "s3-get":
+      return getObject(run);
+    case "s3-put":
+      return putObject(run);
+    case "s3-list":
+      return listObjects(run);
+    case "lambda-invoke":
+      return invokeLambda(run);
+    case "sqs-send":
+      return sendToQueue(run);
   }
 }
