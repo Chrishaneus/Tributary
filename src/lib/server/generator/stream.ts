@@ -15,6 +15,7 @@ export function streamed<T>(
   const encoder = new TextEncoder();
   const controller = new AbortController();
   request.signal.addEventListener("abort", () => controller.abort());
+
   const body = new ReadableStream<Uint8Array>({
     async start(stream) {
       const send = (value: unknown) => {
@@ -25,6 +26,7 @@ export function streamed<T>(
       } catch (err) {
         send({ type: "error", message: hideSecrets(describeClaudeError(err)) });
       }
+
       try {
         stream.close();
       } catch {
@@ -35,6 +37,7 @@ export function streamed<T>(
       controller.abort();
     },
   });
+
   return new Response(body, {
     headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-cache" },
   });

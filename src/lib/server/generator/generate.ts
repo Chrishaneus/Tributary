@@ -92,6 +92,7 @@ export function extractJson(text: string): unknown {
   } catch {
     // Look for an object inside.
   }
+
   for (let start = trimmed.indexOf("{"); start !== -1; start = trimmed.indexOf("{", start + 1)) {
     let depth = 0;
     let inString = false;
@@ -116,6 +117,7 @@ export function extractJson(text: string): unknown {
       }
     }
   }
+
   throw new SchemaError("The reply has no JSON object in it.");
 }
 
@@ -156,6 +158,7 @@ export function checkGenerated(raw: unknown): {
   problems: string[];
 } {
   if (!isObject(raw)) return { problems: ["The workflow must be a JSON object."] };
+
   let workflow: Workflow;
   try {
     workflow = parseWorkflow(normalize(raw));
@@ -163,6 +166,7 @@ export function checkGenerated(raw: unknown): {
     if (err instanceof SchemaError) return { problems: [err.message] };
     throw err;
   }
+
   const label = (id?: string) => workflow.nodes.find((n) => n.id === id)?.data.label ?? id;
   const problems = validateWorkflow(workflow)
     .filter((i) => i.severity === "error")
@@ -171,9 +175,11 @@ export function checkGenerated(raw: unknown): {
   for (const e of workflow.edges) {
     if (!ids.has(e.source) || !ids.has(e.target)) problems.push(`Edge ${e.id} connects a node that doesn't exist.`);
   }
+
   if (!workflow.nodes.some((n) => n.data.kind === "trigger")) {
     problems.push("Add a trigger node to start the workflow.");
   }
+
   return { workflow, problems: [...new Set(problems)] };
 }
 
@@ -187,6 +193,7 @@ function secretsUsed(workflow: Workflow): string[] {
       for (const [, name] of value.matchAll(/\{\{\s*secret\.([A-Za-z0-9_]+)\s*\}\}/g)) names.add(name);
     }
   }
+
   return [...names].sort();
 }
 
@@ -203,6 +210,7 @@ function upstream(workflow: Workflow, id: string): Set<string> {
       }
     }
   }
+
   return seen;
 }
 
@@ -215,8 +223,10 @@ function reviewNotes(workflow: Workflow, raw: unknown): ReviewNote[] {
     const node = byId.get(String(r.node));
     if (node) notes.push({ node: node.id, label: node.data.label, note: r.note });
   }
+
   for (const node of workflow.nodes) {
     if (!ACTING_KINDS.includes(node.data.kind)) continue;
+
     const before = upstream(workflow, node.id);
     if (![...before].some((id) => byId.get(id)?.data.kind === "approval")) {
       notes.push({
@@ -226,6 +236,7 @@ function reviewNotes(workflow: Workflow, raw: unknown): ReviewNote[] {
       });
     }
   }
+
   return notes;
 }
 
@@ -273,14 +284,17 @@ function buildPrompt(request: GenerateRequest): string {
     request.description.trim(),
     "</description>",
   ];
+
   if (request.current) {
     parts.push("", "<current-workflow>", JSON.stringify(forModel(request.current)), "</current-workflow>");
   }
+
   if (request.answers?.length) {
     parts.push("", "<answers>");
     for (const a of request.answers) parts.push(`Q: ${a.question}`, `A: ${a.answer}`);
     parts.push("</answers>", "Use these answers; don't ask again.");
   }
+
   return parts.join("\n");
 }
 
@@ -289,21 +303,26 @@ function mockReply(request: GenerateRequest): string {
   if (request.description.trim().split(/\s+/).length < 3 && !request.answers?.length) {
     return JSON.stringify({ questions: ["What should the workflow do with its input?"] });
   }
+
   if (request.current) {
     const changed = forModel(request.current);
     const first = changed.nodes.find((n) => n.data.kind !== "trigger" && n.data.kind !== "output");
     if (first) first.data.label = `${first.data.label} (changed)`;
+
     const trigger = changed.nodes.find((n) => n.data.kind === "trigger");
     changed.nodes.push({ id: "mock-extra", data: { kind: "output", label: "Extra", config: { label: "Extra" } } });
+
     if (trigger) {
       changed.edges.push({ id: "mock-extra-edge", source: trigger.id, target: "mock-extra", sourceHandle: null });
     }
+
     return JSON.stringify({
       workflow: changed,
       summary: "Mock change: renamed a node and added an output.",
       review: [],
     });
   }
+
   return `Here it is:\n\n\`\`\`json\n${JSON.stringify({
     workflow: {
       name: request.description.trim().slice(0, 40),
@@ -343,6 +362,7 @@ async function ask(
     for (let i = 0; i < text.length; i += 80) onText(text.slice(i, i + 80));
     return { text, meta: { mock: true } };
   }
+
   const provider = await resolveProvider(request.provider ?? "");
   const model =
     request.model?.trim() || (isClaudeKind(provider.kind) ? DEFAULT_CLAUDE_MODEL : (provider.defaultModel ?? ""));
@@ -353,6 +373,7 @@ async function ask(
     effort: "medium",
     maxTokens: 32_000,
   };
+
   return runClaude(config, prompt, system, onText, signal);
 }
 
@@ -369,12 +390,14 @@ export async function generateWorkflow(
   onEvent: (event: GenerateEvent) => void = () => {},
 ): Promise<GenerateResult> {
   if (!request.description.trim()) throw new Error("Describe what the workflow should do.");
+
   const only = request.compact
     ? likelyKinds(
         `${request.description} ${request.answers?.map((a) => a.answer).join(" ") ?? ""}`,
         request.current?.nodes.map((n) => n.data.kind),
       )
     : undefined;
+
   const system = `${workflowFormat(secretNames(), { only })}\n${REPLY_FORMAT}`;
   const firstPrompt = buildPrompt(request);
   let prompt = firstPrompt;
@@ -395,8 +418,10 @@ export async function generateWorkflow(
           ? "Asking the model…"
           : `Asking the model to fix ${last.problems.length} problem${last.problems.length === 1 ? "" : "s"} (round ${attempt - 1} of ${MAX_FIXES})…`,
     });
+
     const answer = await ask(request, prompt, system, signal, (text) => onEvent({ type: "text", text }));
     meta = addUsage(meta, answer.meta);
+
     let reply: unknown;
     try {
       reply = extractJson(answer.text);
@@ -405,12 +430,15 @@ export async function generateWorkflow(
       prompt = `${firstPrompt}\n\nYour previous reply had no JSON object. Reply with one JSON object only, as the format says.`;
       continue;
     }
+
     if (isObject(reply) && Array.isArray(reply.questions) && reply.questions.length && !reply.workflow) {
       return { kind: "questions", questions: reply.questions.map(String).slice(0, 5), meta };
     }
+
     const raw = isObject(reply) && isObject(reply.workflow) ? reply.workflow : reply;
     last = { ...checkGenerated(raw), reply: isObject(reply) ? reply : undefined };
     if (!last.problems.length) break;
+
     if (attempt <= MAX_FIXES) {
       prompt = `${firstPrompt}\n\nYour previous reply:\n${JSON.stringify(raw)}\n\nIt has these problems:\n${last.problems
         .map((p) => `- ${p}`)
@@ -421,6 +449,7 @@ export async function generateWorkflow(
   if (!last.workflow) {
     throw new Error(`The model didn't return a workflow this app can open: ${last.problems.join(" ")}`);
   }
+
   const { schedule: _s, mcp: _m, webhook: _w, id: _id, ...workflow } = last.workflow;
   const nodes = layOut(last.workflow, request.current);
   const known = new Set(secretNames());
@@ -447,18 +476,21 @@ export async function explainWorkflow(
   onText: (delta: string) => void = () => {},
 ): Promise<TextResult> {
   const kinds = [...new Set(workflow.nodes.map((n) => n.data.kind))];
+
   if (MOCK_CLAUDE) {
     const steps = workflow.nodes.filter((n) => n.data.kind !== "trigger").map((n) => n.data.label);
     const text = `Mock: this workflow runs ${steps.join(", then ") || "nothing yet"}.`;
     onText(text);
     return { text, meta: { mock: true } };
   }
+
   const system = [
     "You explain automation workflows to the person who uses them, in plain language: two to four sentences on what the workflow does, what it starts from and what it produces, and anything it sends or changes. No lists, no headings, no node ids.",
     "",
     "The node kinds it uses:",
     ...kinds.map((k) => `- ${k}: ${NODE_GUIDE[k]}`),
   ].join("\n");
+
   const prompt = `<workflow>\n${JSON.stringify(forModel(workflow))}\n</workflow>`;
   const answer = await ask({ description: "explain", ...options }, prompt, system, signal, onText);
   return { text: answer.text.trim(), meta: answer.meta };
@@ -484,6 +516,7 @@ export async function createFromClient(
   const inner = isObject(raw) && isObject(raw.workflow) && !("nodes" in raw) ? raw.workflow : raw;
   const { workflow, problems } = checkGenerated(inner);
   if (!workflow || problems.length) return { ok: false, problems };
+
   const { schedule: _s, mcp: _m, webhook: _w, ...rest } = workflow;
   const id = `wf-${Date.now().toString(36)}${randomBytes(3).toString("hex")}`;
   const saved = await save({ ...rest, id, nodes: layOut(workflow) });
