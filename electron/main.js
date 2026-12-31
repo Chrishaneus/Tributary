@@ -197,6 +197,35 @@ function openLink(target) {
   }
 }
 
+/** What pages may ask for: only writing to the clipboard, for the Copy buttons. */
+const ALLOWED_PERMISSIONS = new Set(["clipboard-sanitized-write"]);
+
+/**
+ * Keeps every page the app ever opens, not just the main window, to the app itself: links to other sites
+ * open in the default browser, nothing is embedded, and camera, microphone, location and so on are refused.
+ * @param {string} url The app's address.
+ */
+function restrictPages(url) {
+  session.defaultSession.setPermissionRequestHandler((_contents, permission, answer) =>
+    answer(ALLOWED_PERMISSIONS.has(permission)),
+  );
+  session.defaultSession.setPermissionCheckHandler((_contents, permission) => ALLOWED_PERMISSIONS.has(permission));
+
+  app.on("web-contents-created", (_event, contents) => {
+    contents.on("will-attach-webview", (event) => event.preventDefault());
+    contents.setWindowOpenHandler(({ url: target }) => {
+      openLink(target);
+      return { action: "deny" };
+    });
+    contents.on("will-navigate", (event, target) => {
+      if (new URL(target).origin !== url) {
+        event.preventDefault();
+        openLink(target);
+      }
+    });
+  });
+}
+
 /** @param {string} url */
 function createWindow(url) {
   const mainWindow = new BrowserWindow({
@@ -210,18 +239,6 @@ function createWindow(url) {
     // A hidden window still renders and runs at full speed, so tests can drive it.
     paintWhenInitiallyHidden: true,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: !hidden },
-  });
-
-  // Links to other sites open in the default browser; the window only ever shows the app.
-  mainWindow.webContents.setWindowOpenHandler(({ url: target }) => {
-    openLink(target);
-    return { action: "deny" };
-  });
-  mainWindow.webContents.on("will-navigate", (event, target) => {
-    if (new URL(target).origin !== url) {
-      event.preventDefault();
-      openLink(target);
-    }
   });
 
   // The editor asks before leaving with unsaved changes. A browser shows its own prompt; Electron
@@ -332,6 +349,7 @@ if (stdioMode) {
 
       appUrl = url;
       await signIn(url, password);
+      restrictPages(url);
       buildMenu(() => mainWindow);
       mainWindow = createWindow(url);
       mainWindow.on("closed", () => (mainWindow = undefined));

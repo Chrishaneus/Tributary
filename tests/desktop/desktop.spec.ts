@@ -55,6 +55,18 @@ test("opens the editor signed in, and runs a workflow", async () => {
   await expect(page.locator(".result pre")).toContainText("[mock");
 });
 
+test("refuses the camera, the location and notifications, but can copy text", async () => {
+  const states = await page.evaluate(async () => {
+    const stateOf = async (name: string) => (await navigator.permissions.query({ name: name as PermissionName })).state;
+
+    return [await stateOf("camera"), await stateOf("geolocation"), await stateOf("notifications")];
+  });
+
+  expect(states).toEqual(["denied", "denied", "denied"]);
+  // Rejects when copying is refused.
+  await page.evaluate(() => navigator.clipboard.writeText("copied"));
+});
+
 test("saves workflows in the user-data folder", async () => {
   await page.locator(".wf-name").fill("Desktop saved");
   await page.keyboard.press("Control+s");
