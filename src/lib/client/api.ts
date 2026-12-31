@@ -26,12 +26,17 @@ export type GenerateEvent =
  * Posts JSON to a route that streams newline-delimited events, passing them on, and returns the final
  * result; throws with the route's error.
  */
-async function streamedPost<T>(
-  url: string,
-  body: unknown,
-  signal: AbortSignal | undefined,
-  onEvent: (event: GenerateEvent) => void,
-): Promise<T> {
+async function streamedPost<T>({
+  url,
+  body,
+  signal,
+  onEvent,
+}: {
+  url: string;
+  body: unknown;
+  signal?: AbortSignal;
+  onEvent: (event: GenerateEvent) => void;
+}): Promise<T> {
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
@@ -312,7 +317,7 @@ export const api = {
    * on its progress as it happens.
    */
   generateWorkflow: (body: GenerateBody, signal?: AbortSignal, onEvent: (e: GenerateEvent) => void = () => {}) =>
-    streamedPost<GenerateResult>("/api/generate", body, signal, onEvent),
+    streamedPost<GenerateResult>({ url: "/api/generate", body, signal, onEvent }),
   /** A plain-language summary of a workflow, passed on as it's written. */
   explainWorkflow: (
     body: {
@@ -322,7 +327,7 @@ export const api = {
     },
     signal?: AbortSignal,
     onEvent: (e: GenerateEvent) => void = () => {},
-  ) => streamedPost<{ text: string }>("/api/generate/explain", body, signal, onEvent),
+  ) => streamedPost<{ text: string }>({ url: "/api/generate/explain", body, signal, onEvent }),
   /** Instructions for writing a workflow, to paste into any LLM chat. */
   workflowFormat: () =>
     fetch("/api/workflow-format").then(async (r) => {
@@ -335,12 +340,17 @@ export const api = {
 };
 
 /** Starts a run and calls `onEvent` for each streamed event until the run ends. */
-export async function runWorkflow(
-  workflow: Workflow,
-  input: string,
-  onEvent: (event: RunEvent) => void,
-  signal: AbortSignal,
-): Promise<void> {
+export async function runWorkflow({
+  workflow,
+  input,
+  onEvent,
+  signal,
+}: {
+  workflow: Workflow;
+  input: string;
+  onEvent: (event: RunEvent) => void;
+  signal: AbortSignal;
+}): Promise<void> {
   const response = await fetch("/api/run", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

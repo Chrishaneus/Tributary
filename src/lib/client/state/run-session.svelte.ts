@@ -56,7 +56,7 @@ export class RunSession {
     this.log = [{ time: now(), text: "Run started", kind: "info" }];
 
     try {
-      await runWorkflow(workflow, input, (event) => this.#handle(event), controller.signal);
+      await runWorkflow({ workflow, input, onEvent: (event) => this.#handle(event), signal: controller.signal });
     } catch (err) {
       this.#write(controller.signal.aborted ? "Run cancelled" : (err as Error).message, "error");
     } finally {
