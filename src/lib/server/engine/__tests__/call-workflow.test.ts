@@ -41,6 +41,7 @@ describe("Call workflow", () => {
         ),
       ),
     );
+
     const r = recorder();
     await runWorkflow(caller("main", "shout"), "hi", r.emit, signal());
 
@@ -58,6 +59,7 @@ describe("Call workflow", () => {
         ),
       ),
     );
+
     const r = recorder();
     await runWorkflow(caller("main", "two"), "x", r.emit, signal());
     expect(JSON.parse(r.end().outputs.o)).toEqual({ first: "x", second: "x" });
@@ -66,6 +68,7 @@ describe("Call workflow", () => {
   it("stops a loop of calls", async () => {
     await saveWorkflow(caller("ping", "pong"));
     await saveWorkflow(caller("pong", "ping"));
+
     const r = recorder();
     await runWorkflow(caller("ping", "pong"), "x", r.emit, signal());
     expect(r.end().ok).toBe(false);
@@ -88,6 +91,7 @@ describe("Call workflow", () => {
         ),
       ),
     );
+
     const r = recorder();
     await runWorkflow(caller("main", "broken"), "not json", r.emit, signal());
     expect(r.end().error).toMatch(/^"broken" failed: /);

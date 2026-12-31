@@ -6,6 +6,7 @@ import { fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";
 
 const net = fakeNetwork();
 const API = "https://api.telegram.org/bot123:secret-token";
+
 beforeAll(() => {
   process.env.SECRET_TELEGRAM_BOT_TOKEN = "123:secret-token";
 });
@@ -81,6 +82,7 @@ describe("Telegram node", () => {
         date: new Date(1798000000 * 1000).toISOString(),
       },
     ]);
+
     expect(net.calls[0].json).toEqual({ limit: 10, allowed_updates: ["message", "channel_post"] });
   });
 

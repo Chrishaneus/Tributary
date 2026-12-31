@@ -75,6 +75,7 @@ describe("OpenAI-compatible providers", () => {
       stream: true,
       max_tokens: NODE_DEFAULTS.claude.config.maxTokens,
     });
+
     expect(net.calls[0].headers.authorization).toBeUndefined();
   });
 
@@ -87,6 +88,7 @@ describe("OpenAI-compatible providers", () => {
       required: ["urgency"],
       additionalProperties: false,
     };
+
     const result = await runClaude(
       claude({ provider: "openai", model: "gpt-5", outputFormat: "json", jsonSchema: JSON.stringify(schema) }),
       "Triage this",
@@ -94,6 +96,7 @@ describe("OpenAI-compatible providers", () => {
       () => {},
       signal(),
     );
+
     expect(JSON.parse(result.text)).toEqual({ urgency: "urgent" });
     expect(net.calls[0].headers.authorization).toBe("Bearer sk-test");
     expect(net.calls[0].json).toMatchObject({
@@ -114,6 +117,7 @@ describe("OpenAI-compatible providers", () => {
             "[DONE]",
           ])
         : sse([chunk({ content: "The data says 42." }, "stop"), "[DONE]"]);
+
     net.routes["GET https://example.com/data"] = () => new Response("answer: 42");
     const config: AgentConfig = {
       ...NODE_DEFAULTS.agent.config,
@@ -121,6 +125,7 @@ describe("OpenAI-compatible providers", () => {
       model: "llama3.3",
       httpTool: true,
     };
+
     const progress: string[] = [];
     const result = await runAgent(
       config,
@@ -132,9 +137,11 @@ describe("OpenAI-compatible providers", () => {
         onProgress: (line) => progress.push(line),
       },
     );
+
     expect(result.text).toBe("The data says 42.");
     expect(progress).toEqual(["http_request https://example.com/data"]);
     expect(result.meta).toMatchObject({ turns: 2, toolCalls: [{ name: "http_request", ok: true }] });
+
     const second = net.calls.filter((c) => c.url.endsWith("/chat/completions"))[1].json as {
       messages: unknown[];
       tools: unknown[];

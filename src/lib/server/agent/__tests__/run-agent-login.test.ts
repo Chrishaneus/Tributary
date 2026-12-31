@@ -26,6 +26,7 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
         parent_tool_use_id: null,
         message: { content: [{ type: "tool_use", id: "t1", name: "mcp__workflow__http_request", input }] },
       };
+
       const toolResult = await servers.workflow.tools[0].handler(input);
       yield {
         type: "assistant",
@@ -74,6 +75,7 @@ it("runs the node's tools in this app when Claude Code calls them", async () => 
     { signal: new AbortController().signal, policy: { blockPrivate: true, allowedHosts: [] } },
     { onText: () => {}, onProgress: (line) => progress.push(line) },
   );
+
   expect(fetched).toEqual(["https://example.com/"]);
   expect(text).toContain("page body");
   expect(progress).toEqual(["http_request GET https://example.com/"]);

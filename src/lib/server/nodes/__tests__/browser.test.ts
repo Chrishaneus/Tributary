@@ -34,6 +34,7 @@ beforeAll(async () => {
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
   try {
     const { chromium } = await import("playwright-core");
     await (await chromium.launch({ executablePath })).close();

@@ -11,6 +11,7 @@ const replies: Record<string, unknown>[] = [];
 
 vi.mock("@anthropic-ai/sdk", () => {
   class APIError extends Error {}
+
   class Anthropic {
     static APIError = APIError;
     beta = {
@@ -23,6 +24,7 @@ vi.mock("@anthropic-ai/sdk", () => {
       },
     };
   }
+
   return { default: Anthropic };
 });
 
@@ -34,6 +36,7 @@ const config = (patch: Partial<ClassifyConfig> = {}): ClassifyConfig => ({
   categories: ["billing", "bug"],
   ...patch,
 });
+
 const reply = (json: unknown) =>
   replies.push({ model: "m", stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(json) }], usage });
 const signal = new AbortController().signal;
@@ -52,6 +55,7 @@ describe("classify", () => {
     expect(result).toMatchObject({ category: "billing", reason: "mentions an invoice" });
     const format = (requests[0].output_config as { format: { schema: { properties: { category: unknown } } } }).format;
     expect(format.schema.properties.category).toEqual({ type: "string", enum: ["billing", "bug", "other"] });
+
     const messages = requests[0].messages as { content: string }[];
     expect(messages[0].content).toContain("- billing\n- bug");
     expect(messages[0].content).toContain("<text>\nWhere is my invoice?\n</text>");

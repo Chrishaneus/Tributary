@@ -12,6 +12,7 @@ const received: {
   data: string;
   user?: string;
 }[] = [];
+
 let server: SMTPServer;
 let port = 0;
 
@@ -34,6 +35,7 @@ beforeAll(async () => {
       });
     },
   });
+
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   port = (server.server.address() as AddressInfo).port;
 });
@@ -54,6 +56,7 @@ const request = (patch: Partial<EmailRequest> = {}): EmailRequest => ({
   smtpSecret: "SMTP_URL",
   ...patch,
 });
+
 const useServer = () => (process.env.SECRET_SMTP_URL = `smtp://robot%40example.com:pw@127.0.0.1:${port}`);
 
 describe("Email node", () => {
@@ -86,6 +89,7 @@ describe("Email node", () => {
       ],
       [edge("t", "e"), edge("e", "o")],
     );
+
     await runWorkflow(workflow, "invoice 7", r.emit, new AbortController().signal);
     expect(r.end().outputs.o).toBe("invoice 7");
     expect(received[0].data).toContain("Subject: Re: invoice 7");

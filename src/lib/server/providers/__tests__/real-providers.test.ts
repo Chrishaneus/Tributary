@@ -33,6 +33,7 @@ describe.skipIf(!optedIn || !chosen.length)("real providers", () => {
         () => {},
         AbortSignal.timeout(120_000),
       );
+
       expect(result.text).toMatch(/pong/i);
       expect(result.meta.provider).toBe(p.id);
     },
@@ -54,7 +55,9 @@ describe.skipIf(!optedIn || !chosen.length)("real providers", () => {
         },
         AbortSignal.timeout(300_000),
       );
+
       expect(result.kind).toBe("workflow");
+
       if (result.kind === "workflow") {
         expect(result.problems).toEqual([]);
         expect(result.workflow.nodes.map((n) => n.data.kind)).toEqual(

@@ -43,9 +43,11 @@ describe("MCP servers settings", () => {
       env: {},
       cwd: " ",
     });
+
     expect(saved).toEqual({ name: "files", type: "stdio", command: "npx", args: ["-y", "server"], env: {} });
     expect(await fileContents()).toEqual({ mcpServers: { files: { command: "npx", args: ["-y", "server"] } } });
     expect((await stat(file)).mode & 0o777).toBe(0o600);
+
     // Workflows see the new server straight away.
     expect(Object.keys(await loadServers())).toEqual(["files"]);
   });
@@ -83,6 +85,7 @@ describe("MCP servers settings", () => {
         c: { command: "node" },
       },
     });
+
     await saveServer(
       { name: "renamed", type: "http", url: "https://b2.example/mcp", headers: { Authorization: HIDDEN_VALUE } },
       "b",
@@ -122,6 +125,7 @@ describe("MCP servers settings", () => {
         b: { url: "https://b.example/mcp", oauth: { clientId: "app-2", clientSecret: "{{secret.B}}" } },
       },
     });
+
     const [a, b] = await readServerSettings();
     expect(a).toMatchObject({ oauth: { clientId: "app-1", clientSecret: HIDDEN_VALUE, scope: "read" } });
     expect(b).toMatchObject({ oauth: { clientId: "app-2", clientSecret: "{{secret.B}}" } });
@@ -201,9 +205,11 @@ describe("MCP servers settings", () => {
     for (const host of ["localhost", "localhost:3000", "127.0.0.1:5173", "[::1]:3000"]) {
       expect(mayChangeServers(host, false)).toBe(true);
     }
+
     for (const host of [null, "evil.example", "localhost.evil.example", "192.168.1.5:3000", "127.0.0.1.nip.io"]) {
       expect(mayChangeServers(host, false)).toBe(false);
     }
+
     expect(mayChangeServers("evil.example", true)).toBe(true);
   });
 });

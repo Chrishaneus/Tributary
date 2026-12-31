@@ -91,6 +91,7 @@ describe("/api/run", () => {
   it("streams run events as newline-delimited JSON", async () => {
     const response = await call<Response>(run.POST, { request: json("POST", { workflow, input: "hello" }) });
     expect(response.headers.get("content-type")).toContain("application/x-ndjson");
+
     const events = (await response.text())
       .trim()
       .split("\n")
@@ -135,6 +136,7 @@ describe("request bodies", () => {
       expect(isHttpError(err) && err.status).toBe(400);
       expect(isHttpError(err) && err.body.message).toMatch(/sampleInput must be a string/);
     }
+
     expect(await statusOf(() => call(run.POST, { request: json("POST", { workflow: bad }) }))).toBe(400);
     expect(await statusOf(() => call(run.POST, { request: json("POST", { workflow, input: 3 }) }))).toBe(400);
   });
@@ -166,6 +168,7 @@ describe("webhooks", async () => {
       { id: "e2", source: "tpl", target: "o" },
     ],
   };
+
   const callHook = (id: string, token: string | null, body: unknown) =>
     call<Response>(hook.POST, {
       params: { id },
@@ -205,6 +208,7 @@ describe("webhooks", async () => {
       params: { id: "hooked" },
       request: json("PUT", { ...echoWorkflow, webhook: { token: "forged" } }),
     });
+
     const after = await (await call<Response>(one.GET, { params: { id: "hooked" } })).json();
     expect(after.webhook.token).toBe(before.webhook.token);
 
@@ -227,6 +231,7 @@ describe("webhooks", async () => {
       },
       resolve,
     });
+
     expect(response.status).toBe(200);
   });
 });
@@ -279,6 +284,7 @@ describe("/api/approvals", async () => {
       new AbortController().signal,
       (i) => (id = i),
     );
+
     const listed = await (await call<Response>(listRoute.GET, {})).json();
     expect(listed).toEqual([expect.objectContaining({ id, message: "Go?" })]);
 

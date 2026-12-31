@@ -10,6 +10,7 @@ const sent: {
   sql: string;
   params?: unknown[];
 }[] = [];
+
 let rows: Record<string, unknown>[] = [];
 vi.mock("pg", () => ({
   default: {
@@ -36,6 +37,7 @@ const config = (patch: Partial<DatabaseConfig>): DatabaseConfig => ({
   maxRows: 100,
   ...patch,
 });
+
 const query = (patch: Partial<DatabaseConfig>, params: string[] = []) =>
   runQuery(config(patch), params, new AbortController().signal, open);
 
@@ -44,11 +46,13 @@ beforeAll(async () => {
   tempFolder = await mkdtemp(path.join(tmpdir(), "db-"));
   process.env.FILES_DIR = tempFolder;
   await mkdir(tempFolder, { recursive: true });
+
   const db = new DatabaseSync(path.join(tempFolder, "shop.db"));
   db.exec(`CREATE TABLE orders (id INTEGER, customer TEXT, total REAL);
     INSERT INTO orders VALUES (1, 'ann', 10.5), (2, 'bo', 3), (3, 'ann', 7);`);
   db.close();
 });
+
 afterAll(async () => {
   delete process.env.FILES_DIR;
   delete process.env.SECRET_DATABASE_URL;

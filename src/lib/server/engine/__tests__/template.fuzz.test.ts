@@ -38,6 +38,7 @@ const piece = fc.oneof(
     "\\",
   ),
 );
+
 const text = fc.array(piece, { maxLength: 12 }).map((parts) => parts.join(""));
 const outputs = fc.record({ a: text, "b-2": text }).map((o) => new Map(Object.entries(o)) as Map<string, string>);
 const vars = fc.option(fc.record({ item: text, index: text }), { nil: undefined });
@@ -105,6 +106,7 @@ describe("renderTemplateWithSecrets with random input", () => {
         } catch (err) {
           message = (err as Error).message;
         }
+
         expect(message).toMatch(/NOT_SET/);
         expect(message).not.toContain(SECRET);
       }),

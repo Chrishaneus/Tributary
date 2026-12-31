@@ -58,6 +58,7 @@ describe("Git node on GitHub", () => {
     fakeApi([
       { number: 7, title: "Bug", html_url: "u", user: { login: "ann" }, labels: [{ name: "bug" }], extra: "x" },
     ]);
+
     const result = await runGit(request({}), signal(), open);
     expect(JSON.parse(result.text)).toEqual([
       { number: 7, title: "Bug", url: "u", author: "ann", labels: ["bug"], pullRequest: false },
@@ -69,6 +70,7 @@ describe("Git node on GitHub", () => {
       { number: 3, title: "Fix", body: "b", user: { login: "bo" }, html_url: "u", state: "open" },
       "diff --git a b",
     );
+
     const result = await runGit(request({ action: "get-pr", number: "3" }), signal(), open);
     expect((api.mock.calls[1][1]!.headers as Record<string, string>).Accept).toBe("application/vnd.github.diff");
     expect(JSON.parse(result.text)).toMatchObject({ number: 3, title: "Fix", diff: "diff --git a b" });
@@ -82,6 +84,7 @@ describe("Git node on GitHub", () => {
       signal(),
       open,
     );
+
     const init = api.mock.calls[0][1]!;
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body as string)).toEqual({ title: "T", body: "B" });
@@ -112,6 +115,7 @@ describe("Git node on GitHub", () => {
         base: { ref: "trunk" },
       },
     );
+
     const result = await runGit(
       request({ action: "create-pr", sourceBranch: "fix", title: "Fix", body: "Why", draft: true, tokenSecret: "GH" }),
       signal(),
@@ -263,6 +267,7 @@ describe("Git node on GitLab", () => {
         { iid: 2, prepared_at: null, changes: [] },
         { iid: 2, prepared_at: "2026-12-22T02:23:11Z", changes: [{ new_path: "a.ts", diff: "+x" }] },
       );
+
       const result = runGit(request({ provider: "gitlab", action: "get-pr", number: "2" }), signal(), open);
       await vi.advanceTimersByTimeAsync(2000);
       expect(JSON.parse((await result).text).diff).toBe("--- a.ts\n+x");
@@ -287,6 +292,7 @@ describe("Git node on GitLab", () => {
       },
       { iid: 8, state: "closed", target_branch: "release" },
     );
+
     const created = await runGit(
       request({
         provider: "gitlab",
@@ -328,6 +334,7 @@ describe("Git node on GitLab", () => {
       signal(),
       open,
     );
+
     expect(sent(api, 2)).toBe("PUT https://gitlab.com/api/v4/projects/octo%2Frepo/merge_requests/8");
     expect(sentBody(api, 2)).toEqual({ target_branch: "release", state_event: "close" });
   });
@@ -368,6 +375,7 @@ describe("Git node on GitLab", () => {
       { iid: 9, merge_status: "can_be_merged" },
       { iid: 9, state: "merged", merge_commit_sha: "aaa111" },
     );
+
     const squashed = await runGit(
       request({
         provider: "gitlab",
@@ -401,6 +409,7 @@ describe("Git node on GitLab", () => {
   it("waits until GitLab knows a merge request can be merged", async () => {
     process.env.SECRET_GH = "glpat";
     vi.useFakeTimers();
+
     try {
       const api = fakeApi(
         { iid: 8, detailed_merge_status: "checking" },
@@ -408,11 +417,13 @@ describe("Git node on GitLab", () => {
         { iid: 8, detailed_merge_status: "mergeable" },
         { iid: 8, state: "merged", merge_commit_sha: "abc" },
       );
+
       const merged = runGit(
         request({ provider: "gitlab", action: "merge-pr", number: "8", tokenSecret: "GH" }),
         signal(),
         open,
       );
+
       await vi.advanceTimersByTimeAsync(2000);
       expect(JSON.parse((await merged).text)).toMatchObject({ merged: true, sha: "abc" });
       expect(sent(api, 3)).toBe("PUT https://gitlab.com/api/v4/projects/octo%2Frepo/merge_requests/8/merge");
@@ -447,11 +458,13 @@ describe("Git node on Phabricator", () => {
       tokenSecret: "GH",
       ...patch,
     });
+
   /** The method and parameters of the n-th Conduit call. */
   const conduitCall = (api: ReturnType<typeof fakeApi>, n: number) => {
     const form = new URLSearchParams(api.mock.calls[n][1]!.body as string);
     return { url: String(api.mock.calls[n][0]), params: JSON.parse(form.get("params")!), output: form.get("output") };
   };
+
   const ok = (result: unknown) => ({ result, error_code: null, error_info: null });
 
   it("lists open tasks, with the token inside the parameters", async () => {
@@ -482,6 +495,7 @@ describe("Git node on Phabricator", () => {
       ok({ data: [{ id: 99 }] }),
       ok("diff --git a b"),
     );
+
     const result = await runGit(phab({ action: "get-pr", number: "D34" }), signal(), open);
     expect(conduitCall(api, 0).params.constraints).toEqual({ ids: [34] });
     expect(conduitCall(api, 1).params.constraints).toEqual({ phids: ["PHID-DIFF-1"] });
@@ -569,6 +583,7 @@ describe("Git node on Phabricator", () => {
   it("never repeats the token from an error that quotes it", async () => {
     process.env.SECRET_GH = "api-secretvalue";
     fakeApi({ result: null, error_code: "ERR-INVALID-AUTH", error_info: 'API token "api-secretvalue" is not valid.' });
+
     const error = await runGit(phab({}), signal(), open).catch((e: Error) => e.message);
     expect(error).toBe(
       'Phabricator answered ERR-INVALID-AUTH: API token "[the token]" is not valid. Check the API token.',
@@ -576,6 +591,7 @@ describe("Git node on Phabricator", () => {
 
     vi.restoreAllMocks();
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("bad credentials api-secretvalue", { status: 401 }));
+
     const http = await runGit(phab({}), signal(), open).catch((e: Error) => e.message);
     expect(http).not.toContain("api-secretvalue");
   });

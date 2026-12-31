@@ -24,6 +24,7 @@ describe("Slack node", () => {
   it("passes its input on and records what it sent", async () => {
     process.env.SECRET_SLACK_WEBHOOK_URL = HOOK;
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
+
     const r = recorder();
     const workflow = makeWorkflow(
       [node("t", "trigger"), node("s", "slack", { text: "New: {{input}}" }), node("o", "output")],
@@ -82,6 +83,7 @@ describe("Teams node", () => {
     process.env.SECRET_TEAMS_WEBHOOK_URL = "https://prod.workflows.test/hooks/1";
     const api = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 202 }));
     await postChatMessage("teams", "**Build** failed", "TEAMS_WEBHOOK_URL", signal(), open);
+
     const body = JSON.parse(api.mock.calls[0][1]!.body as string);
     expect(body.type).toBe("message");
     expect(body.attachments[0].contentType).toBe("application/vnd.microsoft.card.adaptive");

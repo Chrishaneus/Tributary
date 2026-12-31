@@ -26,6 +26,7 @@ describe("requireSecret", () => {
     process.env.SECRET_TEST_BOT = "bot-value";
     try {
       expect(requireSecret(" TEST_BOT ", "bot token")).toBe("bot-value");
+
       // An empty or invalid name used to go out as the text "{{secret.}}".
       expect(() => requireSecret("", "bot token")).toThrow("Enter the name of the secret that holds the bot token.");
       expect(() => requireSecret(undefined, "API key")).toThrow("holds the API key");

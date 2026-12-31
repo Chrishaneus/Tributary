@@ -33,6 +33,7 @@ describe("named inputs", () => {
     expect(
       renderTemplate("{{inputs.Read the feed}} / {{ inputs.read the feed }} / {{inputs.fetch-1}}", "", outputs),
     ).toBe("news / news / news");
+
     // Two inputs with one name: the first connection wins.
     expect(renderTemplate("{{inputs.WEATHER}}", "", outputs)).toBe("sunny");
     expect(renderTemplate("[{{inputs.Nope}}] {{node.a}}", "", outputs)).toBe("[] alpha");

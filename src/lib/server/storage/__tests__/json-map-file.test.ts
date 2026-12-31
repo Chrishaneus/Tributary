@@ -32,6 +32,7 @@ describe("JSON map files", () => {
     await writeFile(file, '{"kept": {"n": 1}, broken');
     await store.update("new", () => ({ n: 2 }));
     expect(await store.readAll()).toEqual({ new: { n: 2 } });
+
     const aside = (await readdir(dir)).find((f) => f.startsWith("things.json.broken-"))!;
     expect(await readFile(path.join(dir, aside), "utf8")).toBe('{"kept": {"n": 1}, broken');
     expect(error).toHaveBeenCalledWith(expect.stringContaining("wasn't valid JSON"));
@@ -40,11 +41,13 @@ describe("JSON map files", () => {
   it("refuses a file it can't read, rather than take it for an empty one", async () => {
     await writeFile(file, JSON.stringify({ kept: { n: 1 } }));
     await chmod(file, 0o000);
+
     try {
       await expect(store.update("new", () => ({ n: 2 }))).rejects.toThrow("Couldn't read the things file");
     } finally {
       await chmod(file, 0o600);
     }
+
     expect(JSON.parse(await readFile(file, "utf8"))).toEqual({ kept: { n: 1 } });
   });
 });

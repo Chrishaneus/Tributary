@@ -38,6 +38,7 @@ describe("DraftStore", () => {
     const { store } = setup();
     const workflow = { ...makeWorkflow(), webhook: { token: "secret-token" }, updatedAt: "2026-01-01T00:00:00.000Z" };
     expect(store.save(workflow, "2026-01-01T00:00:00.000Z")).toBe(true);
+
     const draft = store.get(workflow.id)!;
     expect(draft.workflow.webhook).toBeUndefined();
     expect(draft.workflow.updatedAt).toBeUndefined();
@@ -71,6 +72,7 @@ describe("DraftStore", () => {
     const old = makeWorkflow("Old");
     store.save(old);
     advance(DRAFT_MAX_AGE_MS - 1000);
+
     const recent = makeWorkflow("Recent");
     store.save(recent);
     advance(2000);
@@ -85,6 +87,7 @@ describe("DraftStore", () => {
     expect(store.enabled).toBe(false);
     expect(store.list()).toEqual([]);
     expect(store.save(makeWorkflow())).toBe(false);
+
     // The choice is kept in the browser, so a new store (a reload) sees it.
     expect(new DraftStore(storage).enabled).toBe(false);
     store.setEnabled(true);
@@ -94,12 +97,14 @@ describe("DraftStore", () => {
   it("fails quietly without storage or when the browser refuses", () => {
     expect(new DraftStore(undefined).save(makeWorkflow())).toBe(false);
     expect(new DraftStore(undefined).list()).toEqual([]);
+
     const full = {
       ...memoryStorage(),
       setItem: () => {
         throw new DOMException("full", "QuotaExceededError");
       },
     };
+
     expect(new DraftStore(full).save(makeWorkflow())).toBe(false);
   });
 });
@@ -107,24 +112,29 @@ describe("DraftStore", () => {
 describe("comparing drafts with saved copies", () => {
   it("ignores key order, canvas-only fields, the webhook and the save time", () => {
     const workflow = makeWorkflow();
+
     // The same content with its keys in reverse order, as a server might send it back.
     const reverseKeys = (value: unknown): unknown => {
       if (Array.isArray(value)) return value.map(reverseKeys);
       if (!value || typeof value !== "object") return value;
+
       return Object.fromEntries(
         Object.entries(value)
           .reverse()
           .map(([k, v]) => [k, reverseKeys(v)]),
       );
     };
+
     const reordered = reverseKeys(workflow) as Workflow;
     expect(JSON.stringify(reordered)).not.toBe(JSON.stringify(workflow));
+
     const saved = {
       ...reordered,
       updatedAt: "2026-01-01T00:00:00.000Z",
       webhook: { token: "t" },
       nodes: reordered.nodes.map((n) => ({ ...n, selected: true })),
     };
+
     expect(sameContent(workflow, saved)).toBe(true);
     expect(sameContent(workflow, { ...saved, name: "Renamed" })).toBe(false);
   });
@@ -137,6 +147,7 @@ describe("comparing drafts with saved copies", () => {
     advance(1000);
     store.save(neverSaved);
     advance(1000);
+
     const changed = { ...makeWorkflow("Changed"), updatedAt: "2026-01-02T00:00:00.000Z" };
     store.save({ ...changed, name: "Changed, edited" }, changed.updatedAt);
 
@@ -152,6 +163,7 @@ describe("comparing drafts with saved copies", () => {
     const { store } = setup();
     const workflow = { ...makeWorkflow(), updatedAt: "2026-01-01T00:00:00.000Z" };
     store.save({ ...workflow, name: "Edited" }, workflow.updatedAt);
+
     const draft = store.get(workflow.id)!;
     expect(savedSinceDraft(draft, [workflow])).toBe(false);
     expect(savedSinceDraft(draft, [{ ...workflow, updatedAt: "2026-01-03T00:00:00.000Z" }])).toBe(true);

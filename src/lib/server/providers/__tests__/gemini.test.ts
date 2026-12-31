@@ -64,6 +64,7 @@ describe("Gemini", () => {
       outputFormat: "json",
       jsonSchema: JSON.stringify(schema),
     };
+
     await runClaude(config, "q", "", () => {}, signal());
     expect(net.calls[0].json).toMatchObject({
       generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema },
@@ -85,6 +86,7 @@ describe("Gemini", () => {
       model: "gemini-2.5-flash",
       httpTool: true,
     };
+
     const result = await runAgent(
       config,
       "Read it",
@@ -95,6 +97,7 @@ describe("Gemini", () => {
         onProgress: () => {},
       },
     );
+
     expect(result.text).toBe("It says 42.");
     const second = net.calls.filter((c) => c.url.includes(":streamGenerateContent"))[1].json as {
       contents: unknown[];
@@ -105,6 +108,7 @@ describe("Gemini", () => {
         }[];
       }[];
     };
+
     expect(second.tools[0].functionDeclarations[0].name).toBe("http_request");
     expect(second.contents.slice(1)).toEqual([
       { role: "model", parts: [call] },

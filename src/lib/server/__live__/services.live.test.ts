@@ -36,6 +36,7 @@ const gitRequest = (patch: Partial<GitRequest>): GitRequest => ({
   ...NODE_DEFAULTS.git.config,
   ...patch,
 });
+
 const git = async (patch: Partial<GitRequest>) => {
   const result = await runGit(gitRequest(patch), signal(), open);
   try {
@@ -85,6 +86,7 @@ describe("Mailpit (Email node)", () => {
     ).catch((err) => {
       throw new Error(`${(err as Error).message} ${START}`);
     });
+
     const found = await (
       await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`subject:"${subject}"`)}`)
     ).json();
@@ -108,8 +110,10 @@ describe("Phorge (Git node, Phabricator)", () => {
 
   it("makes, lists and comments on tasks", async () => {
     if (!(await reachable(PHORGE))) throw new Error(`Phorge isn't running. ${START}`);
+
     const task = await phab({ action: "create-issue", title: `Task ${runId}`, body: "From the live tests" });
     expect(task.number).toMatch(/^T\d+$/);
+
     const tasks = await phab({ action: "list-issues" });
     expect(tasks).toContainEqual(expect.objectContaining({ number: task.number, title: `Task ${runId}` }));
     expect(await phab({ action: "comment", number: task.number, body: "A comment" })).toMatchObject({
@@ -126,6 +130,7 @@ describe("Phorge (Git node, Phabricator)", () => {
       body: "Why",
       testPlan: "Ran it",
     });
+
     expect(rev.number).toMatch(/^D\d+$/);
 
     const got = await phab({ action: "get-pr", number: rev.number });
@@ -149,6 +154,7 @@ describe("Phorge (Git node, Phabricator)", () => {
       phabricatorUrl: PHORGE,
       phabricatorTokenSecret: "PHABRICATOR_TOKEN",
     };
+
     const [tool] = await toolsFor(config, open);
     const read = await tool.run(
       { provider: "phabricator", action: "get-pr", number: rev.number },
@@ -174,6 +180,7 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab (Git node)"
       tokenSecret: "GITLAB_TOKEN",
       ...patch,
     });
+
   const branch = `live-${runId}`;
 
   /** Pushes a commit on a new branch through GitLab's API, so there's something to merge. */
@@ -203,14 +210,17 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab (Git node)"
     await commitOnBranch();
     const mr = await gitlab({ action: "create-pr", sourceBranch: branch, title: `MR ${runId}`, draft: true });
     expect(mr).toMatchObject({ title: `Draft: MR ${runId}`, draft: true, sourceBranch: branch, targetBranch: "main" });
+
     const n = String(mr.number);
 
     expect(await gitlab({ action: "comment-pr", number: n, body: "Looks good" })).toHaveProperty("id");
     expect((await gitlab({ action: "get-pr", number: n })).diff).toContain(`${runId}.txt`);
+
     // A draft can't be merged, so take the draft off by renaming it.
     expect(await gitlab({ action: "update-pr", number: n, title: `MR ${runId}` })).toMatchObject({ draft: false });
 
     await expect(gitlab({ action: "merge-pr", number: n, mergeMethod: "rebase" })).rejects.toThrow(/can't rebase/);
+
     // The node waits while GitLab works out whether it can merge.
     const merged = await gitlab({ action: "merge-pr", number: n, mergeMethod: "squash", title: `Squash ${runId}` });
     expect(merged).toMatchObject({ merged: true, sha: expect.any(String) });

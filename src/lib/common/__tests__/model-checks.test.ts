@@ -44,6 +44,7 @@ const MODELS: ModelOption[] = [
     webTools: false,
   },
 ];
+
 const api: ModelList = { models: MODELS, source: "api" };
 const options = { models: api, serverDefault: "claude-opus-5-5" };
 
@@ -81,6 +82,7 @@ describe("model checks", () => {
       ),
       defaultModel: "claude-gone-9",
     };
+
     expect(messages(workflow)).toEqual([
       'warning: The default model "claude-gone-9" isn\'t one of the models this account can use: it may be retired, mistyped or from another account. Try Claude Opus 5.5 (claude-opus-5-5).',
     ]);
@@ -115,6 +117,7 @@ describe("model checks", () => {
       ),
       defaultModel: "claude-tiny-1",
     };
+
     expect(messages(workflow, "c")).toEqual([
       "error: Claude Tiny 1 doesn't take an effort setting.",
       "error: Claude Tiny 1 answers with at most 8,000 max tokens.",
@@ -134,6 +137,7 @@ describe("model checks", () => {
       ],
       [edge("t", "same"), edge("t", "gone"), edge("t", "ok")],
     );
+
     expect(messages(workflow, "same")).toEqual([
       "warning: The fallback model is the same as the model, so it won't help.",
     ]);
@@ -202,6 +206,7 @@ describe("models per provider", () => {
       },
     ],
   };
+
   const ollamaModels: ModelList = {
     models: [
       { id: "llama3.3", label: "llama3.3" },
@@ -209,6 +214,7 @@ describe("models per provider", () => {
     ],
     source: "api",
   };
+
   const messages = (workflow: ReturnType<typeof makeWorkflow>, id: string) =>
     validateWorkflow(workflow, {
       models: { models: MODELS, source: "api" },
@@ -230,6 +236,7 @@ describe("models per provider", () => {
       ],
       ["local", "typo", "vertex", "gone"].map((id) => edge("t", id)),
     );
+
     expect(messages(workflow, "local")).toEqual([]);
     expect(messages(workflow, "typo")).toEqual([
       'warning: The model "llama9" isn\'t one of the models this account can use: it may be retired, mistyped or from another account. Try llama3.3 (llama3.3).',

@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const env = vi.hoisted(() => ({ ANTHROPIC_API_KEY: undefined as string | undefined, CLAUDE_SIGN_IN: "auto" }));
 vi.mock("$app/env/private", () => env);
+
 const claudeCode = vi.hoisted(() => ({ executable: "/usr/bin/claude" as string | undefined }));
 vi.mock("#lib/server/claude/claude-code.ts", () => ({ claudeCodeExecutable: () => claudeCode.executable }));
 

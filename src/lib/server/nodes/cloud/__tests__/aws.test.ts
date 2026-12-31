@@ -15,7 +15,9 @@ interface Seen {
   headers: IncomingMessage["headers"];
   body: string;
 }
+
 let seen: Seen[] = [];
+
 /** What the fake service answers next: status, headers and body. */
 let reply: {
   status: number;
@@ -37,12 +39,14 @@ beforeAll(async () => {
     });
     response.writeHead(reply.status, reply.headers ?? {}).end(reply.body);
   });
+
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   process.env.SECRET_AWS_ACCESS_KEY_ID = "AKIDEXAMPLE";
   process.env.SECRET_AWS_SECRET_ACCESS_KEY = "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY";
   process.env.SECRET_AWS_SESSION = "session-token-example";
 });
+
 afterAll(() => {
   server.close();
   delete process.env.SECRET_AWS_ACCESS_KEY_ID;
@@ -72,8 +76,10 @@ describe("AWS node, S3", () => {
     expect(request.headers.authorization).toMatch(
       /^AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE\/\d{8}\/eu-west-1\/s3\/aws4_request, SignedHeaders=[^,]*x-amz-date[^,]*, Signature=[0-9a-f]{64}$/,
     );
+
     // S3 takes an unsigned body hash over HTTPS; a GET has no body anyway.
     expect(request.headers["x-amz-content-sha256"]).toMatch(/^([0-9a-f]{64}|UNSIGNED-PAYLOAD)$/);
+
     // The secret key itself is never sent.
     expect(JSON.stringify(request)).not.toContain("wJalrXUtnFEMI");
   });
@@ -131,6 +137,7 @@ describe("AWS node, S3", () => {
       { name: "june/", type: "folder", size: null, modified: null },
     ]);
     expect(result.meta).toMatchObject({ prefix: "2026/", entries: 3, truncated: false });
+
     const url = new URL(seen[0].url, endpoint);
     expect(url.pathname).toBe("/reports/");
     expect(Object.fromEntries(url.searchParams)).toMatchObject({ "list-type": "2", delimiter: "/", prefix: "2026/" });

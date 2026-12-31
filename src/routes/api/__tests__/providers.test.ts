@@ -6,6 +6,7 @@ const env = vi.hoisted(() => ({
   CLAUDE_SIGN_IN: "api",
   APP_PASSWORD: "",
 }));
+
 vi.mock("$app/env/private", () => env);
 
 const providers = await import("../providers/+server");
@@ -20,6 +21,7 @@ const request = (method: string, body: unknown, host = "localhost:3000") =>
     headers: { "content-type": "application/json", host },
     body: JSON.stringify(body),
   });
+
 const call = (handler: unknown, request: Request) => (handler as (e: unknown) => Promise<Response>)({ request });
 const ollama = {
   id: "ollama",
@@ -33,6 +35,7 @@ describe("/api/providers", () => {
   it("saves providers and the default, and lists them with the built-in ones", async () => {
     const response = await call(providers.PUT, request("PUT", { default: "ollama", providers: [ollama] }));
     expect(response.status).toBe(200);
+
     const body = await response.json();
     expect(body.resolvedDefault).toBe("ollama");
     expect(body.providers.map((p: { id: string }) => p.id)).toEqual(["anthropic", "claude-code", "ollama"]);
@@ -57,6 +60,7 @@ describe("/api/providers", () => {
       request("PUT", { default: "", providers: [ollama] }, "evil.example:3000"),
     );
     expect(response.status).toBe(403);
+
     const tried = await call(test.POST, request("POST", { provider: ollama }, "evil.example:3000"));
     expect(tried.status).toBe(403);
   });

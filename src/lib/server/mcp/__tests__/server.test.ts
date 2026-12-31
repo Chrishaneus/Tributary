@@ -18,6 +18,7 @@ const workflows = [
   workflow("c", "Private", false),
   { ...workflow("d", "Never offered"), mcp: undefined },
 ];
+
 const runs: {
   id: string;
   input: string;
@@ -46,6 +47,7 @@ const deps: McpServerDeps = {
         }
       : null,
 };
+
 const signal = new AbortController().signal;
 const call = (method: string, params?: Record<string, unknown>) =>
   handleMcpMessage({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }, deps, signal);
@@ -120,10 +122,12 @@ describe("MCP server", () => {
         }[];
       };
     };
+
     expect(list.result.resources.map((r) => [r.uri, r.title])).toEqual([
       ["tributary://workflows/summarize_text", "Summarize text"],
       ["tributary://workflows/summarize_text_2", "Summarize text!"],
     ]);
+
     const read = (await call("resources/read", { uri: "tributary://workflows/summarize_text" })) as {
       result: {
         contents: {
@@ -132,6 +136,7 @@ describe("MCP server", () => {
         }[];
       };
     };
+
     expect(read.result.contents[0].mimeType).toBe("text/markdown");
     expect(read.result.contents[0].text).toBe(
       [
@@ -154,10 +159,12 @@ describe("MCP server", () => {
         "a summary",
       ].join("\n"),
     );
+
     const never = (await call("resources/read", { uri: "tributary://workflows/summarize_text_2" })) as {
       result: { contents: { text: string }[] };
     };
     expect(never.result.contents[0].text).toMatch(/It hasn't run yet\.$/);
+
     // Workflows that aren't offered aren't resources.
     expect(await call("resources/read", { uri: "tributary://workflows/private" })).toMatchObject({
       error: { code: -32002 },
@@ -174,6 +181,7 @@ describe("MCP server", () => {
         }[];
       };
     };
+
     expect(list.result.prompts.map((p) => p.name)).toEqual(["summarize_text", "summarize_text_2"]);
     expect(list.result.prompts[0].arguments).toEqual([
       { name: "input", description: "The text the workflow starts with.", required: false },
@@ -191,6 +199,7 @@ describe("MCP server", () => {
         ],
       },
     });
+
     expect(await call("prompts/get", { name: "nope" })).toMatchObject({ error: { code: -32602 } });
   });
 });
@@ -209,6 +218,7 @@ describe("building workflows over MCP", () => {
       },
     },
   };
+
   const callWith = (method: string, params?: Record<string, unknown>) =>
     handleMcpMessage({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }, withBuilder, signal);
 

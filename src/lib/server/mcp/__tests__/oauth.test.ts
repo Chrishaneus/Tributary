@@ -21,6 +21,7 @@ const server = (url: string, oauth?: HttpServer["oauth"]): HttpServer => ({
   headers: {},
   ...(oauth ? { oauth } : {}),
 });
+
 const A = server("https://a.example/mcp");
 
 const unusedFetch = async () => {
@@ -40,8 +41,10 @@ describe("MCP OAuth sign-ins", () => {
     );
     expect(await isSignedIn("a", A)).toBe(true);
     expect(await isSignedIn("a", server("https://other.example/mcp"))).toBe(false);
+
     const provider = await signInFor("a", A);
     expect(await provider?.tokens()).toEqual(tokens);
+
     // A run can't open a sign-in page.
     expect(() => provider?.redirectToAuthorization(new URL("https://a.example/authorize"))).toThrow(
       'Sign in to the MCP server "a" again',
@@ -67,7 +70,9 @@ describe("MCP OAuth sign-ins", () => {
       oauthFile(),
       JSON.stringify({ c: { url: A.url, redirectUrl: "http://x/cb", clientId: "app-1", tokens } }),
     );
+
     const withApp = server(A.url, { clientId: "app-1", clientSecret: "{{secret.TEST_OAUTH_CLIENT}}", scope: "read" });
+
     // A sign-in made with another client ID (or none) doesn't count.
     expect(await isSignedIn("c", A)).toBe(false);
     expect(await isSignedIn("c", server(A.url, { clientId: "app-2" }))).toBe(false);
@@ -76,12 +81,14 @@ describe("MCP OAuth sign-ins", () => {
     const provider = (await signInFor("c", withApp))!;
     expect(provider.clientMetadata.scope).toBe("read");
     expect(await provider.clientInformation()).toEqual({ client_id: "app-1", client_secret: "s3cret" });
+
     // The SDK stamps the client with its sign-in service; the secret isn't written down.
     await provider.saveClientInformation!({
       client_id: "app-1",
       client_secret: "s3cret",
       issuer: "https://as.example",
     });
+
     const saved = await readFile(oauthFile(), "utf8");
     expect(saved).not.toContain("s3cret");
     expect(JSON.parse(saved).c.client).toEqual({ client_id: "app-1", issuer: "https://as.example" });

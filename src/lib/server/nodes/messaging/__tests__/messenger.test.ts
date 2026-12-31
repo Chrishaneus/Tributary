@@ -69,6 +69,7 @@ describe("Messenger node", () => {
         updatedAt: "2026-12-24T10:00:00+0000",
       },
     ]);
+
     const params = new URL(net.calls[0].url).searchParams;
     expect(params.get("platform")).toBe("messenger");
     expect(params.get("limit")).toBe("5");

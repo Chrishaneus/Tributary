@@ -45,6 +45,7 @@ it("sends the input down only the matching branch", async () => {
       { ...edge("s", "other"), sourceHandle: "default" },
     ],
   );
+
   await runWorkflow(workflow, "feature", r.emit, new AbortController().signal);
   expect(r.statusOf("feature")).toBe("node-end");
   expect(r.statusOf("bug")).toBe("node-skip");

@@ -32,6 +32,7 @@ describe("the selection's Model submenu", () => {
     const selected = [node("claude", "a", ""), node("agent", "b", ""), node("classify", "c", ""), node("http", "d")];
     const menu = modelMenu(selectionMenu(selected, [], cmds));
     expect(menu?.label).toBe("Model (3 nodes)");
+
     // They all follow the workflow default, so that's marked.
     expect(radio(menu).value).toBe("");
     radio(menu).set("claude-haiku-5-5");

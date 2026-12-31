@@ -5,6 +5,7 @@ const queries: {
   prompt: string;
   options: Record<string, unknown>;
 }[] = [];
+
 let messages: Record<string, unknown>[] = [];
 
 vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
@@ -29,12 +30,14 @@ const delta = (text: string) => ({
   parent_tool_use_id: null,
   event: { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } },
 });
+
 const assistant = (content: unknown[], extra: Record<string, unknown> = {}) => ({
   type: "assistant",
   parent_tool_use_id: null,
   message: { content },
   ...extra,
 });
+
 const success = (extra: Record<string, unknown> = {}) => ({
   type: "result",
   subtype: "success",
@@ -60,6 +63,7 @@ function run(patch: Partial<Parameters<typeof runClaudeCode>[0]> = {}) {
     onText: (d) => streamed.push(d),
     ...patch,
   });
+
   return { result, streamed };
 }
 
@@ -84,6 +88,7 @@ describe("runClaudeCode", () => {
       cacheWriteTokens: 6,
       estimatedCostUsd: 0.01,
     });
+
     const options = queries[0].options;
     expect(options).toMatchObject({
       model: "claude-opus-5-5",
@@ -96,6 +101,7 @@ describe("runClaudeCode", () => {
       strictMcpConfig: true,
       persistSession: false,
     });
+
     expect((options.env as Record<string, string>).CLAUDE_CODE_MAX_OUTPUT_TOKENS).toBe("1000");
   });
 
@@ -150,6 +156,7 @@ describe("claudeCodeEnv", () => {
       ANTHROPIC_AUTH_TOKEN: "t",
       APP_PASSWORD: "p",
     });
+
     expect(env).toMatchObject({ HOME: "/home/me", PATH: "/bin", CLAUDE_CODE_MAX_OUTPUT_TOKENS: "500" });
     expect(Object.keys(env)).not.toContain("SECRET_GITHUB_TOKEN");
     expect(Object.keys(env)).not.toContain("ANTHROPIC_API_KEY");

@@ -79,8 +79,10 @@ function fakePostgres() {
     let started = false;
     socket.on("data", (data) => {
       buffer = Buffer.concat([buffer, Buffer.from(data)]);
+
       if (!started) {
         if (buffer.length < 4 || buffer.length < buffer.readInt32BE(0)) return;
+
         buffer = buffer.subarray(buffer.readInt32BE(0));
         started = true;
         const askPassword = Buffer.alloc(9);
@@ -90,7 +92,9 @@ function fakePostgres() {
         socket.write(askPassword);
         return;
       }
+
       if (buffer.length < 5 || buffer.length < buffer.readInt32BE(1) + 1) return;
+
       const password = buffer.subarray(5, buffer.readInt32BE(1)).toString();
       const fields = Buffer.from(`SFATAL\0C28P01\0Mpassword "${password}" is wrong\0\0`);
       const head = Buffer.alloc(5);
@@ -108,6 +112,7 @@ beforeAll(async () => {
 
   echo = await listen(createServer((request, response) => void quoteBack(request, response)));
   echoUrl = `http://127.0.0.1:${port(echo)}`;
+
   // Services at a fixed address are sent to the quoting server instead.
   const realFetch = globalThis.fetch;
   vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
@@ -123,6 +128,7 @@ beforeAll(async () => {
     onAuth: (auth, _session, done) => done(new Error(`Wrong password ${auth.password}`)),
   });
   await new Promise<void>((resolve) => smtp.listen(0, "127.0.0.1", resolve));
+
   const smtpPort = (smtp.server.address() as AddressInfo).port;
 
   Object.assign(process.env, {
@@ -162,6 +168,7 @@ beforeAll(async () => {
       token_uri: `http://127.0.0.1:${port(echo)}/token`,
     }),
   });
+
   // Providers whose keys are secrets, at the quoting server.
   process.env.PROVIDERS_CONFIG = path.join(tempFolder, "providers.json");
   await writeProviders({
@@ -179,6 +186,7 @@ beforeAll(async () => {
       { id: "leak-foundry", kind: "foundry", label: "", baseUrl: `${echoUrl}/anthropic`, apiKeySecret: "LEAK_FOUNDRY" },
     ],
   });
+
   process.env.MCP_CONFIG = path.join(tempFolder, "mcp.json");
   await writeFile(
     process.env.MCP_CONFIG,
@@ -368,6 +376,7 @@ const post = (body: unknown) =>
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
+
 const call = <T>(handler: unknown, event: Record<string, unknown>) => (handler as (e: unknown) => Promise<T>)(event);
 
 describe("secrets never leave a run", () => {
@@ -393,6 +402,7 @@ describe("secrets never leave a run", () => {
       ],
       edges: [{ id: "e", source: "t", target: "n" }],
     } as Workflow;
+
     await saveWorkflow(workflow);
     logged.length = 0;
 
@@ -406,8 +416,10 @@ describe("secrets never leave a run", () => {
     // The node really failed against the server, so the test proves something.
     const end = events.find((e) => e.type === "run-end") as Extract<RunEvent, { type: "run-end" }>;
     expect(end.ok, streamed).toBe(false);
+
     const nodeError = events.find((e) => e.type === "node-error") as Extract<RunEvent, { type: "node-error" }>;
     expect(nodeError, streamed).toBeDefined();
+
     // Where the server quoted the secret back, it shows as its name instead.
     // (The Git node hides its own token first, as "[the token]", and Azure a SAS signature as
     // "[the signature]".)
@@ -420,6 +432,7 @@ describe("secrets never leave a run", () => {
     }
 
     expect(streamed).not.toContain(SENTINEL);
+
     // The run as history keeps it, and the history database's files as they are on disk.
     const runs = await listRuns(id);
     const saved = JSON.stringify(await Promise.all(runs.map((r) => getRun(id, r.id))));
@@ -431,6 +444,7 @@ describe("secrets never leave a run", () => {
 
   it("covers every node kind that reads a secret", () => {
     const kinds = new Set(CASES.map((c) => c.kind));
+
     // A secret-reading setting: a *Secret field, or the HTTP and MCP nodes' {{secret.…}} placeholders.
     const reading = (Object.keys(NODE_DEFAULTS) as NodeKind[]).filter(
       (kind) =>
@@ -438,6 +452,7 @@ describe("secrets never leave a run", () => {
         kind === "http" ||
         kind === "mcp",
     );
+
     // The Agent's tools are the Git and HTTP code tested above.
     expect(reading.filter((kind) => kind !== "agent" && !kinds.has(kind))).toEqual([]);
   });
@@ -456,6 +471,7 @@ describe("secrets never come back from routes that report errors", () => {
         },
       }),
     });
+
     const { message } = await response.json();
     expect(response.status).toBe(502);
     expect(message).toContain("[secret LEAK_SMTP]");
@@ -473,8 +489,10 @@ describe("secrets never come back from routes that report errors", () => {
           body: JSON.stringify({ provider }),
         }),
       });
+
       const { message } = await response.json();
       expect(response.status, message).toBe(502);
+
       // The OpenAI-compatible server's own words come back, with the key hidden.
       if (id === "leak-openai") expect(message).toContain("[secret LEAK_OPENAI]");
       expect(message).not.toContain(SENTINEL);

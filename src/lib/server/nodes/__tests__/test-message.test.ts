@@ -19,6 +19,7 @@ describe("test messages", () => {
       signal(),
       open,
     );
+
     expect(done).toBe("Sent a test message to Slack.");
     expect(JSON.parse(api.mock.calls[0][1]!.body as string)).toEqual({ text: TEST_TEXT });
     expect(String(api.mock.calls[0][0])).toBe("https://hooks.slack.test/services/T/B/x");

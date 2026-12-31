@@ -9,6 +9,7 @@ const PAGES = [
   { id: "p1", name: "Acme", accessToken: "page-token-1", instagram: { id: "ig1", username: "acme" } },
   { id: "p2", name: "No IG", accessToken: "page-token-2" },
 ];
+
 const run = (
   patch: Partial<InstagramConfig>,
   filled: Partial<{
@@ -46,6 +47,7 @@ describe("Instagram node", () => {
   it("waits while a reel is processed, then publishes it", async () => {
     const account = await connectAccount("meta", "u1", "Ada", { pages: PAGES });
     const statuses = ["IN_PROGRESS", "IN_PROGRESS", "FINISHED"];
+
     net.routes["POST https://graph.facebook.com/v27.0/ig1/media"] = () => reply({ id: "cont2" });
     net.routes["GET https://graph.facebook.com/v27.0/cont2"] = () => reply({ status_code: statuses.shift() });
     net.routes["POST https://graph.facebook.com/v27.0/ig1/media_publish"] = () => reply({ id: "m2" });

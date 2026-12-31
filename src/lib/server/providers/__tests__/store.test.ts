@@ -57,6 +57,7 @@ describe("provider settings", () => {
       ],
       "ollama",
     );
+
     const file = process.env.PROVIDERS_CONFIG!;
     expect((await stat(file)).mode & 0o777).toBe(0o600);
     expect(JSON.parse(await readFile(file, "utf8"))).toEqual({
@@ -73,6 +74,7 @@ describe("provider settings", () => {
         },
       ],
     });
+
     expect(await defaultProviderId()).toBe("ollama");
     expect((await resolveProvider("aws")).region).toBe("us-east-1");
     expect((await resolveProvider("")).id).toBe("ollama");
@@ -96,6 +98,7 @@ describe("provider settings", () => {
   it("uses the Claude API by default, and says when a node's provider is gone", async () => {
     expect(await defaultProviderId()).toBe("anthropic");
     await expect(resolveProvider("removed")).rejects.toThrow('The provider "removed" isn\'t set up.');
+
     const { providers } = await providerSummaries();
     expect(providers.map((p) => [p.id, p.claude, p.features.webFetch])).toEqual([
       ["anthropic", true, true],
@@ -108,8 +111,10 @@ describe("provider settings", () => {
       { id: "aws", kind: "bedrock", region: "us-east-1" },
       { id: "az", kind: "foundry", resource: "acme", apiKeySecret: "K", extraModels: ["my-opus-deployment"] },
     ]);
+
     const bedrock = await listModelsFor(await resolveProvider("aws"));
     expect(bedrock.models.find((m) => m.id === "claude-opus-5-5")?.webTools).toBe(false);
+
     const foundry = await listModelsFor(await resolveProvider("az"));
     expect(foundry.models.find((m) => m.id === "claude-opus-5-5")?.webTools).toBe(true);
     expect(foundry.models.at(-1)).toEqual({ id: "my-opus-deployment", label: "my-opus-deployment" });

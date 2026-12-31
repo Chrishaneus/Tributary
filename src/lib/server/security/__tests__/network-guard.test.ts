@@ -63,6 +63,7 @@ describe("guardedFetch", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(redirect("https://other.test/next", 303))
       .mockResolvedValueOnce(new Response("done"));
+
     const response = await guardedFetch(
       "https://ok.test/",
       {
@@ -73,6 +74,7 @@ describe("guardedFetch", () => {
       },
       open,
     );
+
     expect(await response.text()).toBe("done");
     const second = fetchMock.mock.calls[1][1]!;
     expect(second.method).toBe("GET");

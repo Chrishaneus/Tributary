@@ -90,6 +90,7 @@ async function readWhile(workflowId: string, done: () => boolean): Promise<Error
     }
     await new Promise((r) => setImmediate(r));
   }
+
   return errors;
 }
 
@@ -97,6 +98,7 @@ async function readWhile(workflowId: string, done: () => boolean): Promise<Error
 async function expectHistoryFilesWhole(workflowId: string) {
   const check = historyDb().prepare("PRAGMA integrity_check").get() as { integrity_check: string };
   expect(check.integrity_check).toBe("ok");
+
   for (const summary of await listRuns(workflowId)) {
     const run = await getRun(workflowId, summary.id);
     expect(run?.finishedAt, summary.id).toBeDefined();
@@ -108,6 +110,7 @@ describe("concurrent runs", () => {
   it("records every run from the editor whole, while the history is read", async () => {
     const workflow = makeWorkflow("editor-runs");
     await saveWorkflow(workflow);
+
     const count = 30;
     let finished = false;
     const reading = readWhile(workflow.id, () => finished);
@@ -116,10 +119,13 @@ describe("concurrent runs", () => {
 
     expect(await reading).toEqual([]);
     for (const events of results) expect(events.at(-1)).toMatchObject({ type: "run-end", ok: true });
+
     const runs = await listRuns(workflow.id);
     expect(runs).toHaveLength(count);
+
     const inputs = await Promise.all(runs.map(async (r) => (await getRun(workflow.id, r.id))!.input));
     expect(inputs.sort()).toEqual(Array.from({ length: count }, (_, i) => `input-${i}`).sort());
+
     // Each record holds its own run's output, not another's.
     for (const r of runs) {
       const record = (await getRun(workflow.id, r.id))!;
@@ -127,6 +133,7 @@ describe("concurrent runs", () => {
       expect(record.outputs.out).toContain(`Echo ${record.input} one`);
       expect(record.nodes.claude.status).toBe("success");
     }
+
     await expectHistoryFilesWhole(workflow.id);
   });
 
@@ -141,6 +148,7 @@ describe("concurrent runs", () => {
   it("records overlapping scheduled and editor runs, while the workflow is saved again and again", async () => {
     const workflow = makeWorkflow("scheduled-runs");
     await saveWorkflow(workflow);
+
     let finished = false;
     const reading = readWhile(workflow.id, () => finished);
     const saving = (async () => {
@@ -149,6 +157,7 @@ describe("concurrent runs", () => {
         await new Promise((r) => setImmediate(r));
       }
     })();
+
     await Promise.all([
       ...Array.from({ length: 10 }, () => runScheduled(workflow.id)),
       ...Array.from({ length: 10 }, (_, i) => runFromEditor(workflow, `editor-${i}`)),

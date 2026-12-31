@@ -60,6 +60,7 @@ describe("Viber node", () => {
         },
       ],
     });
+
     expect((net.calls[0].json as { broadcast_list: string[] }).broadcast_list).toEqual(["a", "b", "c"]);
   });
 
@@ -76,6 +77,7 @@ describe("Viber node", () => {
           { receiver: "b", status: 5, status_message: "Not found" },
         ],
       });
+
     await expect(run({}, { receivers: "a\nb" })).rejects.toThrow("couldn't deliver to anyone");
   });
 

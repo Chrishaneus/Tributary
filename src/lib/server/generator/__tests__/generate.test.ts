@@ -8,6 +8,7 @@ const env = vi.hoisted(() => ({
   CLAUDE_SIGN_IN: "api",
   DEFAULT_CLAUDE_MODEL: "claude-opus-5-5",
 }));
+
 vi.mock("$app/env/private", () => env);
 
 // The model is faked: each call returns the next queued reply and records what it was asked.
@@ -16,6 +17,7 @@ const asked: {
   system: string;
   model: string;
 }[] = [];
+
 const replies: string[] = [];
 vi.mock("#lib/server/claude/client.ts", () => ({
   runClaude: vi.fn(async (config: { model: string }, prompt: string, system: string) => {
@@ -33,12 +35,14 @@ const node = (id: string, kind: string, config: Record<string, unknown> = {}, la
   id,
   data: { kind, label, config },
 });
+
 const edge = (source: string, target: string, sourceHandle: string | null = null) => ({
   id: `${source}-${target}`,
   source,
   target,
   sourceHandle,
 });
+
 const good = {
   workflow: {
     name: "Feed to Slack",
@@ -72,6 +76,7 @@ describe("the workflow format", () => {
       expect(format, kind).toContain(`### ${kind} (`);
       expect(NODE_GUIDE[kind as keyof typeof NODE_GUIDE], kind).toBeTruthy();
     }
+
     expect(format).toContain("Secrets that exist: SLACK_WEBHOOK_URL.");
     expect(format).not.toContain("hooks.example.com");
     expect(format).toContain('"name":"Support ticket triage"');
@@ -83,7 +88,9 @@ describe("generating a workflow", () => {
     replies.push(JSON.stringify(good));
     const result = await generateWorkflow({ description: "Post the newest item of my feed to Slack" }, signal());
     if (result.kind !== "workflow") throw new Error("expected a workflow");
+
     expect(result.workflow.nodes.map((n) => n.id)).toEqual(["trigger", "feed", "post", "done"]);
+
     // Laid out left to right, with defaults filled in for settings the model left out.
     const xs = result.workflow.nodes.map((n) => n.position.x);
     expect(xs).toEqual([...xs].sort((a, b) => a - b));
@@ -99,6 +106,7 @@ describe("generating a workflow", () => {
         { node: "post", label: "Post to Slack", note: expect.stringContaining("without an Approval step") },
       ],
     });
+
     expect(asked[0].model).toBe("claude-opus-5-5");
     expect(asked[0].system).toContain("Secrets that exist: SLACK_WEBHOOK_URL.");
     expect(asked[0].prompt).toContain("<description>\nPost the newest item of my feed to Slack\n</description>");
@@ -115,6 +123,7 @@ describe("generating a workflow", () => {
     const broken = structuredClone(good);
     broken.workflow.nodes[1].data.kind = "rss-reader";
     replies.push(JSON.stringify(broken), JSON.stringify(good));
+
     const result = await generateWorkflow({ description: "feed to slack please" }, signal());
     expect(result).toMatchObject({ kind: "workflow", attempts: 2, problems: [] });
     expect(asked[1].prompt).toContain("It has these problems:\n- nodes[1].data.kind must be one of:");
@@ -124,6 +133,7 @@ describe("generating a workflow", () => {
     const noOutput = structuredClone(good);
     noOutput.workflow.edges.push(edge("feed", "missing"));
     replies.push(JSON.stringify(noOutput), JSON.stringify(noOutput), JSON.stringify(noOutput));
+
     const result = await generateWorkflow({ description: "feed to slack please" }, signal());
     expect(result).toMatchObject({ kind: "workflow", attempts: 3 });
     if (result.kind === "workflow") expect(result.problems.length).toBeGreaterThan(0);
@@ -166,6 +176,7 @@ describe("generating a workflow", () => {
       })) as Workflow["nodes"],
       edges: good.workflow.edges,
     };
+
     const changed = structuredClone(good);
     changed.workflow.nodes.splice(2, 0, node("check", "approval", { message: "Post this?" }, "Check first"));
     changed.workflow.edges = [
@@ -176,11 +187,14 @@ describe("generating a workflow", () => {
     ];
     (changed.workflow as Record<string, unknown>).schedule = { enabled: true, cron: "* * * * *", input: "" };
     replies.push(JSON.stringify(changed));
+
     const result = await generateWorkflow({ description: "Ask before posting", current }, signal());
     if (result.kind !== "workflow") throw new Error("expected a workflow");
+
     expect(result.workflow.nodes.find((n) => n.id === "feed")?.position).toEqual({ x: 100, y: 7 });
     expect(result.workflow).not.toHaveProperty("schedule");
     expect(result.review.some((r) => r.note.includes("without an Approval"))).toBe(false);
+
     // The model sees the workflow without its webhook token, positions or default settings.
     expect(asked[0].prompt).toContain("<current-workflow>");
     expect(asked[0].prompt).not.toContain("token-123");
@@ -191,9 +205,11 @@ describe("generating a workflow", () => {
   it("asks for questions or builds a small workflow in mock mode", async () => {
     env.MOCK_CLAUDE = true;
     expect((await generateWorkflow({ description: "slack" }, signal())).kind).toBe("questions");
+
     const result = await generateWorkflow({ description: "Summarize the input in one line" }, signal());
     expect(result).toMatchObject({ kind: "workflow", problems: [] });
     expect(asked).toEqual([]);
+
     const explained = await explainWorkflow(good.workflow as unknown as Workflow, {}, signal());
     expect(explained.text).toBe("Mock: this workflow runs Read the feed, then Post to Slack, then done.");
   });
@@ -215,6 +231,7 @@ describe("workflows from MCP clients", async () => {
       },
       save,
     );
+
     expect(result.ok).toBe(true);
     expect(saved[0].id).toMatch(/^wf-/);
     expect(saved[0]).not.toHaveProperty("schedule");
@@ -259,6 +276,7 @@ describe("progress", () => {
     const broken = structuredClone(good);
     broken.workflow.nodes[1].data.kind = "rss-reader";
     replies.push(JSON.stringify(broken), JSON.stringify(good));
+
     const events: {
       type: string;
       text: string;
@@ -276,6 +294,7 @@ describe("progress", () => {
         .trim()
         .split("\n")
         .map((l) => JSON.parse(l));
+
     const ok = streamed(new Request("http://localhost/x"), async (_signal, emit) => {
       emit({ type: "status", text: "Working" });
       return { done: true };

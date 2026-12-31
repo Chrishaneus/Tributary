@@ -149,6 +149,7 @@ describe("MCP tool node", () => {
       open,
       (call) => calls.push(call),
     );
+
     expect(JSON.parse(result.text)).toEqual({ sum: 43 });
     const call = { name: "test › add", ok: true, input: '{\n  "a": 42,\n  "b": 1\n}', result: result.text };
     expect(result.meta).toEqual({ server: "test", action: "tool", tool: "add", toolCalls: [call] });
@@ -168,14 +169,17 @@ describe("MCP tool node", () => {
       { uri: "test://note", name: "note", title: "A note", description: "A short note.", mimeType: "text/plain" },
       { uri: "test://greeting/{name}", name: "greeting", description: "A greeting for someone.", template: true },
     ]);
+
     const note = await runMcpTool(node({ action: "resource", uri: "test://note" }), render, signal(), open);
     expect(note.text).toBe("A note from the test server.");
+
     const greeting = await runMcpTool(
       node({ action: "resource", uri: "test://greeting/{{input}}" }),
       render,
       signal(),
       open,
     );
+
     expect(greeting.text).toBe("Hello, 42!");
     expect(greeting.meta).toMatchObject({ action: "resource", uri: "test://greeting/42" });
   });
@@ -188,12 +192,14 @@ describe("MCP tool node", () => {
         arguments: [{ name: "text", description: "What to review", required: true }],
       },
     ]);
+
     const result = await runMcpTool(
       node({ action: "prompt", prompt: "review", arguments: '{ "text": "{{input}}" }' }),
       render,
       signal(),
       open,
     );
+
     expect(result.text).toBe("Please review this:\n\n42");
     expect(result.meta.toolCalls).toEqual([
       { name: "test › prompt review", ok: true, input: '{\n  "text": "42"\n}', result: "Please review this:\n\n42" },

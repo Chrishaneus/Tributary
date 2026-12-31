@@ -34,6 +34,7 @@ describe("node actions", () => {
     expect(outputsOf(nodes[0]).map((o) => o.label)).toEqual(["output"]);
     expect(outputsOf(nodes[1]).map((o) => o.id)).toEqual(["true", "false"]);
     expect(outputsOf(nodes[3])).toEqual([]);
+
     const withErrors = { ...nodes[2], data: { ...nodes[2].data, errorBranch: true } } as FlowNode;
     expect(outputsOf(withErrors).map((o) => o.id)).toEqual([undefined, "error"]);
   });
@@ -43,6 +44,7 @@ describe("node actions", () => {
     const result = duplicateNodes(g, new Set(["a"]));
     expect(result.nodes).toHaveLength(5);
     expect(result.edges).toHaveLength(3);
+
     const [copy] = result.added;
     expect(copy.id).not.toBe("a");
     expect(copy.selected).toBe(true);
@@ -54,6 +56,7 @@ describe("node actions", () => {
     const result = duplicateNodes(graph(), new Set(["if", "a"]));
     expect(result.added).toHaveLength(2);
     expect(result.edges).toHaveLength(4);
+
     const copied = result.edges.at(-1)!;
     expect(copied.sourceHandle).toBe("true");
     expect(result.added.map((n) => n.id)).toEqual(expect.arrayContaining([copied.source, copied.target]));
@@ -71,6 +74,7 @@ describe("node actions", () => {
     const g = graph();
     const result = addNodeAfter(g, g.nodes[1], "wait", "false");
     expect(result.edges.at(-1)).toMatchObject({ source: "if", target: result.added.id, sourceHandle: "false" });
+
     // Placed to the right, and moved down off the node already there.
     expect(result.added.position.x).toBe(580);
     expect(result.added.position.y).toBeGreaterThanOrEqual(0);

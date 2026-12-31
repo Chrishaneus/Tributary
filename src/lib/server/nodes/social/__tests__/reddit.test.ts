@@ -97,6 +97,7 @@ describe("Reddit node", () => {
         createdAt: new Date(1_798_000_000_000).toISOString(),
       },
     ]);
+
     expect(new URL(net.calls[0].url).searchParams.get("limit")).toBe("5");
   });
 });

@@ -18,6 +18,7 @@ describe("TikTok node", () => {
   it("checks the allowed privacy, starts the post from the URL, and waits until it's published", async () => {
     const account = await connectAccount("tiktok", "oid", "Ada TT");
     const statuses = ["PROCESSING_DOWNLOAD", "PUBLISH_COMPLETE"];
+
     net.routes[`POST ${API}/creator_info/query/`] = () =>
       ok({ privacy_level_options: ["SELF_ONLY", "PUBLIC_TO_EVERYONE"] });
     net.routes[`POST ${API}/video/init/`] = () => ok({ publish_id: "v_pub_1" });
@@ -41,6 +42,7 @@ describe("TikTok node", () => {
       },
       source_info: { source: "PULL_FROM_URL", video_url: "https://cdn.example.com/v.mp4" },
     });
+
     expect(net.calls[2].json).toEqual({ publish_id: "v_pub_1" });
   });
 

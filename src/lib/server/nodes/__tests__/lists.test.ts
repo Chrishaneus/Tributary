@@ -52,6 +52,7 @@ describe("Aggregate node", () => {
     { customer: "ann", total: 5 },
     { customer: "cy", total: "n/a" },
   ];
+
   const agg = (patch: Partial<AggregateConfig>) =>
     aggregateItems({ operation: "count", field: "", groupBy: "", ...patch }, JSON.stringify(orders)).output;
 

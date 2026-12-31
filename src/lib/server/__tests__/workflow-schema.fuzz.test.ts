@@ -36,6 +36,7 @@ const nodeArb = fc.constantFrom(...KINDS).chain((kind) => {
       { weight: 4, arbitrary: typeof fallback === "string" ? fc.string() : fc.constant(fallback) },
       { weight: 1, arbitrary: anything },
     );
+
   const config = fc.record(
     Object.fromEntries(Object.entries(defaults).map(([key, fallback]) => [key, setting(fallback)])),
     { requiredKeys: [] },
@@ -76,6 +77,7 @@ const edgeArb = fc.oneof(
   },
   { weight: 1, arbitrary: anything },
 );
+
 /** Mostly `valid`, sometimes anything at all. */
 const mostly = <T>(valid: fc.Arbitrary<T>) =>
   fc.oneof({ weight: 8, arbitrary: valid }, { weight: 1, arbitrary: anything });
@@ -104,12 +106,15 @@ function expectWellFormed(workflow: Workflow) {
   );
   expect(typeof workflow.id).toBe("string");
   expect(workflow.name.trim()).not.toBe("");
+
   for (const node of workflow.nodes) {
     expect(node.id).toMatch(/^[\w-]{1,80}$/);
     expect(Number.isFinite(node.position.x) && Number.isFinite(node.position.y)).toBe(true);
+
     const defaults = NODE_DEFAULTS[node.data.kind].config as unknown as Record<string, unknown>;
     const config = node.data.config as unknown as Record<string, unknown>;
     expect(Object.keys(config).sort()).toEqual(Object.keys(defaults).sort());
+
     for (const [key, fallback] of Object.entries(defaults)) {
       if (Array.isArray(fallback)) {
         expect(Array.isArray(config[key])).toBe(true);
@@ -118,6 +123,7 @@ function expectWellFormed(workflow: Workflow) {
       }
     }
   }
+
   for (const edge of workflow.edges) {
     expect(typeof edge.source).toBe("string");
     expect(typeof edge.target).toBe("string");
@@ -145,6 +151,7 @@ describe("parseWorkflow with random input", () => {
       }),
       { numRuns: 1000 },
     );
+
     // Make sure the generator reaches past the first checks often enough to mean something.
     expect(accepted).toBeGreaterThan(50);
   });

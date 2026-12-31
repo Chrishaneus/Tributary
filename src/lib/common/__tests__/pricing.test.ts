@@ -28,6 +28,7 @@ describe("pricing", () => {
       undefined,
       { branch: "true" },
     ]);
+
     expect(totals).toMatchObject({
       calls: 2,
       inputTokens: 3010,

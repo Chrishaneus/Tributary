@@ -21,6 +21,7 @@ interface Call {
   headers: Record<string, string>;
   body?: string;
 }
+
 let calls: Call[] = [];
 /** Fake network answers, by the start of the URL. */
 let routes: [string, (call: Call) => Response][] = [];
@@ -32,19 +33,24 @@ let tempFolder: string;
 beforeAll(async () => {
   tempFolder = await mkdtemp(path.join(tmpdir(), "accounts-"));
   process.env.ACCOUNTS_FILE = path.join(tempFolder, "accounts.json");
+
   for (const id of ["X", "META", "REDDIT", "LINKEDIN", "TIKTOK", "MICROSOFT"]) {
     process.env[`SECRET_${id}_CLIENT_ID`] = `${id.toLowerCase()}-client-id`;
     process.env[`SECRET_${id}_CLIENT_SECRET`] = `${id.toLowerCase()}-client-secret-value`;
   }
 });
+
 afterAll(async () => {
   delete process.env.ACCOUNTS_FILE;
+
   for (const id of ["X", "META", "REDDIT", "LINKEDIN", "TIKTOK", "MICROSOFT"]) {
     delete process.env[`SECRET_${id}_CLIENT_ID`];
     delete process.env[`SECRET_${id}_CLIENT_SECRET`];
   }
+
   await rm(tempFolder, { recursive: true, force: true });
 });
+
 beforeEach(() => {
   calls = [];
   routes = [];
@@ -55,12 +61,15 @@ beforeEach(() => {
       headers: (init?.headers as Record<string, string>) ?? {},
       body: init?.body as string | undefined,
     };
+
     calls.push(call);
     const route = routes.find(([prefix]) => call.url.startsWith(prefix));
     if (!route) throw new Error(`No fake for ${call.method} ${call.url}`);
+
     return route[1](call);
   });
 });
+
 afterEach(async () => {
   vi.restoreAllMocks();
   await rm(process.env.ACCOUNTS_FILE!, { force: true });
@@ -143,8 +152,10 @@ describe("finishing a connection", () => {
     expect(token.headers.authorization).toBe(
       `Basic ${Buffer.from("x-client-id:x-client-secret-value").toString("base64")}`,
     );
+
     const body = form(token);
     expect(body).toMatchObject({ grant_type: "authorization_code", code: "the-code", redirect_uri: REDIRECT });
+
     // The verifier matches the challenge sent with the sign-in.
     expect(createHash("sha256").update(body.code_verifier).digest("base64url")).toBe(
       authorize.searchParams.get("code_challenge"),
@@ -155,6 +166,7 @@ describe("finishing a connection", () => {
     expect(await listAccounts()).toEqual([
       { key: "x:42", provider: "x", name: "@tributary", expiresAt: expect.any(Number), refreshable: true },
     ]);
+
     const file = await readFile(process.env.ACCOUNTS_FILE!, "utf8");
     expect(file).toContain("x-refresh-1");
     expect((await stat(process.env.ACCOUNTS_FILE!)).mode & 0o777).toBe(0o600);
@@ -187,11 +199,14 @@ describe("finishing a connection", () => {
           }),
       ],
     ];
+
     await finishConnect(state, "c", open);
+
     // The code swap is a GET with the app's ID and secret in the query, as Meta documents.
     expect(new URL(calls[0].url).searchParams.get("client_secret")).toBe("meta-client-secret-value");
     expect(calls[0].method).toBe("GET");
     expect(new URL(calls[1].url).searchParams.get("fb_exchange_token")).toBe("meta-short");
+
     const [account] = await listAccounts();
     expect(account).toMatchObject({
       key: "meta:u1",
@@ -202,6 +217,7 @@ describe("finishing a connection", () => {
         { id: "p2", name: "Side" },
       ],
     });
+
     expect(JSON.stringify(account)).not.toContain("page-token");
   });
 
@@ -230,6 +246,7 @@ describe("finishing a connection", () => {
         () => reply({ data: { user: { open_id: "oid", display_name: "Ada TT" } } }),
       ],
     ];
+
     calls = [];
     await finishConnect(stateOf(startConnect("tiktok", REDIRECT)), "c", open);
     expect(form(calls[0])).toMatchObject({
@@ -286,6 +303,7 @@ describe("tokens when a node runs", () => {
 
   it("renews once when several runs need the same account at the same moment", async () => {
     await store(Date.now() + 10_000, "r1");
+
     // X refuses a refresh token once it's been used, as the second of two refreshes would find.
     let used = false;
     routes = [
@@ -301,6 +319,7 @@ describe("tokens when a node runs", () => {
     const tokens = await Promise.all([1, 2, 3].map(() => accessToken("x:42", open)));
     expect(tokens.map((t) => t.token)).toEqual(["new-access", "new-access", "new-access"]);
     expect(calls.filter((c) => c.url.includes("oauth2/token"))).toHaveLength(1);
+
     // Later callers find the new token stored, and don't renew again.
     expect((await accessToken("x:42", open)).token).toBe("new-access");
   });
@@ -335,6 +354,7 @@ describe("accountCall", () => {
       AbortSignal.timeout(5000),
       "Posting",
     ).catch((e: Error) => e.message);
+
     expect(error).toBe("Posting failed (403): token Bearer [the token] refused.");
   });
 });

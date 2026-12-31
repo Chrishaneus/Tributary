@@ -9,6 +9,7 @@ it("lists the nodes and connections a change adds, removes and changes", () => {
     nodes: [node("t", "trigger"), node("feed", "rss", { url: "https://a.example/feed" }), node("out", "output")],
     edges: [edge("t", "feed"), edge("feed", "out")],
   };
+
   const after = {
     name: "Feed digest",
     description: "",
@@ -22,6 +23,7 @@ it("lists the nodes and connections a change adds, removes and changes", () => {
     ],
     edges: [edge("t", "feed"), edge("feed", "check")],
   };
+
   const diff = workflowDiff(before, after);
   expect(diff).toEqual({
     renamed: { from: "Feed", to: "Feed digest" },
@@ -31,6 +33,7 @@ it("lists the nodes and connections a change adds, removes and changes", () => {
     changed: [{ label: "Read feed", what: ['name (was "feed")', "url"] }],
     connections: { added: 1, removed: 1 },
   });
+
   expect(changesSomething(diff)).toBe(true);
   expect(changesSomething(workflowDiff(before, before))).toBe(false);
 });

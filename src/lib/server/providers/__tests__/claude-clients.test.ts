@@ -24,6 +24,7 @@ afterAll(() => {
 describe("Claude on the clouds", () => {
   it("works out each cloud's model id, and back", () => {
     expect(platformModelId("bedrock", "claude-opus-5-5")).toBe("anthropic.claude-opus-5-5");
+
     // Bedrock serves these on bedrock-runtime only, with a global. prefix.
     expect(platformModelId("bedrock", "claude-opus-5-6")).toBe("global.anthropic.claude-opus-5-6");
     expect(platformModelId("bedrock", "us.anthropic.claude-sonnet-5-5")).toBe("us.anthropic.claude-sonnet-5-5");
@@ -55,10 +56,13 @@ describe("Claude on the clouds", () => {
       region: "us-east-1",
       apiKeySecret: "TEST_BEDROCK_KEY",
     };
+
     expect(await claudeClient(bedrock, "claude-opus-5-5", signal, policy)).toBeInstanceOf(AnthropicBedrockMantle);
     expect(await claudeClient(bedrock, "claude-opus-5-6", signal, policy)).toBeInstanceOf(AnthropicBedrock);
+
     const vertex = { id: "gcp", kind: "vertex" as const, label: "", region: "global", projectId: "acme" };
     expect(await claudeClient(vertex, "claude-opus-5-6", signal, policy)).toBeInstanceOf(AnthropicVertex);
+
     const foundry = {
       id: "az",
       kind: "foundry" as const,
@@ -66,6 +70,7 @@ describe("Claude on the clouds", () => {
       resource: "acme",
       apiKeySecret: "TEST_FOUNDRY_KEY",
     };
+
     expect(await claudeClient(foundry, "claude-opus-5-5", signal, policy)).toBeInstanceOf(AnthropicFoundry);
     await expect(claudeClient({ ...foundry, apiKeySecret: "MISSING" }, "m", signal, policy)).rejects.toThrow(
       "The secret MISSING isn't set",
@@ -80,6 +85,7 @@ describe("the refusal fallback on the clouds", () => {
 
   it("is Claude Opus 4.8 unless the provider chooses another, in the ids of the request's endpoint", () => {
     expect(refusalFallbackModel(bedrock, "claude-opus-5-5")).toBe("anthropic.claude-opus-4-8");
+
     // bedrock-runtime models fall back on bedrock-runtime.
     expect(refusalFallbackModel(bedrock, "claude-opus-5-6")).toBe("global.anthropic.claude-opus-4-8");
     expect(refusalFallbackModel({ ...bedrock, refusalFallback: "claude-sonnet-5-5" }, "claude-opus-5-5")).toBe(

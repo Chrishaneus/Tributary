@@ -11,6 +11,7 @@ const replies: Record<string, unknown>[] = [];
 
 vi.mock("@anthropic-ai/sdk", () => {
   class APIError extends Error {}
+
   class Anthropic {
     static APIError = APIError;
     beta = {
@@ -23,6 +24,7 @@ vi.mock("@anthropic-ai/sdk", () => {
       },
     };
   }
+
   return { default: Anthropic };
 });
 
@@ -80,6 +82,7 @@ function run(
     },
     { onText: () => {}, onProgress: (line) => progress.push(line), onToolCall: (call) => calls.push(call) },
   );
+
   return { result, progress, calls };
 }
 
@@ -100,6 +103,7 @@ describe("runAgent", () => {
 
     expect(fetched.sort()).toEqual(["https://a.example", "https://b.example"]);
     expect(requests).toHaveLength(2);
+
     const messages = requests[1].messages as {
       role: string;
       content: {
@@ -107,6 +111,7 @@ describe("runAgent", () => {
         content: string;
       }[];
     }[];
+
     expect(messages).toHaveLength(3);
     expect(messages[1]).toEqual({ role: "assistant", content: calls });
     expect(messages[2].role).toBe("user");
@@ -133,14 +138,17 @@ describe("runAgent", () => {
         content: string;
       }[];
     }[];
+
     expect(messages[2].content[0]).toMatchObject({ is_error: true });
     expect(messages[2].content[0].content).toContain('"url" is required');
+
     const failed = {
       name: "http_request",
       ok: false,
       input: '{\n  "method": "GET"\n}',
       result: 'Invalid input: "url" is required.',
     };
+
     expect(out.meta.toolCalls).toEqual([failed]);
     expect(calls).toEqual([failed]);
   });
@@ -155,6 +163,7 @@ describe("runAgent", () => {
 
     expect(requests[0]).not.toHaveProperty("tool_choice");
     expect(requests[1].tool_choice).toEqual({ type: "none" });
+
     const last = (
       requests[1].messages as {
         content: {
@@ -163,6 +172,7 @@ describe("runAgent", () => {
         }[];
       }[]
     )[2].content.at(-1);
+
     expect(last).toMatchObject({ type: "text" });
     expect(last?.text).toMatch(/final answer/);
     expect(out.text).toBe("final");
@@ -178,6 +188,7 @@ describe("runAgent", () => {
       },
       answer("done"),
     );
+
     mcpCalls.length = 0;
 
     const out = await run(config({ httpTool: false, mcpServers: ["files"] })).result;
@@ -199,6 +210,7 @@ describe("runAgent", () => {
         description: expect.stringContaining("- notes://today (today: Today's notes.)"),
       }),
     ]);
+
     expect(mcpCalls).toEqual([["files", "echo", { text: "hi" }]]);
     const messages = requests[1].messages as { content: { content: string }[] }[];
     expect(messages[2].content[0].content).toBe("echo: hi");
@@ -214,6 +226,7 @@ describe("runAgent", () => {
       content: [{ type: "tool_use", id, name: "files__echo", input: { text } }],
       usage,
     });
+
     replies.push(echo("t1", "yes please"), echo("t2", "no thanks"), answer("done"));
     mcpCalls.length = 0;
     const asked: string[] = [];
@@ -246,6 +259,7 @@ describe("runAgent", () => {
       },
       answer("done"),
     );
+
     mcpCalls.length = 0;
     const { result, calls } = run(config({ httpTool: false, mcpServers: ["files"], mcpAsk: ["files"] }));
     await result;
@@ -263,6 +277,7 @@ describe("runAgent", () => {
       },
       answer("done"),
     );
+
     const { result, calls } = run(config({ httpTool: false, mcpServers: ["files"] }));
     await result;
     expect(calls).toEqual([expect.objectContaining({ ok: true, result: "files read notes://today" })]);
@@ -290,6 +305,7 @@ describe("runAgent", () => {
     env.MOCK_CLAUDE = true;
     const { result, progress } = run(config());
     const out = await result;
+
     expect(requests).toHaveLength(0);
     expect(out.text).toContain("the task");
     expect(progress[0]).toMatch(/http_request/);

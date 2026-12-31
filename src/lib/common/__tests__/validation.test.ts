@@ -48,6 +48,7 @@ describe("validateWorkflow", () => {
       ],
       [edge("t", "a"), edge("a", "b"), edge("b", "c")],
     );
+
     expect(messages(workflow, "a")).toEqual(["error: {{node.missing}} refers to a node that doesn't exist."]);
     expect(messages(workflow, "b")).toEqual(["error: {{node.c}} refers to a node that doesn't run before this one."]);
   });
@@ -73,6 +74,7 @@ describe("validateWorkflow", () => {
       ],
       [edge("t", "bad"), edge("t", "ok")],
     );
+
     expect(messages(workflow, "bad")).toEqual([
       "error: The URL must start with http:// or https://.",
       'error: Headers must be a JSON object, for example {"Accept": "application/json"}.',
@@ -113,6 +115,7 @@ describe("JSON output checks", () => {
         ),
         "c",
       );
+
     expect(check("")).toEqual(["error: JSON output needs a JSON schema."]);
     expect(check("{nope")).toEqual(["error: The JSON schema is not valid JSON."]);
     expect(check('{"type":"string"}')[0]).toMatch(/top level must be/);
@@ -148,6 +151,7 @@ it("warns when {{item}} and per-item mode don't go together", () => {
     ],
     [edge("t", "a"), edge("t", "b")],
   );
+
   expect(messages(workflow, "a")).toEqual([expect.stringMatching(/^warning: Runs once per item but never uses/)]);
   expect(messages(workflow, "b")).toEqual([
     expect.stringMatching(/^warning: \{\{item\}\} and \{\{index\}\} are only filled in/),
@@ -163,6 +167,7 @@ it("only allows secrets in HTTP request nodes", () => {
     ],
     [edge("t", "c"), edge("t", "h")],
   );
+
   expect(messages(workflow, "c")).toEqual(["error: {{secret.…}} only works in HTTP request nodes."]);
   expect(messages(workflow, "h")).toEqual([]);
 });
@@ -220,11 +225,13 @@ it("checks Phabricator settings", () => {
       ),
       "g",
     );
+
   // No repository needed, but the server's address and a token are.
   expect(check({ baseUrl: "", tokenSecret: "" })).toEqual([
     "error: Enter the Phabricator server's address.",
     "error: Phabricator needs a token secret (a Conduit API token).",
   ]);
+
   const server = { baseUrl: "https://phab.example.com" };
   expect(check({ ...server, action: "create-pr", repo: "rP" })).toEqual([
     "error: Enter the diff to make the revision from, such as {{input}}.",
@@ -262,6 +269,7 @@ it("checks MCP tool node settings", () => {
     "error: Set a time limit between 0 and 3600 seconds (0 for the default).",
   ]);
   expect(check({ server: "files", tool: "read", arguments: '{ "path": "{{input}}" }' })).toEqual([]);
+
   // Resources need a URI and take no arguments; prompts need a prompt.
   expect(check({ server: "files", action: "resource", arguments: "not json" })).toEqual([
     "error: Pick a resource or enter its URI.",
@@ -327,6 +335,7 @@ describe("Switch node checks", () => {
       "warning: None of the branches is connected.",
       'error: The case "A" is listed twice.',
     ]);
+
     const empty = makeWorkflow([node("t", "trigger"), node("s", "switch", { cases: [] })], [edge("t", "s")]);
     expect(messages(empty, "s")).toContain("error: Add at least one case.");
   });
@@ -406,6 +415,7 @@ it("checks File node settings", () => {
     ],
     [edge("t", "a"), edge("t", "b"), edge("t", "c")],
   );
+
   expect(messages(workflow, "a")).toEqual(["error: Enter the file path, such as reports/today.txt."]);
   expect(messages(workflow, "b")).toEqual(['error: Paths may not contain "..".']);
   expect(messages(workflow, "c")).toEqual(["error: Use a path inside the files folder, not an absolute path."]);
@@ -431,6 +441,7 @@ it("checks Agent node settings", () => {
     ],
     [edge("t", "a"), edge("t", "b"), edge("t", "c")],
   );
+
   expect(messages(workflow, "a")).toEqual(["error: Enter the task.", "error: Allow between 1 and 30 turns."]);
   expect(messages(workflow, "b")).toEqual(["warning: No tools are switched on, so a Claude node would do the same."]);
   expect(messages(workflow, "c").some((m) => m.includes("secret"))).toBe(true);
@@ -450,6 +461,7 @@ it("checks the Agent's Phabricator server", () => {
     "error: The token secret name may only contain letters, digits and _.",
   ]);
   expect(check({ phabricatorUrl: "https://phab.example.com" })).toEqual([]);
+
   // Not checked while the Git tool is off.
   expect(check({ gitTool: false, phabricatorUrl: "x", phabricatorTokenSecret: "" })).toEqual([]);
 });
@@ -465,6 +477,7 @@ it("checks Classify node settings", () => {
     ],
     [edge("t", "a"), edge("t", "b"), edge("t", "c"), edge("c", "d", "category:y")],
   );
+
   expect(messages(workflow, "a")).toEqual([
     "warning: None of the branches is connected.",
     "error: Add at least one category.",
@@ -491,6 +504,7 @@ it("checks error branch connections", () => {
     ],
     [edge("t", "a"), edge("a", "o"), edge("t", "b"), edge("b", "o", "error")],
   );
+
   expect(messages(workflow, "a")).toEqual([
     "warning: The error branch isn't connected, so a failure here ends this path.",
   ]);
@@ -510,6 +524,7 @@ it("checks AWS node settings", () => {
     ],
     [edge("t", "ok"), edge("t", "s3"), edge("t", "fn"), edge("t", "q")],
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "s3")).toEqual([
     "error: Enter the region, such as us-east-1.",
@@ -539,6 +554,7 @@ it("checks Google Cloud node settings", () => {
     ],
     [edge("t", "ok"), edge("t", "gcs"), edge("t", "run"), edge("t", "pub"), edge("t", "pub2")],
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "pub2")).toEqual([]);
   expect(messages(workflow, "gcs")).toEqual([
@@ -568,6 +584,7 @@ it("checks Azure node settings", () => {
     ],
     [edge("t", "ok"), edge("t", "blob"), edge("t", "fn"), edge("t", "local"), edge("t", "bus")],
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "local")).toEqual([]);
   expect(messages(workflow, "blob")).toEqual([
@@ -591,6 +608,7 @@ it("checks the nodes a model placeholder refers to", () => {
     ],
     [edge("t", "ok"), edge("ok", "late"), edge("late", "after")],
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "late")).toEqual([
     "error: {{node.after}} refers to a node that doesn't run before this one.",
@@ -609,6 +627,7 @@ it("checks X node settings", () => {
     ],
     ["ok", "bad", "long", "reply", "mentions"].map((id) => edge("t", id)),
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "bad")).toEqual([
     "error: Choose the X account to use (connect one under Settings).",
@@ -629,6 +648,7 @@ it("checks Facebook node settings", () => {
     ],
     ["ok", "nopage", "comments"].map((id) => edge("t", id)),
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "nopage")).toEqual([
     "error: Choose the Page.",
@@ -650,6 +670,7 @@ it("checks Instagram node settings", () => {
     ],
     ["ok", "http", "long"].map((id) => edge("t", id)),
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "http")).toEqual([
     "error: Instagram fetches the file itself, so give a public https:// address.",
@@ -671,6 +692,7 @@ it("checks Reddit node settings", () => {
     ],
     ["ok", "post", "comment"].map((id) => edge("t", id)),
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "post")).toEqual([
     "error: Choose the Reddit account to use (connect one under Settings).",
@@ -698,6 +720,7 @@ it("checks LinkedIn node settings", () => {
     ],
     ["ok", "org"].map((id) => edge("t", id)),
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "org")).toEqual([
     "error: Enter the company page's organization id (the number in its admin address).",
@@ -714,6 +737,7 @@ it("checks TikTok node settings", () => {
     ],
     ["ok", "public"].map((id) => edge("t", id)),
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "public")).toEqual([
     "error: TikTok fetches the video itself, so give a public https:// address.",
@@ -732,6 +756,7 @@ it("checks Telegram node settings", () => {
     ],
     ["ok", "channel", "bad", "read"].map((id) => edge("t", id)),
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "channel")).toEqual([]);
   expect(messages(workflow, "bad")).toEqual([
@@ -753,6 +778,7 @@ it("checks WhatsApp node settings", () => {
     ],
     ["ok", "tpl", "bad"].map((id) => edge("t", id)),
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "tpl")).toEqual(["error: Enter the approved template's name."]);
   expect(messages(workflow, "bad")).toEqual([
@@ -784,6 +810,7 @@ it("checks Viber node settings", () => {
     ],
     ["ok", "bad"].map((id) => edge("t", id)),
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "bad")).toEqual([
     "error: Viber broadcasts reach at most 300 people.",
@@ -802,6 +829,7 @@ it("checks Messenger node settings", () => {
     ],
     ["ok", "bad", "list"].map((id) => edge("t", id)),
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "bad")).toEqual([
     "error: Choose the Page to send from.",
@@ -839,6 +867,7 @@ it("checks Teams node settings when it sends as an account", () => {
     ],
     ["hook", "ok", "reply", "bad", "read"].map((id) => edge("t", id)),
   );
+
   expect(messages(workflow, "hook")).toEqual([]);
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "reply")).toEqual([]);
@@ -862,6 +891,7 @@ it("checks Embeddings node settings", () => {
     ],
     ["ok", "bad"].map((id) => edge("t", id)),
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "bad")).toEqual([
     "error: Choose a provider that makes embeddings: an OpenAI-compatible API or Gemini (Settings › Providers).",
@@ -884,6 +914,7 @@ it("checks {{inputs.<name>}} against the nodes connected into the node", () => {
     ],
     [edge("t", "a"), edge("t", "b"), edge("t", "ok"), edge("a", "join"), edge("b", "join")],
   );
+
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "join")).toEqual([
     'warning: {{inputs.Feed}}: 2 connected nodes are named "Feed"; rename one, or use its id.',

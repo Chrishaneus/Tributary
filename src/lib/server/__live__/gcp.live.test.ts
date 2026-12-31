@@ -24,6 +24,7 @@ beforeAll(async () => {
       "The gcs test service isn't running. Start it with: docker compose -f compose.test.yaml up -d --wait",
     );
   }
+
   tokens = createServer((_req, response) =>
     response
       .writeHead(200, { "content-type": "application/json" })
@@ -47,6 +48,7 @@ beforeAll(async () => {
   });
   expect(made.ok, await made.text()).toBe(true);
 });
+
 afterAll(() => {
   tokens?.close();
   delete process.env.SECRET_GCP_LIVE;
@@ -77,6 +79,7 @@ describe("Google Cloud node against fake-gcs-server", () => {
       "folder:2026/",
       "file:summary.json",
     ]);
+
     const year = JSON.parse((await gcp({ action: "gcs-list" }, "reports/2026/")).text);
     expect(year).toEqual([
       { name: "june.csv", type: "file", size: csv.length, modified: expect.any(String) },

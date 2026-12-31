@@ -26,6 +26,7 @@ describe("autoLayout", () => {
         { source: "if", target: "no" },
       ],
     );
+
     expect(pos.get("no")!.y).toBe(-65);
     expect(pos.get("yes")!.y).toBe(65);
     expect(pos.get("t")!.y).toBe(0);

@@ -39,6 +39,7 @@ beforeAll(async () => {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   pageUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/rivers`;
 });
+
 afterAll(async () => {
   server.close();
   delete process.env.WORKFLOWS_DIR;
@@ -55,6 +56,7 @@ async function runPreset(preset: Preset, input: string): Promise<RunEvent[]> {
   });
   const response = await (run.POST as unknown as (e: unknown) => Promise<Response>)({ request });
   expect(response.status).toBe(200);
+
   const text = await response.text();
   return text
     .split("\n")
@@ -79,6 +81,7 @@ describe("every preset", () => {
 
     const errors = events.filter((e) => e.type === "node-error");
     expect(errors, JSON.stringify(errors)).toEqual([]);
+
     const end = events.find((e) => e.type === "run-end") as Extract<RunEvent, { type: "run-end" }>;
     expect(end, "the run never ended").toBeDefined();
     expect(end.ok, end.error).toBe(true);
@@ -90,6 +93,7 @@ describe("every preset", () => {
     for (const node of preset.nodes) {
       expect(ran.has(node.id) || skipped.has(node.id), `${node.id} neither ran nor was skipped`).toBe(true);
     }
+
     expect(Object.values(end.outputs).some((text) => text.trim() !== "")).toBe(true);
   });
 

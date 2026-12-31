@@ -47,14 +47,18 @@ export async function runWorkflow(workflow: Workflow, input: string, approve?: b
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
+
     pending += value;
     const lines = pending.split("\n");
     pending = lines.pop()!;
+
     for (const line of lines.filter(Boolean)) {
       const event = JSON.parse(line) as RunEvent;
       events.push(event);
+
       if (event.type === "node-waiting") {
         if (approve === undefined) throw new Error(`The run asked "${event.message}" unexpectedly.`);
+
         const answer = new Request(`http://localhost:3000/api/approvals/${event.approvalId}`, {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -67,6 +71,7 @@ export async function runWorkflow(workflow: Workflow, input: string, approve?: b
       }
     }
   }
+
   return events;
 }
 

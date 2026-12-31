@@ -21,12 +21,14 @@ interface Seen {
   headers: IncomingMessage["headers"];
   body: string;
 }
+
 let seen: Seen[] = [];
 let reply: {
   status: number;
   headers?: Record<string, string>;
   body: string;
 } = { status: 200, body: "" };
+
 let server: Server;
 let base: string;
 
@@ -42,6 +44,7 @@ beforeAll(async () => {
     });
     response.writeHead(reply.status, reply.headers ?? {}).end(reply.body);
   });
+
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   process.env.SECRET_AZURE_STORAGE_CONNECTION_STRING = `DefaultEndpointsProtocol=http;AccountName=acct;AccountKey=${KEY};BlobEndpoint=${base}/acct;`;
@@ -50,6 +53,7 @@ beforeAll(async () => {
     "Endpoint=sb://shop.servicebus.windows.net/;SharedAccessKeyName=send-only;SharedAccessKey=bus-key-value=";
   process.env.SECRET_FN_KEY = "function-key-value";
 });
+
 afterAll(() => {
   server.close();
   for (const k of ["AZURE_STORAGE_CONNECTION_STRING", "AZURE_SAS", "AZURE_SERVICEBUS_CONNECTION_STRING", "FN_KEY"]) {
@@ -134,6 +138,7 @@ describe("Azure node, Blob Storage", () => {
     reply = { status: 200, body: "x" };
     await run({ action: "blob-get", container: "reports", storageSecret: "AZURE_SAS" }, { blob: "a.txt" });
     expect(seen[0].headers.authorization).toBeUndefined();
+
     const url = new URL(seen[0].url, base);
     expect(url.searchParams.get("sig")).toBe("c2lnbmF0dXJl");
     expect(url.searchParams.get("sv")).toBe("2021-12-02");
@@ -154,6 +159,7 @@ describe("Azure node, Blob Storage", () => {
       { name: "june/", type: "folder", size: null, modified: null },
     ]);
     expect(result.meta).toMatchObject({ prefix: "2026/", entries: 3, truncated: false });
+
     const url = new URL(seen[0].url, base);
     expect(url.pathname).toBe("/acct/reports");
     expect(Object.fromEntries(url.searchParams)).toMatchObject({ restype: "container", comp: "list", prefix: "2026/" });
@@ -169,6 +175,7 @@ describe("Azure node, Blob Storage", () => {
           `<?xml version="1.0"?><Error><Code>AuthenticationFailed</Code><Message>Signature did not match: ${request.headers.authorization}\nRequestId:1</Message></Error>`,
         );
     });
+
     const error = await run({ action: "blob-get", container: "c" }, { blob: "b" }).catch((e: Error) => e.message);
     expect(error).toMatch(
       /^Azure answered 403: AuthenticationFailed: Signature did not match: SharedKey acct:\[the signature\]/,
@@ -185,6 +192,7 @@ describe("Azure node, Functions and Service Bus", () => {
       { url: "https://app.azurewebsites.net/api/report", content: '{"day":1}' },
     );
     expect(result.text).toBe('{"ok":true}');
+
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toBe("https://app.azurewebsites.net/api/report");
     expect((init!.headers as Record<string, string>)["x-functions-key"]).toBe("function-key-value");
@@ -201,6 +209,7 @@ describe("Azure node, Functions and Service Bus", () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("", { status: 201 }));
     const result = await run({ action: "servicebus-send", queue: "orders" }, { content: "order 42" });
     expect(result).toEqual({ text: "the input", meta: { queue: "orders", namespace: "shop.servicebus.windows.net" } });
+
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toBe("https://shop.servicebus.windows.net/orders/messages");
     expect((init!.headers as Record<string, string>).authorization).toMatch(

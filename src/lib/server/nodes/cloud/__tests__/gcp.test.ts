@@ -17,8 +17,10 @@ interface Seen {
   headers: IncomingMessage["headers"];
   body: string;
 }
+
 let seen: Seen[] = [];
 let tokenRequests: Record<string, unknown>[] = [];
+
 /** What the fake API answers next (the token address always answers). */
 let reply: {
   status: number;
@@ -36,6 +38,7 @@ function verifiedClaims(assertion: string): Record<string, unknown> {
     .update(`${header}.${claims}`)
     .verify(publicKey, Buffer.from(signature, "base64url"));
   if (!ok) throw new Error("bad signature");
+
   return JSON.parse(Buffer.from(claims, "base64url").toString());
 }
 
@@ -43,6 +46,7 @@ beforeAll(async () => {
   server = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
+
     const body = Buffer.concat(chunks).toString();
     if (request.url === "/token") {
       const form = new URLSearchParams(body);
@@ -58,9 +62,11 @@ beforeAll(async () => {
       }
       return;
     }
+
     seen.push({ method: request.method!, url: request.url!, headers: request.headers, body });
     response.writeHead(reply.status, { "content-type": "application/json", ...reply.headers }).end(reply.body);
   });
+
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   process.env.SECRET_GCP_SERVICE_ACCOUNT = JSON.stringify({
@@ -72,6 +78,7 @@ beforeAll(async () => {
     token_uri: `${base}/token`,
   });
 });
+
 afterAll(() => {
   server.close();
   delete process.env.SECRET_GCP_SERVICE_ACCOUNT;
@@ -114,6 +121,7 @@ describe("Google Cloud sign-in", () => {
     expect(() => parseServiceAccountKey('{"type": "authorized_user"}', "K")).toThrow(
       "SECRET_K isn't a service account key",
     );
+
     const error = (() => {
       try {
         parseServiceAccountKey("not-a-key-at-all-secret-ish", "K");
@@ -121,6 +129,7 @@ describe("Google Cloud sign-in", () => {
         return (e as Error).message;
       }
     })();
+
     expect(error).toBe("SECRET_K isn't a service account's JSON key (or that key in base64).");
   });
 
@@ -129,6 +138,7 @@ describe("Google Cloud sign-in", () => {
       type: "pkcs8",
       format: "pem",
     });
+
     const key = JSON.parse(process.env.SECRET_GCP_SERVICE_ACCOUNT!);
     process.env.SECRET_GCP_OTHER = JSON.stringify({ ...key, private_key: other });
     await expect(run({ action: "gcs-get", bucket: "b", keySecret: "GCP_OTHER" }, { object: "a" })).rejects.toThrow(

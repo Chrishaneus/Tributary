@@ -34,6 +34,7 @@ async function recordRun(ok: boolean, startedAt?: string) {
   recorder.observe({ type: "node-skip", nodeId: "o" });
   recorder.observe({ type: "run-end", ok, outputs: { o: "x".repeat(60_000) }, ...(ok ? {} : { error: "boom" }) });
   await recorder.save();
+
   return recorder.record;
 }
 
@@ -89,10 +90,12 @@ describe("run history", () => {
   it("keeps only the newest runs: RUNS_KEEP_PER_WORKFLOW, or 200", async () => {
     expect(keepPerWorkflow()).toBe(MAX_RUNS_PER_WORKFLOW);
     process.env.RUNS_KEEP_PER_WORKFLOW = "5";
+
     try {
       for (let i = 0; i < 8; i++) await recordRun(true, new Date(Date.UTC(2026, 5, 1, 0, 0, i)).toISOString());
       const list = await listRuns("wf-runs");
       expect(list).toHaveLength(5);
+
       const times = list.map((r) => r.startedAt);
       expect(times).toContain("2026-06-01T00:00:07.000Z");
       expect(times).not.toContain("2026-06-01T00:00:00.000Z");
@@ -122,6 +125,7 @@ describe("history kept the old way", () => {
     const dir = await mkdtemp(path.join(tmpdir(), "runs-json-"));
     const saved = process.env.RUNS_DIR;
     process.env.RUNS_DIR = dir;
+
     try {
       await mkdir(path.join(dir, "old-wf"));
       const record = (id: string, startedAt: string, ok: boolean) => ({
@@ -136,6 +140,7 @@ describe("history kept the old way", () => {
         outputs: { Result: `out ${id}` },
         nodes: { t: { status: "success", output: "in" } },
       });
+
       for (const [id, at, ok] of [
         ["r1", "2026-03-01T09:00:00.000Z", true],
         ["r2", "2026-03-02T09:00:00.000Z", false],
@@ -145,6 +150,7 @@ describe("history kept the old way", () => {
           JSON.stringify(record(id, at, ok)),
         );
       }
+
       await writeFile(path.join(dir, "old-wf", "broken_x.json"), "{not json");
 
       expect((await listRuns("old-wf")).map((r) => [r.id, r.ok, r.trigger])).toEqual([

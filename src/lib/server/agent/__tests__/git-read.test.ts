@@ -55,11 +55,13 @@ describe("the Agent's git_read tool", () => {
       phabricatorTokenSecret: "PHAB",
       gitTokenSecret: "GH",
     });
+
     // The model can't point the tool at another server: repo is ignored for Phabricator.
     await expect(
       tool.run({ provider: "phabricator", action: "get-pr", number: "D34", repo: "https://evil.example" }, context),
     ).rejects.toThrow(/no revision D34/);
     expect(String(api.mock.calls[0][0])).toBe("https://phab.example.com/api/differential.revision.search");
+
     const params = JSON.parse(new URLSearchParams(api.mock.calls[0][1]!.body as string).get("params")!);
     expect(params).toEqual({ constraints: { ids: [34] }, __conduit__: { token: "api-phab" } });
   });

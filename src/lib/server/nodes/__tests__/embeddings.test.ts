@@ -71,6 +71,7 @@ describe("Embeddings node", () => {
       signal(),
     );
     expect(JSON.parse(result.text)).toEqual([{ score: expect.any(Number), item: { title: "cats", id: 2 } }]);
+
     const kinds = net.calls.map((c) => (c.json as { requests: { taskType: string }[] }).requests[0].taskType);
     expect(kinds).toEqual(["RETRIEVAL_QUERY", "RETRIEVAL_DOCUMENT"]);
   });

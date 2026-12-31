@@ -13,6 +13,7 @@ describe("Wait node", () => {
       [edge("t", "w"), edge("w", "o")],
     );
     const done = runWorkflow(workflow, "later", r.emit, signal());
+
     await vi.advanceTimersByTimeAsync(2999);
     expect(r.statusOf("o")).toBeUndefined();
     await vi.advanceTimersByTimeAsync(1);

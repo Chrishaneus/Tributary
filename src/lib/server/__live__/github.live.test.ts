@@ -27,6 +27,7 @@ const git = async (patch: Partial<GitRequest>) => {
     tokenSecret: TOKEN_SECRET,
     ...patch,
   };
+
   const result = await runGit(request, AbortSignal.timeout(60_000), open);
   try {
     return JSON.parse(result.text);
@@ -56,6 +57,7 @@ async function api(
   if (!response.ok) {
     throw new Error(`${init.method ?? "GET"} ${path} answered ${response.status}: ${await response.text()}`);
   }
+
   return response.status === 204 ? null : response.json();
 }
 
@@ -72,6 +74,7 @@ async function branchWithFile(name: string): Promise<{
   const { object } = await api(`/git/ref/heads/${encodeURIComponent(base)}`);
   await api("/git/refs", { method: "POST", body: { ref: `refs/heads/${branch}`, sha: object.sha } });
   branches.push(branch);
+
   const file = `live-tests/${branch}.txt`;
   await api(`/contents/${file}`, {
     method: "PUT",
@@ -81,6 +84,7 @@ async function branchWithFile(name: string): Promise<{
       branch,
     },
   });
+
   return { branch, file };
 }
 
@@ -95,8 +99,10 @@ describe.skipIf(!enabled)("GitHub (Git node)", () => {
     const issue = await git({ action: "create-issue", title: `Issue ${runId}`, body: "From Tributary's live tests" });
     issues.push(issue.number);
     expect(issue.url).toMatch(new RegExp(`^https://github.com/${REPO}/issues/\\d+$`));
+
     const list = await git({ action: "list-issues" });
     expect(list).toContainEqual(expect.objectContaining({ number: issue.number, title: `Issue ${runId}` }));
+
     const comment = await git({ action: "comment", number: String(issue.number), body: "A comment" });
     expect(comment.url).toContain(`/issues/${issue.number}#issuecomment-`);
   });
@@ -111,6 +117,7 @@ describe.skipIf(!enabled)("GitHub (Git node)", () => {
     const { branch, file } = await branchWithFile("merge");
     const pr = await git({ action: "create-pr", sourceBranch: branch, title: `PR ${runId}` });
     expect(pr).toMatchObject({ title: `PR ${runId}`, draft: false, sourceBranch: branch, state: "open" });
+
     const n = String(pr.number);
 
     expect((await git({ action: "comment-pr", number: n, body: "Looks good" })).url).toContain("#issuecomment-");

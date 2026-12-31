@@ -36,10 +36,12 @@ beforeAll(async () => {
   } catch {
     throw new Error(`The web test service isn't running. ${START}`);
   }
+
   tempFolder = await mkdtemp(path.join(tmpdir(), "live-web-"));
   process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
   process.env.RUNS_DIR = path.join(tempFolder, "runs");
 });
+
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
@@ -58,6 +60,7 @@ async function runChain(input: string, ...steps: ReturnType<typeof node>[]) {
     nodes,
     edges: chain(...ids.slice(1).map((id, i) => `${ids[i]}>${id}`)),
   };
+
   const events = await runWorkflow(workflow, input);
   const end = ended(events);
   return { events, end, output: (id: string) => outputOf(events, id) };
@@ -98,6 +101,7 @@ describe("HTTP node", () => {
         body: "got {{input}}",
       }),
     );
+
     expect(end).toMatchObject({ ok: true });
     const [request] = await received("http");
     expect(request.body).toBe("got payload");
@@ -109,6 +113,7 @@ describe("RSS node", () => {
   it("reads the feed's items, newest first", async () => {
     const { end, output } = await runChain(`${SITE}/feed.xml`, node("feed", "rss", { limit: 2 }));
     expect(end).toMatchObject({ ok: true });
+
     const items = JSON.parse(output("feed")!) as {
       title: string;
       link: string;
@@ -152,6 +157,7 @@ describe("chat nodes", () => {
   ] as const)("posts to %s in its format", async (kind, payload) => {
     const { end } = await runChain(`Hello from ${kind}`, node("post", kind, { text: "*{{input}}*" }));
     expect(end, end.error).toMatchObject({ ok: true });
+
     const requests = await received(kind);
     expect(requests).toHaveLength(1);
     expect(requests[0].headers["content-type"]).toBe("application/json");
@@ -161,6 +167,7 @@ describe("chat nodes", () => {
   it("posts an Adaptive Card to Teams", async () => {
     const { end } = await runChain("Hello Teams", node("post", "teams"));
     expect(end, end.error).toMatchObject({ ok: true });
+
     const [request] = await received("teams");
     const card = JSON.parse(request.body).attachments[0];
     expect(card.contentType).toBe("application/vnd.microsoft.card.adaptive");
@@ -184,6 +191,7 @@ describe("a whole workflow", () => {
       node("summary", "claude", { prompt: "Summarise: {{input}}" }),
       node("post", "slack", { text: "New post: {{input}}" }),
     );
+
     expect(end, end.error).toMatchObject({ ok: true });
     const [request] = await received("slack");
     const { text } = JSON.parse(request.body) as { text: string };

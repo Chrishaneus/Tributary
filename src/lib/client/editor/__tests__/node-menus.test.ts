@@ -29,6 +29,7 @@ function fakeContext(kind: NodeKind, config: object = {}) {
     defaultModelLabel: "Workflow default (Claude Opus 5.5)",
     savedWorkflows: [{ id: "wf-1", name: "Weekly report" }],
   };
+
   return context;
 }
 
@@ -61,6 +62,7 @@ describe("node menus", () => {
     const effort = find(ownEntries(context), "Effort");
     expect(effort).toMatchObject({ type: "radio", value: "medium" });
     if (effort?.type === "radio") effort.set("high");
+
     const search = find(ownEntries(context), "Web search");
     if (search?.type === "checkbox") search.toggle(true);
     expect(context.updateConfig).toHaveBeenCalledWith({ effort: "high" });
@@ -170,6 +172,7 @@ describe("repositoryUrl", () => {
       "https://git.example.com/g/p",
     );
     expect(repositoryUrl({ ...git, repo: "" })).toBe("");
+
     // Self-hosted GitLab's API URL points at /api/v4; the web pages don't.
     expect(repositoryUrl({ ...git, provider: "gitlab", repo: "g/p", baseUrl: "https://git.example.com/api/v4" })).toBe(
       "https://git.example.com/g/p",
@@ -188,6 +191,7 @@ describe("repositoryUrl", () => {
     const slack = fakeContext("slack", { webhookSecret: "SLACK_WEBHOOK_URL" });
     const send = find(ownEntries(slack), "Send a test message…");
     if (send?.type !== "action") throw new Error("no test message item");
+
     expect(send.disabled).toBe(false);
     await send.run();
     expect(slack.confirm).toHaveBeenCalledWith(expect.stringContaining("Slack webhook in SECRET_SLACK_WEBHOOK_URL"));
@@ -197,19 +201,23 @@ describe("repositoryUrl", () => {
     // Saying no sends nothing.
     const teams = fakeContext("teams", { webhookSecret: "TEAMS" });
     vi.mocked(teams.confirm).mockReturnValue(false);
+
     const teamsSend = find(ownEntries(teams), "Send a test message…");
     if (teamsSend?.type !== "action") throw new Error("no test message item");
+
     await teamsSend.run();
     expect(teams.sendTestMessage).not.toHaveBeenCalled();
 
     expect(find(ownEntries(fakeContext("discord", { webhookSecret: "" })), "Send a test message…")).toMatchObject({
       disabled: "Enter the secret that holds the webhook URL first",
     });
+
     const email = (config: object) => find(ownEntries(fakeContext("email", config)), "Send a test message…");
     expect(email({ smtpSecret: "SMTP", to: "{{input}}" })).toMatchObject({
       disabled: expect.stringContaining("placeholders"),
     });
     expect(email({ smtpSecret: "", to: "a@b.example" })).toMatchObject({ disabled: expect.stringContaining("SMTP") });
+
     const ok = email({ smtpSecret: "SMTP", to: "a@b.example" });
     expect(ok).toMatchObject({ disabled: false });
   });

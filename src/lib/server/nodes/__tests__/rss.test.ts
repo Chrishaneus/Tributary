@@ -42,6 +42,7 @@ describe("parseFeed", () => {
       published: "Mon, 14 Dec 2026 09:00:00 GMT",
       summary: "Hello world",
     });
+
     // No <link>: the guid is used; content:encoded is preferred over description.
     expect(feed.items[1]).toMatchObject({ link: "https://example.com/2", summary: "Full text" });
   });

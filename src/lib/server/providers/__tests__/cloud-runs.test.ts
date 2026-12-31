@@ -19,6 +19,7 @@ const fakeClient = {
     },
   },
 };
+
 vi.mock("#lib/server/providers/claude-clients.ts", async (original) => ({
   ...(await original<typeof import("#lib/server/providers/claude-clients.ts")>()),
   claudeClient: vi.fn(async () => fakeClient),
@@ -36,6 +37,7 @@ const answer = (model: string, text = "hi") => ({
   content: [{ type: "text", text }],
   usage,
 });
+
 const signal = () => new AbortController().signal;
 
 beforeEach(async () => {
@@ -52,6 +54,7 @@ describe("Claude nodes on a cloud provider", () => {
     replies.push(answer("anthropic.claude-opus-5-5"));
     const config: ClaudeConfig = { ...NODE_DEFAULTS.claude.config, provider: "aws", model: "claude-opus-5-5" };
     const result = await runClaude(config, "question", "", () => {}, signal());
+
     expect(requests[0].model).toBe("anthropic.claude-opus-5-5");
     expect(requests[0]).not.toHaveProperty("fallbacks");
     expect(requests[0]).not.toHaveProperty("betas");
@@ -66,6 +69,7 @@ describe("Claude nodes on a cloud provider", () => {
       model: "claude-opus-5-6",
       webSearch: true,
     };
+
     await runClaude(config, "question", "", () => {}, signal());
     expect(requests[0].tools).toEqual([{ type: "web_search_20250305", name: "web_search", max_uses: 5 }]);
     await expect(runClaude({ ...config, webFetch: true }, "q", "", () => {}, signal())).rejects.toThrow(
@@ -86,6 +90,7 @@ describe("Claude nodes on a cloud provider", () => {
         onProgress: () => {},
       },
     );
+
     expect(requests[0].model).toBe("anthropic.claude-sonnet-5-5");
     expect(result).toMatchObject({ text: "done", meta: { provider: "aws", model: "claude-sonnet-5-5" } });
   });

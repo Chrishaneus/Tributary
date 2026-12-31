@@ -6,6 +6,7 @@ import { fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";
 
 const net = fakeNetwork();
 const SEND = "POST https://graph.facebook.com/v27.0/106540352242922/messages";
+
 beforeAll(() => {
   process.env.SECRET_WHATSAPP_TOKEN = "wa-token";
 });
@@ -27,6 +28,7 @@ const run = (
     signal(),
     open,
   );
+
 const accepted = () =>
   reply({
     messaging_product: "whatsapp",
@@ -91,6 +93,7 @@ describe("WhatsApp node", () => {
         },
         400,
       );
+
     await expect(run({})).rejects.toThrow(/more than 24 hours have passed .*choose Template/);
     net.routes[SEND] = () => reply({ error: { message: "(#132001) Template name does not exist", code: 132001 } }, 404);
     await expect(run({ mode: "template", template: "nope" })).rejects.toThrow("No approved template has that name");

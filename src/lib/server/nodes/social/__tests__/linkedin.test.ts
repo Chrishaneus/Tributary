@@ -18,6 +18,7 @@ describe("LinkedIn node", () => {
       id: "urn:li:share:123",
       url: "https://www.linkedin.com/feed/update/urn:li:share:123/",
     });
+
     const [call] = net.calls;
     expect(call.headers).toMatchObject({ "Linkedin-Version": "202607", "X-Restli-Protocol-Version": "2.0.0" });
     expect(call.json).toEqual({

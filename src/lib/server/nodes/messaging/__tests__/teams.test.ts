@@ -17,6 +17,7 @@ type Filled = {
   chat: string;
   message: string;
 };
+
 const run = async (patch: Partial<TeamsConfig>, filled: Partial<Filled> = {}) => {
   const account = await connectAccount("microsoft", "guid-1", "Ada (ada@contoso.com)");
   return runTeams(
@@ -71,6 +72,7 @@ describe("Teams node, as a connected account", () => {
     expect(JSON.parse(result.text)).toEqual([
       { id: "2", from: "Bo", text: "Ship it & go", createdAt: "2026-12-24T10:00:00Z" },
     ]);
+
     const params = new URL(net.calls[0].url).searchParams;
     expect(params.get("$top")).toBe("5");
     expect(params.get("$orderby")).toBe("createdDateTime desc");

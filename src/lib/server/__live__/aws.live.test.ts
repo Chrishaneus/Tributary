@@ -39,8 +39,10 @@ async function direct(
     headers: init.target ? { "content-type": "application/x-amz-json-1.0", "x-amz-target": init.target } : {},
     aws: { service, region: "us-east-1" },
   });
+
   const text = await response.text();
   if (!response.ok) throw new Error(`${path} answered ${response.status}: ${text}`);
+
   return text;
 }
 
@@ -63,6 +65,7 @@ beforeAll(async () => {
       "The aws test service isn't running. Start it with: docker compose -f compose.test.yaml up -d --wait",
     );
   }
+
   await direct("s3", `/${bucket}`, { method: "PUT" });
   queueUrl = JSON.parse(
     await direct("sqs", "/", {
@@ -89,6 +92,7 @@ describe("AWS node against moto", () => {
       "folder:2026/",
       "file:summary.json",
     ]);
+
     const year = JSON.parse((await aws({ action: "s3-list", bucket }, "reports/2026/")).text);
     expect(year).toEqual([
       { name: "june.csv", type: "file", size: csv.length, modified: expect.any(String) },
@@ -104,6 +108,7 @@ describe("AWS node against moto", () => {
   it("sends an SQS message", async () => {
     const result = await aws({ action: "sqs-send", queueUrl }, "", '{"order": 42}');
     expect(result.meta.messageId).toEqual(expect.any(String));
+
     const received = JSON.parse(
       await direct("sqs", "/", {
         method: "POST",
@@ -111,6 +116,7 @@ describe("AWS node against moto", () => {
         body: JSON.stringify({ QueueUrl: queueUrl, MaxNumberOfMessages: 1 }),
       }),
     );
+
     expect(received.Messages[0]).toMatchObject({ MessageId: result.meta.messageId, Body: '{"order": 42}' });
   });
 

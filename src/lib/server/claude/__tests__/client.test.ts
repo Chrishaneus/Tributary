@@ -12,6 +12,7 @@ const replies: Record<string, unknown>[] = [];
 
 vi.mock("@anthropic-ai/sdk", () => {
   class APIError extends Error {}
+
   class Anthropic {
     static APIError = APIError;
     beta = {
@@ -24,6 +25,7 @@ vi.mock("@anthropic-ai/sdk", () => {
       },
     };
   }
+
   return { default: Anthropic };
 });
 
@@ -67,6 +69,7 @@ describe("runClaude", () => {
       },
       { model: "m", stop_reason: "end_turn", content: [{ type: "text", text: "Found it." }], usage },
     );
+
     const result = await run(config({ webSearch: true }));
 
     expect(requests).toHaveLength(2);

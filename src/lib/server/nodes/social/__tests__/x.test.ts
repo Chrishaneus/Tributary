@@ -45,6 +45,7 @@ describe("X node", () => {
         url: "https://x.com/i/status/5",
       },
     ]);
+
     expect(new URL(net.calls[0].url).searchParams.get("max_results")).toBe("10");
   });
 

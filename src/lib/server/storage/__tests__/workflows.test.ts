@@ -20,6 +20,7 @@ it("skips damaged files instead of failing the whole list", async () => {
   await mkdir(tempFolder, { recursive: true });
   await writeFile(path.join(tempFolder, "broken.json"), "{ not json");
   await writeFile(path.join(tempFolder, "wrong-shape.json"), '{"hello": "world"}');
+
   const errors = vi.spyOn(console, "error").mockImplementation(() => {});
 
   const list = await listWorkflows();

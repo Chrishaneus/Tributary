@@ -18,6 +18,7 @@ describe("MCP server form", () => {
       env: { DEBUG: "1", TOKEN: "a=b" },
       cwd: "/srv",
     };
+
     const form = formFrom(server);
     expect(form).toMatchObject({
       args: "-y\n@modelcontextprotocol/server-filesystem\n/tmp/my notes",
@@ -34,6 +35,7 @@ describe("MCP server form", () => {
       url: "https://x.example/mcp",
       headers: { Authorization: "Bearer {{secret.T}}" },
     };
+
     expect(formFrom(server).headers).toBe("Authorization: Bearer {{secret.T}}");
     expect(serverFrom(formFrom(server))).toEqual(server);
     expect(serverSummary(server)).toBe("https://x.example/mcp");
@@ -47,6 +49,7 @@ describe("MCP server form", () => {
       headers: {},
       oauth: { clientId: "app-1", clientSecret: "{{secret.S}}", scope: "read" },
     };
+
     expect(formFrom(server)).toMatchObject({ clientId: "app-1", clientSecret: "{{secret.S}}", scope: "read" });
     expect(serverFrom(formFrom(server))).toEqual(server);
     expect(serverFrom({ ...formFrom(server), clientSecret: " ", scope: "" })).toMatchObject({
@@ -64,6 +67,7 @@ describe("MCP server form", () => {
       args: "server.js\n\n  \r\n--x\r",
       env: "\nA= spaced \n",
     };
+
     expect(serverFrom(form)).toEqual({
       name: "a",
       type: "stdio",

@@ -40,6 +40,7 @@ describe("Facebook node", () => {
     expect(JSON.parse(result.text)).toEqual([
       { id: "c1", message: "Nice", from: "Bo", createdAt: "2026-12-24T10:00:00+0000" },
     ]);
+
     const params = new URL(net.calls[0].url).searchParams;
     expect(params.get("filter")).toBe("toplevel");
     expect(params.get("limit")).toBe("10");

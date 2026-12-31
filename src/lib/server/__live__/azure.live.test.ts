@@ -38,6 +38,7 @@ beforeAll(async () => {
   } catch {
     throw new Error("Azurite isn't running. Start it with: docker compose -f compose.test.yaml up -d --wait");
   }
+
   expect(response.status, await response.text()).toBe(201);
 });
 
@@ -57,6 +58,7 @@ describe("Azure node against Azurite", () => {
       "folder:2026/",
       "file:summary.json",
     ]);
+
     const year = JSON.parse((await azure({ action: "blob-list" }, "reports/2026/")).text);
     expect(year).toEqual([
       { name: "june.csv", type: "file", size: csv.length, modified: expect.any(String) },

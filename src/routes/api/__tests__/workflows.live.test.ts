@@ -55,6 +55,7 @@ afterAll(async () => {
 describe("Postgres → CSV → Email", () => {
   it("emails a plan's customers as CSV", async () => {
     if (!(await reachable(MAILPIT))) throw new Error(`Mailpit isn't running. ${START}`);
+
     const subject = `Customers on pro ${runId}`;
     const workflow: Workflow = {
       id: `report-${runId}`,
@@ -101,6 +102,7 @@ describe("Postgres → CSV → Email", () => {
       await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`subject:"${subject}"`)}`)
     ).json();
     expect(found.messages).toHaveLength(1);
+
     const message = await (await fetch(`${MAILPIT}/api/v1/message/${found.messages[0].ID}`)).json();
     expect(message.To).toEqual([{ Name: "", Address: "team@example.com" }]);
     expect(message.Text).toContain("Ada Byron,ada@example.com");
@@ -133,12 +135,14 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab merge reque
         actions: [{ action: "create", file_path: `${branch}.txt`, content: "hello\n" }],
       }),
     });
+
     expect(commit.status).toBe(201);
     const mr = await api("/merge_requests", {
       method: "POST",
       body: JSON.stringify({ source_branch: branch, target_branch: "main", title: `Review ${name} ${runId}` }),
     });
     expect(mr.status).toBe(201);
+
     return (await mr.json()).iid;
   }
 
@@ -179,6 +183,7 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab merge reque
     const waiting = events.find((e) => e.type === "node-waiting") as { message: string };
     expect(waiting.message).toBe(`Merge !${iid}?`);
     expect(ranNodes(events)).toEqual(["trigger", "get", "review", "comment", "ask", "merge", "out"]);
+
     // The mock Claude quotes the start of its prompt, which held the merge request's diff.
     expect(outputOf(events, "review")).toContain("Review this merge request");
     expect(await notes(iid)).toContainEqual(expect.stringContaining("Review this merge request"));
