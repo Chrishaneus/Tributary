@@ -1,10 +1,12 @@
 import { runWorkflow } from "#lib/client/api.ts";
 import type { RunLogEntry } from "#lib/client/flow.ts";
-import { resetRunState, runState } from "#lib/client/state/run-state.svelte.ts";
+import { resetRunState, runState, type NodeRunState } from "#lib/client/state/run-state.svelte.ts";
 import { ERROR_BRANCH } from "#lib/common/branches.ts";
 import { dateTimeOf, timeOf } from "#lib/common/format.ts";
 import { truncationNote } from "#lib/common/truncation.ts";
 import type { RunEvent, RunRecord, ToolCallRecord, Workflow } from "#lib/common/types.ts";
+
+type EventOf<Type extends RunEvent["type"]> = Extract<RunEvent, { type: Type }>;
 
 const now = () => new Date().toLocaleTimeString();
 
@@ -105,94 +107,93 @@ export class RunSession {
     this.log = [...this.log, { time: now(), text, kind }];
   }
 
+  /** Changes a node's state, keeping what it isn't told to change. */
+  #update(nodeId: string, change: Partial<NodeRunState> | ((state: NodeRunState) => Partial<NodeRunState>)) {
+    const state = runState[nodeId] ?? { status: "running", output: "" };
+    runState[nodeId] = { ...state, ...(typeof change === "function" ? change(state) : change) };
+  }
+
   #handle(event: RunEvent) {
-    const label = "nodeId" in event ? this.labelOf(event.nodeId) : "";
+    if (event.type === "run-end") {
+      this.#endRun(event);
+    } else if ("nodeId" in event) {
+      this.#handleNode(event, this.labelOf(event.nodeId));
+    }
+  }
+
+  #handleNode(event: Extract<RunEvent, { nodeId: string }>, label: string) {
+    const { nodeId } = event;
     switch (event.type) {
       case "node-start":
-        runState[event.nodeId] = { status: "running", input: event.input, output: "" };
+        runState[nodeId] = { status: "running", input: event.input, output: "" };
         this.#write(`${label} started`);
         break;
-      case "node-delta": {
-        const previous = runState[event.nodeId] ?? { status: "running", output: "" };
-        runState[event.nodeId] = { ...previous, output: previous.output + event.text };
+      case "node-delta":
+        this.#update(nodeId, ({ output }) => ({ output: output + event.text }));
         break;
-      }
-      case "node-thinking": {
-        const previous = runState[event.nodeId] ?? { status: "running", output: "" };
-        runState[event.nodeId] = { ...previous, thinking: (previous.thinking ?? "") + event.text };
+      case "node-thinking":
+        this.#update(nodeId, ({ thinking = "" }) => ({ thinking: thinking + event.text }));
         break;
-      }
       case "node-end":
-        runState[event.nodeId] = {
-          status: "success",
-          input: runState[event.nodeId]?.input,
-          output: event.output,
-          thinking: runState[event.nodeId]?.thinking,
-          toolCalls: runState[event.nodeId]?.toolCalls,
-          meta: event.meta,
-          branch: event.branch,
-        };
-        {
-          const note = truncationNote(event.meta);
-          this.#write(`${label} finished${note ? `. ${note}` : ""}`, note ? "error" : "success");
-        }
-        for (const hop of (event.meta?.fallbacks ?? []) as {
-          from: string;
-          to: string;
-        }[]) {
-          this.#write(`${label}: ${hop.from} declined, so ${hop.to} answered instead`);
-        }
+        this.#endNode(event, label);
         break;
       case "node-retry":
-        runState[event.nodeId] = { status: "running", input: runState[event.nodeId]?.input, output: "" };
+        runState[nodeId] = { status: "running", input: runState[nodeId]?.input, output: "" };
         this.#write(`${label} failed (${event.error}). Retry ${event.attempt}…`, "error");
         break;
       case "node-waiting":
-        runState[event.nodeId] = { ...(runState[event.nodeId] ?? { output: "" }), status: "waiting" };
+        this.#update(nodeId, { status: "waiting" });
         this.#write(`${label} is waiting for approval: ${event.message.split("\n")[0].slice(0, 80)}`);
         this.waitingVersion++;
         break;
       case "node-progress":
         // A node that waited for approval (an Agent's tool call) goes on working.
-        if (runState[event.nodeId]?.status === "waiting") {
-          runState[event.nodeId] = { ...runState[event.nodeId], status: "running" };
-        }
+        if (runState[nodeId]?.status === "waiting") this.#update(nodeId, { status: "running" });
         this.#write(`${label}: ${event.text}`);
         break;
-      case "node-tool-call": {
-        const previous = runState[event.nodeId] ?? { status: "running", output: "" };
-        runState[event.nodeId] = { ...previous, toolCalls: [...(previous.toolCalls ?? []), event.call] };
+      case "node-tool-call":
+        this.#update(nodeId, ({ toolCalls = [] }) => ({ toolCalls: [...toolCalls, event.call] }));
         this.log = [...this.log, toolCallEntry(label, event.call, now())];
         break;
-      }
       case "node-skip":
-        runState[event.nodeId] = { status: "skipped", output: "" };
+        runState[nodeId] = { status: "skipped", output: "" };
         this.#write(`${label} skipped`);
         break;
       case "node-error":
-        runState[event.nodeId] = {
-          status: "error",
-          input: runState[event.nodeId]?.input,
-          toolCalls: runState[event.nodeId]?.toolCalls,
-          output: "",
-          error: event.error,
-          ...(event.handled ? { branch: ERROR_BRANCH } : {}),
-        };
-        this.#write(
-          event.handled
-            ? `${label} failed, continuing down its error branch: ${event.error}`
-            : `${label}: ${event.error}`,
-          "error",
-        );
+        this.#failNode(event, label);
         break;
-      case "run-end":
-        this.outputs = event.outputs;
-        if (event.ok) {
-          this.#write("Run complete", "success");
-        } else if (event.error) {
-          this.#write(`Run stopped: ${event.error}`, "error");
-        }
-        break;
+    }
+  }
+
+  #endNode({ nodeId, output, meta, branch }: EventOf<"node-end">, label: string) {
+    const { input, thinking, toolCalls } = runState[nodeId] ?? {};
+    runState[nodeId] = { status: "success", input, output, thinking, toolCalls, meta, branch };
+
+    const note = truncationNote(meta);
+    this.#write(`${label} finished${note ? `. ${note}` : ""}`, note ? "error" : "success");
+
+    const fallbacks = (meta?.fallbacks ?? []) as {
+      from: string;
+      to: string;
+    }[];
+    for (const { from, to } of fallbacks) this.#write(`${label}: ${from} declined, so ${to} answered instead`);
+  }
+
+  #failNode({ nodeId, error, handled }: EventOf<"node-error">, label: string) {
+    const { input, toolCalls } = runState[nodeId] ?? {};
+    const branch = handled ? { branch: ERROR_BRANCH } : {};
+    runState[nodeId] = { status: "error", input, toolCalls, output: "", error, ...branch };
+
+    const what = handled ? `${label} failed, continuing down its error branch` : label;
+    this.#write(`${what}: ${error}`, "error");
+  }
+
+  #endRun(event: EventOf<"run-end">) {
+    this.outputs = event.outputs;
+    if (event.ok) {
+      this.#write("Run complete", "success");
+    } else if (event.error) {
+      this.#write(`Run stopped: ${event.error}`, "error");
     }
   }
 }
