@@ -92,7 +92,7 @@ export async function runTeams(
         // "<team>/<channel>" is what the node's Channel field takes.
         return {
           name: t.displayName,
-          channels: channels.map((character) => ({ name: character.displayName, channel: `${t.id}/${character.id}` })),
+          channels: channels.map((channel) => ({ name: channel.displayName, channel: `${t.id}/${channel.id}` })),
         };
       }),
     );
@@ -106,15 +106,15 @@ export async function runTeams(
     }[];
     const result = {
       teams: withChannels,
-      chats: chats.map((character) => ({
-        chat: character.id,
+      chats: chats.map((chat) => ({
+        chat: chat.id,
         name:
-          character.topic ||
-          (character.members ?? [])
+          chat.topic ||
+          (chat.members ?? [])
             .map((m) => m.displayName)
             .filter(Boolean)
             .join(", "),
-        type: character.chatType,
+        type: chat.chatType,
       })),
     };
     return {
