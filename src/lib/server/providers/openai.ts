@@ -1,7 +1,7 @@
 // OpenAI-compatible APIs: OpenAI itself, and servers that offer the same Chat Completions API, such as
 // Ollama, LM Studio, vLLM and OpenRouter.
 import { guardedFetch } from "#lib/server/security/network-guard.ts";
-import { fillSecrets } from "#lib/server/security/secrets.ts";
+import { requireSecret } from "#lib/server/security/secrets.ts";
 import {
   failure,
   PROVIDER_POLICY,
@@ -16,7 +16,7 @@ const base = (p: ProviderConfig) => (p.baseUrl ?? "").trim().replace(/\/+$/, "")
 const name = (p: ProviderConfig) => p.label || p.id;
 
 function headers(p: ProviderConfig): Record<string, string> {
-  const key = p.apiKeySecret ? fillSecrets(`{{secret.${p.apiKeySecret}}}`) : "";
+  const key = p.apiKeySecret ? requireSecret(p.apiKeySecret, "API key") : "";
   return { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) };
 }
 

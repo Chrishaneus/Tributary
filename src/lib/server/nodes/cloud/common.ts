@@ -1,5 +1,5 @@
 // Helpers shared by the cloud provider nodes (AWS, Google Cloud, Azure).
-import { fillSecrets } from "#lib/server/security/secrets.ts";
+import { requireSecret } from "#lib/server/security/secrets.ts";
 
 /** The largest file read or written, as for the File node. */
 export const MAX_OBJECT_BYTES = 5 * 1024 * 1024;
@@ -17,7 +17,7 @@ export interface ListEntry {
 }
 
 /** The value of the secret SECRET_<name>; throws, naming it, when it isn't set. */
-export const secretValue = (name: string) => fillSecrets(`{{secret.${name.trim()}}}`);
+export const secretValue = (name: string, what = "credential") => requireSecret(name, what);
 
 /** Reads a reply as text, refusing more than 5 MB and binary files. */
 export async function readLimited(res: Response, what: string): Promise<string> {

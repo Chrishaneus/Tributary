@@ -1,7 +1,7 @@
 // Viber, through a bot's REST API with its token kept as a secret. Checked against Viber's REST bot API
 // documentation (7.3.0) in December 2026. Since February 2024, Viber only creates bots on commercial terms.
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
-import { fillSecrets } from "#lib/server/security/secrets.ts";
+import { requireSecret } from "#lib/server/security/secrets.ts";
 import { VIBER_BROADCAST_LIMIT, VIBER_SENDER_LIMIT, VIBER_TEXT_LIMIT, viberReceivers } from "#lib/common/messaging.ts";
 import type { ViberConfig } from "#lib/common/types.ts";
 
@@ -27,7 +27,7 @@ export async function runViber(
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
-  const token = fillSecrets(`{{secret.${c.tokenSecret.trim()}}}`);
+  const token = requireSecret(c.tokenSecret, "bot token");
   const receivers = viberReceivers(filled.receivers);
   if (!receivers.length) throw new Error("Give at least one receiver id.");
   if (receivers.length > VIBER_BROADCAST_LIMIT) {

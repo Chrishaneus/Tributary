@@ -27,3 +27,20 @@ export function fillSecrets(text: string, env: Record<string, string | undefined
     return value;
   });
 }
+
+/** A secret's name: SECRET_<name> holds its value. */
+export const SECRET_NAME = /^[A-Za-z0-9_]+$/;
+
+/**
+ * The value of the secret a setting names, such as a node's bot token secret. `what` says what it holds
+ * ("bot token"), for messages. Throws, saying what to fix, when the name is empty or isn't a secret's
+ * name, or the secret isn't set; never shows a value.
+ */
+export function requireSecret(name: string | undefined, what: string): string {
+  const trimmed = (name ?? "").trim();
+  if (!trimmed) throw new Error(`Enter the name of the secret that holds the ${what}.`);
+  if (!SECRET_NAME.test(trimmed)) {
+    throw new Error(`The ${what} secret's name "${trimmed}" may only contain letters, digits and _.`);
+  }
+  return fillSecrets(`{{secret.${trimmed}}}`);
+}

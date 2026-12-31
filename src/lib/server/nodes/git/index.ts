@@ -3,7 +3,7 @@ import { gitlab } from "#lib/server/nodes/git/gitlab.ts";
 import { phabricator } from "#lib/server/nodes/git/phabricator.ts";
 import { WRITES, withoutToken, type Call, type GitProvider, type GitRequest } from "#lib/server/nodes/git/common.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
-import { fillSecrets } from "#lib/server/security/secrets.ts";
+import { requireSecret } from "#lib/server/security/secrets.ts";
 
 export type { GitRequest } from "#lib/server/nodes/git/common.ts";
 
@@ -21,7 +21,7 @@ function readToken(r: GitRequest): string {
     return "";
   }
   try {
-    return fillSecrets(`{{secret.${name}}}`);
+    return requireSecret(name, "token");
   } catch (err) {
     if (required) throw err;
     return "";

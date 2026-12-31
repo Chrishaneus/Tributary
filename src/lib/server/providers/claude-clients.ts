@@ -7,7 +7,7 @@ import AnthropicFoundry from "@anthropic-ai/foundry-sdk";
 import { AnthropicVertex } from "@anthropic-ai/vertex-sdk";
 import { getClient } from "#lib/server/claude/client-instance.ts";
 import { CLOUD_PLATFORM_SCOPE, googleToken, parseServiceAccountKey } from "#lib/server/nodes/cloud/google-auth.ts";
-import { fillSecrets } from "#lib/server/security/secrets.ts";
+import { requireSecret } from "#lib/server/security/secrets.ts";
 import type { NetPolicy } from "#lib/server/security/network-guard.ts";
 import {
   DEFAULT_REFUSAL_FALLBACK,
@@ -37,7 +37,7 @@ export function platformModelId(kind: ProviderKind, id: string): string {
 /** Anthropic's id for a cloud model id, for prices and model checks. */
 export const anthropicModelId = (id: string) => id.replace(/^([a-z]+\.)?anthropic\./, "");
 
-const secret = (name: string | undefined) => (name ? fillSecrets(`{{secret.${name}}}`) : undefined);
+const secret = (name: string | undefined) => (name ? requireSecret(name, "provider credential") : undefined);
 
 /** Whether a Bedrock request for `model` goes to bedrock-runtime (else to the Mantle endpoint). */
 const onBedrockRuntime = (model: string) => !platformModelId("bedrock", model).startsWith("anthropic.");

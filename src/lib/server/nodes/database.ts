@@ -4,7 +4,7 @@ import type { DatabaseConfig } from "#lib/common/types.ts";
 import { MAX_DB_ROWS } from "#lib/common/validation/limits.ts";
 import { resolveInside } from "#lib/server/nodes/files.ts";
 import { assertAllowed, type NetPolicy } from "#lib/server/security/network-guard.ts";
-import { fillSecrets } from "#lib/server/security/secrets.ts";
+import { requireSecret } from "#lib/server/security/secrets.ts";
 
 const STATEMENT_TIMEOUT_MS = 30_000;
 
@@ -23,7 +23,7 @@ async function queryPostgres(
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<Record<string, unknown>[]> {
-  const connectionString = fillSecrets(`{{secret.${config.connectionSecret.trim()}}}`);
+  const connectionString = requireSecret(config.connectionSecret, "connection URL");
   let host: string;
   try {
     host = new URL(connectionString).hostname;

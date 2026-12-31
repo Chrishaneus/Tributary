@@ -1,7 +1,7 @@
 import nodemailer from "nodemailer";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import { assertAllowed, type NetPolicy } from "#lib/server/security/network-guard.ts";
-import { fillSecrets } from "#lib/server/security/secrets.ts";
+import { requireSecret } from "#lib/server/security/secrets.ts";
 
 const MAX_RECIPIENTS = 20;
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
@@ -42,7 +42,7 @@ export async function sendEmail(
   const to = parseRecipients(r.to);
   if (!r.subject.trim()) throw new Error("Enter a subject.");
 
-  const smtpUrl = fillSecrets(`{{secret.${r.smtpSecret.trim()}}}`);
+  const smtpUrl = requireSecret(r.smtpSecret, "SMTP URL");
   let server: URL;
   try {
     server = new URL(smtpUrl);

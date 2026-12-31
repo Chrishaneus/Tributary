@@ -1,7 +1,7 @@
 // Google's Gemini API (generativelanguage.googleapis.com, v1beta), with an API key from Google AI Studio.
 // Request and reply fields checked against Google's API reference in December 2026.
 import { guardedFetch } from "#lib/server/security/network-guard.ts";
-import { fillSecrets } from "#lib/server/security/secrets.ts";
+import { requireSecret } from "#lib/server/security/secrets.ts";
 import {
   failure,
   PROVIDER_POLICY,
@@ -17,7 +17,7 @@ const name = (p: ProviderConfig) => p.label || p.id;
 const modelPath = (model: string) => `models/${encodeURIComponent(model.replace(/^models\//, ""))}`;
 
 function headers(p: ProviderConfig): Record<string, string> {
-  return { "content-type": "application/json", "x-goog-api-key": fillSecrets(`{{secret.${p.apiKeySecret}}}`) };
+  return { "content-type": "application/json", "x-goog-api-key": requireSecret(p.apiKeySecret, "Gemini API key") };
 }
 
 interface Part {

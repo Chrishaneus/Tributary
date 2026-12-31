@@ -3,7 +3,7 @@
 // 2026.
 import { GRAPH_VERSION } from "#lib/server/accounts/providers.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
-import { fillSecrets } from "#lib/server/security/secrets.ts";
+import { requireSecret } from "#lib/server/security/secrets.ts";
 import { WHATSAPP_TEXT_LIMIT, whatsappNumber } from "#lib/common/messaging.ts";
 import type { WhatsAppConfig } from "#lib/common/types.ts";
 
@@ -27,7 +27,7 @@ export async function runWhatsApp(
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
-  const token = fillSecrets(`{{secret.${c.tokenSecret.trim()}}}`);
+  const token = requireSecret(c.tokenSecret, "access token");
   const from = c.phoneNumberId.trim();
   if (!/^\d+$/.test(from)) throw new Error("Enter the phone number id (a number, from the app's WhatsApp settings).");
   const to = whatsappNumber(filled.to);

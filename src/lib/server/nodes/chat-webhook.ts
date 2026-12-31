@@ -1,5 +1,5 @@
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
-import { fillSecrets } from "#lib/server/security/secrets.ts";
+import { requireSecret } from "#lib/server/security/secrets.ts";
 
 /** Chat services that take messages through a webhook URL. */
 export type ChatService = "slack" | "discord" | "teams";
@@ -54,7 +54,7 @@ export async function postChatMessage(
   if (info.maxLength && text.length > info.maxLength) {
     throw new Error(`${info.name} messages can be at most ${info.maxLength} characters; this one has ${text.length}.`);
   }
-  const url = fillSecrets(`{{secret.${webhookSecret.trim()}}}`);
+  const url = requireSecret(webhookSecret, "webhook URL");
   if (!/^https:\/\//i.test(url)) throw new Error(`SECRET_${webhookSecret} must be an https:// webhook URL.`);
 
   const res = await guardedFetch(
