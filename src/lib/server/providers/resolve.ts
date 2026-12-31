@@ -1,8 +1,8 @@
 import { signIn } from "#lib/server/claude/sign-in.ts";
 import { builtinProviders, readProviders } from "#lib/server/providers/store.ts";
 import {
-  BUILTIN_PROVIDERS,
   featuresOf,
+  isBuiltinProvider,
   isClaudeKind,
   type ProviderConfig,
   type ProviderSummary,
@@ -30,7 +30,7 @@ export async function resolveProvider(id: string): Promise<ProviderConfig> {
 
 export const summarize = (p: ProviderConfig): ProviderSummary => ({
   ...p,
-  builtin: (BUILTIN_PROVIDERS as readonly string[]).includes(p.id),
+  builtin: isBuiltinProvider(p.id),
   claude: isClaudeKind(p.kind),
   features: featuresOf(p.kind),
 });

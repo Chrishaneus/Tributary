@@ -7,6 +7,7 @@ import path from "node:path";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 import {
   BUILTIN_PROVIDERS,
+  isBuiltinProvider,
   PROVIDER_KINDS,
   providerProblems,
   type ProviderConfig,
@@ -64,11 +65,7 @@ export function checkProvidersFile(raw: unknown): ProvidersFile {
     providers.push(p);
   }
   const fallback = typeof r.default === "string" ? r.default.trim() : "";
-  if (
-    fallback &&
-    !(BUILTIN_PROVIDERS as readonly string[]).includes(fallback) &&
-    !providers.some((p) => p.id === fallback)
-  ) {
+  if (fallback && !isBuiltinProvider(fallback) && !providers.some((p) => p.id === fallback)) {
     throw new ProvidersConfigError(`The default provider "${fallback}" isn't set up.`);
   }
   return { default: fallback, providers };

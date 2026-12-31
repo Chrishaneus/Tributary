@@ -70,6 +70,9 @@ export interface ProviderFeatures {
 
 export const BUILTIN_PROVIDERS = ["anthropic", "claude-code"] as const;
 
+/** Whether an id is one of the providers that are always there. */
+export const isBuiltinProvider = (id: string) => (BUILTIN_PROVIDERS as readonly string[]).includes(id);
+
 export const PROVIDER_KINDS: { kind: ProviderKind; name: string; builtin?: boolean }[] = [
   { kind: "anthropic", name: "Claude API", builtin: true },
   { kind: "claude-code", name: "Claude Code login", builtin: true },
@@ -117,7 +120,7 @@ export function providerProblems(p: ProviderConfig, others: ProviderConfig[] = [
   const problems: string[] = [];
   if (!PROVIDER_ID.test(p.id)) {
     problems.push("The name may only contain lowercase letters, digits and dashes.");
-  } else if ((BUILTIN_PROVIDERS as readonly string[]).includes(p.id)) {
+  } else if (isBuiltinProvider(p.id)) {
     problems.push(`"${p.id}" is a built-in provider.`);
   } else if (others.some((o) => o.id === p.id)) {
     problems.push(`There's already a provider named "${p.id}".`);
