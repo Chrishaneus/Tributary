@@ -1,0 +1,29 @@
+# Weekly updates, as pull requests that CI tests.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/*"]
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # These two have to be the same version. CI's screenshot job takes its Docker image from it, so new
+      # screenshots may be needed: npm run test:visual:docker -- --update-snapshots
+      playwright:
+        patterns: ["@playwright/test", "playwright-core"]
+      # Major versions come one by one.
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # The app's image, and Phorge's for the live tests.
+  - package-ecosystem: docker
+    directories: ["/", "/docker/test-services/phorge"]
+    schedule:
+      interval: weekly
