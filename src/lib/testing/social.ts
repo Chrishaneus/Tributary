@@ -32,6 +32,7 @@ export function fakeNetwork() {
     calls: [] as SentCall[],
     routes: {} as Record<string, (call: SentCall) => Response | Promise<Response>>,
   };
+
   let tempFolder = "";
   beforeAll(async () => {
     tempFolder = await mkdtemp(path.join(tmpdir(), "social-"));
@@ -52,6 +53,7 @@ export function fakeNetwork() {
         headers: (init?.headers as Record<string, string>) ?? {},
         body,
       };
+
       if (body) {
         try {
           call.json = JSON.parse(body);
@@ -59,6 +61,7 @@ export function fakeNetwork() {
           call.form = Object.fromEntries(new URLSearchParams(body));
         }
       }
+
       state.calls.push(call);
       const route = Object.entries(state.routes)
         .filter(([pattern]) => {
@@ -67,14 +70,17 @@ export function fakeNetwork() {
         })
         .sort(([a], [b]) => b.length - a.length)[0];
       if (!route) throw new Error(`No fake answer for ${call.method} ${call.url}`);
+
       const [, answer] = route;
       return answer(call);
     });
   });
+
   afterEach(async () => {
     vi.restoreAllMocks();
     await rm(process.env.ACCOUNTS_FILE!, { force: true });
   });
+
   return state;
 }
 
@@ -95,5 +101,6 @@ export async function connectAccount(
     tokens: { accessToken: token, expiresAt: Date.now() + 3_600_000 },
     ...(extra ? { extra } : {}),
   }));
+
   return key;
 }

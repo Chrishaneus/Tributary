@@ -24,6 +24,7 @@ export function tempProviders() {
     forgetProviders();
     await rm(tempFolder, { recursive: true, force: true });
   });
+
   return (providers: Partial<ProviderConfig>[], fallback = "") =>
     writeProviders({ default: fallback, providers: providers.map((p) => ({ label: "", ...p })) });
 }
