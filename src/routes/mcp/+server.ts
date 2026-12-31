@@ -23,10 +23,12 @@ function tokenMatches(header: string | null): boolean {
  */
 export const POST: RequestHandler = async ({ request, url }) => {
   if (!MCP_TOKEN) return json({ message: "The MCP server is off. Set MCP_TOKEN to turn it on." }, { status: 404 });
+
   const origin = request.headers.get("origin");
   if (origin !== null && origin !== url.origin) {
     return json({ message: "Cross-site requests are not allowed" }, { status: 403 });
   }
+
   if (!tokenMatches(request.headers.get("authorization"))) {
     return json(
       { message: "Send the MCP token as Authorization: Bearer <token>." },
@@ -46,6 +48,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
       { status: 400 },
     );
   }
+
   const answer = await handleMcpMessage(
     message,
     {
@@ -70,6 +73,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
     },
     request.signal,
   );
+
   return answer ? json(answer) : new Response(null, { status: 202 });
 };
 

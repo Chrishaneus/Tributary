@@ -18,6 +18,7 @@ export const actions: Actions = {
       await new Promise((r) => setTimeout(r, 1000));
       return fail(400, { wrong: true });
     }
+
     const session = createSession(APP_PASSWORD);
     cookies.set(SESSION_COOKIE, session.value, {
       path: "/",

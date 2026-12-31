@@ -15,6 +15,7 @@ import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
  */
 export const POST: RequestHandler = async ({ request }) => {
   if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) return refused();
+
   const body = await request.json().catch(() => null);
   try {
     const server = await draftServer(

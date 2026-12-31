@@ -27,7 +27,9 @@ export const GET: RequestHandler = async ({ url }) => {
     const about = url.searchParams.get("error_description");
     return page("Not signed in", `The server said: ${error}${about ? ` (${about})` : ""}.`, 400);
   }
+
   if (!state || !code) return page("Not signed in", "This address is missing the sign-in's code or state.", 400);
+
   try {
     const name = await finishSignIn(state, code, policedFetch(netPolicy()));
     await disconnect(name);

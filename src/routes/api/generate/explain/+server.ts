@@ -23,6 +23,7 @@ export const POST: RequestHandler = async ({ request }) => {
       explainWorkflow(workflow, options, signal, (text) => emit({ type: "text", text })),
     );
   }
+
   try {
     const { text, meta } = await explainWorkflow(workflow, options, request.signal);
     return json({ text, meta });

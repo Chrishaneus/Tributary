@@ -14,10 +14,12 @@ import type { RequestHandler } from "./$types";
  */
 export const POST: RequestHandler = async ({ params, request, url }) => {
   if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) return refused();
+
   const server = (await loadServers())[params.name];
   if (server?.type !== "http") {
     return json({ message: `There's no remote MCP server called "${params.name}".` }, { status: 404 });
   }
+
   try {
     const { authorizationUrl } = await startSignIn(
       params.name,
@@ -26,6 +28,7 @@ export const POST: RequestHandler = async ({ params, request, url }) => {
       policedFetch(netPolicy()),
     );
     if (!authorizationUrl) await disconnect(params.name);
+
     return json(authorizationUrl ? { authorizationUrl } : { signedIn: true });
   } catch (err) {
     return json(

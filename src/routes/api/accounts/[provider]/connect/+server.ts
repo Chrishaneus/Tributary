@@ -10,6 +10,7 @@ import type { RequestHandler } from "./$types";
 export const POST: RequestHandler = async ({ params, url }) => {
   const provider = params.provider as AccountProvider;
   if (!ACCOUNT_PROVIDERS.includes(provider)) error(404, "There's no such network.");
+
   try {
     const withOptional = url.searchParams.has("with");
     return json({ url: startConnect(provider, `${url.origin}/api/accounts/callback`, withOptional) });

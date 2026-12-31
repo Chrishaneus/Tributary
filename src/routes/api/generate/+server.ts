@@ -27,6 +27,7 @@ export const POST: RequestHandler = async ({ request }) => {
   const description = text(body.description);
   if (!description.trim()) return json({ message: "Describe what the workflow should do." }, { status: 400 });
   if (description.length > 20_000) return json({ message: "The description is too long." }, { status: 400 });
+
   const answers = Array.isArray(body.answers)
     ? body.answers
         .filter(
@@ -40,6 +41,7 @@ export const POST: RequestHandler = async ({ request }) => {
         .map((a) => ({ question: text(a.question), answer: text(a.answer) }))
         .filter((a) => a.question && a.answer.trim())
     : [];
+
   const generateRequest = {
     description,
     provider: text(body.provider),
@@ -48,8 +50,10 @@ export const POST: RequestHandler = async ({ request }) => {
     answers,
     compact: body.compact === true,
   };
+
   // Streamed for the editor, which shows progress; a plain answer otherwise.
   if (wantsStream(request)) return streamed(request, (signal, emit) => generateWorkflow(generateRequest, signal, emit));
+
   try {
     return json(await generateWorkflow(generateRequest, request.signal));
   } catch (err) {

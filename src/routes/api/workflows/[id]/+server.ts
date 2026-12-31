@@ -34,6 +34,7 @@ export const PUT: RequestHandler = async ({ params, request }) => {
       ...(existing?.webhook ? { webhook: existing.webhook } : {}),
     });
     syncSchedule(saved);
+
     return json(saved);
   });
 };

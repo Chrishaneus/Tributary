@@ -20,6 +20,7 @@ export const POST: RequestHandler = async ({ request }) => {
   if (!TEST_MESSAGE_KINDS.includes(body?.kind as TestMessageKind)) {
     return json({ message: "Only Slack, Discord, Teams and Email nodes can send a test message." }, { status: 400 });
   }
+
   try {
     const message = await sendTestMessage(
       body.kind as TestMessageKind,

@@ -26,7 +26,9 @@ export const GET: RequestHandler = async ({ url }) => {
     const about = url.searchParams.get("error_description");
     return page("Not connected", `The network said: ${error}${about ? ` (${about})` : ""}.`, 400);
   }
+
   if (!state || !code) return page("Not connected", "This address is missing the sign-in's code or state.", 400);
+
   try {
     const { provider, name } = await finishConnect(state, code, netPolicy());
     return page("Connected", `Tributary is connected to ${provider} as ${name}. You can close this page.`);

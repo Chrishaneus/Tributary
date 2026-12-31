@@ -18,6 +18,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
     if (err instanceof InvalidIdError) error(404, "Not found");
     throw err;
   }
+
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
   // The same answer for a missing workflow, a disabled webhook and a wrong token.
   if (!workflow || !webhookTokenMatches(workflow, token)) error(404, "Not found");
@@ -32,5 +33,6 @@ export const POST: RequestHandler = async ({ params, request }) => {
   const recorder = createRunRecorder(parsed, input, "webhook");
   const summary = await runToCompletion(parsed, input, request.signal, recorder.observe);
   await recorder.save().catch((err) => console.error("Couldn't save the run to history:", err));
+
   return json(summary, { status: summary.ok ? 200 : 422 });
 };

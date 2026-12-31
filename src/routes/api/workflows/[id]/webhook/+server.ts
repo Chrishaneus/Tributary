@@ -10,6 +10,7 @@ import type { RequestHandler } from "./$types";
 export const POST: RequestHandler = async ({ params, request }) => {
   const { enabled } = await readJson<{ enabled?: unknown }>(request);
   if (typeof enabled !== "boolean") error(400, "enabled must be true or false.");
+
   try {
     const workflow = await setWebhook(params.id, enabled);
     if (!workflow) error(404, "Save the workflow before turning on its webhook.");

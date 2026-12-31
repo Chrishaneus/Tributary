@@ -15,6 +15,7 @@ export const PUT: RequestHandler = async ({ params, request }) => {
       await moveSignIn(params.name, saved.name);
       await disconnect(params.name);
     }
+
     return json(saved);
   } catch (err) {
     return failed(err);

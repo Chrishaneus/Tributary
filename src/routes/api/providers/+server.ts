@@ -18,6 +18,7 @@ export const GET: RequestHandler = async () => {
 /** Replaces the providers and the default: { default, providers }. */
 export const PUT: RequestHandler = async ({ request }) => {
   if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) return refused();
+
   const body = await request.json().catch(() => null);
   try {
     await writeProviders(body);
