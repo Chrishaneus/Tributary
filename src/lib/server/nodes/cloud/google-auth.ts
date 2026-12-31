@@ -26,11 +26,13 @@ export function parseServiceAccountKey(value: string, secretName: string): Servi
   } catch {
     throw new Error(`SECRET_${secretName} isn't a service account's JSON key (or that key in base64).`);
   }
+
   if (key.type !== "service_account" || !key.client_email || !key.private_key) {
     throw new Error(
       `SECRET_${secretName} isn't a service account key: it needs "type": "service_account", client_email and private_key.`,
     );
   }
+
   return { ...key, token_uri: key.token_uri || "https://oauth2.googleapis.com/token" } as ServiceAccountKey;
 }
 
@@ -51,6 +53,7 @@ export function signedAssertion(
   } catch {
     throw new Error("The service account's private_key couldn't sign: check that the key was copied whole.");
   }
+
   return `${unsigned}.${base64url(signature)}`;
 }
 
@@ -93,6 +96,7 @@ export async function googleToken(
     },
     policy,
   );
+
   const text = await response.text();
   let data: {
     access_token?: string;
@@ -101,11 +105,13 @@ export async function googleToken(
     error?: string;
     error_description?: string;
   };
+
   try {
     data = JSON.parse(text);
   } catch {
     data = {};
   }
+
   const token = "scope" in want ? data.access_token : data.id_token;
   if (!response.ok || !token) {
     const reason = data.error_description || data.error || text.slice(0, 200);
@@ -113,7 +119,9 @@ export async function googleToken(
       `Google refused the service account's sign-in (${response.status}): ${reason}. Check that the key is current and not deleted.`,
     );
   }
+
   const lifetime = (data.expires_in ?? 3600) * 1000;
   cache.set(cacheKey, { token, expires: Date.now() + lifetime - 60_000 });
+
   return token;
 }

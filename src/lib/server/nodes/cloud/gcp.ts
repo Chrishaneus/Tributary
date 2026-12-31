@@ -36,6 +36,7 @@ function errorMessage(body: string): string {
     if (typeof data.error === "object" && data.error) {
       return [data.error.status, data.error.message].filter(Boolean).join(": ");
     }
+
     if (typeof data.error === "string") return data.error;
     if (data.message) return data.message;
   } catch {
@@ -74,6 +75,7 @@ async function send(
       `Google Cloud answered ${response.status}: ${message}.${hint(response.status)}`.replace(/\.\./g, "."),
     );
   }
+
   return response;
 }
 
@@ -132,6 +134,7 @@ async function putObject(run: GcpRun): Promise<TextResult> {
     signal,
     policy,
   );
+
   const data = (await response.json()) as { generation?: string };
   // Like the File node, writing passes the input on.
   return { text: input, meta: { bucket: c.bucket, object, bytes, generation: data.generation } };
@@ -149,6 +152,7 @@ async function listObjects(run: GcpRun): Promise<TextResult> {
     signal,
     policy,
   );
+
   const data = (await response.json()) as {
     items?: {
       name: string;
@@ -158,12 +162,14 @@ async function listObjects(run: GcpRun): Promise<TextResult> {
     prefixes?: string[];
     nextPageToken?: string;
   };
+
   const folders = (data.prefixes ?? []).map((p): ListEntry => ({
     name: p.slice(prefix.length),
     type: "folder",
     size: null,
     modified: null,
   }));
+
   const files = (data.items ?? [])
     .map((i): ListEntry => ({
       name: i.name.slice(prefix.length),
@@ -172,6 +178,7 @@ async function listObjects(run: GcpRun): Promise<TextResult> {
       modified: i.updated,
     }))
     .filter((f) => f.name !== "");
+
   const items = sortEntries([...folders, ...files]);
   return {
     text: JSON.stringify(items, null, 2),
@@ -185,6 +192,7 @@ async function callService(run: GcpRun): Promise<TextResult> {
   if (url.protocol !== "https:" && !c.endpoint.trim()) {
     throw new Error("The service's URL must start with https://.");
   }
+
   // Cloud Run and Cloud Functions take an ID token whose audience is the service's address.
   const idToken = await googleToken(key, { audience: url.origin }, signal, policy);
   const response = await send(
@@ -196,6 +204,7 @@ async function callService(run: GcpRun): Promise<TextResult> {
     signal,
     policy,
   );
+
   const text = await readLimited(response, "The service's reply");
   return {
     text,
@@ -206,6 +215,7 @@ async function callService(run: GcpRun): Promise<TextResult> {
 async function publish(run: GcpRun): Promise<TextResult> {
   const { c, key, content, input, signal, policy } = run;
   if (!content) throw new Error("The message is empty.");
+
   checkSize(content);
   const topic = topicPath(c.topic, key);
   const response = await send(
@@ -219,6 +229,7 @@ async function publish(run: GcpRun): Promise<TextResult> {
     signal,
     policy,
   );
+
   const data = (await response.json()) as { messageIds?: string[] };
   // Like the chat nodes, publishing passes the input on.
   return { text: input, meta: { topic, messageId: data.messageIds?.[0] } };

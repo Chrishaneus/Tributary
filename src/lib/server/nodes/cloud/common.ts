@@ -21,9 +21,11 @@ export const secretValue = (name: string, what = "credential") => requireSecret(
 export async function readLimited(response: Response, what: string): Promise<string> {
   const length = Number(response.headers.get("content-length") ?? 0);
   if (length > MAX_OBJECT_BYTES) throw new Error(`${what} is larger than 5 MB.`);
+
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.byteLength > MAX_OBJECT_BYTES) throw new Error(`${what} is larger than 5 MB.`);
   if (bytes.includes(0)) throw new Error(`${what} isn't text (it looks like a binary file).`);
+
   return new TextDecoder().decode(bytes);
 }
 

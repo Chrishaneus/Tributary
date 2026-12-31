@@ -58,6 +58,7 @@ function bucketUrl(c: AwsConfig, path: string): string {
 function errorMessage(body: string): string {
   const xml = (tag: string) => body.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1];
   if (xml("Code") || xml("Message")) return [xml("Code"), xml("Message")].filter(Boolean).join(": ");
+
   try {
     const data = JSON.parse(body) as Record<string, unknown>;
     const code = String(data.__type ?? data.code ?? data.Type ?? data.errorType ?? "")
@@ -68,6 +69,7 @@ function errorMessage(body: string): string {
   } catch {
     // Not JSON.
   }
+
   return body.slice(0, 200);
 }
 
@@ -75,9 +77,11 @@ function hint(status: number, message: string): string {
   if (status === 403 || /AccessDenied|InvalidAccessKeyId|SignatureDoesNotMatch|UnrecognizedClient/.test(message)) {
     return " Check the access key secrets, and that the key is allowed to do this.";
   }
+
   if (/PermanentRedirect|AuthorizationHeaderMalformed/.test(message)) {
     return " Check the region: the bucket is in another.";
   }
+
   return "";
 }
 
@@ -94,6 +98,7 @@ async function send(c: AwsConfig, call: Call, signal: AbortSignal, policy: NetPo
     service: call.service,
     region: c.region.trim(),
   });
+
   const signed = await signer.sign();
   const response = await guardedFetch(
     signed.url.toString(),
@@ -106,6 +111,7 @@ async function send(c: AwsConfig, call: Call, signal: AbortSignal, policy: NetPo
       `AWS answered ${response.status}: ${message}.${hint(response.status, message)}`.replace(/\.\./g, "."),
     );
   }
+
   return response;
 }
 
@@ -113,6 +119,7 @@ async function send(c: AwsConfig, call: Call, signal: AbortSignal, policy: NetPo
 function xmlValues(xml: string, tag: string): string[] {
   return [...xml.matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, "g"))].map(([, value]) => decodeXml(value));
 }
+
 const decodeXml = (text: string) =>
   text
     .replace(/&lt;/g, "<")
@@ -162,6 +169,7 @@ async function putObject(run: AwsRun): Promise<TextResult> {
     signal,
     policy,
   );
+
   // Like the File node, writing passes the input on.
   return {
     text: input,
@@ -182,6 +190,7 @@ async function listObjects(run: AwsRun): Promise<TextResult> {
     size: null,
     modified: null,
   }));
+
   const files = [...xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)]
     .map(([, block]): ListEntry => ({
       name: xmlValues(block, "Key")[0].slice(prefix.length),
@@ -190,6 +199,7 @@ async function listObjects(run: AwsRun): Promise<TextResult> {
       modified: xmlValues(block, "LastModified")[0],
     }))
     .filter((f) => f.name !== "");
+
   const items = sortEntries([...folders, ...files]);
   const truncated = xmlValues(xml, "IsTruncated")[0] === "true";
   return {
@@ -215,11 +225,13 @@ async function invokeLambda(run: AwsRun): Promise<TextResult> {
     signal,
     policy,
   );
+
   const result = await readLimited(response, "The function's result");
   // A function that throws still answers 200, with the error as its result.
   if (response.headers.get("x-amz-function-error")) {
     throw new Error(`The function failed: ${errorMessage(result)}`);
   }
+
   return {
     text: result,
     meta: { functionName: c.functionName, version: response.headers.get("x-amz-executed-version") },
@@ -229,6 +241,7 @@ async function invokeLambda(run: AwsRun): Promise<TextResult> {
 async function sendToQueue(run: AwsRun): Promise<TextResult> {
   const { c, content, input, signal, policy } = run;
   if (!content) throw new Error("The message is empty.");
+
   const queueUrl = c.queueUrl.trim();
   const response = await send(
     c,
@@ -243,6 +256,7 @@ async function sendToQueue(run: AwsRun): Promise<TextResult> {
     signal,
     policy,
   );
+
   const data = (await response.json()) as { MessageId?: string };
   // Like the chat nodes, sending passes the input on.
   return { text: input, meta: { queueUrl, messageId: data.MessageId } };
