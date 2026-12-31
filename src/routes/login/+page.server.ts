@@ -1,6 +1,14 @@
 import { fail, redirect } from "@sveltejs/kit";
 import { APP_PASSWORD } from "$app/env/private";
-import { createSession, passwordMatches, safeNext, SESSION_COOKIE } from "#lib/server/security";
+import {
+  countWrongPassword,
+  createSession,
+  forgetWrongPasswords,
+  mustWait,
+  passwordMatches,
+  safeNext,
+  SESSION_COOKIE,
+} from "#lib/server/security";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = ({ url }) => {
@@ -11,11 +19,21 @@ export const load: PageServerLoad = ({ url }) => {
   return { next: safeNext(url.searchParams.get("next")) };
 };
 
+/** Who is signing in. Unknown when ADDRESS_HEADER names a header the proxy doesn't send; those count together. */
+function addressOf(getClientAddress: () => string): string {
+  try {
+    return getClientAddress();
+  } catch {
+    return "unknown";
+  }
+}
+
 export const actions: Actions = {
   default: async ({
     request,
     cookies,
     url,
+    getClientAddress,
   }) => {
     if (!APP_PASSWORD) {
       redirect(303, "/");
@@ -23,12 +41,20 @@ export const actions: Actions = {
 
     const form = await request.formData();
     const attempt = String(form.get("password") ?? "");
+    // Checked after reading the form, right before the password, so attempts sent together all count.
+    const address = addressOf(getClientAddress);
+    if (mustWait(address)) {
+      return fail(429, { mustWait: true });
+    }
+
     if (!passwordMatches(APP_PASSWORD, attempt)) {
+      countWrongPassword(address);
       // Slows down guessing.
       await new Promise((resolve) => setTimeout(resolve, 1000));
       return fail(400, { wrong: true });
     }
 
+    forgetWrongPasswords(address);
     const session = createSession(APP_PASSWORD);
 
     cookies.set(SESSION_COOKIE, session.value, {

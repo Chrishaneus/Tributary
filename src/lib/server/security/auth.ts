@@ -63,5 +63,18 @@ function safeEqual(
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-/** Only same-site paths are allowed as the page to return to after signing in. */
-export const safeNext = (next: string | null) => (next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
+/**
+ * The page to return to after signing in: only paths on this site. It's read the way a browser reads it,
+ * since "/\other.site" and "/<tab>/other.site" also lead to another site.
+ */
+export function safeNext(next: string | null): string {
+  const here = "http://here.invalid";
+  if (!next?.startsWith("/") || !URL.canParse(next, here)) {
+    return "/";
+  }
+
+  const url = new URL(next, here);
+
+  // A path can itself start with "//" once the browser has tidied it, as in "/.//other.site".
+  return url.origin === here && !url.pathname.startsWith("//") ? url.pathname + url.search + url.hash : "/";
+}

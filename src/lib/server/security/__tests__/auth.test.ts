@@ -27,7 +27,17 @@ describe("sessions", () => {
 
   it("only returns to same-site paths after signing in", () => {
     expect(safeNext("/?x=1")).toBe("/?x=1");
-    expect(safeNext("//evil.example")).toBe("/");
+    expect(safeNext("/settings#providers")).toBe("/settings#providers");
+    for (const path of [
+      "//evil.example",
+      "/\\\\evil.example",
+      "/\\evil.example",
+      "/\t/evil.example",
+      "/.//evil.example",
+    ]) {
+      expect(safeNext(path), path).toBe("/");
+    }
+
     expect(safeNext("https://evil.example")).toBe("/");
     expect(safeNext(null)).toBe("/");
   });

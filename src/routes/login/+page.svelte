@@ -17,7 +17,8 @@
       <Input id="password" type="password" name="password" autocomplete="current-password" required autofocus />
     </div>
     <input type="hidden" name="next" value={data.next} />
-    {#if form?.wrong}<p class="error-text">That password isn't right.</p>{/if}
+    {#if form && "wrong" in form}<p class="error-text">That password isn't right.</p>{/if}
+    {#if form && "mustWait" in form}<p class="error-text">Too many wrong passwords. Try again in 15 minutes.</p>{/if}
     <Button type="submit" class="font-semibold">Sign in</Button>
   </form>
 </main>
