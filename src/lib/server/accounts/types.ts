@@ -1,4 +1,4 @@
-import type { AccountProvider } from "#lib/common/accounts.ts";
+import type { AccountProvider } from "#lib/common/types.ts";
 
 /** What a sign-in returned, as the app keeps it. */
 export interface TokenSet {

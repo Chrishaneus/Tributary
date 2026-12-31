@@ -3,7 +3,7 @@
 // SECRET_X_CLIENT_ID. Details checked against each network's documentation in December 2026.
 import type { ProviderSpec } from "#lib/server/accounts/types.ts";
 import { errorDetail, readReply } from "#lib/server/http-reply.ts";
-import type { AccountProvider } from "#lib/common/accounts.ts";
+import type { AccountProvider } from "#lib/common/types.ts";
 
 /** Meta's Graph API version; Meta keeps each version for about two years. */
 export const GRAPH_VERSION = "v27.0";

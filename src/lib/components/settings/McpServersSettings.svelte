@@ -13,7 +13,7 @@
     type McpServerForm as Form,
   } from "#lib/client/mcp-settings.ts";
   import { mcpServersChanged } from "#lib/client/state/mcp-servers.svelte.ts";
-  import type { McpServerSettings } from "#lib/common/mcp.ts";
+  import type { McpServerSettings } from "#lib/common/types.ts";
 
   /** The MCP servers workflows may use: list, add, change, remove and test them. */
 

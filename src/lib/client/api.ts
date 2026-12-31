@@ -1,9 +1,10 @@
 import type { McpServerInfo, McpToolInfo, McpResourceInfo, McpPromptInfo } from "#lib/client/api/types.ts";
 import { readNdjson, request, send, sendOnly } from "#lib/client/api/request.ts";
-import type { AccountProvider, AccountSummary, ProviderStatus } from "#lib/common/accounts.ts";
-import type { ProviderConfig, ProvidersFile, ProviderSummary } from "#lib/common/providers.ts";
-import type { McpServerSettings } from "#lib/common/mcp.ts";
 import type {
+  AccountProvider,
+  AccountSummary,
+  ProviderStatus,
+  McpServerSettings,
   GenerateEvent,
   GenerateRequest,
   GenerateResult,
@@ -13,6 +14,7 @@ import type {
   RunSummary,
   Workflow,
 } from "#lib/common/types.ts";
+import type { ProviderConfig, ProvidersFile, ProviderSummary } from "#lib/common/providers.ts";
 
 type StreamedAnswer<T> =
   | GenerateEvent

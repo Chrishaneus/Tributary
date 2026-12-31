@@ -1,5 +1,6 @@
 import { error, json } from "@sveltejs/kit";
-import { ACCOUNT_PROVIDERS, type AccountProvider } from "#lib/common/accounts.ts";
+import { ACCOUNT_PROVIDERS } from "#lib/common/accounts.ts";
+import type { AccountProvider } from "#lib/common/types.ts";
 import { startConnect } from "#lib/server/accounts/connect.ts";
 import type { RequestHandler } from "./$types";
 

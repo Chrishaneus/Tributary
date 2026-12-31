@@ -2,8 +2,8 @@ import { MOCK_CLAUDE } from "$app/env/private";
 import { getClient } from "#lib/server/claude/client.ts";
 import { signIn } from "#lib/server/claude/sign-in.ts";
 import type Anthropic from "@anthropic-ai/sdk";
-import { BUILTIN_MODELS, type ModelList, type ModelOption } from "#lib/common/models.ts";
-import type { Effort } from "#lib/common/types.ts";
+import { BUILTIN_MODELS } from "#lib/common/models.ts";
+import type { ModelList, ModelOption, Effort } from "#lib/common/types.ts";
 
 const EFFORTS: Effort[] = ["low", "medium", "high", "xhigh", "max"];
 

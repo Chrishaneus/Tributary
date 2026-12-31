@@ -1,9 +1,9 @@
 // Checks of the models Claude, Classify and Agent nodes use, against the list of models on offer:
 // models that aren't offered (retired, mistyped, or from an imported workflow) or are being retired,
 // and settings the chosen model doesn't support.
-import { resolveModel, suggestReplacement, type ModelList, type ModelOption } from "#lib/common/models.ts";
+import { resolveModel, suggestReplacement } from "#lib/common/models.ts";
+import type { ModelList, ModelOption, Workflow, WorkflowNode } from "#lib/common/types.ts";
 import { hasModel } from "#lib/common/node-specs/index.ts";
-import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
 import type { Issue } from "#lib/common/validation.ts";
 import type { ProviderSummary } from "#lib/common/providers.ts";
 

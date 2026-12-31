@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
-import type { AccountProvider } from "#lib/common/accounts.ts";
+import type { AccountProvider } from "#lib/common/types.ts";
 import { accountKey, updateAccount } from "#lib/server/accounts/store.ts";
 
 export interface SentCall {

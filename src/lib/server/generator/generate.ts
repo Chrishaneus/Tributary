@@ -2,7 +2,15 @@
 // replies with a workflow in the import format, or with questions. The reply is checked like an import
 // and against the workflow checks; problems go back to the model to fix, a couple of times. Nothing is
 // saved or run: the editor opens the result for the person to review.
-import type { GenerateRequest, GenerateEvent, ReviewNote, GenerateResult } from "#lib/common/types.ts";
+import type {
+  GenerateRequest,
+  GenerateEvent,
+  ReviewNote,
+  GenerateResult,
+  ClaudeConfig,
+  Workflow,
+  WorkflowNode,
+} from "#lib/common/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { randomBytes } from "node:crypto";
 import { DEFAULT_CLAUDE_MODEL, MOCK_CLAUDE } from "$app/env/private";
@@ -15,7 +23,6 @@ import { autoLayout } from "#lib/common/layout.ts";
 import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
 import { isClaudeKind } from "#lib/common/providers.ts";
 import { validateWorkflow } from "#lib/common/validation.ts";
-import type { ClaudeConfig, Workflow, WorkflowNode } from "#lib/common/types.ts";
 
 /** How many times problems are sent back to the model before the result is shown as it is. */
 export const MAX_FIXES = 2;

@@ -42,7 +42,16 @@
   import { selectedInputs } from "#lib/client/state/selected-inputs.svelte.ts";
   import { inputNodes } from "#lib/common/graph.ts";
   import { clearReview, setReview } from "#lib/client/state/review-notes.svelte.ts";
-  import type { ReviewNote } from "#lib/common/types.ts";
+  import type {
+    ReviewNote,
+    NodeKind,
+    Preset,
+    Workflow,
+    WorkflowEdge,
+    WorkflowNode,
+    WorkflowNodeData,
+    Point,
+  } from "#lib/common/types.ts";
   import SidePanel from "#lib/components/editor/SidePanel.svelte";
   import TopBar from "#lib/components/editor/TopBar.svelte";
   import SettingsView from "#lib/components/settings/SettingsView.svelte";
@@ -56,15 +65,6 @@
   import { DRAG_MIME, type FlowNode } from "#lib/client/flow.ts";
   import { setNodeIssues } from "#lib/client/state/issues.svelte.ts";
   import { RunSession } from "#lib/client/state/run-session.svelte.ts";
-  import type {
-    NodeKind,
-    Preset,
-    Workflow,
-    WorkflowEdge,
-    WorkflowNode,
-    WorkflowNodeData,
-    Point,
-  } from "#lib/common/types.ts";
   import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
   import { starterWorkflow } from "#lib/client/workflow-factory.ts";
 

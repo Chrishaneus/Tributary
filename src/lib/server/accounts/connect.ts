@@ -4,7 +4,7 @@
 // with a message saying so, since a run can't open a sign-in page.
 import { errorDetail, hideValue, readReply } from "#lib/server/http-reply.ts";
 import { createHash, randomBytes } from "node:crypto";
-import type { AccountProvider, ProviderStatus } from "#lib/common/accounts.ts";
+import type { AccountProvider, ProviderStatus } from "#lib/common/types.ts";
 import { PROVIDERS } from "#lib/server/accounts/providers.ts";
 import type { ProviderFetch, ProviderSpec, TokenSet } from "#lib/server/accounts/types.ts";
 import { accountKey, getAccount, updateAccount, type StoredAccount } from "#lib/server/accounts/store.ts";

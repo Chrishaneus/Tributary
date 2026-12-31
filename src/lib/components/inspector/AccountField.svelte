@@ -2,7 +2,7 @@
   import { accounts, loadAccounts } from "#lib/client/state/accounts.svelte.ts";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { AccountProvider } from "#lib/common/accounts.ts";
+  import type { AccountProvider } from "#lib/common/types.ts";
 
   /** Picks one of the connected accounts of a network. */
   let {

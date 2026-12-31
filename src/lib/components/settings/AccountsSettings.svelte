@@ -3,7 +3,7 @@
   import { api } from "#lib/client/api.ts";
   import { accounts, loadAccounts } from "#lib/client/state/accounts.svelte.ts";
   import { Button } from "#lib/components/ui/button/index.js";
-  import type { AccountProvider } from "#lib/common/accounts.ts";
+  import type { AccountProvider } from "#lib/common/types.ts";
 
   /** Connected social accounts: connect one through the network's sign-in page, or disconnect it. */
 

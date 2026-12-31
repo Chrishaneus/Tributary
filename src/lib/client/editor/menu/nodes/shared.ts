@@ -1,5 +1,4 @@
-import type { MenuTools } from "#lib/client/editor/menu/node-context.ts";
-import { isOpenableUrl } from "#lib/client/editor/menu/node-context.ts";
+import { type MenuTools, isOpenableUrl } from "#lib/client/editor/menu/node-context.ts";
 import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
 import type { Effort } from "#lib/common/types.ts";
 

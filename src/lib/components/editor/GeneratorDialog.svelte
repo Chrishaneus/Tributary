@@ -3,14 +3,13 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import { api } from "#lib/client/api.ts";
-  import type { GenerateResult, ReviewNote } from "#lib/common/types.ts";
+  import type { GenerateResult, ReviewNote, Workflow } from "#lib/common/types.ts";
   import { providerOf } from "#lib/client/state/model-list.svelte.ts";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import ModelField from "#lib/components/inspector/ModelField.svelte";
   import ProviderField from "#lib/components/inspector/ProviderField.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { changesSomething, workflowDiff } from "#lib/common/workflow-diff.ts";
-  import type { Workflow } from "#lib/common/types.ts";
 
   export type GeneratorMode = "new" | "change" | "explain";
 
