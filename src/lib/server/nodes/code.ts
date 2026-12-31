@@ -24,6 +24,7 @@ export async function runCode(source: string, input: string, timeoutSeconds: num
   runtime.setMemoryLimit(MEMORY_LIMIT_MB * 1024 * 1024);
   runtime.setMaxStackSize(STACK_LIMIT_BYTES);
   runtime.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + timeoutSeconds * 1000));
+
   const vm = runtime.newContext();
   const logs: string[] = [];
 
@@ -42,9 +43,11 @@ export async function runCode(source: string, input: string, timeoutSeconds: num
           );
         }
       });
+
       vm.setProp(consoleObject, method, fn);
       fn.dispose();
     }
+
     vm.setProp(vm.global, "console", consoleObject);
     consoleObject.dispose();
 
@@ -55,6 +58,7 @@ const data = (() => { try { return JSON.parse(input); } catch { return null; } }
 (function (input, data) {
 ${source}
 })(input, data);`;
+
     const result = vm.evalCode(wrapped, "code.js");
     if (result.error) {
       const error = vm.dump(result.error) as
@@ -63,11 +67,14 @@ ${source}
             message?: string;
           }
         | string;
+
       result.error.dispose();
       throw new Error(describe(error, timeoutSeconds));
     }
+
     const value = vm.dump(result.value) as unknown;
     result.value.dispose();
+
     return { text: resultText(value), meta: logs.length ? { logs } : {} };
   } finally {
     vm.dispose();
@@ -87,8 +94,10 @@ function describe(
 ): string {
   if (typeof error === "string") return error;
   if (error.message === "interrupted") return `The code ran longer than ${timeoutSeconds} seconds and was stopped.`;
+
   if (error.message === "out of memory") {
     return `The code used more than ${MEMORY_LIMIT_MB} MB of memory and was stopped.`;
   }
+
   return `${error.name ?? "Error"}: ${error.message ?? "unknown error"}`;
 }

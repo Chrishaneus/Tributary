@@ -25,8 +25,10 @@ export function parseRecipients(to: string): string[] {
     .filter(Boolean);
   if (list.length === 0) throw new Error("Enter at least one recipient.");
   if (list.length > MAX_RECIPIENTS) throw new Error(`Send to at most ${MAX_RECIPIENTS} recipients at a time.`);
+
   const bad = list.find((a) => !EMAIL.test(a));
   if (bad) throw new Error(`"${bad}" isn't an email address.`);
+
   return list;
 }
 
@@ -52,9 +54,11 @@ export async function sendEmail(
   } catch {
     throw new Error(`SECRET_${r.smtpSecret} must be an SMTP URL, such as smtps://user:password@smtp.example.com:465.`);
   }
+
   if (server.protocol !== "smtp:" && server.protocol !== "smtps:") {
     throw new Error(`SECRET_${r.smtpSecret} must start with smtp:// or smtps://.`);
   }
+
   // The same rules as HTTP nodes decide which mail servers may be reached.
   await assertAllowed(new URL(`https://${server.hostname}`), policy);
 
@@ -67,8 +71,10 @@ export async function sendEmail(
     greetingTimeout: 15_000,
     socketTimeout: 30_000,
   });
+
   const stop = () => transport.close();
   signal.addEventListener("abort", stop, { once: true });
+
   try {
     const info = await transport.sendMail({
       from,

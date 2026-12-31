@@ -41,11 +41,14 @@ export function parseCsvRows(text: string, delimiter: string): string[][] {
       field += character;
     }
   }
+
   if (quoted) throw new Error("The CSV has a quoted field that never ends.");
+
   if (field !== "" || row.length) {
     row.push(field);
     rows.push(row);
   }
+
   // Blank lines (often at the end) aren't rows.
   return rows.filter((r) => !(r.length === 1 && r[0] === ""));
 }
@@ -65,6 +68,7 @@ export function convertCsv(config: CsvConfig, input: string): NodeResult {
   if (config.direction === "parse") {
     const rows = parseCsvRows(input, delimiter);
     if (!config.header) return { output: listOutput(rows), meta: { rows: rows.length } };
+
     const [head = [], ...body] = rows;
     const keys = head.map((k, i) => k.trim() || `column${i + 1}`);
     const items = body.map((r) => Object.fromEntries(keys.map((k, i) => [k, r[i] ?? ""])));
@@ -76,9 +80,11 @@ export function convertCsv(config: CsvConfig, input: string): NodeResult {
     const lines = (items as unknown[][]).map((r) => r.map((v) => csvField(v, delimiter)).join(delimiter));
     return { output: lines.join("\n"), meta: { rows: lines.length } };
   }
+
   if (!items.every((i) => typeof i === "object" && i !== null && !Array.isArray(i))) {
     throw new Error("To make CSV, the input must be a JSON list of objects, or of lists.");
   }
+
   // Columns: every key that appears, in the order first seen.
   const keys = [...new Set((items as Record<string, unknown>[]).flatMap((i) => Object.keys(i)))];
   const lines = (items as Record<string, unknown>[]).map((i) =>

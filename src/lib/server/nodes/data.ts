@@ -14,7 +14,9 @@ export function parseList(input: string, nodeName: string): unknown[] {
   } catch {
     throw new Error(`${nodeName} needs a JSON list as input. Put a Split node before it.`);
   }
+
   if (!Array.isArray(items)) throw new Error(`${nodeName} needs a JSON list as input, not a single value.`);
+
   return items;
 }
 
@@ -60,6 +62,7 @@ export function mergeInputs(config: MergeConfig, inputs: NodeInput[]): NodeResul
         for (let n = 2; key in merged; n++) key = `${input.label} (${n})`;
         merged[key] = asValue(input.output);
       }
+
       return { output: JSON.stringify(merged, null, 2) };
     }
   }
@@ -79,6 +82,7 @@ export function splitItems(config: SplitConfig, input: string): NodeResult {
     const parts = config.mode === "lines" ? input.split(/\r?\n/) : input.split(config.separator);
     items = parts.map((p) => p.trim()).filter(Boolean);
   }
+
   return { output: JSON.stringify(items), meta: { items: items.length } };
 }
 
@@ -90,8 +94,10 @@ export function pickJson(config: JsonConfig, input: string): NodeResult {
   } catch {
     throw new Error("The input is not valid JSON.");
   }
+
   const value = getPath(parsed, config.path);
   if (value === undefined) throw new Error(`The input has no field "${config.path}".`);
   if (typeof value === "string") return { output: value };
+
   return { output: JSON.stringify(value, null, config.pretty ? 2 : undefined) };
 }

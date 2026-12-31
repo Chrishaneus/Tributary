@@ -33,12 +33,14 @@ export function sortItems(config: SortConfig, input: string): NodeResult {
     const present = values.filter((v) => v !== undefined && v !== null);
     compareAs = present.every((v) => toNumber(v) !== null) ? "number" : "text";
   }
+
   const key = (v: unknown): number | string | null => {
     if (v === undefined || v === null) return null;
     if (compareAs === "number") return toNumber(v);
     if (compareAs === "date") return toTime(v);
     return typeof v === "string" ? v : JSON.stringify(v);
   };
+
   const keys = values.map(key);
   const text = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
   const direction = config.order === "desc" ? -1 : 1;
@@ -50,9 +52,11 @@ export function sortItems(config: SortConfig, input: string): NodeResult {
     // Missing values last.
     if (x === null) return 1;
     if (y === null) return -1;
+
     const c = typeof x === "number" && typeof y === "number" ? x - y : text.compare(String(x), String(y));
     return c * direction;
   });
+
   return { output: listOutput(order.map((i) => items[i])), meta: { items: items.length, comparedAs: compareAs } };
 }
 
@@ -70,13 +74,16 @@ export function limitItems(config: LimitConfig, input: string): NodeResult {
 /** Computes one aggregate over a list of values. */
 function aggregate(operation: AggregateConfig["operation"], values: unknown[]): unknown {
   if (operation === "count") return values.length;
+
   if (operation === "distinct") {
     const seen = new Map<string, unknown>();
     for (const v of values) if (v !== undefined) seen.set(JSON.stringify(v), v);
     return [...seen.values()];
   }
+
   const numbers = values.map(toNumber).filter((n): n is number => n !== null);
   if (numbers.length === 0) return null;
+
   switch (operation) {
     case "sum":
       return numbers.reduce((a, b) => a + b, 0);
@@ -102,12 +109,14 @@ export function aggregateItems(config: AggregateConfig, input: string): NodeResu
     );
     return { output: typeof result === "object" ? JSON.stringify(result, null, 2) : String(result ?? "") };
   }
+
   const groups = new Map<string, unknown[]>();
   for (const item of items) {
     const group = valueOf(item, config.groupBy);
     const key = group === undefined || group === null ? "(none)" : valueAsText(group);
     groups.set(key, [...(groups.get(key) ?? []), valueOf(item, config.field)]);
   }
+
   const result = Object.fromEntries([...groups].map(([key, values]) => [key, aggregate(config.operation, values)]));
   return { output: JSON.stringify(result, null, 2), meta: { groups: groups.size } };
 }

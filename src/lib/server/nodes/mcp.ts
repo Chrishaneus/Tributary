@@ -27,9 +27,11 @@ export function fillArguments(
   } catch (err) {
     throw new Error(`The arguments aren't valid JSON: ${(err as Error).message}`, { cause: err });
   }
+
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     throw new Error("The arguments must be a JSON object, such as {}.");
   }
+
   const fill = (value: unknown, type?: string): unknown => {
     if (typeof value === "string") {
       const text = render(value);
@@ -40,14 +42,19 @@ export function fillArguments(
           return text;
         }
       }
+
       return text;
     }
+
     if (Array.isArray(value)) return value.map((v) => fill(v));
+
     if (typeof value === "object" && value !== null) {
       return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v)]));
     }
+
     return value;
   };
+
   return Object.fromEntries(
     Object.entries(parsed as Record<string, unknown>).map(([key, value]) => [
       key,
@@ -65,6 +72,7 @@ export async function runMcpTool(
   onToolCall?: (call: ToolCallRecord) => void,
 ): Promise<TextResult> {
   if (!config.server.trim()) throw new Error("Pick an MCP server.");
+
   const options = {
     signal,
     policy,
@@ -79,8 +87,10 @@ export async function runMcpTool(
     if (!signal.aborted) onToolCall?.(toolCallRecord(name, false, input, (err as Error).message));
     throw err;
   }
+
   const record = toolCallRecord(name, true, input, text);
   onToolCall?.(record);
+
   const what = {
     resource: { uri: input.uri },
     prompt: { prompt: config.prompt },
@@ -110,8 +120,10 @@ async function prepare(
     if (!uri) throw new Error("The resource URI is empty.");
     return { name: `${server} › read resource`, input: { uri }, call: () => readResource(server, uri, options) };
   }
+
   if (config.action === "prompt") {
     if (!config.prompt.trim()) throw new Error("Pick a prompt.");
+
     // Prompt arguments are text.
     const args = Object.fromEntries(
       Object.entries(fillArguments(config.arguments, render)).map(([k, v]) => [
@@ -119,16 +131,20 @@ async function prepare(
         typeof v === "string" ? v : JSON.stringify(v),
       ]),
     );
+
     return {
       name: `${server} › prompt ${config.prompt}`,
       input: args,
       call: () => getPrompt(server, config.prompt, args, options),
     };
   }
+
   if (!config.tool.trim()) throw new Error("Pick a tool.");
+
   const tools = await listTools(server, policy);
   const tool = tools.find((t) => t.name === config.tool);
   if (!tool) throw new Error(`The MCP server "${server}" has no tool called "${config.tool}".`);
+
   const args = fillArguments(config.arguments, render, tool.inputSchema);
   return { name: `${server} › ${config.tool}`, input: args, call: () => callTool(server, config.tool, args, options) };
 }

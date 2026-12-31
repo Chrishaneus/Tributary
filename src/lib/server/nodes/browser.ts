@@ -47,10 +47,13 @@ async function openPage(browser: Browser, r: BrowserRequest, url: URL, policy: N
       await route.abort("blockedbyclient");
     }
   });
+
   const page = await context.newPage();
   page.setDefaultTimeout(NAVIGATION_TIMEOUT_MS);
+
   const response = await page.goto(url.href, { waitUntil: "load" });
   if (response && !response.ok()) throw new Error(`The page answered ${response.status()} ${response.statusText()}.`);
+
   if (r.waitFor.trim()) await page.waitForSelector(r.waitFor.trim());
   return page;
 }
@@ -93,12 +96,14 @@ export async function runBrowser(
   } catch {
     throw new Error(`"${r.url}" isn't a valid URL.`);
   }
+
   await assertAllowed(url, policy);
   if (r.action === "selector" && !r.selector.trim()) throw new Error("Enter a CSS selector.");
 
   const browser = await launchBrowser(executablePath);
   const close = () => browser.close().catch(() => {});
   signal.addEventListener("abort", close, { once: true });
+
   try {
     const page = await openPage(browser, r, url, policy);
     const text = await readPage(page, r);

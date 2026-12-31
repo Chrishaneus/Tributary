@@ -45,6 +45,7 @@ export function htmlToText(html: string): string {
     })
     .replace(new RegExp(`<\\/?(${BLOCK})\\b[^>]*>`, "gi"), "\n")
     .replace(/<[^>]+>/g, "");
+
   text = decodeEntities(text)
     .replace(/[ \t\f\v\u00a0]+/g, " ")
     .replace(/ *\n */g, "\n")

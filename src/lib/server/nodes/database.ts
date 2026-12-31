@@ -33,15 +33,18 @@ async function queryPostgres(
       `SECRET_${config.connectionSecret} must be a connection URL, such as postgres://user:password@host:5432/db.`,
     );
   }
+
   await assertAllowed(new URL(`https://${host || "localhost"}`), policy);
 
   const client = new pg.Client({ connectionString, connectionTimeoutMillis: 10_000 });
   const stop = () => client.end().catch(() => {});
   signal.addEventListener("abort", stop, { once: true });
+
   try {
     await client.connect();
     await client.query("BEGIN READ ONLY");
     await client.query(`SET LOCAL statement_timeout = ${STATEMENT_TIMEOUT_MS}`);
+
     // Wrapping keeps at most maxRows + 1 rows from leaving the database (the extra one detects "more").
     const sql = config.query.trim().replace(/;\s*$/, "");
     const result = await client.query(`SELECT * FROM (${sql}) AS result LIMIT ${maxRows + 1}`, params);
@@ -69,12 +72,14 @@ async function querySqlite(
   } catch (err) {
     throw new Error(`Couldn't open "${config.sqlitePath}" as an SQLite database.`, { cause: err });
   }
+
   try {
     const rows: Record<string, unknown>[] = [];
     for (const row of db.prepare(config.query).iterate(...params)) {
       rows.push({ ...(row as Record<string, unknown>) });
       if (rows.length > maxRows) break;
     }
+
     return rows;
   } catch (err) {
     throw new Error(`The database answered: ${(err as Error).message}`, { cause: err });
@@ -91,6 +96,7 @@ export async function runQuery(
   policy: NetPolicy,
 ): Promise<TextResult> {
   if (!config.query.trim()) throw new Error("Enter the SQL query.");
+
   const maxRows = Math.min(Math.max(1, config.maxRows), MAX_DB_ROWS);
   const rows =
     config.engine === "postgres"

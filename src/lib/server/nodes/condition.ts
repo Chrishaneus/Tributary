@@ -12,9 +12,11 @@ export function evaluateCondition(config: ConditionConfig, input: string): boole
         "The input is not JSON, so the field can't be read. Set the upstream Claude node's output to JSON.",
       );
     }
+
     const actual = valueAsText(getPath(parsed, config.field));
     return config.caseSensitive ? actual === config.value : actual.toLowerCase() === config.value.toLowerCase();
   }
+
   const haystack = config.caseSensitive ? input : input.toLowerCase();
   const needle = config.caseSensitive ? config.value : config.value.toLowerCase();
   switch (config.mode) {

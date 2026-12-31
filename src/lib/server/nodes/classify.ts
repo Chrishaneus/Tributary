@@ -31,6 +31,7 @@ export async function classify(
     required: ["reason", "category"],
     additionalProperties: false,
   };
+
   const prompt = [
     "<categories>",
     ...categories.map((name) => `- ${name}`),
@@ -75,6 +76,7 @@ export async function classify(
   } catch {
     throw new Error("Claude's answer was cut off before it named a category. Try a lower effort.");
   }
+
   const category = categories.includes(answer.category as string) ? (answer.category as string) : OTHER_CATEGORY;
   return { category, reason: typeof answer.reason === "string" ? answer.reason : "", meta: result.meta };
 }

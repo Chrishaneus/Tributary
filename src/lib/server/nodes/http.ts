@@ -22,6 +22,7 @@ export async function runHttp(
   if (!/^(https?:\/\/|\{\{\s*secret\.)/i.test(urlWithoutSecrets)) {
     throw new Error(`URL must start with http:// or https:// (got "${urlWithoutSecrets}")`);
   }
+
   const url = renderTemplateWithSecrets(config.url, input, outputs, vars).trim();
   try {
     new URL(url);
@@ -38,8 +39,10 @@ export async function runHttp(
     } catch {
       throw new Error('Headers must be a JSON object, for example {"Accept": "application/json"}');
     }
+
     headers = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k, String(v)]));
   }
+
   const body = config.method === "GET" ? undefined : renderTemplateWithSecrets(config.body, input, outputs, vars);
 
   // A node-level timeout, when set, arrives through `signal`; otherwise use the default.
@@ -56,6 +59,7 @@ export async function runHttp(
   const truncated = receivedChars > HTTP_MAX_CHARS;
   if (truncated) text = text.slice(0, HTTP_MAX_CHARS);
   if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}: ${text.slice(0, 300)}`);
+
   const isHtml = /html/i.test(response.headers.get("content-type") ?? "") || /^\s*<(!doctype html|html)/i.test(text);
   if (config.extractText && isHtml) {
     const extracted = htmlToText(text);
@@ -70,5 +74,6 @@ export async function runHttp(
       },
     };
   }
+
   return { text, meta: { status: response.status, truncated, receivedChars, keptChars: HTTP_MAX_CHARS } };
 }

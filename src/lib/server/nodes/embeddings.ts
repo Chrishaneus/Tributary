@@ -27,6 +27,7 @@ export function parseItems(text: string): unknown[] {
       // Not a JSON list: read it as lines.
     }
   }
+
   return trimmed
     .split("\n")
     .map((line) => line.trim())
@@ -36,10 +37,12 @@ export function parseItems(text: string): unknown[] {
 /** The text of an item to embed: a string as it is, a field of an object, or the whole item as JSON. */
 function itemText(item: unknown, field: string): string {
   if (typeof item === "string") return item;
+
   if (field && item && typeof item === "object") {
     const value = (item as Record<string, unknown>)[field];
     return typeof value === "string" ? value : JSON.stringify(value ?? "");
   }
+
   return JSON.stringify(item);
 }
 
@@ -52,6 +55,7 @@ export function cosine(a: number[], b: number[]): number {
     na += a[i] * a[i];
     nb += b[i] * b[i];
   }
+
   return na && nb ? dot / Math.sqrt(na * nb) : 0;
 }
 
@@ -78,6 +82,7 @@ async function embed(
     const { embedOpenAI } = await import("#lib/server/providers/openai.ts");
     return embedOpenAI(provider, model, texts, signal);
   }
+
   const { embedGemini } = await import("#lib/server/providers/gemini.ts");
   return embedGemini(provider, model, texts, kind === "query" ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT", signal);
 }
@@ -97,13 +102,17 @@ export async function runEmbeddings(
       `${provider.label || provider.id} doesn't make embeddings. Choose an OpenAI-compatible or Gemini provider (Settings › Providers).`,
     );
   }
+
   const query = filled.query.trim();
   if (!query) throw new Error("The query is empty.");
+
   const items = parseItems(filled.items);
   if (!items.length) throw new Error("There are no items to compare: give a JSON list, or one item per line.");
+
   if (items.length > MAX_EMBED_ITEMS) {
     throw new Error(`At most ${MAX_EMBED_ITEMS} items can be compared at once; this list has ${items.length}.`);
   }
+
   const model = c.model.trim() || DEFAULT_EMBEDDING_MODELS[provider.kind]!;
   const texts = items.map((item) => itemText(item, c.field.trim()));
 
@@ -119,6 +128,7 @@ export async function runEmbeddings(
     [queryVector] = q.vectors;
     vectors = d.vectors;
     tokens = q.tokens + d.tokens;
+
     if (!queryVector || vectors.length !== texts.length) {
       throw new Error(
         `${provider.label || provider.id} returned ${vectors.length} embeddings for ${texts.length} items.`,

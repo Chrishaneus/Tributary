@@ -17,9 +17,12 @@ export async function resolveInside(relative: string): Promise<string> {
   if (path.isAbsolute(cleaned) || /^[a-z]:/i.test(cleaned)) {
     throw new Error("Use a path inside the files folder, not an absolute path.");
   }
+
   if (cleaned.split("/").includes("..")) throw new Error('Paths may not contain "..".');
+
   const root = filesRoot();
   await mkdir(root, { recursive: true });
+
   const realRoot = await realpath(root);
   const target = path.resolve(realRoot, cleaned || ".");
 
@@ -33,10 +36,12 @@ export async function resolveInside(relative: string): Promise<string> {
       existing = path.dirname(existing);
     }
   }
+
   const real = await realpath(existing);
   if (real !== realRoot && !real.startsWith(realRoot + path.sep)) {
     throw new Error("That path leads outside the files folder.");
   }
+
   return target;
 }
 
@@ -62,17 +67,21 @@ export async function runFile(
       const bytes = Buffer.byteLength(content);
       if (bytes > MAX_BYTES) throw new Error("The content is larger than 5 MB.");
       if (target === (await realpath(filesRoot()))) throw new Error("Enter a file name.");
+
       await mkdir(path.dirname(target), { recursive: true });
+
       if (config.action === "write") {
         await writeFile(target, content);
       } else {
         await appendFile(target, content.endsWith("\n") ? content : `${content}\n`);
       }
+
       return { text: input, meta: { path: label(target), bytes } };
     }
     case "list": {
       const info = await stat(target).catch(() => null);
       if (!info?.isDirectory()) throw new Error(`There's no folder "${label(target)}".`);
+
       const entries = await readdir(target, { withFileTypes: true });
       const items = await Promise.all(
         entries
@@ -87,6 +96,7 @@ export async function runFile(
             };
           }),
       );
+
       items.sort((a, b) => a.name.localeCompare(b.name));
       return { text: JSON.stringify(items, null, 2), meta: { path: label(target), entries: items.length } };
     }

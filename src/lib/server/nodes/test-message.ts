@@ -24,6 +24,7 @@ export async function sendTestMessage(
   policy: NetPolicy,
 ): Promise<string> {
   if (!isObject(config)) throw new Error("Send the node's settings.");
+
   if (kind === "email") {
     const c: EmailConfig = {
       to: text(config, "to"),
@@ -34,16 +35,20 @@ export async function sendTestMessage(
       smtpSecret: text(config, "smtpSecret"),
     };
     if (!c.smtpSecret.trim()) throw new Error("Enter the secret that holds the SMTP URL first.");
+
     if (c.to.includes("{{") || c.from.includes("{{")) {
       throw new Error(
         "The recipients or the sender use placeholders, which only a run fills in. Test with fixed addresses.",
       );
     }
+
     const sent = await sendEmail(c, signal, policy);
     return `Sent a test email to ${sent.to.join(", ")}.`;
   }
+
   const c: ChatWebhookConfig = { text: TEST_TEXT, webhookSecret: text(config, "webhookSecret") };
   if (!c.webhookSecret.trim()) throw new Error("Enter the secret that holds the webhook URL first.");
+
   await postChatMessage(kind as ChatService, c.text, c.webhookSecret, signal, policy);
   const names: Record<ChatService, string> = { slack: "Slack", discord: "Discord", teams: "Teams" };
   return `Sent a test message to ${names[kind as ChatService]}.`;

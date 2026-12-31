@@ -53,10 +53,13 @@ export function dateTime(config: DateTimeConfig, input: string, now = new Date()
       } catch {
         throw new Error("The input is not JSON, so the field can't be read.");
       }
+
       text = String(getPath(parsed, config.field.trim()) ?? "");
     }
+
     date = parseDate(text);
   }
+
   if (config.shiftAmount) date = shift(date, config.shiftAmount, config.shiftUnit);
   return { output: format(date, config), meta: { iso: date.toISOString() } };
 }

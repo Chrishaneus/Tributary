@@ -31,6 +31,7 @@ export function extractMatches(config: ExtractConfig, input: string): NodeResult
     found.push(group ?? whole);
     if (found.length >= MAX_MATCHES) break;
   }
+
   const items = config.unique ? [...new Set(found)] : found;
   return { output: listOutput(items), meta: { matches: items.length } };
 }

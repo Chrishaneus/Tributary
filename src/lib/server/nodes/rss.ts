@@ -47,6 +47,7 @@ export function parseFeed(
   if (blocks.length === 0 && !/<(rss|feed|rdf:RDF)[\s>]/i.test(xml)) {
     throw new Error("That address didn't return an RSS or Atom feed.");
   }
+
   // The feed's own title comes before the first item.
   const head = blocks.length ? xml.slice(0, xml.indexOf(blocks[0])) : xml;
 
@@ -64,6 +65,7 @@ export function parseFeed(
       summary: summary.length > MAX_SUMMARY_CHARS ? `${summary.slice(0, MAX_SUMMARY_CHARS)}…` : summary,
     };
   });
+
   return { title: textOf(element(head, "title")), items };
 }
 
@@ -77,6 +79,7 @@ export async function readFeed(
   if (!/^https?:\/\//i.test(url.trim())) {
     throw new Error(`The feed URL must start with http:// or https:// (got "${url}").`);
   }
+
   const response = await guardedFetch(
     url.trim(),
     {
@@ -87,6 +90,7 @@ export async function readFeed(
     policy,
   );
   if (!response.ok) throw new Error(`The feed answered ${response.status} ${response.statusText}.`);
+
   const xml = (await response.text()).slice(0, MAX_FEED_CHARS);
   const feed = parseFeed(xml, Math.min(Math.max(1, limit), MAX_FEED_ITEMS));
   return { text: JSON.stringify(feed.items, null, 2), meta: { feedTitle: feed.title, items: feed.items.length } };

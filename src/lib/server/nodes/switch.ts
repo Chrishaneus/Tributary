@@ -5,12 +5,14 @@ import type { SwitchConfig } from "#lib/common/types.ts";
 /** The value a Switch compares: the input text, or one field of JSON input. */
 function valueOf(config: SwitchConfig, input: string): string {
   if (!config.field.trim()) return input.trim();
+
   let parsed: unknown;
   try {
     parsed = JSON.parse(input);
   } catch {
     throw new Error("The input is not JSON, so the field can't be read. Clear the field to compare the whole input.");
   }
+
   return valueAsText(getPath(parsed, config.field.trim()));
 }
 
