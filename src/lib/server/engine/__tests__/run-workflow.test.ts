@@ -432,6 +432,37 @@ describe("run once per item", () => {
     expect(JSON.parse(r.end().outputs.o)).toEqual([{ p: "x" }, { p: "2" }]);
   });
 
+  it("stops the other items when one fails, also when the node has an error branch", async () => {
+    const started: string[] = [];
+    const stopped: string[] = [];
+    runClaude.mockImplementation(async (_c, prompt: string, _s, _t, signal: AbortSignal) => {
+      started.push(prompt);
+      if (prompt === "bad") throw new Error("item failed");
+      // The others take a while, unless they're stopped.
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(resolve, 2000);
+        signal.addEventListener("abort", () => {
+          clearTimeout(timer);
+          stopped.push(prompt);
+          reject(new Error("stopped"));
+        });
+      });
+      return { text: prompt, meta: {} };
+    });
+    const claude = node("c", "claude", { forEach: true, prompt: "{{item}}" });
+    const r = recorder();
+    const wf = workflow(
+      [node("t", "trigger"), { ...claude, data: { ...claude.data, errorBranch: true } }, node("handled", "output")],
+      [edge("t", "c"), edge("c", "handled", "error")],
+    );
+    await runWorkflow(wf, '["slow-1", "bad", "slow-2", "slow-3", "slow-4"]', r.emit, signal());
+    expect(r.end().outputs.handled).toContain("item failed");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // The items under way when "bad" failed were stopped, and the rest never began.
+    expect(stopped.sort()).toEqual(["slow-1", "slow-2"]);
+    expect(started).toEqual(["slow-1", "bad", "slow-2"]);
+  });
+
   it("explains when the input isn't a list", async () => {
     const r = recorder();
     const wf = workflow(

@@ -36,14 +36,23 @@ export async function executeForEach(
   const metas: (Record<string, unknown> | undefined)[] = [];
   let next = 0;
   let done = 0;
+  // The first failure stops the other items: their results would be thrown away, and the run may go on
+  // (down the node's error branch) without anything else stopping them.
+  const failed = new AbortController();
+  const itemSignal = AbortSignal.any([signal, failed.signal]);
   const worker = async () => {
-    while (next < items.length) {
+    while (next < items.length && !itemSignal.aborted) {
       const index = next++;
       const item = items[index];
       const vars = { item: typeof item === "string" ? item : JSON.stringify(item), index: String(index) };
-      const result = await executeWithRetries(node, input, inputs, ctx, signal, vars);
-      results[index] = parseIfJson(node, result.output);
-      metas.push(result.meta);
+      try {
+        const result = await executeWithRetries(node, input, inputs, ctx, itemSignal, vars);
+        results[index] = parseIfJson(node, result.output);
+        metas.push(result.meta);
+      } catch (err) {
+        failed.abort();
+        throw err;
+      }
       done++;
       ctx.emit({ type: "node-delta", nodeId: node.id, text: `Item ${done} of ${items.length} done\n` });
     }
