@@ -1,12 +1,15 @@
-node_modules
-build
-.svelte-kit
-data
-test-results
-playwright-report
-.env
-.env.*
-.git
-IMPROVEMENTS.md
-docker
-compose.test.yaml
+# Only what the image is built from; everything else (tests, Electron builds, data, .env) stays out of
+# the build. A new file the build needs has to be added here.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!vite.config.ts
+# Tailwind reads it to know which folders not to scan for class names.
+!.gitignore
+!src
+!scripts/start.js
+
+**/__tests__
+**/__live__
+src/lib/testing
