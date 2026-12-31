@@ -115,63 +115,105 @@ export const DEFAULT_REFUSAL_FALLBACK = "claude-opus-4-8";
 export const REFUSAL_FALLBACK_OFF = "off";
 const SECRET_NAME = /^[A-Za-z0-9_]+$/;
 
-/** What's wrong with a provider's settings, if anything; one sentence each. */
-export function providerProblems(p: ProviderConfig, others: ProviderConfig[] = []): string[] {
+/** A problem list with `sentence` in it when `value` is missing, or an empty one. */
+const missing = (value: string | undefined, sentence: string): string[] => (value?.trim() ? [] : [sentence]);
+
+function idProblems(id: string, others: ProviderConfig[]): string[] {
+  if (!PROVIDER_ID.test(id)) return ["The name may only contain lowercase letters, digits and dashes."];
+  if (isBuiltinProvider(id)) return [`"${id}" is a built-in provider.`];
+  if (others.some((other) => other.id === id)) return [`There's already a provider named "${id}".`];
+
+  return [];
+}
+
+function kindProblems(kind: ProviderKind): string[] {
+  const known = PROVIDER_KINDS.some((entry) => entry.kind === kind && !entry.builtin);
+  return known ? [] : ["Choose what kind of provider it is."];
+}
+
+function secretNameProblems(provider: ProviderConfig): string[] {
   const problems: string[] = [];
-  if (!PROVIDER_ID.test(p.id)) {
-    problems.push("The name may only contain lowercase letters, digits and dashes.");
-  } else if (isBuiltinProvider(p.id)) {
-    problems.push(`"${p.id}" is a built-in provider.`);
-  } else if (others.some((o) => o.id === p.id)) {
-    problems.push(`There's already a provider named "${p.id}".`);
-  }
-  if (!PROVIDER_KINDS.some((k) => k.kind === p.kind && !k.builtin)) {
-    problems.push("Choose what kind of provider it is.");
-  }
-  const need = (value: string | undefined, sentence: string) => {
-    if (!value?.trim()) problems.push(sentence);
-  };
   for (const [field, name] of [
-    [p.apiKeySecret, "API key"],
-    [p.awsAccessKeySecret, "AWS access key"],
-    [p.awsSecretKeySecret, "AWS secret key"],
-    [p.keySecret, "service account key"],
+    [provider.apiKeySecret, "API key"],
+    [provider.awsAccessKeySecret, "AWS access key"],
+    [provider.awsSecretKeySecret, "AWS secret key"],
+    [provider.keySecret, "service account key"],
   ] as const) {
     if (field && !SECRET_NAME.test(field)) {
       problems.push(`The ${name} secret name may only contain letters, digits and _.`);
     }
   }
-  const fallback = p.refusalFallback?.trim() ?? "";
+  return problems;
+}
+
+function fallbackProblems(refusalFallback: string | undefined): string[] {
+  const fallback = refusalFallback?.trim() ?? "";
   if (fallback && !/^[A-Za-z0-9][\w.:@/-]*$/.test(fallback)) {
-    problems.push(`The fallback model "${fallback}" isn't a model id.`);
+    return [`The fallback model "${fallback}" isn't a model id.`];
   }
-  switch (p.kind) {
-    case "bedrock":
-      need(p.region, "Enter the AWS region, such as us-east-1.");
-      if (Boolean(p.awsAccessKeySecret) !== Boolean(p.awsSecretKeySecret)) {
-        problems.push("Give both AWS key secrets, or neither to use the usual AWS credentials.");
-      }
-      break;
-    case "vertex":
-      need(p.projectId, "Enter the Google Cloud project's id.");
-      need(p.region, 'Enter the region, such as "global".');
-      break;
-    case "foundry":
-      if (!p.resource?.trim() && !p.baseUrl?.trim()) {
-        problems.push("Enter the Foundry resource's name, or the deployment's address.");
-      }
-      need(p.apiKeySecret, "Enter the secret that holds the API key.");
-      break;
-    case "openai":
-      if (!/^https?:\/\/\S+$/.test(p.baseUrl?.trim() ?? "")) {
-        problems.push("Enter the API's address, such as https://api.openai.com/v1.");
-      }
-      need(p.defaultModel, "Enter the model nodes use when they don't choose one.");
-      break;
-    case "gemini":
-      need(p.apiKeySecret, "Enter the secret that holds the API key.");
-      need(p.defaultModel, "Enter the model nodes use when they don't choose one, such as gemini-2.5-flash.");
-      break;
+  return [];
+}
+
+function bedrockProblems(provider: ProviderConfig): string[] {
+  const problems = missing(provider.region, "Enter the AWS region, such as us-east-1.");
+  if (Boolean(provider.awsAccessKeySecret) !== Boolean(provider.awsSecretKeySecret)) {
+    problems.push("Give both AWS key secrets, or neither to use the usual AWS credentials.");
   }
   return problems;
+}
+
+function foundryProblems(provider: ProviderConfig): string[] {
+  return [
+    ...missing(
+      provider.resource?.trim() || provider.baseUrl,
+      "Enter the Foundry resource's name, or the deployment's address.",
+    ),
+    ...missing(provider.apiKeySecret, "Enter the secret that holds the API key."),
+  ];
+}
+
+function openaiProblems(provider: ProviderConfig): string[] {
+  const problems: string[] = [];
+  if (!/^https?:\/\/\S+$/.test(provider.baseUrl?.trim() ?? "")) {
+    problems.push("Enter the API's address, such as https://api.openai.com/v1.");
+  }
+  return [...problems, ...missing(provider.defaultModel, "Enter the model nodes use when they don't choose one.")];
+}
+
+/** Problems with the settings that only one kind of provider has. */
+function settingsProblems(provider: ProviderConfig): string[] {
+  switch (provider.kind) {
+    case "bedrock":
+      return bedrockProblems(provider);
+    case "vertex":
+      return [
+        ...missing(provider.projectId, "Enter the Google Cloud project's id."),
+        ...missing(provider.region, 'Enter the region, such as "global".'),
+      ];
+    case "foundry":
+      return foundryProblems(provider);
+    case "openai":
+      return openaiProblems(provider);
+    case "gemini":
+      return [
+        ...missing(provider.apiKeySecret, "Enter the secret that holds the API key."),
+        ...missing(
+          provider.defaultModel,
+          "Enter the model nodes use when they don't choose one, such as gemini-2.5-flash.",
+        ),
+      ];
+    default:
+      return [];
+  }
+}
+
+/** What's wrong with a provider's settings, if anything; one sentence each. */
+export function providerProblems(provider: ProviderConfig, others: ProviderConfig[] = []): string[] {
+  return [
+    ...idProblems(provider.id, others),
+    ...kindProblems(provider.kind),
+    ...secretNameProblems(provider),
+    ...fallbackProblems(provider.refusalFallback),
+    ...settingsProblems(provider),
+  ];
 }
