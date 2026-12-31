@@ -68,6 +68,7 @@ async function getMergeRequest(r: GitRequest, project: string, send: Send): Prom
     await new Promise((resolve) => setTimeout(resolve, PREPARE_WAIT_MS));
     data = json(await send({ method: "GET", path }));
   }
+
   return out({
     number: data.iid,
     title: data.title,
@@ -107,12 +108,14 @@ async function commentOnMergeRequest(r: GitRequest, project: string, send: Send)
 
 async function merge(r: GitRequest, project: string, send: Send): Promise<string> {
   const n = issueNumber(r.number);
+
   // How GitLab merges (merge commit, semi-linear or fast-forward) is a project setting.
   if (r.mergeMethod === "rebase") {
     throw new Error(
       "GitLab can't rebase while merging; the project's merge method decides that. Pick merge or squash.",
     );
   }
+
   const path = `${project}/merge_requests/${n}`;
   await waitUntilChecked(path, send);
 
@@ -142,18 +145,21 @@ async function createMergeRequest(r: GitRequest, project: string, send: Send): P
     title: r.draft && !/^draft:/i.test(title) ? `Draft: ${title}` : title,
     description: r.body,
   };
+
   return out(mergeRequest(json(await send({ method: "POST", path: `${project}/merge_requests`, body }))));
 }
 
 async function updateMergeRequest(r: GitRequest, project: string, send: Send): Promise<string> {
   const n = issueNumber(r.number);
   needSomeChange(r);
+
   const body = {
     ...(r.title.trim() ? { title: r.title.trim() } : {}),
     ...(r.body.trim() ? { description: r.body } : {}),
     ...(r.targetBranch.trim() ? { target_branch: r.targetBranch.trim() } : {}),
     ...(r.state ? { state_event: r.state } : {}),
   };
+
   return out(mergeRequest(json(await send({ method: "PUT", path: `${project}/merge_requests/${n}`, body }))));
 }
 

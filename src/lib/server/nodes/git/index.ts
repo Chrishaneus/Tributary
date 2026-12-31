@@ -21,6 +21,7 @@ function readToken(r: GitRequest): string {
     if (required) throw new Error("Enter the token secret: this action needs a token.");
     return "";
   }
+
   try {
     return requireSecret(name, "token");
   } catch (err) {
@@ -41,10 +42,13 @@ function apiBase(r: GitRequest, provider: GitProvider): string {
 function failureHint(status: number, action: GitRequest["action"]): string {
   if (status === 401 || status === 403) return " Check the token and its permissions.";
   if (status === 404) return " Check the repository, path or number (private repositories need a token).";
+
   if ([405, 406, 409].includes(status) || (status === 422 && action === "merge-pr")) {
     return " It can't be merged as it is: it may be closed, a draft, have conflicts, or wait on checks or approvals.";
   }
+
   if (status === 422) return " Check the branches: they must exist, differ, and not already have an open request.";
+
   return "";
 }
 
@@ -60,6 +64,7 @@ export async function runGit(r: GitRequest, signal: AbortSignal, policy: NetPoli
       "User-Agent": "ai-workflow-automation",
       ...(token && provider.authHeaders ? provider.authHeaders(token) : {}),
     };
+
     let body: string | undefined;
     if (call.form) {
       headers["Content-Type"] = "application/x-www-form-urlencoded";
@@ -68,6 +73,7 @@ export async function runGit(r: GitRequest, signal: AbortSignal, policy: NetPoli
       headers["Content-Type"] = "application/json";
       body = JSON.stringify(call.body);
     }
+
     const response = await guardedFetch(base + call.path, { method: call.method, headers, body, signal }, policy);
     const text = await response.text();
     if (!response.ok) {
@@ -76,6 +82,7 @@ export async function runGit(r: GitRequest, signal: AbortSignal, policy: NetPoli
         `${provider.name} answered ${response.status}.${hint} ${withoutToken(text, token).slice(0, 200)}`,
       );
     }
+
     return text;
   };
 

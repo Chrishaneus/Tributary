@@ -24,7 +24,9 @@ export function objectName(value: string, defaultPrefix: "T" | "D" | null, what:
         : `"${v}" isn't a task or revision. Use T12 for a task or D34 for a revision.`,
     );
   }
+
   if (defaultPrefix && prefix !== defaultPrefix) throw new Error(`"${v}" isn't a revision (D34).`);
+
   return `${prefix}${number}`;
 }
 
@@ -45,6 +47,7 @@ async function conduit(send: Send, token: string, method: string, params: Record
     const info = withoutToken(String(reply.error_info ?? ""), token);
     throw new Error(`Phabricator answered ${String(reply.error_code)}: ${info}${hint}`);
   }
+
   return reply.result as Record<string, unknown>;
 }
 
@@ -69,17 +72,20 @@ async function createRevision(r: GitRequest, { call, url }: Phabricator): Promis
   // Upload the diff, then make a revision from it.
   const diff = r.diff.trim() ? r.diff : "";
   if (!diff) throw new Error("Enter the diff to make the revision from, such as {{input}}.");
+
   const title = need(r.title, "a title");
   const repository = r.repo.trim();
   if (repository && !repository.startsWith("PHID-REPO-")) {
     throw new Error(`"${repository}" isn't a repository PHID (PHID-REPO-…). Leave it empty if you don't know it.`);
   }
+
   const uploaded = await call("differential.createrawdiff", {
     diff,
     ...(repository ? { repositoryPHID: repository } : {}),
   });
   const diffPHID = uploaded.phid;
   if (typeof diffPHID !== "string") throw new Error("Phabricator didn't say which diff it made.");
+
   const transactions = [
     { type: "update", value: diffPHID },
     { type: "title", value: title },
@@ -88,12 +94,14 @@ async function createRevision(r: GitRequest, { call, url }: Phabricator): Promis
     ...(r.testPlan.trim() ? [{ type: "testPlan", value: r.testPlan }] : []),
     ...(repository ? [{ type: "repositoryPHID", value: repository }] : []),
   ];
+
   const result = await call("differential.revision.edit", { transactions }).catch((err: Error) => {
     if (!r.testPlan.trim() && /test plan/i.test(err.message)) {
       throw new Error(`${err.message} Fill in the node's Test plan: this server requires one.`);
     }
     throw err;
   });
+
   const id = (result.object as { id?: number } | undefined)?.id;
   return out(
     id
@@ -118,6 +126,7 @@ async function getRevision(r: GitRequest, { call, url }: Phabricator): Promise<s
     await call("differential.revision.search", { constraints: { ids: [Number(name.slice(1))] } }),
   );
   if (!revision) throw new Error(`Phabricator has no revision ${name}, or the token can't see it.`);
+
   const f = (revision.fields ?? {}) as Record<string, unknown>;
   // The latest diff's id, for its raw text.
   const [diff] = f.diffPHID
@@ -151,12 +160,14 @@ async function comment(r: GitRequest, { call, url }: Phabricator): Promise<strin
     objectIdentifier: name,
     transactions: [{ type: "comment", value: need(r.body, "the comment") }],
   });
+
   return out({ number: name, url: url(name) });
 }
 
 async function updateRevision(r: GitRequest, { call, url }: Phabricator): Promise<string> {
   const name = objectName(r.number, "D", "the revision (D34)");
   if (r.targetBranch.trim()) throw new Error("Phabricator revisions have no target branch to change.");
+
   needSomeChange(r);
   const transactions = [
     ...(r.title.trim() ? [{ type: "title", value: r.title.trim() }] : []),
@@ -164,6 +175,7 @@ async function updateRevision(r: GitRequest, { call, url }: Phabricator): Promis
     // Closing a revision without landing it is "abandon" in Phabricator; reopening is "reclaim".
     ...(r.state ? [{ type: r.state === "close" ? "abandon" : "reclaim", value: true }] : []),
   ];
+
   await call("differential.revision.edit", { objectIdentifier: name, transactions });
   return out({ number: name, url: url(name) });
 }

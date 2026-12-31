@@ -79,6 +79,7 @@ async function run(r: GitRequest, send: Send): Promise<string> {
     case "create-pr": {
       const head = need(r.sourceBranch, "the branch with the changes");
       const title = need(r.title, "a title");
+
       // GitHub needs the target branch, so look up the default branch when none is given.
       const base =
         r.targetBranch.trim() || String(json(await send({ method: "GET", path: repo })).default_branch ?? "");
@@ -88,6 +89,7 @@ async function run(r: GitRequest, send: Send): Promise<string> {
     case "update-pr": {
       const n = issueNumber(r.number);
       needSomeChange(r);
+
       // Only what was filled in changes.
       const body = {
         ...(r.title.trim() ? { title: r.title.trim() } : {}),
@@ -95,6 +97,7 @@ async function run(r: GitRequest, send: Send): Promise<string> {
         ...(r.targetBranch.trim() ? { base: r.targetBranch.trim() } : {}),
         ...(r.state ? { state: r.state === "close" ? "closed" : "open" } : {}),
       };
+
       return out(pullRequest(json(await send({ method: "PATCH", path: `${repo}/pulls/${n}`, body }))));
     }
   }
