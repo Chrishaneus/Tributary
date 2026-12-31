@@ -103,7 +103,7 @@ export class DraftKeeper {
   /** Writes the draft after a pause. Returns what cancels it, for use as an effect: it runs again at each edit. */
   writeSoon(): () => void {
     // Tracks every edit, and the switches that change what `write` does.
-    this.#workflow.current();
+    this.#workflow.trackEdits();
     void [this.#dirty(), this.#on, this.#offered];
     const timer = setTimeout(() => this.write(), WRITE_DELAY_MS);
 

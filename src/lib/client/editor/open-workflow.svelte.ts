@@ -31,6 +31,27 @@ interface Editable extends Graph {
   defaultModel: string;
 }
 
+/** The parts of a node and of a connection that change what a workflow does. */
+const sameNode = (
+  first: FlowNode,
+  second: FlowNode,
+) => first.id === second.id && first.data === second.data;
+const sameEdge = (
+  first: Edge,
+  second: Edge,
+) =>
+  first.id === second.id &&
+  first.source === second.source &&
+  first.target === second.target &&
+  first.sourceHandle === second.sourceHandle;
+
+/** `next`, or `previous` when all its items are the same, so what depends on it isn't worked out again. */
+const keepIfSame = <T>(
+  previous: T[],
+  next: T[],
+  same: (first: T, second: T) => boolean,
+) => (previous.length === next.length && next.every((item, i) => same(previous[i], item)) ? previous : next);
+
 /** How long after an edit it becomes an undo step, so a drag or a burst of typing is one step. */
 const RECORD_DELAY_MS = 300;
 
@@ -42,6 +63,21 @@ export class OpenWorkflow {
   meta: WorkflowMeta = $state()!;
   nodes = $state.raw<FlowNode[]>([]);
   edges = $state.raw<Edge[]>([]);
+
+  #lastNodes: FlowNode[] = [];
+  #lastEdges: Edge[] = [];
+
+  /**
+   * The nodes and connections for checks and the like: these stay the same lists while nodes are only
+   * dragged or selected, which gives `nodes` a new list at every move of the pointer. So don't read
+   * positions or the selection from them.
+   */
+  readonly contentNodes: FlowNode[] = $derived.by(
+    () => (this.#lastNodes = keepIfSame(this.#lastNodes, this.nodes, sameNode)),
+  );
+  readonly contentEdges: Edge[] = $derived.by(
+    () => (this.#lastEdges = keepIfSame(this.#lastEdges, this.edges, sameEdge)),
+  );
 
   readonly selectedIds: Set<string> = $derived(selectedIn(this.nodes));
   /** The selected node, when exactly one is: the one the side panel shows. */
@@ -61,6 +97,11 @@ export class OpenWorkflow {
   /** The workflow as Save stores it. */
   current(): Workflow {
     return toWorkflow($state.snapshot(this.meta) as WorkflowMeta, this.nodes, this.edges);
+  }
+
+  /** Makes an effect run again at every edit, without building the workflow as `current` does. */
+  trackEdits() {
+    void [this.nodes, this.edges, $state.snapshot(this.meta)];
   }
 
   /** Opens another workflow, with nothing selected and nothing to undo. */
@@ -288,8 +329,8 @@ export class OpenWorkflow {
 
   /** Records the current state after a short pause. Returns what cancels it, for use as an effect. */
   recordSoon(): () => void {
-    const state = this.#editable();
-    const timer = setTimeout(() => this.#history.record(state), RECORD_DELAY_MS);
+    this.trackEdits();
+    const timer = setTimeout(() => this.record(), RECORD_DELAY_MS);
 
     return () => clearTimeout(timer);
   }

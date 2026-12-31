@@ -23,6 +23,35 @@ describe("OpenWorkflow", () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
 
+  it("keeps the content lists the same while nodes are only moved or selected", () => {
+    const { workflow, claude } = setup();
+    const { contentNodes, contentEdges } = workflow;
+
+    workflow.select(claude);
+    workflow.nodes = workflow.nodes.map((node) => ({ ...node, position: { x: 5, y: 5 } }));
+    workflow.selectEdge(workflow.edges[0].id);
+    expect(workflow.contentNodes).toBe(contentNodes);
+    expect(workflow.contentEdges).toBe(contentEdges);
+
+    rename(workflow, claude, "Renamed");
+    expect(workflow.contentNodes.map((node) => node.data.label)).toContain("Renamed");
+    expect(workflow.contentEdges).toBe(contentEdges);
+
+    workflow.removeEdge(workflow.edges[0].id);
+    expect(workflow.contentEdges).toHaveLength(1);
+    workflow.remove(new Set([claude]));
+    expect(workflow.contentNodes).toHaveLength(2);
+  });
+
+  it("notices a connection moved to another branch", () => {
+    const { workflow, claude } = setup();
+
+    workflow.edges = workflow.edges.map((edge) => ({ ...edge, sourceHandle: "true" }));
+    expect(workflow.contentEdges[0].sourceHandle).toBe("true");
+    workflow.swapOutputs(claude, "true", "false");
+    expect(workflow.contentEdges[1].sourceHandle).toBe("false");
+  });
+
   it("gives back what it was opened with", () => {
     const { source, workflow } = setup();
 

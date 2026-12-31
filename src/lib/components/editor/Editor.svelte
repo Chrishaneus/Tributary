@@ -106,8 +106,8 @@
   const issues = $derived(
     validateWorkflow(
       {
-        nodes: workflow.nodes as WorkflowNode[],
-        edges: workflow.edges as WorkflowEdge[],
+        nodes: workflow.contentNodes as WorkflowNode[],
+        edges: workflow.contentEdges as WorkflowEdge[],
         defaultModel: workflow.meta.defaultModel,
       },
       {
@@ -125,19 +125,26 @@
 
   // Renaming a node updates the {{inputs.<name>}} placeholders that named it.
   $effect(() => {
-    void workflow.nodes;
+    void workflow.contentNodes;
     untrack(() => workflow.followRenames());
   });
 
+  const connections = $derived(
+    connectionsOf({
+      nodes: workflow.contentNodes,
+      edges: workflow.contentEdges,
+    }),
+  );
+  const selectedId = $derived(workflow.selected?.id);
+
   // The placeholder help lists the selected node's inputs by name.
   $effect(() => {
-    const id = workflow.selected?.id;
-    selectedInputs.names = id ? inputNodes(connectionsOf(workflow), id).map((node) => node.data.label) : [];
+    selectedInputs.names = selectedId ? inputNodes(connections, selectedId).map((node) => node.data.label) : [];
   });
 
   // The checks need the models of each provider a node uses.
   $effect(() => {
-    for (const node of workflow.nodes) {
+    for (const node of workflow.contentNodes) {
       const provider = (node.data.config as { provider?: unknown }).provider;
       if (typeof provider === "string" && provider.trim()) {
         void loadModels(provider);
