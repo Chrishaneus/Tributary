@@ -114,6 +114,17 @@ export const PROVIDER_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 export const DEFAULT_REFUSAL_FALLBACK = "claude-opus-4-8";
 export const REFUSAL_FALLBACK_OFF = "off";
 const SECRET_NAME = /^[A-Za-z0-9_]+$/;
+/** A model's id: Anthropic's, or a cloud's, such as "us.anthropic.claude-opus-4-8-v1:0". */
+const MODEL_ID = /^[A-Za-z0-9][\w.:@/-]*$/;
+const HTTP_ADDRESS = /^https?:\/\/\S+$/;
+
+/** The fields that name a secret, as messages call them. */
+const SECRET_FIELDS = [
+  ["apiKeySecret", "API key"],
+  ["awsAccessKeySecret", "AWS access key"],
+  ["awsSecretKeySecret", "AWS secret key"],
+  ["keySecret", "service account key"],
+] as const;
 
 /** A problem list with `sentence` in it when `value` is missing, or an empty one. */
 const missing = (value: string | undefined, sentence: string): string[] => (value?.trim() ? [] : [sentence]);
@@ -132,23 +143,15 @@ function kindProblems(kind: ProviderKind): string[] {
 }
 
 function secretNameProblems(provider: ProviderConfig): string[] {
-  const problems: string[] = [];
-  for (const [field, name] of [
-    [provider.apiKeySecret, "API key"],
-    [provider.awsAccessKeySecret, "AWS access key"],
-    [provider.awsSecretKeySecret, "AWS secret key"],
-    [provider.keySecret, "service account key"],
-  ] as const) {
-    if (field && !SECRET_NAME.test(field)) {
-      problems.push(`The ${name} secret name may only contain letters, digits and _.`);
-    }
-  }
-  return problems;
+  const isBad = (name: string | undefined) => name && !SECRET_NAME.test(name);
+  return SECRET_FIELDS.filter(([field]) => isBad(provider[field])).map(
+    ([, label]) => `The ${label} secret name may only contain letters, digits and _.`,
+  );
 }
 
 function fallbackProblems(refusalFallback: string | undefined): string[] {
   const fallback = refusalFallback?.trim() ?? "";
-  if (fallback && !/^[A-Za-z0-9][\w.:@/-]*$/.test(fallback)) {
+  if (fallback && !MODEL_ID.test(fallback)) {
     return [`The fallback model "${fallback}" isn't a model id.`];
   }
   return [];
@@ -156,7 +159,8 @@ function fallbackProblems(refusalFallback: string | undefined): string[] {
 
 function bedrockProblems(provider: ProviderConfig): string[] {
   const problems = missing(provider.region, "Enter the AWS region, such as us-east-1.");
-  if (Boolean(provider.awsAccessKeySecret) !== Boolean(provider.awsSecretKeySecret)) {
+  const hasOnlyOneAwsKey = Boolean(provider.awsAccessKeySecret) !== Boolean(provider.awsSecretKeySecret);
+  if (hasOnlyOneAwsKey) {
     problems.push("Give both AWS key secrets, or neither to use the usual AWS credentials.");
   }
   return problems;
@@ -174,7 +178,7 @@ function foundryProblems(provider: ProviderConfig): string[] {
 
 function openaiProblems(provider: ProviderConfig): string[] {
   const problems: string[] = [];
-  if (!/^https?:\/\/\S+$/.test(provider.baseUrl?.trim() ?? "")) {
+  if (!HTTP_ADDRESS.test(provider.baseUrl?.trim() ?? "")) {
     problems.push("Enter the API's address, such as https://api.openai.com/v1.");
   }
   return [...problems, ...missing(provider.defaultModel, "Enter the model nodes use when they don't choose one.")];
