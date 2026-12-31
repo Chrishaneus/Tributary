@@ -6,6 +6,7 @@ import { runAgentWithClaudeLogin } from "#lib/server/agent/run-agent-login.ts";
 import { runToolCall, toolsFor, type AgentTool, type ToolContext } from "#lib/server/agent/tools.ts";
 import { CREDENTIALS_HINT } from "#lib/server/claude/errors.ts";
 import { baseRequest } from "#lib/server/claude/request.ts";
+import { addUsage, noUsage, usageMeta } from "#lib/server/claude/usage.ts";
 import { anthropicModelId, claudeClient, platformModelId, webToolsFor } from "#lib/server/providers/claude-clients.ts";
 import { runChatModel, type ChatMessage } from "#lib/server/providers/chat.ts";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
@@ -30,6 +31,21 @@ function describeCall(name: string, input: Record<string, unknown>): string {
   return `${name}${detail ? ` ${detail}` : ""}`.slice(0, 160);
 }
 
+/** One Agent node's run, and the tool calls it has made. */
+interface AgentRun {
+  config: AgentConfig;
+  task: string;
+  system: string;
+  tools: AgentTool[];
+  toolContext: ToolContext;
+  callbacks: AgentCallbacks;
+  toolCalls: ToolCallRecord[];
+}
+
+/** Sent with the results of the last turn that may call tools. */
+const LAST_TOOL_TURN = "That was the last tool turn. Give your final answer now, based on what you have.";
+const CUT_OFF_TOOL_CALL = "A tool call was cut off at Max tokens. Raise Max tokens per turn and run again.";
+
 /**
  * Runs an Agent node: Claude works on the task over several turns, calling the node's tools, until it
  * answers or reaches the turn limit. The tools run in this app, under its network rules and secrets.
@@ -44,74 +60,52 @@ export async function runAgent(
   if (!task.trim()) throw new Error("The task is empty.");
   const tools = await toolsFor(config, context.policy);
   const toolContext: ToolContext = { ...context, config };
-
-  if (MOCK_CLAUDE) {
-    const names = [...tools.map((t) => t.definition.name), ...(config.webSearch ? ["web_search"] : [])];
-    callbacks.onProgress(`mock agent: would use ${names.join(", ") || "no tools"}`);
-    const text = `[mock agent ${config.model}] ${task.slice(0, 200)}`;
-    callbacks.onText(text);
-    return { text, meta: { model: config.model, mock: true, turns: 1, toolCalls: [], outputTokens: 1 } };
-  }
+  const run: AgentRun = { config, task, system, tools, toolContext, callbacks, toolCalls: [] };
+  if (MOCK_CLAUDE) return runMockAgent(run);
 
   const provider = await resolveProvider(config.provider);
   if (provider.kind === "claude-code") {
     return runAgentWithClaudeLogin(config, task, system, tools, toolContext, callbacks, describeCall);
   }
-  if (provider.kind === "openai" || provider.kind === "gemini") {
-    return runChatAgent(provider, config, task, system, tools, toolContext, callbacks);
+  if (provider.kind === "openai" || provider.kind === "gemini") return runChatAgent(run, provider);
+  return runClaudeAgent(run, provider);
+}
+
+function runMockAgent({ config, task, tools, callbacks }: AgentRun): TextResult {
+  const names = [...tools.map((t) => t.definition.name), ...(config.webSearch ? ["web_search"] : [])];
+  callbacks.onProgress(`mock agent: would use ${names.join(", ") || "no tools"}`);
+  const text = `[mock agent ${config.model}] ${task.slice(0, 200)}`;
+  callbacks.onText(text);
+  return { text, meta: { model: config.model, mock: true, turns: 1, toolCalls: [], outputTokens: 1 } };
+}
+
+/** Runs all of a turn's tool calls at once, and records each with its result. */
+async function runToolCalls(run: AgentRun, calls: Anthropic.Beta.BetaToolUseBlock[]) {
+  const { tools, toolContext, callbacks, toolCalls } = run;
+  for (const call of calls) callbacks.onProgress(describeCall(call.name, call.input as Record<string, unknown>));
+
+  const results = await Promise.all(calls.map((call) => runToolCall(tools, call, toolContext)));
+  for (const [i, { ok, result }] of results.entries()) {
+    const record = toolCallRecord(calls[i].name, ok, calls[i].input, String(result.content));
+    toolCalls.push(record);
+    callbacks.onToolCall?.(record);
   }
+  return results;
+}
 
-  const client = await claudeClient(provider, config.model, context.signal, () => context.policy);
-  const toolDefinitions: Anthropic.Beta.BetaToolUnion[] = [
-    ...tools.map((t) => t.definition),
-    ...webToolsFor(provider.kind, config.webSearch, config.webFetch),
-  ];
+/** The agent on Claude through Anthropic's Messages API, on Anthropic's own servers or a cloud. */
+async function runClaudeAgent(run: AgentRun, provider: ProviderConfig): Promise<TextResult> {
+  const { config, task, toolContext, toolCalls } = run;
+  const client = await claudeClient(provider, config.model, toolContext.signal, () => toolContext.policy);
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: task }];
-  const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
-  const toolCalls: ToolCallRecord[] = [];
+  const usage = noUsage();
   let container: string | undefined;
-  let turns = 0;
-  let retries = 0;
-  let model: string;
 
-  for (;;) {
-    turns++;
-    const lastTurn = turns >= config.maxTurns;
-    const stream = client.beta.messages.stream(
-      {
-        ...baseRequest({ ...config, system, showThinking: false }, provider.kind === "anthropic"),
-        model: platformModelId(provider.kind, config.model),
-        messages,
-        ...(toolDefinitions.length ? { tools: toolDefinitions } : {}),
-        // On the last allowed turn, Claude has to answer instead of calling more tools.
-        ...(lastTurn && toolDefinitions.length ? { tool_choice: { type: "none" as const } } : {}),
-        ...(container ? { container } : {}),
-        output_config: { effort: config.effort },
-      },
-      { signal: context.signal },
-    );
-    stream.on("text", callbacks.onText);
-
-    let message: Anthropic.Beta.BetaMessage;
-    try {
-      message = await stream.finalMessage();
-      retries = 0;
-    } catch (err) {
-      if (err instanceof Anthropic.APIError || context.signal.aborted) throw err;
-      // A tool input that couldn't be parsed at all, or a dropped connection: re-send the same turn.
-      if (retries++ < MAX_TURN_RETRIES) {
-        turns--;
-        continue;
-      }
-      throw new Error(`${(err as Error).message}\n\n${CREDENTIALS_HINT}`, { cause: err });
-    }
-
-    usage.input += message.usage.input_tokens;
-    usage.output += message.usage.output_tokens;
-    usage.cacheRead += message.usage.cache_read_input_tokens ?? 0;
-    usage.cacheWrite += message.usage.cache_creation_input_tokens ?? 0;
+  for (let turns = 1; ; turns++) {
+    const request = claudeRequest(run, provider, { messages, container, lastTurn: turns >= config.maxTurns });
+    const message = await sendTurn(run, client, request);
+    addUsage(usage, message.usage);
     container = message.container?.id ?? container;
-    model = anthropicModelId(message.model);
 
     if (message.stop_reason === "refusal") {
       throw new Error(`Claude declined this task (category: ${message.stop_details?.category ?? "unspecified"}).`);
@@ -122,46 +116,80 @@ export async function runAgent(
     if (message.stop_reason === "pause_turn") continue; // a web tool's turn paused; the server resumes it
 
     const calls = message.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
-    if (message.stop_reason === "max_tokens" && calls.length > 0) {
-      throw new Error("A tool call was cut off at Max tokens. Raise Max tokens per turn and run again.");
-    }
+    if (message.stop_reason === "max_tokens" && calls.length > 0) throw new Error(CUT_OFF_TOOL_CALL);
     if (message.stop_reason !== "tool_use" || calls.length === 0) {
-      const text = message.content
-        .filter((b) => b.type === "text")
-        .map((b) => b.text)
-        .join("");
       return {
-        text,
+        text: textOf(message),
         meta: {
-          model,
+          model: anthropicModelId(message.model),
           ...(provider.kind === "anthropic" ? {} : { provider: provider.id, providerKind: provider.kind }),
           turns,
           toolCalls,
           stopReason: message.stop_reason,
           truncated: message.stop_reason === "max_tokens",
-          inputTokens: usage.input,
-          outputTokens: usage.output,
-          cacheReadTokens: usage.cacheRead,
-          cacheWriteTokens: usage.cacheWrite,
+          ...usageMeta(usage),
         },
       };
     }
-    for (const call of calls) callbacks.onProgress(describeCall(call.name, call.input as Record<string, unknown>));
-    // All of a turn's tool calls run at once, and their results go back together in one message.
-    const results = await Promise.all(calls.map((call) => runToolCall(tools, call, toolContext)));
-    for (const [i, r] of results.entries()) {
-      const record = toolCallRecord(calls[i].name, r.ok, calls[i].input, String(r.result.content));
-      toolCalls.push(record);
-      callbacks.onToolCall?.(record);
-    }
+
+    // The results go back together in one message.
+    const results = await runToolCalls(run, calls);
     const content: Anthropic.Beta.BetaContentBlockParam[] = results.map((r) => r.result);
-    if (turns + 1 >= config.maxTurns) {
-      content.push({
-        type: "text",
-        text: "That was the last tool turn. Give your final answer now, based on what you have.",
-      });
-    }
+    if (turns + 1 >= config.maxTurns) content.push({ type: "text", text: LAST_TOOL_TURN });
     messages.push({ role: "user", content });
+  }
+}
+
+const textOf = (message: Anthropic.Beta.BetaMessage) =>
+  message.content
+    .filter((b) => b.type === "text")
+    .map((b) => b.text)
+    .join("");
+
+/** The request for one turn: the conversation so far, with the node's tools and Claude's web tools. */
+function claudeRequest(
+  { config, system, tools }: AgentRun,
+  provider: ProviderConfig,
+  turn: {
+    messages: Anthropic.Beta.BetaMessageParam[];
+    container: string | undefined;
+    lastTurn: boolean;
+  },
+) {
+  const definitions: Anthropic.Beta.BetaToolUnion[] = [
+    ...tools.map((t) => t.definition),
+    ...webToolsFor(provider.kind, config.webSearch, config.webFetch),
+  ];
+  return {
+    ...baseRequest({ ...config, system, showThinking: false }, provider.kind === "anthropic"),
+    model: platformModelId(provider.kind, config.model),
+    messages: turn.messages,
+    ...(definitions.length ? { tools: definitions } : {}),
+    // On the last allowed turn, Claude has to answer instead of calling more tools.
+    ...(turn.lastTurn && definitions.length ? { tool_choice: { type: "none" as const } } : {}),
+    ...(turn.container ? { container: turn.container } : {}),
+    output_config: { effort: config.effort },
+  };
+}
+
+/** Sends one turn and streams its text, sending it again if a tool input couldn't be parsed or the connection dropped. */
+async function sendTurn(
+  { toolContext, callbacks }: AgentRun,
+  client: Awaited<ReturnType<typeof claudeClient>>,
+  request: ReturnType<typeof claudeRequest>,
+): Promise<Anthropic.Beta.BetaMessage> {
+  const { signal } = toolContext;
+  for (let retries = 0; ; retries++) {
+    const stream = client.beta.messages.stream(request, { signal });
+    stream.on("text", callbacks.onText);
+    try {
+      return await stream.finalMessage();
+    } catch (err) {
+      if (err instanceof Anthropic.APIError || signal.aborted) throw err;
+      if (retries >= MAX_TURN_RETRIES) {
+        throw new Error(`${(err as Error).message}\n\n${CREDENTIALS_HINT}`, { cause: err });
+      }
+    }
   }
 }
 
@@ -169,15 +197,8 @@ export async function runAgent(
  * The same loop for other model makers (OpenAI-compatible servers, Gemini): the node's tools as function
  * calls, run in this app under its network rules, until the model answers or the turn limit is reached.
  */
-async function runChatAgent(
-  provider: ProviderConfig,
-  config: AgentConfig,
-  task: string,
-  system: string,
-  tools: AgentTool[],
-  toolContext: ToolContext,
-  callbacks: AgentCallbacks,
-): Promise<TextResult> {
+async function runChatAgent(run: AgentRun, provider: ProviderConfig): Promise<TextResult> {
+  const { config, task, system, tools, toolContext, callbacks, toolCalls } = run;
   const definitions = tools.map((t) => ({
     name: t.definition.name,
     description: t.definition.description ?? "",
@@ -185,28 +206,22 @@ async function runChatAgent(
   }));
   const messages: ChatMessage[] = [{ role: "user", text: task }];
   const usage = { input: 0, output: 0 };
-  const toolCalls: ToolCallRecord[] = [];
+
   for (let turns = 1; ; turns++) {
-    const lastTurn = turns >= config.maxTurns;
-    const reply = await runChatModel(
-      provider,
-      {
-        model: config.model,
-        system,
-        maxTokens: config.maxTokens,
-        messages,
-        tools: definitions,
-        noToolCalls: lastTurn,
-      },
-      callbacks.onText,
-      toolContext.signal,
-    );
+    const request = {
+      model: config.model,
+      system,
+      maxTokens: config.maxTokens,
+      messages,
+      tools: definitions,
+      noToolCalls: turns >= config.maxTurns,
+    };
+    const reply = await runChatModel(provider, request, callbacks.onText, toolContext.signal);
     usage.input += reply.usage.input;
     usage.output += reply.usage.output;
+
     if (reply.stop === "refusal") throw new Error("The model declined this task.");
-    if (reply.stop === "max_tokens" && reply.toolCalls.length) {
-      throw new Error("A tool call was cut off at Max tokens. Raise Max tokens per turn and run again.");
-    }
+    if (reply.stop === "max_tokens" && reply.toolCalls.length) throw new Error(CUT_OFF_TOOL_CALL);
     if (reply.stop !== "tool_use" || !reply.toolCalls.length) {
       return {
         text: reply.text,
@@ -223,26 +238,19 @@ async function runChatAgent(
         },
       };
     }
+
     messages.push({ role: "assistant", text: reply.text, toolCalls: reply.toolCalls, raw: reply.raw });
-    for (const call of reply.toolCalls) callbacks.onProgress(describeCall(call.name, call.input));
-    const results = await Promise.all(
-      reply.toolCalls.map((call) =>
-        runToolCall(tools, { type: "tool_use", id: call.id, name: call.name, input: call.input }, toolContext),
-      ),
-    );
-    const content = results.map((r, i) => {
-      const call = reply.toolCalls[i];
-      const record = toolCallRecord(call.name, r.ok, call.input, String(r.result.content));
-      toolCalls.push(record);
-      callbacks.onToolCall?.(record);
-      return { id: call.id, name: call.name, content: String(r.result.content), isError: !r.ok };
+    const calls = reply.toolCalls.map(({ id, name, input }) => ({ type: "tool_use" as const, id, name, input }));
+    const results = await runToolCalls(run, calls);
+    messages.push({
+      role: "tool",
+      results: results.map(({ ok, result }, i) => ({
+        id: calls[i].id,
+        name: calls[i].name,
+        content: String(result.content),
+        isError: !ok,
+      })),
     });
-    messages.push({ role: "tool", results: content });
-    if (turns + 1 >= config.maxTurns) {
-      messages.push({
-        role: "user",
-        text: "That was the last tool turn. Give your final answer now, based on what you have.",
-      });
-    }
+    if (turns + 1 >= config.maxTurns) messages.push({ role: "user", text: LAST_TOOL_TURN });
   }
 }
