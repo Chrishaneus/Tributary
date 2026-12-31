@@ -30,6 +30,15 @@ export interface Call {
 /** Sends one call and returns the reply text; throws with a clear message if it fails. */
 export type Send = (call: Call) => Promise<string>;
 
+/** One Git node's run, as a provider gets it. */
+export interface GitRun {
+  request: GitRequest;
+  send: Send;
+  token: string;
+  /** The API base URL the calls go to, without a trailing slash. */
+  base: string;
+}
+
 /** What each provider (GitHub, GitLab, Phabricator) supplies to the Git node. */
 export interface GitProvider {
   /** Shown in error messages. */
@@ -40,11 +49,8 @@ export interface GitProvider {
   accept: string;
   /** Headers that carry the token. Providers that send it in the body leave this out. */
   authHeaders?: (token: string) => Record<string, string>;
-  /**
-   * Runs the action with as many calls as it needs and returns the node's output. `base` is the API
-   * base URL the calls go to, without a trailing slash.
-   */
-  run: (r: GitRequest, send: Send, token: string, base: string) => Promise<string>;
+  /** Runs the action with as many calls as it needs and returns the node's output. */
+  run: (run: GitRun) => Promise<string>;
 }
 
 /** The actions that change something, and so need a token. */

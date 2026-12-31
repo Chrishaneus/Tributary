@@ -5,6 +5,7 @@ import {
   needSomeChange,
   out,
   type GitProvider,
+  type GitRun,
   type GitRequest,
   type Send,
 } from "#lib/server/nodes/git/common.ts";
@@ -163,7 +164,7 @@ async function updateMergeRequest(r: GitRequest, project: string, send: Send): P
   return out(mergeRequest(json(await send({ method: "PUT", path: `${project}/merge_requests/${n}`, body }))));
 }
 
-async function run(r: GitRequest, send: Send): Promise<string> {
+async function run({ request: r, send }: GitRun): Promise<string> {
   const project = `/projects/${encodeURIComponent(need(r.repo, "the project as group/name"))}`;
   switch (r.action) {
     case "get-file":

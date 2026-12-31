@@ -5,8 +5,7 @@ import {
   needSomeChange,
   out,
   type GitProvider,
-  type GitRequest,
-  type Send,
+  type GitRun,
 } from "#lib/server/nodes/git/common.ts";
 
 /** A pull request in the node's output. */
@@ -22,7 +21,7 @@ function pullRequest(data: Record<string, unknown>) {
   };
 }
 
-async function run(r: GitRequest, send: Send): Promise<string> {
+async function run({ request: r, send }: GitRun): Promise<string> {
   const repo = `/repos/${need(r.repo, "the repository as owner/name")}`;
   switch (r.action) {
     case "get-file": {

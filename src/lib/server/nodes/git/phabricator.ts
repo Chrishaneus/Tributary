@@ -8,6 +8,7 @@ import {
   needSomeChange,
   out,
   type GitProvider,
+  type GitRun,
   type GitRequest,
   type Send,
 } from "#lib/server/nodes/git/common.ts";
@@ -34,7 +35,17 @@ export function objectName(value: string, defaultPrefix: "T" | "D" | null, what:
  * Calls a Conduit method. Parameters go as one JSON value, with the token inside, the way Conduit's
  * own clients send them. Conduit answers 200 with error_code set when a call fails.
  */
-async function conduit(send: Send, token: string, method: string, params: Record<string, unknown>) {
+async function conduit({
+  send,
+  token,
+  method,
+  params,
+}: {
+  send: Send;
+  token: string;
+  method: string;
+  params: Record<string, unknown>;
+}) {
   const form = new URLSearchParams({
     params: JSON.stringify({ ...params, __conduit__: { token } }),
     output: "json",
@@ -180,9 +191,9 @@ async function updateRevision(r: GitRequest, { call, url }: Phabricator): Promis
   return out({ number: name, url: url(name) });
 }
 
-async function run(r: GitRequest, send: Send, token: string, base: string): Promise<string> {
+async function run({ request: r, send, token, base }: GitRun): Promise<string> {
   const server: Phabricator = {
-    call: (method, params) => conduit(send, token, method, params),
+    call: (method, params) => conduit({ send, token, method, params }),
     url: (name) => `${base}/${name}`,
   };
 

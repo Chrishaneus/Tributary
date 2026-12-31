@@ -86,6 +86,6 @@ export async function runGit(r: GitRequest, signal: AbortSignal, policy: NetPoli
     return text;
   };
 
-  const text = await provider.run(r, send, token, base);
+  const text = await provider.run({ request: r, send, token, base });
   return { text, meta: { provider: r.provider, action: r.action } };
 }
