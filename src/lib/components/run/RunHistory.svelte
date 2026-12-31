@@ -3,6 +3,7 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { api } from "#lib/client/api.ts";
   import type { RunSummary } from "#lib/common/types.ts";
+  import { MAX_RUNS_PER_WORKFLOW } from "#lib/common/types/runs.ts";
 
   interface Props {
     workflowId: string;
@@ -67,6 +68,8 @@
         </li>
       {/each}
     </ul>
-    <p class="hint">The last 50 runs are kept. Click one to show it on the canvas; right-click for more.</p>
+    <p class="hint">
+      The newest {MAX_RUNS_PER_WORKFLOW} runs are kept. Click one to show it on the canvas; right-click for more.
+    </p>
   {/if}
 </Section>

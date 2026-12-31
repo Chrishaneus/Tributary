@@ -1,11 +1,11 @@
 import { ERROR_BRANCH } from "#lib/common/branches.ts";
+import { MAX_RUNS_PER_WORKFLOW } from "#lib/common/types/runs.ts";
 import type { RunEvent, RunRecord, RunSummary, RunTrigger, Workflow } from "#lib/common/types.ts";
 import { historyDb, insertRun } from "#lib/server/storage/history-db.ts";
 
 export type { RunRecord, RunSummary, RunTrigger };
 
-/** Runs kept per workflow by default; older ones are deleted. RUNS_KEEP_PER_WORKFLOW changes it. */
-export const MAX_RUNS_PER_WORKFLOW = 200;
+export { MAX_RUNS_PER_WORKFLOW };
 
 /** How many runs to keep per workflow. */
 export function keepPerWorkflow(): number {
