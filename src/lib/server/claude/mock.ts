@@ -4,8 +4,10 @@ import type { ClaudeConfig } from "#lib/common/types.ts";
 /** Builds a placeholder value that matches a JSON Schema: the first enum value, empty text, 0, and so on. */
 function sampleFor(schema: unknown): unknown {
   if (typeof schema !== "object" || schema === null) return null;
+
   const s = schema as Record<string, unknown>;
   if (Array.isArray(s.enum)) return s.enum[0];
+
   switch (s.type) {
     case "object":
       return Object.fromEntries(
@@ -41,5 +43,6 @@ export async function runMock(
     onText(word);
     await new Promise((r) => setTimeout(r, 5));
   }
+
   return { text, meta: { model: config.model, mock: true, outputTokens: text.split(" ").length } };
 }

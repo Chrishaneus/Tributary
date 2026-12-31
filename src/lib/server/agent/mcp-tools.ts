@@ -11,6 +11,7 @@ async function approve(server: string, tool: string, input: Record<string, unkno
   if (!context.askApproval) {
     throw new Error(`Calls to the MCP server "${server}" need approval, which isn't available here.`);
   }
+
   const decision = await context.askApproval(
     `Claude wants to call the tool "${tool}" of the MCP server "${server}" with:\n\n${JSON.stringify(input, null, 2)}`,
   );
@@ -56,6 +57,7 @@ export async function mcpAgentTools(
         },
       });
     }
+
     const resources = await listResources(server, policy);
     if (resources.length) {
       let name = toolName(server, "read_resource");
@@ -64,6 +66,7 @@ export async function mcpAgentTools(
       result.push(readResourceTool(name, server, resources, clip));
     }
   }
+
   return result;
 }
 
@@ -84,6 +87,7 @@ function readResourceTool(
       return `- ${r.uri}${r.template ? " (a template: fill in the parts in braces)" : ""}${about ? ` (${about})` : ""}`;
     })
     .join("\n");
+
   const more = resources.length > LISTED_RESOURCES ? `\n…and ${resources.length - LISTED_RESOURCES} more.` : "";
   return {
     definition: {

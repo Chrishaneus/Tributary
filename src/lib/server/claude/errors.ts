@@ -19,12 +19,14 @@ export function describeClaudeError(err: unknown): string {
   if (err instanceof Anthropic.AuthenticationError) {
     return `Claude authentication failed. ${CREDENTIALS_HINT}`;
   }
+
   if (err instanceof Anthropic.PermissionDeniedError) return `Claude permission denied: ${err.message}`;
   if (err instanceof Anthropic.NotFoundError) return `Claude model or resource not found: ${err.message}`;
   if (err instanceof Anthropic.RateLimitError) return "Claude rate limit reached. Try again shortly.";
   if (err instanceof Anthropic.BadRequestError) return `Claude rejected the request: ${err.message}`;
   if (err instanceof Anthropic.APIError) return `Claude API error ${err.status ?? ""}: ${err.message}`;
   if (err instanceof Error) return err.message;
+
   return String(err);
 }
 
@@ -42,6 +44,7 @@ const LOGIN_MODEL_PROBLEM = /overloaded|\bmodel\b.*\b(not found|not available|un
 export function isModelUnavailable(err: unknown): boolean {
   // Other model makers' providers: an unknown model, or one that's overloaded.
   if (err instanceof ProviderError) return err.status === 404 || err.status === 503 || err.status === 529;
+
   if (err instanceof Anthropic.APIError) {
     if (err.status === 529 || err.status === 503 || err.status === 404) return true;
     if (err.status === 400) {
@@ -49,6 +52,7 @@ export function isModelUnavailable(err: unknown): boolean {
     }
     return false;
   }
+
   // The Claude Code login path reports these as plain errors.
   return err instanceof Error && LOGIN_MODEL_PROBLEM.test(err.message);
 }

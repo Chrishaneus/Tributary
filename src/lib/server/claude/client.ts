@@ -59,8 +59,10 @@ export async function runClaude(
     const result = await runMock(config, prompt, schema, onText, onThinking, signal);
     return provider.kind === "anthropic" ? result : { ...result, meta: { ...result.meta, ...providerMeta(provider) } };
   }
+
   if (provider.kind === "claude-code") return runWithClaudeLogin(step);
   if (provider.kind === "openai" || provider.kind === "gemini") return runWithChatModel(step, provider);
+
   return runWithClaudeApi(step, provider);
 }
 
@@ -86,6 +88,7 @@ async function runWithChatModel(step: ClaudeStep, provider: ProviderConfig): Pro
 
   const truncated = reply.stop === "max_tokens";
   if (schema) checkJson(reply.text, truncated, "The model's");
+
   return {
     text: reply.text,
     meta: {
@@ -105,6 +108,7 @@ async function runWithClaudeApi(step: ClaudeStep, provider: ProviderConfig): Pro
   if (message.stop_reason === "pause_turn") {
     throw new Error(`Claude was still using web tools after ${MAX_RESUMES} resumes. Try a narrower prompt.`);
   }
+
   if (message.stop_reason === "refusal") {
     const category = message.stop_details?.category ?? "unspecified";
     throw new Error(`Claude declined this request (category: ${category}).`);
@@ -115,6 +119,7 @@ async function runWithClaudeApi(step: ClaudeStep, provider: ProviderConfig): Pro
     .filter((block) => block.type === "text")
     .map((block) => block.text)
     .join("");
+
   const truncated = message.stop_reason === "max_tokens";
   if (step.schema) checkJson(text, truncated, "Claude's");
 
@@ -172,6 +177,7 @@ async function askClaude(step: ClaudeStep, provider: ProviderConfig): Promise<Cl
       },
       { signal },
     );
+
     const message = await finalMessage(stream, step);
 
     blocks.push(...message.content);
@@ -183,6 +189,7 @@ async function askClaude(step: ClaudeStep, provider: ProviderConfig): Promise<Cl
     if (message.stop_reason !== "pause_turn" || resumes >= MAX_RESUMES) {
       return { message, blocks, usage, webSearches, webFetches };
     }
+
     messages.push({ role: "assistant", content: message.content as Anthropic.Beta.BetaContentBlockParam[] });
   }
 }
@@ -224,6 +231,7 @@ async function runWithClaudeLogin(step: ClaudeStep): Promise<ClaudeResult> {
     onText,
     onThinking,
   });
+
   return { text, meta };
 }
 

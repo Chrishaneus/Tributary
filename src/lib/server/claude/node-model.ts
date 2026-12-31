@@ -24,10 +24,13 @@ export function renderWithFields(template: string, input: string, outputs: Map<s
       } catch {
         return "";
       }
+
       for (const key of path.split(".")) {
         value = value && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined;
       }
+
       if (value === undefined || value === null) return "";
+
       return typeof value === "string" ? value : JSON.stringify(value);
     },
   );
@@ -54,9 +57,11 @@ export async function nodeModel(
       ? resolveModel(own, context.workflow.defaultModel, DEFAULT_CLAUDE_MODEL)
       : own.trim() || provider.defaultModel || "";
   if (!model.includes("{{")) return fallback(model);
+
   const filled = renderWithFields(model, input, context.outputs, vars).trim();
   // An empty field falls back to the defaults, like an empty model.
   if (!filled) return fallback("");
+
   const shown = JSON.stringify(filled.slice(0, 80));
   const list = await listModelsFor(provider);
   const known = list.models.some((m) => m.id === filled);
@@ -65,5 +70,6 @@ export async function nodeModel(
       `The model ${shown} (from ${model.trim()}) isn't one this account can use. Use a model id such as ${list.models[0]?.id ?? DEFAULT_CLAUDE_MODEL}.`,
     );
   }
+
   return filled;
 }

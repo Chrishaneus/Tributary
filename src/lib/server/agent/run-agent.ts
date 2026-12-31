@@ -58,6 +58,7 @@ export async function runAgent(
   callbacks: AgentCallbacks,
 ): Promise<TextResult> {
   if (!task.trim()) throw new Error("The task is empty.");
+
   const tools = await toolsFor(config, context.policy);
   const toolContext: ToolContext = { ...context, config };
   const run: AgentRun = { config, task, system, tools, toolContext, callbacks, toolCalls: [] };
@@ -67,7 +68,9 @@ export async function runAgent(
   if (provider.kind === "claude-code") {
     return runAgentWithClaudeLogin(config, task, system, tools, toolContext, callbacks, describeCall);
   }
+
   if (provider.kind === "openai" || provider.kind === "gemini") return runChatAgent(run, provider);
+
   return runClaudeAgent(run, provider);
 }
 
@@ -90,6 +93,7 @@ async function runToolCalls(run: AgentRun, calls: Anthropic.Beta.BetaToolUseBloc
     toolCalls.push(record);
     callbacks.onToolCall?.(record);
   }
+
   return results;
 }
 
@@ -110,6 +114,7 @@ async function runClaudeAgent(run: AgentRun, provider: ProviderConfig): Promise<
     if (message.stop_reason === "refusal") {
       throw new Error(`Claude declined this task (category: ${message.stop_details?.category ?? "unspecified"}).`);
     }
+
     // Thinking blocks and tool calls go back exactly as they came.
     messages.push({ role: "assistant", content: message.content as Anthropic.Beta.BetaContentBlockParam[] });
 
@@ -117,6 +122,7 @@ async function runClaudeAgent(run: AgentRun, provider: ProviderConfig): Promise<
 
     const calls = message.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
     if (message.stop_reason === "max_tokens" && calls.length > 0) throw new Error(CUT_OFF_TOOL_CALL);
+
     if (message.stop_reason !== "tool_use" || calls.length === 0) {
       return {
         text: textOf(message),
@@ -182,6 +188,7 @@ async function sendTurn(
   for (let retries = 0; ; retries++) {
     const stream = client.beta.messages.stream(request, { signal });
     stream.on("text", callbacks.onText);
+
     try {
       return await stream.finalMessage();
     } catch (err) {
@@ -204,6 +211,7 @@ async function runChatAgent(run: AgentRun, provider: ProviderConfig): Promise<Te
     description: t.definition.description ?? "",
     schema: t.definition.input_schema as Record<string, unknown>,
   }));
+
   const messages: ChatMessage[] = [{ role: "user", text: task }];
   const usage = { input: 0, output: 0 };
 
@@ -216,12 +224,14 @@ async function runChatAgent(run: AgentRun, provider: ProviderConfig): Promise<Te
       tools: definitions,
       noToolCalls: turns >= config.maxTurns,
     };
+
     const reply = await runChatModel(provider, request, callbacks.onText, toolContext.signal);
     usage.input += reply.usage.input;
     usage.output += reply.usage.output;
 
     if (reply.stop === "refusal") throw new Error("The model declined this task.");
     if (reply.stop === "max_tokens" && reply.toolCalls.length) throw new Error(CUT_OFF_TOOL_CALL);
+
     if (reply.stop !== "tool_use" || !reply.toolCalls.length) {
       return {
         text: reply.text,
@@ -251,6 +261,7 @@ async function runChatAgent(run: AgentRun, provider: ProviderConfig): Promise<Te
         isError: !ok,
       })),
     });
+
     if (turns + 1 >= config.maxTurns) messages.push({ role: "user", text: LAST_TOOL_TURN });
   }
 }

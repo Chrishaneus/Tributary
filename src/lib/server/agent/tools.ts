@@ -61,6 +61,7 @@ function checkFields(
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     return { ok: false as const, error: "The input must be a JSON object." };
   }
+
   const value = input as Record<string, unknown>;
   for (const [name, rule] of Object.entries(fields)) {
     const v = value[name];
@@ -68,12 +69,15 @@ function checkFields(
       if (rule.required) return { ok: false as const, error: `"${name}" is required.` };
       continue;
     }
+
     const actual = Array.isArray(v) ? "array" : typeof v;
     if (actual !== rule.type) return { ok: false as const, error: `"${name}" must be a ${rule.type}.` };
+
     if (rule.oneOf && !rule.oneOf.includes(v as string)) {
       return { ok: false as const, error: `"${name}" must be one of: ${rule.oneOf.join(", ")}.` };
     }
   }
+
   return { ok: true as const, value };
 }
 
@@ -106,6 +110,7 @@ const httpRequest: AgentTool = {
   async run(input, context) {
     const url = String(input.url);
     if (!/^https?:\/\//i.test(url)) throw new Error("The URL must start with http:// or https://.");
+
     const headers = Object.fromEntries(
       Object.entries((input.headers as Record<string, unknown>) ?? {}).map(([k, v]) => [k, String(v)]),
     );
@@ -120,6 +125,7 @@ const httpRequest: AgentTool = {
       },
       context.policy,
     );
+
     const text = await response.text();
     const body = /html/i.test(response.headers.get("content-type") ?? "") ? htmlToText(text) : text;
     return clip(`HTTP ${response.status} ${response.statusText}\n\n${body}`);
@@ -150,6 +156,7 @@ const readPage: AgentTool = {
       context.policy,
       context.chromiumPath,
     );
+
     return clip(result.text);
   },
 };
@@ -204,11 +211,14 @@ function gitRead(config: AgentConfig): AgentTool {
         number: { type: "string" },
       });
       if (!checked.ok) return checked;
+
       const phab = checked.value.provider === "phabricator";
       if (!phab && !String(checked.value.repo ?? "").trim()) return { ok: false, error: '"repo" is required.' };
+
       if (phab && checked.value.action === "get-file") {
         return { ok: false, error: "get-file isn't available for Phabricator." };
       }
+
       return checked;
     },
     async run(input, context) {
@@ -237,6 +247,7 @@ function gitRead(config: AgentConfig): AgentTool {
         context.signal,
         context.policy,
       );
+
       return clip(result.text);
     },
   };
@@ -267,8 +278,10 @@ export async function runToolCall(
     ok: false,
   });
   if (!tool) return fail(`There's no tool called ${call.name}.`);
+
   const checked = tool.check(call.input);
   if (!checked.ok) return fail(`Invalid input: ${checked.error}`);
+
   try {
     return {
       result: { type: "tool_result", tool_use_id: call.id, content: await tool.run(checked.value, context) },

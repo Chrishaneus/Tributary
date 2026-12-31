@@ -52,10 +52,12 @@ export async function runAgentWithClaudeLogin(
         const record = toolCallRecord(t.definition.name, ok, args, text);
         toolCalls.push(record);
         callbacks.onToolCall?.(record);
+
         return { content: [{ type: "text" as const, text }], isError: !ok };
       }),
     ),
   });
+
   const web = [...(config.webSearch ? ["WebSearch"] : []), ...(config.webFetch ? ["WebFetch"] : [])];
 
   const { text, meta } = await runClaudeCode({
@@ -72,5 +74,6 @@ export async function runAgentWithClaudeLogin(
     onText: callbacks.onText,
     onToolUse: (name, input) => callbacks.onProgress(describeCall(name.replace(PREFIX, ""), input)),
   });
+
   return { text, meta: { ...meta, toolCalls } };
 }

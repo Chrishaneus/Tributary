@@ -10,6 +10,7 @@ export type SignIn = "api" | "claude-login";
 /** Whether the Anthropic SDK can find credentials: a key, a token, or an `ant auth login` profile. */
 export function hasApiCredentials(env: NodeJS.ProcessEnv = process.env): boolean {
   if (ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN || env.ANTHROPIC_PROFILE) return true;
+
   const configDir = path.join(env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "anthropic");
   try {
     return readdirSync(configDir).length > 0;

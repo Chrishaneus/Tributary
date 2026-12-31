@@ -35,6 +35,7 @@ function findExecutable(): string | undefined {
       // Not installed for this platform; try the next one.
     }
   }
+
   return undefined;
 }
 
@@ -102,6 +103,7 @@ const denyAll: CanUseTool = async () => ({ behavior: "deny", message: "This tool
 export function allowOnly(names: string[], policy: NetPolicy): CanUseTool {
   return async (name, input) => {
     if (!names.includes(name)) return { behavior: "deny", message: "This tool isn't available here." };
+
     if (name === "WebFetch") {
       try {
         await assertAllowed(new URL(String(input.url)), policy);
@@ -109,6 +111,7 @@ export function allowOnly(names: string[], policy: NetPolicy): CanUseTool {
         return { behavior: "deny", message: `This URL can't be fetched: ${(err as Error).message}` };
       }
     }
+
     return { behavior: "allow", updatedInput: input };
   };
 }
@@ -172,16 +175,19 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
       } else if (message.type === "result") {
         if (message.subtype === "success" && !message.is_error) {
           if (message.stop_reason === "refusal") throw new Error("Claude declined this request.");
+
           let text = texts.join("");
           if (run.schema) {
             text = JSON.stringify(message.structured_output ?? null);
             run.onText(text);
           }
+
           return { text, model, result: message, meta: resultMeta(message, model) };
         }
         throw new Error(describeFailure(message, run.maxTurns, assistantError));
       }
     }
+
     throw new Error("Claude Code stopped without a result.");
   } catch (err) {
     if (run.signal.aborted) throw err;
@@ -197,9 +203,11 @@ function describeFailure(message: SDKResultMessage, maxTurns: number, assistantE
   if (message.subtype === "error_max_turns") {
     return `Claude reached the limit of ${maxTurns} turns before answering. Raise Max turns and run again.`;
   }
+
   if (message.subtype === "error_max_structured_output_retries") {
     return "Claude's reply did not match the JSON schema.";
   }
+
   const detail =
     message.subtype === "success" ? message.result : message.errors.join("\n") || assistantError || message.subtype;
   return isSignInError(detail) || assistantError === "authentication_failed" ? NOT_SIGNED_IN : detail;
