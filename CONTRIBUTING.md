@@ -112,6 +112,24 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
 - **UI components** from shadcn-svelte live in `src/lib/components/ui/`. They're generated: add or
   update them with `npx shadcn-svelte@latest add <name>` rather than editing them by hand.
 
+## Code style
+
+`npm run lint` checks these, and `npx eslint --fix .` followed by `npm run format` fixes some of them:
+
+- Braces on everything except one-line guards, such as `if (!id) return null;`.
+- No nested ternaries. Use a small function with early returns, or a lookup table.
+- Object types with one field per line. Name a type that's used more than once.
+- Names written out: `response`, not `res`. Very common abbreviations (`id`, `url`, `max`) are fine.
+- Regex groups with names: `const [, kind, id] = match`, not `match[1]`.
+
+These are up to you and the reviewer:
+
+- One blank line between separate steps, and none between lines that belong together, such as a value and
+  the `if` that checks it.
+- One job per function. Return results rather than adding to a list the caller passed in.
+- One options object instead of four or more parameters.
+- Names for limits, and for regexes and conditions that aren't obvious.
+
 ## Adding a node kind
 
 1. Add its settings type and kind name in `src/lib/common/types/nodes.ts`.
