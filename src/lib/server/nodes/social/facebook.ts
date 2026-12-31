@@ -19,6 +19,7 @@ export async function runFacebook(
   if (c.action === "comments") {
     const postId = filled.postId.trim();
     if (!postId) throw new Error("Enter the post's id.");
+
     const params = new URLSearchParams({
       fields: "id,message,from,created_time",
       filter: "toplevel",
@@ -32,12 +33,14 @@ export async function runFacebook(
       signal,
       "Reading comments",
     );
+
     const comments = ((data.data as Record<string, unknown>[]) ?? []).map((m) => ({
       id: m.id,
       message: m.message,
       from: (m.from as { name?: string } | undefined)?.name,
       createdAt: m.created_time,
     }));
+
     return { text: JSON.stringify(comments, null, 2), meta: { page: page.name, comments: comments.length } };
   }
 
@@ -45,6 +48,7 @@ export async function runFacebook(
   const link = filled.link.trim();
   if (!message && !link) throw new Error("The post is empty: give it a message or a link.");
   if (link && !/^https?:\/\/\S+$/.test(link)) throw new Error("The link must be an http:// or https:// address.");
+
   const { data } = await accountCall(
     page.accessToken,
     `${GRAPH}/${page.id}/feed`,
@@ -53,6 +57,7 @@ export async function runFacebook(
     signal,
     "Posting to the Page",
   );
+
   const id = String(data.id);
   return {
     text: JSON.stringify({ id, url: `https://www.facebook.com/${id}` }, null, 2),

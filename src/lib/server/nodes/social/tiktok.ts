@@ -26,16 +26,19 @@ function checkError(data: Record<string, unknown>, what: string) {
       }
     | undefined;
   if (!error || error.code === "ok") return;
+
   if (error.code === "unaudited_client_can_only_post_to_private_accounts") {
     throw new Error(
       `${what} failed: until TikTok has reviewed the app, it can only post privately. Choose "Only me", or have the app reviewed.`,
     );
   }
+
   if (error.code === "url_ownership_unverified") {
     throw new Error(
       `${what} failed: TikTok only fetches videos from domains verified for the app. Verify the video's domain in the TikTok app's settings.`,
     );
   }
+
   throw new Error(`${what} failed: ${error.message || error.code}.`);
 }
 
@@ -54,6 +57,7 @@ const caller =
         signal,
         what,
       );
+
       checkError(data, what);
       return (data.data as Record<string, unknown>) ?? {};
     } catch (err) {
@@ -63,6 +67,7 @@ const caller =
       if (code === "unaudited_client_can_only_post_to_private_accounts" || code === "url_ownership_unverified") {
         checkError((err as AccountCallError).data, what);
       }
+
       throw err;
     }
   };
@@ -117,15 +122,18 @@ async function waitUntilPublished(
         meta: { account: accountName, publishId, privacy: c.privacy },
       };
     }
+
     if (state === "FAILED") {
       throw new Error(`TikTok couldn't publish the video: ${String(status.fail_reason ?? "no reason given")}.`);
     }
+
     if (i >= PUBLISHING.tries) {
       return {
         text: JSON.stringify({ publishId, status: state, postIds: [] }, null, 2),
         meta: { account: accountName, publishId, note: "Still processing after 5 minutes; check the account." },
       };
     }
+
     await sleep(PUBLISHING.intervalMs, signal);
   }
 }
@@ -145,8 +153,10 @@ export async function runTikTok(
   if (!/^https:\/\/\S+$/.test(videoUrl)) {
     throw new Error("Give the video as a public https:// address; TikTok fetches it from there.");
   }
+
   const call = caller(token, signal, policy);
   await checkPrivacy(c, account.name, call);
+
   const publishId = await startPost(c, filled.title, videoUrl, call);
   return waitUntilPublished(publishId, c, account.name, call, signal);
 }

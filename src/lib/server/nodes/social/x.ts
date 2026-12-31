@@ -24,6 +24,7 @@ export async function runX(
       expansions: "author_id",
       "user.fields": "username",
     });
+
     const { data } = await accountCall(
       token,
       `${API}/users/${account.id}/mentions?${params}`,
@@ -32,6 +33,7 @@ export async function runX(
       signal,
       "Reading mentions",
     );
+
     const users = new Map(
       (
         (
@@ -44,6 +46,7 @@ export async function runX(
         )?.users ?? []
       ).map((u) => [u.id, u.username]),
     );
+
     const posts = ((data.data as Record<string, string>[]) ?? []).map((p) => ({
       id: p.id,
       text: p.text,
@@ -51,15 +54,18 @@ export async function runX(
       createdAt: p.created_at,
       url: `https://x.com/i/status/${p.id}`,
     }));
+
     return { text: JSON.stringify(posts, null, 2), meta: { account: account.name, posts: posts.length } };
   }
 
   const text = filled.text.trim();
   if (!text) throw new Error("The post is empty.");
+
   const replyTo = filled.replyTo.trim().replace(/^.*\/status\/(\d+).*$/, "$1");
   if (c.action === "reply" && !/^\d+$/.test(replyTo)) {
     throw new Error("Give the post to reply to as its id or its address (https://x.com/…/status/123…).");
   }
+
   const { data } = await accountCall(
     token,
     `${API}/tweets`,
@@ -68,6 +74,7 @@ export async function runX(
     signal,
     c.action === "reply" ? "Replying" : "Posting",
   );
+
   const id = (data.data as { id: string }).id;
   return {
     text: JSON.stringify({ id, url: `https://x.com/i/status/${id}` }, null, 2),

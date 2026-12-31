@@ -21,10 +21,12 @@ export async function runLinkedIn(
   const { account, token } = await accountFor(c.account, "linkedin", policy, signal);
   const text = filled.text.trim();
   if (!text) throw new Error("The post is empty.");
+
   const organization = c.organizationId.trim().replace(/^urn:li:organization:/, "");
   if (c.author === "organization" && !/^\d+$/.test(organization)) {
     throw new Error("Give the company page's organization id (the number in its admin address).");
   }
+
   const author = c.author === "organization" ? `urn:li:organization:${organization}` : String(account.extra?.personUrn);
   const { response } = await accountCall(
     token,
@@ -45,6 +47,7 @@ export async function runLinkedIn(
     signal,
     c.author === "organization" ? "Posting as the company page" : "Posting",
   );
+
   // The new post's URN comes back in a header, not the body.
   const id = response.headers.get("x-restli-id");
   return {

@@ -22,12 +22,14 @@ export async function runInstagram(
   const page = await metaPage(c.account, c.page);
   const ig = page.instagram;
   if (!ig) throw new Error(`The Page ${page.name} has no linked Instagram business or creator account.`);
+
   const call = (url: string, init: Parameters<typeof accountCall>[2], what: string) =>
     accountCall(page.accessToken, url, init, policy, signal, what);
 
   if (c.action === "comments") {
     const mediaId = filled.mediaId.trim();
     if (!mediaId) throw new Error("Enter the post's media id.");
+
     const params = new URLSearchParams({ fields: "id,text,username,timestamp", limit: String(c.limit) });
     const { data } = await call(`${GRAPH}/${encodeURIComponent(mediaId)}/comments?${params}`, {}, "Reading comments");
     const comments = ((data.data as Record<string, unknown>[]) ?? []).map((m) => ({
@@ -36,6 +38,7 @@ export async function runInstagram(
       username: m.username,
       createdAt: m.timestamp,
     }));
+
     return { text: JSON.stringify(comments, null, 2), meta: { account: `@${ig.username}`, comments: comments.length } };
   }
 
@@ -43,6 +46,7 @@ export async function runInstagram(
   if (!/^https:\/\/\S+$/.test(mediaUrl)) {
     throw new Error("Give the photo or video as a public https:// address; Instagram fetches it from there.");
   }
+
   const caption = filled.caption;
   const { data: container } = await call(
     `${GRAPH}/${ig.id}/media`,
@@ -53,6 +57,7 @@ export async function runInstagram(
     },
     "Uploading to Instagram",
   );
+
   const creationId = String(container.id);
 
   // Instagram fetches and processes the file first; publishing before it's done fails.
@@ -60,14 +65,17 @@ export async function runInstagram(
     const { data } = await call(`${GRAPH}/${creationId}?fields=status_code`, {}, "Checking the upload");
     const status = String(data.status_code ?? "FINISHED");
     if (status === "FINISHED") break;
+
     if (status === "ERROR" || status === "EXPIRED") {
       throw new Error(
         `Instagram couldn't process the ${c.action === "reel" ? "video" : "photo"} (${status}). Check that the address is public and the file is in a supported format.`,
       );
     }
+
     if (i >= PROCESSING.tries) {
       throw new Error("Instagram is still processing the post after 5 minutes; it wasn't published.");
     }
+
     await sleep(PROCESSING.intervalMs, signal);
   }
 

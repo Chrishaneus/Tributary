@@ -50,6 +50,7 @@ async function readNewest({ c, token, headers, signal, policy }: RedditRun): Pro
     signal,
     "Reading the subreddit",
   );
+
   const posts = ((data.data as { children?: { data: Record<string, unknown> }[] })?.children ?? []).map((child) => {
     const p = child.data;
     return {
@@ -62,6 +63,7 @@ async function readNewest({ c, token, headers, signal, policy }: RedditRun): Pro
       createdAt: typeof p.created_utc === "number" ? new Date(p.created_utc * 1000).toISOString() : null,
     };
   });
+
   return { text: JSON.stringify(posts, null, 2), meta: { subreddit, posts: posts.length } };
 }
 
@@ -70,7 +72,9 @@ async function comment({ filled, account, token, headers, signal, policy }: Redd
   if (!/^t[13]_\w+$/.test(thing)) {
     throw new Error("Give the post (t3_…) or comment (t1_…) to reply to by its full name.");
   }
+
   if (!filled.text.trim()) throw new Error("The comment is empty.");
+
   const { data } = await accountCall(
     token,
     `${API}/api/comment`,
@@ -79,6 +83,7 @@ async function comment({ filled, account, token, headers, signal, policy }: Redd
     signal,
     "Commenting",
   );
+
   checkErrors(data, "Commenting");
   const made =
     (data.json as { data?: { things?: { data: Record<string, unknown> }[] } })?.data?.things?.[0]?.data ?? {};
@@ -96,9 +101,11 @@ async function submitPost({ c, filled, account, token, headers, signal, policy }
   const subreddit = subredditName(c);
   const title = filled.title.trim();
   if (!title) throw new Error("The post needs a title.");
+
   if (c.kind === "link" && !/^https?:\/\/\S+$/.test(filled.url.trim())) {
     throw new Error("A link post needs an http(s) address.");
   }
+
   const { data } = await accountCall(
     token,
     `${API}/api/submit`,
@@ -117,6 +124,7 @@ async function submitPost({ c, filled, account, token, headers, signal, policy }
     signal,
     "Posting",
   );
+
   checkErrors(data, "Posting");
   const made = (data.json as { data?: Record<string, unknown> })?.data ?? {};
   return {
