@@ -587,7 +587,7 @@
       bind:edges={workflow.edges}
       {nodeTypes}
       {edgeTypes}
-      onnodeclick={showSelected}
+      onnodeclick={() => (showPanel = true)}
       onnodecontextmenu={({ event, node }) => openNodeMenu(event, node)}
       onselectioncontextmenu={({ event, nodes: chosen }) =>
         openMenu({ event, label: "Selection menu", entries: selectionMenu(chosen, workflow.edges, commands) })}
