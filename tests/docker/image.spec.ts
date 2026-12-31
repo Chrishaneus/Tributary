@@ -1,6 +1,9 @@
 // Smoke test of the Docker image, started by scripts/docker-smoke.js with Claude mocked and a
-// password: sign in, run and save a workflow, then restart the container and find both again.
+// password: sign in, run and save a workflow, serve MCP over stdio, then restart the container and find
+// the workflow and its run again.
 import { execFileSync } from "node:child_process";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { expect, test, type Page } from "@playwright/test";
 
 const CONTAINER = process.env.DOCKER_SMOKE_CONTAINER!;
@@ -42,6 +45,24 @@ test("signs in, runs a preset and saves it", async ({ page }) => {
   expect((await saved).ok()).toBe(true);
   await page.getByRole("button", { name: "▶ Run", exact: true }).click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+});
+
+test("serves MCP over stdio", async () => {
+  const client = new Client({ name: "docker-smoke", version: "1.0.0" });
+  await client.connect(
+    new StdioClientTransport({
+      command: "docker",
+      args: ["exec", "-i", CONTAINER, "node", "scripts/mcp-stdio.js"],
+      stderr: "ignore",
+    }),
+  );
+
+  try {
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name)).toContain("create_workflow");
+  } finally {
+    await client.close();
+  }
 });
 
 test("keeps the workflow and its run after a restart", async ({ page }) => {

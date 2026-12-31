@@ -23,6 +23,8 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
 COPY --from=build /app/scripts ./scripts
+# Only electron/mcp-stdio.js, which scripts/mcp-stdio.js uses; see .dockerignore.
+COPY --from=build /app/electron ./electron
 RUN mkdir -p data && chown -R node:node data
 USER node
 VOLUME /app/data

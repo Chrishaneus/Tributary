@@ -9,6 +9,8 @@
 !.gitignore
 !src
 !scripts/start.js
+!scripts/mcp-stdio.js
+!electron/mcp-stdio.js
 
 **/__tests__
 **/__live__

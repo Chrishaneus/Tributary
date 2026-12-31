@@ -516,8 +516,34 @@ Desktop's `claude_desktop_config.json`, with the desktop app installed:
 { "mcpServers": { "tributary": { "command": "node", "args": ["/path/to/project/scripts/mcp-stdio.js"] } } }
 ```
 
+or from the Docker image, with the volume that holds your workflows:
+
+```json
+{
+  "mcpServers": {
+    "tributary": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "--init",
+        "-v",
+        "workflow-data:/app/data",
+        "-e",
+        "ANTHROPIC_API_KEY",
+        "ai-workflow-automation",
+        "node",
+        "scripts/mcp-stdio.js"
+      ],
+      "env": { "ANTHROPIC_API_KEY": "your-key" }
+    }
+  }
+}
+```
+
 The desktop app's way uses its workflows and settings file and runs next to an open window; the
-project's way uses the project's `.env` and `data` folder. Either way, schedules keep running only in
+project's way uses the project's `.env` and `data` folder. In every case, schedules keep running only in
 the app you opened (`NO_SCHEDULES`).
 
 ## Connected accounts
