@@ -20,7 +20,11 @@
     nodeId,
     config: agent,
     set,
-  }: { nodeId: string; config: AgentConfig; set: (patch: Partial<AgentConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: AgentConfig;
+    set: (patch: Partial<AgentConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 

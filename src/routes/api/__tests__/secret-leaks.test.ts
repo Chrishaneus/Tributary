@@ -216,7 +216,12 @@ const FIXED_HOSTS = new Set([
 ]);
 
 /** The node kinds that read a secret, each set up to reach the quoting servers. */
-const CASES: { name: string; kind: NodeKind; config: Record<string, unknown>; quoted: string | null }[] = [
+const CASES: {
+  name: string;
+  kind: NodeKind;
+  config: Record<string, unknown>;
+  quoted: string | null;
+}[] = [
   {
     name: "Git on GitHub",
     kind: "git",

@@ -20,7 +20,11 @@ interface Seen {
 let seen: Seen[] = [];
 let tokenRequests: Record<string, unknown>[] = [];
 /** What the fake API answers next (the token address always answers). */
-let reply: { status: number; headers?: Record<string, string>; body: string } = { status: 200, body: "{}" };
+let reply: {
+  status: number;
+  headers?: Record<string, string>;
+  body: string;
+} = { status: 200, body: "{}" };
 
 let server: Server;
 let base: string;
@@ -80,8 +84,14 @@ afterEach(() => {
 });
 
 const config = (patch: Partial<GcpConfig>): GcpConfig => ({ ...NODE_DEFAULTS.gcp.config, endpoint: base, ...patch });
-const run = (patch: Partial<GcpConfig>, filled: Partial<{ object: string; content: string; url: string }> = {}) =>
-  runGcp(config(patch), { object: "", content: "", url: "", ...filled }, "the input", signal(), open);
+const run = (
+  patch: Partial<GcpConfig>,
+  filled: Partial<{
+    object: string;
+    content: string;
+    url: string;
+  }> = {},
+) => runGcp(config(patch), { object: "", content: "", url: "", ...filled }, "the input", signal(), open);
 
 describe("Google Cloud sign-in", () => {
   it("signs a JWT with the key, for the cloud-platform scope, and reuses the token", async () => {

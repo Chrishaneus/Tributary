@@ -57,7 +57,13 @@ export function referencedInputNames(text: string): string[] {
 
 /** The nodes connected straight into `nodeId`, once each, in the order of their connections. */
 export function inputNodes<N extends { id: string }>(
-  workflow: { nodes: N[]; edges: { source: string; target: string }[] },
+  workflow: {
+    nodes: N[];
+    edges: {
+      source: string;
+      target: string;
+    }[];
+  },
   nodeId: string,
 ): N[] {
   const ids = [...new Set(workflow.edges.filter((e) => e.target === nodeId).map((e) => e.source))];

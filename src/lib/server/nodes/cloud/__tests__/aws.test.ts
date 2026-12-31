@@ -17,7 +17,11 @@ interface Seen {
 }
 let seen: Seen[] = [];
 /** What the fake service answers next: status, headers and body. */
-let reply: { status: number; headers?: Record<string, string>; body: string | Buffer } = { status: 200, body: "" };
+let reply: {
+  status: number;
+  headers?: Record<string, string>;
+  body: string | Buffer;
+} = { status: 200, body: "" };
 
 let server: Server;
 let endpoint: string;

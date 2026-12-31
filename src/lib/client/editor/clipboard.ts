@@ -1,3 +1,4 @@
+import type { Point } from "#lib/common/types.ts";
 import type { Edge } from "@xyflow/svelte";
 import type { FlowNode } from "#lib/client/flow.ts";
 import { copyNodes, pasteClip, type Clip } from "#lib/client/workflow-factory.ts";
@@ -24,7 +25,7 @@ export class NodeClipboard {
    * A fresh copy to add to the canvas, or null when nothing was copied. It goes at `at` (its top-left
    * node there) or, without one, a little further down and to the right at each paste.
    */
-  paste(at?: { x: number; y: number }): Clip | null {
+  paste(at?: Point): Clip | null {
     if (!this.#clip) return null;
     if (!at) {
       this.#pastes++;

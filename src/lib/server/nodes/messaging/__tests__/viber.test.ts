@@ -12,7 +12,13 @@ afterAll(() => {
   delete process.env.SECRET_VIBER_TOKEN;
 });
 
-const run = (patch: Partial<ViberConfig>, filled: Partial<{ receivers: string; text: string }> = {}) =>
+const run = (
+  patch: Partial<ViberConfig>,
+  filled: Partial<{
+    receivers: string;
+    text: string;
+  }> = {},
+) =>
   runViber(
     { ...NODE_DEFAULTS.viber.config, ...patch },
     { receivers: "01234567890A=", text: "Hello", ...filled },

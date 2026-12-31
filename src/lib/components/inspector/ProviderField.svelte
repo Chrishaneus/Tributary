@@ -4,7 +4,15 @@
   import { Label } from "#lib/components/ui/label/index.js";
 
   /** Picks the provider a Claude, Classify or Agent node sends its requests to. */
-  let { id, value, onchange }: { id: string; value: string; onchange: (provider: string) => void } = $props();
+  let {
+    id,
+    value,
+    onchange,
+  }: {
+    id: string;
+    value: string;
+    onchange: (provider: string) => void;
+  } = $props();
 
   loadProviders();
 

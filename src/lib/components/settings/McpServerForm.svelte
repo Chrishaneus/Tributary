@@ -27,7 +27,11 @@
     oncancel: () => void;
     /** Tests the settings as they are in the form. */
     ontest: () => void;
-    test: { busy: boolean; ok?: boolean; text?: string } | null;
+    test: {
+      busy: boolean;
+      ok?: boolean;
+      text?: string;
+    } | null;
   } = $props();
 
   const adding = $derived(previousName === undefined);

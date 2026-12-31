@@ -12,7 +12,11 @@
     nodeId,
     config: db,
     set,
-  }: { nodeId: string; config: DatabaseConfig; set: (patch: Partial<DatabaseConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: DatabaseConfig;
+    set: (patch: Partial<DatabaseConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
   const marker = $derived(db.engine === "postgres" ? "$1, $2…" : "?");

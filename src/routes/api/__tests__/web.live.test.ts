@@ -64,7 +64,12 @@ async function runChain(input: string, ...steps: ReturnType<typeof node>[]) {
 }
 
 /** What the webhook catcher got at /hooks/<name>. */
-async function received(name: string): Promise<{ headers: Record<string, string>; body: string }[]> {
+async function received(name: string): Promise<
+  {
+    headers: Record<string, string>;
+    body: string;
+  }[]
+> {
   return (await fetch(`${HOOKS}/_requests/${name}`)).json();
 }
 
@@ -104,7 +109,10 @@ describe("RSS node", () => {
   it("reads the feed's items, newest first", async () => {
     const { end, output } = await runChain(`${SITE}/feed.xml`, node("feed", "rss", { limit: 2 }));
     expect(end).toMatchObject({ ok: true });
-    const items = JSON.parse(output("feed")!) as { title: string; link: string }[];
+    const items = JSON.parse(output("feed")!) as {
+      title: string;
+      link: string;
+    }[];
     expect(items.map((i) => i.title)).toEqual(["The Yangtze", "The Nile"]);
     expect(items[0].link).toBe(`${SITE}/rivers.html#yangtze`);
   });

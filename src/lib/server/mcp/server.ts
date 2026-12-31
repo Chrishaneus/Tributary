@@ -22,7 +22,16 @@ export interface McpServerDeps {
    */
   builder?: {
     format: () => string;
-    create: (raw: unknown) => Promise<{ ok: true; workflow: Workflow } | { ok: false; problems: string[] }>;
+    create: (raw: unknown) => Promise<
+      | {
+          ok: true;
+          workflow: Workflow;
+        }
+      | {
+          ok: false;
+          problems: string[];
+        }
+    >;
   };
 }
 
@@ -69,7 +78,10 @@ const RESOURCE_NOT_FOUND = -32002;
 const RESOURCE_PREFIX = "tributary://workflows/";
 
 /** The offered workflows with their tool names, unique and stable (by workflow name, then id). */
-export function workflowTools(workflows: Workflow[]): { name: string; workflow: Workflow }[] {
+export function workflowTools(workflows: Workflow[]): {
+  name: string;
+  workflow: Workflow;
+}[] {
   const offered = workflows
     .filter((w) => w.mcp?.enabled)
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));

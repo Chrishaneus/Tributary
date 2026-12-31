@@ -136,7 +136,10 @@ export class RunSession {
           const note = truncationNote(event.meta);
           this.#write(`${label} finished${note ? `. ${note}` : ""}`, note ? "error" : "success");
         }
-        for (const hop of (event.meta?.fallbacks ?? []) as { from: string; to: string }[]) {
+        for (const hop of (event.meta?.fallbacks ?? []) as {
+          from: string;
+          to: string;
+        }[]) {
           this.#write(`${label}: ${hop.from} declined, so ${hop.to} answered instead`);
         }
         break;

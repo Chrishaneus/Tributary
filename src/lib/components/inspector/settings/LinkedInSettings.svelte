@@ -13,7 +13,11 @@
     nodeId,
     config: li,
     set,
-  }: { nodeId: string; config: LinkedInConfig; set: (patch: Partial<LinkedInConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: LinkedInConfig;
+    set: (patch: Partial<LinkedInConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

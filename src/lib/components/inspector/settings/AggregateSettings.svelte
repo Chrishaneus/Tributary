@@ -10,7 +10,11 @@
     nodeId,
     config: agg,
     set,
-  }: { nodeId: string; config: AggregateConfig; set: (patch: Partial<AggregateConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: AggregateConfig;
+    set: (patch: Partial<AggregateConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

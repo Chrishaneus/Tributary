@@ -1,6 +1,7 @@
 // Teams through Microsoft Graph, as a connected Microsoft account: post to a channel, reply in a thread,
 // send to a chat, read messages, or list the teams, channels and chats the account can use. Checked
 // against the Microsoft Graph documentation in December 2026.
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts/connect.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
@@ -34,8 +35,14 @@ interface GraphMessage {
   createdDateTime?: string;
   webUrl?: string | null;
   messageType?: string;
-  from?: { user?: { displayName?: string }; application?: { displayName?: string } } | null;
-  body?: { contentType?: string; content?: string };
+  from?: {
+    user?: { displayName?: string };
+    application?: { displayName?: string };
+  } | null;
+  body?: {
+    contentType?: string;
+    content?: string;
+  };
 }
 
 const readable = (m: GraphMessage) => ({
@@ -49,10 +56,15 @@ const readable = (m: GraphMessage) => ({
 /** Runs a Teams node that uses a connected account. */
 export async function runTeams(
   c: TeamsConfig,
-  filled: { text: string; channel: string; chat: string; message: string },
+  filled: {
+    text: string;
+    channel: string;
+    chat: string;
+    message: string;
+  },
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const { account, token } = await accountFor(c.account, "microsoft", policy, signal);
   const call: Call = (url, init, what) =>
     accountCall(token, url, init, policy, signal, what).then(
@@ -73,7 +85,10 @@ export async function runTeams(
             {},
             `Listing ${t.displayName}'s channels`,
           )
-        ).value ?? []) as { id: string; displayName: string }[];
+        ).value ?? []) as {
+          id: string;
+          displayName: string;
+        }[];
         // "<team>/<channel>" is what the node's Channel field takes.
         return {
           name: t.displayName,
@@ -83,7 +98,12 @@ export async function runTeams(
     );
     const chats = ((
       await call(`${GRAPH}/me/chats?$top=50&$expand=members&$select=id,topic,chatType`, {}, "Listing chats")
-    ).value ?? []) as { id: string; topic?: string | null; chatType: string; members?: { displayName?: string }[] }[];
+    ).value ?? []) as {
+      id: string;
+      topic?: string | null;
+      chatType: string;
+      members?: { displayName?: string }[];
+    }[];
     const result = {
       teams: withChannels,
       chats: chats.map((character) => ({

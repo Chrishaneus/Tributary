@@ -89,7 +89,12 @@ const SENSITIVE_HEADERS = ["authorization", "cookie", "proxy-authorization"];
  */
 export async function guardedFetch(
   input: string,
-  init: { method: string; headers: Record<string, string>; body?: string; signal: AbortSignal },
+  init: {
+    method: string;
+    headers: Record<string, string>;
+    body?: string;
+    signal: AbortSignal;
+  },
   policy: NetPolicy,
   lookup?: Lookup,
 ): Promise<Response> {

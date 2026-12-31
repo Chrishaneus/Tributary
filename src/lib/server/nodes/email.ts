@@ -38,7 +38,10 @@ export async function sendEmail(
   r: EmailRequest,
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<{ to: string[]; messageId: string }> {
+): Promise<{
+  to: string[];
+  messageId: string;
+}> {
   const to = parseRecipients(r.to);
   if (!r.subject.trim()) throw new Error("Enter a subject.");
 

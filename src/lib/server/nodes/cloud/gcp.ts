@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import {
   checkSize,
   contentTypeFor,
@@ -6,7 +7,6 @@ import {
   readLimited,
   secretValue,
   sortEntries,
-  type CloudResult,
   type ListEntry,
 } from "#lib/server/nodes/cloud/common.ts";
 import {
@@ -24,7 +24,15 @@ const PUBSUB = "https://pubsub.googleapis.com";
 /** The message in a Google API error reply, without the rest of it. */
 function errorMessage(body: string): string {
   try {
-    const data = JSON.parse(body) as { error?: { message?: string; status?: string } | string; message?: string };
+    const data = JSON.parse(body) as {
+      error?:
+        | {
+            message?: string;
+            status?: string;
+          }
+        | string;
+      message?: string;
+    };
     if (typeof data.error === "object" && data.error) {
       return [data.error.status, data.error.message].filter(Boolean).join(": ");
     }
@@ -45,7 +53,11 @@ function hint(status: number): string {
 /** Sends a call with a bearer token, and fails with Google's message (without the token) on an error. */
 async function send(
   url: string,
-  init: { method: string; headers?: Record<string, string>; body?: string },
+  init: {
+    method: string;
+    headers?: Record<string, string>;
+    body?: string;
+  },
   token: string,
   signal: AbortSignal,
   policy: NetPolicy,
@@ -76,11 +88,15 @@ function topicPath(topic: string, key: ServiceAccountKey): string {
 /** Runs a Google Cloud node. `object`, `content` and `url` arrive with their placeholders filled in. */
 export async function runGcp(
   c: GcpConfig,
-  filled: { object: string; content: string; url: string },
+  filled: {
+    object: string;
+    content: string;
+    url: string;
+  },
   input: string,
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<CloudResult> {
+): Promise<TextResult> {
   const key = parseServiceAccountKey(secretValue(c.keySecret), c.keySecret.trim());
   const base = (google: string) => c.endpoint.trim().replace(/\/+$/, "") || google;
   const accessToken = () => googleToken(key, { scope: CLOUD_PLATFORM_SCOPE }, signal, policy);
@@ -128,7 +144,11 @@ export async function runGcp(
         policy,
       );
       const data = (await response.json()) as {
-        items?: { name: string; size: string; updated: string }[];
+        items?: {
+          name: string;
+          size: string;
+          updated: string;
+        }[];
         prefixes?: string[];
         nextPageToken?: string;
       };

@@ -13,7 +13,10 @@ export async function accountFor(
   provider: AccountProvider,
   policy: NetPolicy,
   signal: AbortSignal,
-): Promise<{ account: StoredAccount; token: string }> {
+): Promise<{
+  account: StoredAccount;
+  token: string;
+}> {
   const name = PROVIDERS[provider].name;
   if (!key.trim()) throw new Error(`Choose ${anAccount(name)} in the node's settings.`);
   if (!key.startsWith(`${provider}:`)) throw new Error(`The chosen account isn't ${anAccount(name)}.`);

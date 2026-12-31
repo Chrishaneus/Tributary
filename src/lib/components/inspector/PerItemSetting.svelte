@@ -2,8 +2,15 @@
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
 
-  let { nodeId, forEach, set }: { nodeId: string; forEach: boolean; set: (patch: { forEach: boolean }) => void } =
-    $props();
+  let {
+    nodeId,
+    forEach,
+    set,
+  }: {
+    nodeId: string;
+    forEach: boolean;
+    set: (patch: { forEach: boolean }) => void;
+  } = $props();
 </script>
 
 <!-- "Run once per item", for Claude, HTTP and Template nodes. -->

@@ -13,7 +13,11 @@
     nodeId,
     config: r,
     set,
-  }: { nodeId: string; config: RedditConfig; set: (patch: Partial<RedditConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: RedditConfig;
+    set: (patch: Partial<RedditConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

@@ -2,6 +2,7 @@
 // replies with a workflow in the import format, or with questions. The reply is checked like an import
 // and against the workflow checks; problems go back to the model to fix, a couple of times. Nothing is
 // saved or run: the editor opens the result for the person to review.
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { randomBytes } from "node:crypto";
 import { DEFAULT_CLAUDE_MODEL, MOCK_CLAUDE } from "$app/env/private";
 import { runClaude } from "#lib/server/claude/client.ts";
@@ -26,13 +27,24 @@ export interface GenerateRequest {
   /** To change a workflow instead of making one. */
   current?: Workflow;
   /** Answers to the model's earlier questions. */
-  answers?: { question: string; answer: string }[];
+  answers?: {
+    question: string;
+    answer: string;
+  }[];
   /** Short instructions, for models with a small context: full details only for the kinds the description needs. */
   compact?: boolean;
 }
 
 /** What the generator is doing, as it happens: a status line, and the model's text as it arrives. */
-export type GenerateEvent = { type: "status"; text: string } | { type: "text"; text: string };
+export type GenerateEvent =
+  | {
+      type: "status";
+      text: string;
+    }
+  | {
+      type: "text";
+      text: string;
+    };
 
 export interface ReviewNote {
   node: string;
@@ -41,7 +53,11 @@ export interface ReviewNote {
 }
 
 export type GenerateResult =
-  | { kind: "questions"; questions: string[]; meta: Record<string, unknown> }
+  | {
+      kind: "questions";
+      questions: string[];
+      meta: Record<string, unknown>;
+    }
   | {
       kind: "workflow";
       workflow: Omit<Workflow, "id">;
@@ -135,7 +151,10 @@ function normalize(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** Problems that make the workflow unusable: the import checks first, then the workflow checks' errors. */
-export function checkGenerated(raw: unknown): { workflow?: Workflow; problems: string[] } {
+export function checkGenerated(raw: unknown): {
+  workflow?: Workflow;
+  problems: string[];
+} {
   if (!isObject(raw)) return { problems: ["The workflow must be a JSON object."] };
   let workflow: Workflow;
   try {
@@ -318,7 +337,7 @@ async function ask(
   system: string,
   signal: AbortSignal,
   onText: (delta: string) => void = () => {},
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   if (MOCK_CLAUDE) {
     const text = request.description === "explain" ? prompt : mockReply(request);
     for (let i = 0; i < text.length; i += 80) onText(text.slice(i, i + 80));
@@ -360,7 +379,11 @@ export async function generateWorkflow(
   const firstPrompt = buildPrompt(request);
   let prompt = firstPrompt;
   let meta: Record<string, unknown> = {};
-  let last: { workflow?: Workflow; problems: string[]; reply?: Record<string, unknown> } = { problems: [] };
+  let last: {
+    workflow?: Workflow;
+    problems: string[];
+    reply?: Record<string, unknown>;
+  } = { problems: [] };
   let attempts = 0;
 
   for (let attempt = 1; attempt <= MAX_FIXES + 1; attempt++) {
@@ -416,10 +439,13 @@ export async function generateWorkflow(
 /** A plain-language summary of what a workflow does, from the model. */
 export async function explainWorkflow(
   workflow: Workflow,
-  options: { provider?: string; model?: string },
+  options: {
+    provider?: string;
+    model?: string;
+  },
   signal: AbortSignal,
   onText: (delta: string) => void = () => {},
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const kinds = [...new Set(workflow.nodes.map((n) => n.data.kind))];
   if (MOCK_CLAUDE) {
     const steps = workflow.nodes.filter((n) => n.data.kind !== "trigger").map((n) => n.data.label);
@@ -445,7 +471,16 @@ export async function explainWorkflow(
 export async function createFromClient(
   raw: unknown,
   save: (workflow: Workflow) => Promise<Workflow>,
-): Promise<{ ok: true; workflow: Workflow } | { ok: false; problems: string[] }> {
+): Promise<
+  | {
+      ok: true;
+      workflow: Workflow;
+    }
+  | {
+      ok: false;
+      problems: string[];
+    }
+> {
   const inner = isObject(raw) && isObject(raw.workflow) && !("nodes" in raw) ? raw.workflow : raw;
   const { workflow, problems } = checkGenerated(inner);
   if (!workflow || problems.length) return { ok: false, problems };

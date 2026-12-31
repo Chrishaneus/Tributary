@@ -10,7 +10,12 @@
     provider,
     value,
     onchange,
-  }: { id: string; provider: AccountProvider; value: string; onchange: (key: string) => void } = $props();
+  }: {
+    id: string;
+    provider: AccountProvider;
+    value: string;
+    onchange: (key: string) => void;
+  } = $props();
 
   loadAccounts();
 

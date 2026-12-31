@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { renderTemplate, renderTemplateWithSecrets, type ItemVars } from "#lib/server/engine/template.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch } from "#lib/server/security/network-guard.ts";
@@ -14,7 +15,7 @@ export async function runHttp(
   outputs: Map<string, string>,
   signal: AbortSignal,
   vars?: ItemVars,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   // Error messages quote the URL with its secrets left as placeholders, so values never show up in run
   // logs or history. Secrets are filled only where the node's settings name them, never from the input.
   const urlWithoutSecrets = renderTemplate(config.url, input, outputs, vars).trim();

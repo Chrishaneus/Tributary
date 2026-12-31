@@ -11,10 +11,26 @@ export interface ChatToolCall {
 }
 
 export type ChatMessage =
-  | { role: "user"; text: string }
+  | {
+      role: "user";
+      text: string;
+    }
   /** `raw` is the provider's own form of the message, sent back as it came (Gemini needs its signatures). */
-  | { role: "assistant"; text: string; toolCalls: ChatToolCall[]; raw?: unknown }
-  | { role: "tool"; results: { id: string; name: string; content: string; isError: boolean }[] };
+  | {
+      role: "assistant";
+      text: string;
+      toolCalls: ChatToolCall[];
+      raw?: unknown;
+    }
+  | {
+      role: "tool";
+      results: {
+        id: string;
+        name: string;
+        content: string;
+        isError: boolean;
+      }[];
+    };
 
 export interface ChatTool {
   name: string;
@@ -38,7 +54,10 @@ export interface ChatReply {
   text: string;
   toolCalls: ChatToolCall[];
   stop: "end_turn" | "max_tokens" | "tool_use" | "refusal";
-  usage: { input: number; output: number };
+  usage: {
+    input: number;
+    output: number;
+  };
   model: string;
   /** The reply as the provider's own message, to send back in later turns. */
   raw?: unknown;
@@ -97,7 +116,10 @@ export async function failure(response: Response, name: string): Promise<Provide
   const text = await response.text().catch(() => "");
   let message = text.slice(0, 300);
   try {
-    const data = JSON.parse(text) as { error?: { message?: string } | string; message?: string };
+    const data = JSON.parse(text) as {
+      error?: { message?: string } | string;
+      message?: string;
+    };
     message = (typeof data.error === "object" ? data.error?.message : data.error) ?? data.message ?? message;
   } catch {
     // Not JSON.

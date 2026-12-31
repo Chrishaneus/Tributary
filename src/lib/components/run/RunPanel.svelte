@@ -23,7 +23,10 @@
     onstop: () => void;
     log: RunLogEntry[];
     outputs: Record<string, string>;
-    nodes: { id: string; data: WorkflowNodeData }[];
+    nodes: {
+      id: string;
+      data: WorkflowNodeData;
+    }[];
     issues: Issue[];
     onselectnode: (id: string) => void;
     workflowId: string;
@@ -71,7 +74,12 @@
 
   const outputNodes = $derived(
     nodes.filter(
-      (n): n is { id: string; data: NodeDataOf<"output"> } => n.data.kind === "output" && outputs[n.id] !== undefined,
+      (
+        n,
+      ): n is {
+        id: string;
+        data: NodeDataOf<"output">;
+      } => n.data.kind === "output" && outputs[n.id] !== undefined,
     ),
   );
 </script>

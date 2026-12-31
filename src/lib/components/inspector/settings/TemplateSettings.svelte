@@ -10,7 +10,11 @@
     nodeId,
     config: template,
     set,
-  }: { nodeId: string; config: TemplateConfig; set: (patch: Partial<TemplateConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: TemplateConfig;
+    set: (patch: Partial<TemplateConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

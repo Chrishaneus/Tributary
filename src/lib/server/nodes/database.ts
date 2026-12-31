@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { DatabaseSync } from "node:sqlite";
 import pg from "pg";
 import type { DatabaseConfig } from "#lib/common/types.ts";
@@ -88,7 +89,7 @@ export async function runQuery(
   params: string[],
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   if (!config.query.trim()) throw new Error("Enter the SQL query.");
   const maxRows = Math.min(Math.max(1, config.maxRows), MAX_DB_ROWS);
   const rows =

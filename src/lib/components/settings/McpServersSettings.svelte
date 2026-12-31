@@ -40,7 +40,10 @@
   load();
 
   /** The form that's open: a new server (previousName undefined) or a saved one. */
-  let editing = $state<{ previousName?: string; form: Form } | null>(null);
+  let editing = $state<{
+    previousName?: string;
+    form: Form;
+  } | null>(null);
   let saving = $state(false);
   let formError = $state("");
 
@@ -87,7 +90,11 @@
     2,
   );
   /** The "Paste JSON" box, while it's open. */
-  let pasting = $state<{ text: string; error: string; busy: boolean } | null>(null);
+  let pasting = $state<{
+    text: string;
+    error: string;
+    busy: boolean;
+  } | null>(null);
 
   /** One pasted server opens in the form to check; several are added straight away. */
   async function usePasted() {
@@ -120,7 +127,11 @@
     }
   }
 
-  type TestResult = { busy: boolean; ok?: boolean; text?: string };
+  type TestResult = {
+    busy: boolean;
+    ok?: boolean;
+    text?: string;
+  };
 
   /** A test's outcome as one line: the tools found, or what went wrong. */
   async function outcome(listing: Promise<{ tools: { name: string }[] }>): Promise<TestResult> {

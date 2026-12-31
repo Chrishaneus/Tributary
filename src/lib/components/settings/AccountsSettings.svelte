@@ -9,7 +9,15 @@
 
   loadAccounts();
 
-  let messages = $state<Record<string, { ok: boolean; text: string }>>({});
+  let messages = $state<
+    Record<
+      string,
+      {
+        ok: boolean;
+        text: string;
+      }
+    >
+  >({});
   let busy = $state<Record<string, boolean>>({});
   let destroyed = false;
   onDestroy(() => (destroyed = true));

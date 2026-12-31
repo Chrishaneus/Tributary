@@ -15,7 +15,13 @@ function valueOf(config: SwitchConfig, input: string): string {
 }
 
 /** Picks the branch for the input: the first case that matches, or the default branch. */
-export function chooseBranch(config: SwitchConfig, input: string): { branch: string; matched: string | null } {
+export function chooseBranch(
+  config: SwitchConfig,
+  input: string,
+): {
+  branch: string;
+  matched: string | null;
+} {
   const fold = (text: string) => (config.caseSensitive ? text : text.toLowerCase());
   const value = fold(valueOf(config, input));
   const matched = config.cases.find((c) =>

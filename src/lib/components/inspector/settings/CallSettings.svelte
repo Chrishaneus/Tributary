@@ -12,11 +12,20 @@
     nodeId,
     config: call,
     set,
-  }: { nodeId: string; config: CallConfig; set: (patch: Partial<CallConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: CallConfig;
+    set: (patch: Partial<CallConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 
-  let saved = $state<{ id: string; name: string }[]>([]);
+  let saved = $state<
+    {
+      id: string;
+      name: string;
+    }[]
+  >([]);
   let loadError = $state("");
   api.listWorkflows().then(
     (list) => (saved = list.map((w) => ({ id: w.id, name: w.name }))),

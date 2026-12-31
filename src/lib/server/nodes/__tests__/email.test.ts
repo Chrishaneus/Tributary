@@ -6,7 +6,12 @@ import { parseRecipients, sendEmail, type EmailRequest } from "#lib/server/nodes
 import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
 /** A local SMTP server that accepts any login and keeps what it receives. */
-const received: { from: string; to: string[]; data: string; user?: string }[] = [];
+const received: {
+  from: string;
+  to: string[];
+  data: string;
+  user?: string;
+}[] = [];
 let server: SMTPServer;
 let port = 0;
 

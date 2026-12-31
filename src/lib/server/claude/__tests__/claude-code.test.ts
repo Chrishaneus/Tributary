@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // A fake Agent SDK: query() records its options and replays the queued messages.
-const queries: { prompt: string; options: Record<string, unknown> }[] = [];
+const queries: {
+  prompt: string;
+  options: Record<string, unknown>;
+}[] = [];
 let messages: Record<string, unknown>[] = [];
 
 vi.mock("@anthropic-ai/claude-agent-sdk", () => ({

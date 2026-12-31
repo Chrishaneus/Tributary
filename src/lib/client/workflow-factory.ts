@@ -1,13 +1,13 @@
 import type { Edge } from "@xyflow/svelte";
 import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
 import type { FlowNode } from "#lib/client/flow.ts";
-import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/common/types.ts";
+import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData, Point } from "#lib/common/types.ts";
 
 export const shortId = () => Math.random().toString(36).slice(2, 7);
 export const newWorkflowId = () => `wf-${Date.now().toString(36)}${shortId()}`;
 
 /** A new node of the given kind with default settings (Claude nodes use the workflow's default model). */
-export function makeNode(kind: NodeKind, position: { x: number; y: number }): FlowNode {
+export function makeNode(kind: NodeKind, position: Point): FlowNode {
   const defaults = NODE_DEFAULTS[kind];
   const config = structuredClone(defaults.config);
   return {
@@ -23,7 +23,14 @@ export function makeNode(kind: NodeKind, position: { x: number; y: number }): Fl
  * (such as a Claude node from before providers) gets that setting's default, as the server does when it
  * runs or imports a workflow. Settings the node has are kept.
  */
-export function withDefaultSettings<N extends { data: { kind: string; config: unknown } }>(nodes: N[]): N[] {
+export function withDefaultSettings<
+  N extends {
+    data: {
+      kind: string;
+      config: unknown;
+    };
+  },
+>(nodes: N[]): N[] {
   return nodes.map((n) => {
     const defaults = NODE_DEFAULTS[n.data.kind as NodeKind];
     if (!defaults) return n;
@@ -74,11 +81,15 @@ const NODE_BOX = { width: 240, height: 100 };
 /** Horizontal step between a node and the one placed after it. */
 export const COLUMN_GAP = 280;
 
-const overlaps = (a: { x: number; y: number }, b: { x: number; y: number }) =>
-  Math.abs(a.x - b.x) < NODE_BOX.width && Math.abs(a.y - b.y) < NODE_BOX.height;
+const overlaps = (a: Point, b: Point) => Math.abs(a.x - b.x) < NODE_BOX.width && Math.abs(a.y - b.y) < NODE_BOX.height;
 
 /** Moves a position down until it doesn't overlap any existing node. */
-export function freeSpot(preferred: { x: number; y: number }, existing: { position: { x: number; y: number } }[]) {
+export function freeSpot(
+  preferred: Point,
+  existing: {
+    position: Point;
+  }[],
+) {
   const spot = { ...preferred };
   for (let i = 0; i < 200 && existing.some((n) => overlaps(n.position, spot)); i++) spot.y += NODE_BOX.height + 10;
   return spot;

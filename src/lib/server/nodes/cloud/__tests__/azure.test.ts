@@ -22,7 +22,11 @@ interface Seen {
   body: string;
 }
 let seen: Seen[] = [];
-let reply: { status: number; headers?: Record<string, string>; body: string } = { status: 200, body: "" };
+let reply: {
+  status: number;
+  headers?: Record<string, string>;
+  body: string;
+} = { status: 200, body: "" };
 let server: Server;
 let base: string;
 
@@ -59,8 +63,14 @@ afterEach(() => {
 });
 
 const config = (patch: Partial<AzureConfig>): AzureConfig => ({ ...NODE_DEFAULTS.azure.config, ...patch });
-const run = (patch: Partial<AzureConfig>, filled: Partial<{ blob: string; content: string; url: string }> = {}) =>
-  runAzure(config(patch), { blob: "", content: "", url: "", ...filled }, "the input", signal(), open);
+const run = (
+  patch: Partial<AzureConfig>,
+  filled: Partial<{
+    blob: string;
+    content: string;
+    url: string;
+  }> = {},
+) => runAzure(config(patch), { blob: "", content: "", url: "", ...filled }, "the input", signal(), open);
 
 describe("connection strings", () => {
   it("keeps the = signs inside values", () => {

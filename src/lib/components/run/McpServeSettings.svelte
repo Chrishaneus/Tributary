@@ -6,7 +6,15 @@
   import { mcpToolName } from "#lib/common/mcp.ts";
   import type { Workflow } from "#lib/common/types.ts";
 
-  let { mcp = $bindable(), name, isSaved }: { mcp: Workflow["mcp"]; name: string; isSaved: boolean } = $props();
+  let {
+    mcp = $bindable(),
+    name,
+    isSaved,
+  }: {
+    mcp: Workflow["mcp"];
+    name: string;
+    isSaved: boolean;
+  } = $props();
 
   let serving = $state<boolean | null>(null);
   $effect(() => {

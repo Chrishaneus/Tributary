@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import type { BrowserConfig } from "#lib/common/types.ts";
 import { assertAllowed, type NetPolicy } from "#lib/server/security/network-guard.ts";
 
@@ -21,7 +22,7 @@ export async function runBrowser(
   signal: AbortSignal,
   policy: NetPolicy,
   executablePath?: string,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   let url: URL;
   try {
     url = new URL(r.url.trim());

@@ -10,7 +10,11 @@
     nodeId,
     config: split,
     set,
-  }: { nodeId: string; config: SplitConfig; set: (patch: Partial<SplitConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: SplitConfig;
+    set: (patch: Partial<SplitConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

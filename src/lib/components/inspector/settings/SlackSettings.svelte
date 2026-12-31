@@ -3,8 +3,15 @@
   import type { SlackConfig } from "#lib/common/types.ts";
 
   /** Settings fields of Slack message nodes. */
-  let { nodeId, config, set }: { nodeId: string; config: SlackConfig; set: (patch: Partial<SlackConfig>) => void } =
-    $props();
+  let {
+    nodeId,
+    config,
+    set,
+  }: {
+    nodeId: string;
+    config: SlackConfig;
+    set: (patch: Partial<SlackConfig>) => void;
+  } = $props();
 </script>
 
 <ChatWebhookFields {nodeId} {config} {set}>

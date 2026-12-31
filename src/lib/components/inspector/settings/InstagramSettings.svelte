@@ -14,7 +14,11 @@
     nodeId,
     config: ig,
     set,
-  }: { nodeId: string; config: InstagramConfig; set: (patch: Partial<InstagramConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: InstagramConfig;
+    set: (patch: Partial<InstagramConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

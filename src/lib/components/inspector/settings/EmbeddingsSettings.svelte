@@ -14,7 +14,11 @@
     nodeId,
     config: em,
     set,
-  }: { nodeId: string; config: EmbeddingsConfig; set: (patch: Partial<EmbeddingsConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: EmbeddingsConfig;
+    set: (patch: Partial<EmbeddingsConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 

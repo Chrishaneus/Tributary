@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { appendFile, lstat, mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { FileConfig } from "#lib/common/types.ts";
@@ -47,7 +48,7 @@ export async function runFile(
   filePath: string,
   content: string,
   input: string,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const target = await resolveInside(filePath);
   switch (config.action) {
     case "read": {

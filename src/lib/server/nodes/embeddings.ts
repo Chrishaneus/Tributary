@@ -1,5 +1,6 @@
 // Embeddings: finds the items of a list most like a query, by the cosine similarity of their embeddings
 // from an OpenAI-compatible or Gemini provider.
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { createHash } from "node:crypto";
 import { MOCK_CLAUDE } from "$app/env/private";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
@@ -69,7 +70,10 @@ async function embed(
   texts: string[],
   kind: "query" | "document",
   signal: AbortSignal,
-): Promise<{ vectors: number[][]; tokens: number }> {
+): Promise<{
+  vectors: number[][];
+  tokens: number;
+}> {
   if (provider.kind === "openai") {
     const { embedOpenAI } = await import("#lib/server/providers/openai.ts");
     return embedOpenAI(provider, model, texts, signal);
@@ -81,9 +85,12 @@ async function embed(
 /** Ranks the items by how alike they are to the query; outputs the top ones with their scores. */
 export async function runEmbeddings(
   c: EmbeddingsConfig,
-  filled: { query: string; items: string },
+  filled: {
+    query: string;
+    items: string;
+  },
   signal: AbortSignal,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const provider = await resolveProvider(c.provider);
   if (provider.kind !== "openai" && provider.kind !== "gemini") {
     throw new Error(

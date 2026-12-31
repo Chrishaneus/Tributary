@@ -11,7 +11,11 @@
     nodeId,
     config: rss,
     set,
-  }: { nodeId: string; config: RssConfig; set: (patch: Partial<RssConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: RssConfig;
+    set: (patch: Partial<RssConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

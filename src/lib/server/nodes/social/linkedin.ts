@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall } from "#lib/server/accounts/connect.ts";
 import { LINKEDIN_VERSION } from "#lib/server/accounts/providers.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
@@ -16,7 +17,7 @@ export async function runLinkedIn(
   filled: { text: string },
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const { account, token } = await accountFor(c.account, "linkedin", policy, signal);
   const text = filled.text.trim();
   if (!text) throw new Error("The post is empty.");

@@ -3,7 +3,10 @@ import { isOpenableUrl } from "#lib/client/editor/menu/node-context.ts";
 import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
 import type { Effort } from "#lib/common/types.ts";
 
-const EFFORTS: { value: Effort; label: string }[] = [
+const EFFORTS: {
+  value: Effort;
+  label: string;
+}[] = [
   { value: "low", label: "Low" },
   { value: "medium", label: "Medium" },
   { value: "high", label: "High" },
@@ -16,10 +19,16 @@ const EFFORTS: { value: Effort; label: string }[] = [
  * then `current` when it's a model that isn't on offer.
  */
 export function modelOptions(
-  models: { id: string; label: string }[],
+  models: {
+    id: string;
+    label: string;
+  }[],
   defaultLabel: string,
   current?: string,
-): { value: string; label: string }[] {
+): {
+  value: string;
+  label: string;
+}[] {
   const options = [{ value: "", label: defaultLabel }, ...models.map((m) => ({ value: m.id, label: m.label }))];
   if (current && !options.some((o) => o.value === current)) options.push({ value: current, label: current });
   return options;

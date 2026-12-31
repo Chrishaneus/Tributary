@@ -10,8 +10,15 @@
   import type { TeamsConfig } from "#lib/common/types.ts";
 
   /** Settings fields of Teams message nodes. */
-  let { nodeId, config, set }: { nodeId: string; config: TeamsConfig; set: (patch: Partial<TeamsConfig>) => void } =
-    $props();
+  let {
+    nodeId,
+    config,
+    set,
+  }: {
+    nodeId: string;
+    config: TeamsConfig;
+    set: (patch: Partial<TeamsConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
   const sends = $derived(config.action === "channel" || config.action === "reply" || config.action === "chat");

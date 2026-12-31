@@ -10,7 +10,11 @@
     nodeId,
     config: dt,
     set,
-  }: { nodeId: string; config: DateTimeConfig; set: (patch: Partial<DateTimeConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: DateTimeConfig;
+    set: (patch: Partial<DateTimeConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

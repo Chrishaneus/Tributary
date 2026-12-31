@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { createHmac } from "node:crypto";
 import {
   checkSize,
@@ -7,7 +8,6 @@ import {
   readLimited,
   secretValue,
   sortEntries,
-  type CloudResult,
   type ListEntry,
 } from "#lib/server/nodes/cloud/common.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
@@ -59,7 +59,10 @@ function storageAccount(secretName: string): StorageAccount {
  * headers, the x-ms- headers and the resource, HMAC-SHA256 with the key.
  */
 export function sharedKeyAuthorization(
-  account: { name: string; key: string },
+  account: {
+    name: string;
+    key: string;
+  },
   method: string,
   url: URL,
   headers: Record<string, string>,
@@ -101,7 +104,13 @@ function errorMessage(body: string): string {
   const message = xml("Message") ?? xml("Detail");
   if (code || message) return [code, message?.split("\n")[0]].filter(Boolean).join(": ");
   try {
-    const data = JSON.parse(body) as { error?: { code?: string; message?: string }; message?: string };
+    const data = JSON.parse(body) as {
+      error?: {
+        code?: string;
+        message?: string;
+      };
+      message?: string;
+    };
     const text = [data.error?.code, data.error?.message ?? data.message].filter(Boolean).join(": ");
     if (text) return text;
   } catch {
@@ -133,7 +142,10 @@ async function blobCall(
   method: "GET" | "PUT",
   path: string,
   query: Record<string, string>,
-  extra: { headers?: Record<string, string>; body?: string },
+  extra: {
+    headers?: Record<string, string>;
+    body?: string;
+  },
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<Response> {
@@ -171,11 +183,15 @@ export function serviceBusToken(resource: string, keyName: string, key: string, 
 /** Runs an Azure node. `blob`, `content` and `url` arrive with their placeholders filled in. */
 export async function runAzure(
   c: AzureConfig,
-  filled: { blob: string; content: string; url: string },
+  filled: {
+    blob: string;
+    content: string;
+    url: string;
+  },
   input: string,
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<CloudResult> {
+): Promise<TextResult> {
   const { blob, content } = filled;
   const container = encodeURIComponent(c.container.trim());
   switch (c.action) {

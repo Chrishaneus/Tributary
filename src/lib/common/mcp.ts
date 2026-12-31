@@ -22,7 +22,14 @@ export interface McpOAuthApp {
 
 /** An MCP server's settings, as the settings page shows and sends them. */
 export type McpServerSettings =
-  | { name: string; type: "stdio"; command: string; args: string[]; env: Record<string, string>; cwd?: string }
+  | {
+      name: string;
+      type: "stdio";
+      command: string;
+      args: string[];
+      env: Record<string, string>;
+      cwd?: string;
+    }
   | {
       name: string;
       type: "http";

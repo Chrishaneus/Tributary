@@ -10,7 +10,13 @@
     value,
     instagram = false,
     onchange,
-  }: { id: string; account: string; value: string; instagram?: boolean; onchange: (page: string) => void } = $props();
+  }: {
+    id: string;
+    account: string;
+    value: string;
+    instagram?: boolean;
+    onchange: (page: string) => void;
+  } = $props();
 
   const NONE = "__none";
   const options = $derived.by(() => {

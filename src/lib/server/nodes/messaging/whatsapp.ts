@@ -1,6 +1,7 @@
 // WhatsApp, through Meta's WhatsApp Business Platform (Cloud API), with an access token kept as a secret,
 // such as a system user's token, which doesn't expire. Checked against Meta's documentation in December
 // 2026.
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { GRAPH_VERSION } from "#lib/server/accounts/providers.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
@@ -23,10 +24,14 @@ const HINTS: Record<number, string> = {
 /** Sends a WhatsApp message: free text inside the 24-hour window, or an approved template at any time. */
 export async function runWhatsApp(
   c: WhatsAppConfig,
-  filled: { to: string; text: string; params: string },
+  filled: {
+    to: string;
+    text: string;
+    params: string;
+  },
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const token = requireSecret(c.tokenSecret, "access token");
   const from = c.phoneNumberId.trim();
   if (!/^\d+$/.test(from)) throw new Error("Enter the phone number id (a number, from the app's WhatsApp settings).");
@@ -78,7 +83,13 @@ export async function runWhatsApp(
     // Not JSON.
   }
   if (!response.ok) {
-    const error = data.error as { message?: string; code?: number; error_data?: { details?: string } } | undefined;
+    const error = data.error as
+      | {
+          message?: string;
+          code?: number;
+          error_data?: { details?: string };
+        }
+      | undefined;
     const detail = error?.error_data?.details ?? error?.message ?? text.slice(0, 200);
     const hint = error?.code !== undefined ? HINTS[error.code] : undefined;
     throw new Error(`WhatsApp refused the message (${response.status}): ${detail}${hint ? ` ${hint}` : ""}`);

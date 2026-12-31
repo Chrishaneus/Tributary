@@ -12,7 +12,11 @@
     nodeId,
     config: email,
     set,
-  }: { nodeId: string; config: EmailConfig; set: (patch: Partial<EmailConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: EmailConfig;
+    set: (patch: Partial<EmailConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

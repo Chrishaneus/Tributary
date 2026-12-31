@@ -27,7 +27,11 @@ const client = new AwsClient({
 async function direct(
   service: "s3" | "sqs",
   path: string,
-  init: { method?: string; body?: string; target?: string } = {},
+  init: {
+    method?: string;
+    body?: string;
+    target?: string;
+  } = {},
 ) {
   const response = await client.fetch(`${ENDPOINT}${path}`, {
     method: init.method ?? "GET",

@@ -41,7 +41,25 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const THREAD = /^19:[^\s/?#]+@[^\s/?#]+$/;
 
 /** The parts of a link Teams copies ("Copy link"), such as /l/channel/<id>/<name>?groupId=<team>. */
-function teamsLink(raw: string): { kind: string; id: string; rest: string[]; params: URLSearchParams } | null {
+type TeamsLink = {
+  kind: string;
+  id: string;
+  rest: string[];
+  params: URLSearchParams;
+};
+
+export type TeamsChannel = {
+  teamId: string;
+  channelId: string;
+};
+
+export type TeamsMessage = {
+  messageId: string;
+  /** Known when the message was given as a link. */
+  channel?: TeamsChannel;
+};
+
+function teamsLink(raw: string): TeamsLink | null {
   let url: URL;
   try {
     url = new URL(raw.trim());
@@ -55,7 +73,7 @@ function teamsLink(raw: string): { kind: string; id: string; rest: string[]; par
 }
 
 /** A Teams channel from its link ("Get link to channel"), a message's link in it, or "<team id>/<channel id>". */
-export function teamsChannel(raw: string): { teamId: string; channelId: string } | null {
+export function teamsChannel(raw: string): TeamsChannel | null {
   const link = teamsLink(raw);
   if (link) {
     const teamId = link.params.get("groupId") ?? "";
@@ -78,9 +96,7 @@ export function teamsChat(raw: string): string | null {
  * The channel message to reply to: from its link ("Copy link"), which also names the channel, or its id.
  * A link to a reply points at the thread's first message, since replies can't have replies.
  */
-export function teamsMessage(
-  raw: string,
-): { messageId: string; channel?: { teamId: string; channelId: string } } | null {
+export function teamsMessage(raw: string): TeamsMessage | null {
   const link = teamsLink(raw);
   if (link) {
     if (link.kind !== "message") return null;

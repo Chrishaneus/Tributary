@@ -25,7 +25,15 @@
   loadProviders();
 
   let error = $state("");
-  let results = $state<Record<string, { ok: boolean; text: string }>>({});
+  let results = $state<
+    Record<
+      string,
+      {
+        ok: boolean;
+        text: string;
+      }
+    >
+  >({});
   let testing = $state<Record<string, boolean>>({});
   /** The provider being added or changed, and the id it had (empty when adding). */
   let draft = $state<ProviderConfig | null>(null);

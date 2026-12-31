@@ -13,7 +13,11 @@
     nodeId,
     config: tg,
     set,
-  }: { nodeId: string; config: TelegramConfig; set: (patch: Partial<TelegramConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: TelegramConfig;
+    set: (patch: Partial<TelegramConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

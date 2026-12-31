@@ -20,7 +20,10 @@ const secretNames = (p: AccountProvider): [string, string] => {
 };
 
 /** The app's ID and secret for a network, from the environment; throws naming what's missing. */
-function appCredentials(spec: ProviderSpec): { clientId: string; clientSecret: string } {
+function appCredentials(spec: ProviderSpec): {
+  clientId: string;
+  clientSecret: string;
+} {
   ensureEnvLoaded();
   const [idName, secretName] = secretNames(spec.id);
   const clientId = process.env[idName];
@@ -66,7 +69,12 @@ const policed =
 /** Sign-ins under way, by state. Kept in memory: a restart in the middle means starting again. */
 const pending = new Map<
   string,
-  { provider: AccountProvider; verifier?: string; redirectUri: string; startedAt: number }
+  {
+    provider: AccountProvider;
+    verifier?: string;
+    redirectUri: string;
+    startedAt: number;
+  }
 >();
 
 /** Starts connecting an account; returns the network's sign-in address to open. */
@@ -96,7 +104,10 @@ async function tokenRequest(
   spec: ProviderSpec,
   form: Record<string, string>,
   fetch: ProviderFetch,
-): Promise<{ tokens: TokenSet; reply: Record<string, unknown> }> {
+): Promise<{
+  tokens: TokenSet;
+  reply: Record<string, unknown>;
+}> {
   const { clientId, clientSecret } = appCredentials(spec);
   let response: Response;
   if (spec.clientAuth === "query") {
@@ -145,7 +156,10 @@ export async function finishConnect(
   state: string,
   code: string,
   policy: NetPolicy,
-): Promise<{ provider: string; name: string }> {
+): Promise<{
+  provider: string;
+  name: string;
+}> {
   const started = pending.get(state);
   pending.delete(state);
   if (!started || Date.now() - started.startedAt > SIGN_IN_MS) {
@@ -187,7 +201,10 @@ export async function accessToken(
   policy: NetPolicy,
   // Kept for callers; a refresh is shared by every caller, so it uses its own time limit instead.
   _signal?: AbortSignal,
-): Promise<{ account: StoredAccount; token: string }> {
+): Promise<{
+  account: StoredAccount;
+  token: string;
+}> {
   const account = await getAccount(key);
   if (!account) {
     throw new Error("That account isn't connected any more. Connect it under Settings, then choose it in the node.");
@@ -204,12 +221,24 @@ export async function accessToken(
 }
 
 /** Refreshes under way, by account. */
-const refreshing = new Map<string, Promise<{ account: StoredAccount; token: string }>>();
+const refreshing = new Map<
+  string,
+  Promise<{
+    account: StoredAccount;
+    token: string;
+  }>
+>();
 
 const fresh = (account: StoredAccount) =>
   !account.tokens.expiresAt || account.tokens.expiresAt - Date.now() > REFRESH_MARGIN_MS;
 
-async function refresh(key: string, policy: NetPolicy): Promise<{ account: StoredAccount; token: string }> {
+async function refresh(
+  key: string,
+  policy: NetPolicy,
+): Promise<{
+  account: StoredAccount;
+  token: string;
+}> {
   // Read again: a refresh that just finished has already stored new tokens.
   const account = await getAccount(key);
   if (!account) throw new Error("That account isn't connected any more. Connect it under Settings.");
@@ -256,11 +285,19 @@ export class AccountCallError extends Error {
 export async function accountCall(
   token: string,
   url: string,
-  init: { method?: string; headers?: Record<string, string>; json?: unknown; form?: Record<string, string> },
+  init: {
+    method?: string;
+    headers?: Record<string, string>;
+    json?: unknown;
+    form?: Record<string, string>;
+  },
   policy: NetPolicy,
   signal: AbortSignal,
   what: string,
-): Promise<{ response: Response; data: Record<string, unknown> }> {
+): Promise<{
+  response: Response;
+  data: Record<string, unknown>;
+}> {
   const headers: Record<string, string> = {
     authorization: `Bearer ${token}`,
     accept: "application/json",

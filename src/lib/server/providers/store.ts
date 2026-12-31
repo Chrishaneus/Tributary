@@ -71,7 +71,12 @@ export function checkProvidersFile(raw: unknown): ProvidersFile {
   return { default: fallback, providers };
 }
 
-let cached: { file: string; value: ProvidersFile } | undefined;
+let cached:
+  | {
+      file: string;
+      value: ProvidersFile;
+    }
+  | undefined;
 
 /** The file's contents; no file is an empty one. Cached until the file is written through this module. */
 export async function readProviders(): Promise<ProvidersFile> {

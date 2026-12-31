@@ -12,7 +12,12 @@ import { fillSecrets } from "#lib/server/security/secrets.ts";
 export interface McpTool {
   name: string;
   description?: string;
-  inputSchema: { type: "object"; properties?: Record<string, unknown>; required?: string[]; [k: string]: unknown };
+  inputSchema: {
+    type: "object";
+    properties?: Record<string, unknown>;
+    required?: string[];
+    [k: string]: unknown;
+  };
 }
 
 const CONNECT_TIMEOUT_MS = 30_000;
@@ -149,7 +154,12 @@ async function connectionFor(name: string, policy: NetPolicy): Promise<Connectio
 }
 
 /** The configured server names, and whether each is local (stdio) or remote (http). */
-export async function listServers(): Promise<{ name: string; type: McpServerConfig["type"] }[]> {
+export async function listServers(): Promise<
+  {
+    name: string;
+    type: McpServerConfig["type"];
+  }[]
+> {
   return Object.entries(await loadServers()).map(([name, s]) => ({ name, type: s.type }));
 }
 
@@ -186,7 +196,15 @@ export async function callTool(
   server: string,
   tool: string,
   args: Record<string, unknown>,
-  { signal, policy, timeoutMs = CALL_TIMEOUT_MS }: { signal: AbortSignal; policy: NetPolicy; timeoutMs?: number },
+  {
+    signal,
+    policy,
+    timeoutMs = CALL_TIMEOUT_MS,
+  }: {
+    signal: AbortSignal;
+    policy: NetPolicy;
+    timeoutMs?: number;
+  },
 ): Promise<string> {
   const client = await clientFor(server, policy);
   const result = await client.callTool({ name: tool, arguments: args }, undefined, { signal, timeout: timeoutMs });
@@ -211,7 +229,11 @@ export interface McpPrompt {
   name: string;
   title?: string;
   description?: string;
-  arguments: { name: string; description?: string; required?: boolean }[];
+  arguments: {
+    name: string;
+    description?: string;
+    required?: boolean;
+  }[];
 }
 
 interface CallOptions {
@@ -221,7 +243,12 @@ interface CallOptions {
 }
 
 /** Every page of a paginated list. */
-async function allPages<T>(page: (cursor?: string) => Promise<{ items: T[]; nextCursor?: string }>): Promise<T[]> {
+async function allPages<T>(
+  page: (cursor?: string) => Promise<{
+    items: T[];
+    nextCursor?: string;
+  }>,
+): Promise<T[]> {
   const items: T[] = [];
   let cursor: string | undefined;
   do {

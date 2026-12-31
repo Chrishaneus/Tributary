@@ -33,7 +33,10 @@ export interface CheckboxEntry extends EntryBase {
 export interface RadioEntry extends EntryBase {
   type: "radio";
   value: string;
-  options: { value: string; label: string }[];
+  options: {
+    value: string;
+    label: string;
+  }[];
   set: (value: string) => void;
 }
 

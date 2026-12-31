@@ -8,7 +8,13 @@ const sign = (password: string, expires: number) =>
   createHmac("sha256", key(password)).update(String(expires)).digest("base64url");
 
 /** A session value: its expiry time and a signature that only someone who knows the password can make. */
-export function createSession(password: string, now = Date.now()): { value: string; expires: Date } {
+export function createSession(
+  password: string,
+  now = Date.now(),
+): {
+  value: string;
+  expires: Date;
+} {
   const expires = now + SESSION_DAYS * 24 * 60 * 60 * 1000;
   return { value: `${expires}.${sign(password, expires)}`, expires: new Date(expires) };
 }

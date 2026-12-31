@@ -3,13 +3,23 @@
 
 interface RenamableNode {
   id: string;
-  data: { label: string; config: unknown };
+  data: {
+    label: string;
+    config: unknown;
+  };
 }
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A config with `{{inputs.<from>}}` (any case, any spacing) replaced by `{{inputs.<to>}}` in its text settings. */
-function renameIn(config: unknown, from: string, to: string): { config: unknown; changed: boolean } {
+function renameIn(
+  config: unknown,
+  from: string,
+  to: string,
+): {
+  config: unknown;
+  changed: boolean;
+} {
   const pattern = new RegExp(`\\{\\{\\s*inputs\\.\\s*${escapeRegex(from.trim())}\\s*\\}\\}`, "gi");
   let changed = false;
   const visit = (value: unknown): unknown => {
@@ -34,7 +44,10 @@ function renameIn(config: unknown, from: string, to: string): { config: unknown;
  */
 export function followRenames<N extends RenamableNode>(
   nodes: N[],
-  edges: { source: string; target: string }[],
+  edges: {
+    source: string;
+    target: string;
+  }[],
   previous: Map<string, string>,
 ): N[] | null {
   let result: N[] | null = null;

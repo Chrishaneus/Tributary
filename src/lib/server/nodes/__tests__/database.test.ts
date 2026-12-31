@@ -6,7 +6,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import type { DatabaseConfig } from "#lib/common/types.ts";
 
 // A fake Postgres client that records what it's sent.
-const sent: { sql: string; params?: unknown[] }[] = [];
+const sent: {
+  sql: string;
+  params?: unknown[];
+}[] = [];
 let rows: Record<string, unknown>[] = [];
 vi.mock("pg", () => ({
   default: {

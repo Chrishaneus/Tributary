@@ -11,7 +11,11 @@
     nodeId,
     config: extract,
     set,
-  }: { nodeId: string; config: ExtractConfig; set: (patch: Partial<ExtractConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: ExtractConfig;
+    set: (patch: Partial<ExtractConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

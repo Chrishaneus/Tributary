@@ -1,7 +1,10 @@
 import { fillSecrets } from "#lib/server/security/secrets.ts";
 
 /** Values for `{{item}}` and `{{index}}` while a node runs once per list item. */
-export type ItemVars = { item: string; index: string };
+export type ItemVars = {
+  item: string;
+  index: string;
+};
 
 const PLACEHOLDER = /\{\{\s*(input|item|index|node\.([\w-]+)|inputs\.([^{}]+?)|secret\.[A-Za-z0-9_]+)\s*\}\}/g;
 
@@ -58,7 +61,11 @@ function render(
  */
 export function withNamedInputs(
   outputs: Map<string, string>,
-  inputs: { nodeId: string; label: string; output: string }[],
+  inputs: {
+    nodeId: string;
+    label: string;
+    output: string;
+  }[],
 ): Map<string, string> {
   if (!inputs.length) return outputs;
   const named = new Map(outputs);

@@ -18,23 +18,76 @@ export interface PendingApproval {
 
 /** Events streamed from POST /api/run as newline-delimited JSON. */
 export type RunEvent =
-  | { type: "run-start"; runId: string }
+  | {
+      type: "run-start";
+      runId: string;
+    }
   /** `input` is what the node received, shortened to INPUT_PREVIEW_CHARS. */
-  | { type: "node-start"; nodeId: string; input?: string }
-  | { type: "node-delta"; nodeId: string; text: string }
-  | { type: "node-thinking"; nodeId: string; text: string }
+  | {
+      type: "node-start";
+      nodeId: string;
+      input?: string;
+    }
+  | {
+      type: "node-delta";
+      nodeId: string;
+      text: string;
+    }
+  | {
+      type: "node-thinking";
+      nodeId: string;
+      text: string;
+    }
   /** branch: the output a branching node (If, Switch, Classify, Approval) passed its data down. */
-  | { type: "node-end"; nodeId: string; output: string; meta?: Record<string, unknown>; branch?: string }
-  | { type: "node-skip"; nodeId: string }
+  | {
+      type: "node-end";
+      nodeId: string;
+      output: string;
+      meta?: Record<string, unknown>;
+      branch?: string;
+    }
+  | {
+      type: "node-skip";
+      nodeId: string;
+    }
   /** A step inside a node, such as an agent's tool call, for the run log. */
-  | { type: "node-progress"; nodeId: string; text: string }
+  | {
+      type: "node-progress";
+      nodeId: string;
+      text: string;
+    }
   /** A tool call inside a node finished (an Agent's, or an MCP tool node's call). */
-  | { type: "node-tool-call"; nodeId: string; call: ToolCallRecord }
-  | { type: "node-waiting"; nodeId: string; approvalId: string; message: string }
-  | { type: "node-retry"; nodeId: string; attempt: number; error: string }
+  | {
+      type: "node-tool-call";
+      nodeId: string;
+      call: ToolCallRecord;
+    }
+  | {
+      type: "node-waiting";
+      nodeId: string;
+      approvalId: string;
+      message: string;
+    }
+  | {
+      type: "node-retry";
+      nodeId: string;
+      attempt: number;
+      error: string;
+    }
   /** handled: the node has an error branch, so the run goes on down that branch. */
-  | { type: "node-error"; nodeId: string; error: string; handled?: boolean }
-  | { type: "run-end"; ok: boolean; outputs: Record<string, string>; error?: string; issues?: Issue[] };
+  | {
+      type: "node-error";
+      nodeId: string;
+      error: string;
+      handled?: boolean;
+    }
+  | {
+      type: "run-end";
+      ok: boolean;
+      outputs: Record<string, string>;
+      error?: string;
+      issues?: Issue[];
+    };
 
 /** What started a run. */
 export type RunTrigger = "editor" | "webhook" | "schedule" | "mcp";

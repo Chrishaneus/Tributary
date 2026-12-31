@@ -21,7 +21,11 @@
     nodeId,
     config: mcp,
     set,
-  }: { nodeId: string; config: McpConfig; set: (patch: Partial<McpConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: McpConfig;
+    set: (patch: Partial<McpConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 
@@ -43,7 +47,10 @@
       });
   });
 
-  const ACTIONS: { value: McpConfig["action"]; label: string }[] = [
+  const ACTIONS: {
+    value: McpConfig["action"];
+    label: string;
+  }[] = [
     { value: "tool", label: "Call a tool" },
     { value: "resource", label: "Read a resource" },
     { value: "prompt", label: "Get a prompt" },

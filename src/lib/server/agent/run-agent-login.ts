@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -39,7 +40,7 @@ export async function runAgentWithClaudeLogin(
   context: ToolContext,
   callbacks: AgentCallbacks,
   describeCall: (name: string, input: Record<string, unknown>) => string,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const toolCalls: ToolCallRecord[] = [];
   const server = createSdkMcpServer({
     name: SERVER,

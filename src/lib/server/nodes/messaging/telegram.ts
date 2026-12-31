@@ -1,5 +1,6 @@
 // Telegram, through a bot: its token (from @BotFather) is a secret. Checked against the Bot API
 // documentation (Bot API 10.5) in December 2026.
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 import { TELEGRAM_CHAT, TELEGRAM_TEXT_LIMIT } from "#lib/common/messaging.ts";
@@ -10,7 +11,10 @@ interface BotReply {
   result?: unknown;
   description?: string;
   error_code?: number;
-  parameters?: { retry_after?: number; migrate_to_chat_id?: number };
+  parameters?: {
+    retry_after?: number;
+    migrate_to_chat_id?: number;
+  };
 }
 
 /** Calls a Bot API method. Errors say what to fix; the engine hides the token if Telegram quotes it. */
@@ -71,10 +75,14 @@ const chatName = (chat: Record<string, unknown> | undefined) =>
 /** Sends a message as the bot, or reads the messages it has received lately. */
 export async function runTelegram(
   c: TelegramConfig,
-  filled: { chatId: string; text: string; replyTo: string },
+  filled: {
+    chatId: string;
+    text: string;
+    replyTo: string;
+  },
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const token = requireSecret(c.tokenSecret, "bot token");
   if (c.action === "updates") {
     // Without an offset nothing is marked as read, so running this again shows the same messages.

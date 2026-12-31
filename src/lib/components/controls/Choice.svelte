@@ -3,7 +3,10 @@
 
   interface Props {
     value: T;
-    options: { value: T; label: string }[];
+    options: {
+      value: T;
+      label: string;
+    }[];
     onchange: (value: T) => void;
     id?: string;
     class?: string;

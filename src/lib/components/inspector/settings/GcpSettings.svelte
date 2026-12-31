@@ -12,7 +12,11 @@
     nodeId,
     config: gcp,
     set,
-  }: { nodeId: string; config: GcpConfig; set: (patch: Partial<GcpConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: GcpConfig;
+    set: (patch: Partial<GcpConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
   const storage = $derived(gcp.action.startsWith("gcs-"));

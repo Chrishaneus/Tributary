@@ -12,7 +12,15 @@ async function json<T>(response: Response): Promise<T> {
 }
 
 /** What the generator is doing: a status line, or the model's text as it arrives. */
-export type GenerateEvent = { type: "status"; text: string } | { type: "text"; text: string };
+export type GenerateEvent =
+  | {
+      type: "status";
+      text: string;
+    }
+  | {
+      type: "text";
+      text: string;
+    };
 
 /**
  * Posts JSON to a route that streams newline-delimited events, passing them on, and returns the final
@@ -42,7 +50,15 @@ async function streamedPost<T>(
       buffer = buffer.slice(newline + 1);
       if (!line) continue;
       const event = JSON.parse(line) as
-        GenerateEvent | { type: "result"; result: T } | { type: "error"; message: string };
+        | GenerateEvent
+        | {
+            type: "result";
+            result: T;
+          }
+        | {
+            type: "error";
+            message: string;
+          };
       if (event.type === "result") return event.result;
       if (event.type === "error") throw new Error(event.message);
       onEvent(event);
@@ -56,7 +72,10 @@ export interface GenerateBody {
   provider: string;
   model: string;
   current?: Workflow;
-  answers?: { question: string; answer: string }[];
+  answers?: {
+    question: string;
+    answer: string;
+  }[];
   /** Short instructions, for models with a small context. */
   compact?: boolean;
 }
@@ -68,7 +87,10 @@ export interface ReviewNote {
 }
 
 export type GenerateResult =
-  | { kind: "questions"; questions: string[] }
+  | {
+      kind: "questions";
+      questions: string[];
+    }
   | {
       kind: "workflow";
       workflow: Omit<Workflow, "id">;
@@ -91,7 +113,13 @@ export interface McpToolInfo {
   description?: string;
   inputSchema: {
     type: "object";
-    properties?: Record<string, { type?: string; description?: string }>;
+    properties?: Record<
+      string,
+      {
+        type?: string;
+        description?: string;
+      }
+    >;
     required?: string[];
   };
 }
@@ -111,7 +139,11 @@ export interface McpPromptInfo {
   name: string;
   title?: string;
   description?: string;
-  arguments: { name: string; description?: string; required?: boolean }[];
+  arguments: {
+    name: string;
+    description?: string;
+    required?: boolean;
+  }[];
 }
 
 export const api = {
@@ -124,13 +156,24 @@ export const api = {
     }).then((r) => json<{ message: string }>(r)),
   listMcpServers: () =>
     fetch("/api/mcp").then((r) =>
-      json<{ file: string; servers: McpServerInfo[]; serving: boolean; error?: string }>(r),
+      json<{
+        file: string;
+        servers: McpServerInfo[];
+        serving: boolean;
+        error?: string;
+      }>(r),
     ),
   listMcpTools: (server: string) =>
     fetch(`/api/mcp/${encodeURIComponent(server)}/tools`).then((r) => json<McpToolInfo[]>(r)),
   getMcpServerSettings: () =>
     fetch("/api/mcp-servers").then((r) =>
-      json<{ file: string; canEdit: boolean; serving: boolean; servers: McpServerSettings[]; error?: string }>(r),
+      json<{
+        file: string;
+        canEdit: boolean;
+        serving: boolean;
+        servers: McpServerSettings[];
+        error?: string;
+      }>(r),
     ),
   /** Adds a server, or changes the one called previousName. */
   saveMcpServer: (server: McpServerSettings, previousName?: string) =>
@@ -149,11 +192,21 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ server, previousName }),
-    }).then((r) => json<{ tools: { name: string; description?: string }[] }>(r)),
+    }).then((r) =>
+      json<{
+        tools: {
+          name: string;
+          description?: string;
+        }[];
+      }>(r),
+    ),
   /** Starts an OAuth sign-in: the sign-in page to open, or signedIn when the stored tokens still work. */
   signInMcpServer: (name: string) =>
     fetch(`/api/mcp-servers/${encodeURIComponent(name)}/sign-in`, { method: "POST" }).then((r) =>
-      json<{ authorizationUrl?: string; signedIn?: boolean }>(r),
+      json<{
+        authorizationUrl?: string;
+        signedIn?: boolean;
+      }>(r),
     ),
   signOutMcpServer: (name: string) =>
     fetch(`/api/mcp-servers/${encodeURIComponent(name)}/sign-in`, { method: "DELETE" }).then(async (r) => {
@@ -162,7 +215,12 @@ export const api = {
   /** Connects to a saved server afresh and lists its tools. */
   testMcpServer: (name: string) =>
     fetch(`/api/mcp-servers/${encodeURIComponent(name)}/test`, { method: "POST" }).then((r) =>
-      json<{ tools: { name: string; description?: string }[] }>(r),
+      json<{
+        tools: {
+          name: string;
+          description?: string;
+        }[];
+      }>(r),
     ),
   listMcpResources: (server: string) =>
     fetch(`/api/mcp/${encodeURIComponent(server)}/resources`).then((r) => json<McpResourceInfo[]>(r)),
@@ -180,7 +238,12 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enabled }),
-    }).then((r) => json<{ webhook: { token: string } | null; updatedAt?: string }>(r)),
+    }).then((r) =>
+      json<{
+        webhook: { token: string } | null;
+        updatedAt?: string;
+      }>(r),
+    ),
   listRuns: (id: string) => fetch(`/api/workflows/${encodeURIComponent(id)}/runs`).then((r) => json<RunSummary[]>(r)),
   getRun: (id: string, runId: string) =>
     fetch(`/api/workflows/${encodeURIComponent(id)}/runs/${encodeURIComponent(runId)}`).then((r) => json<RunRecord>(r)),
@@ -206,7 +269,12 @@ export const api = {
   },
   /** Connected social accounts (never their tokens), and which networks have an app set up. */
   listAccounts: () =>
-    fetch("/api/accounts").then((r) => json<{ accounts: AccountSummary[]; providers: ProviderStatus[] }>(r)),
+    fetch("/api/accounts").then((r) =>
+      json<{
+        accounts: AccountSummary[];
+        providers: ProviderStatus[];
+      }>(r),
+    ),
   /** Starts connecting an account: the network's sign-in page to open. */
   connectAccount: (provider: AccountProvider, withOptional = false) =>
     fetch(`/api/accounts/${provider}/connect${withOptional ? "?with=optional" : ""}`, { method: "POST" }).then((r) =>
@@ -220,7 +288,13 @@ export const api = {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(file),
-    }).then((r) => json<{ default: string; resolvedDefault: string; providers: ProviderSummary[] }>(r)),
+    }).then((r) =>
+      json<{
+        default: string;
+        resolvedDefault: string;
+        providers: ProviderSummary[];
+      }>(r),
+    ),
   /** Tries a provider's settings, saved or not. */
   testProvider: (provider: ProviderConfig) =>
     fetch("/api/providers/test", {
@@ -236,7 +310,11 @@ export const api = {
     streamedPost<GenerateResult>("/api/generate", body, signal, onEvent),
   /** A plain-language summary of a workflow, passed on as it's written. */
   explainWorkflow: (
-    body: { workflow: Workflow; provider: string; model: string },
+    body: {
+      workflow: Workflow;
+      provider: string;
+      model: string;
+    },
     signal?: AbortSignal,
     onEvent: (e: GenerateEvent) => void = () => {},
   ) => streamedPost<{ text: string }>("/api/generate/explain", body, signal, onEvent),

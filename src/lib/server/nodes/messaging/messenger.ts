@@ -1,6 +1,7 @@
 // Messenger, through Meta's Send API with a Page's own token. Sending needs the pages_messaging
 // permission, which the account gets when connected with "Connect with Messenger". Meta's Messenger
 // reference pages couldn't be read in December 2026; the requests follow the long-standing Send API.
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts/connect.ts";
 import { GRAPH, metaPage } from "#lib/server/nodes/social/meta.ts";
 import type { NetPolicy } from "#lib/server/security/network-guard.ts";
@@ -10,7 +11,10 @@ import type { MessengerConfig } from "#lib/common/types.ts";
 /** Says what a Send API refusal means, by Graph error code and subcode. */
 function explain(err: unknown): never {
   if (!(err instanceof AccountCallError)) throw err;
-  const error = (err.data.error ?? {}) as { code?: number; error_subcode?: number };
+  const error = (err.data.error ?? {}) as {
+    code?: number;
+    error_subcode?: number;
+  };
   let hint = "";
   if (error.code === 10 && error.error_subcode === 2018278) {
     hint =
@@ -28,10 +32,13 @@ function explain(err: unknown): never {
 /** Sends a message from a Facebook Page to someone who wrote to it, or lists the Page's conversations. */
 export async function runMessenger(
   c: MessengerConfig,
-  filled: { recipient: string; text: string },
+  filled: {
+    recipient: string;
+    text: string;
+  },
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const page = await metaPage(c.account, c.page);
   if (c.action === "conversations") {
     const params = new URLSearchParams({
@@ -51,7 +58,14 @@ export async function runMessenger(
       id: t.id,
       // The people in it other than the Page: their ids are what sending needs.
       people: (
-        ((t.participants as { data?: { id: string; name?: string }[] })?.data ?? []) as {
+        ((
+          t.participants as {
+            data?: {
+              id: string;
+              name?: string;
+            }[];
+          }
+        )?.data ?? []) as {
           id: string;
           name?: string;
         }[]

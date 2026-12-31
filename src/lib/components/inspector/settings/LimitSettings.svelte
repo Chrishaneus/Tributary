@@ -10,7 +10,11 @@
     nodeId,
     config: limit,
     set,
-  }: { nodeId: string; config: LimitConfig; set: (patch: Partial<LimitConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: LimitConfig;
+    set: (patch: Partial<LimitConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

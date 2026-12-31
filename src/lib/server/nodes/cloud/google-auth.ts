@@ -55,7 +55,13 @@ export function signedAssertion(
 }
 
 /** Tokens by account, kind and scope or audience, kept until a minute before they expire. */
-const cache = new Map<string, { token: string; expires: number }>();
+const cache = new Map<
+  string,
+  {
+    token: string;
+    expires: number;
+  }
+>();
 
 /** Forgets every token (for tests). */
 export function clearGoogleTokens() {

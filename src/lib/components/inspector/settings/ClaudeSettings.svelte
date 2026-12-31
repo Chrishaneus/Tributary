@@ -17,7 +17,11 @@
     nodeId,
     config: claude,
     set,
-  }: { nodeId: string; config: ClaudeConfig; set: (patch: Partial<ClaudeConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: ClaudeConfig;
+    set: (patch: Partial<ClaudeConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 

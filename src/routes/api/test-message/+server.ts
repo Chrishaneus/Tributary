@@ -13,7 +13,10 @@ const TIMEOUT_MS = 30_000;
  * as running a workflow, which could send the same message.
  */
 export const POST: RequestHandler = async ({ request }) => {
-  const body = await readJson<{ kind?: unknown; config?: unknown }>(request);
+  const body = await readJson<{
+    kind?: unknown;
+    config?: unknown;
+  }>(request);
   if (!TEST_MESSAGE_KINDS.includes(body?.kind as TestMessageKind)) {
     return json({ message: "Only Slack, Discord, Teams and Email nodes can send a test message." }, { status: 400 });
   }

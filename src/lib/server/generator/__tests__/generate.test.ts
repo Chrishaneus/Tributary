@@ -11,7 +11,11 @@ const env = vi.hoisted(() => ({
 vi.mock("$app/env/private", () => env);
 
 // The model is faked: each call returns the next queued reply and records what it was asked.
-const asked: { prompt: string; system: string; model: string }[] = [];
+const asked: {
+  prompt: string;
+  system: string;
+  model: string;
+}[] = [];
 const replies: string[] = [];
 vi.mock("#lib/server/claude/client.ts", () => ({
   runClaude: vi.fn(async (config: { model: string }, prompt: string, system: string) => {
@@ -255,7 +259,10 @@ describe("progress", () => {
     const broken = structuredClone(good);
     broken.workflow.nodes[1].data.kind = "rss-reader";
     replies.push(JSON.stringify(broken), JSON.stringify(good));
-    const events: { type: string; text: string }[] = [];
+    const events: {
+      type: string;
+      text: string;
+    }[] = [];
     await generateWorkflow({ description: "feed to slack please" }, signal(), (e) => events.push(e));
     expect(events.filter((e) => e.type === "status").map((e) => e.text)).toEqual([
       "Asking the model…",

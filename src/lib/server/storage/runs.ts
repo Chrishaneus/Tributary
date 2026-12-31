@@ -148,7 +148,13 @@ export async function getRun(workflowId: string, runId: string): Promise<RunReco
   checkId(workflowId);
   const row = historyDb()
     .prepare(`SELECT ${SUMMARY_COLUMNS}, input, outputs, nodes FROM runs WHERE workflow_id = ? AND id = ?`)
-    .get(workflowId, runId) as unknown as (SummaryRow & { input: string; outputs: string; nodes: string }) | undefined;
+    .get(workflowId, runId) as unknown as
+    | (SummaryRow & {
+        input: string;
+        outputs: string;
+        nodes: string;
+      })
+    | undefined;
   if (!row) return null;
   return { ...toSummary(row), input: row.input, outputs: JSON.parse(row.outputs), nodes: JSON.parse(row.nodes) };
 }

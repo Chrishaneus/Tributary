@@ -9,6 +9,12 @@ export interface NodeInput {
   output: string;
 }
 
+/** What the code behind a node returns: its text, and details for the run's record. */
+export interface TextResult {
+  text: string;
+  meta: Record<string, unknown>;
+}
+
 export interface NodeResult {
   output: string;
   meta?: Record<string, unknown>;
@@ -24,7 +30,11 @@ export interface RunContext {
   triggerInput: string | undefined;
   emit: Emit;
   /** defaultModel: the workflow's model for nodes that don't choose one. */
-  workflow: { id: string; name: string; defaultModel?: string };
+  workflow: {
+    id: string;
+    name: string;
+    defaultModel?: string;
+  };
   /** Ids of the workflows that called this one through Call workflow nodes, outermost first. */
   callStack: string[];
 }

@@ -8,7 +8,11 @@ import type { RequestHandler } from "./$types";
 
 /** A plain-language summary of a workflow: { workflow, provider?, model? } → { text }. */
 export const POST: RequestHandler = async ({ request }) => {
-  const body = await readJson<{ workflow?: unknown; provider?: unknown; model?: unknown }>(request);
+  const body = await readJson<{
+    workflow?: unknown;
+    provider?: unknown;
+    model?: unknown;
+  }>(request);
   const workflow = workflowOr400(body.workflow);
   const options = {
     provider: typeof body.provider === "string" ? body.provider : "",

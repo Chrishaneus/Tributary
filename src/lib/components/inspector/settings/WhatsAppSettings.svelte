@@ -12,7 +12,11 @@
     nodeId,
     config: wa,
     set,
-  }: { nodeId: string; config: WhatsAppConfig; set: (patch: Partial<WhatsAppConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: WhatsAppConfig;
+    set: (patch: Partial<WhatsAppConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

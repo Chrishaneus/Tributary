@@ -1,5 +1,5 @@
 import { topologicalOrder } from "#lib/common/graph.ts";
-import type { WorkflowEdge, WorkflowNode } from "#lib/common/types.ts";
+import type { WorkflowEdge, WorkflowNode, Point } from "#lib/common/types.ts";
 
 const COLUMN_WIDTH = 280;
 const ROW_HEIGHT = 130;
@@ -12,7 +12,7 @@ const ROW_HEIGHT = 130;
 export function autoLayout(
   nodes: Pick<WorkflowNode, "id" | "position">[],
   edges: Pick<WorkflowEdge, "source" | "target">[],
-): Map<string, { x: number; y: number }> {
+): Map<string, Point> {
   let order: { id: string }[];
   try {
     order = topologicalOrder({ nodes: nodes as WorkflowNode[], edges: edges as WorkflowEdge[] });

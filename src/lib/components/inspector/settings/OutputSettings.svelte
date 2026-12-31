@@ -9,7 +9,11 @@
     nodeId,
     config: output,
     set,
-  }: { nodeId: string; config: OutputConfig; set: (patch: Partial<OutputConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: OutputConfig;
+    set: (patch: Partial<OutputConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

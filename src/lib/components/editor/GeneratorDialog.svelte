@@ -54,7 +54,12 @@
   let error = $state("");
   let questions = $state<string[]>([]);
   let replies = $state<string[]>([]);
-  let answers = $state<{ question: string; answer: string }[]>([]);
+  let answers = $state<
+    {
+      question: string;
+      answer: string;
+    }[]
+  >([]);
   let result = $state<Extract<GenerateResult, { kind: "workflow" }> | null>(null);
   let explanation = $state("");
   /** What the generator is doing, and the model's reply so far. */

@@ -12,7 +12,10 @@ export interface ModelCheckOptions {
   /** The server's default model (DEFAULT_CLAUDE_MODEL). */
   serverDefault: string;
   /** The providers set up, and the one nodes use when they don't choose one; without them, all nodes use `models`. */
-  providers?: { list: ProviderSummary[]; resolvedDefault: string };
+  providers?: {
+    list: ProviderSummary[];
+    resolvedDefault: string;
+  };
   /** A provider's models, when known. */
   modelsFor?: (providerId: string) => ModelList | undefined;
 }
@@ -109,7 +112,11 @@ export function checkModels(
   for (const node of workflow.nodes) {
     if (!MODEL_KINDS.has(node.data.kind)) continue;
     const at: At = (severity, message) => issues.push({ nodeId: node.id, severity, message });
-    const config = node.data.config as { model: string; provider?: string; fallbackModel?: string };
+    const config = node.data.config as {
+      model: string;
+      provider?: string;
+      fallbackModel?: string;
+    };
     const providerId = config.provider?.trim() ?? "";
     let provider = defaultProvider;
     let list: ModelList | undefined = options.models;

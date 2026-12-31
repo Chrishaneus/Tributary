@@ -11,7 +11,11 @@
     nodeId,
     config: browser,
     set,
-  }: { nodeId: string; config: BrowserConfig; set: (patch: Partial<BrowserConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: BrowserConfig;
+    set: (patch: Partial<BrowserConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

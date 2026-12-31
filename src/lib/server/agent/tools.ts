@@ -19,14 +19,25 @@ export interface ToolContext {
    * Waits for a person to approve or reject a step (as an Ask a person node does). Without it, steps
    * that need approval fail.
    */
-  askApproval?: (message: string) => Promise<{ approved: boolean; note: string }>;
+  askApproval?: (message: string) => Promise<{
+    approved: boolean;
+    note: string;
+  }>;
 }
 
 /** One tool the agent can call: its definition for Claude, an input check, and the code that runs it. */
 export interface AgentTool {
   definition: Anthropic.Beta.BetaTool;
   /** Returns the checked input, or a sentence saying what's wrong with it. */
-  check: (input: unknown) => { ok: true; value: Record<string, unknown> } | { ok: false; error: string };
+  check: (input: unknown) =>
+    | {
+        ok: true;
+        value: Record<string, unknown>;
+      }
+    | {
+        ok: false;
+        error: string;
+      };
   run: (input: Record<string, unknown>, context: ToolContext) => Promise<string>;
 }
 
@@ -38,7 +49,14 @@ export const clip = (text: string) =>
 /** Checks that `input` is an object whose fields have the expected types; optional fields may be missing. */
 function checkFields(
   input: unknown,
-  fields: Record<string, { type: "string" | "object"; required?: boolean; oneOf?: readonly string[] }>,
+  fields: Record<
+    string,
+    {
+      type: "string" | "object";
+      required?: boolean;
+      oneOf?: readonly string[];
+    }
+  >,
 ) {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     return { ok: false as const, error: "The input must be a JSON object." };
@@ -239,7 +257,10 @@ export async function runToolCall(
   tools: AgentTool[],
   call: Anthropic.Beta.BetaToolUseBlock,
   context: ToolContext,
-): Promise<{ result: Anthropic.Beta.BetaToolResultBlockParam; ok: boolean }> {
+): Promise<{
+  result: Anthropic.Beta.BetaToolResultBlockParam;
+  ok: boolean;
+}> {
   const tool = tools.find((t) => t.definition.name === call.name);
   const fail = (message: string) => ({
     result: { type: "tool_result" as const, tool_use_id: call.id, is_error: true, content: message },

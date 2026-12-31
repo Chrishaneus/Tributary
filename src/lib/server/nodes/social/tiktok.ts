@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts/connect.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
@@ -18,7 +19,12 @@ const PRIVACY_NAMES: Record<string, string> = {
 
 /** TikTok answers 200 with error.code "ok" on success; anything else is a failure. */
 function checkError(data: Record<string, unknown>, what: string) {
-  const error = data.error as { code?: string; message?: string } | undefined;
+  const error = data.error as
+    | {
+        code?: string;
+        message?: string;
+      }
+    | undefined;
   if (!error || error.code === "ok") return;
   if (error.code === "unaudited_client_can_only_post_to_private_accounts") {
     throw new Error(
@@ -36,10 +42,13 @@ function checkError(data: Record<string, unknown>, what: string) {
 /** Posts a video to TikTok from a public address. */
 export async function runTikTok(
   c: TikTokConfig,
-  filled: { videoUrl: string; title: string },
+  filled: {
+    videoUrl: string;
+    title: string;
+  },
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const { account, token } = await accountFor(c.account, "tiktok", policy, signal);
   const videoUrl = filled.videoUrl.trim();
   if (!/^https:\/\/\S+$/.test(videoUrl)) {

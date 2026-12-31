@@ -14,7 +14,11 @@
     nodeId,
     config: tt,
     set,
-  }: { nodeId: string; config: TikTokConfig; set: (patch: Partial<TikTokConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: TikTokConfig;
+    set: (patch: Partial<TikTokConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

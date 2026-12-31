@@ -13,7 +13,11 @@
     nodeId,
     config: http,
     set,
-  }: { nodeId: string; config: HttpConfig; set: (patch: Partial<HttpConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: HttpConfig;
+    set: (patch: Partial<HttpConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

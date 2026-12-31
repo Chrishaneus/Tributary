@@ -20,7 +20,15 @@ function setup(overrides: Partial<ShortcutActions> = {}) {
 }
 
 /** A key event on a plain element, or on a text field when `inField` is true. */
-function press(key: string, mods: { ctrl?: boolean; meta?: boolean; shift?: boolean } = {}, inField = false) {
+function press(
+  key: string,
+  mods: {
+    ctrl?: boolean;
+    meta?: boolean;
+    shift?: boolean;
+  } = {},
+  inField = false,
+) {
   const target = { closest: (selector: string) => (inField && selector.includes("input") ? {} : null) };
   return {
     key,

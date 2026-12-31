@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { github } from "#lib/server/nodes/git/github.ts";
 import { gitlab } from "#lib/server/nodes/git/gitlab.ts";
 import { phabricator } from "#lib/server/nodes/git/phabricator.ts";
@@ -48,11 +49,7 @@ function failureHint(status: number, action: GitRequest["action"]): string {
 }
 
 /** Runs a Git node: calls the GitHub, GitLab or Phabricator API and returns compact results. */
-export async function runGit(
-  r: GitRequest,
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+export async function runGit(r: GitRequest, signal: AbortSignal, policy: NetPolicy): Promise<TextResult> {
   const provider = PROVIDERS[r.provider];
   const base = apiBase(r, provider);
   const token = readToken(r);

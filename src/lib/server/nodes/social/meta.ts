@@ -9,7 +9,10 @@ export interface MetaPage {
   id: string;
   name: string;
   accessToken: string;
-  instagram?: { id: string; username: string };
+  instagram?: {
+    id: string;
+    username: string;
+  };
 }
 
 /** The connected Meta account's Page, with its token. Throws saying what to fix. */

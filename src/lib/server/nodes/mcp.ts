@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { toolCallRecord, type McpConfig, type ToolCallRecord } from "#lib/common/types.ts";
 import { callTool, getPrompt, listTools, readResource, type McpTool } from "#lib/server/mcp/client.ts";
 import type { NetPolicy } from "#lib/server/security/network-guard.ts";
@@ -62,7 +63,7 @@ export async function runMcpTool(
   signal: AbortSignal,
   policy: NetPolicy,
   onToolCall?: (call: ToolCallRecord) => void,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   if (!config.server.trim()) throw new Error("Pick an MCP server.");
   const options = {
     signal,
@@ -93,8 +94,16 @@ async function prepare(
   config: McpConfig,
   render: (text: string) => string,
   policy: NetPolicy,
-  options: { signal: AbortSignal; policy: NetPolicy; timeoutMs?: number },
-): Promise<{ name: string; input: Record<string, unknown>; call: () => Promise<string> }> {
+  options: {
+    signal: AbortSignal;
+    policy: NetPolicy;
+    timeoutMs?: number;
+  },
+): Promise<{
+  name: string;
+  input: Record<string, unknown>;
+  call: () => Promise<string>;
+}> {
   const { server } = config;
   if (config.action === "resource") {
     const uri = render(config.uri).trim();

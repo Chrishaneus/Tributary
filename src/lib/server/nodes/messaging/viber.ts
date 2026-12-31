@@ -1,5 +1,6 @@
 // Viber, through a bot's REST API with its token kept as a secret. Checked against Viber's REST bot API
 // documentation (7.3.0) in December 2026. Since February 2024, Viber only creates bots on commercial terms.
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 import { VIBER_BROADCAST_LIMIT, VIBER_SENDER_LIMIT, VIBER_TEXT_LIMIT, viberReceivers } from "#lib/common/messaging.ts";
@@ -23,10 +24,13 @@ const reason = (status: number, message: string) =>
 /** Sends a text message to one subscriber, or broadcasts it to several (up to 300). */
 export async function runViber(
   c: ViberConfig,
-  filled: { receivers: string; text: string },
+  filled: {
+    receivers: string;
+    text: string;
+  },
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const token = requireSecret(c.tokenSecret, "bot token");
   const receivers = viberReceivers(filled.receivers);
   if (!receivers.length) throw new Error("Give at least one receiver id.");
@@ -62,7 +66,12 @@ export async function runViber(
     policy,
   );
   const raw = await response.text();
-  let data: { status?: number; status_message?: string; message_token?: number | string; failed_list?: unknown[] };
+  let data: {
+    status?: number;
+    status_message?: string;
+    message_token?: number | string;
+    failed_list?: unknown[];
+  };
   try {
     data = JSON.parse(raw);
   } catch {
@@ -74,9 +83,13 @@ export async function runViber(
       `Viber refused the message: ${reason(data.status ?? response.status, data.status_message ?? "no reason given")}`,
     );
   }
-  const failed = ((data.failed_list ?? []) as { receiver: string; status: number; status_message: string }[]).map(
-    (f) => ({ receiver: f.receiver, reason: reason(f.status, f.status_message) }),
-  );
+  const failed = (
+    (data.failed_list ?? []) as {
+      receiver: string;
+      status: number;
+      status_message: string;
+    }[]
+  ).map((f) => ({ receiver: f.receiver, reason: reason(f.status, f.status_message) }));
   if (failed.length && failed.length === receivers.length) {
     throw new Error(`Viber couldn't deliver to anyone. The first: ${failed[0].reason}`);
   }

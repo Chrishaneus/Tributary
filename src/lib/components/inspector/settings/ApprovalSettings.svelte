@@ -12,7 +12,11 @@
     nodeId,
     config: approval,
     set,
-  }: { nodeId: string; config: ApprovalConfig; set: (patch: Partial<ApprovalConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: ApprovalConfig;
+    set: (patch: Partial<ApprovalConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

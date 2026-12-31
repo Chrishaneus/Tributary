@@ -97,7 +97,12 @@ interface NodeRun {
 }
 
 /** An AI node's settings with the model it runs on, which may come from the input or the defaults. */
-async function withModel<Config extends { model: string; provider: string }>(config: Config, run: NodeRun) {
+async function withModel<
+  Config extends {
+    model: string;
+    provider: string;
+  },
+>(config: Config, run: NodeRun) {
   const { input, context, vars } = run;
   return { ...config, model: await nodeModel(config.model, context, input, vars, config.provider) };
 }

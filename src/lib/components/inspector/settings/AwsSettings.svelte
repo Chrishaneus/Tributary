@@ -12,7 +12,11 @@
     nodeId,
     config: aws,
     set,
-  }: { nodeId: string; config: AwsConfig; set: (patch: Partial<AwsConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: AwsConfig;
+    set: (patch: Partial<AwsConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
   const s3 = $derived(aws.action.startsWith("s3-"));

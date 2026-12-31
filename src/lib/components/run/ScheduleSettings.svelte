@@ -9,7 +9,13 @@
 
   type Schedule = NonNullable<Workflow["schedule"]>;
 
-  let { schedule = $bindable(), isSaved }: { schedule: Schedule | undefined; isSaved: boolean } = $props();
+  let {
+    schedule = $bindable(),
+    isSaved,
+  }: {
+    schedule: Schedule | undefined;
+    isSaved: boolean;
+  } = $props();
 
   const current = $derived(schedule ?? { enabled: false, cron: "0 9 * * 1-5", input: "" });
   const check = $derived(current.cron.trim() ? describeSchedule(current.cron) : { error: "Enter a cron pattern." });

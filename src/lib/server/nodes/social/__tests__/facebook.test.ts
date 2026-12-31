@@ -7,7 +7,14 @@ import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/s
 
 const net = fakeNetwork();
 const PAGES = [{ id: "p1", name: "Acme", accessToken: "page-token-1" }];
-const run = (patch: Partial<FacebookConfig>, filled: Partial<{ message: string; link: string; postId: string }> = {}) =>
+const run = (
+  patch: Partial<FacebookConfig>,
+  filled: Partial<{
+    message: string;
+    link: string;
+    postId: string;
+  }> = {},
+) =>
   runFacebook(
     { ...NODE_DEFAULTS.facebook.config, page: "p1", ...patch },
     { message: "", link: "", postId: "", ...filled },

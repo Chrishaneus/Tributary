@@ -10,7 +10,11 @@
     nodeId,
     config: wait,
     set,
-  }: { nodeId: string; config: WaitConfig; set: (patch: Partial<WaitConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: WaitConfig;
+    set: (patch: Partial<WaitConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

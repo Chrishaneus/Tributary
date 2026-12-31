@@ -4,7 +4,13 @@ import { BUILTIN_MODELS, type ModelList, type ModelOption } from "#lib/common/mo
 import { featuresOf, type ProviderConfig } from "#lib/common/providers.ts";
 
 const LIST_TTL_MS = 60 * 60 * 1000;
-const cache = new Map<string, { list: ModelList; at: number }>();
+const cache = new Map<
+  string,
+  {
+    list: ModelList;
+    at: number;
+  }
+>();
 
 /** Forgets the cached lists (after the providers change, and for tests). */
 export function forgetModelLists() {

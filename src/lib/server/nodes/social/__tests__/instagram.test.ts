@@ -11,7 +11,11 @@ const PAGES = [
 ];
 const run = (
   patch: Partial<InstagramConfig>,
-  filled: Partial<{ mediaUrl: string; caption: string; mediaId: string }> = {},
+  filled: Partial<{
+    mediaUrl: string;
+    caption: string;
+    mediaId: string;
+  }> = {},
 ) =>
   runInstagram(
     { ...NODE_DEFAULTS.instagram.config, page: "p1", ...patch },

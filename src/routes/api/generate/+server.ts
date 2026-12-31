@@ -29,7 +29,14 @@ export const POST: RequestHandler = async ({ request }) => {
   if (description.length > 20_000) return json({ message: "The description is too long." }, { status: 400 });
   const answers = Array.isArray(body.answers)
     ? body.answers
-        .filter((a): a is { question: unknown; answer: unknown } => typeof a === "object" && a !== null)
+        .filter(
+          (
+            a,
+          ): a is {
+            question: unknown;
+            answer: unknown;
+          } => typeof a === "object" && a !== null,
+        )
         .map((a) => ({ question: text(a.question), answer: text(a.answer) }))
         .filter((a) => a.question && a.answer.trim())
     : [];

@@ -59,7 +59,10 @@ describe("Approval node", () => {
     const r = recorder();
     const done = runWorkflow(workflow(), "the report", r.emit, new AbortController().signal);
     await vi.waitFor(() => expect(r.events.some((e) => e.type === "node-waiting")).toBe(true));
-    const waiting = r.events.find((e) => e.type === "node-waiting") as { approvalId: string; message: string };
+    const waiting = r.events.find((e) => e.type === "node-waiting") as {
+      approvalId: string;
+      message: string;
+    };
     expect(waiting.message).toBe("Send the report?");
     decide(waiting.approvalId, approved, "note");
     await done;

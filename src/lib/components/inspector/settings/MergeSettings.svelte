@@ -10,7 +10,11 @@
     nodeId,
     config: merge,
     set,
-  }: { nodeId: string; config: MergeConfig; set: (patch: Partial<MergeConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: MergeConfig;
+    set: (patch: Partial<MergeConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

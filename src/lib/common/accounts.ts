@@ -17,7 +17,14 @@ export interface AccountSummary {
   /** Whether the app can renew the token by itself. */
   refreshable: boolean;
   /** Meta: the Pages it manages, and their linked Instagram accounts. */
-  pages?: { id: string; name: string; instagram?: { id: string; username: string } }[];
+  pages?: {
+    id: string;
+    name: string;
+    instagram?: {
+      id: string;
+      username: string;
+    };
+  }[];
 }
 
 /** What the settings show for a network. */
@@ -30,5 +37,8 @@ export interface ProviderStatus {
   secrets: [string, string];
   note: string;
   /** A second way to connect that asks for permissions only approved apps get, such as LinkedIn's company pages. */
-  optional?: { id: string; label: string };
+  optional?: {
+    id: string;
+    label: string;
+  };
 }

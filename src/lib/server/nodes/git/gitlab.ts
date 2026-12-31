@@ -64,7 +64,12 @@ async function run(r: GitRequest, send: Send): Promise<string> {
         author: (data.author as { username?: string } | null)?.username,
         url: data.web_url,
         state: data.state,
-        diff: ((data.changes as { new_path: string; diff: string }[]) ?? [])
+        diff: (
+          (data.changes as {
+            new_path: string;
+            diff: string;
+          }[]) ?? []
+        )
           .map((c) => `--- ${c.new_path}\n${c.diff}`)
           .join("\n"),
       });

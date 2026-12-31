@@ -75,7 +75,11 @@ export const BUILTIN_PROVIDERS = ["anthropic", "claude-code"] as const;
 /** Whether an id is one of the providers that are always there. */
 export const isBuiltinProvider = (id: string) => (BUILTIN_PROVIDERS as readonly string[]).includes(id);
 
-export const PROVIDER_KINDS: { kind: ProviderKind; name: string; builtin?: boolean }[] = [
+export const PROVIDER_KINDS: {
+  kind: ProviderKind;
+  name: string;
+  builtin?: boolean;
+}[] = [
   { kind: "anthropic", name: "Claude API", builtin: true },
   { kind: "claude-code", name: "Claude Code login", builtin: true },
   { kind: "bedrock", name: "Claude on Amazon Bedrock" },

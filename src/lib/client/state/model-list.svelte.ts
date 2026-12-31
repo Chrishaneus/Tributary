@@ -87,7 +87,13 @@ async function jsonOf<T>(response: Response): Promise<T> {
 export function loadProviders(force = false): Promise<void> {
   if (force) loadingProviders = undefined;
   loadingProviders ??= fetch("/api/providers")
-    .then((response) => jsonOf<{ default: string; resolvedDefault: string; providers: ProviderSummary[] }>(response))
+    .then((response) =>
+      jsonOf<{
+        default: string;
+        resolvedDefault: string;
+        providers: ProviderSummary[];
+      }>(response),
+    )
     .then((data) => {
       const changedDefault = data.resolvedDefault !== providers.resolvedDefault;
       Object.assign(providers, {

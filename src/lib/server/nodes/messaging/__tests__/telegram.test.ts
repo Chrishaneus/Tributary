@@ -13,7 +13,14 @@ afterAll(() => {
   delete process.env.SECRET_TELEGRAM_BOT_TOKEN;
 });
 
-const run = (patch: Partial<TelegramConfig>, filled: Partial<{ chatId: string; text: string; replyTo: string }> = {}) =>
+const run = (
+  patch: Partial<TelegramConfig>,
+  filled: Partial<{
+    chatId: string;
+    text: string;
+    replyTo: string;
+  }> = {},
+) =>
   runTelegram(
     { ...NODE_DEFAULTS.telegram.config, ...patch },
     { chatId: "-1001", text: "Hello", replyTo: "", ...filled },

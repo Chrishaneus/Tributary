@@ -10,7 +10,11 @@
     nodeId,
     config: sort,
     set,
-  }: { nodeId: string; config: SortConfig; set: (patch: Partial<SortConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: SortConfig;
+    set: (patch: Partial<SortConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

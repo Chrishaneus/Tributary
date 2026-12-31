@@ -11,7 +11,12 @@ const CHANNEL_LINK = `https://teams.microsoft.com/l/channel/${encodeURIComponent
 const CHAT = "19:2da4c29f6d7041eca70b638b43d45437@thread.v2";
 const BASE = `https://graph.microsoft.com/v1.0/teams/${TEAM}/channels/${encodeURIComponent(CHANNEL)}`;
 
-type Filled = { text: string; channel: string; chat: string; message: string };
+type Filled = {
+  text: string;
+  channel: string;
+  chat: string;
+  message: string;
+};
 const run = async (patch: Partial<TeamsConfig>, filled: Partial<Filled> = {}) => {
   const account = await connectAccount("microsoft", "guid-1", "Ada (ada@contoso.com)");
   return runTeams(

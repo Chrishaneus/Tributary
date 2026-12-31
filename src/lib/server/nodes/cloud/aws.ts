@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { AwsV4Signer } from "aws4fetch";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
 import {
@@ -9,7 +10,6 @@ import {
   readLimited,
   secretValue as secret,
   sortEntries,
-  type CloudResult,
   type ListEntry,
 } from "#lib/server/nodes/cloud/common.ts";
 import type { AwsConfig } from "#lib/common/types.ts";
@@ -130,7 +130,7 @@ export async function runAws(
   input: string,
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<CloudResult> {
+): Promise<TextResult> {
   switch (c.action) {
     case "s3-get": {
       const response = await send(

@@ -13,7 +13,14 @@ afterAll(() => {
   delete process.env.SECRET_WHATSAPP_TOKEN;
 });
 
-const run = (patch: Partial<WhatsAppConfig>, filled: Partial<{ to: string; text: string; params: string }> = {}) =>
+const run = (
+  patch: Partial<WhatsAppConfig>,
+  filled: Partial<{
+    to: string;
+    text: string;
+    params: string;
+  }> = {},
+) =>
   runWhatsApp(
     { ...NODE_DEFAULTS.whatsapp.config, phoneNumberId: "106540352242922", ...patch },
     { to: "+44 7700 900123", text: "Hello", params: "", ...filled },

@@ -33,10 +33,16 @@ export interface NodeMenuContext<K extends NodeKind = NodeKind> {
   openWorkflow: (id: string) => void;
   /** The node's output from the last run shown on the canvas. */
   lastOutput?: string;
-  models: { id: string; label: string }[];
+  models: {
+    id: string;
+    label: string;
+  }[];
   /** The label of the empty model choice, such as "Workflow default (Claude Opus 5.5)". */
   defaultModelLabel: string;
-  savedWorkflows: { id: string; name: string }[];
+  savedWorkflows: {
+    id: string;
+    name: string;
+  }[];
 }
 
 /** The parts of the context that don't depend on the node's kind, for helpers any kind can use. */

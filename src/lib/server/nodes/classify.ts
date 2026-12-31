@@ -13,7 +13,11 @@ export async function classify(
   text: string,
   instructions: string,
   signal: AbortSignal,
-): Promise<{ category: string; reason: string; meta: Record<string, unknown> }> {
+): Promise<{
+  category: string;
+  reason: string;
+  meta: Record<string, unknown>;
+}> {
   const categories = config.categories.filter((name) => name.trim());
   if (categories.length === 0) throw new Error("Add at least one category.");
   if (!text.trim()) throw new Error("There is no text to classify.");
@@ -62,7 +66,10 @@ export async function classify(
     signal,
   );
 
-  let answer: { category?: unknown; reason?: unknown };
+  let answer: {
+    category?: unknown;
+    reason?: unknown;
+  };
   try {
     answer = JSON.parse(result.text);
   } catch {

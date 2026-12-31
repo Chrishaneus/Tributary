@@ -6,8 +6,6 @@ export const MAX_OBJECT_BYTES = 5 * 1024 * 1024;
 /** Most files listed at once. */
 export const MAX_LIST = 1000;
 
-export type CloudResult = { text: string; meta: Record<string, unknown> };
-
 /** One entry of a folder listing, the same shape as the File node's. */
 export interface ListEntry {
   name: string;

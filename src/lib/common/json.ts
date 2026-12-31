@@ -15,7 +15,10 @@ export function valueAsText(value: unknown): string {
 }
 
 /** Parses a JSON Schema from text and checks the basics structured outputs need. Returns problems found. */
-export function checkJsonSchema(text: string): { schema?: Record<string, unknown>; problems: string[] } {
+export function checkJsonSchema(text: string): {
+  schema?: Record<string, unknown>;
+  problems: string[];
+} {
   let schema: unknown;
   try {
     schema = JSON.parse(text);

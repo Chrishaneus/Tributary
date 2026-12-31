@@ -18,7 +18,10 @@ const workflows = [
   workflow("c", "Private", false),
   { ...workflow("d", "Never offered"), mcp: undefined },
 ];
-const runs: { id: string; input: string }[] = [];
+const runs: {
+  id: string;
+  input: string;
+}[] = [];
 const deps: McpServerDeps = {
   listWorkflows: async () => workflows,
   run: async (workflow: Workflow, input: string): Promise<RunSummary> => {
@@ -65,7 +68,14 @@ describe("MCP server", () => {
   });
 
   it("lists the offered workflows only", async () => {
-    const answer = (await call("tools/list")) as { result: { tools: { name: string; description: string }[] } };
+    const answer = (await call("tools/list")) as {
+      result: {
+        tools: {
+          name: string;
+          description: string;
+        }[];
+      };
+    };
     expect(answer.result.tools.map((t) => [t.name, t.description])).toEqual([
       ["summarize_text", "Summarizes text."],
       ["summarize_text_2", 'Runs the workflow "Summarize text!".'],
@@ -102,13 +112,25 @@ describe("MCP server", () => {
 
   it("offers each offered workflow as a resource with its last run", async () => {
     expect(await call("initialize", {})).toMatchObject({ result: { capabilities: { resources: {}, prompts: {} } } });
-    const list = (await call("resources/list")) as { result: { resources: { uri: string; title: string }[] } };
+    const list = (await call("resources/list")) as {
+      result: {
+        resources: {
+          uri: string;
+          title: string;
+        }[];
+      };
+    };
     expect(list.result.resources.map((r) => [r.uri, r.title])).toEqual([
       ["tributary://workflows/summarize_text", "Summarize text"],
       ["tributary://workflows/summarize_text_2", "Summarize text!"],
     ]);
     const read = (await call("resources/read", { uri: "tributary://workflows/summarize_text" })) as {
-      result: { contents: { text: string; mimeType: string }[] };
+      result: {
+        contents: {
+          text: string;
+          mimeType: string;
+        }[];
+      };
     };
     expect(read.result.contents[0].mimeType).toBe("text/markdown");
     expect(read.result.contents[0].text).toBe(
@@ -144,7 +166,14 @@ describe("MCP server", () => {
   });
 
   it("offers each offered workflow as a prompt that asks to run it", async () => {
-    const list = (await call("prompts/list")) as { result: { prompts: { name: string; arguments: unknown[] }[] } };
+    const list = (await call("prompts/list")) as {
+      result: {
+        prompts: {
+          name: string;
+          arguments: unknown[];
+        }[];
+      };
+    };
     expect(list.result.prompts.map((p) => p.name)).toEqual(["summarize_text", "summarize_text_2"]);
     expect(list.result.prompts[0].arguments).toEqual([
       { name: "input", description: "The text the workflow starts with.", required: false },

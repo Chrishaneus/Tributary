@@ -124,7 +124,13 @@ export function parseConfig(raw: unknown): Record<string, McpServerConfig> {
   return servers;
 }
 
-let cache: { file: string; mtimeMs: number; servers: Record<string, McpServerConfig> } | undefined;
+let cache:
+  | {
+      file: string;
+      mtimeMs: number;
+      servers: Record<string, McpServerConfig>;
+    }
+  | undefined;
 
 /** Makes the next loadServers read the file again (after this app writes it). */
 export function forgetLoadedServers(): void {

@@ -23,7 +23,11 @@ function headers(p: ProviderConfig): Record<string, string> {
 interface Part {
   text?: string;
   thought?: boolean;
-  functionCall?: { id?: string; name: string; args?: Record<string, unknown> };
+  functionCall?: {
+    id?: string;
+    name: string;
+    args?: Record<string, unknown>;
+  };
   [key: string]: unknown;
 }
 
@@ -107,9 +111,16 @@ export async function chatGemini(
   const usage = { input: 0, output: 0 };
   await readEvents(response, (data) => {
     let chunk: {
-      candidates?: { content?: { parts?: Part[] }; finishReason?: string }[];
+      candidates?: {
+        content?: { parts?: Part[] };
+        finishReason?: string;
+      }[];
       promptFeedback?: { blockReason?: string };
-      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+      usageMetadata?: {
+        promptTokenCount?: number;
+        candidatesTokenCount?: number;
+        thoughtsTokenCount?: number;
+      };
       modelVersion?: string;
       error?: { message?: string };
     };
@@ -169,7 +180,10 @@ export async function listGeminiModels(provider: ProviderConfig, signal: AbortSi
       PROVIDER_POLICY,
     );
     if (!response.ok) throw await failure(response, name(provider));
-    const data = (await response.json()) as { models?: GeminiModel[]; nextPageToken?: string };
+    const data = (await response.json()) as {
+      models?: GeminiModel[];
+      nextPageToken?: string;
+    };
     models.push(...(data.models ?? []));
     pageToken = data.nextPageToken ?? "";
   } while (pageToken);
@@ -186,7 +200,10 @@ export async function embedGemini(
   texts: string[],
   taskType: "RETRIEVAL_QUERY" | "RETRIEVAL_DOCUMENT",
   signal: AbortSignal,
-): Promise<{ vectors: number[][]; tokens: number }> {
+): Promise<{
+  vectors: number[][];
+  tokens: number;
+}> {
   const vectors: number[][] = [];
   for (let i = 0; i < texts.length; i += EMBED_BATCH) {
     const batch = texts.slice(i, i + EMBED_BATCH);

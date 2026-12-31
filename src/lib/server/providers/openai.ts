@@ -113,7 +113,11 @@ export async function chatOpenAI(
   let model = request.model;
   let finish = "";
   const usage = { input: 0, output: 0 };
-  const calls: { id: string; name: string; args: string }[] = [];
+  const calls: {
+    id: string;
+    name: string;
+    args: string;
+  }[] = [];
   await readEvents(response, (data) => {
     if (data === "[DONE]") return;
     let chunk: {
@@ -121,11 +125,21 @@ export async function chatOpenAI(
       choices?: {
         delta?: {
           content?: string | null;
-          tool_calls?: { index: number; id?: string; function?: { name?: string; arguments?: string } }[];
+          tool_calls?: {
+            index: number;
+            id?: string;
+            function?: {
+              name?: string;
+              arguments?: string;
+            };
+          }[];
         };
         finish_reason?: string | null;
       }[];
-      usage?: { prompt_tokens?: number; completion_tokens?: number } | null;
+      usage?: {
+        prompt_tokens?: number;
+        completion_tokens?: number;
+      } | null;
       error?: { message?: string };
     };
     try {
@@ -189,7 +203,10 @@ export async function embedOpenAI(
   model: string,
   texts: string[],
   signal: AbortSignal,
-): Promise<{ vectors: number[][]; tokens: number }> {
+): Promise<{
+  vectors: number[][];
+  tokens: number;
+}> {
   const response = await guardedFetch(
     `${base(provider)}/embeddings`,
     { method: "POST", headers: headers(provider), body: JSON.stringify({ model, input: texts }), signal },
@@ -197,7 +214,10 @@ export async function embedOpenAI(
   );
   if (!response.ok) throw await failure(response, name(provider));
   const data = (await response.json()) as {
-    data?: { index: number; embedding: number[] }[];
+    data?: {
+      index: number;
+      embedding: number[];
+    }[];
     usage?: { prompt_tokens?: number };
   };
   const vectors: number[][] = [];

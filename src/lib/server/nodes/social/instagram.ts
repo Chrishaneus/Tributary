@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall } from "#lib/server/accounts/connect.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import { GRAPH, metaPage } from "#lib/server/nodes/social/meta.ts";
@@ -10,10 +11,14 @@ export const PROCESSING = { intervalMs: 5000, tries: 60 };
 /** Publishes a photo or a reel on an Instagram account linked to a Page, or reads a post's comments. */
 export async function runInstagram(
   c: InstagramConfig,
-  filled: { mediaUrl: string; caption: string; mediaId: string },
+  filled: {
+    mediaUrl: string;
+    caption: string;
+    mediaId: string;
+  },
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const page = await metaPage(c.account, c.page);
   const ig = page.instagram;
   if (!ig) throw new Error(`The Page ${page.name} has no linked Instagram business or creator account.`);

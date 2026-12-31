@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { MAX_FEED_ITEMS } from "#lib/common/validation/limits.ts";
 import { decodeEntities, htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
@@ -33,7 +34,13 @@ function atomLink(entry: string): string {
 }
 
 /** Parses an RSS 2.0 or Atom feed into items, newest first as the feed lists them. */
-export function parseFeed(xml: string, limit: number): { title: string; items: FeedItem[] } {
+export function parseFeed(
+  xml: string,
+  limit: number,
+): {
+  title: string;
+  items: FeedItem[];
+} {
   const isAtom = /<feed[\s>]/i.test(xml) && !/<rss[\s>]/i.test(xml);
   const pattern = isAtom ? /<entry\b[\s\S]*?<\/entry>/gi : /<item\b[\s\S]*?<\/item>/gi;
   const blocks = [...xml.matchAll(pattern)].map(([block]) => block);
@@ -66,7 +73,7 @@ export async function readFeed(
   limit: number,
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   if (!/^https?:\/\//i.test(url.trim())) {
     throw new Error(`The feed URL must start with http:// or https:// (got "${url}").`);
   }

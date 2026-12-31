@@ -29,7 +29,11 @@ export interface Identity {
 /** A call the provider makes to the network, with the app's network rules. */
 export type ProviderFetch = (
   url: string,
-  init?: { method?: string; headers?: Record<string, string>; body?: string },
+  init?: {
+    method?: string;
+    headers?: Record<string, string>;
+    body?: string;
+  },
 ) => Promise<Response>;
 
 export interface ProviderSpec {
@@ -39,7 +43,11 @@ export interface ProviderSpec {
   tokenUrl: string;
   scopes: string[];
   /** Permissions a network grants only to approved apps, asked for only when chosen in the settings. */
-  optionalScopes?: { id: string; label: string; scopes: string[] };
+  optionalScopes?: {
+    id: string;
+    label: string;
+    scopes: string[];
+  };
   scopeSeparator: " " | ",";
   /** The name of the app's ID in requests: OAuth's client_id, or TikTok's client_key. */
   clientIdParam: "client_id" | "client_key";
@@ -54,7 +62,11 @@ export interface ProviderSpec {
   /** Turns the token reply into the token set to keep, such as Meta's swap for a long-lived token. */
   finishTokens?: (
     tokens: TokenSet,
-    context: { fetch: ProviderFetch; clientId: string; clientSecret: string },
+    context: {
+      fetch: ProviderFetch;
+      clientId: string;
+      clientSecret: string;
+    },
   ) => Promise<TokenSet>;
   /** Who signed in. */
   identify: (tokens: TokenSet, fetch: ProviderFetch, reply: Record<string, unknown>) => Promise<Identity>;
@@ -141,7 +153,12 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
         "Listing the account's Pages",
       );
       const list = ((pages.data as Record<string, unknown>[]) ?? []).map((p) => {
-        const ig = p.instagram_business_account as { id?: string; username?: string } | undefined;
+        const ig = p.instagram_business_account as
+          | {
+              id?: string;
+              username?: string;
+            }
+          | undefined;
         return {
           id: String(p.id),
           name: String(p.name),
@@ -168,7 +185,10 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
         await fetch("https://api.x.com/2/users/me", { headers: bearer(tokens.accessToken) }),
         "Reading the account",
       );
-      const user = me.data as { id: string; username: string };
+      const user = me.data as {
+        id: string;
+        username: string;
+      };
       return { id: user.id, name: `@${user.username}` };
     },
     note: "Needs an X developer app (OAuth 2.0, Web App type). Posting and reading may need a paid API plan.",
@@ -234,7 +254,16 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
         }),
         "Reading the account",
       );
-      const user = (info.data as { user?: { open_id?: string; display_name?: string } } | undefined)?.user;
+      const user = (
+        info.data as
+          | {
+              user?: {
+                open_id?: string;
+                display_name?: string;
+              };
+            }
+          | undefined
+      )?.user;
       const id = String(user?.open_id ?? reply.open_id);
       return { id, name: user?.display_name ?? id };
     },

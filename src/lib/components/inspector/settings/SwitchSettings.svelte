@@ -12,7 +12,11 @@
     nodeId,
     config: sw,
     set,
-  }: { nodeId: string; config: SwitchConfig; set: (patch: Partial<SwitchConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: SwitchConfig;
+    set: (patch: Partial<SwitchConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

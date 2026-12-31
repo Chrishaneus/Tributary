@@ -60,7 +60,13 @@ const config = (patch: Partial<AgentConfig> = {}): AgentConfig => ({ ...NODE_DEF
 const toolUse = (id: string, input: unknown) => ({ type: "tool_use", id, name: "http_request", input });
 const answer = (text: string) => ({ model: "m", stop_reason: "end_turn", content: [{ type: "text", text }], usage });
 
-function run(config: AgentConfig, askApproval?: (message: string) => Promise<{ approved: boolean; note: string }>) {
+function run(
+  config: AgentConfig,
+  askApproval?: (message: string) => Promise<{
+    approved: boolean;
+    note: string;
+  }>,
+) {
   const progress: string[] = [];
   const calls: ToolCallRecord[] = [];
   const result = runAgent(
@@ -94,7 +100,13 @@ describe("runAgent", () => {
 
     expect(fetched.sort()).toEqual(["https://a.example", "https://b.example"]);
     expect(requests).toHaveLength(2);
-    const messages = requests[1].messages as { role: string; content: { tool_use_id: string; content: string }[] }[];
+    const messages = requests[1].messages as {
+      role: string;
+      content: {
+        tool_use_id: string;
+        content: string;
+      }[];
+    }[];
     expect(messages).toHaveLength(3);
     expect(messages[1]).toEqual({ role: "assistant", content: calls });
     expect(messages[2].role).toBe("user");
@@ -115,7 +127,12 @@ describe("runAgent", () => {
     const out = await result;
 
     expect(fetched).toEqual([]);
-    const messages = requests[1].messages as { content: { is_error?: boolean; content: string }[] }[];
+    const messages = requests[1].messages as {
+      content: {
+        is_error?: boolean;
+        content: string;
+      }[];
+    }[];
     expect(messages[2].content[0]).toMatchObject({ is_error: true });
     expect(messages[2].content[0].content).toContain('"url" is required');
     const failed = {
@@ -138,7 +155,14 @@ describe("runAgent", () => {
 
     expect(requests[0]).not.toHaveProperty("tool_choice");
     expect(requests[1].tool_choice).toEqual({ type: "none" });
-    const last = (requests[1].messages as { content: { type: string; text?: string }[] }[])[2].content.at(-1);
+    const last = (
+      requests[1].messages as {
+        content: {
+          type: string;
+          text?: string;
+        }[];
+      }[]
+    )[2].content.at(-1);
     expect(last).toMatchObject({ type: "text" });
     expect(last?.text).toMatch(/final answer/);
     expect(out.text).toBe("final");
@@ -158,7 +182,11 @@ describe("runAgent", () => {
 
     const out = await run(config({ httpTool: false, mcpServers: ["files"] })).result;
 
-    const tools = requests[0].tools as { name: string; description: string; input_schema: unknown }[];
+    const tools = requests[0].tools as {
+      name: string;
+      description: string;
+      input_schema: unknown;
+    }[];
     expect(tools).toEqual([
       expect.objectContaining({
         name: "files__echo",

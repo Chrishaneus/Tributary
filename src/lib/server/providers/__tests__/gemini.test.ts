@@ -98,7 +98,12 @@ describe("Gemini", () => {
     expect(result.text).toBe("It says 42.");
     const second = net.calls.filter((c) => c.url.includes(":streamGenerateContent"))[1].json as {
       contents: unknown[];
-      tools: { functionDeclarations: { name: string; parametersJsonSchema: unknown }[] }[];
+      tools: {
+        functionDeclarations: {
+          name: string;
+          parametersJsonSchema: unknown;
+        }[];
+      }[];
     };
     expect(second.tools[0].functionDeclarations[0].name).toBe("http_request");
     expect(second.contents.slice(1)).toEqual([

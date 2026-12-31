@@ -11,7 +11,11 @@
     nodeId,
     config: csv,
     set,
-  }: { nodeId: string; config: CsvConfig; set: (patch: Partial<CsvConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: CsvConfig;
+    set: (patch: Partial<CsvConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

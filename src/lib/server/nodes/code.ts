@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { getQuickJS, shouldInterruptAfterDeadline, type QuickJSWASMModule } from "quickjs-emscripten";
 
 const MEMORY_LIMIT_MB = 32;
@@ -17,11 +18,7 @@ function resultText(value: unknown): string {
  * Node, files or the network, and it's stopped when it runs too long or uses too much memory.
  * The code sees `input` (text) and `data` (the input parsed as JSON, or null); what it returns is the output.
  */
-export async function runCode(
-  source: string,
-  input: string,
-  timeoutSeconds: number,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+export async function runCode(source: string, input: string, timeoutSeconds: number): Promise<TextResult> {
   const QuickJS = await (engine ??= getQuickJS());
   const runtime = QuickJS.newRuntime();
   runtime.setMemoryLimit(MEMORY_LIMIT_MB * 1024 * 1024);
@@ -60,7 +57,12 @@ ${source}
 })(input, data);`;
     const result = vm.evalCode(wrapped, "code.js");
     if (result.error) {
-      const error = vm.dump(result.error) as { name?: string; message?: string } | string;
+      const error = vm.dump(result.error) as
+        | {
+            name?: string;
+            message?: string;
+          }
+        | string;
       result.error.dispose();
       throw new Error(describe(error, timeoutSeconds));
     }
@@ -74,7 +76,15 @@ ${source}
 }
 
 /** Turns a QuickJS error into a sentence. */
-function describe(error: { name?: string; message?: string } | string, timeoutSeconds: number): string {
+function describe(
+  error:
+    | {
+        name?: string;
+        message?: string;
+      }
+    | string,
+  timeoutSeconds: number,
+): string {
   if (typeof error === "string") return error;
   if (error.message === "interrupted") return `The code ran longer than ${timeoutSeconds} seconds and was stopped.`;
   if (error.message === "out of memory") {

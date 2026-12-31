@@ -14,7 +14,11 @@
     nodeId,
     config: fb,
     set,
-  }: { nodeId: string; config: FacebookConfig; set: (patch: Partial<FacebookConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: FacebookConfig;
+    set: (patch: Partial<FacebookConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

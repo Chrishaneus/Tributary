@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall } from "#lib/server/accounts/connect.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
 import type { NetPolicy } from "#lib/server/security/network-guard.ts";
@@ -8,10 +9,13 @@ const API = "https://api.x.com/2";
 /** Posts to X, replies to a post, or reads the account's recent mentions. */
 export async function runX(
   c: XConfig,
-  filled: { text: string; replyTo: string },
+  filled: {
+    text: string;
+    replyTo: string;
+  },
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const { account, token } = await accountFor(c.account, "x", policy, signal);
   if (c.action === "mentions") {
     const params = new URLSearchParams({
@@ -29,7 +33,16 @@ export async function runX(
       "Reading mentions",
     );
     const users = new Map(
-      ((data.includes as { users?: { id: string; username: string }[] })?.users ?? []).map((u) => [u.id, u.username]),
+      (
+        (
+          data.includes as {
+            users?: {
+              id: string;
+              username: string;
+            }[];
+          }
+        )?.users ?? []
+      ).map((u) => [u.id, u.username]),
     );
     const posts = ((data.data as Record<string, string>[]) ?? []).map((p) => ({
       id: p.id,

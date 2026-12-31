@@ -99,9 +99,18 @@ export function suggestReplacement(id: string, models: ModelOption[]): ModelOpti
  * The effort levels to offer for a model: the ones it takes (all, when that isn't known), plus `current`
  * marked as unsupported when it isn't one of them, so the setting still shows what's chosen.
  */
-export function effortOptions(info: ModelOption | undefined, current: Effort): { value: Effort; label: string }[] {
+export function effortOptions(
+  info: ModelOption | undefined,
+  current: Effort,
+): {
+  value: Effort;
+  label: string;
+}[] {
   const offered = info?.efforts ?? ALL_EFFORTS;
-  const options: { value: Effort; label: string }[] = offered.map((e) => ({ value: e, label: e }));
+  const options: {
+    value: Effort;
+    label: string;
+  }[] = offered.map((e) => ({ value: e, label: e }));
   if (!offered.includes(current)) options.push({ value: current, label: `${current} (not supported)` });
   return options;
 }

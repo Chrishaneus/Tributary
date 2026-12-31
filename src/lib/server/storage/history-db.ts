@@ -35,7 +35,12 @@ const MIGRATIONS = [
    CREATE INDEX runs_by_time ON runs (started_at DESC, id DESC);`,
 ];
 
-let opened: { file: string; db: DatabaseSync } | undefined;
+let opened:
+  | {
+      file: string;
+      db: DatabaseSync;
+    }
+  | undefined;
 
 /** The open database (opened, migrated and filled from old JSON history on first use). */
 export function historyDb(): DatabaseSync {

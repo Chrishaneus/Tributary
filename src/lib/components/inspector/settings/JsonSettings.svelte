@@ -10,7 +10,11 @@
     nodeId,
     config: pick,
     set,
-  }: { nodeId: string; config: JsonConfig; set: (patch: Partial<JsonConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: JsonConfig;
+    set: (patch: Partial<JsonConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

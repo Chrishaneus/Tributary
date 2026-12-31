@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import Anthropic from "@anthropic-ai/sdk";
 import { MOCK_CLAUDE } from "$app/env/private";
 import { toolCallRecord, type AgentConfig, type ToolCallRecord } from "#lib/common/types.ts";
@@ -39,7 +40,7 @@ export async function runAgent(
   system: string,
   context: Omit<ToolContext, "config">,
   callbacks: AgentCallbacks,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   if (!task.trim()) throw new Error("The task is empty.");
   const tools = await toolsFor(config, context.policy);
   const toolContext: ToolContext = { ...context, config };
@@ -176,7 +177,7 @@ async function runChatAgent(
   tools: AgentTool[],
   toolContext: ToolContext,
   callbacks: AgentCallbacks,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const definitions = tools.map((t) => ({
     name: t.definition.name,
     description: t.definition.description ?? "",

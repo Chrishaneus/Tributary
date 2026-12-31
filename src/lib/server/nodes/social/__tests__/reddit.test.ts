@@ -7,7 +7,12 @@ import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/s
 const net = fakeNetwork();
 const run = (
   patch: Partial<RedditConfig>,
-  filled: Partial<{ title: string; text: string; url: string; thingId: string }> = {},
+  filled: Partial<{
+    title: string;
+    text: string;
+    url: string;
+    thingId: string;
+  }> = {},
 ) =>
   runReddit(
     { ...NODE_DEFAULTS.reddit.config, ...patch },

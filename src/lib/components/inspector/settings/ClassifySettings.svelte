@@ -15,7 +15,11 @@
     nodeId,
     config: cls,
     set,
-  }: { nodeId: string; config: ClassifyConfig; set: (patch: Partial<ClassifyConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: ClassifyConfig;
+    set: (patch: Partial<ClassifyConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 

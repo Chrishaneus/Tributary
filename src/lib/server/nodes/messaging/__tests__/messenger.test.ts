@@ -7,7 +7,13 @@ import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/s
 const net = fakeNetwork();
 const PAGES = [{ id: "p1", name: "Acme", accessToken: "page-token-1" }];
 const SEND = "POST https://graph.facebook.com/v27.0/p1/messages";
-const run = (patch: Partial<MessengerConfig>, filled: Partial<{ recipient: string; text: string }> = {}) =>
+const run = (
+  patch: Partial<MessengerConfig>,
+  filled: Partial<{
+    recipient: string;
+    text: string;
+  }> = {},
+) =>
   runMessenger(
     { ...NODE_DEFAULTS.messenger.config, page: "p1", ...patch },
     { recipient: "6543210", text: "Thanks for writing", ...filled },

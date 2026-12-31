@@ -3,7 +3,7 @@ import { connectionCount, hasInput, outputsOf, type Alignment } from "#lib/clien
 import { count, groups, shortcut, type MenuEntry } from "#lib/client/editor/menu/types.ts";
 import type { FlowNode } from "#lib/client/flow.ts";
 import { NODE_META, PALETTE } from "#lib/common/node-catalog.ts";
-import type { NodeKind } from "#lib/common/types.ts";
+import type { NodeKind, Point } from "#lib/common/types.ts";
 
 /** What the canvas menus can ask the editor to do. Each call is one undo step. */
 export interface EditorCommands {
@@ -12,10 +12,10 @@ export interface EditorCommands {
   duplicate: (ids: Set<string>) => void;
   copy: (ids: Set<string>) => void;
   /** Pastes at a point on the canvas, or at the usual offset. */
-  paste: (at?: { x: number; y: number }) => void;
+  paste: (at?: Point) => void;
   canPaste: () => boolean;
   addAfter: (from: FlowNode, kind: NodeKind, branch?: string) => void;
-  addAt: (kind: NodeKind, at: { x: number; y: number }) => void;
+  addAt: (kind: NodeKind, at: Point) => void;
   setErrorBranch: (id: string, on: boolean) => void;
   disconnect: (ids: Set<string>) => void;
   remove: (ids: Set<string>) => void;
@@ -30,7 +30,10 @@ export interface EditorCommands {
   /** Sets the model of every Claude, Classify and Agent node among `ids` ("" for the workflow default). */
   setModel: (ids: Set<string>, model: string) => void;
   /** The model choices to offer, the workflow default first. */
-  modelOptions: () => { value: string; label: string }[];
+  modelOptions: () => {
+    value: string;
+    label: string;
+  }[];
 }
 
 /** Node kinds that have a model. */
@@ -217,7 +220,7 @@ export function edgeMenu(edge: Edge, nodes: FlowNode[], commands: EditorCommands
 }
 
 /** The menu for empty canvas; `at` is the clicked point in canvas coordinates. */
-export function paneMenu(at: { x: number; y: number }, hasNodes: boolean, commands: EditorCommands): MenuEntry[] {
+export function paneMenu(at: Point, hasNodes: boolean, commands: EditorCommands): MenuEntry[] {
   return groups(
     [
       { type: "submenu", label: "Add node here", entries: paletteEntries((kind) => commands.addAt(kind, at)) },

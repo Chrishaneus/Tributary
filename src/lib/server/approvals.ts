@@ -21,7 +21,10 @@ export function waitForApproval(
   timeoutMinutes: number,
   signal: AbortSignal,
   onWaiting: (id: string) => void = () => {},
-): Promise<{ approved: boolean; note: string }> {
+): Promise<{
+  approved: boolean;
+  note: string;
+}> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(new Error("Run cancelled."));
     const id = crypto.randomUUID();

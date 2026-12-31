@@ -1,7 +1,7 @@
 import type { Edge } from "@xyflow/svelte";
 import { branchesOf, ERROR_BRANCH, hasErrorBranch } from "#lib/common/branches.ts";
 import type { FlowNode } from "#lib/client/flow.ts";
-import type { NodeKind } from "#lib/common/types.ts";
+import type { NodeKind, Point } from "#lib/common/types.ts";
 import { COLUMN_GAP, copyNodes, freeSpot, makeNode, pasteClip, shortId } from "#lib/client/workflow-factory.ts";
 
 /*
@@ -19,7 +19,10 @@ export const hasOutput = (node: FlowNode) => node.data.kind !== "output";
 export const hasInput = (node: FlowNode) => node.data.kind !== "trigger";
 
 /** The outputs a node can be connected from: its branches (with the error branch), or its one output. */
-export function outputsOf(node: FlowNode): { id: string | undefined; label: string }[] {
+export function outputsOf(node: FlowNode): {
+  id: string | undefined;
+  label: string;
+}[] {
   if (!hasOutput(node)) return [];
   const own = branchesOf(node.data) ?? [{ id: undefined, label: "output" }];
   return hasErrorBranch(node.data) ? [...own, { id: ERROR_BRANCH, label: "error" }] : own;
@@ -97,7 +100,7 @@ export function addFromPalette(
   graph: Graph,
   kind: NodeKind,
   from: FlowNode | undefined,
-  fallback: { x: number; y: number },
+  fallback: Point,
 ): Graph & { added: FlowNode } {
   if (from && hasOutput(from) && !branchesOf(from.data) && kind !== "trigger") {
     return addNodeAfter(graph, from, kind);
@@ -107,11 +110,7 @@ export function addFromPalette(
 }
 
 /** Adds a node of `kind` at a position on the canvas, selected and unconnected. */
-export function addNodeAt(
-  graph: Graph,
-  kind: NodeKind,
-  position: { x: number; y: number },
-): Graph & { added: FlowNode } {
+export function addNodeAt(graph: Graph, kind: NodeKind, position: Point): Graph & { added: FlowNode } {
   const node = { ...makeNode(kind, position), selected: true };
   return { nodes: [...deselected(graph.nodes), node], edges: graph.edges, added: node };
 }

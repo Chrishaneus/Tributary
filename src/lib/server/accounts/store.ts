@@ -44,7 +44,14 @@ export async function listAccounts(): Promise<AccountSummary[]> {
       ...(a.provider === "meta"
         ? {
             pages: (
-              (a.extra?.pages as { id: string; name: string; instagram?: { id: string; username: string } }[]) ?? []
+              (a.extra?.pages as {
+                id: string;
+                name: string;
+                instagram?: {
+                  id: string;
+                  username: string;
+                };
+              }[]) ?? []
             ).map(({ id, name, instagram }) => ({ id, name, ...(instagram ? { instagram } : {}) })),
           }
         : {}),

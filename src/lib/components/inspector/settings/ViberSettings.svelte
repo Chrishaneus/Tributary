@@ -11,7 +11,11 @@
     nodeId,
     config: vb,
     set,
-  }: { nodeId: string; config: ViberConfig; set: (patch: Partial<ViberConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: ViberConfig;
+    set: (patch: Partial<ViberConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

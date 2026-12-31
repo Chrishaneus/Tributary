@@ -14,7 +14,11 @@
     nodeId,
     config: ms,
     set,
-  }: { nodeId: string; config: MessengerConfig; set: (patch: Partial<MessengerConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: MessengerConfig;
+    set: (patch: Partial<MessengerConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

@@ -85,7 +85,15 @@
   import { setNodeIssues } from "#lib/client/state/issues.svelte.ts";
   import { autoLayout } from "#lib/common/layout.ts";
   import { RunSession } from "#lib/client/state/run-session.svelte.ts";
-  import type { NodeKind, Preset, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/common/types.ts";
+  import type {
+    NodeKind,
+    Preset,
+    Workflow,
+    WorkflowEdge,
+    WorkflowNode,
+    WorkflowNodeData,
+    Point,
+  } from "#lib/common/types.ts";
   import { UndoHistory } from "#lib/client/state/undo-history.svelte.ts";
   import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
   import {
@@ -347,7 +355,7 @@
     return copied > 0;
   }
 
-  function paste(at?: { x: number; y: number }): boolean {
+  function paste(at?: Point): boolean {
     const pasted = clipboard.paste(at);
     if (!pasted) return false;
     nodes = [...nodes.map((n) => ({ ...n, selected: false })), ...pasted.nodes];
@@ -683,7 +691,7 @@
    * (and are connected to it) or in the middle of the view, moved down until they don't overlap anything.
    */
   /** Adds a node from the palette: at a dropped position, or after (and connected to) the selected node. */
-  function addNode(kind: NodeKind, position?: { x: number; y: number }) {
+  function addNode(kind: NodeKind, position?: Point) {
     const result = position
       ? addNodeAt({ nodes, edges }, kind, position)
       : addFromPalette(

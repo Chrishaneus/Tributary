@@ -12,7 +12,11 @@
     nodeId,
     config: azure,
     set,
-  }: { nodeId: string; config: AzureConfig; set: (patch: Partial<AzureConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: AzureConfig;
+    set: (patch: Partial<AzureConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
   const storage = $derived(azure.action.startsWith("blob-"));

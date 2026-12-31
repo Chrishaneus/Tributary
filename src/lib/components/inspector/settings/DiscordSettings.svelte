@@ -3,8 +3,15 @@
   import type { DiscordConfig } from "#lib/common/types.ts";
 
   /** Settings fields of Discord message nodes. */
-  let { nodeId, config, set }: { nodeId: string; config: DiscordConfig; set: (patch: Partial<DiscordConfig>) => void } =
-    $props();
+  let {
+    nodeId,
+    config,
+    set,
+  }: {
+    nodeId: string;
+    config: DiscordConfig;
+    set: (patch: Partial<DiscordConfig>) => void;
+  } = $props();
 </script>
 
 <ChatWebhookFields {nodeId} {config} {set}>

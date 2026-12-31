@@ -1,3 +1,4 @@
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall } from "#lib/server/accounts/connect.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
 import type { NetPolicy } from "#lib/server/security/network-guard.ts";
@@ -18,10 +19,15 @@ function checkErrors(data: Record<string, unknown>, what: string) {
 /** Submits a post to a subreddit, comments on a post or comment, or reads a subreddit's newest posts. */
 export async function runReddit(
   c: RedditConfig,
-  filled: { title: string; text: string; url: string; thingId: string },
+  filled: {
+    title: string;
+    text: string;
+    url: string;
+    thingId: string;
+  },
   signal: AbortSignal,
   policy: NetPolicy,
-): Promise<{ text: string; meta: Record<string, unknown> }> {
+): Promise<TextResult> {
   const { account, token } = await accountFor(c.account, "reddit", policy, signal);
   const headers = { "user-agent": redditAgent(account.name) };
   const subreddit = c.subreddit.trim().replace(/^\/?r\//, "");

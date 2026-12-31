@@ -9,7 +9,11 @@
     nodeId,
     config: trigger,
     set,
-  }: { nodeId: string; config: TriggerConfig; set: (patch: Partial<TriggerConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: TriggerConfig;
+    set: (patch: Partial<TriggerConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

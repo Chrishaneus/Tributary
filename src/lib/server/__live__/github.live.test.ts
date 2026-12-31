@@ -36,7 +36,13 @@ const git = async (patch: Partial<GitRequest>) => {
 };
 
 /** Calls GitHub's API directly, for setting up and cleaning up around the node. */
-async function api(path: string, init: { method?: string; body?: unknown } = {}) {
+async function api(
+  path: string,
+  init: {
+    method?: string;
+    body?: unknown;
+  } = {},
+) {
   const response = await fetch(`${API}/repos/${REPO}${path}`, {
     method: init.method ?? "GET",
     headers: {
@@ -57,7 +63,10 @@ const branches: string[] = [];
 const issues: number[] = [];
 
 /** Makes a branch off the default branch with one new file on it. */
-async function branchWithFile(name: string): Promise<{ branch: string; file: string }> {
+async function branchWithFile(name: string): Promise<{
+  branch: string;
+  file: string;
+}> {
   const branch = `live-${name}-${runId}`;
   const { default_branch: base } = await api("");
   const { object } = await api(`/git/ref/heads/${encodeURIComponent(base)}`);

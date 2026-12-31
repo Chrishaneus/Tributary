@@ -29,7 +29,12 @@ export function toOption(model: Anthropic.ModelInfo): ModelOption {
 }
 
 const MODEL_LIST_TTL_MS = 60 * 60 * 1000;
-let modelCache: { list: ModelList; at: number } | undefined;
+let modelCache:
+  | {
+      list: ModelList;
+      at: number;
+    }
+  | undefined;
 
 /**
  * Models this account can use, from the Models API, cached for an hour. Falls back to the built-in

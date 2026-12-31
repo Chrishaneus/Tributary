@@ -1,9 +1,15 @@
 import type { WorkflowNodeData } from "#lib/common/types/nodes.ts";
 
+/** A place on the canvas. */
+export interface Point {
+  x: number;
+  y: number;
+}
+
 export interface WorkflowNode {
   id: string;
   type: "workflow";
-  position: { x: number; y: number };
+  position: Point;
   data: WorkflowNodeData;
 }
 
@@ -26,7 +32,11 @@ export interface Workflow {
   /** Present when the workflow can be started by POST /api/hooks/<id> with this token. */
   webhook?: { token: string };
   /** Runs the saved workflow on a cron schedule while the server is running. */
-  schedule?: { enabled: boolean; cron: string; input: string };
+  schedule?: {
+    enabled: boolean;
+    cron: string;
+    input: string;
+  };
   /** Offers the saved workflow as a tool to MCP clients through /mcp. */
   mcp?: { enabled: boolean };
   /** The model of Claude, Classify and Agent nodes that don't choose their own; empty or missing for the server's. */

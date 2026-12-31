@@ -26,7 +26,13 @@ export interface ListCommands {
 /** A saved workflow in the sidebar. */
 export function workflowMenu(
   workflow: Workflow,
-  { isOpen, hasDraft }: { isOpen: boolean; hasDraft: boolean },
+  {
+    isOpen,
+    hasDraft,
+  }: {
+    isOpen: boolean;
+    hasDraft: boolean;
+  },
   c: ListCommands,
 ): MenuEntry[] {
   return groups(

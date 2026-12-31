@@ -11,7 +11,11 @@
     nodeId,
     config: condition,
     set,
-  }: { nodeId: string; config: ConditionConfig; set: (patch: Partial<ConditionConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: ConditionConfig;
+    set: (patch: Partial<ConditionConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>

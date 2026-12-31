@@ -8,7 +8,13 @@
     checked,
     onchange,
     class: className,
-  }: { id: string; label: string; checked: boolean; onchange: (value: boolean) => void; class?: string } = $props();
+  }: {
+    id: string;
+    label: string;
+    checked: boolean;
+    onchange: (value: boolean) => void;
+    class?: string;
+  } = $props();
 </script>
 
 <!-- A checkbox with its label. -->

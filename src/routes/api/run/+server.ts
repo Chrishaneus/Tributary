@@ -8,7 +8,10 @@ import type { RequestHandler } from "./$types";
 
 /** Runs a workflow and streams RunEvents back as newline-delimited JSON. */
 export const POST: RequestHandler = async ({ request }) => {
-  const payload = await readJson<{ workflow?: unknown; input?: unknown }>(request);
+  const payload = await readJson<{
+    workflow?: unknown;
+    input?: unknown;
+  }>(request);
   if (payload.workflow === undefined) error(400, "Missing workflow");
   if (payload.input !== undefined && typeof payload.input !== "string") error(400, "input must be text.");
   const workflow = workflowOr400(payload.workflow);

@@ -13,7 +13,11 @@
     nodeId,
     config: git,
     set,
-  }: { nodeId: string; config: GitConfig; set: (patch: Partial<GitConfig>) => void } = $props();
+  }: {
+    nodeId: string;
+    config: GitConfig;
+    set: (patch: Partial<GitConfig>) => void;
+  } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 
@@ -40,27 +44,31 @@
   const phab = $derived(git.provider === "phabricator");
   const request = $derived(REQUEST[git.provider]);
 
-  const actions = $derived.by((): { value: Action; label: string }[] =>
-    phab
-      ? [
-          { value: "list-issues", label: "List open tasks" },
-          { value: "get-pr", label: "Get a revision" },
-          { value: "create-issue", label: "Create a task" },
-          { value: "comment", label: "Comment on a task or revision" },
-          { value: "create-pr", label: "Create a revision" },
-          { value: "update-pr", label: "Update a revision" },
-        ]
-      : [
-          { value: "get-file", label: "Read a file" },
-          { value: "list-issues", label: "List open issues" },
-          { value: "get-pr", label: `Get a ${request}` },
-          { value: "create-issue", label: "Create an issue" },
-          { value: "comment", label: "Comment on an issue" },
-          { value: "comment-pr", label: `Comment on a ${request}` },
-          { value: "create-pr", label: `Create a ${request}` },
-          { value: "update-pr", label: `Update a ${request}` },
-          { value: "merge-pr", label: `Merge a ${request}` },
-        ],
+  const actions = $derived.by(
+    (): {
+      value: Action;
+      label: string;
+    }[] =>
+      phab
+        ? [
+            { value: "list-issues", label: "List open tasks" },
+            { value: "get-pr", label: "Get a revision" },
+            { value: "create-issue", label: "Create a task" },
+            { value: "comment", label: "Comment on a task or revision" },
+            { value: "create-pr", label: "Create a revision" },
+            { value: "update-pr", label: "Update a revision" },
+          ]
+        : [
+            { value: "get-file", label: "Read a file" },
+            { value: "list-issues", label: "List open issues" },
+            { value: "get-pr", label: `Get a ${request}` },
+            { value: "create-issue", label: "Create an issue" },
+            { value: "comment", label: "Comment on an issue" },
+            { value: "comment-pr", label: `Comment on a ${request}` },
+            { value: "create-pr", label: `Create a ${request}` },
+            { value: "update-pr", label: `Update a ${request}` },
+            { value: "merge-pr", label: `Merge a ${request}` },
+          ],
   );
 
   /** The closest action Phabricator has to each one it lacks. */
@@ -82,7 +90,12 @@
     });
   }
 
-  const mergeMethods = $derived<{ value: GitConfig["mergeMethod"]; label: string }[]>([
+  const mergeMethods = $derived<
+    {
+      value: GitConfig["mergeMethod"];
+      label: string;
+    }[]
+  >([
     { value: "merge", label: "Merge commit" },
     { value: "squash", label: "Squash into one commit" },
     ...(git.provider === "github" ? [{ value: "rebase" as const, label: "Rebase onto the target" }] : []),
@@ -99,7 +112,12 @@
 
   // The Select can't hold an empty value, so "leave it" has a stand-in.
   type StateChoice = "keep" | "close" | "reopen";
-  const stateOptions = $derived<{ value: StateChoice; label: string }[]>([
+  const stateOptions = $derived<
+    {
+      value: StateChoice;
+      label: string;
+    }[]
+  >([
     { value: "keep", label: "Leave as it is" },
     { value: "close", label: phab ? "Abandon" : "Close" },
     { value: "reopen", label: phab ? "Reclaim (reopen)" : "Reopen" },

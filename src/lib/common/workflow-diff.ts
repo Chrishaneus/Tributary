@@ -3,14 +3,23 @@ import type { Workflow } from "#lib/common/types.ts";
 type Shape = Pick<Workflow, "name" | "description" | "nodes" | "edges">;
 
 export interface WorkflowDiff {
-  renamed?: { from: string; to: string };
+  renamed?: {
+    from: string;
+    to: string;
+  };
   describedDifferently: boolean;
   /** Labels of the nodes added and removed. */
   added: string[];
   removed: string[];
   /** Nodes kept but changed: the label, and what changed (settings by name). */
-  changed: { label: string; what: string[] }[];
-  connections: { added: number; removed: number };
+  changed: {
+    label: string;
+    what: string[];
+  }[];
+  connections: {
+    added: number;
+    removed: number;
+  };
 }
 
 const edgeKey = (e: Workflow["edges"][number]) => `${e.source}|${e.sourceHandle ?? ""}|${e.target}`;
