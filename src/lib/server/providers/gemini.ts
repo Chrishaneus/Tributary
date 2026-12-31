@@ -120,12 +120,17 @@ function requestBody(request: ChatRequest) {
 }
 
 /** Reads a streamed reply to its end, passing its text on as it arrives. */
-async function readReply(
-  response: Response,
-  provider: ProviderConfig,
-  requestedModel: string,
-  onText: (delta: string) => void,
-): Promise<ChatReply> {
+async function readReply({
+  response,
+  provider,
+  requestedModel,
+  onText,
+}: {
+  response: Response;
+  provider: ProviderConfig;
+  requestedModel: string;
+  onText: (delta: string) => void;
+}): Promise<ChatReply> {
   const parts: Part[] = [];
   let text = "";
   let finish = "";
@@ -175,12 +180,17 @@ async function readReply(
   return { text, toolCalls, stop, usage, model, raw: { role: "model", parts } };
 }
 
-export async function chatGemini(
-  provider: ProviderConfig,
-  request: ChatRequest,
-  onText: (delta: string) => void,
-  signal: AbortSignal,
-): Promise<ChatReply> {
+export async function chatGemini({
+  provider,
+  request,
+  onText,
+  signal,
+}: {
+  provider: ProviderConfig;
+  request: ChatRequest;
+  onText: (delta: string) => void;
+  signal: AbortSignal;
+}): Promise<ChatReply> {
   const response = await guardedFetch(
     `${API}/${modelPath(request.model)}:streamGenerateContent?alt=sse`,
     { method: "POST", headers: headers(provider), body: JSON.stringify(requestBody(request)), signal },
@@ -188,7 +198,7 @@ export async function chatGemini(
   );
   if (!response.ok) throw await failure(response, name(provider));
 
-  return readReply(response, provider, request.model, onText);
+  return readReply({ response, provider, requestedModel: request.model, onText });
 }
 
 interface GeminiModel {
@@ -225,13 +235,19 @@ export async function listGeminiModels(provider: ProviderConfig, signal: AbortSi
 const EMBED_BATCH = 100;
 
 /** Embeddings of `texts`, in order. */
-export async function embedGemini(
-  provider: ProviderConfig,
-  model: string,
-  texts: string[],
-  taskType: "RETRIEVAL_QUERY" | "RETRIEVAL_DOCUMENT",
-  signal: AbortSignal,
-): Promise<{
+export async function embedGemini({
+  provider,
+  model,
+  texts,
+  taskType,
+  signal,
+}: {
+  provider: ProviderConfig;
+  model: string;
+  texts: string[];
+  taskType: "RETRIEVAL_QUERY" | "RETRIEVAL_DOCUMENT";
+  signal: AbortSignal;
+}): Promise<{
   vectors: number[][];
   tokens: number;
 }> {

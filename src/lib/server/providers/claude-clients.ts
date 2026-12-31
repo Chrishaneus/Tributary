@@ -66,13 +66,18 @@ export function refusalFallbackModel(provider: ProviderConfig, model: string): s
  * provider's refusal fallback model through the SDK's client-side middleware, since server-side fallbacks
  * are only on the Claude API.
  */
-export async function claudeClient(
-  provider: ProviderConfig,
-  model: string,
-  signal: AbortSignal,
+export async function claudeClient({
+  provider,
+  model,
+  signal,
+  policy,
+}: {
+  provider: ProviderConfig;
+  model: string;
+  signal: AbortSignal;
   /** The app's network rules, for Vertex AI's sign-in with a service account key. */
-  policy: () => NetPolicy,
-): Promise<ClaudeClient> {
+  policy: () => NetPolicy;
+}): Promise<ClaudeClient> {
   const fallback = refusalFallbackModel(provider, model);
   const fallbacks = fallback ? { middleware: [betaRefusalFallbackMiddleware([{ model: fallback }])] } : {};
   switch (provider.kind) {

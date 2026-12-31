@@ -86,12 +86,18 @@ function checkJson(text: string, wasCutOff: boolean, whose: string) {
 /** The step on another model maker's provider. */
 async function runWithChatModel(step: ClaudeStep, provider: ProviderConfig): Promise<ClaudeResult> {
   const { config, prompt, system, schema, onText, signal } = step;
-  const reply = await runChatModel(
+  const reply = await runChatModel({
     provider,
-    { model: config.model, system, maxTokens: config.maxTokens, schema, messages: [{ role: "user", text: prompt }] },
+    request: {
+      model: config.model,
+      system,
+      maxTokens: config.maxTokens,
+      schema,
+      messages: [{ role: "user", text: prompt }],
+    },
     onText,
     signal,
-  );
+  });
 
   const truncated = reply.stop === "max_tokens";
   if (schema) checkJson(reply.text, truncated, "The model's");
@@ -158,7 +164,7 @@ interface ClaudeAnswer {
 /** Sends the prompt. A server-tool turn can pause; it's resent unchanged so the server resumes, a few times at most. */
 async function askClaude(step: ClaudeStep, provider: ProviderConfig): Promise<ClaudeAnswer> {
   const { config, prompt, system, schema, signal } = step;
-  const client = await claudeClient(provider, config.model, signal, netPolicy);
+  const client = await claudeClient({ provider, model: config.model, signal, policy: netPolicy });
   const tools = webToolsFor(provider.kind, config.webSearch, config.webFetch);
 
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: prompt }];

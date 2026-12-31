@@ -106,7 +106,12 @@ async function runToolCalls(run: AgentRun, calls: Anthropic.Beta.BetaToolUseBloc
 /** The agent on Claude through Anthropic's Messages API, on Anthropic's own servers or a cloud. */
 async function runClaudeAgent(run: AgentRun, provider: ProviderConfig): Promise<TextResult> {
   const { config, task, toolContext, toolCalls } = run;
-  const client = await claudeClient(provider, config.model, toolContext.signal, () => toolContext.policy);
+  const client = await claudeClient({
+    provider,
+    model: config.model,
+    signal: toolContext.signal,
+    policy: () => toolContext.policy,
+  });
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: task }];
   const usage = noUsage();
   let container: string | undefined;
@@ -231,7 +236,7 @@ async function runChatAgent(run: AgentRun, provider: ProviderConfig): Promise<Te
       noToolCalls: turns >= config.maxTurns,
     };
 
-    const reply = await runChatModel(provider, request, callbacks.onText, toolContext.signal);
+    const reply = await runChatModel({ provider, request, onText: callbacks.onText, signal: toolContext.signal });
     usage.input += reply.usage.input;
     usage.output += reply.usage.output;
 

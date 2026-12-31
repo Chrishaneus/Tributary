@@ -80,11 +80,17 @@ async function embed(
 }> {
   if (provider.kind === "openai") {
     const { embedOpenAI } = await import("#lib/server/providers/openai.ts");
-    return embedOpenAI(provider, model, texts, signal);
+    return embedOpenAI({ provider, model, texts, signal });
   }
 
   const { embedGemini } = await import("#lib/server/providers/gemini.ts");
-  return embedGemini(provider, model, texts, kind === "query" ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT", signal);
+  return embedGemini({
+    provider,
+    model,
+    texts,
+    taskType: kind === "query" ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT",
+    signal,
+  });
 }
 
 /** Ranks the items by how alike they are to the query; outputs the top ones with their scores. */

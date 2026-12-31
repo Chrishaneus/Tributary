@@ -57,11 +57,17 @@ describe("Claude on the clouds", () => {
       apiKeySecret: "TEST_BEDROCK_KEY",
     };
 
-    expect(await claudeClient(bedrock, "claude-opus-5-5", signal, policy)).toBeInstanceOf(AnthropicBedrockMantle);
-    expect(await claudeClient(bedrock, "claude-opus-5-6", signal, policy)).toBeInstanceOf(AnthropicBedrock);
+    expect(await claudeClient({ provider: bedrock, model: "claude-opus-5-5", signal, policy })).toBeInstanceOf(
+      AnthropicBedrockMantle,
+    );
+    expect(await claudeClient({ provider: bedrock, model: "claude-opus-5-6", signal, policy })).toBeInstanceOf(
+      AnthropicBedrock,
+    );
 
     const vertex = { id: "gcp", kind: "vertex" as const, label: "", region: "global", projectId: "acme" };
-    expect(await claudeClient(vertex, "claude-opus-5-6", signal, policy)).toBeInstanceOf(AnthropicVertex);
+    expect(await claudeClient({ provider: vertex, model: "claude-opus-5-6", signal, policy })).toBeInstanceOf(
+      AnthropicVertex,
+    );
 
     const foundry = {
       id: "az",
@@ -71,10 +77,12 @@ describe("Claude on the clouds", () => {
       apiKeySecret: "TEST_FOUNDRY_KEY",
     };
 
-    expect(await claudeClient(foundry, "claude-opus-5-5", signal, policy)).toBeInstanceOf(AnthropicFoundry);
-    await expect(claudeClient({ ...foundry, apiKeySecret: "MISSING" }, "m", signal, policy)).rejects.toThrow(
-      "The secret MISSING isn't set",
+    expect(await claudeClient({ provider: foundry, model: "claude-opus-5-5", signal, policy })).toBeInstanceOf(
+      AnthropicFoundry,
     );
+    await expect(
+      claudeClient({ provider: { ...foundry, apiKeySecret: "MISSING" }, model: "m", signal, policy }),
+    ).rejects.toThrow("The secret MISSING isn't set");
   });
 });
 

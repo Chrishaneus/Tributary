@@ -156,12 +156,17 @@ function toolCallsFrom(calls: PartialCall[]): ChatToolCall[] {
 }
 
 /** Reads a streamed reply to its end, passing its text on as it arrives. */
-async function readReply(
-  response: Response,
-  provider: ProviderConfig,
-  requestedModel: string,
-  onText: (delta: string) => void,
-): Promise<ChatReply> {
+async function readReply({
+  response,
+  provider,
+  requestedModel,
+  onText,
+}: {
+  response: Response;
+  provider: ProviderConfig;
+  requestedModel: string;
+  onText: (delta: string) => void;
+}): Promise<ChatReply> {
   let text = "";
   let model = requestedModel;
   let finish = "";
@@ -204,12 +209,17 @@ async function readReply(
   return { text, toolCalls, stop: stopReason(finish, toolCalls.length > 0), usage, model };
 }
 
-export async function chatOpenAI(
-  provider: ProviderConfig,
-  request: ChatRequest,
-  onText: (delta: string) => void,
-  signal: AbortSignal,
-): Promise<ChatReply> {
+export async function chatOpenAI({
+  provider,
+  request,
+  onText,
+  signal,
+}: {
+  provider: ProviderConfig;
+  request: ChatRequest;
+  onText: (delta: string) => void;
+  signal: AbortSignal;
+}): Promise<ChatReply> {
   const url = `${base(provider)}/chat/completions`;
   const response = await guardedFetch(
     url,
@@ -218,7 +228,7 @@ export async function chatOpenAI(
   );
   if (!response.ok) throw await failure(response, name(provider));
 
-  return readReply(response, provider, request.model, onText);
+  return readReply({ response, provider, requestedModel: request.model, onText });
 }
 
 /** Model ids the server offers for chat (embedding, speech and image models are left out). */
@@ -240,12 +250,17 @@ const OTHER_MODEL = /embed|tts|whisper|dall-e|moderation|image|audio|realtime|tr
 export const isChatModelId = (id: string) => !OTHER_MODEL.test(id);
 
 /** Embeddings of `texts`, in order, with the tokens used. */
-export async function embedOpenAI(
-  provider: ProviderConfig,
-  model: string,
-  texts: string[],
-  signal: AbortSignal,
-): Promise<{
+export async function embedOpenAI({
+  provider,
+  model,
+  texts,
+  signal,
+}: {
+  provider: ProviderConfig;
+  model: string;
+  texts: string[];
+  signal: AbortSignal;
+}): Promise<{
   vectors: number[][];
   tokens: number;
 }> {

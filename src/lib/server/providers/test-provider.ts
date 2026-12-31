@@ -29,7 +29,7 @@ export async function testProvider(p: ProviderConfig, signal = AbortSignal.timeo
     case "vertex":
     case "foundry": {
       const model = testModel(p);
-      const client = await claudeClient(p, model, signal, netPolicy);
+      const client = await claudeClient({ provider: p, model, signal, policy: netPolicy });
       const reply = await client.beta.messages.create(
         {
           model: platformModelId(p.kind, model),

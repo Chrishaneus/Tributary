@@ -136,22 +136,27 @@ export async function failure(response: Response, name: string): Promise<Provide
 }
 
 /** Sends a chat request to an OpenAI-compatible or Gemini provider. */
-export async function runChatModel(
-  provider: ProviderConfig,
-  request: ChatRequest,
-  onText: (delta: string) => void,
-  signal: AbortSignal,
-): Promise<ChatReply> {
+export async function runChatModel({
+  provider,
+  request,
+  onText,
+  signal,
+}: {
+  provider: ProviderConfig;
+  request: ChatRequest;
+  onText: (delta: string) => void;
+  signal: AbortSignal;
+}): Promise<ChatReply> {
   if (!request.model.trim()) throw new Error("Choose the model to use.");
 
   if (provider.kind === "openai") {
     const { chatOpenAI } = await import("#lib/server/providers/openai.ts");
-    return chatOpenAI(provider, request, onText, signal);
+    return chatOpenAI({ provider, request, onText, signal });
   }
 
   if (provider.kind === "gemini") {
     const { chatGemini } = await import("#lib/server/providers/gemini.ts");
-    return chatGemini(provider, request, onText, signal);
+    return chatGemini({ provider, request, onText, signal });
   }
 
   throw new Error(`${provider.kind} isn't a chat provider.`);
