@@ -7,7 +7,7 @@
   import PresetList from "#lib/components/editor/PresetList.svelte";
   import { NODE_META, PALETTE } from "#lib/common/constants/node-catalog.ts";
   import type { NodeKind, Preset, Workflow } from "#lib/common/types.ts";
-  import { DRAG_TYPE } from "#lib/client/editor/drag.ts";
+  import { DRAG_TYPE } from "#lib/client/nodes/drag.ts";
   import { draftTime, type Draft } from "#lib/client/editor/drafts.ts";
 
   interface Props {

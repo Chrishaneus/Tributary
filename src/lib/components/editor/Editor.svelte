@@ -6,7 +6,7 @@
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { api } from "#lib/client/api.ts";
-  import { NodeClipboard } from "#lib/client/editor/clipboard.ts";
+  import { NodeClipboard } from "#lib/client/nodes/clipboard.ts";
   import {
     edgeMenu,
     nodeMenu,
@@ -31,7 +31,7 @@
   import { modelOptions } from "#lib/client/editor/menu/nodes/shared.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
   import { fieldId } from "#lib/components/inspector/fields.ts";
-  import type { Graph } from "#lib/client/editor/types.ts";
+  import type { Graph, FlowNode } from "#lib/client/nodes/types.ts";
   import { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
   import { renaming } from "#lib/client/state/renaming.svelte.ts";
   import CanvasMenu from "#lib/components/editor/CanvasMenu.svelte";
@@ -63,8 +63,7 @@
   import WorkflowEdgeView from "#lib/components/editor/WorkflowEdge.svelte";
   import WorkflowNodeView from "#lib/components/editor/WorkflowNode.svelte";
   import { NODE_META } from "#lib/common/constants/node-catalog.ts";
-  import { DRAG_TYPE } from "#lib/client/editor/drag.ts";
-  import type { FlowNode } from "#lib/client/types.ts";
+  import { DRAG_TYPE } from "#lib/client/nodes/drag.ts";
   import { setNodeIssues } from "#lib/client/state/issues.svelte.ts";
   import { RunSession } from "#lib/client/state/run-session.svelte.ts";
   import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";

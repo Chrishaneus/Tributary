@@ -9,7 +9,7 @@
   import { renaming } from "#lib/client/state/renaming.svelte.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
   import { effectiveModel, providerOf } from "#lib/client/state/model-list.svelte.ts";
-  import type { FlowNode } from "#lib/client/types.ts";
+  import type { FlowNode } from "#lib/client/nodes/types.ts";
 
   let { id, data, selected }: NodeProps<FlowNode> = $props();
 

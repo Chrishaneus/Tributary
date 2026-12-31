@@ -102,10 +102,13 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
 
 - **Server-only code** goes in `src/lib/server/`. SvelteKit refuses to bundle it for the browser.
 - **Browser-only code** goes in `src/lib/client/`, and reactive stores in `src/lib/client/state/`.
-- **Code used by both sides** (types, validation, the graph helpers) goes in `src/lib/common/`. It must
+- **Code used by both sides** (types, validation) goes in `src/lib/common/`. It must
   not import from `src/lib/server/` or `src/lib/client/`.
 - **Constants** shared by both sides (limits, formats, lists of choices) go in `src/lib/common/constants/`, one file
   per topic, and are imported from there.
+- **Code only about nodes and their connections** goes in the `nodes/` directory of its side: `src/lib/common/nodes/`,
+  `src/lib/client/nodes/`, `src/lib/components/nodes/` or `src/lib/server/nodes/`. Constants and types stay in
+  `src/lib/common/constants/` and `src/lib/common/types/`.
 - **The editor's state** is in `src/lib/client/editor/`: `open-workflow.svelte.ts` holds the workflow on the
   canvas, its selection and its undo steps, and `documents.svelte.ts` opens, saves and deletes workflows.
   `Editor.svelte` connects them to the page.

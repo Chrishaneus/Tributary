@@ -1,5 +1,5 @@
 import type { Edge } from "@xyflow/svelte";
-import { followRenames, knownLabels } from "#lib/client/editor/follow-renames.ts";
+import { followRenames, knownLabels } from "#lib/client/nodes/follow-renames.ts";
 import {
   addFromPalette,
   addNodeAfter,
@@ -10,11 +10,12 @@ import {
   duplicateNodes,
   insertOnEdge,
   selectedIn,
-} from "#lib/client/editor/node-actions.ts";
-import type { Alignment, Graph } from "#lib/client/editor/types.ts";
-import type { FlowNode, Clip, WorkflowMeta } from "#lib/client/types.ts";
+} from "#lib/client/nodes/node-actions.ts";
+import type { Alignment, Graph, FlowNode, Clip } from "#lib/client/nodes/types.ts";
+import type { WorkflowMeta } from "#lib/client/types.ts";
 import { UndoHistory } from "#lib/client/state/undo-history.svelte.ts";
-import { toWorkflow, withDefaultSettings } from "#lib/client/workflow-factory.ts";
+import { toWorkflow } from "#lib/client/workflow-factory.ts";
+import { withDefaultSettings } from "#lib/client/nodes/node-factory.ts";
 import { autoLayout } from "#lib/common/nodes/layout.ts";
 import { hasModel } from "#lib/common/nodes/specs/index.ts";
 import type { NodeKind, Point, Workflow, WorkflowNodeData } from "#lib/common/types.ts";

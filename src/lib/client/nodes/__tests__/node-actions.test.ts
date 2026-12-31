@@ -10,9 +10,9 @@ import {
   duplicateNodes,
   insertOnEdge,
   outputsOf,
-} from "#lib/client/editor/node-actions.ts";
-import type { FlowNode } from "#lib/client/types.ts";
-import { makeNode } from "#lib/client/workflow-factory.ts";
+} from "#lib/client/nodes/node-actions.ts";
+import type { FlowNode } from "#lib/client/nodes/types.ts";
+import { makeNode } from "#lib/client/nodes/node-factory.ts";
 import type { NodeKind } from "#lib/common/types.ts";
 
 const at = (

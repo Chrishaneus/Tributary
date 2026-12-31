@@ -620,9 +620,11 @@ src/
     client/                   Browser only
       api.ts, files.ts        Calls to the API, import and export
       api/                    Sends the requests and reads streamed replies; the replies' types
+      nodes/                  Everything about nodes on the canvas: making them, canvas actions, copy and
+                              paste, placeholders that follow renames, the path a run took
       editor/                 The open workflow (open-workflow), opening and saving (documents),
-                              drafts, canvas actions, keyboard shortcuts, clipboard, and the
-                              right-click menus (menu/, with each node kind's own items in menu/nodes/)
+                              drafts, keyboard shortcuts, and the right-click menus (menu/, with each
+                              node kind's own items in menu/nodes/)
       state/                  Reactive stores: run state, problems, model list, undo history
     components/
       editor/                 Editor, TopBar, Sidebar, SidePanel, the canvas node

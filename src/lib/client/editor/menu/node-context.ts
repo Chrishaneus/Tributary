@@ -1,4 +1,4 @@
-import type { FlowNode } from "#lib/client/types.ts";
+import type { FlowNode } from "#lib/client/nodes/types.ts";
 import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
 import type { NodeConfigMap, NodeKind } from "#lib/common/types.ts";
 

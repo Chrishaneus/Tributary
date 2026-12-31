@@ -1,7 +1,4 @@
-import type { Edge, Node } from "@xyflow/svelte";
-import type { Workflow, WorkflowNodeData } from "#lib/common/types.ts";
-
-export type FlowNode = Node<WorkflowNodeData, "workflow">;
+import type { Workflow } from "#lib/common/types.ts";
 
 export interface RunLogEntry {
   time: string;
@@ -12,9 +9,3 @@ export interface RunLogEntry {
 }
 
 export type WorkflowMeta = Omit<Workflow, "nodes" | "edges" | "updatedAt">;
-
-/** Nodes and the connections between them, copied from the canvas. */
-export interface Clip {
-  nodes: FlowNode[];
-  edges: Edge[];
-}

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { FlowNode, WorkflowMeta } from "#lib/client/types.ts";
+  import type { WorkflowMeta } from "#lib/client/types.ts";
+  import type { FlowNode } from "#lib/client/nodes/types.ts";
   import type { RunSession } from "#lib/client/state/run-session.svelte.ts";
   import Inspector from "#lib/components/inspector/Inspector.svelte";
   import RunHistory from "#lib/components/run/RunHistory.svelte";
