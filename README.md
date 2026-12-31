@@ -617,16 +617,17 @@ src/
       graph.ts, layout.ts     Run order, Tidy up layout
     client/                   Browser only
       api.ts, files.ts        Calls to the API, import and export
-      editor/                 Keyboard shortcuts, clipboard, unsaved changes and drafts, canvas
-                              actions, and the right-click menus (menu/, with each node kind's
-                              own items in menu/nodes/)
+      api/                    Sends the requests and reads streamed replies; the replies' types
+      editor/                 The open workflow (open-workflow), opening and saving (documents),
+                              drafts, canvas actions, keyboard shortcuts, clipboard, and the
+                              right-click menus (menu/, with each node kind's own items in menu/nodes/)
       state/                  Reactive stores: run state, problems, model list, undo history
     components/
       editor/                 Editor, TopBar, Sidebar, SidePanel, the canvas node
       inspector/              Node settings: one component per kind in settings/, shared fields
       run/                    Run panel, schedule, history
       settings/               The settings page (MCP servers)
-      controls/               Small shared controls (Choice, Section)
+      controls/               Shared controls: labelled fields, Choice, Section, Dialog
       ui/                     shadcn-svelte components (generated; not linted or reformatted)
     server/                   Server only
       engine/                 Runs workflows: scheduler, retries, per-item runs, templates

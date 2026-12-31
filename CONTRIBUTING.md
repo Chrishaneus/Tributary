@@ -104,6 +104,10 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
 - **Browser-only code** goes in `src/lib/client/`, and reactive stores in `src/lib/client/state/`.
 - **Code used by both sides** (types, validation, the graph helpers) goes in `src/lib/common/`. It must
   not import from `src/lib/server/` or `src/lib/client/`.
+- **The editor's state** is in `src/lib/client/editor/`: `open-workflow.svelte.ts` holds the workflow on the
+  canvas, its selection and its undo steps, and `documents.svelte.ts` opens, saves and deletes workflows.
+  `Editor.svelte` connects them to the page.
+- **Settings fields** use `TextField`, `TextareaField` and `NumberField` from `src/lib/components/controls/`.
 - **API endpoints** are `+server.ts` files under `src/routes/api/`. Endpoints that change data should
   read their body with `readJson` and parse workflows with `workflowOr400` from
   `#lib/server/request-body.ts`.
