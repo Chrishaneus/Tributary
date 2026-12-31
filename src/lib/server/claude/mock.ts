@@ -3,10 +3,14 @@ import type { ClaudeConfig } from "#lib/common/types.ts";
 
 /** Builds a placeholder value that matches a JSON Schema: the first enum value, empty text, 0, and so on. */
 function sampleFor(schema: unknown): unknown {
-  if (typeof schema !== "object" || schema === null) return null;
+  if (typeof schema !== "object" || schema === null) {
+    return null;
+  }
 
   const shape = schema as Record<string, unknown>;
-  if (Array.isArray(shape.enum)) return shape.enum[0];
+  if (Array.isArray(shape.enum)) {
+    return shape.enum[0];
+  }
 
   switch (shape.type) {
     case "object":
@@ -46,10 +50,14 @@ export async function runMock({
   onThinking: (delta: string) => void;
   signal: AbortSignal;
 }): Promise<ClaudeResult> {
-  if (config.showThinking) onThinking("Mock thinking: reading the prompt and planning a short reply.");
+  if (config.showThinking) {
+    onThinking("Mock thinking: reading the prompt and planning a short reply.");
+  }
   const text = schema ? JSON.stringify(sampleFor(schema)) : `[mock ${config.model}] ${prompt.slice(0, 200)}`;
   for (const word of text.split(/(?<= )/)) {
-    if (signal.aborted) throw new Error("Run cancelled.");
+    if (signal.aborted) {
+      throw new Error("Run cancelled.");
+    }
     onText(word);
     await new Promise((resolve) => setTimeout(resolve, 5));
   }

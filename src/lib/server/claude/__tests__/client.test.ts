@@ -84,7 +84,9 @@ describe("runClaude", () => {
   });
 
   it("gives up after too many resumes", async () => {
-    for (let i = 0; i < 10; i++) replies.push({ model: "m", stop_reason: "pause_turn", content: [], usage });
+    for (let i = 0; i < 10; i++) {
+      replies.push({ model: "m", stop_reason: "pause_turn", content: [], usage });
+    }
     await expect(run(config({ webSearch: true }))).rejects.toThrow(/still using web tools/);
     expect(requests).toHaveLength(6);
   });

@@ -1,8 +1,13 @@
 /** Reads a dot-separated path ("a.b.0") from parsed JSON. Returns undefined if any step is missing. */
-export function getPath(value: unknown, path: string): unknown {
+export function getPath(
+  value: unknown,
+  path: string,
+): unknown {
   let current = value;
   for (const key of path.split(".").filter(Boolean)) {
-    if (current === null || typeof current !== "object") return undefined;
+    if (current === null || typeof current !== "object") {
+      return undefined;
+    }
     current = (current as Record<string, unknown>)[key];
   }
 
@@ -11,7 +16,9 @@ export function getPath(value: unknown, path: string): unknown {
 
 /** A JSON value as text: empty when it's missing, and lists and objects as JSON. */
 export function valueAsText(value: unknown): string {
-  if (value === undefined || value === null) return "";
+  if (value === undefined || value === null) {
+    return "";
+  }
   return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
@@ -27,7 +34,11 @@ export function checkJsonSchema(text: string): {
     return { problems: ["The JSON schema is not valid JSON."] };
   }
 
-  if (typeof schema !== "object" || schema === null || Array.isArray(schema)) {
+  if (
+    typeof schema !== "object" ||
+    schema === null ||
+    Array.isArray(schema)
+  ) {
     return { problems: ["The JSON schema must be a JSON object."] };
   }
 

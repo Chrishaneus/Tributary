@@ -24,21 +24,33 @@ const STILL_CHECKING = new Set(["unchecked", "checking", "cannot_be_merged_reche
  * GitLab checks whether a merge request can be merged in the background, again whenever its target branch
  * moves, and refuses to merge until it knows. Waits for it a little.
  */
-async function waitUntilChecked(path: string, send: Send): Promise<void> {
+async function waitUntilChecked(
+  path: string,
+  send: Send,
+): Promise<void> {
   for (let tries = 0; tries < PREPARE_TRIES; tries++) {
     const status = json(await send({ method: "GET", path }));
-    if (!STILL_CHECKING.has(String(status.detailed_merge_status ?? status.merge_status))) break;
+    if (!STILL_CHECKING.has(String(status.detailed_merge_status ?? status.merge_status))) {
+      break;
+    }
     await new Promise((resolve) => setTimeout(resolve, PREPARE_WAIT_MS));
   }
 }
 
-async function getFile(request: GitRequest, project: string, send: Send): Promise<string> {
+async function getFile(
+  request: GitRequest,
+  project: string,
+  send: Send,
+): Promise<string> {
   const path = encodeURIComponent(need(request.path, "the file path"));
   const ref = encodeURIComponent(request.ref.trim() || "HEAD");
   return send({ method: "GET", path: `${project}/repository/files/${path}/raw?ref=${ref}` });
 }
 
-async function listIssues(project: string, send: Send): Promise<string> {
+async function listIssues(
+  project: string,
+  send: Send,
+): Promise<string> {
   const issues = json(await send({ method: "GET", path: `${project}/issues?state=opened&per_page=30` }));
   return out(
     (issues as unknown as Record<string, unknown>[]).map((issue) => ({
@@ -51,7 +63,11 @@ async function listIssues(project: string, send: Send): Promise<string> {
   );
 }
 
-async function getMergeRequest(request: GitRequest, project: string, send: Send): Promise<string> {
+async function getMergeRequest(
+  request: GitRequest,
+  project: string,
+  send: Send,
+): Promise<string> {
   const path = `${project}/merge_requests/${issueNumber(request.number)}/changes`;
   let data = json(await send({ method: "GET", path }));
   // GitLab works out a new merge request's diff in the background, and until it has (prepared_at
@@ -79,13 +95,21 @@ async function getMergeRequest(request: GitRequest, project: string, send: Send)
   });
 }
 
-async function createIssue(request: GitRequest, project: string, send: Send): Promise<string> {
+async function createIssue(
+  request: GitRequest,
+  project: string,
+  send: Send,
+): Promise<string> {
   const body = { title: need(request.title, "a title"), description: request.body };
   const data = json(await send({ method: "POST", path: `${project}/issues`, body }));
   return out({ number: data.iid, url: data.web_url });
 }
 
-async function commentOnIssue(request: GitRequest, project: string, send: Send): Promise<string> {
+async function commentOnIssue(
+  request: GitRequest,
+  project: string,
+  send: Send,
+): Promise<string> {
   const body = { body: need(request.body, "the comment") };
   const data = json(
     await send({ method: "POST", path: `${project}/issues/${issueNumber(request.number)}/notes`, body }),
@@ -93,14 +117,22 @@ async function commentOnIssue(request: GitRequest, project: string, send: Send):
   return out({ id: data.id });
 }
 
-async function commentOnMergeRequest(request: GitRequest, project: string, send: Send): Promise<string> {
+async function commentOnMergeRequest(
+  request: GitRequest,
+  project: string,
+  send: Send,
+): Promise<string> {
   // Merge requests have their own notes, apart from the issues'.
   const path = `${project}/merge_requests/${issueNumber(request.number)}/notes`;
   const data = json(await send({ method: "POST", path, body: { body: need(request.body, "the comment") } }));
   return out({ id: data.id });
 }
 
-async function merge(request: GitRequest, project: string, send: Send): Promise<string> {
+async function merge(
+  request: GitRequest,
+  project: string,
+  send: Send,
+): Promise<string> {
   const number = issueNumber(request.number);
 
   // How GitLab merges (merge commit, semi-linear or fast-forward) is a project setting.
@@ -127,7 +159,11 @@ async function merge(request: GitRequest, project: string, send: Send): Promise<
   });
 }
 
-async function createMergeRequest(request: GitRequest, project: string, send: Send): Promise<string> {
+async function createMergeRequest(
+  request: GitRequest,
+  project: string,
+  send: Send,
+): Promise<string> {
   const source = need(request.sourceBranch, "the branch with the changes");
   const title = need(request.title, "a title");
   const target =
@@ -143,7 +179,11 @@ async function createMergeRequest(request: GitRequest, project: string, send: Se
   return out(mergeRequest(json(await send({ method: "POST", path: `${project}/merge_requests`, body }))));
 }
 
-async function updateMergeRequest(request: GitRequest, project: string, send: Send): Promise<string> {
+async function updateMergeRequest(
+  request: GitRequest,
+  project: string,
+  send: Send,
+): Promise<string> {
   const number = issueNumber(request.number);
   needSomeChange(request);
 
@@ -157,7 +197,10 @@ async function updateMergeRequest(request: GitRequest, project: string, send: Se
   return out(mergeRequest(json(await send({ method: "PUT", path: `${project}/merge_requests/${number}`, body }))));
 }
 
-async function run({ request, send }: GitRun): Promise<string> {
+async function run({
+  request,
+  send,
+}: GitRun): Promise<string> {
   const project = `/projects/${encodeURIComponent(need(request.repo, "the project as group/name"))}`;
   switch (request.action) {
     case "get-file":

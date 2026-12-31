@@ -40,10 +40,15 @@ export interface EditorCommands {
 }
 
 /** The palette as menu entries, grouped as in the sidebar, leaving out kinds `skip` rejects. */
-export function paletteEntries(pick: (kind: NodeKind) => void, skip: (kind: NodeKind) => boolean = () => false) {
+export function paletteEntries(
+  pick: (kind: NodeKind) => void,
+  skip: (kind: NodeKind) => boolean = () => false,
+) {
   return PALETTE.flatMap((group): MenuEntry[] => {
     const kinds = group.kinds.filter((kind) => !skip(kind));
-    if (kinds.length === 0) return [];
+    if (kinds.length === 0) {
+      return [];
+    }
 
     return [
       { type: "heading", label: group.title },
@@ -53,9 +58,14 @@ export function paletteEntries(pick: (kind: NodeKind) => void, skip: (kind: Node
 }
 
 /** "Add node after ›": the palette, or for a node with several outputs, one submenu per output. */
-function addAfterEntry(node: FlowNode, commands: EditorCommands): MenuEntry[] {
+function addAfterEntry(
+  node: FlowNode,
+  commands: EditorCommands,
+): MenuEntry[] {
   const outputs = outputsOf(node);
-  if (outputs.length === 0) return [];
+  if (outputs.length === 0) {
+    return [];
+  }
 
   const notTrigger = (kind: NodeKind) => kind === "trigger";
   if (outputs.length === 1) {
@@ -149,16 +159,23 @@ export function nodeMenu({
  * "Model ›" for the selected nodes that have a model: picking one sets it on all of them at once. The
  * shared model is marked when they all have the same one.
  */
-function selectionModelEntry(selected: FlowNode[], commands: EditorCommands): MenuEntry[] {
+function selectionModelEntry(
+  selected: FlowNode[],
+  commands: EditorCommands,
+): MenuEntry[] {
   const withModel = selected.filter((node) => hasModel(node.data));
-  if (withModel.length === 0) return [];
+  if (withModel.length === 0) {
+    return [];
+  }
 
   const ids = new Set(withModel.map((node) => node.id));
   const models = new Set(withModel.map((node) => String((node.data.config as { model: string }).model).trim()));
   const shared = models.size === 1 ? [...models][0] : "\u0000mixed";
   const options = commands.modelOptions();
   for (const model of models) {
-    if (!options.some((option) => option.value === model)) options.push({ value: model, label: model });
+    if (!options.some((option) => option.value === model)) {
+      options.push({ value: model, label: model });
+    }
   }
 
   return [
@@ -173,7 +190,11 @@ function selectionModelEntry(selected: FlowNode[], commands: EditorCommands): Me
 }
 
 /** The menu for several selected nodes. */
-export function selectionMenu(selected: FlowNode[], edges: Edge[], commands: EditorCommands): MenuEntry[] {
+export function selectionMenu(
+  selected: FlowNode[],
+  edges: Edge[],
+  commands: EditorCommands,
+): MenuEntry[] {
   const ids = new Set(selected.map((node) => node.id));
   const nodeCount = count(selected.length, "node");
   const links = connectionCount(edges, ids);
@@ -210,7 +231,11 @@ export function selectionMenu(selected: FlowNode[], edges: Edge[], commands: Edi
 }
 
 /** The menu for a connection. */
-export function edgeMenu(edge: Edge, nodes: FlowNode[], commands: EditorCommands): MenuEntry[] {
+export function edgeMenu(
+  edge: Edge,
+  nodes: FlowNode[],
+  commands: EditorCommands,
+): MenuEntry[] {
   const target = nodes.find((node) => node.id === edge.target);
   const insertable = target ? hasInput(target) : false;
   return groups(
@@ -239,7 +264,11 @@ export function edgeMenu(edge: Edge, nodes: FlowNode[], commands: EditorCommands
 }
 
 /** The menu for empty canvas; `at` is the clicked point in canvas coordinates. */
-export function paneMenu(at: Point, hasNodes: boolean, commands: EditorCommands): MenuEntry[] {
+export function paneMenu(
+  at: Point,
+  hasNodes: boolean,
+  commands: EditorCommands,
+): MenuEntry[] {
   return groups(
     [
       { type: "submenu", label: "Add node here", entries: paletteEntries((kind) => commands.addAt(kind, at)) },

@@ -16,7 +16,9 @@ export const SERVER_NAME = MCP_SERVER_NAME;
 
 /** Where the file is: MCP_CONFIG, or mcp.json next to the workflows folder (data/mcp.json by default). */
 export function configPath(): string {
-  if (process.env.MCP_CONFIG) return path.resolve(process.env.MCP_CONFIG);
+  if (process.env.MCP_CONFIG) {
+    return path.resolve(process.env.MCP_CONFIG);
+  }
   return path.join(path.dirname(path.resolve(process.env.WORKFLOWS_DIR || "data/workflows")), "mcp.json");
 }
 
@@ -25,17 +27,29 @@ export class McpConfigError extends Error {}
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-function textMap(value: unknown, field: string): Record<string, string> {
-  if (value === undefined) return {};
+function textMap(
+  value: unknown,
+  field: string,
+): Record<string, string> {
+  if (value === undefined) {
+    return {};
+  }
   if (!isObject(value) || !Object.values(value).every((text) => typeof text === "string")) {
     throw new McpConfigError(`${field} must be an object of text values.`);
   }
   return value as Record<string, string>;
 }
 
-function oauthApp(value: unknown, field: string): OAuthApp | undefined {
-  if (value === undefined) return undefined;
-  if (!isObject(value)) throw new McpConfigError(`${field} must be an object.`);
+function oauthApp(
+  value: unknown,
+  field: string,
+): OAuthApp | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!isObject(value)) {
+    throw new McpConfigError(`${field} must be an object.`);
+  }
 
   for (const key of ["clientId", "clientSecret", "scope"]) {
     if (value[key] !== undefined && typeof value[key] !== "string") {
@@ -60,7 +74,10 @@ function oauthApp(value: unknown, field: string): OAuthApp | undefined {
 
 /** Checks the file's contents and returns the servers by name. */
 export function parseConfig(raw: unknown): Record<string, McpServerConfig> {
-  if (!isObject(raw) || (raw.mcpServers !== undefined && !isObject(raw.mcpServers))) {
+  if (
+    !isObject(raw) ||
+    (raw.mcpServers !== undefined && !isObject(raw.mcpServers))
+  ) {
     throw new McpConfigError('The file must hold an object with an "mcpServers" object.');
   }
 
@@ -72,7 +89,9 @@ export function parseConfig(raw: unknown): Record<string, McpServerConfig> {
       throw new McpConfigError(`"${name}" isn't a usable server name: use up to 32 letters, digits, _ or -.`);
     }
 
-    if (!isObject(value)) throw new McpConfigError(`${field} must be an object.`);
+    if (!isObject(value)) {
+      throw new McpConfigError(`${field} must be an object.`);
+    }
 
     if (typeof value.url === "string") {
       if (!/^https?:\/\//i.test(value.url)) {
@@ -135,7 +154,9 @@ export async function loadServers(): Promise<Record<string, McpServerConfig>> {
     return {};
   }
 
-  if (cache?.file === file && cache.mtimeMs === mtimeMs) return cache.servers;
+  if (cache?.file === file && cache.mtimeMs === mtimeMs) {
+    return cache.servers;
+  }
 
   let raw: unknown;
   try {

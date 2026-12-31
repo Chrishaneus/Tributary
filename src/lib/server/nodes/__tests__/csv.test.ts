@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { convertCsv, parseCsvRows } from "#lib/server/nodes/csv.ts";
 import type { CsvConfig } from "#lib/common/types.ts";
 
-const csv = (patch: Partial<CsvConfig>, input: string) =>
-  convertCsv({ direction: "parse", delimiter: ",", header: true, ...patch }, input).output;
+const csv = (
+  patch: Partial<CsvConfig>,
+  input: string,
+) => convertCsv({ direction: "parse", delimiter: ",", header: true, ...patch }, input).output;
 
 describe("CSV node", () => {
   it("parses quoted fields with commas, quotes and line breaks, and CRLF line endings", () => {

@@ -8,7 +8,12 @@ vi.mock("$app/env/private", () => env);
 // A fake Agent SDK. query() calls the first MCP tool the way Claude Code would, then answers.
 const queries: Record<string, unknown>[] = [];
 vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
-  tool: (name: string, description: string, shape: unknown, handler: (args: unknown) => Promise<unknown>) => ({
+  tool: (
+    name: string,
+    description: string,
+    shape: unknown,
+    handler: (args: unknown) => Promise<unknown>,
+  ) => ({
     name,
     description,
     shape,

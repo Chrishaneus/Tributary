@@ -1,0 +1,222 @@
+/*
+ * The project's own ESLint rules. All but short-names fix what they find with `npx eslint --fix`.
+ * tools/prettier-plugin.js has the layouts that Prettier itself would otherwise undo.
+ */
+
+/**
+ * Object types have one field per line. Prettier keeps them that way once there's a line break after the `{`,
+ * except in a function's only parameter, which it joins again when it fits, so that one is left alone.
+ *
+ * @type {import("eslint").Rule.RuleModule}
+ */
+const multilineTypes = {
+  meta: {
+    type: "layout",
+    fixable: "whitespace",
+    schema: [],
+    messages: { multiline: "Write object types with one field per line." },
+  },
+  create(context) {
+    /** @param {any} node */
+    const isOnlyParameter = (node) => {
+      const parameter = node.parent?.type === "TSTypeAnnotation" ? node.parent.parent : null;
+      const parameters = parameter?.parent?.params;
+      return parameters?.length === 1 && parameters[0] === parameter;
+    };
+    return {
+      /** @param {any} node */
+      TSTypeLiteral(node) {
+        const [first, second] = node.members;
+        if (
+          !second ||
+          first.loc.start.line !== node.loc.start.line ||
+          isOnlyParameter(node)
+        ) {
+          return;
+        }
+
+        const afterBrace = node.range[0] + 1;
+        context.report({
+          node,
+          messageId: "multiline",
+          fix: (fixer) => fixer.insertTextAfterRange([afterBrace - 1, afterBrace], "\n"),
+        });
+      },
+    };
+  },
+};
+
+/** Names of one or two letters that are words, or as well known as one. `cn` is what shadcn-svelte calls its helper. */
+const SHORT_NAMES = new Set([
+  "id",
+  "ip",
+  "db",
+  "fs",
+  "os",
+  "ms",
+  "ok",
+  "to",
+  "on",
+  "at",
+  "me",
+  "go",
+  "i",
+  "x",
+  "y",
+  "cn",
+]);
+
+/**
+ * Refuses names of one or two letters for variables, functions and parameters, also in short callbacks.
+ * @type {import("eslint").Rule.RuleModule}
+ */
+const shortNames = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: { short: "Write the name out: `{{name}}` is too short to tell what it is." },
+  },
+  create(context) {
+    const named = new Set(["Variable", "FunctionName", "CatchClause", "Parameter"]);
+    return {
+      "Program:exit"() {
+        for (const scope of context.sourceCode.scopeManager.scopes) {
+          for (const { name, defs: definitions, identifiers } of scope.variables) {
+            if (
+              name.length > 2 ||
+              /^[_$]/.test(name) ||
+              SHORT_NAMES.has(name)
+            ) {
+              continue;
+            }
+            if (definitions[0] && named.has(definitions[0].type)) {
+              context.report({ node: identifiers[0], messageId: "short", data: { name } });
+            }
+          }
+        }
+      },
+    };
+  },
+};
+
+/**
+ * An object passed to a call has one field per line when it has two or more. Prettier keeps it that way
+ * once there's a line break after the `{`.
+ * @type {import("eslint").Rule.RuleModule}
+ */
+const multilineArguments = {
+  meta: {
+    type: "layout",
+    fixable: "whitespace",
+    schema: [],
+    messages: { multiline: "Write objects passed to a call with one field per line." },
+  },
+  create(context) {
+    /** @param {any} call */
+    const check = (call) => {
+      for (const node of call.arguments) {
+        if (node.type !== "ObjectExpression" || node.properties.length < 2) {
+          continue;
+        }
+        if (node.properties[0].loc.start.line !== node.loc.start.line) {
+          continue;
+        }
+
+        const afterBrace = node.range[0] + 1;
+        context.report({
+          node,
+          messageId: "multiline",
+          fix: (fixer) => fixer.insertTextAfterRange([afterBrace - 1, afterBrace], "\n"),
+        });
+      }
+    };
+    return { CallExpression: check, NewExpression: check };
+  },
+};
+
+const BLOCKS = new Set([
+  "IfStatement",
+  "ForStatement",
+  "ForOfStatement",
+  "ForInStatement",
+  "WhileStatement",
+  "DoWhileStatement",
+  "TryStatement",
+  "SwitchStatement",
+  "FunctionDeclaration",
+  "ClassDeclaration",
+]);
+
+/**
+ * A blank line after a block (if, for, try, a function...), and between declarations and the action or
+ * return that follows them. A value and the `if` that checks it stay together, and so do the two lines of
+ * a two-line function.
+ * @type {import("eslint").Rule.RuleModule}
+ */
+const blankLines = {
+  meta: {
+    type: "layout",
+    fixable: "whitespace",
+    schema: [],
+    messages: { blank: "Leave a blank line between these two steps." },
+  },
+  create(context) {
+    const { lines } = context.sourceCode;
+
+    /**
+     * @param {any} previous
+     * @param {any} next
+     * @param {number} count How many statements the function or block has.
+     */
+    const areSeparateSteps = (
+      previous,
+      next,
+      count,
+    ) => {
+      if (BLOCKS.has(previous.type)) {
+        return true;
+      }
+      if (previous.type !== "VariableDeclaration" || count < 3) {
+        return false;
+      }
+      return ["ExpressionStatement", "ReturnStatement", "ThrowStatement"].includes(next.type);
+    };
+
+    /** @param {any[]} statements */
+    const check = (statements) => {
+      statements.slice(1).forEach((next, index) => {
+        const previous = statements[index];
+        const line = previous.loc.end.line;
+        const isTogether = next.loc.start.line === line || lines[line].trim() === "";
+        if (isTogether || !areSeparateSteps(previous, next, statements.length)) {
+          return;
+        }
+
+        const lineEnd = context.sourceCode.getIndexFromLoc({ line, column: lines[line - 1].length });
+        context.report({
+          node: next,
+          messageId: "blank",
+          fix: (fixer) => fixer.insertTextAfterRange([lineEnd, lineEnd], "\n"),
+        });
+      });
+    };
+
+    return {
+      /** @param {any} node */
+      Program: (node) => check(node.body.filter((/** @type {any} */ child) => !child.type.startsWith("Svelte"))),
+      /** @param {any} node */
+      SvelteScriptElement: (node) => check(node.body),
+      /** @param {any} node */
+      BlockStatement: (node) => check(node.body),
+      /** @param {any} node */
+      SwitchCase: (node) => check(node.consequent),
+    };
+  },
+};
+
+export const localRules = {
+  "multiline-types": multilineTypes,
+  "multiline-arguments": multilineArguments,
+  "blank-lines": blankLines,
+  "short-names": shortNames,
+};

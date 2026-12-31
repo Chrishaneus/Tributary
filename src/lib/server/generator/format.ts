@@ -155,7 +155,10 @@ const KIND_WORDS: Partial<Record<NodeKind, string[]>> = {
  * The kinds a description probably needs: the core ones, any it names (by kind, title or a usual word),
  * and those already in the workflow being changed.
  */
-export function likelyKinds(description: string, current: NodeKind[] = []): NodeKind[] {
+export function likelyKinds(
+  description: string,
+  current: NodeKind[] = [],
+): NodeKind[] {
   const text = ` ${description.toLowerCase()} `;
   const named = (Object.keys(NODE_GUIDE) as NodeKind[]).filter((kind) => {
     const words = [kind, NODE_META[kind].title.toLowerCase(), ...(KIND_WORDS[kind] ?? [])];
@@ -167,7 +170,9 @@ export function likelyKinds(description: string, current: NodeKind[] = []): Node
 /** The examples: both presets, or in the short form only the shorter one. */
 function examples(short: boolean): Preset[] {
   const both = [supportTriage, webDigest];
-  if (!short) return both;
+  if (!short) {
+    return both;
+  }
   return [
     both.reduce((first, second) =>
       JSON.stringify(example(first)).length <= JSON.stringify(example(second)).length ? first : second,
@@ -193,7 +198,10 @@ function kindEntry(kind: NodeKind): string {
  * Instructions any LLM can follow to write a workflow this app imports: the JSON shape, the rules, each
  * node kind and two examples. `secrets` names the secrets that exist (never their values).
  */
-export function workflowFormat(secrets: string[] = [], options: { only?: NodeKind[] } = {}): string {
+export function workflowFormat(
+  secrets: string[] = [],
+  options: { only?: NodeKind[] } = {},
+): string {
   const all = PALETTE.flatMap((group) => group.kinds);
   // The short form, for models with a small context: full entries for some kinds, a line for the rest.
   const kinds = options.only ? all.filter((kind) => options.only!.includes(kind)) : all;

@@ -18,10 +18,16 @@ afterAll(async () => {
 });
 
 const signal = () => new AbortController().signal;
-const named = (id: string, workflow: Workflow): Workflow => ({ ...workflow, id, name: id });
+const named = (
+  id: string,
+  workflow: Workflow,
+): Workflow => ({ ...workflow, id, name: id });
 
 /** A workflow that calls `target` with its input and outputs the result. */
-const caller = (id: string, target: string) =>
+const caller = (
+  id: string,
+  target: string,
+) =>
   named(
     id,
     makeWorkflow(

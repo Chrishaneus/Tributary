@@ -21,8 +21,13 @@ type Call = (
 ) => Promise<Record<string, unknown>>;
 
 /** Adds what a refusal usually means for Teams. */
-function explain(error: unknown, action: TeamsConfig["action"]): never {
-  if (!(error instanceof AccountCallError)) throw error;
+function explain(
+  error: unknown,
+  action: TeamsConfig["action"],
+): never {
+  if (!(error instanceof AccountCallError)) {
+    throw error;
+  }
 
   let hint = "";
   if (error.status === 403 && action === "read-channel") {
@@ -79,7 +84,10 @@ interface Named {
   displayName: string;
 }
 
-async function withItsChannels(team: Named, call: Call) {
+async function withItsChannels(
+  team: Named,
+  call: Call,
+) {
   const channels = ((
     await call(
       `${GRAPH}/teams/${team.id}/channels?$select=id,displayName`,
@@ -95,7 +103,10 @@ async function withItsChannels(team: Named, call: Call) {
 }
 
 /** Lists the teams, channels and chats the account can use. */
-async function listPlaces({ account, call }: TeamsRun): Promise<TextResult> {
+async function listPlaces({
+  account,
+  call,
+}: TeamsRun): Promise<TextResult> {
   const teams = ((await call(`${GRAPH}/me/joinedTeams?$select=id,displayName`, {}, "Listing teams")).value ??
     []) as Named[];
   const withChannels = await Promise.all(teams.map((team) => withItsChannels(team, call)));
@@ -131,7 +142,9 @@ async function listPlaces({ account, call }: TeamsRun): Promise<TextResult> {
 /** The address of the channel a link or "<team>/<channel>" names. */
 function channelUrl(raw: string): string {
   const channel = teamsChannel(raw);
-  if (!channel) throw new Error("Paste the channel's link (its ⋯ menu › Get link to channel).");
+  if (!channel) {
+    throw new Error("Paste the channel's link (its ⋯ menu › Get link to channel).");
+  }
   return `${GRAPH}/teams/${channel.teamId}/channels/${encodeURIComponent(channel.channelId)}`;
 }
 
@@ -143,7 +156,12 @@ function chatUrl(raw: string): string {
   return `${GRAPH}/chats/${encodeURIComponent(chat)}`;
 }
 
-async function readMessages({ config, filled, account, call }: TeamsRun): Promise<TextResult> {
+async function readMessages({
+  config,
+  filled,
+  account,
+  call,
+}: TeamsRun): Promise<TextResult> {
   const base = config.action === "read-channel" ? channelUrl(filled.channel) : chatUrl(filled.chat);
   const query =
     config.action === "read-chat" ? `?$top=${config.limit}&$orderby=createdDateTime desc` : `?$top=${config.limit}`;
@@ -156,12 +174,21 @@ async function readMessages({ config, filled, account, call }: TeamsRun): Promis
 }
 
 /** Where a message goes: a chat, a channel, or the thread of the message it replies to. */
-function sendUrl({ config, filled }: TeamsRun): string {
-  if (config.action === "chat") return `${chatUrl(filled.chat)}/messages`;
-  if (config.action === "channel") return `${channelUrl(filled.channel)}/messages`;
+function sendUrl({
+  config,
+  filled,
+}: TeamsRun): string {
+  if (config.action === "chat") {
+    return `${chatUrl(filled.chat)}/messages`;
+  }
+  if (config.action === "channel") {
+    return `${channelUrl(filled.channel)}/messages`;
+  }
 
   const target = teamsMessage(filled.message);
-  if (!target) throw new Error("Paste the link of the message to reply to (its ⋯ menu › Copy link), or its id.");
+  if (!target) {
+    throw new Error("Paste the link of the message to reply to (its ⋯ menu › Copy link), or its id.");
+  }
 
   const channel = target.channel ? `${target.channel.teamId}/${target.channel.channelId}` : filled.channel;
   return `${channelUrl(channel)}/messages/${target.messageId}/replies`;
@@ -170,7 +197,9 @@ function sendUrl({ config, filled }: TeamsRun): string {
 async function sendMessage(run: TeamsRun): Promise<TextResult> {
   const { config, filled, account, call } = run;
   const content = filled.text.trim();
-  if (!content) throw new Error("The message is empty.");
+  if (!content) {
+    throw new Error("The message is empty.");
+  }
 
   const sent = (await call(
     sendUrl(run),
@@ -201,7 +230,11 @@ export async function runTeams({
   policy: NetworkPolicy;
 }): Promise<TextResult> {
   const { account, token } = await accountFor({ key: config.account, provider: "microsoft", policy, signal });
-  const call: Call = (url, init, what) =>
+  const call: Call = (
+    url,
+    init,
+    what,
+  ) =>
     accountCall({ token, url, init, policy, signal, what }).then(
       (reply) => reply.data,
       (error) => explain(error, config.action),

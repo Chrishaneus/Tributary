@@ -22,7 +22,9 @@ export function parseItems(text: string): unknown[] {
   if (trimmed.startsWith("[")) {
     try {
       const list = JSON.parse(trimmed);
-      if (Array.isArray(list)) return list;
+      if (Array.isArray(list)) {
+        return list;
+      }
     } catch {
       // Not a JSON list: read it as lines.
     }
@@ -35,10 +37,19 @@ export function parseItems(text: string): unknown[] {
 }
 
 /** The text of an item to embed: a string as it is, a field of an object, or the whole item as JSON. */
-function itemText(item: unknown, field: string): string {
-  if (typeof item === "string") return item;
+function itemText(
+  item: unknown,
+  field: string,
+): string {
+  if (typeof item === "string") {
+    return item;
+  }
 
-  if (field && item && typeof item === "object") {
+  if (
+    field &&
+    item &&
+    typeof item === "object"
+  ) {
     const value = (item as Record<string, unknown>)[field];
     return typeof value === "string" ? value : JSON.stringify(value ?? "");
   }
@@ -46,7 +57,10 @@ function itemText(item: unknown, field: string): string {
   return JSON.stringify(item);
 }
 
-export function cosine(first: number[], second: number[]): number {
+export function cosine(
+  first: number[],
+  second: number[],
+): number {
   let dot = 0;
   let firstSquares = 0;
   let secondSquares = 0;
@@ -116,10 +130,14 @@ export async function runEmbeddings(
   }
 
   const query = filled.query.trim();
-  if (!query) throw new Error("The query is empty.");
+  if (!query) {
+    throw new Error("The query is empty.");
+  }
 
   const items = parseItems(filled.items);
-  if (!items.length) throw new Error("There are no items to compare: give a JSON list, or one item per line.");
+  if (!items.length) {
+    throw new Error("There are no items to compare: give a JSON list, or one item per line.");
+  }
 
   if (items.length > MAX_EMBED_ITEMS) {
     throw new Error(`At most ${MAX_EMBED_ITEMS} items can be compared at once; this list has ${items.length}.`);

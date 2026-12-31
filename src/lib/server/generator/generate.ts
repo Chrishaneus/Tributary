@@ -90,14 +90,18 @@ function normalize(raw: Record<string, unknown>): Record<string, unknown> {
     name: raw.name,
     description: raw.description ?? "",
     nodes: nodes.map((node) => {
-      if (!isObject(node)) return node;
+      if (!isObject(node)) {
+        return node;
+      }
       const data = isObject(node.data)
         ? node.data
         : { kind: node.kind, label: node.label, config: node.config, errorBranch: node.errorBranch };
       return { id: node.id, position: { x: 0, y: 0 }, data };
     }),
     edges: edges.map((edge, i) => {
-      if (!isObject(edge)) return edge;
+      if (!isObject(edge)) {
+        return edge;
+      }
       return {
         id: typeof edge.id === "string" && edge.id ? edge.id : `e${i + 1}`,
         source: edge.source ?? edge.from,
@@ -113,13 +117,17 @@ export function checkGenerated(raw: unknown): {
   workflow?: Workflow;
   problems: string[];
 } {
-  if (!isObject(raw)) return { problems: ["The workflow must be a JSON object."] };
+  if (!isObject(raw)) {
+    return { problems: ["The workflow must be a JSON object."] };
+  }
 
   let workflow: Workflow;
   try {
     workflow = parseWorkflow(normalize(raw));
   } catch (error) {
-    if (error instanceof SchemaError) return { problems: [error.message] };
+    if (error instanceof SchemaError) {
+      return { problems: [error.message] };
+    }
     throw error;
   }
 
@@ -146,9 +154,15 @@ function secretsUsed(workflow: Workflow): string[] {
   const names = new Set<string>();
   for (const node of workflow.nodes) {
     for (const [key, value] of Object.entries(node.data.config as unknown as Record<string, unknown>)) {
-      if (typeof value !== "string") continue;
-      if (/Secret$/.test(key) && value.trim()) names.add(value.trim());
-      for (const [, name] of value.matchAll(/\{\{\s*secret\.([A-Za-z0-9_]+)\s*\}\}/g)) names.add(name);
+      if (typeof value !== "string") {
+        continue;
+      }
+      if (/Secret$/.test(key) && value.trim()) {
+        names.add(value.trim());
+      }
+      for (const [, name] of value.matchAll(/\{\{\s*secret\.([A-Za-z0-9_]+)\s*\}\}/g)) {
+        names.add(name);
+      }
     }
   }
 
@@ -156,7 +170,10 @@ function secretsUsed(workflow: Workflow): string[] {
 }
 
 /** Nodes upstream of `id`. */
-function upstream(workflow: Workflow, id: string): Set<string> {
+function upstream(
+  workflow: Workflow,
+  id: string,
+): Set<string> {
   const seen = new Set<string>();
   const stack = [id];
   while (stack.length) {
@@ -173,17 +190,26 @@ function upstream(workflow: Workflow, id: string): Set<string> {
 }
 
 /** The model's review notes for nodes that exist, plus a note on each acting node without an approval before it. */
-function reviewNotes(workflow: Workflow, raw: unknown): ReviewNote[] {
+function reviewNotes(
+  workflow: Workflow,
+  raw: unknown,
+): ReviewNote[] {
   const byId = new Map(workflow.nodes.map((node) => [node.id, node]));
   const notes: ReviewNote[] = [];
   for (const entry of Array.isArray(raw) ? raw : []) {
-    if (!isObject(entry) || typeof entry.note !== "string") continue;
+    if (!isObject(entry) || typeof entry.note !== "string") {
+      continue;
+    }
     const node = byId.get(String(entry.node));
-    if (node) notes.push({ node: node.id, label: node.data.label, note: entry.note });
+    if (node) {
+      notes.push({ node: node.id, label: node.data.label, note: entry.note });
+    }
   }
 
   for (const node of workflow.nodes) {
-    if (!ACTING_KINDS.includes(node.data.kind)) continue;
+    if (!ACTING_KINDS.includes(node.data.kind)) {
+      continue;
+    }
 
     const before = upstream(workflow, node.id);
     if (![...before].some((id) => byId.get(id)?.data.kind === "approval")) {
@@ -199,7 +225,10 @@ function reviewNotes(workflow: Workflow, raw: unknown): ReviewNote[] {
 }
 
 /** Positions: kept for nodes the current workflow already has, laid out left to right for the rest. */
-function layOut(workflow: Workflow, current?: Workflow): WorkflowNode[] {
+function layOut(
+  workflow: Workflow,
+  current?: Workflow,
+): WorkflowNode[] {
   const laid = autoLayout(workflow.nodes, workflow.edges);
   const kept = new Map(current?.nodes.map((node) => [node.id, node.position]) ?? []);
   return workflow.nodes.map((node) => ({ ...node, position: kept.get(node.id) ?? laid.get(node.id) ?? node.position }));
@@ -254,7 +283,9 @@ function buildPrompt(request: GenerateRequest): string {
 
   if (request.answers?.length) {
     parts.push("", "<answers>");
-    for (const answered of request.answers) parts.push(`Q: ${answered.question}`, `A: ${answered.answer}`);
+    for (const answered of request.answers) {
+      parts.push(`Q: ${answered.question}`, `A: ${answered.answer}`);
+    }
     parts.push("</answers>", "Use these answers; don't ask again.");
   }
 
@@ -270,7 +301,9 @@ function mockReply(request: GenerateRequest): string {
   if (request.current) {
     const changed = forModel(request.current);
     const first = changed.nodes.find((node) => node.data.kind !== "trigger" && node.data.kind !== "output");
-    if (first) first.data.label = `${first.data.label} (changed)`;
+    if (first) {
+      first.data.label = `${first.data.label} (changed)`;
+    }
 
     const trigger = changed.nodes.find((node) => node.data.kind === "trigger");
     changed.nodes.push({ id: "mock-extra", data: { kind: "output", label: "Extra", config: { label: "Extra" } } });
@@ -328,7 +361,9 @@ async function ask({
 }): Promise<TextResult> {
   if (MOCK_CLAUDE) {
     const text = request.description === "explain" ? prompt : mockReply(request);
-    for (let i = 0; i < text.length; i += 80) onText(text.slice(i, i + 80));
+    for (let i = 0; i < text.length; i += 80) {
+      onText(text.slice(i, i + 80));
+    }
     return { text, meta: { mock: true } };
   }
 
@@ -346,7 +381,10 @@ async function ask({
   return runClaude({ config, prompt, system, onText, signal });
 }
 
-const addUsage = (first: Record<string, unknown>, second: Record<string, unknown>) => ({
+const addUsage = (
+  first: Record<string, unknown>,
+  second: Record<string, unknown>,
+) => ({
   ...second,
   inputTokens: Number(first.inputTokens ?? 0) + Number(second.inputTokens ?? 0),
   outputTokens: Number(first.outputTokens ?? 0) + Number(second.outputTokens ?? 0),
@@ -358,7 +396,9 @@ export async function generateWorkflow(
   signal: AbortSignal,
   onEvent: (event: GenerateEvent) => void = () => {},
 ): Promise<GenerateResult> {
-  if (!request.description.trim()) throw new Error("Describe what the workflow should do.");
+  if (!request.description.trim()) {
+    throw new Error("Describe what the workflow should do.");
+  }
 
   const only = request.compact
     ? likelyKinds(
@@ -400,13 +440,20 @@ export async function generateWorkflow(
       continue;
     }
 
-    if (isObject(reply) && Array.isArray(reply.questions) && reply.questions.length && !reply.workflow) {
+    if (
+      isObject(reply) &&
+      Array.isArray(reply.questions) &&
+      reply.questions.length &&
+      !reply.workflow
+    ) {
       return { kind: "questions", questions: reply.questions.map(String).slice(0, 5), meta };
     }
 
     const raw = isObject(reply) && isObject(reply.workflow) ? reply.workflow : reply;
     last = { ...checkGenerated(raw), reply: isObject(reply) ? reply : undefined };
-    if (!last.problems.length) break;
+    if (!last.problems.length) {
+      break;
+    }
 
     if (attempt <= MAX_FIXES) {
       prompt = `${firstPrompt}\n\nYour previous reply:\n${JSON.stringify(raw)}\n\nIt has these problems:\n${last.problems
@@ -489,7 +536,9 @@ export async function createFromClient(
 > {
   const inner = isObject(raw) && isObject(raw.workflow) && !("nodes" in raw) ? raw.workflow : raw;
   const { workflow, problems } = checkGenerated(inner);
-  if (!workflow || problems.length) return { ok: false, problems };
+  if (!workflow || problems.length) {
+    return { ok: false, problems };
+  }
 
   const { schedule: _s, mcp: _m, webhook: _w, ...rest } = workflow;
   const id = `wf-${Date.now().toString(36)}${randomBytes(3).toString("hex")}`;

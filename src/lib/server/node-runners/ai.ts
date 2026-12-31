@@ -22,7 +22,10 @@ async function withModel<
     model: string;
     provider: string;
   },
->(config: Config, run: NodeRun) {
+>(
+  config: Config,
+  run: NodeRun,
+) {
   const { input, context, variables } = run;
   return {
     ...config,
@@ -30,7 +33,10 @@ async function withModel<
   };
 }
 
-async function runClassifyNode(config: ClassifyConfig, run: NodeRun): Promise<NodeResult> {
+async function runClassifyNode(
+  config: ClassifyConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const settings = await withModel(config, run);
   const { category, reason, meta } = await classify({
@@ -43,7 +49,10 @@ async function runClassifyNode(config: ClassifyConfig, run: NodeRun): Promise<No
   return { output: input, meta: { ...meta, category, reason, branch }, branch };
 }
 
-async function runAgentNode(config: AgentConfig, run: NodeRun): Promise<NodeResult> {
+async function runAgentNode(
+  config: AgentConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { node, context, signal, variables, fill } = run;
   const settings = await withModel(config, run);
   const result = await runAgent({
@@ -70,14 +79,19 @@ async function runAgentNode(config: AgentConfig, run: NodeRun): Promise<NodeResu
   return { output: result.text, meta: result.meta };
 }
 
-async function runClaudeNode(config: ClaudeConfig, run: NodeRun): Promise<NodeResult> {
+async function runClaudeNode(
+  config: ClaudeConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { node, context, signal, variables, fill } = run;
   // In "once per item" mode, partial text from several items would interleave, so it isn't streamed.
   const onDelta = (type: "node-delta" | "node-thinking") => (text: string) =>
     variables ? undefined : context.emit({ type, nodeId: node.id, text });
   const settings = await withModel(config, run);
   const prompt = fill(config.prompt);
-  if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
+  if (!prompt.trim()) {
+    throw new Error("The prompt is empty. Connect an input or write a prompt.");
+  }
 
   const result = await runClaude({
     config: settings,
@@ -91,7 +105,10 @@ async function runClaudeNode(config: ClaudeConfig, run: NodeRun): Promise<NodeRe
   return { output: result.text, meta: result.meta };
 }
 
-async function runEmbeddingsNode(config: EmbeddingsConfig, run: NodeRun): Promise<NodeResult> {
+async function runEmbeddingsNode(
+  config: EmbeddingsConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { signal, fill } = run;
   const result = await runEmbeddings(
     config,

@@ -9,8 +9,14 @@ export class NodeClipboard {
   #pastes = 0;
 
   /** Copies the given nodes and the connections between them. Returns how many nodes were copied. */
-  copy(nodes: FlowNode[], edges: Edge[], ids: Set<string>): number {
-    if (ids.size === 0) return 0;
+  copy(
+    nodes: FlowNode[],
+    edges: Edge[],
+    ids: Set<string>,
+  ): number {
+    if (ids.size === 0) {
+      return 0;
+    }
     this.#clip = copyNodes(nodes, edges, ids);
     this.#pastes = 0;
     return ids.size;
@@ -26,7 +32,9 @@ export class NodeClipboard {
    * node there) or, without one, a little further down and to the right at each paste.
    */
   paste(at?: Point): Clip | null {
-    if (!this.#clip) return null;
+    if (!this.#clip) {
+      return null;
+    }
 
     if (!at) {
       this.#pastes++;

@@ -14,7 +14,10 @@ export interface StoredAccount extends Identity {
 /** ACCOUNTS_FILE overrides where accounts are kept (the tests use a temporary file). */
 export const accountsFile = () => path.resolve(process.env.ACCOUNTS_FILE || "data/accounts.json");
 
-export const accountKey = (provider: AccountProvider, id: string) => `${provider}:${id}`;
+export const accountKey = (
+  provider: AccountProvider,
+  id: string,
+) => `${provider}:${id}`;
 
 const accounts = new JsonMapFile<StoredAccount>(accountsFile, "connected accounts");
 const readAll = () => accounts.readAll();

@@ -45,7 +45,9 @@ let opened:
 /** The open database (opened, migrated and filled from old JSON history on first use). */
 export function historyDb(): DatabaseSync {
   const file = dbFile();
-  if (opened?.file === file) return opened.db;
+  if (opened?.file === file) {
+    return opened.db;
+  }
 
   opened?.db.close();
   mkdirSync(path.dirname(file), { recursive: true });
@@ -83,12 +85,18 @@ function migrate(db: DatabaseSync) {
 
 /** A run's outcome as SQLite stores it: 1 or 0, or null while it hasn't finished. */
 function okColumn(ok: boolean | undefined): number | null {
-  if (ok === undefined) return null;
+  if (ok === undefined) {
+    return null;
+  }
   return ok ? 1 : 0;
 }
 
 /** Adds a run, or replaces the one with its id. */
-export function insertRun(db: DatabaseSync, record: RunRecord, ignoreExisting = false): void {
+export function insertRun(
+  db: DatabaseSync,
+  record: RunRecord,
+  ignoreExisting = false,
+): void {
   db.prepare(
     `INSERT ${ignoreExisting ? "OR IGNORE" : "OR REPLACE"} INTO runs
        (id, workflow_id, workflow_name, trigger, started_at, finished_at, ok, error, input, outputs, nodes)
@@ -113,7 +121,10 @@ export function insertRun(db: DatabaseSync, record: RunRecord, ignoreExisting = 
  * workflow's folder is imported in one transaction, then moved to before-sqlite/ untouched, so nothing is
  * lost if something goes wrong. Files that can't be read stay in the moved folder.
  */
-function importJsonHistory(db: DatabaseSync, runsPath: string) {
+function importJsonHistory(
+  db: DatabaseSync,
+  runsPath: string,
+) {
   let entries: import("node:fs").Dirent[];
   try {
     entries = readdirSync(runsPath, { withFileTypes: true });
@@ -135,7 +146,9 @@ function importJsonHistory(db: DatabaseSync, runsPath: string) {
       for (const file of files) {
         try {
           const record = JSON.parse(readFileSync(path.join(from, file), "utf8")) as RunRecord;
-          if (typeof record?.id !== "string" || typeof record.startedAt !== "string") continue;
+          if (typeof record?.id !== "string" || typeof record.startedAt !== "string") {
+            continue;
+          }
 
           insertRun(
             db,

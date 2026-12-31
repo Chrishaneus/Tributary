@@ -10,11 +10,16 @@ import type { RequestHandler } from "./$types";
  * Auth: `Authorization: Bearer <token>`. Body: JSON. If it has a text "input" field, that is the run
  * input; otherwise the whole body is passed in as JSON text.
  */
-export const POST: RequestHandler = async ({ params, request }) => {
+export const POST: RequestHandler = async ({
+  params,
+  request,
+}) => {
   const workflow = await findSavedWorkflow(params.id);
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
   // The same answer for a missing workflow, a disabled webhook and a wrong token.
-  if (!workflow || !webhookTokenMatches(workflow, token)) error(404, "Not found");
+  if (!workflow || !webhookTokenMatches(workflow, token)) {
+    error(404, "Not found");
+  }
 
   const body = await readJson<unknown>(request);
   const input =

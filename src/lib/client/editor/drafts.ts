@@ -47,15 +47,22 @@ export class DraftStore {
       if (on) {
         this.storage?.removeItem(OFF_KEY);
       } else {
-        for (const key of this.#keys()) this.storage?.removeItem(key);
+        for (const key of this.#keys()) {
+          this.storage?.removeItem(key);
+        }
         this.storage?.setItem(OFF_KEY, "1");
       }
     }, undefined);
   }
 
   /** Keeps a draft of the workflow. Returns false when drafts are off or the browser refused (storage full). */
-  save(workflow: Workflow, baseUpdatedAt?: string): boolean {
-    if (!this.storage || !this.enabled) return false;
+  save(
+    workflow: Workflow,
+    baseUpdatedAt?: string,
+  ): boolean {
+    if (!this.storage || !this.enabled) {
+      return false;
+    }
 
     const { webhook: _token, updatedAt: _updated, ...rest } = workflow;
     const draft: Draft = { workflow: rest, savedAt: this.now(), ...(baseUpdatedAt ? { baseUpdatedAt } : {}) };
@@ -67,11 +74,17 @@ export class DraftStore {
 
   get(id: string): Draft | undefined {
     const raw = this.#try(() => this.storage?.getItem(PREFIX + id) ?? null, null);
-    if (raw === null) return undefined;
+    if (raw === null) {
+      return undefined;
+    }
 
     try {
       const draft = JSON.parse(raw) as Draft;
-      if (draft?.workflow?.id === id && Array.isArray(draft.workflow.nodes) && typeof draft.savedAt === "number") {
+      if (
+        draft?.workflow?.id === id &&
+        Array.isArray(draft.workflow.nodes) &&
+        typeof draft.savedAt === "number"
+      ) {
         return draft;
       }
     } catch {
@@ -97,7 +110,11 @@ export class DraftStore {
   /** Deletes drafts older than DRAFT_MAX_AGE_MS. */
   prune() {
     const cutoff = this.now() - DRAFT_MAX_AGE_MS;
-    for (const draft of this.list()) if (draft.savedAt < cutoff) this.remove(draft.workflow.id);
+    for (const draft of this.list()) {
+      if (draft.savedAt < cutoff) {
+        this.remove(draft.workflow.id);
+      }
+    }
   }
 
   #keys(): string[] {
@@ -105,7 +122,9 @@ export class DraftStore {
       const keys: string[] = [];
       for (let i = 0; i < (this.storage?.length ?? 0); i++) {
         const key = this.storage!.key(i);
-        if (key?.startsWith(PREFIX)) keys.push(key);
+        if (key?.startsWith(PREFIX)) {
+          keys.push(key);
+        }
       }
 
       return keys;
@@ -113,7 +132,10 @@ export class DraftStore {
   }
 
   /** localStorage can throw (blocked, full, private mode); drafts are a safety net, so they fail quietly. */
-  #try<T>(action: () => T, fallback: T): T {
+  #try<T>(
+    action: () => T,
+    fallback: T,
+  ): T {
     try {
       return action();
     } catch {
@@ -134,9 +156,17 @@ function stableJson(value: unknown): string {
 }
 
 /** True when two workflows would save the same content (the webhook and save time aside). */
-export function sameContent(first: Workflow, second: Workflow): boolean {
-  const comparable = ({ nodes, edges, updatedAt: _u, webhook: _w, ...meta }: Workflow) =>
-    stableJson(toWorkflow(meta as WorkflowMeta, nodes as FlowNode[], edges as Edge[]));
+export function sameContent(
+  first: Workflow,
+  second: Workflow,
+): boolean {
+  const comparable = ({
+    nodes,
+    edges,
+    updatedAt: _u,
+    webhook: _w,
+    ...meta
+  }: Workflow) => stableJson(toWorkflow(meta as WorkflowMeta, nodes as FlowNode[], edges as Edge[]));
   return comparable(first) === comparable(second);
 }
 
@@ -145,9 +175,15 @@ export function sameContent(first: Workflow, second: Workflow): boolean {
  * match their saved copy (saved since, perhaps in another tab) are deleted. `skipId` leaves out the
  * workflow that's open.
  */
-export function pendingDrafts(store: DraftStore, saved: Workflow[], skipId?: string): Draft[] {
+export function pendingDrafts(
+  store: DraftStore,
+  saved: Workflow[],
+  skipId?: string,
+): Draft[] {
   return store.list().filter((draft) => {
-    if (draft.workflow.id === skipId) return false;
+    if (draft.workflow.id === skipId) {
+      return false;
+    }
 
     const copy = saved.find((workflow) => workflow.id === draft.workflow.id);
     if (copy && sameContent(copy, draft.workflow)) {
@@ -160,13 +196,19 @@ export function pendingDrafts(store: DraftStore, saved: Workflow[], skipId?: str
 }
 
 /** True when the workflow was saved (here or in another tab) after the draft's changes started. */
-export function savedSinceDraft(draft: Draft, saved: Workflow[]): boolean {
+export function savedSinceDraft(
+  draft: Draft,
+  saved: Workflow[],
+): boolean {
   const copy = saved.find((workflow) => workflow.id === draft.workflow.id);
   return copy !== undefined && copy.updatedAt !== draft.baseUpdatedAt;
 }
 
 /** "14:05" for today, otherwise the date and time, in the user's locale. */
-export function draftTime(savedAt: number, now = Date.now()): string {
+export function draftTime(
+  savedAt: number,
+  now = Date.now(),
+): string {
   const at = new Date(savedAt);
   const sameDay = at.toDateString() === new Date(now).toDateString();
   return sameDay

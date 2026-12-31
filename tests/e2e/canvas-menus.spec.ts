@@ -16,10 +16,15 @@ test.afterEach(() => {
 });
 
 /** A node on the canvas by its exact label (text matches would also find "Classify" for "If"). */
-const node = (page: Page, label: string) =>
-  page.locator(".wf-node").filter({ has: page.locator(".wf-node-label", { hasText: new RegExp(`^${label}$`) }) });
+const node = (
+  page: Page,
+  label: string,
+) => page.locator(".wf-node").filter({ has: page.locator(".wf-node-label", { hasText: new RegExp(`^${label}$`) }) });
 const menu = (page: Page) => page.getByRole("menu");
-const item = (page: Page, name: string | RegExp) => page.getByRole("menuitem", { name });
+const item = (
+  page: Page,
+  name: string | RegExp,
+) => page.getByRole("menuitem", { name });
 
 test("a node's menu duplicates it, and the copy can be undone", async ({ page }) => {
   await node(page, "Claude").click({ button: "right" });
@@ -194,8 +199,10 @@ const WITH_OWN_ITEMS = [
   "Email",
 ];
 
-const paletteItem = (page: Page, title: string) =>
-  page.locator(".palette-item").filter({ has: page.locator("strong", { hasText: new RegExp(`^${title}$`) }) });
+const paletteItem = (
+  page: Page,
+  title: string,
+) => page.locator(".palette-item").filter({ has: page.locator("strong", { hasText: new RegExp(`^${title}$`) }) });
 
 test("every kind of node has a menu, with a section of its own items where it has some", async ({ page }) => {
   // It goes through every kind, which takes most of the usual limit even when nothing else runs.

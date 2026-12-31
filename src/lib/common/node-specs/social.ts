@@ -25,14 +25,21 @@ import {
   type Report,
 } from "#lib/common/validation/setting-checks.ts";
 
-function checkFacebook(config: FacebookConfig, at: Report): void {
+function checkFacebook(
+  config: FacebookConfig,
+  at: Report,
+): void {
   if (!config.account) {
     at("error", "Choose the Facebook account to use (connect one under Settings).");
   } else if (!config.page) {
     at("error", "Choose the Page.");
   }
 
-  if (config.action === "post" && !config.message.trim() && !config.link.trim()) {
+  if (
+    config.action === "post" &&
+    !config.message.trim() &&
+    !config.link.trim()
+  ) {
     at("error", "Enter the post's message or a link.");
   }
 
@@ -44,7 +51,10 @@ function checkFacebook(config: FacebookConfig, at: Report): void {
   }
 }
 
-function checkInstagram(config: InstagramConfig, at: Report): void {
+function checkInstagram(
+  config: InstagramConfig,
+  at: Report,
+): void {
   if (!config.account) {
     at("error", "Choose the Facebook account the Instagram account is linked through.");
   } else if (!config.page) {
@@ -69,8 +79,13 @@ function checkInstagram(config: InstagramConfig, at: Report): void {
   }
 }
 
-function checkReddit(config: RedditConfig, at: Report): void {
-  if (!config.account) at("error", "Choose the Reddit account to use (connect one under Settings).");
+function checkReddit(
+  config: RedditConfig,
+  at: Report,
+): void {
+  if (!config.account) {
+    at("error", "Choose the Reddit account to use (connect one under Settings).");
+  }
   const subreddit = config.subreddit.trim().replace(/^\/?r\//, "");
   if (config.action !== "comment" && !SUBREDDIT.test(subreddit)) {
     at("error", "Enter the subreddit's name, such as webdev.");
@@ -82,7 +97,9 @@ function checkReddit(config: RedditConfig, at: Report): void {
     } else if (tooLong(config.title, REDDIT_TITLE_LIMIT)) {
       at("error", `Titles can be at most ${REDDIT_TITLE_LIMIT} characters.`);
     }
-    if (config.kind === "link" && !config.url.trim()) at("error", "Enter the link's address.");
+    if (config.kind === "link" && !config.url.trim()) {
+      at("error", "Enter the link's address.");
+    }
   }
 
   if (config.action === "comment") {
@@ -95,8 +112,13 @@ function checkReddit(config: RedditConfig, at: Report): void {
   }
 }
 
-function checkLinkedIn(config: LinkedInConfig, at: Report): void {
-  if (!config.account) at("error", "Choose the LinkedIn account to use (connect one under Settings).");
+function checkLinkedIn(
+  config: LinkedInConfig,
+  at: Report,
+): void {
+  if (!config.account) {
+    at("error", "Choose the LinkedIn account to use (connect one under Settings).");
+  }
 
   if (!config.text.trim()) {
     at("error", "Enter the post's text.");
@@ -108,12 +130,19 @@ function checkLinkedIn(config: LinkedInConfig, at: Report): void {
     if (!LINKEDIN_ORGANIZATION.test(config.organizationId.trim())) {
       at("error", "Enter the company page's organization id (the number in its admin address).");
     }
-    if (config.visibility === "CONNECTIONS") at("error", "Company page posts can only be public.");
+    if (config.visibility === "CONNECTIONS") {
+      at("error", "Company page posts can only be public.");
+    }
   }
 }
 
-function checkTikTok(config: TikTokConfig, at: Report): void {
-  if (!config.account) at("error", "Choose the TikTok account to use (connect one under Settings).");
+function checkTikTok(
+  config: TikTokConfig,
+  at: Report,
+): void {
+  if (!config.account) {
+    at("error", "Choose the TikTok account to use (connect one under Settings).");
+  }
   const url = config.videoUrl.trim();
   if (!url) {
     at("error", "Enter the video's public address.");
@@ -130,8 +159,13 @@ function checkTikTok(config: TikTokConfig, at: Report): void {
   }
 }
 
-function checkX(config: XConfig, at: Report): void {
-  if (!config.account) at("error", "Choose the X account to use (connect one under Settings).");
+function checkX(
+  config: XConfig,
+  at: Report,
+): void {
+  if (!config.account) {
+    at("error", "Choose the X account to use (connect one under Settings).");
+  }
 
   if (config.action !== "mentions") {
     if (!config.text.trim()) {

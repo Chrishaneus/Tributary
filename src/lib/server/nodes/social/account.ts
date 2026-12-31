@@ -25,7 +25,11 @@ export async function accountFor({
   token: string;
 }> {
   const name = PROVIDERS[provider].name;
-  if (!key.trim()) throw new Error(`Choose ${anAccount(name)} in the node's settings.`);
-  if (!key.startsWith(`${provider}:`)) throw new Error(`The chosen account isn't ${anAccount(name)}.`);
+  if (!key.trim()) {
+    throw new Error(`Choose ${anAccount(name)} in the node's settings.`);
+  }
+  if (!key.startsWith(`${provider}:`)) {
+    throw new Error(`The chosen account isn't ${anAccount(name)}.`);
+  }
   return accessToken(key, policy, signal);
 }

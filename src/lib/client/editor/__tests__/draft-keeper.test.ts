@@ -9,7 +9,10 @@ import type { Workflow } from "#lib/common/types.ts";
 const EARLIER = "2026-01-01T00:00:00.000Z";
 const LATER = "2026-01-02T00:00:00.000Z";
 
-const makeWorkflow = (name: string, updatedAt = EARLIER): Workflow => ({ ...starterWorkflow(), name, updatedAt });
+const makeWorkflow = (
+  name: string,
+  updatedAt = EARLIER,
+): Workflow => ({ ...starterWorkflow(), name, updatedAt });
 
 /** A keeper for an open workflow, where a test says whether it's dirty and what is saved. */
 function setup({

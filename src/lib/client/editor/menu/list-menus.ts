@@ -53,7 +53,10 @@ export function workflowMenu(
 }
 
 /** A draft of a workflow that was never saved. */
-export function draftMenu(draft: Draft, commands: ListCommands): MenuEntry[] {
+export function draftMenu(
+  draft: Draft,
+  commands: ListCommands,
+): MenuEntry[] {
   return groups(
     [{ type: "action", label: "Open", run: () => commands.openDraft(draft) }],
     [{ type: "action", label: "Discard…", danger: true, run: () => commands.discardDraft(draft) }],
@@ -61,7 +64,10 @@ export function draftMenu(draft: Draft, commands: ListCommands): MenuEntry[] {
 }
 
 /** A run in History. */
-export function runMenu(run: RunSummary, commands: ListCommands): MenuEntry[] {
+export function runMenu(
+  run: RunSummary,
+  commands: ListCommands,
+): MenuEntry[] {
   return groups(
     [
       { type: "action", label: "Show on the canvas", run: () => commands.showRun(run.id) },

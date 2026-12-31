@@ -13,7 +13,11 @@ const open = { blockPrivate: false, allowedHosts: [] };
 const container = `tributary-live-${Date.now().toString(36)}`;
 const storage = parseConnectionString(process.env.SECRET_AZURE_STORAGE_CONNECTION_STRING!);
 
-const azure = (patch: Partial<AzureConfig>, blob: string, content = "") =>
+const azure = (
+  patch: Partial<AzureConfig>,
+  blob: string,
+  content = "",
+) =>
   runAzure({
     config: { ...NODE_DEFAULTS.azure.config, container, ...patch },
     filled: { blob, content, url: "" },

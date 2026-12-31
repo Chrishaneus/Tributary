@@ -37,7 +37,14 @@ export class Documents {
   #onopen: DocumentsOptions["onopen"];
   #fitView: DocumentsOptions["fitView"];
 
-  constructor({ workflow, saved, draftStore, flash, onopen, fitView }: DocumentsOptions) {
+  constructor({
+    workflow,
+    saved,
+    draftStore,
+    flash,
+    onopen,
+    fitView,
+  }: DocumentsOptions) {
     this.#workflow = workflow;
     this.#saved = saved;
     this.#flash = flash;
@@ -75,7 +82,9 @@ export class Documents {
 
   /** Opens a saved workflow. A newer draft of it, if there is one, is offered in the bar. */
   async open(workflow: Workflow) {
-    if (this.#confirmDiscard()) await this.#load(workflow);
+    if (this.#confirmDiscard()) {
+      await this.#load(workflow);
+    }
   }
 
   async openNew() {
@@ -84,7 +93,9 @@ export class Documents {
 
   /** Opens a preset as a new, unsaved workflow so the preset itself never changes. */
   async openPreset(preset: Preset) {
-    if (!this.#confirmDiscard()) return;
+    if (!this.#confirmDiscard()) {
+      return;
+    }
 
     const { category: _category, ...content } = preset;
     this.#flash(`Loaded preset "${preset.name}". Save to keep your changes.`);
@@ -94,7 +105,9 @@ export class Documents {
   /** Opens a workflow file as a new, unsaved workflow. */
   async importFile(file: File) {
     try {
-      if (!this.#confirmDiscard()) return;
+      if (!this.#confirmDiscard()) {
+        return;
+      }
       const workflow = await api.importWorkflow(await readJsonFile(file));
       await this.#load({ ...workflow, id: newWorkflowId() });
       this.#flash(`Imported "${workflow.name}". Save to keep it.`);
@@ -104,8 +117,14 @@ export class Documents {
   }
 
   /** Opens a generated workflow as a new, unsaved one, with what to check before running it. */
-  async openGenerated(workflow: Omit<Workflow, "id">, notes: ReviewNote[], missingSecrets: string[]) {
-    if (!this.#confirmDiscard()) return;
+  async openGenerated(
+    workflow: Omit<Workflow, "id">,
+    notes: ReviewNote[],
+    missingSecrets: string[],
+  ) {
+    if (!this.#confirmDiscard()) {
+      return;
+    }
 
     await this.#load({ ...workflow, id: newWorkflowId() });
     setReview(notes, missingSecrets);
@@ -166,7 +185,9 @@ export class Documents {
 
   /** Deletes a saved workflow, after asking. */
   async remove(workflow: Workflow) {
-    if (!confirm(`Delete "${workflow.name}"? This can't be undone.`)) return;
+    if (!confirm(`Delete "${workflow.name}"? This can't be undone.`)) {
+      return;
+    }
 
     try {
       await api.deleteWorkflow(workflow.id);
@@ -205,7 +226,9 @@ export class Documents {
    * goes back to that copy.
    */
   async restoreDraft(draft: Draft) {
-    if (!this.#confirmDiscard()) return;
+    if (!this.#confirmDiscard()) {
+      return;
+    }
 
     this.drafts.restoring(draft);
     const copy = this.find(draft.workflow.id);
@@ -241,12 +264,19 @@ export class Documents {
   /** Asks before throwing away unsaved changes; throwing them away also deletes their draft. */
   #confirmDiscard(): boolean {
     const hadChanges = this.dirty;
-    if (!this.#unsaved.confirmDiscard(this.#workflow.meta.name)) return false;
-    if (hadChanges) this.drafts.changesDiscarded();
+    if (!this.#unsaved.confirmDiscard(this.#workflow.meta.name)) {
+      return false;
+    }
+    if (hadChanges) {
+      this.drafts.changesDiscarded();
+    }
     return true;
   }
 
-  async #load(source: Workflow, { offerDraft = true } = {}) {
+  async #load(
+    source: Workflow,
+    { offerDraft = true } = {},
+  ) {
     // Presets come from the page's reactive props; take a plain copy before editing.
     const workflow = $state.snapshot(source) as Workflow;
     this.drafts.opening(workflow, { offer: offerDraft });

@@ -25,12 +25,17 @@ export function temporaryProviders() {
     await rm(temporaryFolder, { recursive: true, force: true });
   });
 
-  return (providers: Partial<ProviderConfig>[], fallback = "") =>
-    writeProviders({ default: fallback, providers: providers.map((provider) => ({ label: "", ...provider })) });
+  return (
+    providers: Partial<ProviderConfig>[],
+    fallback = "",
+  ) => writeProviders({ default: fallback, providers: providers.map((provider) => ({ label: "", ...provider })) });
 }
 
 /** A streamed reply of server-sent events, one per item (objects as JSON). */
-export const eventStream = (events: unknown[], status = 200) =>
+export const eventStream = (
+  events: unknown[],
+  status = 200,
+) =>
   new Response(
     events.map((event) => `data: ${typeof event === "string" ? event : JSON.stringify(event)}\n\n`).join(""),
     {

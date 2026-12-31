@@ -19,7 +19,10 @@ export interface ServiceAccountKey {
  * Reads a service account key from a secret's value: the JSON file's text, or the same text in base64
  * (easier to keep on one line in .env). Error messages never include the value.
  */
-export function parseServiceAccountKey(value: string, secretName: string): ServiceAccountKey {
+export function parseServiceAccountKey(
+  value: string,
+  secretName: string,
+): ServiceAccountKey {
   const text = value.trim().startsWith("{") ? value : Buffer.from(value, "base64").toString("utf8");
   let key: Partial<ServiceAccountKey> & { type?: string };
   try {
@@ -28,7 +31,11 @@ export function parseServiceAccountKey(value: string, secretName: string): Servi
     throw new Error(`SECRET_${secretName} isn't a service account's JSON key (or that key in base64).`);
   }
 
-  if (key.type !== "service_account" || !key.client_email || !key.private_key) {
+  if (
+    key.type !== "service_account" ||
+    !key.client_email ||
+    !key.private_key
+  ) {
     throw new Error(
       `SECRET_${secretName} isn't a service account key: it needs "type": "service_account", client_email and private_key.`,
     );
@@ -92,7 +99,9 @@ export async function googleToken({
 }): Promise<string> {
   const cacheKey = JSON.stringify([key.client_email, key.token_uri, want]);
   const cached = cache.get(cacheKey);
-  if (cached && cached.expires > Date.now()) return cached.token;
+  if (cached && cached.expires > Date.now()) {
+    return cached.token;
+  }
 
   const claim = "scope" in want ? { scope: want.scope } : { target_audience: want.audience };
   const response = await guardedFetch(

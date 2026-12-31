@@ -25,7 +25,10 @@ export interface RequestSettings {
  * The parts of a Messages request that every Claude node sends: the cached system prompt, adaptive
  * thinking, effort, and the refusal fallback for the models that support it.
  */
-export function baseRequest(settings: RequestSettings, serverFallbacks = true) {
+export function baseRequest(
+  settings: RequestSettings,
+  serverFallbacks = true,
+) {
   return {
     model: settings.model,
     max_tokens: settings.maxTokens,
@@ -44,7 +47,10 @@ export function baseRequest(settings: RequestSettings, serverFallbacks = true) {
 }
 
 /** Anthropic-hosted web tools: they run on Anthropic's servers, so this server never fetches for Claude. */
-export function webTools(webSearch: boolean, webFetch: boolean): Anthropic.Beta.BetaToolUnion[] {
+export function webTools(
+  webSearch: boolean,
+  webFetch: boolean,
+): Anthropic.Beta.BetaToolUnion[] {
   return [
     ...(webSearch ? [{ type: "web_search_20260318" as const, name: "web_search" as const, max_uses: 5 }] : []),
     ...(webFetch ? [{ type: "web_fetch_20260318" as const, name: "web_fetch" as const, max_uses: 5 }] : []),

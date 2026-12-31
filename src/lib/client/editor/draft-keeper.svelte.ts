@@ -36,7 +36,12 @@ export class DraftKeeper {
     return this.#on ? this.#pending() : [];
   });
 
-  constructor({ store, workflow, dirty, saved }: DraftKeeperOptions) {
+  constructor({
+    store,
+    workflow,
+    dirty,
+    saved,
+  }: DraftKeeperOptions) {
     this.#store = store;
     this.#workflow = workflow;
     this.#dirty = dirty;
@@ -80,7 +85,9 @@ export class DraftKeeper {
   /** Keeps a draft of the open workflow, or deletes it when there are no unsaved changes. */
   write() {
     const { id } = this.#workflow.meta;
-    if (!this.#on || this.#isOffered(id)) return;
+    if (!this.#on || this.#isOffered(id)) {
+      return;
+    }
 
     if (this.#dirty()) {
       this.#store.save(this.#workflow.current(), this.#baseUpdatedAt);
@@ -114,9 +121,14 @@ export class DraftKeeper {
   }
 
   /** For a workflow that's about to open: offers its draft, if it has one with other content. */
-  opening(workflow: Workflow, { offer }: { offer: boolean }) {
+  opening(
+    workflow: Workflow,
+    { offer }: { offer: boolean },
+  ) {
     this.#baseUpdatedAt = this.#savedCopy(workflow.id)?.updatedAt;
-    if (!offer) return;
+    if (!offer) {
+      return;
+    }
 
     const draft = this.#store.get(workflow.id);
     if (draft && sameContent(draft.workflow, workflow)) {
@@ -130,7 +142,9 @@ export class DraftKeeper {
 
   /** Stops offering a draft that's about to be restored. */
   restoring(draft: Draft) {
-    if (this.#isOffered(draft.workflow.id)) this.#offered = null;
+    if (this.#isOffered(draft.workflow.id)) {
+      this.#offered = null;
+    }
   }
 
   /** Continues from a restored draft, which is now the open workflow. */
@@ -140,10 +154,15 @@ export class DraftKeeper {
   }
 
   /** The open workflow was saved, so its draft isn't needed any more. */
-  workflowSaved({ id, updatedAt }: Workflow) {
+  workflowSaved({
+    id,
+    updatedAt,
+  }: Workflow) {
     this.#baseUpdatedAt = updatedAt;
     this.#store.remove(id);
-    if (this.#isOffered(id)) this.#offered = null;
+    if (this.#isOffered(id)) {
+      this.#offered = null;
+    }
   }
 
   /**
@@ -152,19 +171,25 @@ export class DraftKeeper {
    */
   fileTouched(updatedAt: string | undefined) {
     const copy = this.#savedCopy(this.#workflow.meta.id);
-    if (updatedAt && this.#baseUpdatedAt === copy?.updatedAt) this.#baseUpdatedAt = updatedAt;
+    if (updatedAt && this.#baseUpdatedAt === copy?.updatedAt) {
+      this.#baseUpdatedAt = updatedAt;
+    }
   }
 
   /** Deletes the open workflow's draft with the changes the user threw away, unless it's an older one on offer. */
   changesDiscarded() {
     const { id } = this.#workflow.meta;
-    if (!this.#isOffered(id)) this.#store.remove(id);
+    if (!this.#isOffered(id)) {
+      this.#store.remove(id);
+    }
   }
 
   /** Deletes a workflow's draft, and offers the next one if it was on offer. */
   discard(id: string) {
     this.#store.remove(id);
-    if (this.#isOffered(id)) this.#offerNext();
+    if (this.#isOffered(id)) {
+      this.#offerNext();
+    }
     this.#version++;
   }
 

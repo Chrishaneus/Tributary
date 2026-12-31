@@ -15,7 +15,9 @@ function parse(raw: unknown): Workflow | SchemaError {
   try {
     return parseWorkflow(raw);
   } catch (error) {
-    if (error instanceof SchemaError) return error;
+    if (error instanceof SchemaError) {
+      return error;
+    }
     throw new Error(`Crashed instead of refusing: ${(error as Error).message}`, { cause: error });
   }
 }
@@ -145,7 +147,9 @@ describe("parseWorkflow with random input", () => {
     fc.assert(
       fc.property(anyWorkflow, (raw) => {
         const result = parse(raw);
-        if (result instanceof SchemaError) return;
+        if (result instanceof SchemaError) {
+          return;
+        }
         accepted++;
         expectWellFormed(result);
       }),
@@ -160,7 +164,9 @@ describe("parseWorkflow with random input", () => {
     fc.assert(
       fc.property(anyWorkflow, (raw) => {
         const result = parse(raw);
-        if (result instanceof SchemaError) return;
+        if (result instanceof SchemaError) {
+          return;
+        }
         // Compared after the same trip through JSON, which writes -0 as 0.
         const stored = JSON.parse(JSON.stringify(result));
         expect(parseWorkflow(stored)).toEqual(stored);
@@ -189,7 +195,9 @@ describe("parseWorkflow with random input", () => {
         const { category: _category, ...workflow } = structuredClone(preset);
         (workflow.nodes[i].data.config as unknown as Record<string, unknown>)[key] = value;
         const result = parse(JSON.parse(JSON.stringify(workflow)));
-        if (!(result instanceof SchemaError)) expectWellFormed(result);
+        if (!(result instanceof SchemaError)) {
+          expectWellFormed(result);
+        }
       }),
       RUNS,
     );

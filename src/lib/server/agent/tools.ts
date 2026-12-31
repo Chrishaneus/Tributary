@@ -28,7 +28,11 @@ function checkFields(
     }
   >,
 ) {
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+  if (
+    typeof input !== "object" ||
+    input === null ||
+    Array.isArray(input)
+  ) {
     return { ok: false as const, error: "The input must be a JSON object." };
   }
 
@@ -36,12 +40,16 @@ function checkFields(
   for (const [name, rule] of Object.entries(fields)) {
     const entry = value[name];
     if (entry === undefined || entry === null) {
-      if (rule.required) return { ok: false as const, error: `"${name}" is required.` };
+      if (rule.required) {
+        return { ok: false as const, error: `"${name}" is required.` };
+      }
       continue;
     }
 
     const actual = Array.isArray(entry) ? "array" : typeof entry;
-    if (actual !== rule.type) return { ok: false as const, error: `"${name}" must be a ${rule.type}.` };
+    if (actual !== rule.type) {
+      return { ok: false as const, error: `"${name}" must be a ${rule.type}.` };
+    }
 
     if (rule.oneOf && !rule.oneOf.includes(entry as string)) {
       return { ok: false as const, error: `"${name}" must be one of: ${rule.oneOf.join(", ")}.` };
@@ -77,9 +85,14 @@ const httpRequest: AgentTool = {
       headers: { type: "object" },
       body: { type: "string" },
     }),
-  async run(input, context) {
+  async run(
+    input,
+    context,
+  ) {
     const url = String(input.url);
-    if (!/^https?:\/\//i.test(url)) throw new Error("The URL must start with http:// or https://.");
+    if (!/^https?:\/\//i.test(url)) {
+      throw new Error("The URL must start with http:// or https://.");
+    }
 
     const headers = Object.fromEntries(
       Object.entries((input.headers as Record<string, unknown>) ?? {}).map(([key, value]) => [key, String(value)]),
@@ -118,7 +131,10 @@ const readPage: AgentTool = {
     },
   },
   check: (input) => checkFields(input, { url: { type: "string", required: true }, selector: { type: "string" } }),
-  async run(input, context) {
+  async run(
+    input,
+    context,
+  ) {
     const selector = (input.selector as string | undefined)?.trim() ?? "";
     const result = await runBrowser({
       request: { url: String(input.url), action: selector ? "selector" : "text", selector, waitFor: "" },
@@ -180,10 +196,14 @@ function gitRead(config: AgentConfig): AgentTool {
         ref: { type: "string" },
         number: { type: "string" },
       });
-      if (!checked.ok) return checked;
+      if (!checked.ok) {
+        return checked;
+      }
 
       const phabricator = checked.value.provider === "phabricator";
-      if (!phabricator && !String(checked.value.repo ?? "").trim()) return { ok: false, error: '"repo" is required.' };
+      if (!phabricator && !String(checked.value.repo ?? "").trim()) {
+        return { ok: false, error: '"repo" is required.' };
+      }
 
       if (phabricator && checked.value.action === "get-file") {
         return { ok: false, error: "get-file isn't available for Phabricator." };
@@ -191,7 +211,10 @@ function gitRead(config: AgentConfig): AgentTool {
 
       return checked;
     },
-    async run(input, context) {
+    async run(
+      input,
+      context,
+    ) {
       const provider = (input.provider as GitReadProvider | undefined) ?? "github";
       const phabricator = provider === "phabricator";
       const result = await runGit(
@@ -224,7 +247,10 @@ function gitRead(config: AgentConfig): AgentTool {
 }
 
 /** The tools switched on in an Agent node's settings, including the tools of its MCP servers. */
-export async function toolsFor(config: AgentConfig, policy: NetworkPolicy): Promise<AgentTool[]> {
+export async function toolsFor(
+  config: AgentConfig,
+  policy: NetworkPolicy,
+): Promise<AgentTool[]> {
   return [
     ...(config.httpTool ? [httpRequest] : []),
     ...(config.pageTool ? [readPage] : []),
@@ -247,10 +273,14 @@ export async function runToolCall(
     result: { type: "tool_result" as const, tool_use_id: call.id, is_error: true, content: message },
     ok: false,
   });
-  if (!tool) return fail(`There's no tool called ${call.name}.`);
+  if (!tool) {
+    return fail(`There's no tool called ${call.name}.`);
+  }
 
   const checked = tool.check(call.input);
-  if (!checked.ok) return fail(`Invalid input: ${checked.error}`);
+  if (!checked.ok) {
+    return fail(`Invalid input: ${checked.error}`);
+  }
 
   try {
     return {
@@ -258,7 +288,9 @@ export async function runToolCall(
       ok: true,
     };
   } catch (error) {
-    if (context.signal.aborted) throw error;
+    if (context.signal.aborted) {
+      throw error;
+    }
     return fail((error as Error).message);
   }
 }

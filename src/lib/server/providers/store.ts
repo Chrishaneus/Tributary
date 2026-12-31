@@ -13,7 +13,9 @@ import type { ProviderConfig, ProvidersFile } from "#lib/common/providers/types.
 export class ProvidersConfigError extends Error {}
 
 export function providersPath(): string {
-  if (process.env.PROVIDERS_CONFIG) return path.resolve(process.env.PROVIDERS_CONFIG);
+  if (process.env.PROVIDERS_CONFIG) {
+    return path.resolve(process.env.PROVIDERS_CONFIG);
+  }
   return path.join(path.dirname(path.resolve(process.env.WORKFLOWS_DIR || "data/workflows")), "providers.json");
 }
 
@@ -41,12 +43,16 @@ export function cleanProvider(raw: unknown): ProviderConfig {
   };
   for (const field of STRING_FIELDS) {
     const value = typeof fields[field] === "string" ? (fields[field] as string).trim() : "";
-    if (value || field === "label") (provider as unknown as Record<string, string>)[field] = value;
+    if (value || field === "label") {
+      (provider as unknown as Record<string, string>)[field] = value;
+    }
   }
 
   if (Array.isArray(fields.extraModels)) {
     const models = fields.extraModels.map((model) => String(model).trim()).filter(Boolean);
-    if (models.length) provider.extraModels = [...new Set(models)];
+    if (models.length) {
+      provider.extraModels = [...new Set(models)];
+    }
   }
 
   return provider;
@@ -59,12 +65,18 @@ export function checkProvidersFile(raw: unknown): ProvidersFile {
   for (const entry of Array.isArray(fields.providers) ? fields.providers : []) {
     const provider = cleanProvider(entry);
     const problems = providerProblems(provider, providers);
-    if (problems.length) throw new ProvidersConfigError(`Provider "${provider.id || "?"}": ${problems[0]}`);
+    if (problems.length) {
+      throw new ProvidersConfigError(`Provider "${provider.id || "?"}": ${problems[0]}`);
+    }
     providers.push(provider);
   }
 
   const fallback = typeof fields.default === "string" ? fields.default.trim() : "";
-  if (fallback && !isBuiltinProvider(fallback) && !providers.some((provider) => provider.id === fallback)) {
+  if (
+    fallback &&
+    !isBuiltinProvider(fallback) &&
+    !providers.some((provider) => provider.id === fallback)
+  ) {
     throw new ProvidersConfigError(`The default provider "${fallback}" isn't set up.`);
   }
 
@@ -81,14 +93,18 @@ let cached:
 /** The file's contents; no file is an empty one. Cached until the file is written through this module. */
 export async function readProviders(): Promise<ProvidersFile> {
   const file = providersPath();
-  if (cached?.file === file) return cached.value;
+  if (cached?.file === file) {
+    return cached.value;
+  }
 
   let text: string;
   try {
     // Read at once (it's small): every Claude node looks it up before it runs.
     text = readFileSync(file, "utf8");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { default: "", providers: [] };
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return { default: "", providers: [] };
+    }
     throw new ProvidersConfigError(`Couldn't read ${path.basename(file)}: ${(error as Error).message}`);
   }
 

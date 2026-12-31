@@ -19,7 +19,10 @@ export function forgetModelLists() {
   cache.clear();
 }
 
-const extra = (provider: ProviderConfig, known: ModelOption[]): ModelOption[] =>
+const extra = (
+  provider: ProviderConfig,
+  known: ModelOption[],
+): ModelOption[] =>
   [provider.defaultModel, ...(provider.extraModels ?? [])]
     .filter((id): id is string => Boolean(id) && !known.some((model) => model.id === id))
     .filter((id, i, all) => all.indexOf(id) === i)
@@ -53,11 +56,15 @@ export async function listModelsFor(
     case "openai":
     case "gemini": {
       const own = extra(provider, []);
-      if (MOCK_CLAUDE) return { models: own, source: "builtin" };
+      if (MOCK_CLAUDE) {
+        return { models: own, source: "builtin" };
+      }
 
       const key = JSON.stringify(provider);
       const cached = cache.get(key);
-      if (cached && Date.now() - cached.at < LIST_MAX_AGE_MS) return cached.list;
+      if (cached && Date.now() - cached.at < LIST_MAX_AGE_MS) {
+        return cached.list;
+      }
 
       try {
         const models =
@@ -72,7 +79,10 @@ export async function listModelsFor(
   }
 }
 
-async function openAIOptions(provider: ProviderConfig, signal: AbortSignal): Promise<ModelOption[]> {
+async function openAIOptions(
+  provider: ProviderConfig,
+  signal: AbortSignal,
+): Promise<ModelOption[]> {
   const { isChatModelId, listOpenAIModels } = await import("#lib/server/providers/openai.ts");
   return (await listOpenAIModels(provider, signal))
     .filter(isChatModelId)
@@ -80,7 +90,10 @@ async function openAIOptions(provider: ProviderConfig, signal: AbortSignal): Pro
     .map((id) => ({ id, label: id }));
 }
 
-async function geminiOptions(provider: ProviderConfig, signal: AbortSignal): Promise<ModelOption[]> {
+async function geminiOptions(
+  provider: ProviderConfig,
+  signal: AbortSignal,
+): Promise<ModelOption[]> {
   const { listGeminiModels } = await import("#lib/server/providers/gemini.ts");
   return (await listGeminiModels(provider, signal))
     .filter((model) => model.supportedGenerationMethods?.includes("generateContent"))
@@ -96,7 +109,9 @@ export async function listEmbeddingModels(
   provider: ProviderConfig,
   signal = AbortSignal.timeout(15_000),
 ): Promise<string[]> {
-  if (MOCK_CLAUDE) return [];
+  if (MOCK_CLAUDE) {
+    return [];
+  }
 
   try {
     if (provider.kind === "openai") {

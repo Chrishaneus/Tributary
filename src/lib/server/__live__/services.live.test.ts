@@ -47,7 +47,10 @@ const git = async (patch: Partial<GitRequest>) => {
 };
 
 describe("Postgres (Database node)", () => {
-  const query = (sql: string, params = "") =>
+  const query = (
+    sql: string,
+    params = "",
+  ) =>
     runQuery({
       config: {
         ...NODE_DEFAULTS.database.config,
@@ -115,7 +118,9 @@ describe("Phorge (Git node, Phabricator)", () => {
   ].join("\n");
 
   it("makes, lists and comments on tasks", async () => {
-    if (!(await reachable(PHORGE))) throw new Error(`Phorge isn't running. ${START}`);
+    if (!(await reachable(PHORGE))) {
+      throw new Error(`Phorge isn't running. ${START}`);
+    }
 
     const task = await phabricator({ action: "create-issue", title: `Task ${runId}`, body: "From the live tests" });
     expect(task.number).toMatch(/^T\d+$/);

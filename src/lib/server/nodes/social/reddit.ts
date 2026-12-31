@@ -12,9 +12,14 @@ export const redditAgent = (account?: string) =>
   `web:tributary:1.0${account ? ` (by /u/${account.replace(/^u\//, "")})` : ""}`;
 
 /** Reddit reports some failures as a 200 with a list of [code, message, field]. */
-function checkErrors(data: Record<string, unknown>, what: string) {
+function checkErrors(
+  data: Record<string, unknown>,
+  what: string,
+) {
   const errors = ((data.json as { errors?: string[][] } | undefined)?.errors ?? []).filter((error) => error.length);
-  if (errors.length) throw new Error(`${what} failed: ${errors.map((error) => error[1] ?? error[0]).join("; ")}.`);
+  if (errors.length) {
+    throw new Error(`${what} failed: ${errors.map((error) => error[1] ?? error[0]).join("; ")}.`);
+  }
 }
 
 /** One Reddit node's run as a connected account. */
@@ -36,11 +41,19 @@ interface RedditRun {
 /** The node's subreddit, without the r/ people often write before it. */
 function subredditName(config: RedditConfig): string {
   const subreddit = config.subreddit.trim().replace(/^\/?r\//, "");
-  if (!/^\w{2,21}$/.test(subreddit)) throw new Error("Enter the subreddit's name, such as webdev.");
+  if (!/^\w{2,21}$/.test(subreddit)) {
+    throw new Error("Enter the subreddit's name, such as webdev.");
+  }
   return subreddit;
 }
 
-async function readNewest({ config, token, headers, signal, policy }: RedditRun): Promise<TextResult> {
+async function readNewest({
+  config,
+  token,
+  headers,
+  signal,
+  policy,
+}: RedditRun): Promise<TextResult> {
   const subreddit = subredditName(config);
   const { data } = await accountCall({
     token,
@@ -67,13 +80,22 @@ async function readNewest({ config, token, headers, signal, policy }: RedditRun)
   return { text: JSON.stringify(posts, null, 2), meta: { subreddit, posts: posts.length } };
 }
 
-async function comment({ filled, account, token, headers, signal, policy }: RedditRun): Promise<TextResult> {
+async function comment({
+  filled,
+  account,
+  token,
+  headers,
+  signal,
+  policy,
+}: RedditRun): Promise<TextResult> {
   const thing = filled.thingId.trim();
   if (!/^t[13]_\w+$/.test(thing)) {
     throw new Error("Give the post (t3_…) or comment (t1_…) to reply to by its full name.");
   }
 
-  if (!filled.text.trim()) throw new Error("The comment is empty.");
+  if (!filled.text.trim()) {
+    throw new Error("The comment is empty.");
+  }
 
   const { data } = await accountCall({
     token,
@@ -97,10 +119,20 @@ async function comment({ filled, account, token, headers, signal, policy }: Redd
   };
 }
 
-async function submitPost({ config, filled, account, token, headers, signal, policy }: RedditRun): Promise<TextResult> {
+async function submitPost({
+  config,
+  filled,
+  account,
+  token,
+  headers,
+  signal,
+  policy,
+}: RedditRun): Promise<TextResult> {
   const subreddit = subredditName(config);
   const title = filled.title.trim();
-  if (!title) throw new Error("The post needs a title.");
+  if (!title) {
+    throw new Error("The post needs a title.");
+  }
 
   if (config.kind === "link" && !/^https?:\/\/\S+$/.test(filled.url.trim())) {
     throw new Error("A link post needs an http(s) address.");

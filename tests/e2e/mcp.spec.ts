@@ -10,7 +10,10 @@ test.beforeEach(async ({ page }) => {
 
 test("an MCP tool node lists the server's tools and calls one in a run", async ({ page }) => {
   const inspector = page.locator(".inspector");
-  const choose = async (label: string, option: string) => {
+  const choose = async (
+    label: string,
+    option: string,
+  ) => {
     await inspector.getByLabel(label, { exact: true }).click();
     await page.getByRole("option", { name: option, exact: true }).click();
   };
@@ -70,7 +73,10 @@ test("an MCP tool node lists the server's tools and calls one in a run", async (
 
 test("an MCP tool node reads resources and gets prompts", async ({ page }) => {
   const inspector = page.locator(".inspector");
-  const choose = async (label: string, option: string) => {
+  const choose = async (
+    label: string,
+    option: string,
+  ) => {
     await inspector.getByLabel(label, { exact: true }).click();
     await page.getByRole("option", { name: option, exact: true }).click();
   };

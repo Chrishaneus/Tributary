@@ -25,8 +25,12 @@ const text = (value: unknown) => (typeof value === "string" ? value : "");
 export const POST: RequestHandler = async ({ request }) => {
   const body = await readJson<Body>(request);
   const description = text(body.description);
-  if (!description.trim()) return json({ message: "Describe what the workflow should do." }, { status: 400 });
-  if (description.length > 20_000) return json({ message: "The description is too long." }, { status: 400 });
+  if (!description.trim()) {
+    return json({ message: "Describe what the workflow should do." }, { status: 400 });
+  }
+  if (description.length > 20_000) {
+    return json({ message: "The description is too long." }, { status: 400 });
+  }
 
   const answers = Array.isArray(body.answers)
     ? body.answers
@@ -52,7 +56,9 @@ export const POST: RequestHandler = async ({ request }) => {
   };
 
   // Streamed for the editor, which shows progress; a plain answer otherwise.
-  if (wantsStream(request)) return streamed(request, (signal, emit) => generateWorkflow(generateRequest, signal, emit));
+  if (wantsStream(request)) {
+    return streamed(request, (signal, emit) => generateWorkflow(generateRequest, signal, emit));
+  }
 
   try {
     return json(await generateWorkflow(generateRequest, request.signal));

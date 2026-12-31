@@ -43,7 +43,11 @@ const MODELS: ModelOption[] = [
 const api: ModelList = { models: MODELS, source: "api" };
 const options = { models: api, serverDefault: "claude-opus-5-5" };
 
-const messages = (workflow: Parameters<typeof validateWorkflow>[0], nodeId?: string, list = options) =>
+const messages = (
+  workflow: Parameters<typeof validateWorkflow>[0],
+  nodeId?: string,
+  list = options,
+) =>
   validateWorkflow(workflow, list)
     .filter((issue) => issue.nodeId === nodeId && !issue.message.startsWith("None of the branches"))
     .map((issue) => `${issue.severity}: ${issue.message}`);
@@ -210,7 +214,10 @@ describe("models per provider", () => {
     source: "api",
   };
 
-  const messages = (workflow: ReturnType<typeof makeWorkflow>, id: string) =>
+  const messages = (
+    workflow: ReturnType<typeof makeWorkflow>,
+    id: string,
+  ) =>
     validateWorkflow(workflow, {
       models: { models: MODELS, source: "api" },
       serverDefault: "claude-opus-5-5",

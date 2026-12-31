@@ -54,7 +54,10 @@ describe("assertAllowed", () => {
 describe("guardedFetch", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  const redirect = (location: string, status = 302) => new Response(null, { status, headers: { location } });
+  const redirect = (
+    location: string,
+    status = 302,
+  ) => new Response(null, { status, headers: { location } });
 
   it("checks every redirect hop", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(redirect("http://169.254.169.254/"));

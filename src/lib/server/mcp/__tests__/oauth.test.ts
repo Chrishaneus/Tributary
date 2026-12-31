@@ -15,7 +15,10 @@ afterAll(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-const server = (url: string, oauth?: HttpServer["oauth"]): HttpServer => ({
+const server = (
+  url: string,
+  oauth?: HttpServer["oauth"],
+): HttpServer => ({
   type: "http",
   url,
   headers: {},

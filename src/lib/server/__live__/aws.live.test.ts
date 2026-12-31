@@ -41,12 +41,18 @@ async function direct(
   });
 
   const text = await response.text();
-  if (!response.ok) throw new Error(`${path} answered ${response.status}: ${text}`);
+  if (!response.ok) {
+    throw new Error(`${path} answered ${response.status}: ${text}`);
+  }
 
   return text;
 }
 
-const aws = (patch: Partial<AwsConfig>, key = "", content = "") =>
+const aws = (
+  patch: Partial<AwsConfig>,
+  key = "",
+  content = "",
+) =>
   runAws({
     config: { ...NODE_DEFAULTS.aws.config, endpoint: ENDPOINT, ...patch },
     key,

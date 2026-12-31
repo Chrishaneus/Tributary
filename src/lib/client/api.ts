@@ -44,8 +44,12 @@ async function streamedPost<T>({
 }): Promise<T> {
   const response = await request("POST", url, { body, accept: "application/x-ndjson", signal });
   for await (const event of readNdjson<StreamedAnswer<T>>(response)) {
-    if (event.type === "result") return event.result;
-    if (event.type === "error") throw new Error(event.message);
+    if (event.type === "result") {
+      return event.result;
+    }
+    if (event.type === "error") {
+      throw new Error(event.message);
+    }
 
     onEvent(event);
   }
@@ -55,8 +59,10 @@ async function streamedPost<T>({
 
 export const api = {
   /** Sends a fixed test message with a Slack, Discord, Teams or Email node's settings. */
-  sendTestMessage: (kind: string, config: unknown) =>
-    send<{ message: string }>("POST", "/api/test-message", { kind, config }),
+  sendTestMessage: (
+    kind: string,
+    config: unknown,
+  ) => send<{ message: string }>("POST", "/api/test-message", { kind, config }),
   listMcpServers: () =>
     send<{
       file: string;
@@ -74,7 +80,10 @@ export const api = {
       error?: string;
     }>("GET", "/api/mcp-servers"),
   /** Adds a server, or changes the one called previousName. */
-  saveMcpServer: (server: McpServerSettings, previousName?: string) =>
+  saveMcpServer: (
+    server: McpServerSettings,
+    previousName?: string,
+  ) =>
     send<McpServerSettings>(
       previousName === undefined ? "POST" : "PUT",
       previousName === undefined ? "/api/mcp-servers" : `/api/mcp-servers/${encodeURIComponent(previousName)}`,
@@ -82,7 +91,10 @@ export const api = {
     ),
   removeMcpServer: (name: string) => sendOnly("DELETE", `/api/mcp-servers/${encodeURIComponent(name)}`),
   /** Tests settings before they're saved; hidden values come from the saved server previousName. */
-  testMcpServerDraft: (server: McpServerSettings, previousName?: string) =>
+  testMcpServerDraft: (
+    server: McpServerSettings,
+    previousName?: string,
+  ) =>
     send<{
       tools: {
         name: string;
@@ -110,18 +122,26 @@ export const api = {
   listWorkflows: () => send<Workflow[]>("GET", "/api/workflows"),
   saveWorkflow: (workflow: Workflow) =>
     send<Workflow>("PUT", `/api/workflows/${encodeURIComponent(workflow.id)}`, workflow),
-  setWebhook: (id: string, enabled: boolean) =>
+  setWebhook: (
+    id: string,
+    enabled: boolean,
+  ) =>
     send<{
       webhook: { token: string } | null;
       updatedAt?: string;
     }>("POST", `/api/workflows/${encodeURIComponent(id)}/webhook`, { enabled }),
   listRuns: (id: string) => send<RunSummary[]>("GET", `/api/workflows/${encodeURIComponent(id)}/runs`),
-  getRun: (id: string, runId: string) =>
-    send<RunRecord>("GET", `/api/workflows/${encodeURIComponent(id)}/runs/${encodeURIComponent(runId)}`),
+  getRun: (
+    id: string,
+    runId: string,
+  ) => send<RunRecord>("GET", `/api/workflows/${encodeURIComponent(id)}/runs/${encodeURIComponent(runId)}`),
   importWorkflow: (raw: unknown) => send<Workflow>("POST", "/api/import", raw),
   listApprovals: () => send<PendingApproval[]>("GET", "/api/approvals"),
-  decideApproval: (id: string, approved: boolean, note = "") =>
-    send<{ ok: true }>("POST", `/api/approvals/${encodeURIComponent(id)}`, { approved, note }),
+  decideApproval: (
+    id: string,
+    approved: boolean,
+    note = "",
+  ) => send<{ ok: true }>("POST", `/api/approvals/${encodeURIComponent(id)}`, { approved, note }),
   deleteWorkflow: (id: string) => sendOnly("DELETE", `/api/workflows/${encodeURIComponent(id)}`),
   /** Connected social accounts (never their tokens), and which networks have an app set up. */
   listAccounts: () =>
@@ -130,8 +150,10 @@ export const api = {
       providers: ProviderStatus[];
     }>("GET", "/api/accounts"),
   /** Starts connecting an account: the network's sign-in page to open. */
-  connectAccount: (provider: AccountProvider, withOptional = false) =>
-    send<{ url: string }>("POST", `/api/accounts/${provider}/connect${withOptional ? "?with=optional" : ""}`),
+  connectAccount: (
+    provider: AccountProvider,
+    withOptional = false,
+  ) => send<{ url: string }>("POST", `/api/accounts/${provider}/connect${withOptional ? "?with=optional" : ""}`),
   disconnectAccount: (key: string) => send<{ ok: boolean }>("DELETE", `/api/accounts/${encodeURIComponent(key)}`),
   /** Replaces the providers set up and the default; answers with the providers as the browser sees them. */
   saveProviders: (file: ProvidersFile) =>
@@ -146,8 +168,11 @@ export const api = {
    * Generates a workflow (or a change to `current`) from a description, or the model's questions, passing
    * on its progress as it happens.
    */
-  generateWorkflow: (body: GenerateRequest, signal?: AbortSignal, onEvent: (event: GenerateEvent) => void = () => {}) =>
-    streamedPost<GenerateResult>({ url: "/api/generate", body, signal, onEvent }),
+  generateWorkflow: (
+    body: GenerateRequest,
+    signal?: AbortSignal,
+    onEvent: (event: GenerateEvent) => void = () => {},
+  ) => streamedPost<GenerateResult>({ url: "/api/generate", body, signal, onEvent }),
   /** A plain-language summary of a workflow, passed on as it's written. */
   explainWorkflow: (
     body: {
@@ -178,5 +203,7 @@ export async function runWorkflow({
   signal: AbortSignal;
 }): Promise<void> {
   const response = await request("POST", "/api/run", { body: { workflow, input }, signal });
-  for await (const event of readNdjson<RunEvent>(response)) onEvent(event);
+  for await (const event of readNdjson<RunEvent>(response)) {
+    onEvent(event);
+  }
 }

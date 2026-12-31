@@ -25,9 +25,14 @@ interface Call {
 }
 
 /** The address of a service: the endpoint setting when set (any S3-compatible service), else AWS's. */
-function serviceUrl(config: AwsConfig, service: "s3" | "lambda" | "sqs"): string {
+function serviceUrl(
+  config: AwsConfig,
+  service: "s3" | "lambda" | "sqs",
+): string {
   const custom = config.endpoint.trim().replace(/\/+$/, "");
-  if (custom) return custom;
+  if (custom) {
+    return custom;
+  }
   return `https://${service}.${config.region.trim()}.amazonaws.com`;
 }
 
@@ -47,7 +52,10 @@ const encodeKey = (key: string) =>
  * The URL of a bucket, with `path` after it. AWS's own S3 is addressed by bucket host name; a bucket
  * name with dots, or another endpoint, by path, which also works there.
  */
-function bucketUrl(config: AwsConfig, path: string): string {
+function bucketUrl(
+  config: AwsConfig,
+  path: string,
+): string {
   const bucket = config.bucket.trim();
   if (!config.endpoint.trim() && !bucket.includes(".")) {
     return `https://${bucket}.s3.${config.region.trim()}.amazonaws.com/${path}`;
@@ -58,7 +66,9 @@ function bucketUrl(config: AwsConfig, path: string): string {
 /** The message in an AWS error reply (XML or JSON), without the rest of it. */
 function errorMessage(body: string): string {
   const xml = (tag: string) => body.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1];
-  if (xml("Code") || xml("Message")) return [xml("Code"), xml("Message")].filter(Boolean).join(": ");
+  if (xml("Code") || xml("Message")) {
+    return [xml("Code"), xml("Message")].filter(Boolean).join(": ");
+  }
 
   const data = jsonFields(body);
   const code = String(data.__type ?? data.code ?? data.Type ?? data.errorType ?? "")
@@ -68,7 +78,10 @@ function errorMessage(body: string): string {
   return [code, message].filter(Boolean).join(": ") || body.slice(0, 200);
 }
 
-function hint(status: number, message: string): string {
+function hint(
+  status: number,
+  message: string,
+): string {
   if (status === 403 || /AccessDenied|InvalidAccessKeyId|SignatureDoesNotMatch|UnrecognizedClient/.test(message)) {
     return " Check the access key secrets, and that the key is allowed to do this.";
   }
@@ -121,7 +134,10 @@ async function send({
 }
 
 /** The text of every <tag> in a block of XML, with entities decoded. */
-function xmlValues(xml: string, tag: string): string[] {
+function xmlValues(
+  xml: string,
+  tag: string,
+): string[] {
   return [...xml.matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, "g"))].map(([, value]) => decodeXml(value));
 }
 
@@ -255,7 +271,9 @@ async function invokeLambda(run: AwsRun): Promise<TextResult> {
 
 async function sendToQueue(run: AwsRun): Promise<TextResult> {
   const { config, content, input, signal, policy } = run;
-  if (!content) throw new Error("The message is empty.");
+  if (!content) {
+    throw new Error("The message is empty.");
+  }
 
   const queueUrl = config.queueUrl.trim();
   const response = await send({

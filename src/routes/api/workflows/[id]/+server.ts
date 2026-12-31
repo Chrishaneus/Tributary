@@ -10,7 +10,9 @@ async function withValidId<T>(action: () => Promise<T>): Promise<T> {
   try {
     return await action();
   } catch (failure) {
-    if (failure instanceof InvalidIdError) error(400, failure.message);
+    if (failure instanceof InvalidIdError) {
+      error(400, failure.message);
+    }
     throw failure;
   }
 }
@@ -18,11 +20,16 @@ async function withValidId<T>(action: () => Promise<T>): Promise<T> {
 export const GET: RequestHandler = ({ params }) =>
   withValidId(async () => {
     const workflow = await getWorkflow(params.id);
-    if (!workflow) error(404, "Workflow not found");
+    if (!workflow) {
+      error(404, "Workflow not found");
+    }
     return json(workflow);
   });
 
-export const PUT: RequestHandler = async ({ params, request }) => {
+export const PUT: RequestHandler = async ({
+  params,
+  request,
+}) => {
   const workflow = workflowOr400(await readJson<unknown>(request));
   return withValidId(async () => {
     // The webhook token is only changed through /webhook, never by saving from the editor.

@@ -3,7 +3,12 @@ import type { Workflow } from "#lib/common/types.ts";
 import type { RunSummary } from "#lib/server/engine/run-workflow.ts";
 import { handleMcpMessage, resultText, workflowTools, type McpServerDependencies } from "#lib/server/mcp/server.ts";
 
-const workflow = (id: string, name: string, enabled = true, description = ""): Workflow => ({
+const workflow = (
+  id: string,
+  name: string,
+  enabled = true,
+  description = "",
+): Workflow => ({
   id,
   name,
   description,
@@ -25,7 +30,10 @@ const runs: {
 }[] = [];
 const dependencies: McpServerDependencies = {
   listWorkflows: async () => workflows,
-  run: async (workflow: Workflow, input: string): Promise<RunSummary> => {
+  run: async (
+    workflow: Workflow,
+    input: string,
+  ): Promise<RunSummary> => {
     runs.push({ id: workflow.id, input });
     return workflow.id === "a"
       ? { ok: false, results: {}, error: "Claude was busy" }
@@ -49,8 +57,10 @@ const dependencies: McpServerDependencies = {
 };
 
 const signal = new AbortController().signal;
-const call = (method: string, params?: Record<string, unknown>) =>
-  handleMcpMessage({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }, dependencies, signal);
+const call = (
+  method: string,
+  params?: Record<string, unknown>,
+) => handleMcpMessage({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }, dependencies, signal);
 
 describe("MCP server", () => {
   it("names offered workflows as tools, uniquely", () => {
@@ -221,8 +231,10 @@ describe("building workflows over MCP", () => {
     },
   };
 
-  const callWith = (method: string, params?: Record<string, unknown>) =>
-    handleMcpMessage({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }, withBuilder, signal);
+  const callWith = (
+    method: string,
+    params?: Record<string, unknown>,
+  ) => handleMcpMessage({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }, withBuilder, signal);
 
   it("offers the format and create tools before the workflows", async () => {
     const answer = (await callWith("tools/list")) as { result: { tools: { name: string }[] } };

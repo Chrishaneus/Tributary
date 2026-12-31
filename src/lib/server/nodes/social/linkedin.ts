@@ -25,7 +25,9 @@ export async function runLinkedIn({
 }): Promise<TextResult> {
   const { account, token } = await accountFor({ key: config.account, provider: "linkedin", policy, signal });
   const text = filled.text.trim();
-  if (!text) throw new Error("The post is empty.");
+  if (!text) {
+    throw new Error("The post is empty.");
+  }
 
   const organization = config.organizationId.trim().replace(/^urn:li:organization:/, "");
   if (config.author === "organization" && !/^\d+$/.test(organization)) {

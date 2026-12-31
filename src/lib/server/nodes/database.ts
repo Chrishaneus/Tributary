@@ -56,7 +56,9 @@ async function queryPostgres({
     const result = await client.query(`SELECT * FROM (${sql}) AS result LIMIT ${maxRows + 1}`, params);
     return result.rows;
   } catch (error) {
-    if (signal.aborted) throw new Error("Run cancelled.", { cause: error });
+    if (signal.aborted) {
+      throw new Error("Run cancelled.", { cause: error });
+    }
     throw new Error(`The database answered: ${(error as Error).message}`, { cause: error });
   } finally {
     signal.removeEventListener("abort", stop);
@@ -83,7 +85,9 @@ async function querySqlite(
     const rows: Record<string, unknown>[] = [];
     for (const row of db.prepare(config.query).iterate(...params)) {
       rows.push({ ...(row as Record<string, unknown>) });
-      if (rows.length > maxRows) break;
+      if (rows.length > maxRows) {
+        break;
+      }
     }
 
     return rows;
@@ -106,7 +110,9 @@ export async function runQuery({
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
-  if (!config.query.trim()) throw new Error("Enter the SQL query.");
+  if (!config.query.trim()) {
+    throw new Error("Enter the SQL query.");
+  }
 
   const maxRows = Math.min(Math.max(1, config.maxRows), MAX_DB_ROWS);
   const rows =

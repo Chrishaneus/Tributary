@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { aggregateItems, limitItems, sortItems } from "#lib/server/nodes/lists.ts";
 import type { AggregateConfig, LimitConfig, SortConfig } from "#lib/common/types.ts";
 
-const sort = (patch: Partial<SortConfig>, items: unknown[]) =>
-  JSON.parse(sortItems({ field: "", order: "asc", compareAs: "auto", ...patch }, JSON.stringify(items)).output);
+const sort = (
+  patch: Partial<SortConfig>,
+  items: unknown[],
+) => JSON.parse(sortItems({ field: "", order: "asc", compareAs: "auto", ...patch }, JSON.stringify(items)).output);
 
 describe("Sort node", () => {
   it("sorts numbers as numbers and text naturally", () => {

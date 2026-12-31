@@ -16,7 +16,10 @@ vi.mock("pg", () => ({
   default: {
     Client: class {
       async connect() {}
-      async query(sql: string, params?: unknown[]) {
+      async query(
+        sql: string,
+        params?: unknown[],
+      ) {
         sent.push({ sql, params });
         return { rows: sql.startsWith("SELECT * FROM (") ? rows : [] };
       }
@@ -38,8 +41,10 @@ const config = (patch: Partial<DatabaseConfig>): DatabaseConfig => ({
   ...patch,
 });
 
-const query = (patch: Partial<DatabaseConfig>, params: string[] = []) =>
-  runQuery({ config: config(patch), params, signal: new AbortController().signal, policy: open });
+const query = (
+  patch: Partial<DatabaseConfig>,
+  params: string[] = [],
+) => runQuery({ config: config(patch), params, signal: new AbortController().signal, policy: open });
 
 let temporaryFolder: string;
 beforeAll(async () => {

@@ -5,9 +5,15 @@ import type { FlowNode } from "#lib/client/types.ts";
 import { makeNode } from "#lib/client/workflow-factory.ts";
 import type { NodeKind } from "#lib/common/types.ts";
 
-const node = (kind: NodeKind, id: string, model?: string): FlowNode => {
+const node = (
+  kind: NodeKind,
+  id: string,
+  model?: string,
+): FlowNode => {
   const node = { ...makeNode(kind, { x: 0, y: 0 }), id };
-  if (model !== undefined) node.data = { ...node.data, config: { ...node.data.config, model } } as FlowNode["data"];
+  if (model !== undefined) {
+    node.data = { ...node.data, config: { ...node.data.config, model } } as FlowNode["data"];
+  }
   return node;
 };
 

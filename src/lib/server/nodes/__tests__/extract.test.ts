@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { extractMatches } from "#lib/server/nodes/extract.ts";
 import type { ExtractConfig } from "#lib/common/types.ts";
 
-const run = (patch: Partial<ExtractConfig>, input: string) =>
+const run = (
+  patch: Partial<ExtractConfig>,
+  input: string,
+) =>
   JSON.parse(
     extractMatches({ pattern: "emails", regex: "", caseSensitive: false, unique: true, ...patch }, input).output,
   );

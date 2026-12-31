@@ -54,7 +54,9 @@
   }
 
   async function save() {
-    if (!editing) return;
+    if (!editing) {
+      return;
+    }
 
     saving = true;
     formError = "";
@@ -65,7 +67,9 @@
 
       editing = null;
       delete tests[saved.name];
-      if (previousName) delete tests[previousName];
+      if (previousName) {
+        delete tests[previousName];
+      }
       await load();
       mcpServersChanged();
     } catch (error) {
@@ -76,7 +80,9 @@
   }
 
   async function remove(name: string) {
-    if (!confirm(`Remove the MCP server "${name}"? Nodes that use it will stop working.`)) return;
+    if (!confirm(`Remove the MCP server "${name}"? Nodes that use it will stop working.`)) {
+      return;
+    }
     try {
       await api.removeMcpServer(name);
       delete tests[name];
@@ -102,7 +108,9 @@
 
   /** One pasted server opens in the form to check; several are added straight away. */
   async function usePasted() {
-    if (!pasting) return;
+    if (!pasting) {
+      return;
+    }
 
     let found: McpServerSettings[];
     try {
@@ -174,7 +182,9 @@
   async function signIn(name: string) {
     // Opened before the request, so the browser doesn't take it for an unwanted popup.
     const tab = window.open("", "_blank");
-    if (tab) tab.opener = null;
+    if (tab) {
+      tab.opener = null;
+    }
     tests[name] = { busy: true };
 
     try {
@@ -227,7 +237,9 @@
   let draftTest = $state<TestResult | null>(null);
 
   async function testDraft() {
-    if (!editing) return;
+    if (!editing) {
+      return;
+    }
 
     let settings;
     try {

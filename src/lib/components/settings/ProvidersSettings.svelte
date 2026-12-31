@@ -41,7 +41,9 @@
   /** The refusal fallback as the form shows it: the default, another model, or off. */
   const fallbackChoice = $derived.by(() => {
     const fallback = draft?.refusalFallback?.trim();
-    if (!fallback) return "default";
+    if (!fallback) {
+      return "default";
+    }
     return fallback === REFUSAL_FALLBACK_OFF ? "off" : "model";
   });
 
@@ -51,11 +53,21 @@
 
   function details(provider: ProviderSummary): string {
     const parts = [kindName(provider.kind)];
-    if (provider.region) parts.push(`region ${provider.region}`);
-    if (provider.projectId) parts.push(`project ${provider.projectId}`);
-    if (provider.resource) parts.push(`resource ${provider.resource}`);
-    if (provider.baseUrl) parts.push(provider.baseUrl);
-    if (provider.defaultModel) parts.push(`default model ${provider.defaultModel}`);
+    if (provider.region) {
+      parts.push(`region ${provider.region}`);
+    }
+    if (provider.projectId) {
+      parts.push(`project ${provider.projectId}`);
+    }
+    if (provider.resource) {
+      parts.push(`resource ${provider.resource}`);
+    }
+    if (provider.baseUrl) {
+      parts.push(provider.baseUrl);
+    }
+    if (provider.defaultModel) {
+      parts.push(`default model ${provider.defaultModel}`);
+    }
 
     if (isCloud(provider.kind)) {
       const fallback = provider.refusalFallback?.trim() || DEFAULT_REFUSAL_FALLBACK;
@@ -70,7 +82,10 @@
       .filter(Boolean)
       .map((suffix) => `SECRET_${suffix}`);
 
-  async function save(next: ProviderConfig[], fallback = providers.default): Promise<boolean> {
+  async function save(
+    next: ProviderConfig[],
+    fallback = providers.default,
+  ): Promise<boolean> {
     error = "";
     try {
       await api.saveProviders({ default: fallback, providers: next });
@@ -82,7 +97,10 @@
     }
   }
 
-  async function test(provider: ProviderConfig, key = provider.id) {
+  async function test(
+    provider: ProviderConfig,
+    key = provider.id,
+  ) {
     testing[key] = true;
     try {
       results[key] = { ok: true, text: (await api.testProvider(provider)).message };
@@ -110,7 +128,9 @@
 
   /** Suggested settings for a kind, so a new provider starts close to working. */
   function setKind(kind: ProviderKind) {
-    if (!draft) return;
+    if (!draft) {
+      return;
+    }
 
     const suggestions: Partial<Record<ProviderKind, Partial<ProviderConfig>>> = {
       bedrock: { region: "us-east-1" },
@@ -124,7 +144,9 @@
   }
 
   const finished = $derived.by((): ProviderConfig | null => {
-    if (!draft) return null;
+    if (!draft) {
+      return null;
+    }
 
     const models = extraModelsText
       .split("\n")
@@ -143,15 +165,21 @@
   );
 
   async function saveDraft() {
-    if (!finished || draftProblems.length) return;
+    if (!finished || draftProblems.length) {
+      return;
+    }
     const others = custom.filter((provider) => provider.id !== editingId);
     // A renamed provider that was the default stays the default.
     const fallback = editingId && providers.default === editingId ? finished.id : providers.default;
-    if (await save([...others, finished], fallback)) draft = null;
+    if (await save([...others, finished], fallback)) {
+      draft = null;
+    }
   }
 
   async function remove(provider: ProviderSummary) {
-    if (!confirm(`Remove ${name(provider)}? Nodes that use it will fail until you choose another provider.`)) return;
+    if (!confirm(`Remove ${name(provider)}? Nodes that use it will fail until you choose another provider.`)) {
+      return;
+    }
     await save(
       custom.filter((other) => other.id !== provider.id),
       providers.default === provider.id ? "" : providers.default,
@@ -159,8 +187,13 @@
   }
 
   const text = (field: keyof ProviderConfig) => (draft?.[field] as string | undefined) ?? "";
-  const setField = (field: keyof ProviderConfig, value: string) => {
-    if (draft) draft = { ...draft, [field]: value };
+  const setField = (
+    field: keyof ProviderConfig,
+    value: string,
+  ) => {
+    if (draft) {
+      draft = { ...draft, [field]: value };
+    }
   };
 </script>
 

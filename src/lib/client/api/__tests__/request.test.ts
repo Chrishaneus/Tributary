@@ -10,7 +10,9 @@ const pieces = (...parts: string[]) =>
   new Response(
     new ReadableStream({
       start(stream) {
-        for (const part of parts) stream.enqueue(new TextEncoder().encode(part));
+        for (const part of parts) {
+          stream.enqueue(new TextEncoder().encode(part));
+        }
         stream.close();
       },
     }),
@@ -18,7 +20,9 @@ const pieces = (...parts: string[]) =>
 
 async function all(response: Response) {
   const values: unknown[] = [];
-  for await (const value of readNdjson(response)) values.push(value);
+  for await (const value of readNdjson(response)) {
+    values.push(value);
+  }
   return values;
 }
 

@@ -22,7 +22,10 @@ afterAll(async () => {
   await rm(temporaryFolder, { recursive: true, force: true });
 });
 
-const scheduled = (enabled: boolean, cron = "0 9 * * *") => ({
+const scheduled = (
+  enabled: boolean,
+  cron = "0 9 * * *",
+) => ({
   ...makeWorkflow(
     [node("t", "trigger"), node("tpl", "template", { template: "scheduled: {{input}}" }), node("o", "output")],
     [edge("t", "tpl"), edge("tpl", "o")],

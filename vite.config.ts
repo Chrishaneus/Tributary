@@ -5,12 +5,16 @@ import { defineConfig } from "vitest/config";
 
 // Unit tests never reach a real Claude: without this, the Claude Code login on the machine would be used.
 // It's set here, not in test.env, because SvelteKit reads the environment when this config loads.
-if (process.env.VITEST) process.env.CLAUDE_SIGN_IN = "api";
+if (process.env.VITEST) {
+  process.env.CLAUDE_SIGN_IN = "api";
+}
 
 // The live tests' webhook catcher uses a certificate from this test-only authority. Node reads
 // NODE_EXTRA_CA_CERTS when a process starts, so it's set here, before Vitest starts its workers.
 const live = process.env.npm_lifecycle_event === "test:live";
-if (live) process.env.NODE_EXTRA_CA_CERTS ??= "docker/test-services/web/certs/ca.crt";
+if (live) {
+  process.env.NODE_EXTRA_CA_CERTS ??= "docker/test-services/web/certs/ca.crt";
+}
 
 export default defineConfig({
   plugins: [

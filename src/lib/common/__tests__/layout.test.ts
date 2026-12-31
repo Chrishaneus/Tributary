@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { autoLayout } from "#lib/common/layout.ts";
 
-const nodeAt = (id: string, y = 0) => ({ id, position: { x: Math.random() * 900, y } });
+const nodeAt = (
+  id: string,
+  y = 0,
+) => ({ id, position: { x: Math.random() * 900, y } });
 
 describe("autoLayout", () => {
   it("puts each node one column after its furthest input", () => {

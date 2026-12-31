@@ -45,7 +45,10 @@ const outputs = fc
   .map((record) => new Map(Object.entries(record)) as Map<string, string>);
 const variables = fc.option(fc.record({ item: text, index: text }), { nil: undefined });
 
-const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
+const count = (
+  haystack: string,
+  needle: string,
+) => haystack.split(needle).length - 1;
 
 describe("renderTemplate with random input", () => {
   it("never throws", () => {

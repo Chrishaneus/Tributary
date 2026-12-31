@@ -18,7 +18,11 @@ async function openEditor(page: Page) {
   await page.waitForTimeout(300);
 }
 
-async function openPreset(page: Page, name: string, nodes: number) {
+async function openPreset(
+  page: Page,
+  name: string,
+  nodes: number,
+) {
   await page.getByRole("tab", { name: /^Workflows/ }).click();
   await page.getByRole("button", { name: new RegExp(name) }).click();
   await expect(page.locator(".wf-node")).toHaveCount(nodes);

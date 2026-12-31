@@ -48,8 +48,19 @@ vi.mock("#lib/server/mcp/client.ts", () => ({
     },
   ],
   listResources: async () => [{ uri: "notes://today", name: "today", description: "Today's notes." }],
-  readResource: async (server: string, uri: string) => `${server} read ${uri}`,
-  callTool: async ({ server, tool, args }: { server: string; tool: string; args: { text: string } }) => {
+  readResource: async (
+    server: string,
+    uri: string,
+  ) => `${server} read ${uri}`,
+  callTool: async ({
+    server,
+    tool,
+    args,
+  }: {
+    server: string;
+    tool: string;
+    args: { text: string };
+  }) => {
     mcpCalls.push([server, tool, args]);
     return `echo: ${args.text}`;
   },
@@ -59,7 +70,10 @@ const { runAgent } = await import("#lib/server/agent/run-agent.ts");
 
 const usage = { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
 const config = (patch: Partial<AgentConfig> = {}): AgentConfig => ({ ...NODE_DEFAULTS.agent.config, ...patch });
-const toolUse = (id: string, input: unknown) => ({ type: "tool_use", id, name: "http_request", input });
+const toolUse = (
+  id: string,
+  input: unknown,
+) => ({ type: "tool_use", id, name: "http_request", input });
 const answer = (text: string) => ({ model: "m", stop_reason: "end_turn", content: [{ type: "text", text }], usage });
 
 function run(
@@ -220,7 +234,10 @@ describe("runAgent", () => {
   });
 
   it("asks a person before each call to a server set to ask first, and tells Claude when it's rejected", async () => {
-    const echo = (id: string, text: string) => ({
+    const echo = (
+      id: string,
+      text: string,
+    ) => ({
       model: "m",
       stop_reason: "tool_use",
       content: [{ type: "tool_use", id, name: "files__echo", input: { text } }],

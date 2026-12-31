@@ -20,7 +20,10 @@ import {
 } from "#lib/common/validation/setting-checks.ts";
 
 /** What to enter when a Git action needs a number and has none. */
-function missingNumberMessage(provider: GitConfig["provider"], action: GitConfig["action"]): string {
+function missingNumberMessage(
+  provider: GitConfig["provider"],
+  action: GitConfig["action"],
+): string {
   const issue = action === "comment";
   if (provider === "phabricator") {
     return issue ? "Enter the task or revision (T12 or D34)." : "Enter the revision (D34).";
@@ -28,7 +31,10 @@ function missingNumberMessage(provider: GitConfig["provider"], action: GitConfig
   return issue ? "Enter the issue number." : "Enter the pull request number.";
 }
 
-function checkHttp(config: HttpConfig, at: Report): void {
+function checkHttp(
+  config: HttpConfig,
+  at: Report,
+): void {
   const url = config.url.trim();
   if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{")) {
     at("error", "The URL must start with http:// or https://.");
@@ -38,7 +44,13 @@ function checkHttp(config: HttpConfig, at: Report): void {
   if (config.headers.trim() && !templated(config.headers)) {
     try {
       const parsed = JSON.parse(config.headers);
-      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) throw new Error();
+      if (
+        typeof parsed !== "object" ||
+        parsed === null ||
+        Array.isArray(parsed)
+      ) {
+        throw new Error();
+      }
     } catch {
       at("error", 'Headers must be a JSON object, for example {"Accept": "application/json"}.');
     }
@@ -46,9 +58,14 @@ function checkHttp(config: HttpConfig, at: Report): void {
 }
 
 /** What Phabricator needs, or can't do, that GitHub and GitLab can. */
-function checkPhabricator(config: GitConfig, at: Report): void {
+function checkPhabricator(
+  config: GitConfig,
+  at: Report,
+): void {
   required(config.baseUrl, "Enter the Phabricator server's address.", at);
-  if (config.action === "get-file") at("error", "Reading a file isn't available for Phabricator.");
+  if (config.action === "get-file") {
+    at("error", "Reading a file isn't available for Phabricator.");
+  }
 
   if (config.action === "comment-pr") {
     at("error", 'On Phabricator, use "Comment on a task or revision" with the revision (D34).');
@@ -61,9 +78,15 @@ function checkPhabricator(config: GitConfig, at: Report): void {
   if (config.action === "create-pr") {
     required(config.diff, "Enter the diff to make the revision from, such as {{input}}.", at);
     required(config.title, "Enter the revision title.", at);
-    if (!filled(config.testPlan)) at("warning", "Most Phabricator servers require a test plan.");
+    if (!filled(config.testPlan)) {
+      at("warning", "Most Phabricator servers require a test plan.");
+    }
 
-    if (filled(config.repo) && !templated(config.repo) && !config.repo.trim().startsWith("PHID-REPO-")) {
+    if (
+      filled(config.repo) &&
+      !templated(config.repo) &&
+      !config.repo.trim().startsWith("PHID-REPO-")
+    ) {
       at("error", "The repository must be a PHID (PHID-REPO-…), or empty.");
     }
   }
@@ -77,14 +100,20 @@ function checkPhabricator(config: GitConfig, at: Report): void {
   if (number && !templated(number)) {
     if (config.action === "comment" && !/^[TD]\d+$/i.test(number)) {
       at("error", "Enter the task or revision as T12 or D34.");
-    } else if ((config.action === "get-pr" || config.action === "update-pr") && !/^D?\d+$/i.test(number)) {
+    } else if (
+      (config.action === "get-pr" || config.action === "update-pr") &&
+      !/^D?\d+$/i.test(number)
+    ) {
       at("error", "Enter the revision as D34.");
     }
   }
 }
 
 /** Checks a new pull request on GitHub or GitLab; Phabricator makes revisions from a diff instead. */
-function checkNewPullRequest(config: GitConfig, at: Report): void {
+function checkNewPullRequest(
+  config: GitConfig,
+  at: Report,
+): void {
   required(config.sourceBranch, "Enter the branch with the changes.", at);
   required(config.title, "Enter the pull request title.", at);
 
@@ -97,7 +126,10 @@ function checkNewPullRequest(config: GitConfig, at: Report): void {
   }
 }
 
-function checkGit(config: GitConfig, at: Report): void {
+function checkGit(
+  config: GitConfig,
+  at: Report,
+): void {
   const phabricator = config.provider === "phabricator";
   if (phabricator) {
     checkPhabricator(config, at);
@@ -108,23 +140,40 @@ function checkGit(config: GitConfig, at: Report): void {
     );
   }
 
-  if (config.action === "get-file" && !phabricator && !filled(config.path)) at("error", "Enter the file path.");
+  if (
+    config.action === "get-file" &&
+    !phabricator &&
+    !filled(config.path)
+  ) {
+    at("error", "Enter the file path.");
+  }
 
   if (["get-pr", "comment", "comment-pr", "update-pr", "merge-pr"].includes(config.action) && !filled(config.number)) {
     at("error", missingNumberMessage(config.provider, config.action));
   }
 
-  if (config.action === "create-issue" && !filled(config.title)) at("error", "Enter the issue title.");
+  if (config.action === "create-issue" && !filled(config.title)) {
+    at("error", "Enter the issue title.");
+  }
 
-  if ((config.action === "comment" || config.action === "comment-pr") && !filled(config.body)) {
+  if (
+    (config.action === "comment" || config.action === "comment-pr") &&
+    !filled(config.body)
+  ) {
     at("error", "Enter the comment.");
   }
 
-  if (config.action === "merge-pr" && config.provider === "gitlab" && config.mergeMethod === "rebase") {
+  if (
+    config.action === "merge-pr" &&
+    config.provider === "gitlab" &&
+    config.mergeMethod === "rebase"
+  ) {
     at("error", "GitLab can't rebase while merging; the project's merge method decides that. Pick merge or squash.");
   }
 
-  if (config.action === "create-pr" && !phabricator) checkNewPullRequest(config, at);
+  if (config.action === "create-pr" && !phabricator) {
+    checkNewPullRequest(config, at);
+  }
 
   if (
     config.action === "update-pr" &&
@@ -137,11 +186,17 @@ function checkGit(config: GitConfig, at: Report): void {
   }
 
   const writes = ["create-issue", "comment", "comment-pr", "create-pr", "update-pr", "merge-pr"];
-  if (writes.includes(config.action) && !phabricator && !filled(config.tokenSecret)) {
+  if (
+    writes.includes(config.action) &&
+    !phabricator &&
+    !filled(config.tokenSecret)
+  ) {
     at("error", "Changing things on the server needs a token secret.");
   }
 
-  if (config.tokenSecret) secretName("token", config.tokenSecret, at);
+  if (config.tokenSecret) {
+    secretName("token", config.tokenSecret, at);
+  }
 
   if (
     config.baseUrl.trim() &&
@@ -152,7 +207,10 @@ function checkGit(config: GitConfig, at: Report): void {
   }
 }
 
-function checkMcp(config: McpConfig, at: Report): void {
+function checkMcp(
+  config: McpConfig,
+  at: Report,
+): void {
   if (!config.server.trim()) {
     at("error", "Pick an MCP server.");
   } else if (config.action === "tool" && !config.tool.trim()) {
@@ -166,7 +224,11 @@ function checkMcp(config: McpConfig, at: Report): void {
   if (config.action !== "resource") {
     try {
       const args: unknown = JSON.parse(config.arguments.trim() || "{}");
-      if (typeof args !== "object" || args === null || Array.isArray(args)) {
+      if (
+        typeof args !== "object" ||
+        args === null ||
+        Array.isArray(args)
+      ) {
         at("error", "The arguments must be a JSON object, such as {}.");
       }
     } catch {
@@ -179,7 +241,10 @@ function checkMcp(config: McpConfig, at: Report): void {
   }
 }
 
-function checkRss(config: RssConfig, at: Report): void {
+function checkRss(
+  config: RssConfig,
+  at: Report,
+): void {
   const url = config.url.trim();
   if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{")) {
     at("error", "The feed URL must start with http:// or https://.");
@@ -190,15 +255,23 @@ function checkRss(config: RssConfig, at: Report): void {
   }
 }
 
-function checkBrowser(config: BrowserConfig, at: Report): void {
+function checkBrowser(
+  config: BrowserConfig,
+  at: Report,
+): void {
   const url = config.url.trim();
   if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{")) {
     at("error", "The URL must start with http:// or https://.");
   }
-  if (config.action === "selector" && !config.selector.trim()) at("error", "Enter a CSS selector.");
+  if (config.action === "selector" && !config.selector.trim()) {
+    at("error", "Enter a CSS selector.");
+  }
 }
 
-function checkDatabase(config: DatabaseConfig, at: Report): void {
+function checkDatabase(
+  config: DatabaseConfig,
+  at: Report,
+): void {
   required(config.query, "Enter the SQL query.", at);
 
   if (/\{\{/.test(config.query)) {
@@ -216,18 +289,27 @@ function checkDatabase(config: DatabaseConfig, at: Report): void {
     at("error", "Enter the SQLite file, inside the files folder.");
   }
 
-  if (config.engine === "postgres") secretName("connection", config.connectionSecret, at);
+  if (config.engine === "postgres") {
+    secretName("connection", config.connectionSecret, at);
+  }
 }
 
-function checkFile(config: FileConfig, at: Report): void {
+function checkFile(
+  config: FileConfig,
+  at: Report,
+): void {
   const path = config.path.trim();
-  if (config.action !== "list" && !path) at("error", "Enter the file path, such as reports/today.txt.");
+  if (config.action !== "list" && !path) {
+    at("error", "Enter the file path, such as reports/today.txt.");
+  }
 
   if (path.startsWith("/") || /^[a-z]:/i.test(path)) {
     at("error", "Use a path inside the files folder, not an absolute path.");
   }
 
-  if (path.replace(/\\/g, "/").split("/").includes("..")) at("error", 'Paths may not contain "..".');
+  if (path.replace(/\\/g, "/").split("/").includes("..")) {
+    at("error", 'Paths may not contain "..".');
+  }
 }
 
 export const connectSpecs: SpecsOf<"http" | "git" | "browser" | "rss" | "database" | "file" | "mcp"> = {

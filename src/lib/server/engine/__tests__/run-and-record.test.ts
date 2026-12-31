@@ -25,7 +25,10 @@ afterAll(async () => {
 
 const signal = () => new AbortController().signal;
 
-const workflow = (id: string, seconds = 0) => ({
+const workflow = (
+  id: string,
+  seconds = 0,
+) => ({
   ...makeWorkflow(
     [node("t", "trigger"), node("w", "wait", { seconds }), node("o", "output")],
     [edge("t", "w"), edge("w", "o")],

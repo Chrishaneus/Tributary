@@ -15,10 +15,14 @@ import { closeOnShutdown } from "#lib/server/shutdown.ts";
  */
 export const init: ServerInit = async () => {
   ensureEnvLoaded();
-  if (building) return;
+  if (building) {
+    return;
+  }
 
   closeOnShutdown();
-  if (!NO_SCHEDULES) await startScheduler();
+  if (!NO_SCHEDULES) {
+    await startScheduler();
+  }
 };
 
 /**
@@ -33,12 +37,21 @@ const isPublic = (path: string) =>
   path === "/api/mcp-oauth/callback" ||
   path === "/api/accounts/callback";
 
-export const handle: Handle = async ({ event, resolve }) => {
+export const handle: Handle = async ({
+  event,
+  resolve,
+}) => {
   const path = event.url.pathname;
 
   // Sign-in, when APP_PASSWORD is set.
-  if (APP_PASSWORD && !isPublic(path) && !isValidSession(APP_PASSWORD, event.cookies.get(SESSION_COOKIE))) {
-    if (path.startsWith("/api/")) return json({ message: "Sign in first." }, { status: 401 });
+  if (
+    APP_PASSWORD &&
+    !isPublic(path) &&
+    !isValidSession(APP_PASSWORD, event.cookies.get(SESSION_COOKIE))
+  ) {
+    if (path.startsWith("/api/")) {
+      return json({ message: "Sign in first." }, { status: 401 });
+    }
     redirect(303, `/login?next=${encodeURIComponent(path + event.url.search)}`);
   }
 

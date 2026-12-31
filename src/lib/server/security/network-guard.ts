@@ -40,28 +40,46 @@ const unmap = (address: string) => address.replace(/^::ffff:(\d+\.\d+\.\d+\.\d+)
 function category(address: string): "link-local" | "private" | "public" {
   const ip = unmap(address);
   const type = isIP(ip) === 6 ? "ipv6" : "ipv4";
-  if (linkLocal.check(ip, type)) return "link-local";
-  if (privateRanges.check(ip, type)) return "private";
+  if (linkLocal.check(ip, type)) {
+    return "link-local";
+  }
+  if (privateRanges.check(ip, type)) {
+    return "private";
+  }
   return "public";
 }
 
-const hostAllowed = (host: string, allowed: string[]) =>
-  allowed.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
+const hostAllowed = (
+  host: string,
+  allowed: string[],
+) => allowed.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
 
 type Lookup = (host: string) => Promise<{ address: string }[]>;
 const defaultLookup: Lookup = (host) => dnsLookup(host, { all: true });
 
 /** Literal IPs are checked directly; hostnames are resolved only when private addresses are blocked. */
-async function addressesToCheck(host: string, policy: NetworkPolicy, lookup: Lookup): Promise<string[]> {
-  if (isIP(host)) return [host];
-  if (!policy.blockPrivate) return [];
+async function addressesToCheck(
+  host: string,
+  policy: NetworkPolicy,
+  lookup: Lookup,
+): Promise<string[]> {
+  if (isIP(host)) {
+    return [host];
+  }
+  if (!policy.blockPrivate) {
+    return [];
+  }
 
   const found = await lookup(host);
   return found.map((entry) => entry.address);
 }
 
 /** Throws BlockedUrlError when the policy doesn't allow calling this URL. */
-export async function assertAllowed(url: URL, policy: NetworkPolicy, lookup: Lookup = defaultLookup): Promise<void> {
+export async function assertAllowed(
+  url: URL,
+  policy: NetworkPolicy,
+  lookup: Lookup = defaultLookup,
+): Promise<void> {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new BlockedUrlError(`Only http and https URLs can be called (got ${url.protocol}).`);
   }
@@ -72,7 +90,9 @@ export async function assertAllowed(url: URL, policy: NetworkPolicy, lookup: Loo
     throw new BlockedUrlError(`${host} isn't in HTTP_ALLOWED_HOSTS.`);
   }
 
-  if (METADATA_HOSTS.has(host)) throw new BlockedUrlError(`${host} is a cloud metadata address and can't be called.`);
+  if (METADATA_HOSTS.has(host)) {
+    throw new BlockedUrlError(`${host} is a cloud metadata address and can't be called.`);
+  }
 
   for (const address of await addressesToCheck(host, policy, lookup)) {
     const kind = category(address);
@@ -112,13 +132,20 @@ export async function guardedFetch(
     await assertAllowed(url, policy);
     const response = await fetch(url, { method, headers, body, signal: init.signal, redirect: "manual" });
     const location = response.headers.get("location");
-    if (![301, 302, 303, 307, 308].includes(response.status) || !location) return response;
-    if (hop >= MAX_REDIRECTS) throw new Error(`Stopped after ${MAX_REDIRECTS} redirects.`);
+    if (![301, 302, 303, 307, 308].includes(response.status) || !location) {
+      return response;
+    }
+    if (hop >= MAX_REDIRECTS) {
+      throw new Error(`Stopped after ${MAX_REDIRECTS} redirects.`);
+    }
 
     url = new URL(location, url);
 
     // Like browsers: 303, and 301/302 after a POST, continue as a GET without a body.
-    if (response.status === 303 || ((response.status === 301 || response.status === 302) && method === "POST")) {
+    if (
+      response.status === 303 ||
+      ((response.status === 301 || response.status === 302) && method === "POST")
+    ) {
       method = "GET";
       body = undefined;
     }

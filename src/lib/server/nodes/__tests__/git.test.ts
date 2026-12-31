@@ -39,10 +39,14 @@ afterEach(() => {
 });
 
 /** The JSON body of the n-th call. */
-const sentBody = (api: ReturnType<typeof fakeApi>, index: number) =>
-  JSON.parse(api.mock.calls[index][1]!.body as string);
-const sent = (api: ReturnType<typeof fakeApi>, index: number) =>
-  `${api.mock.calls[index][1]!.method} ${String(api.mock.calls[index][0])}`;
+const sentBody = (
+  api: ReturnType<typeof fakeApi>,
+  index: number,
+) => JSON.parse(api.mock.calls[index][1]!.body as string);
+const sent = (
+  api: ReturnType<typeof fakeApi>,
+  index: number,
+) => `${api.mock.calls[index][1]!.method} ${String(api.mock.calls[index][0])}`;
 
 describe("Git node on GitHub", () => {
   it("reads a file as raw text from a branch", async () => {
@@ -461,7 +465,10 @@ describe("Git node on Phabricator", () => {
     });
 
   /** The method and parameters of the n-th Conduit call. */
-  const conduitCall = (api: ReturnType<typeof fakeApi>, index: number) => {
+  const conduitCall = (
+    api: ReturnType<typeof fakeApi>,
+    index: number,
+  ) => {
     const form = new URLSearchParams(api.mock.calls[index][1]!.body as string);
     return {
       url: String(api.mock.calls[index][0]),

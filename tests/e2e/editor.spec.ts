@@ -10,7 +10,9 @@ test.beforeEach(async ({ page }) => {
 
   // Anything the Content Security Policy blocks shows up as a console error.
   page.on("console", (message) => {
-    if (message.type() === "error" && /Content Security Policy/i.test(message.text())) pageErrors.push(message.text());
+    if (message.type() === "error" && /Content Security Policy/i.test(message.text())) {
+      pageErrors.push(message.text());
+    }
   });
   await page.goto("/");
   await expect(page.locator(".wf-node")).toHaveCount(3);
@@ -27,7 +29,9 @@ test("starts with a trigger → Claude → output workflow", async ({ page }) =>
 test("draws an arrowhead where each connection ends", async ({ page }) => {
   const paths = page.locator(".svelte-flow__edge path.svelte-flow__edge-path");
   await expect(paths).toHaveCount(2);
-  for (const path of await paths.all()) await expect(path).toHaveAttribute("marker-end", "url(#wf-arrowhead-idle)");
+  for (const path of await paths.all()) {
+    await expect(path).toHaveAttribute("marker-end", "url(#wf-arrowhead-idle)");
+  }
 
   const fill = (color: string) =>
     page.locator(`#wf-arrowhead-${color} polyline`).evaluate((element) => getComputedStyle(element).fill);
@@ -472,7 +476,10 @@ test("groups the palette and filters it by search", async ({ page }) => {
 });
 
 test("sends a failure down the error branch and finishes the run", async ({ page }) => {
-  const output = (id: string, y: number) => ({
+  const output = (
+    id: string,
+    y: number,
+  ) => ({
     id,
     position: { x: 560, y },
     data: { kind: "output", label: id, config: { label: id } },
@@ -604,7 +611,10 @@ test("menus animate as they open and close, and checked boxes are filled in", as
 
 test("the Git node's settings follow the action and the provider", async ({ page }) => {
   const inspector = page.locator(".inspector");
-  const choose = async (label: string, option: string) => {
+  const choose = async (
+    label: string,
+    option: string,
+  ) => {
     await inspector.getByLabel(label, { exact: true }).click();
     await page.getByRole("option", { name: option, exact: true }).click();
   };

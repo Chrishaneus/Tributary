@@ -89,11 +89,15 @@ async function branchWithFile(name: string): Promise<{
 }
 
 afterAll(async () => {
-  if (!enabled) return;
+  if (!enabled) {
+    return;
+  }
   for (const issue of issues) {
     await api(`/issues/${issue}`, { method: "PATCH", body: { state: "closed" } }).catch(() => {});
   }
-  for (const branch of branches) await api(`/git/refs/heads/${branch}`, { method: "DELETE" }).catch(() => {});
+  for (const branch of branches) {
+    await api(`/git/refs/heads/${branch}`, { method: "DELETE" }).catch(() => {});
+  }
 });
 
 describe.skipIf(!enabled)("GitHub (Git node)", () => {

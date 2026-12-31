@@ -53,7 +53,9 @@
   let tab = $state<Tab>("nodes");
   onMount(() => {
     try {
-      if (localStorage.getItem(TAB_KEY) === "workflows") tab = "workflows";
+      if (localStorage.getItem(TAB_KEY) === "workflows") {
+        tab = "workflows";
+      }
     } catch {
       // Storage can be blocked; the Nodes tab is a fine default.
     }
@@ -133,7 +135,9 @@
               title={meta.description}
               ondragstart={(event) => {
                 event.dataTransfer?.setData(DRAG_TYPE, kind);
-                if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+                if (event.dataTransfer) {
+                  event.dataTransfer.effectAllowed = "move";
+                }
               }}
               onclick={() => onaddnode(kind)}
             >

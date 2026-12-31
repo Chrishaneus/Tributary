@@ -50,14 +50,19 @@ export const choicesOf = (kind: NodeKind) => (specOf(kind).choices ?? {}) as Rec
 /** Text fields of a node that may contain placeholders. */
 export function templatedText({ data }: WorkflowNode): string[] {
   const { templated = [] } = specOf(data.kind);
-  if (typeof templated === "function") return templated(data.config);
+  if (typeof templated === "function") {
+    return templated(data.config);
+  }
 
   const config = data.config as unknown as Record<string, string>;
   return templated.map((field) => config[field]);
 }
 
 /** Checks the settings of one node, by kind. */
-export function checkNodeSettings(place: CheckedNode, at: Report): void {
+export function checkNodeSettings(
+  place: CheckedNode,
+  at: Report,
+): void {
   const { data } = place.node;
   specOf(data.kind).check?.(data.config, at, place);
 }

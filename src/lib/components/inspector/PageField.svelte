@@ -27,7 +27,9 @@
         value: page.id,
         label: instagram && page.instagram ? `@${page.instagram.username} (${page.name})` : page.name,
       }));
-    if (value && !list.some((option) => option.value === value)) list.push({ value, label: `${value} (not found)` });
+    if (value && !list.some((option) => option.value === value)) {
+      list.push({ value, label: `${value} (not found)` });
+    }
 
     const nothingToChoose = instagram ? "No linked Instagram account" : "No Pages";
     return [{ value: NONE, label: list.length ? "Choose" : nothingToChoose }, ...list];

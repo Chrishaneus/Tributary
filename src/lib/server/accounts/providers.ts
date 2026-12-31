@@ -10,9 +10,14 @@ export const GRAPH_VERSION = "v27.0";
 /** LinkedIn's API version (Linkedin-Version header); LinkedIn retires each about a year after release. */
 export const LINKEDIN_VERSION = "202607";
 
-const json = async (response: Response, what: string): Promise<Record<string, unknown>> => {
+const json = async (
+  response: Response,
+  what: string,
+): Promise<Record<string, unknown>> => {
   const reply = await readReply(response);
-  if (!response.ok) throw new Error(`${what} failed (${response.status}): ${errorDetail(reply)}`);
+  if (!response.ok) {
+    throw new Error(`${what} failed (${response.status}): ${errorDetail(reply)}`);
+  }
   return reply.data;
 };
 
@@ -48,7 +53,14 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
     pkce: false,
     // A sign-in's token lasts hours; swap it for a long-lived one (about 60 days). Page tokens made from
     // a long-lived token don't expire.
-    async finishTokens(tokens, { fetch, clientId, clientSecret }) {
+    async finishTokens(
+      tokens,
+      {
+        fetch,
+        clientId,
+        clientSecret,
+      },
+    ) {
       const params = new URLSearchParams({
         grant_type: "fb_exchange_token",
         client_id: clientId,
@@ -65,7 +77,10 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
         ...(typeof data.expires_in === "number" ? { expiresAt: Date.now() + data.expires_in * 1000 } : {}),
       };
     },
-    async identify(tokens, fetch) {
+    async identify(
+      tokens,
+      fetch,
+    ) {
       const me = await json(
         await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/me?fields=id,name`, {
           headers: bearer(tokens.accessToken),
@@ -110,7 +125,10 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
     clientIdParam: "client_id",
     clientAuth: "basic",
     pkce: true,
-    async identify(tokens, fetch) {
+    async identify(
+      tokens,
+      fetch,
+    ) {
       const me = await json(
         await fetch("https://api.x.com/2/users/me", { headers: bearer(tokens.accessToken) }),
         "Reading the account",
@@ -135,7 +153,10 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
     pkce: false,
     // "permanent" gets a refresh token; access tokens last an hour.
     extraAuthorizeParams: { duration: "permanent" },
-    async identify(tokens, fetch) {
+    async identify(
+      tokens,
+      fetch,
+    ) {
       const me = await json(
         // Reddit asks every app to name itself in its User-Agent.
         await fetch("https://oauth.reddit.com/api/v1/me", {
@@ -158,7 +179,10 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
     clientIdParam: "client_id",
     clientAuth: "body",
     pkce: false,
-    async identify(tokens, fetch) {
+    async identify(
+      tokens,
+      fetch,
+    ) {
       const me = await json(
         await fetch("https://api.linkedin.com/v2/userinfo", { headers: bearer(tokens.accessToken) }),
         "Reading the account",
@@ -177,7 +201,11 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
     clientIdParam: "client_key",
     clientAuth: "body",
     pkce: false,
-    async identify(tokens, fetch, reply) {
+    async identify(
+      tokens,
+      fetch,
+      reply,
+    ) {
       const info = await json(
         await fetch("https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name", {
           headers: bearer(tokens.accessToken),
@@ -231,7 +259,10 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
     clientIdParam: "client_id",
     clientAuth: "body",
     pkce: true,
-    async identify(tokens, fetch) {
+    async identify(
+      tokens,
+      fetch,
+    ) {
       const me = await json(
         await fetch("https://graph.microsoft.com/v1.0/me?$select=id,displayName,userPrincipalName", {
           headers: bearer(tokens.accessToken),

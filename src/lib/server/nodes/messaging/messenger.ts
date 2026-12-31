@@ -10,7 +10,9 @@ import type { MessengerConfig } from "#lib/common/types.ts";
 
 /** Says what a Send API refusal means, by Graph error code and subcode. */
 function explain(failure: unknown): never {
-  if (!(failure instanceof AccountCallError)) throw failure;
+  if (!(failure instanceof AccountCallError)) {
+    throw failure;
+  }
 
   const error = (failure.data.error ?? {}) as {
     code?: number;
@@ -25,7 +27,11 @@ function explain(failure: unknown): never {
     hint = " No one with that id has written to this Page; take the id from the Page's conversations.";
   } else if (error.code === 551) {
     hint = " This person isn't available to message right now.";
-  } else if (error.code === 200 || error.code === 230 || error.code === 10) {
+  } else if (
+    error.code === 200 ||
+    error.code === 230 ||
+    error.code === 10
+  ) {
     hint = ' The account may lack Messenger permission: reconnect it with "Connect with Messenger" under Settings.';
   }
 
@@ -110,7 +116,9 @@ async function sendMessage({
   }
 
   const text = filled.text.trim();
-  if (!text) throw new Error("The message is empty.");
+  if (!text) {
+    throw new Error("The message is empty.");
+  }
 
   if ([...text].length > MESSENGER_TEXT_LIMIT) {
     throw new Error(

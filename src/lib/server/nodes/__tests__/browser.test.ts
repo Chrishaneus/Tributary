@@ -27,7 +27,9 @@ const PAGE = `<!doctype html><html><head><title>Test page</title></head><body>
 beforeAll(async () => {
   server = createServer((request, response) => {
     hits.push(request.url ?? "");
-    if (request.url === "/missing") return void response.writeHead(404).end("nope");
+    if (request.url === "/missing") {
+      return void response.writeHead(404).end("nope");
+    }
     response
       .writeHead(200, { "content-type": "text/html" })
       .end(PAGE.replace("PORT", String((server.address() as AddressInfo).port)));
@@ -47,7 +49,10 @@ beforeAll(async () => {
 afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 
 const open: NetworkPolicy = { blockPrivate: false, allowedHosts: [] };
-const run = (patch: Partial<BrowserRequest>, policy = open) =>
+const run = (
+  patch: Partial<BrowserRequest>,
+  policy = open,
+) =>
   runBrowser({
     request: { url: `${base}/`, action: "text", selector: "", waitFor: "", ...patch },
     signal: new AbortController().signal,
@@ -58,7 +63,9 @@ const run = (patch: Partial<BrowserRequest>, policy = open) =>
 // Each test starts a real browser, which can take seconds while the other test files keep the machine busy.
 describe("Browser node", { timeout: 20_000 }, () => {
   it("returns the rendered text, including what scripts add", async ({ skip }) => {
-    if (!chromiumAvailable) skip();
+    if (!chromiumAvailable) {
+      skip();
+    }
     const result = await run({});
     expect(result.text).toContain("Static heading");
     expect(result.text).toContain("Added by JavaScript");
@@ -66,7 +73,9 @@ describe("Browser node", { timeout: 20_000 }, () => {
   });
 
   it("returns the text of matching elements, waiting for late content", async ({ skip }) => {
-    if (!chromiumAvailable) skip();
+    if (!chromiumAvailable) {
+      skip();
+    }
     expect(JSON.parse((await run({ action: "selector", selector: ".item" })).text)).toEqual(["One", "Two"]);
     expect(JSON.parse((await run({ action: "selector", selector: ".ready", waitFor: ".ready" })).text)).toEqual([
       "Ready",
@@ -74,13 +83,17 @@ describe("Browser node", { timeout: 20_000 }, () => {
   });
 
   it("lists http links and returns HTML", async ({ skip }) => {
-    if (!chromiumAvailable) skip();
+    if (!chromiumAvailable) {
+      skip();
+    }
     expect(JSON.parse((await run({ action: "links" })).text)).toEqual([{ text: "Next page", href: `${base}/next` }]);
     expect((await run({ action: "html" })).text).toContain("<h1>Static heading</h1>");
   });
 
   it("blocks requests the page makes to hosts outside the rules", async ({ skip }) => {
-    if (!chromiumAvailable) skip();
+    if (!chromiumAvailable) {
+      skip();
+    }
     hits.length = 0;
     await run({}, { blockPrivate: false, allowedHosts: ["127.0.0.1"] });
     // The page itself loaded from 127.0.0.1; its image from "localhost" was not allowed.
@@ -93,7 +106,9 @@ describe("Browser node", { timeout: 20_000 }, () => {
   });
 
   it("reports pages that answer with an error", async ({ skip }) => {
-    if (!chromiumAvailable) skip();
+    if (!chromiumAvailable) {
+      skip();
+    }
     await expect(run({ url: `${base}/missing` })).rejects.toThrow(/answered 404/);
   });
 });

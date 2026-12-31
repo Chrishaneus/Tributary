@@ -6,7 +6,10 @@ import { listOutput, parseList } from "#lib/server/nodes/data.ts";
 const MAX_ROWS = 50_000;
 
 /** Parses CSV into rows of fields. Handles quoted fields with delimiters, line breaks and doubled quotes. */
-export function parseCsvRows(text: string, delimiter: string): string[][] {
+export function parseCsvRows(
+  text: string,
+  delimiter: string,
+): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -31,18 +34,24 @@ export function parseCsvRows(text: string, delimiter: string): string[][] {
       field = "";
       i += delimiter.length - 1;
     } else if (character === "\n" || character === "\r") {
-      if (character === "\r" && source[i + 1] === "\n") i++;
+      if (character === "\r" && source[i + 1] === "\n") {
+        i++;
+      }
       row.push(field);
       rows.push(row);
       row = [];
       field = "";
-      if (rows.length > MAX_ROWS) throw new Error(`The CSV has more than ${MAX_ROWS} rows.`);
+      if (rows.length > MAX_ROWS) {
+        throw new Error(`The CSV has more than ${MAX_ROWS} rows.`);
+      }
     } else {
       field += character;
     }
   }
 
-  if (quoted) throw new Error("The CSV has a quoted field that never ends.");
+  if (quoted) {
+    throw new Error("The CSV has a quoted field that never ends.");
+  }
 
   if (field !== "" || row.length) {
     row.push(field);
@@ -54,7 +63,10 @@ export function parseCsvRows(text: string, delimiter: string): string[][] {
 }
 
 /** Quotes a field when it contains the delimiter, quotes or line breaks. */
-function csvField(value: unknown, delimiter: string): string {
+function csvField(
+  value: unknown,
+  delimiter: string,
+): string {
   const text = valueAsText(value);
   return text.includes(delimiter) || /["\r\n]/.test(text) || /^\s|\s$/.test(text)
     ? `"${text.replace(/"/g, '""')}"`
@@ -62,12 +74,17 @@ function csvField(value: unknown, delimiter: string): string {
 }
 
 /** CSV text → JSON list (objects keyed by the header row, or lists of fields), or a JSON list → CSV text. */
-export function convertCsv(config: CsvConfig, input: string): NodeResult {
+export function convertCsv(
+  config: CsvConfig,
+  input: string,
+): NodeResult {
   const delimiter = config.delimiter === "\\t" ? "\t" : config.delimiter || ",";
 
   if (config.direction === "parse") {
     const rows = parseCsvRows(input, delimiter);
-    if (!config.header) return { output: listOutput(rows), meta: { rows: rows.length } };
+    if (!config.header) {
+      return { output: listOutput(rows), meta: { rows: rows.length } };
+    }
 
     const [head = [], ...body] = rows;
     const keys = head.map((name, i) => name.trim() || `column${i + 1}`);

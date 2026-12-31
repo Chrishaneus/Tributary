@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { edge, node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
 
-const messages = (workflow: ReturnType<typeof makeWorkflow>, nodeId?: string) =>
+const messages = (
+  workflow: ReturnType<typeof makeWorkflow>,
+  nodeId?: string,
+) =>
   validateWorkflow(workflow)
     .filter((issue) => nodeId === undefined || issue.nodeId === nodeId)
     .map((issue) => `${issue.severity}: ${issue.message}`);
@@ -912,7 +915,10 @@ it("checks Embeddings node settings", () => {
 });
 
 it("checks {{inputs.<name>}} against the nodes connected into the node", () => {
-  const named = (original: ReturnType<typeof node>, label: string) => ({
+  const named = (
+    original: ReturnType<typeof node>,
+    label: string,
+  ) => ({
     ...original,
     data: { ...original.data, label },
   });

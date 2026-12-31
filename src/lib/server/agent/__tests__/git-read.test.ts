@@ -12,8 +12,10 @@ async function gitRead(patch: Partial<AgentConfig>) {
   return { tool, context: { signal: new AbortController().signal, policy, config } };
 }
 
-const enumOf = (tool: AgentTool, field: string) =>
-  (tool.definition.input_schema.properties as Record<string, { enum?: string[] }>)[field].enum;
+const enumOf = (
+  tool: AgentTool,
+  field: string,
+) => (tool.definition.input_schema.properties as Record<string, { enum?: string[] }>)[field].enum;
 
 afterEach(() => {
   vi.restoreAllMocks();

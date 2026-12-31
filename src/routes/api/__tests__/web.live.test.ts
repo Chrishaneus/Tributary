@@ -45,12 +45,17 @@ beforeAll(async () => {
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  if (temporaryFolder) await rm(temporaryFolder, { recursive: true, force: true });
+  if (temporaryFolder) {
+    await rm(temporaryFolder, { recursive: true, force: true });
+  }
 });
 
 let runCount = 0;
 /** A workflow of trigger → the given nodes → output, run with `input`. */
-async function runChain(input: string, ...steps: ReturnType<typeof node>[]) {
+async function runChain(
+  input: string,
+  ...steps: ReturnType<typeof node>[]
+) {
   const nodes = [node("trigger", "trigger"), ...steps, node("out", "output")];
   const ids = nodes.map((node) => node.id);
   const workflow: Workflow = {
@@ -148,7 +153,9 @@ describe("Browser node", () => {
 
 describe("chat nodes", () => {
   beforeEach(async () => {
-    for (const name of ["slack", "discord", "teams"]) await fetch(`${HOOKS}/_requests/${name}`, { method: "DELETE" });
+    for (const name of ["slack", "discord", "teams"]) {
+      await fetch(`${HOOKS}/_requests/${name}`, { method: "DELETE" });
+    }
   });
 
   it.each([

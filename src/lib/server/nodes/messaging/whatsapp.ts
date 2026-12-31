@@ -41,18 +41,26 @@ export async function runWhatsApp({
 }): Promise<TextResult> {
   const token = requireSecret(config.tokenSecret, "access token");
   const from = config.phoneNumberId.trim();
-  if (!/^\d+$/.test(from)) throw new Error("Enter the phone number id (a number, from the app's WhatsApp settings).");
+  if (!/^\d+$/.test(from)) {
+    throw new Error("Enter the phone number id (a number, from the app's WhatsApp settings).");
+  }
 
   const to = whatsappNumber(filled.to);
-  if (!to) throw new Error("Give the recipient's number with its country code, such as +44 7700 900123.");
+  if (!to) {
+    throw new Error("Give the recipient's number with its country code, such as +44 7700 900123.");
+  }
 
   let message: Record<string, unknown>;
   if (config.mode === "template") {
     const name = config.template.trim();
-    if (!name) throw new Error("Enter the template's name.");
+    if (!name) {
+      throw new Error("Enter the template's name.");
+    }
 
     const values = filled.params.split("\n").map((value) => value.trim());
-    while (values.length && !values[values.length - 1]) values.pop();
+    while (values.length && !values[values.length - 1]) {
+      values.pop();
+    }
     message = {
       type: "template",
       template: {
@@ -65,7 +73,9 @@ export async function runWhatsApp({
     };
   } else {
     const body = filled.text.trim();
-    if (!body) throw new Error("The message is empty.");
+    if (!body) {
+      throw new Error("The message is empty.");
+    }
 
     if ([...body].length > WHATSAPP_TEXT_LIMIT) {
       throw new Error(

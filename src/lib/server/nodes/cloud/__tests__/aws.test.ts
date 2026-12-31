@@ -30,7 +30,9 @@ let endpoint: string;
 beforeAll(async () => {
   server = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
-    for await (const chunk of request) chunks.push(chunk as Buffer);
+    for await (const chunk of request) {
+      chunks.push(chunk as Buffer);
+    }
     seen.push({
       method: request.method!,
       url: request.url!,
@@ -60,8 +62,11 @@ afterEach(() => {
 });
 
 const config = (patch: Partial<AwsConfig>): AwsConfig => ({ ...NODE_DEFAULTS.aws.config, endpoint, ...patch });
-const run = (patch: Partial<AwsConfig>, key = "", content = "") =>
-  runAws({ config: config(patch), key, content, input: "the input", signal: signal(), policy: open });
+const run = (
+  patch: Partial<AwsConfig>,
+  key = "",
+  content = "",
+) => runAws({ config: config(patch), key, content, input: "the input", signal: signal(), policy: open });
 
 describe("AWS node, S3", () => {
   it("reads an object as text, signed for S3 in the region", async () => {
@@ -215,7 +220,10 @@ describe("AWS node, SQS", () => {
 });
 
 describe("AWS node, addresses on AWS itself", () => {
-  async function urlFor(patch: Partial<AwsConfig>, key = "k") {
+  async function urlFor(
+    patch: Partial<AwsConfig>,
+    key = "k",
+  ) {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response('{"MessageId":"x"}'));
     await runAws({
       config: { ...NODE_DEFAULTS.aws.config, ...patch },

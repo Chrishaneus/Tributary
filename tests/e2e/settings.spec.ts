@@ -3,8 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { MCP_FILE, PASSWORD_PORT } from "../../playwright.config";
 
 const servers = (page: Page) => page.locator(".mcp-servers > li");
-const server = (page: Page, name: string) =>
-  servers(page).filter({ has: page.locator(".mcp-server-title").getByText(name, { exact: true }) });
+const server = (
+  page: Page,
+  name: string,
+) => servers(page).filter({ has: page.locator(".mcp-server-title").getByText(name, { exact: true }) });
 const fileServers = async () => JSON.parse(await readFile(MCP_FILE, "utf8")).mcpServers;
 
 test("Delete pressed in the settings leaves the selected node on the canvas", async ({ page }) => {

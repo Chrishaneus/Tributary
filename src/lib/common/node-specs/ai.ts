@@ -6,9 +6,14 @@ import { OTHER_CATEGORY } from "#lib/common/constants/branches.ts";
 import { checkJsonSchema } from "#lib/common/json.ts";
 import { wholeNumberInRange, required, secretName, type Report } from "#lib/common/validation/setting-checks.ts";
 
-function checkClassify(config: ClassifyConfig, at: Report): void {
+function checkClassify(
+  config: ClassifyConfig,
+  at: Report,
+): void {
   required(config.text, "Enter what to classify.", at);
-  if (config.categories.length === 0) at("error", "Add at least one category.");
+  if (config.categories.length === 0) {
+    at("error", "Add at least one category.");
+  }
 
   const seen = new Set<string>();
   for (const name of config.categories) {
@@ -25,7 +30,10 @@ function checkClassify(config: ClassifyConfig, at: Report): void {
   }
 }
 
-function checkAgent(config: AgentConfig, at: Report): void {
+function checkAgent(
+  config: AgentConfig,
+  at: Report,
+): void {
   required(config.task, "Enter the task.", at);
 
   if (!wholeNumberInRange(config.maxTurns, 1, MAX_AGENT_TURNS)) {
@@ -55,11 +63,16 @@ function checkAgent(config: AgentConfig, at: Report): void {
   }
 
   for (const secret of [config.gitTokenSecret, config.phabricatorTokenSecret]) {
-    if (secret) secretName("token", secret, at);
+    if (secret) {
+      secretName("token", secret, at);
+    }
   }
 }
 
-function checkClaude(config: ClaudeConfig, at: Report): void {
+function checkClaude(
+  config: ClaudeConfig,
+  at: Report,
+): void {
   required(config.prompt, "The prompt is empty.", at);
 
   if (!wholeNumberInRange(config.maxTokens, 1, MAX_TOKENS_LIMIT)) {
@@ -70,12 +83,17 @@ function checkClaude(config: ClaudeConfig, at: Report): void {
     if (!config.jsonSchema.trim()) {
       at("error", "JSON output needs a JSON schema.");
     } else {
-      for (const problem of checkJsonSchema(config.jsonSchema).problems) at("error", problem);
+      for (const problem of checkJsonSchema(config.jsonSchema).problems) {
+        at("error", problem);
+      }
     }
   }
 }
 
-function checkEmbeddings(config: EmbeddingsConfig, at: Report): void {
+function checkEmbeddings(
+  config: EmbeddingsConfig,
+  at: Report,
+): void {
   if (!config.provider.trim()) {
     at("error", "Choose a provider that makes embeddings: an OpenAI-compatible API or Gemini (Settings › Providers).");
   }

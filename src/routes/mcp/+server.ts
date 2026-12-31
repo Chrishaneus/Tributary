@@ -11,7 +11,9 @@ import { createFromClient } from "#lib/server/generator/generate.ts";
 import type { RequestHandler } from "./$types";
 
 function tokenMatches(header: string | null): boolean {
-  if (!MCP_TOKEN || !header) return false;
+  if (!MCP_TOKEN || !header) {
+    return false;
+  }
   const given = Buffer.from(header.replace(/^Bearer\s+/i, ""));
   const expected = Buffer.from(MCP_TOKEN);
   return given.length === expected.length && timingSafeEqual(given, expected);
@@ -21,8 +23,13 @@ function tokenMatches(header: string | null): boolean {
  * MCP over streamable HTTP. Needs MCP_TOKEN as a bearer token. Browsers' cross-site requests are
  * refused (MCP asks servers to check Origin, against DNS rebinding).
  */
-export const POST: RequestHandler = async ({ request, url }) => {
-  if (!MCP_TOKEN) return json({ message: "The MCP server is off. Set MCP_TOKEN to turn it on." }, { status: 404 });
+export const POST: RequestHandler = async ({
+  request,
+  url,
+}) => {
+  if (!MCP_TOKEN) {
+    return json({ message: "The MCP server is off. Set MCP_TOKEN to turn it on." }, { status: 404 });
+  }
 
   const origin = request.headers.get("origin");
   if (origin !== null && origin !== url.origin) {
@@ -53,8 +60,11 @@ export const POST: RequestHandler = async ({ request, url }) => {
     message,
     {
       listWorkflows,
-      run: async (workflow, input, signal) =>
-        runAndRecord({ workflow: workflowOr400(workflow), input, trigger: "mcp", signal }),
+      run: async (
+        workflow,
+        input,
+        signal,
+      ) => runAndRecord({ workflow: workflowOr400(workflow), input, trigger: "mcp", signal }),
       lastRun: async (workflowId) => {
         const [newest] = await listRuns(workflowId);
         return newest ? getRun(workflowId, newest.id) : null;

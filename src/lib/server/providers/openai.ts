@@ -16,17 +16,23 @@ function headers(provider: ProviderConfig): Record<string, string> {
 
 /** Whether a JSON Schema already meets OpenAI's strict mode: every object closed, every property required. */
 function strictable(schema: unknown): boolean {
-  if (typeof schema !== "object" || schema === null) return true;
+  if (typeof schema !== "object" || schema === null) {
+    return true;
+  }
 
   const shape = schema as Record<string, unknown>;
   if (shape.type === "object" || shape.properties) {
     const props = Object.keys((shape.properties as object) ?? {});
     const required = (shape.required as string[]) ?? [];
-    if (shape.additionalProperties !== false || props.some((name) => !required.includes(name))) return false;
+    if (shape.additionalProperties !== false || props.some((name) => !required.includes(name))) {
+      return false;
+    }
   }
 
   return Object.values(shape).every((entry) => {
-    if (Array.isArray(entry)) return entry.every(strictable);
+    if (Array.isArray(entry)) {
+      return entry.every(strictable);
+    }
     return typeof entry === "object" ? strictable(entry) : true;
   });
 }
@@ -62,9 +68,16 @@ function messagesFor(request: ChatRequest): unknown[] {
   return out;
 }
 
-function stopReason(finish: string, usesTools: boolean): ChatReply["stop"] {
-  if (finish === "length") return "max_tokens";
-  if (finish === "content_filter") return "refusal";
+function stopReason(
+  finish: string,
+  usesTools: boolean,
+): ChatReply["stop"] {
+  if (finish === "length") {
+    return "max_tokens";
+  }
+  if (finish === "content_filter") {
+    return "refusal";
+  }
   return usesTools ? "tool_use" : "end_turn";
 }
 
@@ -108,7 +121,10 @@ function parseChunk(data: string): Chunk | null {
 }
 
 /** The request as the Chat Completions API takes it. */
-function requestBody(request: ChatRequest, url: string) {
+function requestBody(
+  request: ChatRequest,
+  url: string,
+) {
   // OpenAI's own API wants max_completion_tokens; compatible servers know max_tokens.
   const isOpenAI = /^https:\/\/api\.openai\.com\//.test(url);
   return {
@@ -170,13 +186,21 @@ async function readReply({
   const calls: PartialCall[] = [];
 
   await readEvents(response, (data) => {
-    if (data === "[DONE]") return;
+    if (data === "[DONE]") {
+      return;
+    }
 
     const chunk = parseChunk(data);
-    if (!chunk) return;
-    if (chunk.error) throw new Error(`${name(provider)}: ${chunk.error.message ?? "the stream failed"}`);
+    if (!chunk) {
+      return;
+    }
+    if (chunk.error) {
+      throw new Error(`${name(provider)}: ${chunk.error.message ?? "the stream failed"}`);
+    }
 
-    if (chunk.model) model = chunk.model;
+    if (chunk.model) {
+      model = chunk.model;
+    }
 
     if (chunk.usage) {
       usage.input = chunk.usage.prompt_tokens ?? usage.input;
@@ -184,7 +208,9 @@ async function readReply({
     }
 
     const choice = chunk.choices?.[0];
-    if (!choice) return;
+    if (!choice) {
+      return;
+    }
 
     if (choice.delta?.content) {
       text += choice.delta.content;
@@ -193,12 +219,20 @@ async function readReply({
 
     for (const call of choice.delta?.tool_calls ?? []) {
       const entry = (calls[call.index] ??= { id: "", name: "", args: "" });
-      if (call.id) entry.id = call.id;
-      if (call.function?.name) entry.name += call.function.name;
-      if (call.function?.arguments) entry.args += call.function.arguments;
+      if (call.id) {
+        entry.id = call.id;
+      }
+      if (call.function?.name) {
+        entry.name += call.function.name;
+      }
+      if (call.function?.arguments) {
+        entry.args += call.function.arguments;
+      }
     }
 
-    if (choice.finish_reason) finish = choice.finish_reason;
+    if (choice.finish_reason) {
+      finish = choice.finish_reason;
+    }
   });
 
   const toolCalls = toolCallsFrom(calls);
@@ -222,19 +256,26 @@ export async function chatOpenAI({
     { method: "POST", headers: headers(provider), body: JSON.stringify(requestBody(request, url)), signal },
     PROVIDER_POLICY,
   );
-  if (!response.ok) throw await failure(response, name(provider));
+  if (!response.ok) {
+    throw await failure(response, name(provider));
+  }
 
   return readReply({ response, provider, requestedModel: request.model, onText });
 }
 
 /** Model ids the server offers for chat (embedding, speech and image models are left out). */
-export async function listOpenAIModels(provider: ProviderConfig, signal: AbortSignal): Promise<string[]> {
+export async function listOpenAIModels(
+  provider: ProviderConfig,
+  signal: AbortSignal,
+): Promise<string[]> {
   const response = await guardedFetch(
     `${base(provider)}/models`,
     { method: "GET", headers: headers(provider), signal },
     PROVIDER_POLICY,
   );
-  if (!response.ok) throw await failure(response, name(provider));
+  if (!response.ok) {
+    throw await failure(response, name(provider));
+  }
 
   const data = (await response.json()) as { data?: { id: string }[] };
   return (data.data ?? []).map((model) => model.id);
@@ -265,7 +306,9 @@ export async function embedOpenAI({
     { method: "POST", headers: headers(provider), body: JSON.stringify({ model, input: texts }), signal },
     PROVIDER_POLICY,
   );
-  if (!response.ok) throw await failure(response, name(provider));
+  if (!response.ok) {
+    throw await failure(response, name(provider));
+  }
 
   const data = (await response.json()) as {
     data?: {
@@ -276,7 +319,9 @@ export async function embedOpenAI({
   };
 
   const vectors: number[][] = [];
-  for (const item of data.data ?? []) vectors[item.index] = item.embedding;
+  for (const item of data.data ?? []) {
+    vectors[item.index] = item.embedding;
+  }
 
   return { vectors, tokens: data.usage?.prompt_tokens ?? 0 };
 }

@@ -25,7 +25,9 @@ async function read(): Promise<void> {
   const version = mcpServers.version;
   try {
     const { servers, file, error = "", serving } = await api.listMcpServers();
-    if (version !== mcpServers.version) return;
+    if (version !== mcpServers.version) {
+      return;
+    }
 
     Object.assign(mcpServers, { list: servers, file, error, serving });
     readAt = Date.now();
@@ -38,11 +40,17 @@ async function read(): Promise<void> {
 
 /** Lists the servers, unless that was done a moment ago. The list from before shows meanwhile. */
 export function loadMcpServers(): Promise<void> {
-  if (reading) return reading;
-  if (Date.now() - readAt < FRESH_MS) return Promise.resolve();
+  if (reading) {
+    return reading;
+  }
+  if (Date.now() - readAt < FRESH_MS) {
+    return Promise.resolve();
+  }
 
   const current = read().finally(() => {
-    if (reading === current) reading = undefined;
+    if (reading === current) {
+      reading = undefined;
+    }
   });
   reading = current;
 

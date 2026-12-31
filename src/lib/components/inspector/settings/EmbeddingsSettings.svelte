@@ -40,7 +40,9 @@
   $effect(() => {
     const provider = config.provider;
     suggestions = [];
-    if (!provider || !usable.some((candidate) => candidate.id === provider)) return;
+    if (!provider || !usable.some((candidate) => candidate.id === provider)) {
+      return;
+    }
 
     // Suggestions for a provider that's no longer chosen are ignored.
     let current = true;

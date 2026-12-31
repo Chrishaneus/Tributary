@@ -38,7 +38,9 @@ const listen = <T extends Server | TcpServer>(server: T) =>
 
 async function bodyOf(request: IncomingMessage) {
   const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(chunk as Buffer);
+  for await (const chunk of request) {
+    chunks.push(chunk as Buffer);
+  }
   return Buffer.concat(chunks).toString();
 }
 
@@ -47,7 +49,10 @@ async function bodyOf(request: IncomingMessage) {
  * URL and body. Conduit methods answer 200 with an error, like Phabricator; MCP gets a 500 (a 401
  * would start a sign-in); everything else a 401.
  */
-async function quoteBack(request: IncomingMessage, response: import("node:http").ServerResponse) {
+async function quoteBack(
+  request: IncomingMessage,
+  response: import("node:http").ServerResponse,
+) {
   const quoted = [
     request.headers.authorization,
     request.headers["private-token"],
@@ -81,7 +86,9 @@ function fakePostgres() {
       buffer = Buffer.concat([buffer, Buffer.from(data)]);
 
       if (!started) {
-        if (buffer.length < 4 || buffer.length < buffer.readInt32BE(0)) return;
+        if (buffer.length < 4 || buffer.length < buffer.readInt32BE(0)) {
+          return;
+        }
 
         buffer = buffer.subarray(buffer.readInt32BE(0));
         started = true;
@@ -93,7 +100,9 @@ function fakePostgres() {
         return;
       }
 
-      if (buffer.length < 5 || buffer.length < buffer.readInt32BE(1) + 1) return;
+      if (buffer.length < 5 || buffer.length < buffer.readInt32BE(1) + 1) {
+        return;
+      }
 
       const password = buffer.subarray(5, buffer.readInt32BE(1)).toString();
       const fields = Buffer.from(`SFATAL\0C28P01\0Mpassword "${password}" is wrong\0\0`);
@@ -125,7 +134,11 @@ beforeAll(async () => {
     allowInsecureAuth: true,
     disabledCommands: ["STARTTLS"],
     logger: false,
-    onAuth: (auth, _session, done) => done(new Error(`Wrong password ${auth.password}`)),
+    onAuth: (
+      auth,
+      _session,
+      done,
+    ) => done(new Error(`Wrong password ${auth.password}`)),
   });
   await new Promise<void>((resolve) => smtp.listen(0, "127.0.0.1", resolve));
 
@@ -211,7 +224,11 @@ afterAll(async () => {
   await new Promise((resolve) => echo.close(resolve));
   await new Promise((resolve) => postgres.close(resolve));
   await new Promise<void>((resolve) => smtp.close(resolve));
-  for (const key of Object.keys(process.env)) if (key.startsWith("SECRET_LEAK_")) delete process.env[key];
+  for (const key of Object.keys(process.env)) {
+    if (key.startsWith("SECRET_LEAK_")) {
+      delete process.env[key];
+    }
+  }
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
   delete process.env.MCP_CONFIG;
@@ -381,8 +398,10 @@ const post = (body: unknown) =>
     body: JSON.stringify(body),
   });
 
-const call = <T>(handler: unknown, event: Record<string, unknown>) =>
-  (handler as (event: unknown) => Promise<T>)(event);
+const call = <T>(
+  handler: unknown,
+  event: Record<string, unknown>,
+) => (handler as (event: unknown) => Promise<T>)(event);
 
 describe("secrets never leave a run", () => {
   it.each(CASES)("$name", async ({ kind, config, quoted }) => {
@@ -430,7 +449,9 @@ describe("secrets never leave a run", () => {
     // "[the signature]".)
     if (quoted) {
       const label = () => {
-        if (kind === "git") return "[the token]";
+        if (kind === "git") {
+          return "[the token]";
+        }
         return /SAS/.test(quoted) ? "[the signature]" : `[secret ${quoted}]`;
       };
       expect(nodeError.error).toContain(label());
@@ -499,7 +520,9 @@ describe("secrets never come back from routes that report errors", () => {
       expect(response.status, message).toBe(502);
 
       // The OpenAI-compatible server's own words come back, with the key hidden.
-      if (id === "leak-openai") expect(message).toContain("[secret LEAK_OPENAI]");
+      if (id === "leak-openai") {
+        expect(message).toContain("[secret LEAK_OPENAI]");
+      }
       expect(message).not.toContain(SENTINEL);
     }
   });

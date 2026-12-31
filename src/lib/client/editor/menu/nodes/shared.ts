@@ -35,19 +35,28 @@ export function modelOptions(
     { value: "", label: defaultLabel },
     ...models.map((model) => ({ value: model.id, label: model.label })),
   ];
-  if (current && !options.some((option) => option.value === current)) options.push({ value: current, label: current });
+  if (current && !options.some((option) => option.value === current)) {
+    options.push({ value: current, label: current });
+  }
   return options;
 }
 
 /** "Model ›" with the workflow default and the models on offer. */
-export function modelSubmenu(context: MenuTools, model: string, set: (model: string) => void): MenuEntry {
+export function modelSubmenu(
+  context: MenuTools,
+  model: string,
+  set: (model: string) => void,
+): MenuEntry {
   const value = model.trim();
   const options = modelOptions(context.models, context.defaultModelLabel, value);
   return { type: "submenu", label: "Model", entries: [{ type: "radio", label: "Model", value, options, set }] };
 }
 
 /** "Effort ›", from low to max. */
-export function effortSubmenu(effort: Effort, set: (effort: Effort) => void): MenuEntry {
+export function effortSubmenu(
+  effort: Effort,
+  set: (effort: Effort) => void,
+): MenuEntry {
   return {
     type: "submenu",
     label: "Effort",
@@ -58,7 +67,11 @@ export function effortSubmenu(effort: Effort, set: (effort: Effort) => void): Me
 }
 
 /** "Open URL", greyed out until the address is a complete web address. */
-export function openUrlEntry(context: MenuTools, url: string, label = "Open URL"): MenuEntry {
+export function openUrlEntry(
+  context: MenuTools,
+  url: string,
+  label = "Open URL",
+): MenuEntry {
   return {
     type: "action",
     label,

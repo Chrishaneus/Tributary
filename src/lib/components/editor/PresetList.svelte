@@ -25,15 +25,22 @@
   onMount(() => {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? "[]");
-      if (Array.isArray(saved)) closed = saved.filter((category): category is string => typeof category === "string");
+      if (Array.isArray(saved)) {
+        closed = saved.filter((category): category is string => typeof category === "string");
+      }
     } catch {
       // Storage can be blocked or hold something else; every category open is a fine default.
     }
   });
 
-  function setOpen(category: string, open: boolean) {
+  function setOpen(
+    category: string,
+    open: boolean,
+  ) {
     // Opening or closing during a search doesn't change what's remembered.
-    if (searching) return;
+    if (searching) {
+      return;
+    }
 
     closed = open ? closed.filter((name) => name !== category) : [...closed, category];
 

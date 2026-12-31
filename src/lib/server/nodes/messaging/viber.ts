@@ -20,8 +20,10 @@ const HINTS: Record<number, string> = {
   24: "The bot's account has no balance left.",
 };
 
-const reason = (status: number, message: string) =>
-  `${message} (status ${status}).${HINTS[status] ? ` ${HINTS[status]}` : ""}`;
+const reason = (
+  status: number,
+  message: string,
+) => `${message} (status ${status}).${HINTS[status] ? ` ${HINTS[status]}` : ""}`;
 
 interface ViberReply {
   status: number;
@@ -47,7 +49,9 @@ export async function runViber({
 }): Promise<TextResult> {
   const token = requireSecret(config.tokenSecret, "bot token");
   const receivers = viberReceivers(filled.receivers);
-  if (!receivers.length) throw new Error("Give at least one receiver id.");
+  if (!receivers.length) {
+    throw new Error("Give at least one receiver id.");
+  }
 
   if (receivers.length > VIBER_BROADCAST_LIMIT) {
     throw new Error(
@@ -56,7 +60,9 @@ export async function runViber({
   }
 
   const text = filled.text.trim();
-  if (!text) throw new Error("The message is empty.");
+  if (!text) {
+    throw new Error("The message is empty.");
+  }
 
   if ([...text].length > VIBER_TEXT_LIMIT) {
     throw new Error(`Viber messages can be at most ${VIBER_TEXT_LIMIT} characters; this one has ${[...text].length}.`);
@@ -85,7 +91,9 @@ export async function runViber({
   );
 
   const { text: raw, data } = await readReply<ViberReply>(response);
-  if (data.status === undefined) throw new Error(`Viber answered ${response.status}: ${raw.slice(0, 200)}`);
+  if (data.status === undefined) {
+    throw new Error(`Viber answered ${response.status}: ${raw.slice(0, 200)}`);
+  }
 
   // Viber answers 200 even when it refuses; the status says what happened.
   if (!response.ok || data.status !== 0) {

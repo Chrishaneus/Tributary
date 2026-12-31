@@ -33,7 +33,11 @@ export const chain = (...links: string[]) =>
  * Saves the workflow (so its run is kept in history) and runs it through /api/run, answering each
  * Ask a person step with `approve`. Returns every event the run streamed.
  */
-export async function runWorkflow(workflow: Workflow, input: string, approve?: boolean): Promise<RunEvent[]> {
+export async function runWorkflow(
+  workflow: Workflow,
+  input: string,
+  approve?: boolean,
+): Promise<RunEvent[]> {
   await saveWorkflow(workflow);
   const request = new Request("http://localhost:3000/api/run", {
     method: "POST",
@@ -46,7 +50,9 @@ export async function runWorkflow(workflow: Workflow, input: string, approve?: b
   let pending = "";
   for (;;) {
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) {
+      break;
+    }
 
     pending += value;
     const lines = pending.split("\n");
@@ -57,7 +63,9 @@ export async function runWorkflow(workflow: Workflow, input: string, approve?: b
       events.push(event);
 
       if (event.type === "node-waiting") {
-        if (approve === undefined) throw new Error(`The run asked "${event.message}" unexpectedly.`);
+        if (approve === undefined) {
+          throw new Error(`The run asked "${event.message}" unexpectedly.`);
+        }
 
         const answer = new Request(`http://localhost:3000/api/approvals/${event.approvalId}`, {
           method: "POST",
@@ -79,5 +87,8 @@ export const ended = (events: RunEvent[]) =>
   events.find((event) => event.type === "run-end") as Extract<RunEvent, { type: "run-end" }>;
 export const ranNodes = (events: RunEvent[]) =>
   events.filter((event) => event.type === "node-end").map((event) => (event as { nodeId: string }).nodeId);
-export const outputOf = (events: RunEvent[], id: string) =>
+export const outputOf = (
+  events: RunEvent[],
+  id: string,
+) =>
   (events.find((event) => event.type === "node-end" && event.nodeId === id) as { output: string } | undefined)?.output;

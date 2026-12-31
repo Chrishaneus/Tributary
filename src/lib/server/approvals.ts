@@ -31,7 +31,9 @@ export function waitForApproval({
   note: string;
 }> {
   return new Promise((resolve, reject) => {
-    if (signal.aborted) return reject(new Error("Run cancelled."));
+    if (signal.aborted) {
+      return reject(new Error("Run cancelled."));
+    }
 
     const id = crypto.randomUUID();
     const now = Date.now();
@@ -72,9 +74,15 @@ export function waitForApproval({
 }
 
 /** Records a decision. Returns false when the approval isn't waiting (already decided, timed out, or unknown). */
-export function decide(id: string, approved: boolean, note = ""): boolean {
+export function decide(
+  id: string,
+  approved: boolean,
+  note = "",
+): boolean {
   const entry = waiting.get(id);
-  if (!entry) return false;
+  if (!entry) {
+    return false;
+  }
   entry.resolve({ approved, note: note.trim() });
   return true;
 }

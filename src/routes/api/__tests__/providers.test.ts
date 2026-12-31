@@ -15,14 +15,21 @@ const { temporaryProviders } = await import("#lib/testing/providers.ts");
 
 temporaryProviders();
 
-const request = (method: string, body: unknown, host = "localhost:3000") =>
+const request = (
+  method: string,
+  body: unknown,
+  host = "localhost:3000",
+) =>
   new Request(`http://${host}/api/providers`, {
     method,
     headers: { "content-type": "application/json", host },
     body: JSON.stringify(body),
   });
 
-const call = (handler: unknown, request: Request) => (handler as (event: unknown) => Promise<Response>)({ request });
+const call = (
+  handler: unknown,
+  request: Request,
+) => (handler as (event: unknown) => Promise<Response>)({ request });
 const ollama = {
   id: "ollama",
   kind: "openai",

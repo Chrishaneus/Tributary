@@ -7,7 +7,11 @@ import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/s
 const net = fakeNetwork();
 const API = "https://open.tiktokapis.com/v2/post/publish";
 const ok = (data: unknown) => reply({ data, error: { code: "ok", message: "" } });
-const run = (patch: Partial<TikTokConfig>, videoUrl = "https://cdn.example.com/v.mp4", title = "Hi") =>
+const run = (
+  patch: Partial<TikTokConfig>,
+  videoUrl = "https://cdn.example.com/v.mp4",
+  title = "Hi",
+) =>
   runTikTok({
     config: { ...NODE_DEFAULTS.tiktok.config, ...patch },
     filled: { videoUrl, title },

@@ -37,7 +37,9 @@ function verifiedClaims(assertion: string): Record<string, unknown> {
   const ok = createVerify("RSA-SHA256")
     .update(`${header}.${claims}`)
     .verify(publicKey, Buffer.from(signature, "base64url"));
-  if (!ok) throw new Error("bad signature");
+  if (!ok) {
+    throw new Error("bad signature");
+  }
 
   return JSON.parse(Buffer.from(claims, "base64url").toString());
 }
@@ -45,7 +47,9 @@ function verifiedClaims(assertion: string): Record<string, unknown> {
 beforeAll(async () => {
   server = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
-    for await (const chunk of request) chunks.push(chunk as Buffer);
+    for await (const chunk of request) {
+      chunks.push(chunk as Buffer);
+    }
 
     const body = Buffer.concat(chunks).toString();
     if (request.url === "/token") {

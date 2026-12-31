@@ -39,7 +39,9 @@ export function renderWithFields({
         value = value && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined;
       }
 
-      if (value === undefined || value === null) return "";
+      if (value === undefined || value === null) {
+        return "";
+      }
 
       return typeof value === "string" ? value : JSON.stringify(value);
     },
@@ -72,11 +74,15 @@ export async function nodeModel({
     claude
       ? resolveModel(own, context.workflow.defaultModel, DEFAULT_CLAUDE_MODEL)
       : own.trim() || provider.defaultModel || "";
-  if (!model.includes("{{")) return fallback(model);
+  if (!model.includes("{{")) {
+    return fallback(model);
+  }
 
   const filled = renderWithFields({ template: model, input, outputs: context.outputs, variables }).trim();
   // An empty field falls back to the defaults, like an empty model.
-  if (!filled) return fallback("");
+  if (!filled) {
+    return fallback("");
+  }
 
   const shown = JSON.stringify(filled.slice(0, 80));
   const list = await listModelsFor(provider);

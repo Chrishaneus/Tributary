@@ -47,7 +47,9 @@ function teamsLink(raw: string): TeamsLink | null {
   }
 
   const match = /^\/l\/(channel|chat|message)\/([^/]+)\/?(.*)$/.exec(url.pathname);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
 
   const [, kind, id, rest] = match;
   return { kind, id: decodeURIComponent(id), rest: rest.split("/"), params: url.searchParams };
@@ -72,7 +74,9 @@ export function teamsChannel(raw: string): TeamsChannel | null {
 /** A Teams chat's id, from its link or as the id itself (19:…@thread.v2). */
 export function teamsChat(raw: string): string | null {
   const link = teamsLink(raw);
-  if (link) return link.kind === "chat" && TEAMS_THREAD.test(link.id) ? link.id : null;
+  if (link) {
+    return link.kind === "chat" && TEAMS_THREAD.test(link.id) ? link.id : null;
+  }
   return TEAMS_THREAD.test(raw.trim()) ? raw.trim() : null;
 }
 
@@ -83,7 +87,9 @@ export function teamsChat(raw: string): string | null {
 export function teamsMessage(raw: string): TeamsMessage | null {
   const link = teamsLink(raw);
   if (link) {
-    if (link.kind !== "message") return null;
+    if (link.kind !== "message") {
+      return null;
+    }
     const messageId = link.params.get("parentMessageId") || link.rest[0];
     const channel = teamsChannel(raw);
     return /^\d+$/.test(messageId ?? "") && channel ? { messageId, channel } : null;

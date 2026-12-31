@@ -31,7 +31,10 @@ const { temporaryProviders } = await import("#lib/testing/providers.ts");
 
 const save = temporaryProviders();
 const usage = { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
-const answer = (model: string, text = "hi") => ({
+const answer = (
+  model: string,
+  text = "hi",
+) => ({
   model,
   stop_reason: "end_turn",
   content: [{ type: "text", text }],

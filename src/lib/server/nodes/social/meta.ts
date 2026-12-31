@@ -16,8 +16,13 @@ export interface MetaPage {
 }
 
 /** The connected Meta account's Page, with its token. Throws saying what to fix. */
-export async function metaPage(accountKey: string, pageId: string): Promise<MetaPage> {
-  if (!accountKey.startsWith("meta:")) throw new Error("Choose a Facebook account in the node's settings.");
+export async function metaPage(
+  accountKey: string,
+  pageId: string,
+): Promise<MetaPage> {
+  if (!accountKey.startsWith("meta:")) {
+    throw new Error("Choose a Facebook account in the node's settings.");
+  }
 
   const account = await getAccount(accountKey);
   if (!account) {
@@ -25,7 +30,9 @@ export async function metaPage(accountKey: string, pageId: string): Promise<Meta
   }
 
   const pages = (account.extra?.pages as MetaPage[] | undefined) ?? [];
-  if (!pageId) throw new Error("Choose the Page in the node's settings.");
+  if (!pageId) {
+    throw new Error("Choose the Page in the node's settings.");
+  }
 
   const page = pages.find((page) => page.id === pageId);
   if (!page) {

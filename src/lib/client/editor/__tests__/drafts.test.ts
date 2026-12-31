@@ -101,8 +101,12 @@ describe("comparing drafts with saved copies", () => {
 
     // The same content with its keys in reverse order, as a server might send it back.
     const reverseKeys = (value: unknown): unknown => {
-      if (Array.isArray(value)) return value.map(reverseKeys);
-      if (!value || typeof value !== "object") return value;
+      if (Array.isArray(value)) {
+        return value.map(reverseKeys);
+      }
+      if (!value || typeof value !== "object") {
+        return value;
+      }
 
       return Object.fromEntries(
         Object.entries(value)

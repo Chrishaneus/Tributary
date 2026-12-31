@@ -31,7 +31,10 @@
     return () => clearInterval(timer);
   });
 
-  async function answer(approval: PendingApproval, approved: boolean) {
+  async function answer(
+    approval: PendingApproval,
+    approved: boolean,
+  ) {
     busy = approval.id;
     try {
       await api.decideApproval(approval.id, approved, notes[approval.id] ?? "");

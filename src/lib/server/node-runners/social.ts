@@ -17,21 +17,30 @@ import { runReddit } from "#lib/server/nodes/social/reddit.ts";
 import { runTikTok } from "#lib/server/nodes/social/tiktok.ts";
 import { runX } from "#lib/server/nodes/social/x.ts";
 
-async function runFacebookNode(config: FacebookConfig, run: NodeRun): Promise<NodeResult> {
+async function runFacebookNode(
+  config: FacebookConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { signal, fill } = run;
   const filled = { message: fill(config.message), link: fill(config.link), postId: fill(config.postId) };
   const result = await runFacebook({ config, filled, signal, policy: networkPolicy() });
   return { output: result.text, meta: result.meta };
 }
 
-async function runInstagramNode(config: InstagramConfig, run: NodeRun): Promise<NodeResult> {
+async function runInstagramNode(
+  config: InstagramConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { signal, fill } = run;
   const filled = { mediaUrl: fill(config.mediaUrl), caption: fill(config.caption), mediaId: fill(config.mediaId) };
   const result = await runInstagram({ config, filled, signal, policy: networkPolicy() });
   return { output: result.text, meta: result.meta };
 }
 
-async function runRedditNode(config: RedditConfig, run: NodeRun): Promise<NodeResult> {
+async function runRedditNode(
+  config: RedditConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { signal, fill } = run;
   const filled = {
     title: fill(config.title),
@@ -44,13 +53,19 @@ async function runRedditNode(config: RedditConfig, run: NodeRun): Promise<NodeRe
   return { output: result.text, meta: result.meta };
 }
 
-async function runLinkedInNode(config: LinkedInConfig, run: NodeRun): Promise<NodeResult> {
+async function runLinkedInNode(
+  config: LinkedInConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { signal, fill } = run;
   const result = await runLinkedIn({ config, filled: { text: fill(config.text) }, signal, policy: networkPolicy() });
   return { output: result.text, meta: result.meta };
 }
 
-async function runTikTokNode(config: TikTokConfig, run: NodeRun): Promise<NodeResult> {
+async function runTikTokNode(
+  config: TikTokConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { signal, fill } = run;
   const result = await runTikTok({
     config,
@@ -62,7 +77,10 @@ async function runTikTokNode(config: TikTokConfig, run: NodeRun): Promise<NodeRe
   return { output: result.text, meta: result.meta };
 }
 
-async function runXNode(config: XConfig, run: NodeRun): Promise<NodeResult> {
+async function runXNode(
+  config: XConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { signal, fill } = run;
   const result = await runX({
     config,

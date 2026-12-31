@@ -56,14 +56,18 @@ export async function postChatMessage({
   policy: NetworkPolicy;
 }): Promise<void> {
   const info = SERVICES[service];
-  if (!text.trim()) throw new Error("The message is empty.");
+  if (!text.trim()) {
+    throw new Error("The message is empty.");
+  }
 
   if (info.maxLength && text.length > info.maxLength) {
     throw new Error(`${info.name} messages can be at most ${info.maxLength} characters; this one has ${text.length}.`);
   }
 
   const url = requireSecret(webhookSecret, "webhook URL");
-  if (!/^https:\/\//i.test(url)) throw new Error(`SECRET_${webhookSecret} must be an https:// webhook URL.`);
+  if (!/^https:\/\//i.test(url)) {
+    throw new Error(`SECRET_${webhookSecret} must be an https:// webhook URL.`);
+  }
 
   const response = await guardedFetch(
     url,

@@ -16,8 +16,10 @@ test.afterEach(() => {
 });
 
 /** A connection's line, by its id. */
-const line = (page: Page, edgeId: string) =>
-  page.locator(`.svelte-flow__edge[data-id="${edgeId}"] path.svelte-flow__edge-path`);
+const line = (
+  page: Page,
+  edgeId: string,
+) => page.locator(`.svelte-flow__edge[data-id="${edgeId}"] path.svelte-flow__edge-path`);
 
 /** Every connection's state (from its line's wf-edge-<state> class), by id. */
 async function states(page: Page): Promise<Record<string, string | undefined>> {

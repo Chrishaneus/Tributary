@@ -72,8 +72,12 @@ export async function runHttp({
   let text = await response.text();
   const receivedChars = text.length;
   const truncated = receivedChars > HTTP_MAX_CHARACTERS;
-  if (truncated) text = text.slice(0, HTTP_MAX_CHARACTERS);
-  if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}: ${text.slice(0, 300)}`);
+  if (truncated) {
+    text = text.slice(0, HTTP_MAX_CHARACTERS);
+  }
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status} ${response.statusText}: ${text.slice(0, 300)}`);
+  }
 
   const isHtml = /html/i.test(response.headers.get("content-type") ?? "") || /^\s*<(!doctype html|html)/i.test(text);
   if (config.extractText && isHtml) {

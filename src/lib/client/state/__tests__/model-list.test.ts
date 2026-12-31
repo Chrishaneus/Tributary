@@ -5,8 +5,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const reply = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+const reply = (
+  data: unknown,
+  status = 200,
+) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
 
 describe("provider and model lists", () => {
   it("try again after a failed load, and say why it failed", async () => {

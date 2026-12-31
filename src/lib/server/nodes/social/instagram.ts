@@ -26,14 +26,21 @@ export async function runInstagram({
 }): Promise<TextResult> {
   const page = await metaPage(config.account, config.page);
   const instagram = page.instagram;
-  if (!instagram) throw new Error(`The Page ${page.name} has no linked Instagram business or creator account.`);
+  if (!instagram) {
+    throw new Error(`The Page ${page.name} has no linked Instagram business or creator account.`);
+  }
 
-  const call = (url: string, init: Parameters<typeof accountCall>[0]["init"], what: string) =>
-    accountCall({ token: page.accessToken, url, init, policy, signal, what });
+  const call = (
+    url: string,
+    init: Parameters<typeof accountCall>[0]["init"],
+    what: string,
+  ) => accountCall({ token: page.accessToken, url, init, policy, signal, what });
 
   if (config.action === "comments") {
     const mediaId = filled.mediaId.trim();
-    if (!mediaId) throw new Error("Enter the post's media id.");
+    if (!mediaId) {
+      throw new Error("Enter the post's media id.");
+    }
 
     const params = new URLSearchParams({ fields: "id,text,username,timestamp", limit: String(config.limit) });
     const { data } = await call(`${GRAPH}/${encodeURIComponent(mediaId)}/comments?${params}`, {}, "Reading comments");
@@ -74,7 +81,9 @@ export async function runInstagram({
   for (let i = 0; ; i++) {
     const { data } = await call(`${GRAPH}/${creationId}?fields=status_code`, {}, "Checking the upload");
     const status = String(data.status_code ?? "FINISHED");
-    if (status === "FINISHED") break;
+    if (status === "FINISHED") {
+      break;
+    }
 
     if (status === "ERROR" || status === "EXPIRED") {
       throw new Error(

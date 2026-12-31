@@ -5,7 +5,11 @@ import { runX } from "#lib/server/nodes/social/x.ts";
 import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";
 
 const net = fakeNetwork();
-const run = (patch: Partial<XConfig>, text = "", replyTo = "") =>
+const run = (
+  patch: Partial<XConfig>,
+  text = "",
+  replyTo = "",
+) =>
   runX({ config: { ...NODE_DEFAULTS.x.config, ...patch }, filled: { text, replyTo }, signal: signal(), policy: open });
 
 describe("X node", () => {

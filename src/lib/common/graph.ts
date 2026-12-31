@@ -11,7 +11,9 @@ export function topologicalOrder(workflow: Pick<Workflow, "nodes" | "edges">): W
   const byId = new Map(workflow.nodes.map((node) => [node.id, node]));
   const edges = workflow.edges.filter((edge) => byId.has(edge.source) && byId.has(edge.target));
   const inDegree = new Map(workflow.nodes.map((node) => [node.id, 0]));
-  for (const edge of edges) inDegree.set(edge.target, (inDegree.get(edge.target) ?? 0) + 1);
+  for (const edge of edges) {
+    inDegree.set(edge.target, (inDegree.get(edge.target) ?? 0) + 1);
+  }
 
   const queue = workflow.nodes.filter((node) => inDegree.get(node.id) === 0);
   const order: WorkflowNode[] = [];
@@ -22,17 +24,24 @@ export function topologicalOrder(workflow: Pick<Workflow, "nodes" | "edges">): W
     for (const edge of edges.filter((edge) => edge.source === node.id)) {
       const remaining = (inDegree.get(edge.target) ?? 0) - 1;
       inDegree.set(edge.target, remaining);
-      if (remaining === 0) queue.push(byId.get(edge.target)!);
+      if (remaining === 0) {
+        queue.push(byId.get(edge.target)!);
+      }
     }
   }
 
-  if (order.length !== workflow.nodes.length) throw new WorkflowLoopError();
+  if (order.length !== workflow.nodes.length) {
+    throw new WorkflowLoopError();
+  }
 
   return order;
 }
 
 /** Every node that feeds into `nodeId`, directly or indirectly. */
-export function upstreamOf(workflow: Pick<Workflow, "edges">, nodeId: string): Set<string> {
+export function upstreamOf(
+  workflow: Pick<Workflow, "edges">,
+  nodeId: string,
+): Set<string> {
   const seen = new Set<string>();
   const stack = [nodeId];
   while (stack.length) {

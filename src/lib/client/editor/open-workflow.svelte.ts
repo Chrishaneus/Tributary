@@ -74,7 +74,12 @@ export class OpenWorkflow {
     this.record();
   }
 
-  #setContent({ nodes, edges, updatedAt: _updated, ...meta }: Workflow) {
+  #setContent({
+    nodes,
+    edges,
+    updatedAt: _updated,
+    ...meta
+  }: Workflow) {
     this.meta = meta;
     this.nodes = withDefaultSettings(nodes) as FlowNode[];
     this.edges = edges as Edge[];
@@ -106,28 +111,46 @@ export class OpenWorkflow {
   }
 
   /** Replaces the nodes and connections. */
-  apply({ nodes, edges }: Graph) {
+  apply({
+    nodes,
+    edges,
+  }: Graph) {
     this.nodes = nodes;
     this.edges = edges;
   }
 
   /** Adds a node picked from the palette, after the selected one; see addFromPalette. */
-  addFromPalette(kind: NodeKind, fallback: Point) {
+  addFromPalette(
+    kind: NodeKind,
+    fallback: Point,
+  ) {
     this.apply(addFromPalette({ graph: this.#graph, kind, from: this.selected, fallback }));
   }
 
-  addAt(kind: NodeKind, position: Point) {
+  addAt(
+    kind: NodeKind,
+    position: Point,
+  ) {
     this.apply(addNodeAt(this.#graph, kind, position));
   }
 
-  addAfter(from: FlowNode, kind: NodeKind, branch?: string) {
+  addAfter(
+    from: FlowNode,
+    kind: NodeKind,
+    branch?: string,
+  ) {
     this.apply(addNodeAfter({ graph: this.#graph, from, kind, branch }));
   }
 
   /** Puts a new node in the middle of a connection. */
-  insertOnEdge(edgeId: string, kind: NodeKind) {
+  insertOnEdge(
+    edgeId: string,
+    kind: NodeKind,
+  ) {
     const result = insertOnEdge(this.#graph, edgeId, kind);
-    if (result) this.apply(result);
+    if (result) {
+      this.apply(result);
+    }
   }
 
   duplicate(ids: Set<string>) {
@@ -154,7 +177,10 @@ export class OpenWorkflow {
     this.edges = this.edges.filter((edge) => edge.id !== id);
   }
 
-  align(ids: Set<string>, how: Alignment) {
+  align(
+    ids: Set<string>,
+    how: Alignment,
+  ) {
     this.nodes = alignNodes(this.nodes, ids, how);
   }
 
@@ -164,18 +190,27 @@ export class OpenWorkflow {
     this.nodes = this.nodes.map((node) => ({ ...node, position: positions.get(node.id) ?? node.position }));
   }
 
-  updateNodeData(id: string, data: WorkflowNodeData) {
+  updateNodeData(
+    id: string,
+    data: WorkflowNodeData,
+  ) {
     this.nodes = this.nodes.map((node) => (node.id === id ? { ...node, data } : node));
   }
 
-  setErrorBranch(id: string, on: boolean) {
+  setErrorBranch(
+    id: string,
+    on: boolean,
+  ) {
     this.nodes = this.nodes.map((node) =>
       node.id === id ? { ...node, data: { ...node.data, errorBranch: on || undefined } as WorkflowNodeData } : node,
     );
   }
 
   /** Sets the model of the given nodes that have one: one change, so it's one undo step. */
-  setModel(ids: Set<string>, model: string) {
+  setModel(
+    ids: Set<string>,
+    model: string,
+  ) {
     this.nodes = this.nodes.map((node) =>
       ids.has(node.id) && hasModel(node.data)
         ? ({ ...node, data: { ...node.data, config: { ...node.data.config, model } } } as FlowNode)
@@ -184,10 +219,18 @@ export class OpenWorkflow {
   }
 
   /** Swaps what two of a node's outputs lead to. */
-  swapOutputs(id: string, first: string, second: string) {
+  swapOutputs(
+    id: string,
+    first: string,
+    second: string,
+  ) {
     const swap = (handle: string | null | undefined) => {
-      if (handle === first) return second;
-      if (handle === second) return first;
+      if (handle === first) {
+        return second;
+      }
+      if (handle === second) {
+        return first;
+      }
       return handle;
     };
     this.edges = this.edges.map((edge) =>
@@ -199,7 +242,9 @@ export class OpenWorkflow {
   followRenames() {
     const next = followRenames(this.nodes, this.edges, this.#lastLabels);
     this.#lastLabels = knownLabels(this.nodes, this.#lastLabels);
-    if (next) this.nodes = next;
+    if (next) {
+      this.nodes = next;
+    }
   }
 
   get canUndo(): boolean {
@@ -239,7 +284,9 @@ export class OpenWorkflow {
 
   /** Goes back to a recorded state. What was selected stays selected; the history doesn't hold that. */
   #restore(state: Editable | undefined) {
-    if (!state) return;
+    if (!state) {
+      return;
+    }
 
     const selected = this.selectedIds;
     this.meta.name = state.name;

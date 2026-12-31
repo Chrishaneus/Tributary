@@ -36,10 +36,18 @@ export async function executeWithRetries({
     return await withRetries({ node, input, inputs, context, signal, variables });
   } catch (error) {
     const { data } = node;
-    if (!hasModel(data)) throw error;
+    if (!hasModel(data)) {
+      throw error;
+    }
 
     const fallback = data.config.fallbackModel.trim();
-    if (!fallback || signal.aborted || !isModelUnavailable(error)) throw error;
+    if (
+      !fallback ||
+      signal.aborted ||
+      !isModelUnavailable(error)
+    ) {
+      throw error;
+    }
 
     const from = await nodeModel({
       model: data.config.model,
@@ -48,7 +56,9 @@ export async function executeWithRetries({
       variables,
       providerId: data.config.provider,
     });
-    if (fallback === from) throw error;
+    if (fallback === from) {
+      throw error;
+    }
 
     context.emit({
       type: "node-progress",
@@ -92,9 +102,13 @@ async function withRetries({
     try {
       return await executeNode({ node, input, inputs, context, signal: attemptSignal, variables });
     } catch (failure) {
-      if (signal.aborted) throw failure;
+      if (signal.aborted) {
+        throw failure;
+      }
       const error = timeout?.aborted ? new NodeTimeoutError(`Timed out after ${timeoutMs / 1000} seconds.`) : failure;
-      if (attempt >= retries) throw error;
+      if (attempt >= retries) {
+        throw error;
+      }
       context.emit({ type: "node-retry", nodeId: node.id, attempt: attempt + 1, error: describeClaudeError(error) });
       await sleep(RETRY_BASE_DELAY_MS * 2 ** attempt, signal);
     }

@@ -34,7 +34,9 @@ export async function runsSettled(): Promise<void> {
  */
 export async function keepRun(recorder: ReturnType<typeof createRunRecorder>): Promise<void> {
   const { workflowId, workflowName } = recorder.record;
-  if (!(await getWorkflow(workflowId).catch(() => null))) return;
+  if (!(await getWorkflow(workflowId).catch(() => null))) {
+    return;
+  }
 
   await recorder
     .save()
@@ -46,7 +48,12 @@ export function runAndRecord(options: RecordedRun): Promise<RunSummary> {
   return trackRun(runThenKeep(options));
 }
 
-async function runThenKeep({ workflow, input, trigger, signal }: RecordedRun): Promise<RunSummary> {
+async function runThenKeep({
+  workflow,
+  input,
+  trigger,
+  signal,
+}: RecordedRun): Promise<RunSummary> {
   const recorder = createRunRecorder(workflow, input, trigger);
   const summary = await runToCompletion({ workflow, input, signal, observe: recorder.observe });
   await keepRun(recorder);

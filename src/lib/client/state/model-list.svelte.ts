@@ -3,7 +3,10 @@ import type { ModelList, ModelOption } from "#lib/common/types.ts";
 import { featuresOf } from "#lib/common/providers/catalog.ts";
 import type { ProviderSummary } from "#lib/common/providers/types.ts";
 
-const builtin = (id: string, kind: ProviderSummary["kind"]): ProviderSummary => ({
+const builtin = (
+  id: string,
+  kind: ProviderSummary["kind"],
+): ProviderSummary => ({
   id,
   kind,
   label: id === "anthropic" ? "Claude API" : "Claude Code login",
@@ -37,7 +40,9 @@ const otherLists: Record<string, ModelList> = $state({});
 /** A provider's models: the default's are `modelList`. */
 export function modelListFor(providerId = ""): ModelList {
   const id = providerId.trim() || providers.resolvedDefault;
-  if (id === providers.resolvedDefault) return modelList;
+  if (id === providers.resolvedDefault) {
+    return modelList;
+  }
   const provider = providerOf(id);
   return otherLists[id] ?? { models: provider?.claude ? BUILTIN_MODELS : [], source: "builtin" };
 }
@@ -56,18 +61,28 @@ export const modelDefaults = $state({ workflow: "", server: DEFAULT_MODEL });
  * The model a node with `model` runs with. On another model maker's provider, its own default stands in
  * for the workflow's and server's Claude models.
  */
-export function effectiveModel(model: string, providerId = ""): string {
+export function effectiveModel(
+  model: string,
+  providerId = "",
+): string {
   const provider = providerOf(providerId);
-  if (provider && !provider.claude) return model.trim() || provider.defaultModel || "";
+  if (provider && !provider.claude) {
+    return model.trim() || provider.defaultModel || "";
+  }
   return model.trim() || modelDefaults.workflow.trim() || modelDefaults.server;
 }
 
 /** What a provider's list says about a model, if it's on it. */
-export const modelInfo = (id: string, providerId = ""): ModelOption | undefined =>
-  modelListFor(providerId).models.find((model) => model.id === id);
+export const modelInfo = (
+  id: string,
+  providerId = "",
+): ModelOption | undefined => modelListFor(providerId).models.find((model) => model.id === id);
 
 /** A model's name from the list, or its id. */
-export const modelLabel = (id: string, providerId = "") => modelInfo(id, providerId)?.label ?? id;
+export const modelLabel = (
+  id: string,
+  providerId = "",
+) => modelInfo(id, providerId)?.label ?? id;
 
 let loadingProviders: Promise<void> | undefined;
 /** Requests under way or done, by provider: a cache, not state the page shows. */
@@ -87,7 +102,9 @@ async function jsonOf<T>(response: Response): Promise<T> {
  * request is forgotten, so the next call tries again; its message is in `providers.error`.
  */
 export function loadProviders(force = false): Promise<void> {
-  if (force) loadingProviders = undefined;
+  if (force) {
+    loadingProviders = undefined;
+  }
   loadingProviders ??= fetch("/api/providers")
     .then((response) =>
       jsonOf<{
@@ -108,7 +125,9 @@ export function loadProviders(force = false): Promise<void> {
 
       if (changedDefault || force) {
         loading = {};
-        for (const key of Object.keys(otherLists)) delete otherLists[key];
+        for (const key of Object.keys(otherLists)) {
+          delete otherLists[key];
+        }
         void loadModels();
       }
     })
@@ -134,14 +153,18 @@ export function loadModels(providerId = ""): Promise<void> {
       .then((response) => jsonOf<ModelList>(response))
       .then((list) => {
         if (!id || id === providers.resolvedDefault) {
-          if (list.models.length || !providerOf(id)?.claude) Object.assign(modelList, list);
+          if (list.models.length || !providerOf(id)?.claude) {
+            Object.assign(modelList, list);
+          }
         } else {
           otherLists[id] = list;
         }
       })
       .catch(() => {
         // The built-in list stays in use meanwhile.
-        if (loading[key] === pending) delete loading[key];
+        if (loading[key] === pending) {
+          delete loading[key];
+        }
       });
     loading[key] = pending;
   }

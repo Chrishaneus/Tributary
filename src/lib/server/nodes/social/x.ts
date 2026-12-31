@@ -64,7 +64,9 @@ export async function runX({
   }
 
   const text = filled.text.trim();
-  if (!text) throw new Error("The post is empty.");
+  if (!text) {
+    throw new Error("The post is empty.");
+  }
 
   const replyTo = filled.replyTo.trim().replace(/^.*\/status\/(\d+).*$/, "$1");
   if (config.action === "reply" && !/^\d+$/.test(replyTo)) {

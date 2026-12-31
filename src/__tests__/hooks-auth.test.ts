@@ -10,7 +10,10 @@ const { handle } = await import("../hooks.server");
 const BASE = "http://localhost:3000";
 const resolve = vi.fn(async () => new Response("ok"));
 
-async function request(pathname: string, cookie?: string) {
+async function request(
+  pathname: string,
+  cookie?: string,
+) {
   const event = {
     url: new URL(pathname, BASE),
     request: new Request(BASE + pathname),
@@ -19,7 +22,9 @@ async function request(pathname: string, cookie?: string) {
   try {
     return await (handle as (input: unknown) => Promise<Response>)({ event, resolve });
   } catch (error) {
-    if (isRedirect(error)) return { status: error.status, location: error.location };
+    if (isRedirect(error)) {
+      return { status: error.status, location: error.location };
+    }
     throw error;
   }
 }

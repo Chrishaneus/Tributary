@@ -6,7 +6,10 @@ import type { Report } from "#lib/common/validation/setting-checks.ts";
 export function checkCondition(
   config: ConditionConfig | FilterConfig,
   at: Report,
-  { node, workflow }: CheckedNode,
+  {
+    node,
+    workflow,
+  }: CheckedNode,
 ): void {
   if (config.mode === "regex") {
     try {
@@ -20,7 +23,9 @@ export function checkCondition(
     at("error", "Enter the JSON field to compare, for example urgency.");
   }
 
-  if (!config.value) at("warning", "The value to compare against is empty.");
+  if (!config.value) {
+    at("warning", "The value to compare against is empty.");
+  }
 
   if (!workflow.edges.some((edge) => edge.source === node.id)) {
     at(

@@ -8,19 +8,30 @@ let loaded = false;
 
 /** In development .env isn't in process.env; load it once (existing variables are never overridden). */
 export function ensureEnvLoaded() {
-  if (loaded) return;
+  if (loaded) {
+    return;
+  }
   loaded = true;
-  if (existsSync(".env")) process.loadEnvFile(".env");
+  if (existsSync(".env")) {
+    process.loadEnvFile(".env");
+  }
 }
 
 /**
  * Replaces {{secret.NAME}} with the value of the SECRET_NAME environment variable. Throws when one is
  * missing, naming the variable but never showing a value.
  */
-export function fillSecrets(text: string, env: Record<string, string | undefined> = process.env): string {
-  if (!text.includes("{{")) return text;
+export function fillSecrets(
+  text: string,
+  env: Record<string, string | undefined> = process.env,
+): string {
+  if (!text.includes("{{")) {
+    return text;
+  }
 
-  if (env === process.env) ensureEnvLoaded();
+  if (env === process.env) {
+    ensureEnvLoaded();
+  }
   return text.replace(/\{\{\s*secret\.([A-Za-z0-9_]+)\s*\}\}/g, (_match, name: string) => {
     const value = env[SECRET_PREFIX + name];
     if (value === undefined || value === "") {
@@ -35,9 +46,14 @@ export function fillSecrets(text: string, env: Record<string, string | undefined
  * ("bot token"), for messages. Throws, saying what to fix, when the name is empty or isn't a secret's
  * name, or the secret isn't set; never shows a value.
  */
-export function requireSecret(name: string | undefined, what: string): string {
+export function requireSecret(
+  name: string | undefined,
+  what: string,
+): string {
   const trimmed = (name ?? "").trim();
-  if (!trimmed) throw new Error(`Enter the name of the secret that holds the ${what}.`);
+  if (!trimmed) {
+    throw new Error(`Enter the name of the secret that holds the ${what}.`);
+  }
 
   if (!SECRET_NAME.test(trimmed)) {
     throw new Error(`The ${what} secret's name "${trimmed}" may only contain letters, digits and _.`);

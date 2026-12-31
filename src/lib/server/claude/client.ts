@@ -67,15 +67,25 @@ export async function runClaude({
     return provider.kind === "anthropic" ? result : { ...result, meta: { ...result.meta, ...providerMeta(provider) } };
   }
 
-  if (provider.kind === "claude-code") return runWithClaudeLogin(step);
-  if (provider.kind === "openai" || provider.kind === "gemini") return runWithChatModel(step, provider);
+  if (provider.kind === "claude-code") {
+    return runWithClaudeLogin(step);
+  }
+  if (provider.kind === "openai" || provider.kind === "gemini") {
+    return runWithChatModel(step, provider);
+  }
 
   return runWithClaudeApi(step, provider);
 }
 
 /** Throws when a reply that should be JSON isn't. A reply cut off at max tokens can't be, so it's let through. */
-function checkJson(text: string, wasCutOff: boolean, whose: string) {
-  if (wasCutOff) return;
+function checkJson(
+  text: string,
+  wasCutOff: boolean,
+  whose: string,
+) {
+  if (wasCutOff) {
+    return;
+  }
   try {
     JSON.parse(text);
   } catch {
@@ -84,7 +94,10 @@ function checkJson(text: string, wasCutOff: boolean, whose: string) {
 }
 
 /** The step on another model maker's provider. */
-async function runWithChatModel(step: ClaudeStep, provider: ProviderConfig): Promise<ClaudeResult> {
+async function runWithChatModel(
+  step: ClaudeStep,
+  provider: ProviderConfig,
+): Promise<ClaudeResult> {
   const { config, prompt, system, schema, onText, signal } = step;
   const reply = await runChatModel({
     provider,
@@ -100,7 +113,9 @@ async function runWithChatModel(step: ClaudeStep, provider: ProviderConfig): Pro
   });
 
   const truncated = reply.stop === "max_tokens";
-  if (schema) checkJson(reply.text, truncated, "The model's");
+  if (schema) {
+    checkJson(reply.text, truncated, "The model's");
+  }
 
   return {
     text: reply.text,
@@ -116,7 +131,10 @@ async function runWithChatModel(step: ClaudeStep, provider: ProviderConfig): Pro
 }
 
 /** The step through Anthropic's Messages API, on Anthropic's own servers or a cloud. */
-async function runWithClaudeApi(step: ClaudeStep, provider: ProviderConfig): Promise<ClaudeResult> {
+async function runWithClaudeApi(
+  step: ClaudeStep,
+  provider: ProviderConfig,
+): Promise<ClaudeResult> {
   const { message, blocks, usage, webSearches, webFetches } = await askClaude(step, provider);
   if (message.stop_reason === "pause_turn") {
     throw new Error(`Claude was still using web tools after ${MAX_RESUMES} resumes. Try a narrower prompt.`);
@@ -134,7 +152,9 @@ async function runWithClaudeApi(step: ClaudeStep, provider: ProviderConfig): Pro
     .join("");
 
   const truncated = message.stop_reason === "max_tokens";
-  if (step.schema) checkJson(text, truncated, "Claude's");
+  if (step.schema) {
+    checkJson(text, truncated, "Claude's");
+  }
 
   const fallbacks = fallbacksIn(blocks);
   return {
@@ -162,7 +182,10 @@ interface ClaudeAnswer {
 }
 
 /** Sends the prompt. A server-tool turn can pause; it's resent unchanged so the server resumes, a few times at most. */
-async function askClaude(step: ClaudeStep, provider: ProviderConfig): Promise<ClaudeAnswer> {
+async function askClaude(
+  step: ClaudeStep,
+  provider: ProviderConfig,
+): Promise<ClaudeAnswer> {
   const { config, prompt, system, schema, signal } = step;
   const client = await claudeClient({ provider, model: config.model, signal, policy: networkPolicy });
   const tools = webToolsFor(provider.kind, config.webSearch, config.webFetch);
@@ -208,10 +231,15 @@ async function askClaude(step: ClaudeStep, provider: ProviderConfig): Promise<Cl
 }
 
 /** Passes a reply's text (and thinking) on as it arrives, and returns the whole message. */
-async function finalMessage(stream: BetaMessageStream, step: ClaudeStep): Promise<Anthropic.Beta.BetaMessage> {
+async function finalMessage(
+  stream: BetaMessageStream,
+  step: ClaudeStep,
+): Promise<Anthropic.Beta.BetaMessage> {
   const { config, onText, onThinking, signal } = step;
   stream.on("text", onText);
-  if (config.showThinking) stream.on("thinking", (delta) => onThinking(delta));
+  if (config.showThinking) {
+    stream.on("thinking", (delta) => onThinking(delta));
+  }
 
   try {
     return await stream.finalMessage();
@@ -250,6 +278,8 @@ async function runWithClaudeLogin(step: ClaudeStep): Promise<ClaudeResult> {
 
 function parseSchemaOrThrow(text: string): Record<string, unknown> {
   const { schema, problems } = checkJsonSchema(text);
-  if (!schema || problems.length) throw new Error(problems[0] ?? "The JSON schema is not valid.");
+  if (!schema || problems.length) {
+    throw new Error(problems[0] ?? "The JSON schema is not valid.");
+  }
   return schema;
 }

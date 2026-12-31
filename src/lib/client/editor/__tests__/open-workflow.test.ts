@@ -12,8 +12,11 @@ function setup() {
   return { source, workflow, trigger, claude, output };
 }
 
-const rename = (workflow: OpenWorkflow, id: string, label: string) =>
-  workflow.updateNodeData(id, { ...workflow.find(id)!.data, label } as WorkflowNodeData);
+const rename = (
+  workflow: OpenWorkflow,
+  id: string,
+  label: string,
+) => workflow.updateNodeData(id, { ...workflow.find(id)!.data, label } as WorkflowNodeData);
 
 describe("OpenWorkflow", () => {
   beforeEach(() => void vi.useFakeTimers());

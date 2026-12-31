@@ -25,12 +25,16 @@
 
   function change(input: HTMLInputElement) {
     const number = numberIn(input);
-    if (number !== null) onchange(number);
+    if (number !== null) {
+      onchange(number);
+    }
   }
 
   /** Leaving the field empty keeps the number from before, so shows it again. */
   function restore(input: HTMLInputElement) {
-    if (numberIn(input) === null) input.value = String(value);
+    if (numberIn(input) === null) {
+      input.value = String(value);
+    }
   }
 </script>
 

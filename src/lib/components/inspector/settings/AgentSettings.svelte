@@ -39,7 +39,10 @@
   // Servers the node uses that aren't in the servers file any more still show, so they can be removed.
   const serverNames = $derived([...new Set([...listed, ...agent.mcpServers])]);
 
-  function toggleServer(name: string, on: boolean) {
+  function toggleServer(
+    name: string,
+    on: boolean,
+  ) {
     set(
       on
         ? { mcpServers: [...agent.mcpServers, name] }

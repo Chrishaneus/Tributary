@@ -16,12 +16,19 @@ const URL = `http://127.0.0.1:${PORT}`;
  * @param {string[]} args
  * @param {import("node:child_process").SpawnSyncOptions} [options]
  */
-const run = (command, args, options) => spawnSync(command, args, { stdio: "inherit", ...options });
+const run = (
+  command,
+  args,
+  options,
+) => spawnSync(command, args, { stdio: "inherit", ...options });
 /**
  * @param {string} command
  * @param {string[]} args
  */
-const quiet = (command, args) => spawnSync(command, args, { stdio: "ignore" });
+const quiet = (
+  command,
+  args,
+) => spawnSync(command, args, { stdio: "ignore" });
 
 function cleanUp() {
   quiet("docker", ["rm", "-f", CONTAINER]);
@@ -32,7 +39,9 @@ async function waitForApp() {
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     try {
-      if ((await fetch(`${URL}/login`)).ok) return;
+      if ((await fetch(`${URL}/login`)).ok) {
+        return;
+      }
     } catch {
       // Not listening yet.
     }
@@ -42,7 +51,9 @@ async function waitForApp() {
   throw new Error(`The container didn't answer at ${URL} within 60 seconds.`);
 }
 
-if (run("docker", ["build", "-t", IMAGE, "."]).status !== 0) process.exit(1);
+if (run("docker", ["build", "-t", IMAGE, "."]).status !== 0) {
+  process.exit(1);
+}
 cleanUp(); // left over from an interrupted run
 
 let status = 1;
@@ -63,7 +74,9 @@ try {
     `APP_PASSWORD=${PASSWORD}`,
     IMAGE,
   ]);
-  if (started.status !== 0) throw new Error("The container didn't start.");
+  if (started.status !== 0) {
+    throw new Error("The container didn't start.");
+  }
 
   await waitForApp();
   status =
@@ -78,7 +91,9 @@ try {
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
 } finally {
-  if (status !== 0) run("docker", ["logs", "--tail", "50", CONTAINER]);
+  if (status !== 0) {
+    run("docker", ["logs", "--tail", "50", CONTAINER]);
+  }
   cleanUp();
 }
 

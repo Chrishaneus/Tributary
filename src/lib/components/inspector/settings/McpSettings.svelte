@@ -47,7 +47,9 @@
     void mcpServers.version;
     tools = resources = prompts = null;
     listError = "";
-    if (!server) return;
+    if (!server) {
+      return;
+    }
 
     const current = () => mcp.server === server && mcp.action === action;
     const fail = (error: Error) => current() && (listError = error.message);
@@ -85,13 +87,20 @@
 
   /** What a list shows until it's loaded. */
   const waiting = $derived.by(() => {
-    if (!mcp.server) return "Pick a server first";
+    if (!mcp.server) {
+      return "Pick a server first";
+    }
     return listError ? "—" : "Loading…";
   });
 
   /** What a list shows while nothing in it is picked. */
-  function listPlaceholder(list: unknown[] | null, one: string): string {
-    if (!list) return waiting;
+  function listPlaceholder(
+    list: unknown[] | null,
+    one: string,
+  ): string {
+    if (!list) {
+      return waiting;
+    }
     return list.length ? `Pick a ${one}` : `This server has no ${one}s`;
   }
 
@@ -106,10 +115,18 @@
           return [parameter.name, value];
         }
 
-        if (parameter.type === "number" || parameter.type === "integer") return [parameter.name, 0];
-        if (parameter.type === "boolean") return [parameter.name, false];
-        if (parameter.type === "array") return [parameter.name, []];
-        if (parameter.type === "object") return [parameter.name, {}];
+        if (parameter.type === "number" || parameter.type === "integer") {
+          return [parameter.name, 0];
+        }
+        if (parameter.type === "boolean") {
+          return [parameter.name, false];
+        }
+        if (parameter.type === "array") {
+          return [parameter.name, []];
+        }
+        if (parameter.type === "object") {
+          return [parameter.name, {}];
+        }
 
         return [parameter.name, null];
       }),

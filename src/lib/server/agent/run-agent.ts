@@ -19,7 +19,10 @@ import type { ProviderConfig } from "#lib/common/providers/types.ts";
 const MAX_TURN_RETRIES = 2;
 
 /** A short description of a tool call for the run log, such as `http_request GET https://…`. */
-function describeCall(name: string, input: Record<string, unknown>): string {
+function describeCall(
+  name: string,
+  input: Record<string, unknown>,
+): string {
   const detail = [input.method, input.url, input.action, input.repo, input.path, input.number, input.selector]
     .filter((text) => typeof text === "string" && text)
     .join(" ");
@@ -58,24 +61,35 @@ export async function runAgent({
   context: Omit<ToolContext, "config">;
   callbacks: AgentCallbacks;
 }): Promise<TextResult> {
-  if (!task.trim()) throw new Error("The task is empty.");
+  if (!task.trim()) {
+    throw new Error("The task is empty.");
+  }
 
   const tools = await toolsFor(config, context.policy);
   const toolContext: ToolContext = { ...context, config };
   const run: AgentRun = { config, task, system, tools, toolContext, callbacks, toolCalls: [] };
-  if (MOCK_CLAUDE) return runMockAgent(run);
+  if (MOCK_CLAUDE) {
+    return runMockAgent(run);
+  }
 
   const provider = await resolveProvider(config.provider);
   if (provider.kind === "claude-code") {
     return runAgentWithClaudeLogin({ config, task, system, tools, context: toolContext, callbacks, describeCall });
   }
 
-  if (provider.kind === "openai" || provider.kind === "gemini") return runChatAgent(run, provider);
+  if (provider.kind === "openai" || provider.kind === "gemini") {
+    return runChatAgent(run, provider);
+  }
 
   return runClaudeAgent(run, provider);
 }
 
-function runMockAgent({ config, task, tools, callbacks }: AgentRun): TextResult {
+function runMockAgent({
+  config,
+  task,
+  tools,
+  callbacks,
+}: AgentRun): TextResult {
   const names = [...tools.map((tool) => tool.definition.name), ...(config.webSearch ? ["web_search"] : [])];
   callbacks.onProgress(`mock agent: would use ${names.join(", ") || "no tools"}`);
   const text = `[mock agent ${config.model}] ${task.slice(0, 200)}`;
@@ -84,9 +98,14 @@ function runMockAgent({ config, task, tools, callbacks }: AgentRun): TextResult 
 }
 
 /** Runs all of a turn's tool calls at once, and records each with its result. */
-async function runToolCalls(run: AgentRun, calls: Anthropic.Beta.BetaToolUseBlock[]) {
+async function runToolCalls(
+  run: AgentRun,
+  calls: Anthropic.Beta.BetaToolUseBlock[],
+) {
   const { tools, toolContext, callbacks, toolCalls } = run;
-  for (const call of calls) callbacks.onProgress(describeCall(call.name, call.input as Record<string, unknown>));
+  for (const call of calls) {
+    callbacks.onProgress(describeCall(call.name, call.input as Record<string, unknown>));
+  }
 
   const results = await Promise.all(calls.map((call) => runToolCall(tools, call, toolContext)));
   for (const [i, { ok, result }] of results.entries()) {
@@ -99,7 +118,10 @@ async function runToolCalls(run: AgentRun, calls: Anthropic.Beta.BetaToolUseBloc
 }
 
 /** The agent on Claude through Anthropic's Messages API, on Anthropic's own servers or a cloud. */
-async function runClaudeAgent(run: AgentRun, provider: ProviderConfig): Promise<TextResult> {
+async function runClaudeAgent(
+  run: AgentRun,
+  provider: ProviderConfig,
+): Promise<TextResult> {
   const { config, task, toolContext, toolCalls } = run;
   const client = await claudeClient({
     provider,
@@ -124,12 +146,16 @@ async function runClaudeAgent(run: AgentRun, provider: ProviderConfig): Promise<
     // Thinking blocks and tool calls go back exactly as they came.
     messages.push({ role: "assistant", content: message.content as Anthropic.Beta.BetaContentBlockParam[] });
 
-    if (message.stop_reason === "pause_turn") continue; // a web tool's turn paused; the server resumes it
+    if (message.stop_reason === "pause_turn") {
+      continue;
+    } // a web tool's turn paused; the server resumes it
 
     const calls = message.content.filter(
       (block): block is Anthropic.Beta.BetaToolUseBlock => block.type === "tool_use",
     );
-    if (message.stop_reason === "max_tokens" && calls.length > 0) throw new Error(CUT_OFF_TOOL_CALL);
+    if (message.stop_reason === "max_tokens" && calls.length > 0) {
+      throw new Error(CUT_OFF_TOOL_CALL);
+    }
 
     if (message.stop_reason !== "tool_use" || calls.length === 0) {
       return {
@@ -149,7 +175,9 @@ async function runClaudeAgent(run: AgentRun, provider: ProviderConfig): Promise<
     // The results go back together in one message.
     const results = await runToolCalls(run, calls);
     const content: Anthropic.Beta.BetaContentBlockParam[] = results.map((result) => result.result);
-    if (turns + 1 >= config.maxTurns) content.push({ type: "text", text: LAST_TOOL_TURN });
+    if (turns + 1 >= config.maxTurns) {
+      content.push({ type: "text", text: LAST_TOOL_TURN });
+    }
     messages.push({ role: "user", content });
   }
 }
@@ -162,7 +190,11 @@ const textOf = (message: Anthropic.Beta.BetaMessage) =>
 
 /** The request for one turn: the conversation so far, with the node's tools and Claude's web tools. */
 function claudeRequest(
-  { config, system, tools }: AgentRun,
+  {
+    config,
+    system,
+    tools,
+  }: AgentRun,
   provider: ProviderConfig,
   turn: {
     messages: Anthropic.Beta.BetaMessageParam[];
@@ -188,7 +220,10 @@ function claudeRequest(
 
 /** Sends one turn and streams its text, sending it again if a tool input couldn't be parsed or the connection dropped. */
 async function sendTurn(
-  { toolContext, callbacks }: AgentRun,
+  {
+    toolContext,
+    callbacks,
+  }: AgentRun,
   client: Awaited<ReturnType<typeof claudeClient>>,
   request: ReturnType<typeof claudeRequest>,
 ): Promise<Anthropic.Beta.BetaMessage> {
@@ -200,7 +235,9 @@ async function sendTurn(
     try {
       return await stream.finalMessage();
     } catch (error) {
-      if (error instanceof Anthropic.APIError || signal.aborted) throw error;
+      if (error instanceof Anthropic.APIError || signal.aborted) {
+        throw error;
+      }
       if (retries >= MAX_TURN_RETRIES) {
         throw new Error(`${(error as Error).message}\n\n${CREDENTIALS_HINT}`, { cause: error });
       }
@@ -212,7 +249,10 @@ async function sendTurn(
  * The same loop for other model makers (OpenAI-compatible servers, Gemini): the node's tools as function
  * calls, run in this app under its network rules, until the model answers or the turn limit is reached.
  */
-async function runChatAgent(run: AgentRun, provider: ProviderConfig): Promise<TextResult> {
+async function runChatAgent(
+  run: AgentRun,
+  provider: ProviderConfig,
+): Promise<TextResult> {
   const { config, task, system, tools, toolContext, callbacks, toolCalls } = run;
   const definitions = tools.map((tool) => ({
     name: tool.definition.name,
@@ -237,8 +277,12 @@ async function runChatAgent(run: AgentRun, provider: ProviderConfig): Promise<Te
     usage.input += reply.usage.input;
     usage.output += reply.usage.output;
 
-    if (reply.stop === "refusal") throw new Error("The model declined this task.");
-    if (reply.stop === "max_tokens" && reply.toolCalls.length) throw new Error(CUT_OFF_TOOL_CALL);
+    if (reply.stop === "refusal") {
+      throw new Error("The model declined this task.");
+    }
+    if (reply.stop === "max_tokens" && reply.toolCalls.length) {
+      throw new Error(CUT_OFF_TOOL_CALL);
+    }
 
     if (reply.stop !== "tool_use" || !reply.toolCalls.length) {
       return {
@@ -270,6 +314,8 @@ async function runChatAgent(run: AgentRun, provider: ProviderConfig): Promise<Te
       })),
     });
 
-    if (turns + 1 >= config.maxTurns) messages.push({ role: "user", text: LAST_TOOL_TURN });
+    if (turns + 1 >= config.maxTurns) {
+      messages.push({ role: "user", text: LAST_TOOL_TURN });
+    }
   }
 }

@@ -20,8 +20,16 @@ beforeAll(async () => {
   server = new SMTPServer({
     disabledCommands: ["STARTTLS"],
     authOptional: true,
-    onAuth: (auth, _session, done) => done(null, { user: auth.username }),
-    onData(stream, session, done) {
+    onAuth: (
+      auth,
+      _session,
+      done,
+    ) => done(null, { user: auth.username }),
+    onData(
+      stream,
+      session,
+      done,
+    ) {
       let data = "";
       stream.on("data", (chunk: Buffer) => (data += chunk.toString()));
       stream.on("end", () => {

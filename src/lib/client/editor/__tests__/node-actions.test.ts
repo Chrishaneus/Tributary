@@ -15,8 +15,17 @@ import type { FlowNode } from "#lib/client/types.ts";
 import { makeNode } from "#lib/client/workflow-factory.ts";
 import type { NodeKind } from "#lib/common/types.ts";
 
-const at = (kind: NodeKind, id: string, x: number, y = 0): FlowNode => ({ ...makeNode(kind, { x, y }), id });
-const edge = (source: string, target: string, sourceHandle?: string): Edge => ({
+const at = (
+  kind: NodeKind,
+  id: string,
+  x: number,
+  y = 0,
+): FlowNode => ({ ...makeNode(kind, { x, y }), id });
+const edge = (
+  source: string,
+  target: string,
+  sourceHandle?: string,
+): Edge => ({
   id: `${source}-${target}`,
   source,
   target,

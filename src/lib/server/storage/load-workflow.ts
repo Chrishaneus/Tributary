@@ -7,7 +7,9 @@ export async function findSavedWorkflow(id: string): Promise<Workflow | null> {
   try {
     return await getWorkflow(id);
   } catch (error) {
-    if (error instanceof InvalidIdError) return null;
+    if (error instanceof InvalidIdError) {
+      return null;
+    }
     throw error;
   }
 }
@@ -15,7 +17,9 @@ export async function findSavedWorkflow(id: string): Promise<Workflow | null> {
 /** The saved workflow, checked and with missing settings filled in, ready to run. Throws when it can't be. */
 export async function loadSavedWorkflow(id: string): Promise<Workflow> {
   const saved = await findSavedWorkflow(id);
-  if (!saved) throw new Error(`There is no saved workflow with the id "${id}".`);
+  if (!saved) {
+    throw new Error(`There is no saved workflow with the id "${id}".`);
+  }
 
   try {
     return parseWorkflow(saved);

@@ -56,8 +56,14 @@ export function providerStatuses(): ProviderStatus[] {
 
 /** A fetch with the app's network rules. */
 const policed =
-  (policy: NetworkPolicy, signal?: AbortSignal): ProviderFetch =>
-  (url, init = {}) =>
+  (
+    policy: NetworkPolicy,
+    signal?: AbortSignal,
+  ): ProviderFetch =>
+  (
+    url,
+    init = {},
+  ) =>
     guardedFetch(
       url,
       {
@@ -81,10 +87,18 @@ const pending = new Map<
 >();
 
 /** Starts connecting an account; returns the network's sign-in address to open. */
-export function startConnect(provider: AccountProvider, redirectUri: string, withOptional = false): string {
+export function startConnect(
+  provider: AccountProvider,
+  redirectUri: string,
+  withOptional = false,
+): string {
   const spec = PROVIDERS[provider];
   const { clientId } = appCredentials(spec);
-  for (const [state, signIn] of pending) if (Date.now() - signIn.startedAt > SIGN_IN_MS) pending.delete(state);
+  for (const [state, signIn] of pending) {
+    if (Date.now() - signIn.startedAt > SIGN_IN_MS) {
+      pending.delete(state);
+    }
+  }
 
   const state = randomBytes(24).toString("base64url");
   const verifier = spec.pkce ? randomBytes(48).toString("base64url") : undefined;
@@ -214,7 +228,9 @@ export async function accessToken(
     throw new Error("That account isn't connected any more. Connect it under Settings, then choose it in the node.");
   }
 
-  if (fresh(account)) return { account, token: account.tokens.accessToken };
+  if (fresh(account)) {
+    return { account, token: account.tokens.accessToken };
+  }
 
   // One refresh per account at a time: networks that rotate refresh tokens (TikTok, X) refuse the old one
   // once it's been used, so a second refresh at the same moment would fail.
@@ -248,10 +264,14 @@ async function refresh(
 }> {
   // Read again: a refresh that just finished has already stored new tokens.
   const account = await getAccount(key);
-  if (!account) throw new Error("That account isn't connected any more. Connect it under Settings.");
+  if (!account) {
+    throw new Error("That account isn't connected any more. Connect it under Settings.");
+  }
 
   const { tokens } = account;
-  if (fresh(account)) return { account, token: tokens.accessToken };
+  if (fresh(account)) {
+    return { account, token: tokens.accessToken };
+  }
 
   const spec = PROVIDERS[account.provider];
   if (!tokens.refreshToken) {

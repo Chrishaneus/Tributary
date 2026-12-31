@@ -18,14 +18,19 @@ const PRIVACY_NAMES: Record<string, string> = {
 };
 
 /** TikTok answers 200 with error.code "ok" on success; anything else is a failure. */
-function checkError(data: Record<string, unknown>, what: string) {
+function checkError(
+  data: Record<string, unknown>,
+  what: string,
+) {
   const error = data.error as
     | {
         code?: string;
         message?: string;
       }
     | undefined;
-  if (!error || error.code === "ok") return;
+  if (!error || error.code === "ok") {
+    return;
+  }
 
   if (error.code === "unaudited_client_can_only_post_to_private_accounts") {
     throw new Error(
@@ -46,8 +51,16 @@ function checkError(data: Record<string, unknown>, what: string) {
 type Call = (path: string, json: unknown, what: string) => Promise<Record<string, unknown>>;
 
 const caller =
-  (token: string, signal: AbortSignal, policy: NetworkPolicy): Call =>
-  async (path, json, what) => {
+  (
+    token: string,
+    signal: AbortSignal,
+    policy: NetworkPolicy,
+  ): Call =>
+  async (
+    path,
+    json,
+    what,
+  ) => {
     try {
       const { data } = await accountCall({
         token,
@@ -73,7 +86,11 @@ const caller =
   };
 
 /** Throws when this creator can't post with the node's privacy level right now. */
-async function checkPrivacy(config: TikTokConfig, accountName: string, call: Call): Promise<void> {
+async function checkPrivacy(
+  config: TikTokConfig,
+  accountName: string,
+  call: Call,
+): Promise<void> {
   const creator = await call("creator_info/query/", {}, "Checking the account");
   const allowed = (creator.privacy_level_options as string[] | undefined) ?? [];
   if (allowed.length && !allowed.includes(config.privacy)) {

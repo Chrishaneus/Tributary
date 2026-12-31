@@ -105,12 +105,16 @@
   ]);
 
   const numberLabel = $derived.by(() => {
-    if (git.action === "comment") return phabricator ? "Task or revision (T12 or D34)" : "Issue number";
+    if (git.action === "comment") {
+      return phabricator ? "Task or revision (T12 or D34)" : "Issue number";
+    }
     return phabricator ? "Revision (D34)" : `${request[0].toUpperCase()}${request.slice(1)} number`;
   });
 
   const numberExample = $derived.by(() => {
-    if (!phabricator) return "42";
+    if (!phabricator) {
+      return "42";
+    }
     return git.action === "comment" ? "T12" : "D34";
   });
 
@@ -134,7 +138,9 @@
   const creating = $derived(git.action === "create-pr");
   const updating = $derived(git.action === "update-pr");
   const bodyLabel = $derived.by(() => {
-    if (commenting) return "Comment";
+    if (commenting) {
+      return "Comment";
+    }
     const name = phabricator && (creating || updating) ? "Summary" : "Description";
     return updating ? `New ${name.toLowerCase()}` : name;
   });

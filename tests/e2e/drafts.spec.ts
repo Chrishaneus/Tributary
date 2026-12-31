@@ -37,7 +37,10 @@ const draftNames = (page: Page) =>
 
 const bar = (page: Page) => page.getByRole("region", { name: "Unsaved draft" });
 
-async function saveAs(page: Page, name: string): Promise<string> {
+async function saveAs(
+  page: Page,
+  name: string,
+): Promise<string> {
   await page.locator(".wf-name").fill(name);
   const response = page.waitForResponse(
     (response) => response.request().method() === "PUT" && response.url().includes("/api/workflows/"),
@@ -84,7 +87,11 @@ test("keeps unsaved changes as a draft and restores them after a reload", async 
 test("discards a draft, then offers the next one", async ({ page }) => {
   // Two drafts, as if from two tabs that were closed without saving.
   await page.evaluate(() => {
-    const draft = (id: string, name: string, savedAt: number) =>
+    const draft = (
+      id: string,
+      name: string,
+      savedAt: number,
+    ) =>
       localStorage.setItem(
         `awa:draft:${id}`,
         JSON.stringify({ workflow: { id, name, description: "", nodes: [], edges: [] }, savedAt }),
@@ -155,7 +162,11 @@ test("lists drafts in the sidebar: marks saved workflows that have one, and list
 
   // Two drafts of workflows that were never saved, as if from tabs closed without saving.
   await page.evaluate(() => {
-    const draft = (id: string, name: string, savedAt: number) =>
+    const draft = (
+      id: string,
+      name: string,
+      savedAt: number,
+    ) =>
       localStorage.setItem(
         `awa:draft:${id}`,
         JSON.stringify({ workflow: { id, name, description: "", nodes: [], edges: [] }, savedAt }),

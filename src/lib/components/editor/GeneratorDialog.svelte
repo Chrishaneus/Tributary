@@ -96,7 +96,9 @@
       if (mode === "explain") {
         explanation = (
           await api.explainWorkflow({ workflow: current(), provider, model }, controller.signal, (event) => {
-            if (event.type === "text") explanation += event.text;
+            if (event.type === "text") {
+              explanation += event.text;
+            }
           })
         ).text;
         phase = "result";
@@ -126,7 +128,9 @@
         phase = "result";
       }
     } catch (failure) {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) {
+        return;
+      }
       error = (failure as Error).message;
       phase = "error";
     }

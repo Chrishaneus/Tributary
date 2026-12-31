@@ -6,7 +6,11 @@ import { json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts
 import type { GitProvider, GitRun, GitRequest, Send } from "#lib/server/nodes/git/types.ts";
 
 /** A task or revision as T12 / D34. A bare number counts as `defaultPrefix`. */
-export function objectName(value: string, defaultPrefix: "T" | "D" | null, what: string): string {
+export function objectName(
+  value: string,
+  defaultPrefix: "T" | "D" | null,
+  what: string,
+): string {
   const trimmed = need(value, what);
   const [, letter, number] = /^([TD])?(\d+)$/i.exec(trimmed) ?? [];
   const prefix = letter?.toUpperCase() ?? defaultPrefix;
@@ -18,7 +22,9 @@ export function objectName(value: string, defaultPrefix: "T" | "D" | null, what:
     );
   }
 
-  if (defaultPrefix && prefix !== defaultPrefix) throw new Error(`"${trimmed}" isn't a revision (D34).`);
+  if (defaultPrefix && prefix !== defaultPrefix) {
+    throw new Error(`"${trimmed}" isn't a revision (D34).`);
+  }
 
   return `${prefix}${number}`;
 }
@@ -71,10 +77,18 @@ interface Phabricator {
   url: (name: string) => string;
 }
 
-async function createRevision(request: GitRequest, { call, url }: Phabricator): Promise<string> {
+async function createRevision(
+  request: GitRequest,
+  {
+    call,
+    url,
+  }: Phabricator,
+): Promise<string> {
   // Upload the diff, then make a revision from it.
   const diff = request.diff.trim() ? request.diff : "";
-  if (!diff) throw new Error("Enter the diff to make the revision from, such as {{input}}.");
+  if (!diff) {
+    throw new Error("Enter the diff to make the revision from, such as {{input}}.");
+  }
 
   const title = need(request.title, "a title");
   const repository = request.repo.trim();
@@ -87,7 +101,9 @@ async function createRevision(request: GitRequest, { call, url }: Phabricator): 
     ...(repository ? { repositoryPHID: repository } : {}),
   });
   const diffPHID = uploaded.phid;
-  if (typeof diffPHID !== "string") throw new Error("Phabricator didn't say which diff it made.");
+  if (typeof diffPHID !== "string") {
+    throw new Error("Phabricator didn't say which diff it made.");
+  }
 
   const transactions = [
     { type: "update", value: diffPHID },
@@ -113,7 +129,10 @@ async function createRevision(request: GitRequest, { call, url }: Phabricator): 
   );
 }
 
-async function listTasks({ call, url }: Phabricator): Promise<string> {
+async function listTasks({
+  call,
+  url,
+}: Phabricator): Promise<string> {
   const tasks = found(await call("maniphest.search", { queryKey: "open", order: "newest", limit: 30 }));
   return out(
     tasks.map((task) => {
@@ -128,12 +147,20 @@ async function listTasks({ call, url }: Phabricator): Promise<string> {
   );
 }
 
-async function getRevision(request: GitRequest, { call, url }: Phabricator): Promise<string> {
+async function getRevision(
+  request: GitRequest,
+  {
+    call,
+    url,
+  }: Phabricator,
+): Promise<string> {
   const name = objectName(request.number, "D", "the revision (D34)");
   const [revision] = found(
     await call("differential.revision.search", { constraints: { ids: [Number(name.slice(1))] } }),
   );
-  if (!revision) throw new Error(`Phabricator has no revision ${name}, or the token can't see it.`);
+  if (!revision) {
+    throw new Error(`Phabricator has no revision ${name}, or the token can't see it.`);
+  }
 
   const fields = (revision.fields ?? {}) as Record<string, unknown>;
   // The latest diff's id, for its raw text.
@@ -151,7 +178,13 @@ async function getRevision(request: GitRequest, { call, url }: Phabricator): Pro
   });
 }
 
-async function createTask(request: GitRequest, { call, url }: Phabricator): Promise<string> {
+async function createTask(
+  request: GitRequest,
+  {
+    call,
+    url,
+  }: Phabricator,
+): Promise<string> {
   const transactions = [
     { type: "title", value: need(request.title, "a title") },
     ...(request.body.trim() ? [{ type: "description", value: request.body }] : []),
@@ -161,7 +194,13 @@ async function createTask(request: GitRequest, { call, url }: Phabricator): Prom
   return out(id ? { number: `T${id}`, url: url(`T${id}`) } : { phid: (result.object as { phid?: string })?.phid });
 }
 
-async function comment(request: GitRequest, { call, url }: Phabricator): Promise<string> {
+async function comment(
+  request: GitRequest,
+  {
+    call,
+    url,
+  }: Phabricator,
+): Promise<string> {
   const name = objectName(request.number, null, "the task or revision (T12 or D34)");
   const method = name.startsWith("T") ? "maniphest.edit" : "differential.revision.edit";
   await call(method, {
@@ -172,9 +211,17 @@ async function comment(request: GitRequest, { call, url }: Phabricator): Promise
   return out({ number: name, url: url(name) });
 }
 
-async function updateRevision(request: GitRequest, { call, url }: Phabricator): Promise<string> {
+async function updateRevision(
+  request: GitRequest,
+  {
+    call,
+    url,
+  }: Phabricator,
+): Promise<string> {
   const name = objectName(request.number, "D", "the revision (D34)");
-  if (request.targetBranch.trim()) throw new Error("Phabricator revisions have no target branch to change.");
+  if (request.targetBranch.trim()) {
+    throw new Error("Phabricator revisions have no target branch to change.");
+  }
 
   needSomeChange(request);
   const transactions = [
@@ -188,9 +235,17 @@ async function updateRevision(request: GitRequest, { call, url }: Phabricator): 
   return out({ number: name, url: url(name) });
 }
 
-async function run({ request, send, token, base }: GitRun): Promise<string> {
+async function run({
+  request,
+  send,
+  token,
+  base,
+}: GitRun): Promise<string> {
   const server: Phabricator = {
-    call: (method, params) => conduit({ send, token, method, params }),
+    call: (
+      method,
+      params,
+    ) => conduit({ send, token, method, params }),
     url: (name) => `${base}/${name}`,
   };
 

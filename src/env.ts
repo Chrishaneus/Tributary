@@ -13,7 +13,11 @@ export const variables = defineEnvVars({
       "How Claude nodes sign in: auto (default) uses the Claude API when it has credentials and otherwise the Claude Code login on this machine; api or claude-login picks one.",
     schema: (value) => {
       const mode = (value || "auto").trim().toLowerCase();
-      if (mode !== "auto" && mode !== "api" && mode !== "claude-login") {
+      if (
+        mode !== "auto" &&
+        mode !== "api" &&
+        mode !== "claude-login"
+      ) {
         throw new Error("CLAUDE_SIGN_IN must be auto, api or claude-login.");
       }
       return mode as "auto" | "api" | "claude-login";

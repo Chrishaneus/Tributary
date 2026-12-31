@@ -25,9 +25,13 @@ describe("UndoHistory", () => {
 
   it("keeps at most `limit` steps", () => {
     const history = new UndoHistory(0, 3);
-    for (let i = 1; i <= 10; i++) history.record(i);
+    for (let i = 1; i <= 10; i++) {
+      history.record(i);
+    }
     let steps = 0;
-    while (history.undo() !== undefined) steps++;
+    while (history.undo() !== undefined) {
+      steps++;
+    }
     expect(steps).toBe(3);
   });
 });

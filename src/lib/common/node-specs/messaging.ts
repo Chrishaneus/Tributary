@@ -30,7 +30,10 @@ import {
   type Report,
 } from "#lib/common/validation/setting-checks.ts";
 
-function checkEmail(config: EmailConfig, at: Report): void {
+function checkEmail(
+  config: EmailConfig,
+  at: Report,
+): void {
   required(config.to, "Enter at least one recipient.", at);
   required(config.subject, "Enter a subject.", at);
   required(config.body, "Enter the message.", at);
@@ -38,14 +41,19 @@ function checkEmail(config: EmailConfig, at: Report): void {
   secretName("SMTP", config.smtpSecret, at);
 }
 
-function checkTeams(config: TeamsConfig, at: Report): void {
+function checkTeams(
+  config: TeamsConfig,
+  at: Report,
+): void {
   if (config.via === "webhook") {
     required(config.text, "Enter the message.", at);
     secretName("webhook", config.webhookSecret, at);
     return;
   }
 
-  if (!config.account) at("error", "Choose the Microsoft account to use (connect one under Settings).");
+  if (!config.account) {
+    at("error", "Choose the Microsoft account to use (connect one under Settings).");
+  }
   const fixed = (text: string) => text.trim() && !templated(text);
   const message = config.action === "reply" && fixed(config.message) ? teamsMessage(config.message) : null;
   if (config.action === "reply") {
@@ -76,26 +84,42 @@ function checkTeams(config: TeamsConfig, at: Report): void {
     }
   }
 
-  if (config.action === "channel" || config.action === "reply" || config.action === "chat") {
+  if (
+    config.action === "channel" ||
+    config.action === "reply" ||
+    config.action === "chat"
+  ) {
     required(config.text, "Enter the message.", at);
   }
 
-  if ((config.action === "read-channel" || config.action === "read-chat") && !wholeNumberInRange(config.limit, 1, 50)) {
+  if (
+    (config.action === "read-channel" || config.action === "read-chat") &&
+    !wholeNumberInRange(config.limit, 1, 50)
+  ) {
     at("error", "Read between 1 and 50 messages.");
   }
 }
 
-function checkDiscord(config: DiscordConfig, at: Report): void {
+function checkDiscord(
+  config: DiscordConfig,
+  at: Report,
+): void {
   required(config.text, "Enter the message.", at);
   secretName("webhook", config.webhookSecret, at);
 }
 
-function checkSlack(config: SlackConfig, at: Report): void {
+function checkSlack(
+  config: SlackConfig,
+  at: Report,
+): void {
   required(config.text, "Enter the message.", at);
   secretName("webhook", config.webhookSecret, at);
 }
 
-function checkWhatsApp(config: WhatsAppConfig, at: Report): void {
+function checkWhatsApp(
+  config: WhatsAppConfig,
+  at: Report,
+): void {
   secretName("access token", config.tokenSecret, at);
 
   if (!/^\d+$/.test(config.phoneNumberId.trim())) {
@@ -121,7 +145,10 @@ function checkWhatsApp(config: WhatsAppConfig, at: Report): void {
   }
 }
 
-function checkMessenger(config: MessengerConfig, at: Report): void {
+function checkMessenger(
+  config: MessengerConfig,
+  at: Report,
+): void {
   if (!config.account) {
     at("error", "Choose the Facebook account to use (connect one under Settings).");
   } else if (!config.page) {
@@ -145,7 +172,10 @@ function checkMessenger(config: MessengerConfig, at: Report): void {
   }
 }
 
-function checkViber(config: ViberConfig, at: Report): void {
+function checkViber(
+  config: ViberConfig,
+  at: Report,
+): void {
   secretName("bot token", config.tokenSecret, at);
 
   const receivers = viberReceivers(config.receivers);
@@ -167,7 +197,10 @@ function checkViber(config: ViberConfig, at: Report): void {
   }
 }
 
-function checkTelegram(config: TelegramConfig, at: Report): void {
+function checkTelegram(
+  config: TelegramConfig,
+  at: Report,
+): void {
   secretName("bot token", config.tokenSecret, at);
   if (config.action === "send") {
     const chat = config.chatId.trim();
@@ -184,7 +217,11 @@ function checkTelegram(config: TelegramConfig, at: Report): void {
     }
 
     const reply = config.replyTo.trim();
-    if (reply && !templated(reply) && !/^\d+$/.test(reply)) {
+    if (
+      reply &&
+      !templated(reply) &&
+      !/^\d+$/.test(reply)
+    ) {
       at("error", "The message to reply to must be its id.");
     }
   } else if (!wholeNumberInRange(config.limit, 1, 100)) {

@@ -18,13 +18,18 @@ const fillAll = (values: Record<string, string>) =>
 
 /** A request's body as text. OAuth token requests send a form. */
 function bodyText(body: RequestInit["body"]): string | undefined {
-  if (typeof body === "string") return body;
+  if (typeof body === "string") {
+    return body;
+  }
   return body instanceof URLSearchParams ? body.toString() : undefined;
 }
 
 /** fetch for remote servers, under the same network rules as HTTP nodes. */
 export function policedFetch(policy: NetworkPolicy) {
-  return async (url: string | URL, init?: RequestInit): Promise<Response> =>
+  return async (
+    url: string | URL,
+    init?: RequestInit,
+  ): Promise<Response> =>
     guardedFetch(
       String(url),
       {
@@ -50,7 +55,11 @@ const connections: Map<string, Connection> = ((
 ).__mcpConnections ??= new Map());
 
 /** How to reach a server: start its command, or call its address (with its OAuth sign-in, if it has one). */
-async function transportFor(name: string, server: McpServerConfig, policy: NetworkPolicy) {
+async function transportFor(
+  name: string,
+  server: McpServerConfig,
+  policy: NetworkPolicy,
+) {
   const authProvider = server.type === "http" ? await signInFor(name, server) : undefined;
   return server.type === "stdio"
     ? new StdioClientTransport({
@@ -72,7 +81,10 @@ const newClient = () => new Client({ name: "tributary", version: "1.0.0" });
 /** How errors say that a server wants a sign-in. */
 const NEEDS_SIGN_IN = /\b401\b|unauthorized|invalid_token/i;
 
-function connectError(name: string, error: Error) {
+function connectError(
+  name: string,
+  error: Error,
+) {
   // A server that wants an OAuth sign-in answers 401.
   const hint =
     (error as { code?: unknown }).code === 401 || NEEDS_SIGN_IN.test(error.message)
@@ -98,7 +110,11 @@ async function allTools(client: Client): Promise<McpTool[]> {
  * Connects to a server that may not be saved yet, lists its tools and disconnects: the settings page's
  * Test, before saving.
  */
-export async function probeServer(name: string, server: McpServerConfig, policy: NetworkPolicy): Promise<McpTool[]> {
+export async function probeServer(
+  name: string,
+  server: McpServerConfig,
+  policy: NetworkPolicy,
+): Promise<McpTool[]> {
   const client = newClient();
   try {
     const transport = await transportFor(name, server, policy);
@@ -111,7 +127,11 @@ export async function probeServer(name: string, server: McpServerConfig, policy:
   }
 }
 
-function connect(name: string, server: McpServerConfig, policy: NetworkPolicy): Promise<Client> {
+function connect(
+  name: string,
+  server: McpServerConfig,
+  policy: NetworkPolicy,
+): Promise<Client> {
   const client = newClient();
   // The same promise the connection keeps, so a closed connection can tell it's still the current one.
   const pending: Promise<Client> = transportFor(name, server, policy)
@@ -124,18 +144,26 @@ function connect(name: string, server: McpServerConfig, policy: NetworkPolicy): 
     });
 
   client.onclose = () => {
-    if (connections.get(name)?.client === pending) connections.delete(name);
+    if (connections.get(name)?.client === pending) {
+      connections.delete(name);
+    }
   };
 
   return pending;
 }
 
 /** The open connection to a server, connecting first if needed. */
-async function clientFor(name: string, policy: NetworkPolicy): Promise<Client> {
+async function clientFor(
+  name: string,
+  policy: NetworkPolicy,
+): Promise<Client> {
   return (await connectionFor(name, policy)).client;
 }
 
-async function connectionFor(name: string, policy: NetworkPolicy): Promise<Connection> {
+async function connectionFor(
+  name: string,
+  policy: NetworkPolicy,
+): Promise<Connection> {
   const servers = await loadServers();
   const server = servers[name];
   if (!server) {
@@ -145,9 +173,13 @@ async function connectionFor(name: string, policy: NetworkPolicy): Promise<Conne
   // Reconnect when the settings or the network rules changed.
   const key = JSON.stringify([server, policy]);
   const open = connections.get(name);
-  if (open?.key === key) return open;
+  if (open?.key === key) {
+    return open;
+  }
 
-  if (open) void open.client.then((client) => client.close()).catch(() => {});
+  if (open) {
+    void open.client.then((client) => client.close()).catch(() => {});
+  }
   const connection: Connection = { key, client: connect(name, server, policy) };
   connections.set(name, connection);
 
@@ -165,7 +197,10 @@ export async function listServers(): Promise<
 }
 
 /** A server's tools (all pages), listed once per connection. */
-export async function listTools(name: string, policy: NetworkPolicy): Promise<McpTool[]> {
+export async function listTools(
+  name: string,
+  policy: NetworkPolicy,
+): Promise<McpTool[]> {
   const connection = await connectionFor(name, policy);
   connection.tools ??= connection.client.then(allTools).catch((error) => {
     connection.tools = undefined;
@@ -177,20 +212,28 @@ export async function listTools(name: string, policy: NetworkPolicy): Promise<Mc
 
 /** Turns a tool result into text: structured content as JSON, otherwise the text parts joined. */
 export function resultText(result: Record<string, unknown>): string {
-  if (result.structuredContent !== undefined) return JSON.stringify(result.structuredContent, null, 2);
+  if (result.structuredContent !== undefined) {
+    return JSON.stringify(result.structuredContent, null, 2);
+  }
   // Servers on the oldest protocol version answer with toolResult.
-  if (result.toolResult !== undefined) return JSON.stringify(result.toolResult, null, 2);
+  if (result.toolResult !== undefined) {
+    return JSON.stringify(result.toolResult, null, 2);
+  }
 
   const parts = Array.isArray(result.content) ? (result.content as Record<string, unknown>[]) : [];
   return parts
     .map((part) => {
-      if (part.type === "text") return String(part.text);
+      if (part.type === "text") {
+        return String(part.text);
+      }
 
       if (part.type === "resource" && typeof (part.resource as { text?: unknown })?.text === "string") {
         return (part.resource as { text: string }).text;
       }
 
-      if (part.type === "resource_link") return String(part.uri);
+      if (part.type === "resource_link") {
+        return String(part.uri);
+      }
 
       return `[${String(part.type)}${part.mimeType ? ` ${String(part.mimeType)}` : ""}]`;
     })
@@ -213,7 +256,9 @@ export async function callTool({
   const client = await clientFor(server, policy);
   const result = await client.callTool({ name: tool, arguments: args }, undefined, { signal, timeout: timeoutMs });
   const text = resultText(result);
-  if (result.isError) throw new Error(text || `The tool "${tool}" failed.`);
+  if (result.isError) {
+    throw new Error(text || `The tool "${tool}" failed.`);
+  }
   return text;
 }
 
@@ -242,9 +287,14 @@ async function allPages<T>(
 }
 
 /** A server's resources and resource templates; none when the server doesn't offer resources. */
-export async function listResources(name: string, policy: NetworkPolicy): Promise<McpResource[]> {
+export async function listResources(
+  name: string,
+  policy: NetworkPolicy,
+): Promise<McpResource[]> {
   const client = await clientFor(name, policy);
-  if (!client.getServerCapabilities()?.resources) return [];
+  if (!client.getServerCapabilities()?.resources) {
+    return [];
+  }
 
   const pick = (entry: Record<string, unknown>) => ({
     name: String(entry.name ?? ""),
@@ -278,9 +328,14 @@ export async function listResources(name: string, policy: NetworkPolicy): Promis
 }
 
 /** A server's prompts; none when the server doesn't offer prompts. */
-export async function listPrompts(name: string, policy: NetworkPolicy): Promise<McpPrompt[]> {
+export async function listPrompts(
+  name: string,
+  policy: NetworkPolicy,
+): Promise<McpPrompt[]> {
   const client = await clientFor(name, policy);
-  if (!client.getServerCapabilities()?.prompts) return [];
+  if (!client.getServerCapabilities()?.prompts) {
+    return [];
+  }
 
   return allPages(async (cursor) => {
     const page = await client.listPrompts(cursor ? { cursor } : undefined);
@@ -302,17 +357,25 @@ export async function listPrompts(name: string, policy: NetworkPolicy): Promise<
 
 /** Text for one piece of content: text as it is, anything else described in brackets. */
 function contentText(part: Record<string, unknown>): string {
-  if (typeof part.text === "string") return part.text;
+  if (typeof part.text === "string") {
+    return part.text;
+  }
 
   if (typeof part.blob === "string") {
     return `[binary${part.mimeType ? ` ${String(part.mimeType)}` : ""}, ${Math.floor((part.blob.length * 3) / 4)} bytes]`;
   }
 
-  if (part.type === "resource" && typeof part.resource === "object" && part.resource) {
+  if (
+    part.type === "resource" &&
+    typeof part.resource === "object" &&
+    part.resource
+  ) {
     return contentText(part.resource as Record<string, unknown>);
   }
 
-  if (part.type === "resource_link") return String(part.uri);
+  if (part.type === "resource_link") {
+    return String(part.uri);
+  }
 
   return `[${String(part.type)}${part.mimeType ? ` ${String(part.mimeType)}` : ""}]`;
 }
@@ -321,7 +384,11 @@ function contentText(part: Record<string, unknown>): string {
 export async function readResource(
   name: string,
   uri: string,
-  { signal, policy, timeoutMs = CALL_TIMEOUT_MS }: CallOptions,
+  {
+    signal,
+    policy,
+    timeoutMs = CALL_TIMEOUT_MS,
+  }: CallOptions,
 ) {
   const client = await clientFor(name, policy);
   const result = await client.readResource({ uri }, { signal, timeout: timeoutMs });
@@ -347,7 +414,9 @@ export async function getPrompt({
     role: message.role,
     text: contentText(message.content as Record<string, unknown>),
   }));
-  if (messages.length === 1) return messages[0].text;
+  if (messages.length === 1) {
+    return messages[0].text;
+  }
 
   return messages.map((message) => `${message.role}: ${message.text}`).join("\n\n");
 }

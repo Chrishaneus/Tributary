@@ -25,7 +25,9 @@ export function autoLayout(
   }
 
   const columns: string[][] = [];
-  for (const { id } of order) (columns[column.get(id)!] ??= []).push(id);
+  for (const { id } of order) {
+    (columns[column.get(id)!] ??= []).push(id);
+  }
 
   const row = new Map<string, number>();
   const byId = new Map(nodes.map((node) => [node.id, node]));

@@ -11,7 +11,9 @@ const ID_PATTERN = /^[a-zA-Z0-9_-]{1,80}$/;
 export class InvalidIdError extends Error {}
 
 function fileFor(id: string): string {
-  if (!ID_PATTERN.test(id)) throw new InvalidIdError("Invalid workflow id");
+  if (!ID_PATTERN.test(id)) {
+    throw new InvalidIdError("Invalid workflow id");
+  }
   return path.join(folder(), `${id}.json`);
 }
 
@@ -22,7 +24,9 @@ export async function listWorkflows(): Promise<Workflow[]> {
     files.map(async (file) => {
       try {
         const workflow = JSON.parse(await readFile(path.join(folder(), file), "utf8")) as Workflow;
-        if (typeof workflow?.id !== "string" || !Array.isArray(workflow.nodes)) throw new Error("not a workflow");
+        if (typeof workflow?.id !== "string" || !Array.isArray(workflow.nodes)) {
+          throw new Error("not a workflow");
+        }
         return workflow;
       } catch (error) {
         // One damaged file shouldn't hide every other workflow.
@@ -41,7 +45,9 @@ export async function getWorkflow(id: string): Promise<Workflow | null> {
   try {
     return JSON.parse(await readFile(fileFor(id), "utf8")) as Workflow;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return null;
+    }
     throw error;
   }
 }
@@ -54,16 +60,26 @@ export async function saveWorkflow(workflow: Workflow): Promise<Workflow> {
 }
 
 /** Turns the webhook on (with a new random token) or off, and saves the workflow. */
-export async function setWebhook(id: string, enabled: boolean): Promise<Workflow | null> {
+export async function setWebhook(
+  id: string,
+  enabled: boolean,
+): Promise<Workflow | null> {
   const workflow = await getWorkflow(id);
-  if (!workflow) return null;
+  if (!workflow) {
+    return null;
+  }
   const { webhook: _old, ...rest } = workflow;
   return saveWorkflow(enabled ? { ...rest, webhook: { token: randomBytes(24).toString("base64url") } } : rest);
 }
 
 /** Compares a presented token with the workflow's webhook token in constant time. */
-export function webhookTokenMatches(workflow: Workflow, presented: string | null): boolean {
-  if (!workflow.webhook || !presented) return false;
+export function webhookTokenMatches(
+  workflow: Workflow,
+  presented: string | null,
+): boolean {
+  if (!workflow.webhook || !presented) {
+    return false;
+  }
   const expected = Buffer.from(workflow.webhook.token);
   const actual = Buffer.from(presented);
   return expected.length === actual.length && timingSafeEqual(expected, actual);

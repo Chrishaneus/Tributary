@@ -33,7 +33,10 @@ export const emptyForm = (): McpServerForm => ({
   scope: "",
 });
 
-const pairs = (values: Record<string, string>, separator: string) =>
+const pairs = (
+  values: Record<string, string>,
+  separator: string,
+) =>
   Object.entries(values)
     .map(([key, value]) => `${key}${separator}${value}`)
     .join("\n");
@@ -67,7 +70,11 @@ const lines = (text: string) =>
     .filter((line) => line.trim() !== "");
 
 /** NAME<sep>value lines as an object; a line without the separator throws. */
-export function parsePairs(text: string, separator: "=" | ":", what: string): Record<string, string> {
+export function parsePairs(
+  text: string,
+  separator: "=" | ":",
+  what: string,
+): Record<string, string> {
   const out: Record<string, string> = {};
   for (const line of lines(text)) {
     const at = line.indexOf(separator);
@@ -114,7 +121,9 @@ function oauthApp(app: { clientId: string; clientSecret?: string; scope?: string
 
 /** One line about a server: its command line, or its address. */
 export function serverSummary(server: McpServerSettings): string {
-  if (server.type === "http") return server.url;
+  if (server.type === "http") {
+    return server.url;
+  }
   const quote = (argument: string) => (/^[\w./:@=+-]+$/.test(argument) ? argument : JSON.stringify(argument));
   return [server.command, ...server.args].map(quote).join(" ");
 }
@@ -129,7 +138,10 @@ const texts = (value: unknown): Record<string, string> =>
     : {};
 
 /** One server's settings from its JSON, in the shapes MCP clients use. */
-function fromJson(name: string, entry: Record<string, unknown>): McpServerSettings {
+function fromJson(
+  name: string,
+  entry: Record<string, unknown>,
+): McpServerSettings {
   if (typeof entry.url === "string") {
     // Claude Code's "oauth": { "clientId": … }; other fields there (callbackPort) don't apply here.
     const oauth = isObject(entry.oauth) ? entry.oauth : {};
@@ -180,14 +192,18 @@ export function parseServerSnippet(text: string): McpServerSettings[] {
     raw = raw.servers;
   }
 
-  if (isServer(raw)) return [fromJson("", raw as Record<string, unknown>)];
+  if (isServer(raw)) {
+    return [fromJson("", raw as Record<string, unknown>)];
+  }
 
   const servers = isObject(raw)
     ? Object.entries(raw)
         .filter(([, value]) => isServer(value))
         .map(([name, value]) => fromJson(name, value as Record<string, unknown>))
     : [];
-  if (!servers.length) throw new Error('No servers in that JSON: each needs a "command" or a "url".');
+  if (!servers.length) {
+    throw new Error('No servers in that JSON: each needs a "command" or a "url".');
+  }
 
   return servers;
 }

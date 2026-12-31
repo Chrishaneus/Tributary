@@ -20,7 +20,9 @@ let executable: string | null | undefined;
  * because executables can't be started from inside the archive.
  */
 export function claudeCodeExecutable(): string | undefined {
-  if (executable === undefined) executable = findExecutable() ?? null;
+  if (executable === undefined) {
+    executable = findExecutable() ?? null;
+  }
   return executable ?? undefined;
 }
 
@@ -43,7 +45,10 @@ function findExecutable(): string | undefined {
 const HIDDEN_ENV = /^(SECRET_|ANTHROPIC_API_KEY$|ANTHROPIC_AUTH_TOKEN$|APP_PASSWORD$)/;
 
 /** The environment for Claude Code: this process's, without secrets, and with the output limit. */
-export function claudeCodeEnv(maxTokens: number, env: NodeJS.ProcessEnv = process.env): Record<string, string> {
+export function claudeCodeEnv(
+  maxTokens: number,
+  env: NodeJS.ProcessEnv = process.env,
+): Record<string, string> {
   const kept = Object.entries(env).filter(
     (entry): entry is [string, string] => entry[1] !== undefined && !HIDDEN_ENV.test(entry[0]),
   );
@@ -100,9 +105,17 @@ const denyAll: CanUseTool = async () => ({ behavior: "deny", message: "This tool
  * Allows only the named tools. Claude Code's WebFetch fetches from this machine (the API's web fetch
  * runs on Anthropic's servers), so its URL has to pass the same network rules as HTTP nodes.
  */
-export function allowOnly(names: string[], policy: NetworkPolicy): CanUseTool {
-  return async (name, input) => {
-    if (!names.includes(name)) return { behavior: "deny", message: "This tool isn't available here." };
+export function allowOnly(
+  names: string[],
+  policy: NetworkPolicy,
+): CanUseTool {
+  return async (
+    name,
+    input,
+  ) => {
+    if (!names.includes(name)) {
+      return { behavior: "deny", message: "This tool isn't available here." };
+    }
 
     if (name === "WebFetch") {
       try {
@@ -162,19 +175,33 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
         model = message.model;
       } else if (message.type === "stream_event" && message.parent_tool_use_id === null) {
         const event = message.event;
-        if (event.type !== "content_block_delta") continue;
+        if (event.type !== "content_block_delta") {
+          continue;
+        }
         // With a schema the answer arrives as structured output; the text around it isn't the answer.
-        if (event.delta.type === "text_delta" && !run.schema) run.onText(event.delta.text);
-        if (event.delta.type === "thinking_delta" && run.showThinking) run.onThinking?.(event.delta.thinking);
+        if (event.delta.type === "text_delta" && !run.schema) {
+          run.onText(event.delta.text);
+        }
+        if (event.delta.type === "thinking_delta" && run.showThinking) {
+          run.onThinking?.(event.delta.thinking);
+        }
       } else if (message.type === "assistant" && message.parent_tool_use_id === null) {
-        if (message.error) assistantError = message.error;
+        if (message.error) {
+          assistantError = message.error;
+        }
         for (const block of message.message.content) {
-          if (block.type === "text") texts.push(block.text);
-          if (block.type === "tool_use") run.onToolUse?.(block.name, (block.input ?? {}) as Record<string, unknown>);
+          if (block.type === "text") {
+            texts.push(block.text);
+          }
+          if (block.type === "tool_use") {
+            run.onToolUse?.(block.name, (block.input ?? {}) as Record<string, unknown>);
+          }
         }
       } else if (message.type === "result") {
         if (message.subtype === "success" && !message.is_error) {
-          if (message.stop_reason === "refusal") throw new Error("Claude declined this request.");
+          if (message.stop_reason === "refusal") {
+            throw new Error("Claude declined this request.");
+          }
 
           let text = texts.join("");
           if (run.schema) {
@@ -190,16 +217,24 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
 
     throw new Error("Claude Code stopped without a result.");
   } catch (error) {
-    if (run.signal.aborted) throw error;
+    if (run.signal.aborted) {
+      throw error;
+    }
     const text = (error as Error).message ?? String(error);
-    if (text !== NOT_SIGNED_IN && isSignInError(text)) throw new Error(NOT_SIGNED_IN, { cause: error });
+    if (text !== NOT_SIGNED_IN && isSignInError(text)) {
+      throw new Error(NOT_SIGNED_IN, { cause: error });
+    }
     throw error;
   } finally {
     run.signal.removeEventListener("abort", abort);
   }
 }
 
-function describeFailure(message: SDKResultMessage, maxTurns: number, assistantError: string | undefined): string {
+function describeFailure(
+  message: SDKResultMessage,
+  maxTurns: number,
+  assistantError: string | undefined,
+): string {
   if (message.subtype === "error_max_turns") {
     return `Claude reached the limit of ${maxTurns} turns before answering. Raise Max turns and run again.`;
   }
@@ -214,7 +249,10 @@ function describeFailure(message: SDKResultMessage, maxTurns: number, assistantE
 }
 
 /** Usage for the run log, in the same fields as Claude API runs, plus Claude Code's cost estimate. */
-function resultMeta(result: SDKResultSuccess, model: string): Record<string, unknown> {
+function resultMeta(
+  result: SDKResultSuccess,
+  model: string,
+): Record<string, unknown> {
   return {
     model,
     signIn: "claude-login",

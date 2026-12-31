@@ -47,7 +47,10 @@ afterAll(async () => {
   await rm(temporaryFolder, { recursive: true, force: true });
 });
 
-async function runPreset(preset: Preset, input: string): Promise<RunEvent[]> {
+async function runPreset(
+  preset: Preset,
+  input: string,
+): Promise<RunEvent[]> {
   const { category: _category, ...workflow } = preset;
   const request = new Request("http://localhost:3000/api/run", {
     method: "POST",

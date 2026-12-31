@@ -7,7 +7,10 @@ export const shortId = () => Math.random().toString(36).slice(2, 7);
 export const newWorkflowId = () => `wf-${Date.now().toString(36)}${shortId()}`;
 
 /** A new node of the given kind with default settings (Claude nodes use the workflow's default model). */
-export function makeNode(kind: NodeKind, position: Point): FlowNode {
+export function makeNode(
+  kind: NodeKind,
+  position: Point,
+): FlowNode {
   const defaults = NODE_DEFAULTS[kind];
   const config = structuredClone(defaults.config);
   return {
@@ -33,7 +36,9 @@ export function withDefaultSettings<
 >(nodes: N[]): N[] {
   return nodes.map((node) => {
     const defaults = NODE_DEFAULTS[node.data.kind as NodeKind];
-    if (!defaults) return node;
+    if (!defaults) {
+      return node;
+    }
     const config = { ...structuredClone(defaults.config), ...(node.data.config as object) };
     return { ...node, data: { ...node.data, config } };
   });
@@ -57,7 +62,11 @@ export function starterWorkflow(): Workflow {
 }
 
 /** Builds a plain Workflow from the editor's state, dropping canvas-only fields such as `selected`. */
-export function toWorkflow(meta: WorkflowMeta, nodes: FlowNode[], edges: Edge[]): Workflow {
+export function toWorkflow(
+  meta: WorkflowMeta,
+  nodes: FlowNode[],
+  edges: Edge[],
+): Workflow {
   // An empty default model is the same as none, and isn't stored.
   const { defaultModel, ...rest } = meta;
   return {
@@ -79,8 +88,10 @@ const NODE_BOX = { width: 240, height: 100 };
 /** Horizontal step between a node and the one placed after it. */
 export const COLUMN_GAP = 280;
 
-const overlaps = (first: Point, second: Point) =>
-  Math.abs(first.x - second.x) < NODE_BOX.width && Math.abs(first.y - second.y) < NODE_BOX.height;
+const overlaps = (
+  first: Point,
+  second: Point,
+) => Math.abs(first.x - second.x) < NODE_BOX.width && Math.abs(first.y - second.y) < NODE_BOX.height;
 
 /** Moves a position down until it doesn't overlap any existing node. */
 export function freeSpot(
@@ -97,7 +108,11 @@ export function freeSpot(
 }
 
 /** Copies the given nodes and every connection that runs between two of them. */
-export function copyNodes(nodes: FlowNode[], edges: Edge[], ids: Set<string>): Clip {
+export function copyNodes(
+  nodes: FlowNode[],
+  edges: Edge[],
+  ids: Set<string>,
+): Clip {
   return structuredClone({
     nodes: nodes
       .filter((node) => ids.has(node.id))
@@ -118,7 +133,10 @@ export function copyNodes(nodes: FlowNode[], edges: Edge[], ids: Set<string>): C
  * Makes a pasteable copy of a clip: new ids, positions moved by `offset`, and `{{node.<id>}}` references
  * between the copied nodes pointed at the new copies.
  */
-export function pasteClip(clip: Clip, offset: number): Clip {
+export function pasteClip(
+  clip: Clip,
+  offset: number,
+): Clip {
   const newIds = new Map(clip.nodes.map((node) => [node.id, `${node.data.kind}-${shortId()}`]));
   const renameReferences = (data: FlowNode["data"]) =>
     JSON.parse(

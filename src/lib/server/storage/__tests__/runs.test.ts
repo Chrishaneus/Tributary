@@ -26,9 +26,14 @@ afterAll(async () => {
 
 const workflow = { ...makeWorkflow([node("t", "trigger"), node("o", "output")], []), id: "wf-runs" };
 
-async function recordRun(ok: boolean, startedAt?: string) {
+async function recordRun(
+  ok: boolean,
+  startedAt?: string,
+) {
   const recorder = createRunRecorder(workflow, "in", "editor");
-  if (startedAt) recorder.record.startedAt = startedAt;
+  if (startedAt) {
+    recorder.record.startedAt = startedAt;
+  }
   recorder.observe({ type: "node-start", nodeId: "t" });
   recorder.observe({ type: "node-end", nodeId: "t", output: "in" });
   recorder.observe({ type: "node-skip", nodeId: "o" });
@@ -62,7 +67,10 @@ describe("run history", () => {
 
   it("records each tool call, and keeps them when the node finishes or fails", () => {
     const recorder = createRunRecorder(workflow, "in", "editor");
-    const call = (name: string, ok: boolean) => ({ name, ok, input: "{}", result: ok ? "done" : "nope" });
+    const call = (
+      name: string,
+      ok: boolean,
+    ) => ({ name, ok, input: "{}", result: ok ? "done" : "nope" });
     recorder.observe({ type: "node-start", nodeId: "agent", input: "task" });
     recorder.observe({ type: "node-tool-call", nodeId: "agent", call: call("a", true) });
     recorder.observe({ type: "node-tool-call", nodeId: "agent", call: call("b", false) });
@@ -92,7 +100,9 @@ describe("run history", () => {
     process.env.RUNS_KEEP_PER_WORKFLOW = "5";
 
     try {
-      for (let i = 0; i < 8; i++) await recordRun(true, new Date(Date.UTC(2026, 5, 1, 0, 0, i)).toISOString());
+      for (let i = 0; i < 8; i++) {
+        await recordRun(true, new Date(Date.UTC(2026, 5, 1, 0, 0, i)).toISOString());
+      }
       const list = await listRuns("wf-runs");
       expect(list).toHaveLength(5);
 
@@ -128,7 +138,11 @@ describe("history kept the old way", () => {
 
     try {
       await mkdir(path.join(folder, "old-wf"));
-      const record = (id: string, startedAt: string, ok: boolean) => ({
+      const record = (
+        id: string,
+        startedAt: string,
+        ok: boolean,
+      ) => ({
         id,
         workflowId: "old-wf",
         workflowName: "Old workflow",

@@ -17,8 +17,11 @@ afterAll(async () => {
   await rm(temporaryFolder, { recursive: true, force: true });
 });
 
-const run = (action: FileConfig["action"], filePath: string, content = "") =>
-  runFile({ config: { action, path: filePath, content }, filePath, content, input: "the input" });
+const run = (
+  action: FileConfig["action"],
+  filePath: string,
+  content = "",
+) => runFile({ config: { action, path: filePath, content }, filePath, content, input: "the input" });
 
 describe("File node", () => {
   it("writes, appends and reads files, creating folders, and passes the input on when writing", async () => {

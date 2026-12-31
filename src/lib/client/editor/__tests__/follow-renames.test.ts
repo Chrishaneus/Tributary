@@ -1,7 +1,11 @@
 import { expect, it } from "vitest";
 import { followRenames } from "#lib/client/editor/follow-renames.ts";
 
-const node = (id: string, label: string, config: Record<string, unknown> = {}) => ({ id, data: { label, config } });
+const node = (
+  id: string,
+  label: string,
+  config: Record<string, unknown> = {},
+) => ({ id, data: { label, config } });
 
 it("updates {{inputs.<name>}} in the nodes a renamed node feeds, and nowhere else", () => {
   const nodes = [

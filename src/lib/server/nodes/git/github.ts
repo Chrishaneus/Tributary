@@ -14,7 +14,10 @@ function pullRequest(data: Record<string, unknown>) {
   };
 }
 
-async function run({ request, send }: GitRun): Promise<string> {
+async function run({
+  request,
+  send,
+}: GitRun): Promise<string> {
   const repo = `/repos/${need(request.repo, "the repository as owner/name")}`;
   switch (request.action) {
     case "get-file": {

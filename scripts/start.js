@@ -3,7 +3,9 @@
 import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 
-if (existsSync(".env")) process.loadEnvFile(".env");
+if (existsSync(".env")) {
+  process.loadEnvFile(".env");
+}
 
 process.env.HOST ||= "127.0.0.1"; // HTTP nodes can reach anything this machine can: stay local.
 process.env.PORT ||= "3000";

@@ -17,7 +17,10 @@ import { mergeInputs } from "#lib/server/nodes/data.ts";
 import { runCode } from "#lib/server/nodes/code.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 
-function runTriggerNode(config: TriggerConfig, run: NodeRun): NodeResult {
+function runTriggerNode(
+  config: TriggerConfig,
+  run: NodeRun,
+): NodeResult {
   const { context } = run;
   return {
     output:
@@ -25,13 +28,19 @@ function runTriggerNode(config: TriggerConfig, run: NodeRun): NodeResult {
   };
 }
 
-async function runCodeNode(config: CodeConfig, run: NodeRun): Promise<NodeResult> {
+async function runCodeNode(
+  config: CodeConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { input } = run;
   const result = await runCode(config.code, input, config.timeoutSeconds);
   return { output: result.text, meta: result.meta };
 }
 
-function runCallNode(config: CallConfig, run: NodeRun): Promise<NodeResult> {
+function runCallNode(
+  config: CallConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { node, context, signal, fill } = run;
   return callWorkflow({
     id: config.workflowId,
@@ -42,7 +51,10 @@ function runCallNode(config: CallConfig, run: NodeRun): Promise<NodeResult> {
   });
 }
 
-async function runApprovalNode(config: ApprovalConfig, run: NodeRun): Promise<NodeResult> {
+async function runApprovalNode(
+  config: ApprovalConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { input, fill } = run;
   const message = fill(config.message);
   const decision = await askPerson(run, message, config.timeoutMinutes);
@@ -50,13 +62,19 @@ async function runApprovalNode(config: ApprovalConfig, run: NodeRun): Promise<No
   return { output: input, meta: { branch, note: decision.note }, branch };
 }
 
-function runSwitchNode(config: SwitchConfig, run: NodeRun): NodeResult {
+function runSwitchNode(
+  config: SwitchConfig,
+  run: NodeRun,
+): NodeResult {
   const { input } = run;
   const { branch, matched } = chooseBranch(config, input);
   return { output: input, meta: { branch, matched }, branch };
 }
 
-function runConditionNode(config: ConditionConfig, run: NodeRun): NodeResult {
+function runConditionNode(
+  config: ConditionConfig,
+  run: NodeRun,
+): NodeResult {
   const { input } = run;
   const branch = evaluateCondition(config, input) ? "true" : "false";
   return { output: input, meta: { branch }, branch };
@@ -70,12 +88,27 @@ export const logicRunners: RunnersOf<
   switch: runSwitchNode,
   approval: runApprovalNode,
   call: runCallNode,
-  merge: (config, { inputs }) => mergeInputs(config, inputs),
-  wait: async (config, { input, signal }) => {
+  merge: (
+    config,
+    { inputs },
+  ) => mergeInputs(config, inputs),
+  wait: async (
+    config,
+    {
+      input,
+      signal,
+    },
+  ) => {
     await sleep(config.seconds * 1000, signal);
     return { output: input, meta: { waitedSeconds: config.seconds } };
   },
   code: runCodeNode,
-  template: (config, { fill }) => ({ output: fill(config.template) }),
-  output: (_config, { input }) => ({ output: input }),
+  template: (
+    config,
+    { fill },
+  ) => ({ output: fill(config.template) }),
+  output: (
+    _config,
+    { input },
+  ) => ({ output: input }),
 };

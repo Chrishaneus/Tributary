@@ -12,8 +12,14 @@ import type { RequestHandler } from "./$types";
  * Starts an OAuth sign-in to a remote server: answers with the address of its sign-in page, which comes
  * back to /api/mcp-oauth/callback, or with signedIn when the stored tokens still work.
  */
-export const POST: RequestHandler = async ({ params, request, url }) => {
-  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) return refused();
+export const POST: RequestHandler = async ({
+  params,
+  request,
+  url,
+}) => {
+  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) {
+    return refused();
+  }
 
   const server = (await loadServers())[params.name];
   if (server?.type !== "http") {
@@ -27,7 +33,9 @@ export const POST: RequestHandler = async ({ params, request, url }) => {
       redirectUrl: `${url.origin}/api/mcp-oauth/callback`,
       fetchFn: policedFetch(networkPolicy()),
     });
-    if (!authorizationUrl) await disconnect(params.name);
+    if (!authorizationUrl) {
+      await disconnect(params.name);
+    }
 
     return json(authorizationUrl ? { authorizationUrl } : { signedIn: true });
   } catch (error) {
@@ -39,8 +47,13 @@ export const POST: RequestHandler = async ({ params, request, url }) => {
 };
 
 /** Forgets the server's sign-in. */
-export const DELETE: RequestHandler = async ({ params, request }) => {
-  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) return refused();
+export const DELETE: RequestHandler = async ({
+  params,
+  request,
+}) => {
+  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) {
+    return refused();
+  }
   await signOut(params.name);
   await disconnect(params.name);
   return new Response(null, { status: 204 });

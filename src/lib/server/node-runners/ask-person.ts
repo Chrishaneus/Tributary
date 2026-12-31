@@ -2,7 +2,11 @@ import type { NodeRun } from "#lib/server/node-runners/types.ts";
 import { waitForApproval } from "#lib/server/approvals.ts";
 
 /** Asks a person to approve something, and waits for the answer. */
-export function askPerson(run: NodeRun, message: string, timeoutMinutes: number) {
+export function askPerson(
+  run: NodeRun,
+  message: string,
+  timeoutMinutes: number,
+) {
   const { node, context, signal } = run;
   const request = {
     workflowId: context.workflow.id,

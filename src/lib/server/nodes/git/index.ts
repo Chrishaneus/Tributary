@@ -20,42 +20,67 @@ function readToken(request: GitRequest): string {
   const name = request.tokenSecret.trim();
   const required = WRITES.has(request.action) || request.provider === "phabricator";
   if (!name) {
-    if (required) throw new Error("Enter the token secret: this action needs a token.");
+    if (required) {
+      throw new Error("Enter the token secret: this action needs a token.");
+    }
     return "";
   }
 
   try {
     return requireSecret(name, "token");
   } catch (error) {
-    if (required) throw error;
+    if (required) {
+      throw error;
+    }
     return "";
   }
 }
 
 /** The API base URL, without a trailing slash. Phabricator's is its server's address. */
-function apiBase(request: GitRequest, provider: GitProvider): string {
+function apiBase(
+  request: GitRequest,
+  provider: GitProvider,
+): string {
   const base = (request.baseUrl.trim() || provider.defaultBaseUrl).replace(/\/+$/, "");
-  if (!base) throw new Error(`Enter the ${provider.name} server's address, such as https://phabricator.example.com.`);
+  if (!base) {
+    throw new Error(`Enter the ${provider.name} server's address, such as https://phabricator.example.com.`);
+  }
   // People often paste Phabricator's API address; calls add /api/ themselves.
   return request.provider === "phabricator" ? base.replace(/\/api$/, "") : base;
 }
 
 /** What to check after a failed call, as a sentence to add to its error, or nothing. */
-function failureHint(status: number, action: GitRequest["action"]): string {
-  if (status === 401 || status === 403) return " Check the token and its permissions.";
-  if (status === 404) return " Check the repository, path or number (private repositories need a token).";
+function failureHint(
+  status: number,
+  action: GitRequest["action"],
+): string {
+  if (status === 401 || status === 403) {
+    return " Check the token and its permissions.";
+  }
+  if (status === 404) {
+    return " Check the repository, path or number (private repositories need a token).";
+  }
 
-  if ([405, 406, 409].includes(status) || (status === 422 && action === "merge-pr")) {
+  if (
+    [405, 406, 409].includes(status) ||
+    (status === 422 && action === "merge-pr")
+  ) {
     return " It can't be merged as it is: it may be closed, a draft, have conflicts, or wait on checks or approvals.";
   }
 
-  if (status === 422) return " Check the branches: they must exist, differ, and not already have an open request.";
+  if (status === 422) {
+    return " Check the branches: they must exist, differ, and not already have an open request.";
+  }
 
   return "";
 }
 
 /** Runs a Git node: calls the GitHub, GitLab or Phabricator API and returns compact results. */
-export async function runGit(request: GitRequest, signal: AbortSignal, policy: NetworkPolicy): Promise<TextResult> {
+export async function runGit(
+  request: GitRequest,
+  signal: AbortSignal,
+  policy: NetworkPolicy,
+): Promise<TextResult> {
   const provider = PROVIDERS[request.provider];
   const base = apiBase(request, provider);
   const token = readToken(request);

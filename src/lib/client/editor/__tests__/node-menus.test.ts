@@ -9,7 +9,10 @@ import { NODE_META, NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts"
 import type { NodeKind } from "#lib/common/types.ts";
 
 /** A fake context for a node of `kind`, recording what the items ask for. */
-function fakeContext(kind: NodeKind, config: object = {}) {
+function fakeContext(
+  kind: NodeKind,
+  config: object = {},
+) {
   const node = makeNode(kind, { x: 0, y: 0 });
   node.data = { ...node.data, config: { ...node.data.config, ...config } } as typeof node.data;
   const context: NodeMenuContext = {
@@ -34,20 +37,33 @@ function fakeContext(kind: NodeKind, config: object = {}) {
 }
 
 /** Finds an entry by label. Inside a submenu first, so "Effort" finds the radio group, not its submenu. */
-function find(entries: MenuEntry[], label: string): MenuEntry | undefined {
+function find(
+  entries: MenuEntry[],
+  label: string,
+): MenuEntry | undefined {
   for (const entry of entries) {
     if (entry.type === "submenu") {
       const inner = find(entry.entries, label);
-      if (inner) return inner;
+      if (inner) {
+        return inner;
+      }
     }
-    if ("label" in entry && entry.label === label && entry.type !== "heading") return entry;
+    if (
+      "label" in entry &&
+      entry.label === label &&
+      entry.type !== "heading"
+    ) {
+      return entry;
+    }
   }
   return undefined;
 }
 
 describe("node menus", () => {
   it("only lists real node kinds", () => {
-    for (const kind of Object.keys(NODE_MENUS)) expect(NODE_META).toHaveProperty(kind);
+    for (const kind of Object.keys(NODE_MENUS)) {
+      expect(NODE_META).toHaveProperty(kind);
+    }
   });
 
   it("gives every kind in the table at least one item, and other kinds none", () => {
@@ -61,10 +77,14 @@ describe("node menus", () => {
     const context = fakeContext("claude");
     const effort = find(ownEntries(context), "Effort");
     expect(effort).toMatchObject({ type: "radio", value: "medium" });
-    if (effort?.type === "radio") effort.set("high");
+    if (effort?.type === "radio") {
+      effort.set("high");
+    }
 
     const search = find(ownEntries(context), "Web search");
-    if (search?.type === "checkbox") search.toggle(true);
+    if (search?.type === "checkbox") {
+      search.toggle(true);
+    }
     expect(context.updateConfig).toHaveBeenCalledWith({ effort: "high" });
     expect(context.updateConfig).toHaveBeenCalledWith({ webSearch: true });
   });
@@ -91,19 +111,25 @@ describe("node menus", () => {
     const context = fakeContext("agent", { gitTool: false });
     const git = find(ownEntries(context), "Read GitHub, GitLab and Phabricator");
     expect(git).toMatchObject({ type: "checkbox", checked: false });
-    if (git?.type === "checkbox") git.toggle(true);
+    if (git?.type === "checkbox") {
+      git.toggle(true);
+    }
     expect(context.updateConfig).toHaveBeenCalledWith({ gitTool: true });
   });
 
   it("swaps an If node's branches and opens a Switch's cases", () => {
     const ifContext = fakeContext("condition");
     const swap = find(ownEntries(ifContext), "Swap true and false");
-    if (swap?.type === "action") swap.run();
+    if (swap?.type === "action") {
+      swap.run();
+    }
     expect(ifContext.swapOutputs).toHaveBeenCalledWith("true", "false");
 
     const switchContext = fakeContext("switch");
     const edit = find(ownEntries(switchContext), "Edit cases");
-    if (edit?.type === "action") edit.run();
+    if (edit?.type === "action") {
+      edit.run();
+    }
     expect(switchContext.openSettings).toHaveBeenCalledWith("cases");
   });
 
@@ -111,7 +137,9 @@ describe("node menus", () => {
     const ready = fakeContext("http", { url: "https://example.com/api" });
     const open = find(ownEntries(ready), "Open URL");
     expect(open).toMatchObject({ disabled: false });
-    if (open?.type === "action") open.run();
+    if (open?.type === "action") {
+      open.run();
+    }
     expect(ready.openUrl).toHaveBeenCalledWith("https://example.com/api");
 
     expect(find(ownEntries(fakeContext("http", { url: "https://{{secret.HOST}}/x" })), "Open URL")).toMatchObject({
@@ -125,7 +153,9 @@ describe("node menus", () => {
   it("opens the called workflow, or explains that one has to be picked", () => {
     const context = fakeContext("call", { workflowId: "wf-1" });
     const open = find(ownEntries(context), 'Open "Weekly report"');
-    if (open?.type === "action") open.run();
+    if (open?.type === "action") {
+      open.run();
+    }
     expect(context.openWorkflow).toHaveBeenCalledWith("wf-1");
     expect(find(ownEntries(fakeContext("call", { workflowId: "" })), "Open the called workflow")).toMatchObject({
       disabled: "Pick a saved workflow first",
@@ -135,8 +165,12 @@ describe("node menus", () => {
   it("copies the last output and the node id", async () => {
     const context = { ...fakeContext("template"), lastOutput: "hello" };
     const [output, id] = commonEntries(context);
-    if (output.type === "action") await output.run();
-    if (id.type === "action") await id.run();
+    if (output.type === "action") {
+      await output.run();
+    }
+    if (id.type === "action") {
+      await id.run();
+    }
     expect(context.copyText).toHaveBeenCalledWith("hello", "the output");
     expect(context.copyText).toHaveBeenCalledWith(context.node.id, `the id ${context.node.id}`);
     expect(commonEntries(fakeContext("template"))[0]).toMatchObject({ disabled: "It hasn't run yet" });
@@ -195,7 +229,9 @@ describe("repositoryUrl", () => {
   it("sends a test message from Slack, Discord, Teams and Email nodes after asking where it goes", async () => {
     const slack = fakeContext("slack", { webhookSecret: "SLACK_WEBHOOK_URL" });
     const send = find(ownEntries(slack), "Send a test message…");
-    if (send?.type !== "action") throw new Error("no test message item");
+    if (send?.type !== "action") {
+      throw new Error("no test message item");
+    }
 
     expect(send.disabled).toBe(false);
     await send.run();
@@ -208,7 +244,9 @@ describe("repositoryUrl", () => {
     vi.mocked(teams.confirm).mockReturnValue(false);
 
     const teamsSend = find(ownEntries(teams), "Send a test message…");
-    if (teamsSend?.type !== "action") throw new Error("no test message item");
+    if (teamsSend?.type !== "action") {
+      throw new Error("no test message item");
+    }
 
     await teamsSend.run();
     expect(teams.sendTestMessage).not.toHaveBeenCalled();

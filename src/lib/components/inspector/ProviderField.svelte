@@ -25,7 +25,11 @@
       ...providers.list.map((provider) => ({ value: provider.id, label: name(provider) })),
     ];
     // A provider that's been removed still shows, so it's clear what to fix.
-    if (value && providers.loaded && !providers.list.some((provider) => provider.id === value)) {
+    if (
+      value &&
+      providers.loaded &&
+      !providers.list.some((provider) => provider.id === value)
+    ) {
       list.push({ value, label: `${value} (not set up)` });
     }
 

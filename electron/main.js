@@ -22,10 +22,14 @@ app.setName(APP_NAME);
 // The app used to be called "AI Workflow Automation". If that name's folder exists, keep using it, so
 // saved workflows, settings and the last port (which unsaved drafts depend on) carry over.
 const oldUserData = path.join(app.getPath("appData"), "AI Workflow Automation");
-if (existsSync(oldUserData)) app.setPath("userData", oldUserData);
+if (existsSync(oldUserData)) {
+  app.setPath("userData", oldUserData);
+}
 
 // Lets tests (and side-by-side installs) use their own folder.
-if (process.env.AWA_USER_DATA) app.setPath("userData", process.env.AWA_USER_DATA);
+if (process.env.AWA_USER_DATA) {
+  app.setPath("userData", process.env.AWA_USER_DATA);
+}
 
 // For tests: run with the window never shown on screen.
 const hidden = process.env.AWA_HIDDEN === "1";
@@ -65,7 +69,10 @@ function lastPort() {
  * @param {number} port
  * @returns {Promise<void>}
  */
-function listen(server, port) {
+function listen(
+  server,
+  port,
+) {
   return new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(port, "127.0.0.1", () => {
@@ -77,7 +84,9 @@ function listen(server, port) {
 
 /** Reads the settings file and points the server at the user-data folder. */
 function useAppData() {
-  if (existsSync(envFile)) process.loadEnvFile(envFile); // values from the real environment win
+  if (existsSync(envFile)) {
+    process.loadEnvFile(envFile);
+  } // values from the real environment win
   mkdirSync(dataFolder, { recursive: true });
   Object.assign(process.env, {
     WORKFLOWS_DIR: path.join(dataFolder, "workflows"),
@@ -112,12 +121,16 @@ async function startServer() {
   try {
     await listen(server, previous);
   } catch (error) {
-    if (!previous || /** @type {NodeJS.ErrnoException} */ (error).code !== "EADDRINUSE") throw error;
+    if (!previous || /** @type {NodeJS.ErrnoException} */ (error).code !== "EADDRINUSE") {
+      throw error;
+    }
     await listen(server, 0);
   }
 
   const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
-  if (port !== previous) writeFileSync(portFile, `${port}\n`);
+  if (port !== previous) {
+    writeFileSync(portFile, `${port}\n`);
+  }
 
   return { server, url: `http://127.0.0.1:${port}`, password };
 }
@@ -127,7 +140,10 @@ async function startServer() {
  * @param {string} url
  * @param {string} password
  */
-async function signIn(url, password) {
+async function signIn(
+  url,
+  password,
+) {
   const response = await fetch(`${url}/login`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", origin: url },
@@ -136,7 +152,9 @@ async function signIn(url, password) {
   });
 
   const cookie = response.headers.getSetCookie().find((cookie) => cookie.startsWith("workflow_session="));
-  if (!cookie) throw new Error(`Signing in to the app's server failed (HTTP ${response.status}).`);
+  if (!cookie) {
+    throw new Error(`Signing in to the app's server failed (HTTP ${response.status}).`);
+  }
 
   const value = cookie.split(";")[0].slice("workflow_session=".length);
   await session.defaultSession.cookies.set({ url, name: "workflow_session", value, httpOnly: true });
@@ -154,7 +172,9 @@ Object.assign(globalThis, { openedLinks });
  * @param {string} target
  */
 function openLink(target) {
-  if (!/^https?:\/\//.test(target)) return;
+  if (!/^https?:\/\//.test(target)) {
+    return;
+  }
   if (hidden) {
     openedLinks.push(target);
   } else {
@@ -192,7 +212,9 @@ function createWindow(url) {
   // The editor asks before leaving with unsaved changes. A browser shows its own prompt; Electron
   // would silently refuse to close, so ask here. Calling preventDefault lets the window close.
   mainWindow.webContents.on("will-prevent-unload", (event) => {
-    if (hidden) return event.preventDefault();
+    if (hidden) {
+      return event.preventDefault();
+    }
 
     const choice = dialog.showMessageBoxSync(mainWindow, {
       type: "question",
@@ -202,7 +224,9 @@ function createWindow(url) {
       message: "Leave without saving?",
       detail: "This workflow has changes that aren't saved.",
     });
-    if (choice === 0) event.preventDefault();
+    if (choice === 0) {
+      event.preventDefault();
+    }
   });
 
   mainWindow.loadURL(url);
@@ -210,7 +234,9 @@ function createWindow(url) {
 }
 
 function openSettingsFile() {
-  if (!existsSync(envFile)) writeFileSync(envFile, ENV_TEMPLATE, { mode: 0o600 });
+  if (!existsSync(envFile)) {
+    writeFileSync(envFile, ENV_TEMPLATE, { mode: 0o600 });
+  }
   shell.openPath(envFile);
 }
 
@@ -272,8 +298,12 @@ if (stdioMode) {
   /** @type {string | undefined} */
   let appUrl;
   app.on("second-instance", () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow) {
+      return;
+    }
+    if (mainWindow.isMinimized()) {
+      mainWindow.restore();
+    }
     mainWindow.focus();
   });
 
@@ -301,7 +331,9 @@ if (stdioMode) {
 
   // Before the app ends: let its server close the history database and the MCP servers it started.
   app.once("will-quit", (event) => {
-    if (!appUrl) return;
+    if (!appUrl) {
+      return;
+    }
     event.preventDefault();
 
     /** @type {NodeJS.EventEmitter} */
@@ -311,6 +343,8 @@ if (stdioMode) {
   });
 
   app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") app.quit();
+    if (process.platform !== "darwin") {
+      app.quit();
+    }
   });
 }

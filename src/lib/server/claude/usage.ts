@@ -11,7 +11,10 @@ export interface TokenUsage {
 export const noUsage = (): TokenUsage => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
 
 /** Adds one reply's tokens to the total. */
-export function addUsage(total: TokenUsage, usage: Anthropic.Beta.BetaUsage): void {
+export function addUsage(
+  total: TokenUsage,
+  usage: Anthropic.Beta.BetaUsage,
+): void {
   total.input += usage.input_tokens;
   total.output += usage.output_tokens;
   total.cacheRead += usage.cache_read_input_tokens ?? 0;

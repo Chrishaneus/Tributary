@@ -7,8 +7,13 @@ import { failed, refused } from "#lib/server/mcp/settings-responses.ts";
 import type { RequestHandler } from "./$types";
 
 /** Changes a server, possibly renaming it (the new name is in the body). */
-export const PUT: RequestHandler = async ({ params, request }) => {
-  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) return refused();
+export const PUT: RequestHandler = async ({
+  params,
+  request,
+}) => {
+  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) {
+    return refused();
+  }
   try {
     const saved = await saveServer(await request.json().catch(() => null), params.name);
     if (saved.name !== params.name) {
@@ -23,8 +28,13 @@ export const PUT: RequestHandler = async ({ params, request }) => {
 };
 
 /** Removes a server, and stops it if it's running. */
-export const DELETE: RequestHandler = async ({ params, request }) => {
-  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) return refused();
+export const DELETE: RequestHandler = async ({
+  params,
+  request,
+}) => {
+  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) {
+    return refused();
+  }
   try {
     await removeServer(params.name);
     await moveSignIn(params.name, undefined);

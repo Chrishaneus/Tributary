@@ -6,9 +6,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { PASSWORD_PORT } from "../../playwright.config";
 import { openPreset } from "./sidebar";
 
-async function expectNoViolations(page: Page, include?: string) {
+async function expectNoViolations(
+  page: Page,
+  include?: string,
+) {
   let builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]);
-  if (include) builder = builder.include(include);
+  if (include) {
+    builder = builder.include(include);
+  }
 
   const { violations } = await builder.analyze();
   const report = violations.map((violation) => ({

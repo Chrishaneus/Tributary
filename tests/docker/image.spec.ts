@@ -22,7 +22,9 @@ async function signIn(page: Page) {
 
 async function showWorkflows(page: Page) {
   const tab = page.getByRole("tab", { name: /^Workflows/ });
-  if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
+  if ((await tab.getAttribute("aria-selected")) !== "true") {
+    await tab.click();
+  }
 }
 
 test("runs as a user without root rights, and refuses the API without signing in", async ({ request }) => {

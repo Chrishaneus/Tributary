@@ -3,7 +3,10 @@ import { dateTime, parseDate } from "#lib/server/nodes/date-time.ts";
 import type { DateTimeConfig } from "#lib/common/types.ts";
 
 const NOW = new Date("2026-12-16T09:30:00Z");
-const run = (patch: Partial<DateTimeConfig>, input = "") =>
+const run = (
+  patch: Partial<DateTimeConfig>,
+  input = "",
+) =>
   dateTime(
     {
       source: "now",

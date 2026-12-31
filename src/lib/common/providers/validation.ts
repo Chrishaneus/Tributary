@@ -4,12 +4,24 @@ import type { ProviderConfig, ProviderKind } from "#lib/common/providers/types.t
 import { SECRET_NAME } from "#lib/common/constants/secrets.ts";
 
 /** A problem list with `sentence` in it when `value` is missing, or an empty one. */
-const missing = (value: string | undefined, sentence: string): string[] => (value?.trim() ? [] : [sentence]);
+const missing = (
+  value: string | undefined,
+  sentence: string,
+): string[] => (value?.trim() ? [] : [sentence]);
 
-function idProblems(id: string, others: ProviderConfig[]): string[] {
-  if (!PROVIDER_ID.test(id)) return ["The name may only contain lowercase letters, digits and dashes."];
-  if (isBuiltinProvider(id)) return [`"${id}" is a built-in provider.`];
-  if (others.some((other) => other.id === id)) return [`There's already a provider named "${id}".`];
+function idProblems(
+  id: string,
+  others: ProviderConfig[],
+): string[] {
+  if (!PROVIDER_ID.test(id)) {
+    return ["The name may only contain lowercase letters, digits and dashes."];
+  }
+  if (isBuiltinProvider(id)) {
+    return [`"${id}" is a built-in provider.`];
+  }
+  if (others.some((other) => other.id === id)) {
+    return [`There's already a provider named "${id}".`];
+  }
 
   return [];
 }
@@ -90,7 +102,10 @@ function settingsProblems(provider: ProviderConfig): string[] {
 }
 
 /** What's wrong with a provider's settings, if anything; one sentence each. */
-export function providerProblems(provider: ProviderConfig, others: ProviderConfig[] = []): string[] {
+export function providerProblems(
+  provider: ProviderConfig,
+  others: ProviderConfig[] = [],
+): string[] {
   return [
     ...idProblems(provider.id, others),
     ...kindProblems(provider.kind),

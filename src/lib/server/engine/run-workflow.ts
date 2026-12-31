@@ -40,7 +40,13 @@ class WorkflowRun {
   readonly #runSignal: AbortSignal;
   #failure: string | undefined;
 
-  constructor({ workflow, triggerInput, emit, signal, callStack }: RunOptions) {
+  constructor({
+    workflow,
+    triggerInput,
+    emit,
+    signal,
+    callStack,
+  }: RunOptions) {
     this.workflow = workflow;
     this.emit = emit;
     this.signal = signal;
@@ -60,7 +66,9 @@ class WorkflowRun {
   async run(): Promise<void> {
     while (!this.#failure && !this.signal.aborted) {
       this.#startReadyNodes();
-      if (this.#running.size === 0) break;
+      if (this.#running.size === 0) {
+        break;
+      }
       await Promise.race(this.#running.values());
     }
 
@@ -76,10 +84,14 @@ class WorkflowRun {
     while (progressed) {
       progressed = false;
       for (const node of this.#order) {
-        if (!this.#pending.has(node.id)) continue;
+        if (!this.#pending.has(node.id)) {
+          continue;
+        }
 
         const incoming = this.workflow.edges.filter((edge) => edge.target === node.id);
-        if (!incoming.every((edge) => this.#settled.has(edge.source))) continue;
+        if (!incoming.every((edge) => this.#settled.has(edge.source))) {
+          continue;
+        }
 
         this.#pending.delete(node.id);
         progressed = true;
@@ -88,7 +100,10 @@ class WorkflowRun {
     }
   }
 
-  #startOrSkip(node: WorkflowNode, incoming: WorkflowEdge[]) {
+  #startOrSkip(
+    node: WorkflowNode,
+    incoming: WorkflowEdge[],
+  ) {
     const active = incoming.filter((edge) => this.#carriesData(edge));
     if (incoming.length > 0 && active.length === 0) {
       this.#settled.add(node.id);
@@ -106,13 +121,18 @@ class WorkflowRun {
 
   /** Whether a settled node passed data down this connection. */
   #carriesData(edge: WorkflowEdge): boolean {
-    if (!this.#finished.has(edge.source)) return false;
+    if (!this.#finished.has(edge.source)) {
+      return false;
+    }
     // A node that took no branch passes data down every output except its error branch.
     const branch = this.#branchTaken.get(edge.source);
     return branch === undefined ? edge.sourceHandle !== ERROR_BRANCH : edge.sourceHandle === branch;
   }
 
-  #start(node: WorkflowNode, inputs: NodeInput[]) {
+  #start(
+    node: WorkflowNode,
+    inputs: NodeInput[],
+  ) {
     const input = inputs.map((item) => item.output).join("\n\n");
     this.emit({ type: "node-start", nodeId: node.id, input: previewOf(input) });
 
@@ -128,21 +148,41 @@ class WorkflowRun {
   }
 
   /** Records what a node passes on, and down which branch if it chose one. */
-  #finish(node: WorkflowNode, output: string, branch?: string) {
+  #finish(
+    node: WorkflowNode,
+    output: string,
+    branch?: string,
+  ) {
     this.#outputs.set(node.id, output);
-    if (branch) this.#branchTaken.set(node.id, branch);
+    if (branch) {
+      this.#branchTaken.set(node.id, branch);
+    }
     this.#finished.add(node.id);
     this.#settled.add(node.id);
   }
 
-  #succeed(node: WorkflowNode, { output, meta, branch }: NodeResult) {
+  #succeed(
+    node: WorkflowNode,
+    {
+      output,
+      meta,
+      branch,
+    }: NodeResult,
+  ) {
     this.#finish(node, output, branch);
     this.emit({ type: "node-end", nodeId: node.id, output, meta, ...(branch ? { branch } : {}) });
   }
 
-  #fail(node: WorkflowNode, failure: unknown) {
-    if (this.signal.aborted) return this.#stop(node, "Run cancelled.");
-    if (this.#failure !== undefined) return this.#stop(node, "Stopped because another node failed.");
+  #fail(
+    node: WorkflowNode,
+    failure: unknown,
+  ) {
+    if (this.signal.aborted) {
+      return this.#stop(node, "Run cancelled.");
+    }
+    if (this.#failure !== undefined) {
+      return this.#stop(node, "Stopped because another node failed.");
+    }
 
     const error = describeClaudeError(failure);
     if (hasErrorBranch(node.data)) {
@@ -157,7 +197,10 @@ class WorkflowRun {
   }
 
   /** Reports a node that ended in an error, and cancels the nodes still running. */
-  #stop(node: WorkflowNode, error: string) {
+  #stop(
+    node: WorkflowNode,
+    error: string,
+  ) {
     this.emit({ type: "node-error", nodeId: node.id, error });
     this.#stopRun.abort();
   }
@@ -172,7 +215,9 @@ class WorkflowRun {
     const results: Record<string, string> = {};
     for (const node of this.workflow.nodes) {
       const output = this.#outputs.get(node.id);
-      if (node.data.kind === "output" && output !== undefined) results[node.id] = output;
+      if (node.data.kind === "output" && output !== undefined) {
+        results[node.id] = output;
+      }
     }
 
     this.emit({ type: "run-end", ok: true, outputs: results });
@@ -248,7 +293,9 @@ export async function runToCompletion({
     triggerInput: input,
     report: (event) => {
       observe(event);
-      if (event.type === "run-end") end = event;
+      if (event.type === "run-end") {
+        end = event;
+      }
     },
     signal,
     callStack,

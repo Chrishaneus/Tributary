@@ -9,7 +9,11 @@ import type {
   WorkflowNode,
 } from "#lib/common/types.ts";
 
-export function node<K extends NodeKind>(id: string, kind: K, config: Partial<NodeConfigMap[K]> = {}): WorkflowNode {
+export function node<K extends NodeKind>(
+  id: string,
+  kind: K,
+  config: Partial<NodeConfigMap[K]> = {},
+): WorkflowNode {
   return {
     id,
     type: "workflow",
@@ -18,11 +22,18 @@ export function node<K extends NodeKind>(id: string, kind: K, config: Partial<No
   };
 }
 
-export function edge(source: string, target: string, sourceHandle?: string): WorkflowEdge {
+export function edge(
+  source: string,
+  target: string,
+  sourceHandle?: string,
+): WorkflowEdge {
   return { id: `${source}-${target}-${sourceHandle ?? ""}`, source, target, sourceHandle: sourceHandle ?? null };
 }
 
-export function makeWorkflow(nodes: WorkflowNode[], edges: WorkflowEdge[]): Workflow {
+export function makeWorkflow(
+  nodes: WorkflowNode[],
+  edges: WorkflowEdge[],
+): Workflow {
   return { id: "test", name: "Test", description: "", nodes, edges };
 }
 

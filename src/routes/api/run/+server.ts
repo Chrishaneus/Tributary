@@ -13,8 +13,12 @@ export const POST: RequestHandler = async ({ request }) => {
     workflow?: unknown;
     input?: unknown;
   }>(request);
-  if (payload.workflow === undefined) error(400, "Missing workflow");
-  if (payload.input !== undefined && typeof payload.input !== "string") error(400, "input must be text.");
+  if (payload.workflow === undefined) {
+    error(400, "Missing workflow");
+  }
+  if (payload.input !== undefined && typeof payload.input !== "string") {
+    error(400, "input must be text.");
+  }
 
   const workflow = workflowOr400(payload.workflow);
   const input = payload.input as string | undefined;
@@ -33,7 +37,9 @@ export const POST: RequestHandler = async ({ request }) => {
   const streamRun = async (stream: ReadableStreamDefaultController<Uint8Array>) => {
     const emit = (event: RunEvent) => {
       recorder?.observe(event);
-      if (!controller.signal.aborted) stream.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+      if (!controller.signal.aborted) {
+        stream.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+      }
     };
     emit({ type: "run-start", runId: recorder?.record.id ?? crypto.randomUUID() });
 
@@ -43,7 +49,9 @@ export const POST: RequestHandler = async ({ request }) => {
       emit({ type: "run-end", ok: false, outputs: {}, error: (error as Error).message });
     }
 
-    if (recorder) await keepRun(recorder);
+    if (recorder) {
+      await keepRun(recorder);
+    }
 
     try {
       stream.close();

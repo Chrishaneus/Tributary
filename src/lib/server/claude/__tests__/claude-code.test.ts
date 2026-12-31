@@ -14,7 +14,9 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
     const replay = messages;
     return (async function* () {
       for (const message of replay) {
-        if (message.type === "throw") throw new Error(String(message.text));
+        if (message.type === "throw") {
+          throw new Error(String(message.text));
+        }
         yield message;
       }
     })();
@@ -31,7 +33,10 @@ const delta = (text: string) => ({
   event: { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } },
 });
 
-const assistant = (content: unknown[], extra: Record<string, unknown> = {}) => ({
+const assistant = (
+  content: unknown[],
+  extra: Record<string, unknown> = {},
+) => ({
   type: "assistant",
   parent_tool_use_id: null,
   message: { content },
@@ -117,7 +122,12 @@ describe("runClaudeCode", () => {
   it("reports tool calls", async () => {
     const calls: string[] = [];
     messages = [init, assistant([{ type: "tool_use", id: "t", name: "WebSearch", input: { query: "q" } }]), success()];
-    await run({ onToolUse: (name, input) => calls.push(`${name} ${input.query}`) }).result;
+    await run({
+      onToolUse: (
+        name,
+        input,
+      ) => calls.push(`${name} ${input.query}`),
+    }).result;
     expect(calls).toEqual(["WebSearch q"]);
   });
 
@@ -167,8 +177,10 @@ describe("claudeCodeEnv", () => {
 
 describe("allowOnly", () => {
   const policy = { blockPrivate: true, allowedHosts: [] };
-  const ask = (name: string, input: Record<string, unknown>) =>
-    allowOnly(["WebSearch", "WebFetch"], policy)(name, input, {} as never);
+  const ask = (
+    name: string,
+    input: Record<string, unknown>,
+  ) => allowOnly(["WebSearch", "WebFetch"], policy)(name, input, {} as never);
 
   it("allows the named tools and refuses the rest", async () => {
     expect((await ask("WebSearch", { query: "q" }))?.behavior).toBe("allow");

@@ -14,8 +14,10 @@ const TEST_SUBJECT = "Test message from Tributary";
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-const text = (config: Record<string, unknown>, key: string) =>
-  typeof config[key] === "string" ? (config[key] as string) : "";
+const text = (
+  config: Record<string, unknown>,
+  key: string,
+) => (typeof config[key] === "string" ? (config[key] as string) : "");
 
 /** Sends the test message. Returns what was done, for the editor to show. */
 export async function sendTestMessage({
@@ -29,7 +31,9 @@ export async function sendTestMessage({
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<string> {
-  if (!isObject(config)) throw new Error("Send the node's settings.");
+  if (!isObject(config)) {
+    throw new Error("Send the node's settings.");
+  }
 
   if (kind === "email") {
     const emailConfig: EmailConfig = {
@@ -40,7 +44,9 @@ export async function sendTestMessage({
       from: text(config, "from"),
       smtpSecret: text(config, "smtpSecret"),
     };
-    if (!emailConfig.smtpSecret.trim()) throw new Error("Enter the secret that holds the SMTP URL first.");
+    if (!emailConfig.smtpSecret.trim()) {
+      throw new Error("Enter the secret that holds the SMTP URL first.");
+    }
 
     if (emailConfig.to.includes("{{") || emailConfig.from.includes("{{")) {
       throw new Error(
@@ -53,7 +59,9 @@ export async function sendTestMessage({
   }
 
   const chatConfig: ChatWebhookConfig = { text: TEST_TEXT, webhookSecret: text(config, "webhookSecret") };
-  if (!chatConfig.webhookSecret.trim()) throw new Error("Enter the secret that holds the webhook URL first.");
+  if (!chatConfig.webhookSecret.trim()) {
+    throw new Error("Enter the secret that holds the webhook URL first.");
+  }
 
   await postChatMessage({
     service: kind as ChatService,

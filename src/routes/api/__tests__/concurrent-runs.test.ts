@@ -37,7 +37,11 @@ afterAll(async () => {
   await rm(temporaryFolder, { recursive: true, force: true });
 });
 
-function node<K extends NodeKind>(id: string, kind: K, config: Record<string, unknown> = {}): WorkflowNode {
+function node<K extends NodeKind>(
+  id: string,
+  kind: K,
+  config: Record<string, unknown> = {},
+): WorkflowNode {
   return {
     id,
     type: "workflow",
@@ -65,7 +69,10 @@ function makeWorkflow(id: string): Workflow {
   };
 }
 
-async function runFromEditor(workflow: Workflow, input: string): Promise<RunEvent[]> {
+async function runFromEditor(
+  workflow: Workflow,
+  input: string,
+): Promise<RunEvent[]> {
   const request = new Request("http://localhost:3000/api/run", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -79,11 +86,16 @@ async function runFromEditor(workflow: Workflow, input: string): Promise<RunEven
 }
 
 /** Reads the history and the workflow over and over until `done`, collecting any error. */
-async function readWhile(workflowId: string, done: () => boolean): Promise<Error[]> {
+async function readWhile(
+  workflowId: string,
+  done: () => boolean,
+): Promise<Error[]> {
   const errors: Error[] = [];
   while (!done()) {
     try {
-      for (const summary of await listRuns(workflowId)) await getRun(workflowId, summary.id);
+      for (const summary of await listRuns(workflowId)) {
+        await getRun(workflowId, summary.id);
+      }
       await getWorkflow(workflowId);
     } catch (error) {
       errors.push(error as Error);
@@ -118,7 +130,9 @@ describe("concurrent runs", () => {
     finished = true;
 
     expect(await reading).toEqual([]);
-    for (const events of results) expect(events.at(-1)).toMatchObject({ type: "run-end", ok: true });
+    for (const events of results) {
+      expect(events.at(-1)).toMatchObject({ type: "run-end", ok: true });
+    }
 
     const runs = await listRuns(workflow.id);
     expect(runs).toHaveLength(count);

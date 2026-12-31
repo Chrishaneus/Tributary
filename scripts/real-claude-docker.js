@@ -16,7 +16,9 @@ if (process.env.REAL_CLAUDE !== "1") {
   process.exit(1);
 }
 
-if (existsSync(".env")) process.loadEnvFile(".env");
+if (existsSync(".env")) {
+  process.loadEnvFile(".env");
+}
 const credentials = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"].filter((name) => process.env[name]);
 if (credentials.length === 0) {
   console.error(
@@ -30,7 +32,11 @@ if (credentials.length === 0) {
  * @param {string[]} args
  * @param {import("node:child_process").SpawnSyncOptions} [options]
  */
-const run = (command, args, options) => spawnSync(command, args, { stdio: "inherit", ...options });
+const run = (
+  command,
+  args,
+  options,
+) => spawnSync(command, args, { stdio: "inherit", ...options });
 
 function stopContainer() {
   spawnSync("docker", ["rm", "-f", CONTAINER], { stdio: "ignore" });
@@ -40,7 +46,9 @@ async function waitForApp() {
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     try {
-      if ((await fetch(URL)).ok) return;
+      if ((await fetch(URL)).ok) {
+        return;
+      }
     } catch {
       // Not listening yet.
     }
@@ -50,7 +58,9 @@ async function waitForApp() {
   throw new Error(`The container didn't answer at ${URL} within 60 seconds. See: docker logs ${CONTAINER}`);
 }
 
-if (run("docker", ["build", "-t", IMAGE, "."]).status !== 0) process.exit(1);
+if (run("docker", ["build", "-t", IMAGE, "."]).status !== 0) {
+  process.exit(1);
+}
 
 stopContainer(); // left over from an interrupted run
 
@@ -69,7 +79,9 @@ const started = run("docker", [
   ...(process.env.MOCK_CLAUDE ? ["-e", "MOCK_CLAUDE"] : []),
   IMAGE,
 ]);
-if (started.status !== 0) process.exit(1);
+if (started.status !== 0) {
+  process.exit(1);
+}
 
 let status = 1;
 try {
@@ -78,7 +90,9 @@ try {
     env: { ...process.env, REAL_CLAUDE_URL: URL },
   });
   status = tests.status ?? 1;
-  if (status !== 0) run("docker", ["logs", "--tail", "40", CONTAINER]);
+  if (status !== 0) {
+    run("docker", ["logs", "--tail", "40", CONTAINER]);
+  }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
 } finally {

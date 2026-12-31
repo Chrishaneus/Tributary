@@ -54,7 +54,9 @@ afterAll(async () => {
 
 describe("Postgres → CSV → Email", () => {
   it("emails a plan's customers as CSV", async () => {
-    if (!(await reachable(MAILPIT))) throw new Error(`Mailpit isn't running. ${START}`);
+    if (!(await reachable(MAILPIT))) {
+      throw new Error(`Mailpit isn't running. ${START}`);
+    }
 
     const subject = `Customers on pro ${runId}`;
     const workflow: Workflow = {
@@ -119,7 +121,10 @@ describe("Postgres → CSV → Email", () => {
 
 describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab merge request review", () => {
   const token = () => process.env.SECRET_GITLAB_TOKEN!;
-  const api = (path: string, init: RequestInit = {}) =>
+  const api = (
+    path: string,
+    init: RequestInit = {},
+  ) =>
     fetch(`${GITLAB}/api/v4/projects/root%2Fsandbox${path}`, {
       ...init,
       headers: { "PRIVATE-TOKEN": token(), "Content-Type": "application/json" },

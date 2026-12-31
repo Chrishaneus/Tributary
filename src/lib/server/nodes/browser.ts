@@ -62,14 +62,21 @@ async function openPage({
   page.setDefaultTimeout(NAVIGATION_TIMEOUT_MS);
 
   const response = await page.goto(url.href, { waitUntil: "load" });
-  if (response && !response.ok()) throw new Error(`The page answered ${response.status()} ${response.statusText()}.`);
+  if (response && !response.ok()) {
+    throw new Error(`The page answered ${response.status()} ${response.statusText()}.`);
+  }
 
-  if (request.waitFor.trim()) await page.waitForSelector(request.waitFor.trim());
+  if (request.waitFor.trim()) {
+    await page.waitForSelector(request.waitFor.trim());
+  }
   return page;
 }
 
 /** What the request asks for, from the open page. */
-async function readPage(page: Page, request: BrowserRequest): Promise<string> {
+async function readPage(
+  page: Page,
+  request: BrowserRequest,
+): Promise<string> {
   switch (request.action) {
     case "text":
       return await page.locator("body").innerText();
@@ -116,7 +123,9 @@ export async function runBrowser({
   }
 
   await assertAllowed(url, policy);
-  if (request.action === "selector" && !request.selector.trim()) throw new Error("Enter a CSS selector.");
+  if (request.action === "selector" && !request.selector.trim()) {
+    throw new Error("Enter a CSS selector.");
+  }
 
   const browser = await launchBrowser(executablePath);
   const close = () => browser.close().catch(() => {});
@@ -137,7 +146,9 @@ export async function runBrowser({
       },
     };
   } catch (error) {
-    if (signal.aborted) throw new Error("Run cancelled.", { cause: error });
+    if (signal.aborted) {
+      throw new Error("Run cancelled.", { cause: error });
+    }
     throw error;
   } finally {
     signal.removeEventListener("abort", close);

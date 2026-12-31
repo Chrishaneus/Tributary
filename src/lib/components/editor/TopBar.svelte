@@ -145,7 +145,9 @@
       bind:this={importInput}
       onchange={async (event) => {
         const file = (event.currentTarget as HTMLInputElement).files?.[0];
-        if (file) await onimport(file);
+        if (file) {
+          await onimport(file);
+        }
         importInput.value = "";
       }}
     />

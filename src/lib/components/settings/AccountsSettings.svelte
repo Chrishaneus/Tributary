@@ -25,8 +25,13 @@
   const callback =
     typeof location === "undefined" ? "/api/accounts/callback" : `${location.origin}/api/accounts/callback`;
 
-  const expiry = (at: number | undefined, refreshable: boolean) => {
-    if (refreshable || !at) return "";
+  const expiry = (
+    at: number | undefined,
+    refreshable: boolean,
+  ) => {
+    if (refreshable || !at) {
+      return "";
+    }
     const days = Math.round((at - Date.now()) / 86_400_000);
     return days < 0 ? "sign-in expired" : `sign-in lasts ${days} more day${days === 1 ? "" : "s"}`;
   };
@@ -35,10 +40,15 @@
    * Opens the network's sign-in page in a new tab (in the desktop app, the default browser) and waits for
    * the new account to show up.
    */
-  async function connect(provider: AccountProvider, withOptional = false) {
+  async function connect(
+    provider: AccountProvider,
+    withOptional = false,
+  ) {
     // Opened before the request, so the browser doesn't take it for an unwanted popup.
     const tab = window.open("", "_blank");
-    if (tab) tab.opener = null;
+    if (tab) {
+      tab.opener = null;
+    }
     busy[provider] = true;
     const before = new Set(accounts.list.map((account) => account.key));
     try {
@@ -69,8 +79,13 @@
     }
   }
 
-  async function disconnect(key: string, name: string) {
-    if (!confirm(`Disconnect ${name}? Nodes that use it will fail until you connect it again.`)) return;
+  async function disconnect(
+    key: string,
+    name: string,
+  ) {
+    if (!confirm(`Disconnect ${name}? Nodes that use it will fail until you connect it again.`)) {
+      return;
+    }
     await api.disconnectAccount(key);
     await loadAccounts();
   }

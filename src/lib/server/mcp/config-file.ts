@@ -19,10 +19,19 @@ const isObject = (value: unknown): value is Json =>
 const SECRET_NAME = /token|key|secret|pass|auth|cred|cookie|session/i;
 const usesSecret = (value: string) => /\{\{\s*secret\.[A-Za-z0-9_]+\s*\}\}/.test(value);
 
-const hideHeader = (_name: string, value: string) => !usesSecret(value);
-const hideEnv = (name: string, value: string) => SECRET_NAME.test(name) && !usesSecret(value);
+const hideHeader = (
+  _name: string,
+  value: string,
+) => !usesSecret(value);
+const hideEnv = (
+  name: string,
+  value: string,
+) => SECRET_NAME.test(name) && !usesSecret(value);
 
-function hide(values: Record<string, string>, shouldHide: (name: string, value: string) => boolean) {
+function hide(
+  values: Record<string, string>,
+  shouldHide: (name: string, value: string) => boolean,
+) {
   return Object.fromEntries(
     Object.entries(values).map(([key, value]) => [key, shouldHide(key, value) ? HIDDEN_VALUE : value]),
   );
@@ -34,7 +43,9 @@ async function readRaw(file: string): Promise<Json> {
   try {
     text = await readFile(file, "utf8");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return {};
+    }
     throw new McpConfigError(`Couldn't read ${path.basename(file)}: ${(error as Error).message}`);
   }
 
@@ -45,13 +56,18 @@ async function readRaw(file: string): Promise<Json> {
     throw new McpConfigError(`${path.basename(file)} isn't valid JSON: ${(error as Error).message}`);
   }
 
-  if (!isObject(raw)) throw new McpConfigError(`${path.basename(file)} must hold a JSON object.`);
+  if (!isObject(raw)) {
+    throw new McpConfigError(`${path.basename(file)} must hold a JSON object.`);
+  }
 
   return raw;
 }
 
 /** Writes the file whole, through a temporary file, so a crash can't leave half of it. */
-async function writeRaw(file: string, raw: Json): Promise<void> {
+async function writeRaw(
+  file: string,
+  raw: Json,
+): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFileWhole(file, JSON.stringify(raw, null, 2) + "\n", { mode: 0o600 });
   forgetLoadedServers();
@@ -90,12 +106,20 @@ export async function readServerSettings(): Promise<McpServerSettings[]> {
 }
 
 /** HIDDEN_VALUE values replaced with the ones in the file, under the same name. */
-function restoreHidden(values: Record<string, string>, before: unknown, what: string): Record<string, string> {
+function restoreHidden(
+  values: Record<string, string>,
+  before: unknown,
+  what: string,
+): Record<string, string> {
   const old = isObject(before) ? before : {};
   return Object.fromEntries(
     Object.entries(values).map(([name, value]) => {
-      if (value !== HIDDEN_VALUE) return [name, value];
-      if (typeof old[name] !== "string") throw new McpConfigError(`Type the value of the ${what} ${name} again.`);
+      if (value !== HIDDEN_VALUE) {
+        return [name, value];
+      }
+      if (typeof old[name] !== "string") {
+        throw new McpConfigError(`Type the value of the ${what} ${name} again.`);
+      }
       return [name, old[name]];
     }),
   );
@@ -106,7 +130,9 @@ const textMap = (value: unknown): value is Record<string, string> =>
 
 /** The OAuth app the page sent; none when it has no client ID. */
 function checkOAuthApp(app: unknown): McpOAuthApp | undefined {
-  if (app === undefined) return undefined;
+  if (app === undefined) {
+    return undefined;
+  }
 
   if (
     !isObject(app) ||
@@ -130,7 +156,9 @@ function checkOAuthApp(app: unknown): McpOAuthApp | undefined {
 
 /** Checks what the page sent, with messages that name the page's fields. */
 function checkSettings(settings: unknown): McpServerSettings {
-  if (!isObject(settings)) throw new McpConfigError("Send the server's settings.");
+  if (!isObject(settings)) {
+    throw new McpConfigError("Send the server's settings.");
+  }
 
   if (typeof settings.name !== "string" || !MCP_SERVER_NAME.test(settings.name)) {
     throw new McpConfigError("Give the server a name of up to 32 letters, digits, _ or -.");
@@ -145,7 +173,9 @@ function checkSettings(settings: unknown): McpServerSettings {
       throw new McpConfigError("The arguments must be text.");
     }
 
-    if (!textMap(settings.env)) throw new McpConfigError("The environment variables must be text.");
+    if (!textMap(settings.env)) {
+      throw new McpConfigError("The environment variables must be text.");
+    }
     if (settings.cwd !== undefined && typeof settings.cwd !== "string") {
       throw new McpConfigError("The folder must be text.");
     }
@@ -165,7 +195,9 @@ function checkSettings(settings: unknown): McpServerSettings {
       throw new McpConfigError("Enter the server's address, starting with http:// or https://.");
     }
 
-    if (!textMap(settings.headers)) throw new McpConfigError("The headers must be text.");
+    if (!textMap(settings.headers)) {
+      throw new McpConfigError("The headers must be text.");
+    }
 
     const oauth = checkOAuthApp(settings.oauth);
     return {
@@ -184,12 +216,17 @@ function checkSettings(settings: unknown): McpServerSettings {
 const MANAGED = ["type", "command", "args", "env", "cwd", "url", "headers", "oauth"];
 
 /** The file's "oauth" entry: the app the page sent, with a hidden secret restored and other keys kept. */
-function oauthEntry(app: McpOAuthApp | undefined, before: unknown): Json | undefined {
+function oauthEntry(
+  app: McpOAuthApp | undefined,
+  before: unknown,
+): Json | undefined {
   const old = isObject(before) ? before : {};
   const kept = Object.fromEntries(
     Object.entries(old).filter(([key]) => !["clientId", "clientSecret", "scope"].includes(key)),
   );
-  if (!app) return Object.keys(kept).length ? kept : undefined;
+  if (!app) {
+    return Object.keys(kept).length ? kept : undefined;
+  }
 
   let clientSecret = app.clientSecret;
   if (clientSecret === HIDDEN_VALUE) {
@@ -220,7 +257,11 @@ function serversOf(raw: Json): Json {
  * The file entry for what the page sent: hidden values filled in from the saved server previousName,
  * and that server's fields this app doesn't use kept.
  */
-function entryFor(settings: McpServerSettings, servers: Json, previousName?: string): Json {
+function entryFor(
+  settings: McpServerSettings,
+  servers: Json,
+  previousName?: string,
+): Json {
   if (previousName !== undefined && !(previousName in servers)) {
     throw new McpConfigError(`There's no MCP server called "${previousName}" any more.`);
   }
@@ -252,7 +293,10 @@ function entryFor(settings: McpServerSettings, servers: Json, previousName?: str
  * What the page sent, as the server it would save, without saving it (to test it first). Hidden values
  * come from the saved server previousName.
  */
-export async function draftServer(input: unknown, previousName?: string): Promise<McpServerConfig> {
+export async function draftServer(
+  input: unknown,
+  previousName?: string,
+): Promise<McpServerConfig> {
   const settings = checkSettings(input);
   const entry = entryFor(settings, serversOf(await readRaw(configPath())), previousName);
   return parseConfig({ mcpServers: { [settings.name]: entry } })[settings.name];
@@ -262,7 +306,10 @@ export async function draftServer(input: unknown, previousName?: string): Promis
  * Adds a server (previousName undefined) or changes one, possibly renaming it in place. Returns the
  * server as the page shows it.
  */
-export async function saveServer(input: unknown, previousName?: string): Promise<McpServerSettings> {
+export async function saveServer(
+  input: unknown,
+  previousName?: string,
+): Promise<McpServerSettings> {
   const settings = checkSettings(input);
   const file = configPath();
   const raw = await readRaw(file);
@@ -283,7 +330,9 @@ export async function saveServer(input: unknown, previousName?: string): Promise
     }
   }
 
-  if (previousName === undefined) next[settings.name] = entry;
+  if (previousName === undefined) {
+    next[settings.name] = entry;
+  }
 
   // The whole file must still be one this app can use.
   parseConfig({ ...raw, mcpServers: next });
@@ -297,7 +346,9 @@ export async function removeServer(name: string): Promise<void> {
   const file = configPath();
   const raw = await readRaw(file);
   const servers = isObject(raw.mcpServers) ? raw.mcpServers : {};
-  if (!(name in servers)) throw new McpConfigError(`There's no MCP server called "${name}".`);
+  if (!(name in servers)) {
+    throw new McpConfigError(`There's no MCP server called "${name}".`);
+  }
 
   const { [name]: _removed, ...rest } = servers;
   await writeRaw(file, { ...raw, mcpServers: rest });
@@ -311,7 +362,12 @@ const LOOPBACK_HOST = /^(localhost|127(?:\.\d{1,3}){3}|\[::1\])(:\d+)?$/i;
  * a password only requests addressed to this machine by a loopback name may: a page that rebinds its own
  * hostname to 127.0.0.1 (DNS rebinding) passes the same-origin check, but its Host header gives it away.
  */
-export function mayChangeServers(host: string | null, passwordSet: boolean): boolean {
-  if (passwordSet) return true;
+export function mayChangeServers(
+  host: string | null,
+  passwordSet: boolean,
+): boolean {
+  if (passwordSet) {
+    return true;
+  }
   return LOOPBACK_HOST.test(host ?? "");
 }

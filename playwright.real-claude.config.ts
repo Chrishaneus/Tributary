@@ -18,7 +18,9 @@ const externalUrl = process.env.REAL_CLAUDE_URL;
  */
 export const optedIn = process.env.REAL_CLAUDE === "1";
 
-if (existsSync(".env")) process.loadEnvFile(".env");
+if (existsSync(".env")) {
+  process.loadEnvFile(".env");
+}
 
 /** Whether `ant auth login` has stored a profile: its folder exists and isn't empty. */
 function hasProfile(): boolean {

@@ -26,8 +26,10 @@ let calls: Call[] = [];
 /** Fake network answers, by the start of the URL. */
 let routes: [string, (call: Call) => Response][] = [];
 
-const reply = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+const reply = (
+  data: unknown,
+  status = 200,
+) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
 
 let temporaryFolder: string;
 beforeAll(async () => {
@@ -64,7 +66,9 @@ beforeEach(() => {
 
     calls.push(call);
     const route = routes.find(([prefix]) => call.url.startsWith(prefix));
-    if (!route) throw new Error(`No fake for ${call.method} ${call.url}`);
+    if (!route) {
+      throw new Error(`No fake for ${call.method} ${call.url}`);
+    }
 
     return route[1](call);
   });
@@ -273,7 +277,10 @@ describe("finishing a connection", () => {
 });
 
 describe("tokens when a node runs", () => {
-  const store = (expiresAt: number, refreshToken?: string) =>
+  const store = (
+    expiresAt: number,
+    refreshToken?: string,
+  ) =>
     updateAccount(accountKey("x", "42"), () => ({
       provider: "x",
       id: "42",
@@ -310,7 +317,9 @@ describe("tokens when a node runs", () => {
       [
         "https://api.x.com/2/oauth2/token",
         () => {
-          if (used) return reply({ error: "invalid_grant" }, 400);
+          if (used) {
+            return reply({ error: "invalid_grant" }, 400);
+          }
           used = true;
           return reply({ access_token: "new-access", refresh_token: "r2", expires_in: 7200 });
         },

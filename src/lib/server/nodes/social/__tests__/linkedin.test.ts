@@ -5,7 +5,10 @@ import { escapeLittleText, runLinkedIn } from "#lib/server/nodes/social/linkedin
 import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";
 
 const net = fakeNetwork();
-const run = (patch: Partial<LinkedInConfig>, text: string) =>
+const run = (
+  patch: Partial<LinkedInConfig>,
+  text: string,
+) =>
   runLinkedIn({
     config: { ...NODE_DEFAULTS.linkedin.config, ...patch },
     filled: { text },

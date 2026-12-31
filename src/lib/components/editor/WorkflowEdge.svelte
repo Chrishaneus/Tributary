@@ -38,7 +38,9 @@
   );
 
   const arrowhead = $derived.by(() => {
-    if (selected) return arrowheadUrl("selected");
+    if (selected) {
+      return arrowheadUrl("selected");
+    }
     return arrowheadUrl(state === "taken" || state === "flowing" ? state : "idle");
   });
 </script>

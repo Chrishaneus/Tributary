@@ -90,7 +90,9 @@ export function workflowTools(workflows: Workflow[]): {
   return offered.map((workflow) => {
     const base = mcpToolName(workflow.name);
     let name = base;
-    for (let suffix = 2; taken.has(name); suffix++) name = `${base.slice(0, 60)}_${suffix}`;
+    for (let suffix = 2; taken.has(name); suffix++) {
+      name = `${base.slice(0, 60)}_${suffix}`;
+    }
     taken.add(name);
     return { name, workflow };
   });
@@ -99,20 +101,32 @@ export function workflowTools(workflows: Workflow[]): {
 /** The text an MCP client gets back: the one result alone, or all of them labelled. */
 export function resultText(summary: RunSummary): string {
   const entries = Object.entries(summary.results);
-  if (!summary.ok) return `The workflow failed: ${summary.error ?? "unknown error"}`;
-  if (entries.length === 0) return "The workflow finished without results.";
-  if (entries.length === 1) return entries[0][1];
+  if (!summary.ok) {
+    return `The workflow failed: ${summary.error ?? "unknown error"}`;
+  }
+  if (entries.length === 0) {
+    return "The workflow finished without results.";
+  }
+  if (entries.length === 1) {
+    return entries[0][1];
+  }
   return entries.map(([label, value]) => `## ${label}\n\n${value}`).join("\n\n");
 }
 
 /** How a run ended, from its record's `ok`; a run that was cut short has none. */
 function outcome(ok: boolean | undefined): string {
-  if (ok === undefined) return "Didn't finish";
+  if (ok === undefined) {
+    return "Didn't finish";
+  }
   return ok ? "Finished" : "Failed";
 }
 
 /** An offered workflow as a resource: what it does, how to run it, and how its last run went. */
-export function workflowResourceText(tool: string, workflow: Workflow, last: RunRecord | null): string {
+export function workflowResourceText(
+  tool: string,
+  workflow: Workflow,
+  last: RunRecord | null,
+): string {
   const lines = [
     `# ${workflow.name}`,
     "",
@@ -124,19 +138,34 @@ export function workflowResourceText(tool: string, workflow: Workflow, last: Run
     "",
   ];
 
-  if (!last) return [...lines, "It hasn't run yet."].join("\n");
+  if (!last) {
+    return [...lines, "It hasn't run yet."].join("\n");
+  }
 
   const when = last.finishedAt ?? last.startedAt;
   lines.push(`${outcome(last.ok)} at ${when} (started from ${last.trigger}).`);
-  if (last.input) lines.push("", "Input:", "", last.input);
-  if (last.error) lines.push("", `Error: ${last.error}`);
-  for (const [label, value] of Object.entries(last.outputs)) lines.push("", `### ${label}`, "", value);
+  if (last.input) {
+    lines.push("", "Input:", "", last.input);
+  }
+  if (last.error) {
+    lines.push("", `Error: ${last.error}`);
+  }
+  for (const [label, value] of Object.entries(last.outputs)) {
+    lines.push("", `### ${label}`, "", value);
+  }
 
   return lines.join("\n");
 }
 
-const result = (id: JsonRpcId, value: unknown) => ({ jsonrpc: "2.0" as const, id, result: value });
-const failure = (id: JsonRpcId | null, code: number, message: string) => ({
+const result = (
+  id: JsonRpcId,
+  value: unknown,
+) => ({ jsonrpc: "2.0" as const, id, result: value });
+const failure = (
+  id: JsonRpcId | null,
+  code: number,
+  message: string,
+) => ({
   jsonrpc: "2.0" as const,
   id,
   error: { code, message },
@@ -145,7 +174,10 @@ const failure = (id: JsonRpcId | null, code: number, message: string) => ({
 type Params = Record<string, unknown>;
 
 /** A tool's answer as MCP wants it. */
-const textContent = (text: string, isError?: boolean) => ({
+const textContent = (
+  text: string,
+  isError?: boolean,
+) => ({
   content: [{ type: "text", text }],
   ...(isError === undefined ? {} : { isError }),
 });
@@ -154,7 +186,11 @@ const offeredTools = async (dependencies: McpServerDependencies) => workflowTool
 
 const runsWorkflow = (workflow: Workflow) => workflow.description.trim() || `Runs the workflow "${workflow.name}".`;
 
-function initialize(id: JsonRpcId, params: Params, dependencies: McpServerDependencies) {
+function initialize(
+  id: JsonRpcId,
+  params: Params,
+  dependencies: McpServerDependencies,
+) {
   const asked = String(params.protocolVersion ?? "");
   return result(id, {
     protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
@@ -172,7 +208,10 @@ function initialize(id: JsonRpcId, params: Params, dependencies: McpServerDepend
   });
 }
 
-async function listTools(id: JsonRpcId, dependencies: McpServerDependencies) {
+async function listTools(
+  id: JsonRpcId,
+  dependencies: McpServerDependencies,
+) {
   const tools = (await offeredTools(dependencies)).map(({ name, workflow }) => ({
     name,
     title: workflow.name,
@@ -186,7 +225,10 @@ async function listTools(id: JsonRpcId, dependencies: McpServerDependencies) {
 }
 
 /** Checks and saves a workflow the client's model wrote, and says how that went. */
-async function createWorkflow(builder: NonNullable<McpServerDependencies["builder"]>, raw: unknown) {
+async function createWorkflow(
+  builder: NonNullable<McpServerDependencies["builder"]>,
+  raw: unknown,
+) {
   const created = await builder.create(raw);
   if (!created.ok) {
     const problems = created.problems.map((problem) => `- ${problem}`).join("\n");
@@ -216,14 +258,20 @@ async function callTool({
 }) {
   const name = params.name;
   const args = (params.arguments ?? {}) as Record<string, unknown>;
-  if (typeof name !== "string") return failure(id, INVALID_PARAMS, "params.name must be a tool name.");
-  if (dependencies.builder && name === FORMAT_TOOL) return result(id, textContent(dependencies.builder.format()));
+  if (typeof name !== "string") {
+    return failure(id, INVALID_PARAMS, "params.name must be a tool name.");
+  }
+  if (dependencies.builder && name === FORMAT_TOOL) {
+    return result(id, textContent(dependencies.builder.format()));
+  }
   if (dependencies.builder && name === CREATE_TOOL) {
     return result(id, await createWorkflow(dependencies.builder, args.workflow));
   }
 
   const tool = (await offeredTools(dependencies)).find((tool) => tool.name === name);
-  if (!tool) return failure(id, INVALID_PARAMS, `There's no tool called "${name}".`);
+  if (!tool) {
+    return failure(id, INVALID_PARAMS, `There's no tool called "${name}".`);
+  }
 
   if (args.input !== undefined && typeof args.input !== "string") {
     return result(id, textContent('"input" must be text.', true));
@@ -233,7 +281,10 @@ async function callTool({
   return result(id, textContent(resultText(summary), !summary.ok));
 }
 
-async function listResources(id: JsonRpcId, dependencies: McpServerDependencies) {
+async function listResources(
+  id: JsonRpcId,
+  dependencies: McpServerDependencies,
+) {
   const resources = (await offeredTools(dependencies)).map(({ name, workflow }) => ({
     uri: RESOURCE_PREFIX + name,
     name,
@@ -244,18 +295,29 @@ async function listResources(id: JsonRpcId, dependencies: McpServerDependencies)
   return result(id, { resources });
 }
 
-async function readResource(id: JsonRpcId, params: Params, dependencies: McpServerDependencies) {
+async function readResource(
+  id: JsonRpcId,
+  params: Params,
+  dependencies: McpServerDependencies,
+) {
   const uri = params.uri;
-  if (typeof uri !== "string") return failure(id, INVALID_PARAMS, "params.uri must be a resource URI.");
+  if (typeof uri !== "string") {
+    return failure(id, INVALID_PARAMS, "params.uri must be a resource URI.");
+  }
 
   const tool = (await offeredTools(dependencies)).find((tool) => RESOURCE_PREFIX + tool.name === uri);
-  if (!tool) return failure(id, RESOURCE_NOT_FOUND, `There's no resource "${uri}".`);
+  if (!tool) {
+    return failure(id, RESOURCE_NOT_FOUND, `There's no resource "${uri}".`);
+  }
 
   const text = workflowResourceText(tool.name, tool.workflow, await dependencies.lastRun(tool.workflow.id));
   return result(id, { contents: [{ uri, mimeType: "text/markdown", text }] });
 }
 
-async function listPrompts(id: JsonRpcId, dependencies: McpServerDependencies) {
+async function listPrompts(
+  id: JsonRpcId,
+  dependencies: McpServerDependencies,
+) {
   const prompts = (await offeredTools(dependencies)).map(({ name, workflow }) => ({
     name,
     title: workflow.name,
@@ -265,12 +327,20 @@ async function listPrompts(id: JsonRpcId, dependencies: McpServerDependencies) {
   return result(id, { prompts });
 }
 
-async function getPrompt(id: JsonRpcId, params: Params, dependencies: McpServerDependencies) {
+async function getPrompt(
+  id: JsonRpcId,
+  params: Params,
+  dependencies: McpServerDependencies,
+) {
   const name = params.name;
-  if (typeof name !== "string") return failure(id, INVALID_PARAMS, "params.name must be a prompt name.");
+  if (typeof name !== "string") {
+    return failure(id, INVALID_PARAMS, "params.name must be a prompt name.");
+  }
 
   const tool = (await offeredTools(dependencies)).find((tool) => tool.name === name);
-  if (!tool) return failure(id, INVALID_PARAMS, `There's no prompt called "${name}".`);
+  if (!tool) {
+    return failure(id, INVALID_PARAMS, `There's no prompt called "${name}".`);
+  }
 
   const input = (params.arguments as Record<string, unknown> | undefined)?.input;
   const text =
@@ -292,7 +362,11 @@ export async function handleMcpMessage(
   dependencies: McpServerDependencies,
   signal: AbortSignal,
 ): Promise<object | null> {
-  if (typeof message !== "object" || message === null || Array.isArray(message)) {
+  if (
+    typeof message !== "object" ||
+    message === null ||
+    Array.isArray(message)
+  ) {
     return failure(null, INVALID_REQUEST, "Send one JSON-RPC request per POST.");
   }
 
@@ -301,7 +375,9 @@ export async function handleMcpMessage(
     return failure(request.id ?? null, INVALID_REQUEST, "Not a JSON-RPC 2.0 request.");
   }
 
-  if (request.id === undefined) return null;
+  if (request.id === undefined) {
+    return null;
+  }
 
   const id = request.id;
   const params = request.params ?? {};

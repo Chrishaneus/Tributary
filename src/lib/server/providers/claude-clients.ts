@@ -25,8 +25,13 @@ const BEDROCK_RUNTIME_ONLY = new Set(["claude-opus-5-6", "claude-sonnet-5-6", "c
  * only bedrock-runtime serves); Vertex AI and Foundry use the plain id (a Foundry deployment is usually
  * named after its model). An id that already has a prefix, such as us.anthropic.…, is used as it is.
  */
-export function platformModelId(kind: ProviderKind, id: string): string {
-  if (kind !== "bedrock" || id.includes(".")) return id;
+export function platformModelId(
+  kind: ProviderKind,
+  id: string,
+): string {
+  if (kind !== "bedrock" || id.includes(".")) {
+    return id;
+  }
   return BEDROCK_RUNTIME_ONLY.has(id) ? `global.anthropic.${id}` : `anthropic.${id}`;
 }
 
@@ -44,11 +49,22 @@ const onBedrockRuntime = (model: string) => !platformModelId("bedrock", model).s
  * On Bedrock the id suits the endpoint the request goes to: anthropic.… on Mantle, global.anthropic.… on
  * bedrock-runtime.
  */
-export function refusalFallbackModel(provider: ProviderConfig, model: string): string | null {
-  if (provider.kind !== "bedrock" && provider.kind !== "vertex" && provider.kind !== "foundry") return null;
+export function refusalFallbackModel(
+  provider: ProviderConfig,
+  model: string,
+): string | null {
+  if (
+    provider.kind !== "bedrock" &&
+    provider.kind !== "vertex" &&
+    provider.kind !== "foundry"
+  ) {
+    return null;
+  }
 
   const chosen = provider.refusalFallback?.trim() || DEFAULT_REFUSAL_FALLBACK;
-  if (chosen === REFUSAL_FALLBACK_OFF) return null;
+  if (chosen === REFUSAL_FALLBACK_OFF) {
+    return null;
+  }
 
   const id =
     provider.kind === "bedrock" && !chosen.includes(".")
@@ -86,7 +102,9 @@ export async function claudeClient({
       const id = platformModelId("bedrock", model);
       if (id.startsWith("anthropic.")) {
         const common = { awsRegion: provider.region, ...fallbacks };
-        if (apiKey) return new AnthropicBedrockMantle({ ...common, apiKey });
+        if (apiKey) {
+          return new AnthropicBedrockMantle({ ...common, apiKey });
+        }
 
         if (accessKey && secretKey) {
           return new AnthropicBedrockMantle({ ...common, awsAccessKey: accessKey, awsSecretAccessKey: secretKey });
@@ -97,7 +115,9 @@ export async function claudeClient({
 
       // bedrock-runtime, for models the Mantle endpoint doesn't serve.
       const common = { awsRegion: provider.region, ...fallbacks };
-      if (apiKey) return new AnthropicBedrock({ ...common, apiKey });
+      if (apiKey) {
+        return new AnthropicBedrock({ ...common, apiKey });
+      }
 
       if (accessKey && secretKey) {
         return new AnthropicBedrock({ ...common, awsAccessKey: accessKey, awsSecretKey: secretKey });
@@ -142,7 +162,11 @@ export async function claudeClient({
  * current versions on the Claude API; basic web search only on Vertex AI; the basic versions on Foundry
  * (deployments hosted on Azure have only those); none on Bedrock.
  */
-export function webToolsFor(kind: ProviderKind, webSearch: boolean, webFetch: boolean): Anthropic.Beta.BetaToolUnion[] {
+export function webToolsFor(
+  kind: ProviderKind,
+  webSearch: boolean,
+  webFetch: boolean,
+): Anthropic.Beta.BetaToolUnion[] {
   const tools: Anthropic.Beta.BetaToolUnion[] = [];
   const unsupported = (what: string) => {
     throw new Error(`${what} isn't available on this provider. Turn it off, or choose another provider.`);

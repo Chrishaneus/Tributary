@@ -6,7 +6,11 @@ import { rename, rm, writeFile } from "node:fs/promises";
  * loading its workflow, the history listing its runs) sees the old file or the new one, never half of
  * one. Each write has its own temporary name, so writes at the same time don't mix either.
  */
-export async function writeFileWhole(file: string, text: string, options: { mode?: number } = {}): Promise<void> {
+export async function writeFileWhole(
+  file: string,
+  text: string,
+  options: { mode?: number } = {},
+): Promise<void> {
   const temporaryFile = `${file}.${randomUUID()}.tmp`;
   try {
     await writeFile(temporaryFile, text, options);

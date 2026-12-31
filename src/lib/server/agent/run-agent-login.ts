@@ -92,7 +92,10 @@ export async function runAgentWithClaudeLogin({
     canUseTool: allowOnly([...web, ...tools.map((tool) => PREFIX + tool.definition.name)], context.policy),
     signal: context.signal,
     onText: callbacks.onText,
-    onToolUse: (name, input) => callbacks.onProgress(describeCall(name.replace(PREFIX, ""), input)),
+    onToolUse: (
+      name,
+      input,
+    ) => callbacks.onProgress(describeCall(name.replace(PREFIX, ""), input)),
   });
 
   return { text, meta: { ...meta, toolCalls } };

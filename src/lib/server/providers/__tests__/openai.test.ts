@@ -39,7 +39,10 @@ beforeEach(async () => {
   ]);
 });
 
-const chunk = (delta: Record<string, unknown>, finish: string | null = null) => ({
+const chunk = (
+  delta: Record<string, unknown>,
+  finish: string | null = null,
+) => ({
   model: "llama3.3",
   choices: [{ index: 0, delta, finish_reason: finish }],
 });

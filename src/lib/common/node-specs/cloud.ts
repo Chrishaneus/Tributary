@@ -13,8 +13,13 @@ import type { AwsConfig, AzureConfig, GcpConfig } from "#lib/common/types.ts";
 import type { SpecsOf } from "#lib/common/node-specs/types.ts";
 import { required, secretName, type Report } from "#lib/common/validation/setting-checks.ts";
 
-function checkAws(config: AwsConfig, at: Report): void {
-  if (!AWS_REGION.test(config.region.trim())) at("error", "Enter the region, such as us-east-1.");
+function checkAws(
+  config: AwsConfig,
+  at: Report,
+): void {
+  if (!AWS_REGION.test(config.region.trim())) {
+    at("error", "Enter the region, such as us-east-1.");
+  }
   const keySecrets = [
     ["access key", config.accessKeySecret],
     ["secret key", config.secretKeySecret],
@@ -23,7 +28,9 @@ function checkAws(config: AwsConfig, at: Report): void {
     secretName(label, name, at);
   }
 
-  if (config.sessionTokenSecret) secretName("session token", config.sessionTokenSecret, at);
+  if (config.sessionTokenSecret) {
+    secretName("session token", config.sessionTokenSecret, at);
+  }
 
   if (config.endpoint.trim() && !CLOUD_ENDPOINT.test(config.endpoint.trim())) {
     at("error", "The endpoint must be an http:// or https:// address.");
@@ -55,7 +62,10 @@ function checkAws(config: AwsConfig, at: Report): void {
   }
 }
 
-function checkGcp(config: GcpConfig, at: Report): void {
+function checkGcp(
+  config: GcpConfig,
+  at: Report,
+): void {
   secretName("key", config.keySecret, at);
 
   if (config.endpoint.trim() && !CLOUD_ENDPOINT.test(config.endpoint.trim())) {
@@ -83,7 +93,10 @@ function checkGcp(config: GcpConfig, at: Report): void {
   }
 }
 
-function checkAzure(config: AzureConfig, at: Report): void {
+function checkAzure(
+  config: AzureConfig,
+  at: Report,
+): void {
   if (config.action.startsWith("blob-")) {
     secretName("storage", config.storageSecret, at);
 
@@ -101,12 +114,16 @@ function checkAzure(config: AzureConfig, at: Report): void {
     if (!/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/]|\{\{)/.test(config.url.trim())) {
       at("error", "Enter the function's https:// URL, such as https://my-app.azurewebsites.net/api/report.");
     }
-    if (config.functionKeySecret) secretName("function key", config.functionKeySecret, at);
+    if (config.functionKeySecret) {
+      secretName("function key", config.functionKeySecret, at);
+    }
   }
 
   if (config.action === "servicebus-send") {
     secretName("Service Bus", config.serviceBusSecret, at);
-    if (!SERVICE_BUS_QUEUE.test(config.queue.trim())) at("error", "Enter the queue's name.");
+    if (!SERVICE_BUS_QUEUE.test(config.queue.trim())) {
+      at("error", "Enter the queue's name.");
+    }
     required(config.content, "Enter the message.", at);
   }
 }

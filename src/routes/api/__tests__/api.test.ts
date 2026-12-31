@@ -25,19 +25,26 @@ afterAll(async () => {
   await rm(temporaryFolder, { recursive: true, force: true });
 });
 
-const json = (method: string, body: unknown, contentType = "application/json") =>
-  new Request(`${BASE}/api/x`, { method, headers: { "content-type": contentType }, body: JSON.stringify(body) });
+const json = (
+  method: string,
+  body: unknown,
+  contentType = "application/json",
+) => new Request(`${BASE}/api/x`, { method, headers: { "content-type": contentType }, body: JSON.stringify(body) });
 
 // Endpoints are called directly with the parts of the SvelteKit event they use.
-const call = <T>(handler: unknown, event: Record<string, unknown>) =>
-  (handler as (event: unknown) => Promise<T>)(event);
+const call = <T>(
+  handler: unknown,
+  event: Record<string, unknown>,
+) => (handler as (event: unknown) => Promise<T>)(event);
 
 /** Returns the HTTP status an endpoint answers with, whether it returns or throws. */
 async function statusOf(call: () => Promise<Response>): Promise<number> {
   try {
     return (await call()).status;
   } catch (error) {
-    if (isHttpError(error)) return error.status;
+    if (isHttpError(error)) {
+      return error.status;
+    }
     throw error;
   }
 }
@@ -109,7 +116,11 @@ describe("/api/run", () => {
 
 describe("hooks.server handle", () => {
   const resolve = vi.fn(async () => new Response("ok"));
-  const event = (method: string, pathname: string, origin?: string) => ({
+  const event = (
+    method: string,
+    pathname: string,
+    origin?: string,
+  ) => ({
     url: new URL(pathname, BASE),
     request: new Request(BASE + pathname, { method, headers: origin ? { origin } : {} }),
   });
@@ -171,7 +182,11 @@ describe("webhooks", async () => {
     ],
   };
 
-  const callHook = (id: string, token: string | null, body: unknown) =>
+  const callHook = (
+    id: string,
+    token: string | null,
+    body: unknown,
+  ) =>
     call<Response>(hook.POST, {
       params: { id },
       request: new Request(`${BASE}/api/hooks/${id}`, {

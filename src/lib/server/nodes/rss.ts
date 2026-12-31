@@ -15,7 +15,10 @@ export interface FeedItem {
 }
 
 /** The inner text of the first <name> element in `xml`, or "". Handles attributes and namespaced names. */
-function element(xml: string, name: string): string {
+function element(
+  xml: string,
+  name: string,
+): string {
   const escaped = name.replace(":", "\\:");
   return xml.match(new RegExp(`<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)</${escaped}>`, "i"))?.[1] ?? "";
 }
@@ -101,7 +104,9 @@ export async function readFeed({
     },
     policy,
   );
-  if (!response.ok) throw new Error(`The feed answered ${response.status} ${response.statusText}.`);
+  if (!response.ok) {
+    throw new Error(`The feed answered ${response.status} ${response.statusText}.`);
+  }
 
   const xml = (await response.text()).slice(0, MAX_FEED_CHARACTERS);
   const feed = parseFeed(xml, Math.min(Math.max(1, limit), MAX_FEED_ITEMS));

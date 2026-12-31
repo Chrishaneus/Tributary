@@ -19,7 +19,9 @@ export function streamed<T>(
   const body = new ReadableStream<Uint8Array>({
     async start(stream) {
       const send = (value: unknown) => {
-        if (!controller.signal.aborted) stream.enqueue(encoder.encode(JSON.stringify(value) + "\n"));
+        if (!controller.signal.aborted) {
+          stream.enqueue(encoder.encode(JSON.stringify(value) + "\n"));
+        }
       };
       try {
         send({ type: "result", result: await work(controller.signal, send) });

@@ -5,7 +5,10 @@ import type { McpResource } from "#lib/server/mcp/types.ts";
 import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 
 /** Claude's tool names: letters, digits, _ and -, at most 64 characters. */
-const toolName = (server: string, tool: string) => `${server}__${tool}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64);
+const toolName = (
+  server: string,
+  tool: string,
+) => `${server}__${tool}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64);
 
 /** Waits for a person to approve a call to a server marked "ask first"; a rejection throws. */
 async function approve({
@@ -48,7 +51,9 @@ export async function mcpAgentTools(
   for (const server of servers) {
     for (const tool of await listTools(server, policy)) {
       let name = toolName(server, tool.name);
-      for (let suffix = 2; taken.has(name); suffix++) name = `${toolName(server, tool.name).slice(0, 60)}_${suffix}`;
+      for (let suffix = 2; taken.has(name); suffix++) {
+        name = `${toolName(server, tool.name).slice(0, 60)}_${suffix}`;
+      }
       taken.add(name);
       result.push({
         definition: {
@@ -62,8 +67,13 @@ export async function mcpAgentTools(
           typeof input === "object" && input !== null && !Array.isArray(input)
             ? { ok: true, value: input as Record<string, unknown> }
             : { ok: false, error: "The input must be a JSON object." },
-        run: async (input, context) => {
-          if (context.config.mcpAsk.includes(server)) await approve({ server, tool: tool.name, input, context });
+        run: async (
+          input,
+          context,
+        ) => {
+          if (context.config.mcpAsk.includes(server)) {
+            await approve({ server, tool: tool.name, input, context });
+          }
           return clip(
             await callTool({ server, tool: tool.name, args: input, signal: context.signal, policy: context.policy }),
           );
@@ -124,7 +134,9 @@ function readResourceTool({
       typeof input === "object" && input !== null && typeof (input as { uri?: unknown }).uri === "string"
         ? { ok: true, value: input as Record<string, unknown> }
         : { ok: false, error: '"uri" is required.' },
-    run: async (input, context) =>
-      clip(await readResource(server, String(input.uri), { signal: context.signal, policy: context.policy })),
+    run: async (
+      input,
+      context,
+    ) => clip(await readResource(server, String(input.uri), { signal: context.signal, policy: context.policy })),
   };
 }

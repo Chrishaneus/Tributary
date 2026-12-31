@@ -4,8 +4,13 @@ import { getPath, valueAsText } from "#lib/common/json.ts";
 import type { SwitchConfig } from "#lib/common/types.ts";
 
 /** The value a Switch compares: the input text, or one field of JSON input. */
-function valueOf(config: SwitchConfig, input: string): string {
-  if (!config.field.trim()) return input.trim();
+function valueOf(
+  config: SwitchConfig,
+  input: string,
+): string {
+  if (!config.field.trim()) {
+    return input.trim();
+  }
 
   let parsed: unknown;
   try {

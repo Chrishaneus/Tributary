@@ -66,13 +66,23 @@ function render({
   variables?: ItemVariables;
   secret: (match: string) => string;
 }): string {
-  if (!template.includes("{{")) return template;
+  if (!template.includes("{{")) {
+    return template;
+  }
   // eslint-disable-next-line max-params -- String.replace passes the match and each group on its own.
   return template.replace(PLACEHOLDER, (match, key: string, nodeId?: string, inputName?: string) => {
-    if (key === "input") return input;
-    if (inputName !== undefined) return outputs.get(inputKey(inputName)) ?? "";
-    if (key === "item" || key === "index") return variables ? variables[key] : match;
-    if (key.startsWith("secret.")) return secret(match);
+    if (key === "input") {
+      return input;
+    }
+    if (inputName !== undefined) {
+      return outputs.get(inputKey(inputName)) ?? "";
+    }
+    if (key === "item" || key === "index") {
+      return variables ? variables[key] : match;
+    }
+    if (key.startsWith("secret.")) {
+      return secret(match);
+    }
     return outputs.get(nodeId ?? "") ?? "";
   });
 }
@@ -90,11 +100,17 @@ export function withNamedInputs(
     output: string;
   }[],
 ): Map<string, string> {
-  if (!inputs.length) return outputs;
+  if (!inputs.length) {
+    return outputs;
+  }
 
   const named = new Map(outputs);
   for (const i of inputs) {
-    for (const key of [inputKey(i.label), inputKey(i.nodeId)]) if (!named.has(key)) named.set(key, i.output);
+    for (const key of [inputKey(i.label), inputKey(i.nodeId)]) {
+      if (!named.has(key)) {
+        named.set(key, i.output);
+      }
+    }
   }
 
   return named;

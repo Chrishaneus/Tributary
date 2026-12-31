@@ -17,7 +17,10 @@ test.afterEach(() => {
 });
 
 const menu = (page: Page) => page.getByRole("menu");
-const item = (page: import("@playwright/test").Page, name: string) => page.getByRole("menuitem", { name });
+const item = (
+  page: import("@playwright/test").Page,
+  name: string,
+) => page.getByRole("menuitem", { name });
 
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 

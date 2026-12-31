@@ -19,7 +19,9 @@ const MAX_STORED_OUTPUT_CHARACTERS = 50_000;
 const VALID_ID = /^[\w-]{1,80}$/;
 
 function checkId(workflowId: string): void {
-  if (!VALID_ID.test(workflowId)) throw new Error("Invalid workflow id");
+  if (!VALID_ID.test(workflowId)) {
+    throw new Error("Invalid workflow id");
+  }
 }
 
 const clip = (text: string) =>
@@ -30,7 +32,11 @@ const clip = (text: string) =>
 /**
  * Builds a run record from the events of a run. Feed it every event, then call save() once the run ends.
  */
-export function createRunRecorder(workflow: Workflow, input: string, trigger: RunTrigger) {
+export function createRunRecorder(
+  workflow: Workflow,
+  input: string,
+  trigger: RunTrigger,
+) {
   const record: RunRecord = {
     id: crypto.randomUUID(),
     workflowId: workflow.id,
@@ -147,8 +153,13 @@ export async function listRuns(workflowId: string): Promise<RunSummary[]> {
 }
 
 /** A run with its node details, or null. */
-export async function getRun(workflowId: string, runId: string): Promise<RunRecord | null> {
-  if (!VALID_ID.test(runId)) return null;
+export async function getRun(
+  workflowId: string,
+  runId: string,
+): Promise<RunRecord | null> {
+  if (!VALID_ID.test(runId)) {
+    return null;
+  }
 
   checkId(workflowId);
   const row = historyDb()
@@ -160,7 +171,9 @@ export async function getRun(workflowId: string, runId: string): Promise<RunReco
         nodes: string;
       })
     | undefined;
-  if (!row) return null;
+  if (!row) {
+    return null;
+  }
 
   return { ...toSummary(row), input: row.input, outputs: JSON.parse(row.outputs), nodes: JSON.parse(row.nodes) };
 }

@@ -10,16 +10,22 @@ const quote = (text: string) => `'${text.replace(/'/g, `'\\''`)}'`;
  */
 export function curlCommand(config: HttpConfig): string {
   const parts = ["curl"];
-  if (config.method !== "GET") parts.push("-X", config.method);
+  if (config.method !== "GET") {
+    parts.push("-X", config.method);
+  }
 
   try {
     const headers = config.headers.trim() ? (JSON.parse(config.headers) as Record<string, unknown>) : {};
-    for (const [name, value] of Object.entries(headers)) parts.push("-H", quote(`${name}: ${String(value)}`));
+    for (const [name, value] of Object.entries(headers)) {
+      parts.push("-H", quote(`${name}: ${String(value)}`));
+    }
   } catch {
     // Headers that aren't valid JSON are left out; the node's settings point that out.
   }
 
-  if (config.method !== "GET" && config.body.trim()) parts.push("--data-raw", quote(config.body));
+  if (config.method !== "GET" && config.body.trim()) {
+    parts.push("--data-raw", quote(config.body));
+  }
   parts.push(quote(config.url));
 
   return parts.join(" ");

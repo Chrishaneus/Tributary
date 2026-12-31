@@ -12,7 +12,10 @@ const PATTERNS: Record<Exclude<ExtractConfig["pattern"], "custom">, RegExp> = {
 };
 
 /** Finds every match in the input and outputs them as a JSON list. A custom pattern's first group is used if it has one. */
-export function extractMatches(config: ExtractConfig, input: string): NodeResult {
+export function extractMatches(
+  config: ExtractConfig,
+  input: string,
+): NodeResult {
   let pattern: RegExp;
   if (config.pattern === "custom") {
     try {
@@ -27,9 +30,13 @@ export function extractMatches(config: ExtractConfig, input: string): NodeResult
   const found: string[] = [];
   for (const [whole, group] of input.matchAll(pattern)) {
     // An empty match would otherwise repeat forever at the same spot.
-    if (whole === "") continue;
+    if (whole === "") {
+      continue;
+    }
     found.push(group ?? whole);
-    if (found.length >= MAX_MATCHES) break;
+    if (found.length >= MAX_MATCHES) {
+      break;
+    }
   }
 
   const items = config.unique ? [...new Set(found)] : found;

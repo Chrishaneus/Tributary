@@ -22,14 +22,23 @@ export async function readReply<T extends object = Record<string, unknown>>(resp
 }
 
 /** `text` with a token or password replaced, since a service may quote the request back. */
-export const hideValue = (text: string, value: string, shownAs = "[the token]") =>
-  value ? text.replaceAll(value, () => shownAs) : text;
+export const hideValue = (
+  text: string,
+  value: string,
+  shownAs = "[the token]",
+) => (value ? text.replaceAll(value, () => shownAs) : text);
 
 /**
  * Why a request failed, in the service's own words: the message in the places services put it, or else the
  * start of the reply.
  */
-export function errorDetail({ text, data }: Reply<object>, maxLength = 200): string {
+export function errorDetail(
+  {
+    text,
+    data,
+  }: Reply<object>,
+  maxLength = 200,
+): string {
   const { error, error_description, detail, message } = data as Record<string, unknown>;
   const nested = typeof error === "object" && error !== null ? (error as { message?: unknown }).message : error;
   const given = [error_description, nested, detail, message].find(

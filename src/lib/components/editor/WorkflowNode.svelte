@@ -16,11 +16,22 @@
   const { updateNodeData } = useSvelteFlow();
 
   /** Keeps a new name (an empty one keeps the old name) and ends renaming. */
-  function finishRename(input: HTMLInputElement, keep: boolean) {
-    if (renaming.id !== id) return;
+  function finishRename(
+    input: HTMLInputElement,
+    keep: boolean,
+  ) {
+    if (renaming.id !== id) {
+      return;
+    }
     renaming.id = null;
     const label = input.value.trim();
-    if (keep && label && label !== data.label) updateNodeData(id, { label });
+    if (
+      keep &&
+      label &&
+      label !== data.label
+    ) {
+      updateNodeData(id, { label });
+    }
   }
 
   function focusAndSelect(input: HTMLInputElement) {
@@ -34,7 +45,9 @@
   // With an error branch, a node without branches gets an "ok" output (no handle id) next to "error".
   const branches = $derived.by(() => {
     const own = branchesOf(data);
-    if (!hasErrorBranch(data)) return own;
+    if (!hasErrorBranch(data)) {
+      return own;
+    }
     return [...(own ?? [{ id: undefined, label: "ok" }]), { id: ERROR_BRANCH, label: "error" }];
   });
 
@@ -45,7 +58,9 @@
   // What to check in a generated workflow.
   const reviewNotes = $derived(notesFor(id));
   const issueLevel = $derived.by(() => {
-    if (issues.some((issue) => issue.severity === "error")) return "error";
+    if (issues.some((issue) => issue.severity === "error")) {
+      return "error";
+    }
     return issues.length ? "warning" : null;
   });
 
@@ -92,8 +107,12 @@
           use:focusAndSelect
           onkeydown={(event) => {
             event.stopPropagation();
-            if (event.key === "Enter") finishRename(event.currentTarget, true);
-            if (event.key === "Escape") finishRename(event.currentTarget, false);
+            if (event.key === "Enter") {
+              finishRename(event.currentTarget, true);
+            }
+            if (event.key === "Escape") {
+              finishRename(event.currentTarget, false);
+            }
           }}
           onblur={(event) => finishRename(event.currentTarget, true)}
         />

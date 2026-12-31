@@ -44,23 +44,33 @@ const signIns = new JsonMapFile<SignIn>(oauthFile, "MCP sign-ins");
 const readAll = () => signIns.readAll();
 
 /** Changes one server's sign-in (undefined removes it) and writes the file whole. */
-const update = (name: string, change: (current: SignIn | undefined) => SignIn | undefined) =>
-  signIns.update(name, change);
+const update = (
+  name: string,
+  change: (current: SignIn | undefined) => SignIn | undefined,
+) => signIns.update(name, change);
 
 /** What a sign-in is for: a server's address and the client ID from its settings, if any. */
 type SignInTarget = Pick<HttpServer, "url"> & { oauth?: { clientId: string } };
 
 /** Whether a stored sign-in is for the server as it's set up now: its address and client ID. */
-const matches = (entry: SignIn | undefined, server: SignInTarget): entry is SignIn =>
-  entry?.url === server.url && entry.clientId === server.oauth?.clientId;
+const matches = (
+  entry: SignIn | undefined,
+  server: SignInTarget,
+): entry is SignIn => entry?.url === server.url && entry.clientId === server.oauth?.clientId;
 
-async function entryFor(name: string, server: SignInTarget): Promise<SignIn | undefined> {
+async function entryFor(
+  name: string,
+  server: SignInTarget,
+): Promise<SignIn | undefined> {
   const entry = (await readAll())[name];
   return matches(entry, server) ? entry : undefined;
 }
 
 /** Whether the server has a sign-in with tokens for its address and client ID. */
-export async function isSignedIn(name: string, server: SignInTarget): Promise<boolean> {
+export async function isSignedIn(
+  name: string,
+  server: SignInTarget,
+): Promise<boolean> {
   return Boolean((await entryFor(name, server))?.tokens);
 }
 
@@ -110,7 +120,9 @@ class StoredSignIn implements OAuthClientProvider {
   async clientInformation(): Promise<OAuthClientInformationMixed | undefined> {
     const stored = (await entryFor(this.options.name, this.options.server))?.client;
     const app = this.options.server.oauth;
-    if (!app) return stored;
+    if (!app) {
+      return stored;
+    }
 
     // The secret is read from the settings (and the environment) each time, never kept with the tokens.
     return {
@@ -148,22 +160,35 @@ class StoredSignIn implements OAuthClientProvider {
 
   async codeVerifier() {
     const verifier = (await entryFor(this.options.name, this.options.server))?.codeVerifier;
-    if (!verifier) throw new Error("The sign-in has no code verifier; start it again.");
+    if (!verifier) {
+      throw new Error("The sign-in has no code verifier; start it again.");
+    }
     return verifier;
   }
 
   async invalidateCredentials(scope: "all" | "client" | "tokens" | "verifier" | "discovery") {
-    if (scope === "all") return update(this.options.name, () => undefined);
-    if (scope === "client") return this.change({ client: undefined, tokens: undefined });
-    if (scope === "tokens") return this.change({ tokens: undefined });
-    if (scope === "verifier") return this.change({ codeVerifier: undefined });
+    if (scope === "all") {
+      return update(this.options.name, () => undefined);
+    }
+    if (scope === "client") {
+      return this.change({ client: undefined, tokens: undefined });
+    }
+    if (scope === "tokens") {
+      return this.change({ tokens: undefined });
+    }
+    if (scope === "verifier") {
+      return this.change({ codeVerifier: undefined });
+    }
   }
 }
 
 /**
  * The sign-in a connection to the server uses, if it has one: tokens are sent and refreshed through it.
  */
-export async function signInFor(name: string, server: HttpServer): Promise<OAuthClientProvider | undefined> {
+export async function signInFor(
+  name: string,
+  server: HttpServer,
+): Promise<OAuthClientProvider | undefined> {
   const entry = await entryFor(name, server);
   return entry?.tokens ? new StoredSignIn({ name, server, redirect: entry.redirectUrl }) : undefined;
 }
@@ -192,7 +217,10 @@ export async function startSignIn({
   });
   // A sign-in for another address or client ID, or with another way back, starts afresh.
   const current = (await readAll())[name];
-  if (current && (!matches(current, server) || current.redirectUrl !== redirectUrl)) {
+  if (
+    current &&
+    (!matches(current, server) || current.redirectUrl !== redirectUrl)
+  ) {
     await update(name, () => undefined);
   }
 
@@ -201,12 +229,18 @@ export async function startSignIn({
 }
 
 /** Finishes a sign-in with the code the server's sign-in page sent back. Returns the server's name. */
-export async function finishSignIn(state: string, code: string, fetchFn: FetchLike): Promise<string> {
+export async function finishSignIn(
+  state: string,
+  code: string,
+  fetchFn: FetchLike,
+): Promise<string> {
   const all = await readAll();
   const found = Object.entries(all).find(
     ([, entry]) => entry.state === state && Date.now() - (entry.startedAt ?? 0) < SIGN_IN_MINUTES * 60_000,
   );
-  if (!found) throw new Error("This sign-in isn't known or took too long. Start it again from the settings.");
+  if (!found) {
+    throw new Error("This sign-in isn't known or took too long. Start it again from the settings.");
+  }
 
   const [name, entry] = found;
   const server = (await loadServers())[name];
@@ -227,9 +261,16 @@ export async function signOut(name: string): Promise<void> {
 }
 
 /** Sign-ins follow a server that's renamed, and go when it's removed. */
-export async function moveSignIn(from: string, to: string | undefined): Promise<void> {
+export async function moveSignIn(
+  from: string,
+  to: string | undefined,
+): Promise<void> {
   const entry = (await readAll())[from];
-  if (!entry) return;
+  if (!entry) {
+    return;
+  }
   await update(from, () => undefined);
-  if (to) await update(to, () => entry);
+  if (to) {
+    await update(to, () => entry);
+  }
 }

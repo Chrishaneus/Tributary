@@ -58,7 +58,10 @@ describe("runWorkflow", () => {
 
   it("lets a node with several inputs use each by its node's name", async () => {
     const recorded = recorder();
-    const named = (original: ReturnType<typeof node>, label: string) => ({
+    const named = (
+      original: ReturnType<typeof node>,
+      label: string,
+    ) => ({
       ...original,
       data: { ...original.data, label },
     });
@@ -359,7 +362,9 @@ describe("parallel branches", () => {
 
   it("cancels the other branch when one fails", async () => {
     runClaude.mockImplementation(async ({ prompt, signal: itemSignal }: ClaudeCall) => {
-      if (prompt === "fail") throw new Error("branch failed");
+      if (prompt === "fail") {
+        throw new Error("branch failed");
+      }
       await new Promise((_, reject) => itemSignal.addEventListener("abort", () => reject(new Error("aborted"))));
     });
 
@@ -482,7 +487,9 @@ describe("run once per item", () => {
     const stopped: string[] = [];
     runClaude.mockImplementation(async ({ prompt, signal }: ClaudeCall) => {
       started.push(prompt);
-      if (prompt === "bad") throw new Error("item failed");
+      if (prompt === "bad") {
+        throw new Error("item failed");
+      }
 
       // The others take a while, unless they're stopped.
       await new Promise((resolve, reject) => {
@@ -579,7 +586,9 @@ describe("fallback model", () => {
 
   it("runs the node on its fallback model when its model is overloaded", async () => {
     runClaude.mockImplementation(async ({ config, prompt }: ClaudeCall) => {
-      if (config.model === "claude-opus-5-5") throw overloaded();
+      if (config.model === "claude-opus-5-5") {
+        throw overloaded();
+      }
       return { text: `${config.model}:${prompt}`, meta: { model: config.model } };
     });
 
@@ -611,7 +620,9 @@ describe("fallback model", () => {
 
   it("uses the fallback only after the node's own retries", async () => {
     runClaude.mockImplementation(async ({ config }: ClaudeCall) => {
-      if (config.model === "claude-opus-5-5") throw overloaded();
+      if (config.model === "claude-opus-5-5") {
+        throw overloaded();
+      }
       return { text: "ok", meta: {} };
     });
 
@@ -651,7 +662,9 @@ describe("fallback model", () => {
 
   it("works for a node on the workflow's default model", async () => {
     runClaude.mockImplementation(async ({ config }: ClaudeCall) => {
-      if (config.model === "claude-gone-1") throw apiError(404, "not_found_error", "model: claude-gone-1");
+      if (config.model === "claude-gone-1") {
+        throw apiError(404, "not_found_error", "model: claude-gone-1");
+      }
       return { text: config.model, meta: {} };
     });
 

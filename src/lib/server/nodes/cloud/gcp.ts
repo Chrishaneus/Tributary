@@ -37,8 +37,12 @@ function errorMessage(body: string): string {
 }
 
 function hint(status: number): string {
-  if (status === 401) return " The sign-in was refused; check the service account key.";
-  if (status === 403) return " Check that the service account has a role allowing this, on this resource.";
+  if (status === 401) {
+    return " The sign-in was refused; check the service account key.";
+  }
+  if (status === 403) {
+    return " Check that the service account has a role allowing this, on this resource.";
+  }
   return "";
 }
 
@@ -77,10 +81,17 @@ async function send({
 }
 
 /** projects/<project>/topics/<name>, taking the project from the key when only a name is given. */
-function topicPath(topic: string, key: ServiceAccountKey): string {
+function topicPath(
+  topic: string,
+  key: ServiceAccountKey,
+): string {
   const trimmed = topic.trim();
-  if (trimmed.startsWith("projects/")) return trimmed;
-  if (!key.project_id) throw new Error("Give the topic as projects/<project>/topics/<name>: the key names no project.");
+  if (trimmed.startsWith("projects/")) {
+    return trimmed;
+  }
+  if (!key.project_id) {
+    throw new Error("Give the topic as projects/<project>/topics/<name>: the key names no project.");
+  }
   return `projects/${key.project_id}/topics/${trimmed}`;
 }
 
@@ -97,12 +108,18 @@ interface GcpRun {
 }
 
 /** Where a service's calls go: the node's own endpoint if it has one, else Google's address. */
-const base = (config: GcpConfig, google: string) => config.endpoint.trim().replace(/\/+$/, "") || google;
+const base = (
+  config: GcpConfig,
+  google: string,
+) => config.endpoint.trim().replace(/\/+$/, "") || google;
 
 const bucketName = (config: GcpConfig) => encodeURIComponent(config.bucket.trim());
 
-const accessToken = ({ key, signal, policy }: GcpRun) =>
-  googleToken({ key, want: { scope: CLOUD_PLATFORM_SCOPE }, signal, policy });
+const accessToken = ({
+  key,
+  signal,
+  policy,
+}: GcpRun) => googleToken({ key, want: { scope: CLOUD_PLATFORM_SCOPE }, signal, policy });
 
 async function getObject(run: GcpRun): Promise<TextResult> {
   const { config, object, signal, policy } = run;
@@ -212,7 +229,9 @@ async function callService(run: GcpRun): Promise<TextResult> {
 
 async function publish(run: GcpRun): Promise<TextResult> {
   const { config, key, content, input, signal, policy } = run;
-  if (!content) throw new Error("The message is empty.");
+  if (!content) {
+    throw new Error("The message is empty.");
+  }
 
   checkSize(content);
   const topic = topicPath(config.topic, key);

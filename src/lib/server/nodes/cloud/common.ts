@@ -15,16 +15,28 @@ export interface ListEntry {
 }
 
 /** The value of the secret SECRET_<name>; throws, naming it, when it isn't set. */
-export const secretValue = (name: string, what = "credential") => requireSecret(name, what);
+export const secretValue = (
+  name: string,
+  what = "credential",
+) => requireSecret(name, what);
 
 /** Reads a reply as text, refusing more than 5 MB and binary files. */
-export async function readLimited(response: Response, what: string): Promise<string> {
+export async function readLimited(
+  response: Response,
+  what: string,
+): Promise<string> {
   const length = Number(response.headers.get("content-length") ?? 0);
-  if (length > MAX_OBJECT_BYTES) throw new Error(`${what} is larger than 5 MB.`);
+  if (length > MAX_OBJECT_BYTES) {
+    throw new Error(`${what} is larger than 5 MB.`);
+  }
 
   const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.byteLength > MAX_OBJECT_BYTES) throw new Error(`${what} is larger than 5 MB.`);
-  if (bytes.includes(0)) throw new Error(`${what} isn't text (it looks like a binary file).`);
+  if (bytes.byteLength > MAX_OBJECT_BYTES) {
+    throw new Error(`${what} is larger than 5 MB.`);
+  }
+  if (bytes.includes(0)) {
+    throw new Error(`${what} isn't text (it looks like a binary file).`);
+  }
 
   return new TextDecoder().decode(bytes);
 }
@@ -32,7 +44,9 @@ export async function readLimited(response: Response, what: string): Promise<str
 /** Refuses content over 5 MB before it's sent. */
 export function checkSize(content: string): number {
   const bytes = Buffer.byteLength(content);
-  if (bytes > MAX_OBJECT_BYTES) throw new Error("The content is larger than 5 MB.");
+  if (bytes > MAX_OBJECT_BYTES) {
+    throw new Error("The content is larger than 5 MB.");
+  }
   return bytes;
 }
 

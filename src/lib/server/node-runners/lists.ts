@@ -9,13 +9,40 @@ import { filterItems, pickJson, splitItems } from "#lib/server/nodes/data.ts";
 export const listRunners: RunnersOf<
   "split" | "filter" | "sort" | "limit" | "aggregate" | "json" | "extract" | "csv" | "datetime"
 > = {
-  split: (config, { input }) => splitItems(config, input),
-  filter: (config, { input }) => filterItems(config, input),
-  sort: (config, { input }) => sortItems(config, input),
-  limit: (config, { input }) => limitItems(config, input),
-  aggregate: (config, { input }) => aggregateItems(config, input),
-  json: (config, { input }) => pickJson(config, input),
-  extract: (config, { input }) => extractMatches(config, input),
-  csv: (config, { input }) => convertCsv(config, input),
-  datetime: (config, { input }) => dateTime(config, input),
+  split: (
+    config,
+    { input },
+  ) => splitItems(config, input),
+  filter: (
+    config,
+    { input },
+  ) => filterItems(config, input),
+  sort: (
+    config,
+    { input },
+  ) => sortItems(config, input),
+  limit: (
+    config,
+    { input },
+  ) => limitItems(config, input),
+  aggregate: (
+    config,
+    { input },
+  ) => aggregateItems(config, input),
+  json: (
+    config,
+    { input },
+  ) => pickJson(config, input),
+  extract: (
+    config,
+    { input },
+  ) => extractMatches(config, input),
+  csv: (
+    config,
+    { input },
+  ) => convertCsv(config, input),
+  datetime: (
+    config,
+    { input },
+  ) => dateTime(config, input),
 };

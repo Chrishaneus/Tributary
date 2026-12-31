@@ -8,9 +8,14 @@ import { inRange, wholeNumberInRange, type Report } from "#lib/common/validation
 
 type NodesAndEdges = Pick<Workflow, "nodes" | "edges">;
 
-function checkRetries(node: WorkflowNode, at: Report): void {
+function checkRetries(
+  node: WorkflowNode,
+  at: Report,
+): void {
   const { data } = node;
-  if (!canRetry(data)) return;
+  if (!canRetry(data)) {
+    return;
+  }
 
   const { retries, timeoutSeconds } = data.config;
   if (!wholeNumberInRange(retries, 0, MAX_RETRIES)) {
@@ -21,7 +26,11 @@ function checkRetries(node: WorkflowNode, at: Report): void {
   }
 }
 
-function checkConnections(node: WorkflowNode, workflow: NodesAndEdges, at: Report): void {
+function checkConnections(
+  node: WorkflowNode,
+  workflow: NodesAndEdges,
+  at: Report,
+): void {
   const { data } = node;
   const hasInput = workflow.edges.some((edge) => edge.target === node.id);
 
@@ -40,7 +49,9 @@ function checkConnections(node: WorkflowNode, workflow: NodesAndEdges, at: Repor
   const outgoing = allOutgoing.filter((edge) => edge.sourceHandle !== ERROR_BRANCH);
 
   if (hasErrorBranch(data)) {
-    if (errorEdges.length === 0) at("warning", "The error branch isn't connected, so a failure here ends this path.");
+    if (errorEdges.length === 0) {
+      at("warning", "The error branch isn't connected, so a failure here ends this path.");
+    }
   } else if (errorEdges.length > 0) {
     at("error", "A connection starts from the error branch, which is switched off. Switch it on or remove it.");
   }
@@ -57,7 +68,10 @@ function checkConnections(node: WorkflowNode, workflow: NodesAndEdges, at: Repor
   }
 }
 
-function checkItemPlaceholders(node: WorkflowNode, at: Report): void {
+function checkItemPlaceholders(
+  node: WorkflowNode,
+  at: Report,
+): void {
   const { data } = node;
   // {{item}} only means something when the node runs once per list item.
   const perItem = canRunPerItem(data) && data.config.forEach;
@@ -97,7 +111,9 @@ function checkReferences({
     }
     for (const name of referencedInputNames(text)) {
       const key = name.toLowerCase();
-      if (reported.has(key)) continue;
+      if (reported.has(key)) {
+        continue;
+      }
 
       reported.add(key);
       const byName = inputs.filter((node) => node.data.label.trim().toLowerCase() === key);

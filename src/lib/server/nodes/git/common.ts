@@ -11,21 +11,33 @@ export const WRITES = new Set<GitRequest["action"]>([
 ]);
 
 /** Returns the trimmed value, or throws asking for `what`. */
-export function need(value: string, what: string): string {
-  if (!value.trim()) throw new Error(`Enter ${what}.`);
+export function need(
+  value: string,
+  what: string,
+): string {
+  if (!value.trim()) {
+    throw new Error(`Enter ${what}.`);
+  }
   return value.trim();
 }
 
 /** Checks an issue or pull request number. */
 export const issueNumber = (number: string) => {
   const value = need(number, "the issue or pull request number");
-  if (!/^\d+$/.test(value)) throw new Error(`"${value}" isn't an issue or pull request number.`);
+  if (!/^\d+$/.test(value)) {
+    throw new Error(`"${value}" isn't an issue or pull request number.`);
+  }
   return value;
 };
 
 /** Throws when an update would change nothing. */
 export function needSomeChange(request: GitRequest) {
-  if (!request.title.trim() && !request.body.trim() && !request.targetBranch.trim() && !request.state) {
+  if (
+    !request.title.trim() &&
+    !request.body.trim() &&
+    !request.targetBranch.trim() &&
+    !request.state
+  ) {
     throw new Error("Enter at least one change: a new title, description, target branch, or close or reopen.");
   }
 }

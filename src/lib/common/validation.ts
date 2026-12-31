@@ -55,13 +55,18 @@ export function validateWorkflow(
   }
 
   for (const node of workflow.nodes) {
-    const at = (severity: Issue["severity"], message: string) => issues.push({ nodeId: node.id, severity, message });
+    const at = (
+      severity: Issue["severity"],
+      message: string,
+    ) => issues.push({ nodeId: node.id, severity, message });
 
     checkNodeWiring({ node, workflow, ids, at });
     checkNodeSettings({ node, workflow }, at);
   }
 
-  if (models) checkModels(workflow, models, issues);
+  if (models) {
+    checkModels(workflow, models, issues);
+  }
 
   return issues;
 }

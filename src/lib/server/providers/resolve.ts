@@ -13,7 +13,9 @@ export async function defaultProviderId(): Promise<string> {
 export async function resolveProvider(id: string): Promise<ProviderConfig> {
   const wanted = id.trim() || (await defaultProviderId());
   const builtin = builtinProviders().find((provider) => provider.id === wanted);
-  if (builtin) return builtin;
+  if (builtin) {
+    return builtin;
+  }
 
   const found = (await readProviders()).providers.find((provider) => provider.id === wanted);
   if (!found) {

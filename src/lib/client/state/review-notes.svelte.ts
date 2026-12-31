@@ -6,7 +6,10 @@ import type { ReviewNote } from "#lib/common/types.ts";
  */
 export const review = $state({ notes: [] as ReviewNote[], missingSecrets: [] as string[] });
 
-export function setReview(notes: ReviewNote[], missingSecrets: string[]): void {
+export function setReview(
+  notes: ReviewNote[],
+  missingSecrets: string[],
+): void {
   review.notes = notes;
   review.missingSecrets = missingSecrets;
 }

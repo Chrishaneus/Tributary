@@ -17,9 +17,14 @@ const commands = (running = false): ListCommands => ({
   running: () => running,
 });
 
-const action = (entries: MenuEntry[], label: string) => {
+const action = (
+  entries: MenuEntry[],
+  label: string,
+) => {
   const entry = entries.find((entry) => entry.type === "action" && entry.label === label);
-  if (entry?.type !== "action") throw new Error(`no "${label}"`);
+  if (entry?.type !== "action") {
+    throw new Error(`no "${label}"`);
+  }
   return entry;
 };
 
@@ -30,7 +35,9 @@ describe("list menus", () => {
   it("opens, duplicates, exports and deletes a saved workflow", () => {
     const fakeCommands = commands();
     const entries = workflowMenu(workflow, { isOpen: false, hasDraft: false }, fakeCommands);
-    for (const label of ["Open", "Duplicate", "Export…", "Delete…"]) action(entries, label).run();
+    for (const label of ["Open", "Duplicate", "Export…", "Delete…"]) {
+      action(entries, label).run();
+    }
     expect(fakeCommands.openWorkflow).toHaveBeenCalledWith(workflow);
     expect(fakeCommands.duplicateWorkflow).toHaveBeenCalledWith(workflow);
     expect(fakeCommands.exportWorkflow).toHaveBeenCalledWith(workflow);

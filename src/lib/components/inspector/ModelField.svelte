@@ -59,7 +59,9 @@
   ]);
 
   const choice = $derived.by(() => {
-    if (showCustom) return CUSTOM;
+    if (showCustom) {
+      return CUSTOM;
+    }
     return value.trim() ? value : DEFAULT;
   });
 </script>

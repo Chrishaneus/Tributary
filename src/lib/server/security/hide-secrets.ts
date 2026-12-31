@@ -31,7 +31,9 @@ function formsOf(value: string): string[] {
     add(key.trim());
     // A SAS token's signature, which is what a server would quote.
     const itemSignal = new URLSearchParams(key.trim().replace(/^\?/, "")).get("sig");
-    if (itemSignal) add(itemSignal);
+    if (itemSignal) {
+      add(itemSignal);
+    }
   }
 
   if (value.trim().startsWith("{")) {
@@ -41,7 +43,9 @@ function formsOf(value: string): string[] {
         add(key.private_key);
         // The base64 body of the PEM, in case only that is quoted.
         const body = key.private_key.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
-        if (body) add(body);
+        if (body) {
+          add(body);
+        }
       }
     } catch {
       // Not JSON.
@@ -56,7 +60,9 @@ function formsOf(value: string): string[] {
  * read once, when it's made, from `env` (by default the environment and .env).
  */
 export function secretHider(env: Record<string, string | undefined> = process.env): (text: string) => string {
-  if (env === process.env) ensureEnvLoaded();
+  if (env === process.env) {
+    ensureEnvLoaded();
+  }
   const forms = Object.entries(env)
     .filter(([key, value]) => key.startsWith(SECRET_PREFIX) && value)
     .flatMap(([key, value]) =>
@@ -64,21 +70,32 @@ export function secretHider(env: Record<string, string | undefined> = process.en
     )
     // Longest first, so a password inside a URL doesn't break up the URL's own replacement.
     .sort((first, second) => second.form.length - first.form.length);
-  if (!forms.length) return (text) => text;
+  if (!forms.length) {
+    return (text) => text;
+  }
 
   return (text) => {
     let result = text;
     for (const { form, label } of forms) {
-      if (result.includes(form)) result = result.split(form).join(label);
+      if (result.includes(form)) {
+        result = result.split(form).join(label);
+      }
     }
     return result;
   };
 }
 
 /** A copy of `value` with secrets hidden in every string inside it. */
-export function hideSecretsIn<T>(value: T, hide: (text: string) => string): T {
-  if (typeof value === "string") return hide(value) as T;
-  if (Array.isArray(value)) return value.map((item) => hideSecretsIn(item, hide)) as T;
+export function hideSecretsIn<T>(
+  value: T,
+  hide: (text: string) => string,
+): T {
+  if (typeof value === "string") {
+    return hide(value) as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => hideSecretsIn(item, hide)) as T;
+  }
 
   if (value && typeof value === "object") {
     return Object.fromEntries(Object.entries(value).map(([key, value]) => [key, hideSecretsIn(value, hide)])) as T;

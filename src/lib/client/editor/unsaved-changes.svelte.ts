@@ -18,7 +18,9 @@ export class UnsavedChanges {
     this.#baseline = snapshot();
 
     $effect(() => {
-      if (!this.dirty) return;
+      if (!this.dirty) {
+        return;
+      }
       const warn = (event: BeforeUnloadEvent) => event.preventDefault();
       window.addEventListener("beforeunload", warn);
       return () => window.removeEventListener("beforeunload", warn);

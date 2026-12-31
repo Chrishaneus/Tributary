@@ -18,10 +18,14 @@ export interface Usage {
 
 /** Estimated cost in dollars, or null when the model's price isn't known. */
 export function estimateCost(usage: Usage): number | null {
-  if (usage.providerKind && !["anthropic", "claude-code", "foundry"].includes(usage.providerKind)) return null;
+  if (usage.providerKind && !["anthropic", "claude-code", "foundry"].includes(usage.providerKind)) {
+    return null;
+  }
 
   const price = PRICES[usage.model];
-  if (!price) return null;
+  if (!price) {
+    return null;
+  }
 
   return (
     (usage.inputTokens * price.input +
@@ -47,7 +51,14 @@ export interface RunTotals {
 export function totalUsage(metas: (Record<string, unknown> | undefined)[]): RunTotals {
   const totals: RunTotals = { calls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cost: 0, partial: false };
   for (const meta of metas) {
-    if (!meta || meta.mock || typeof meta.outputTokens !== "number" || typeof meta.model !== "string") continue;
+    if (
+      !meta ||
+      meta.mock ||
+      typeof meta.outputTokens !== "number" ||
+      typeof meta.model !== "string"
+    ) {
+      continue;
+    }
 
     const usage: Usage = {
       model: meta.model,
@@ -74,7 +85,11 @@ export function totalUsage(metas: (Record<string, unknown> | undefined)[]): RunT
 }
 
 export function formatDollars(amount: number): string {
-  if (amount === 0) return "$0";
-  if (amount < 0.01) return "under $0.01";
+  if (amount === 0) {
+    return "$0";
+  }
+  if (amount < 0.01) {
+    return "under $0.01";
+  }
   return `$${amount.toFixed(2)}`;
 }

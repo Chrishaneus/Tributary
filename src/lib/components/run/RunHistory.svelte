@@ -24,14 +24,18 @@
   $effect(() => {
     // Reload when the panel opens, the workflow changes, or a run finishes.
     void refreshKey;
-    if (!open || !isSaved) return;
+    if (!open || !isSaved) {
+      return;
+    }
 
     // An answer for a workflow that's no longer open is ignored, so it can't replace the current list.
     let current = true;
     api
       .listRuns(workflowId)
       .then((list) => {
-        if (!current) return;
+        if (!current) {
+          return;
+        }
         runs = list;
         error = "";
       })

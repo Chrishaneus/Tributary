@@ -24,8 +24,13 @@ export class ProviderError extends Error {
 export const PROVIDER_POLICY: NetworkPolicy = { blockPrivate: false, allowedHosts: [] };
 
 /** Reads a server-sent events body, calling `onData` with each event's data. */
-export async function readEvents(response: Response, onData: (data: string) => void): Promise<void> {
-  if (!response.body) return;
+export async function readEvents(
+  response: Response,
+  onData: (data: string) => void,
+): Promise<void> {
+  if (!response.body) {
+    return;
+  }
 
   const decoder = new TextDecoder();
   let buffer = "";
@@ -36,7 +41,9 @@ export async function readEvents(response: Response, onData: (data: string) => v
       .filter((line) => line.startsWith("data:"))
       .map((line) => line.slice(5).replace(/^ /, ""))
       .join("\n");
-    if (data) onData(data);
+    if (data) {
+      onData(data);
+    }
   };
 
   for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
@@ -48,18 +55,27 @@ export async function readEvents(response: Response, onData: (data: string) => v
     }
   }
 
-  if (buffer.trim()) flush(buffer);
+  if (buffer.trim()) {
+    flush(buffer);
+  }
 }
 
 /** What to check after a failed reply, as a sentence to add to its error, or nothing. */
 function failureHint(status: number): string {
-  if (status === 401 || status === 403) return " Check the provider's API key under Settings › Providers.";
-  if (status === 404) return " The model may not exist on this provider.";
+  if (status === 401 || status === 403) {
+    return " Check the provider's API key under Settings › Providers.";
+  }
+  if (status === 404) {
+    return " The model may not exist on this provider.";
+  }
   return "";
 }
 
 /** The error message of a failed reply: the provider's own words when it gives them. */
-export async function failure(response: Response, name: string): Promise<ProviderError> {
+export async function failure(
+  response: Response,
+  name: string,
+): Promise<ProviderError> {
   const reply = await readReply(response).catch(() => ({ text: "", data: {} }));
   const message = errorDetail(reply, 300);
   return new ProviderError(
@@ -80,7 +96,9 @@ export async function runChatModel({
   onText: (delta: string) => void;
   signal: AbortSignal;
 }): Promise<ChatReply> {
-  if (!request.model.trim()) throw new Error("Choose the model to use.");
+  if (!request.model.trim()) {
+    throw new Error("Choose the model to use.");
+  }
 
   if (provider.kind === "openai") {
     const { chatOpenAI } = await import("#lib/server/providers/openai.ts");

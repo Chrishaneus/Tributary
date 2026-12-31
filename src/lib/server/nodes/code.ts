@@ -14,7 +14,9 @@ let engine: Promise<QuickJSWASMModule> | undefined;
 
 /** What the code returned, as the node's output text. */
 function resultText(value: unknown): string {
-  if (value === undefined || value === null) return "";
+  if (value === undefined || value === null) {
+    return "";
+  }
   return typeof value === "string" ? value : JSON.stringify(value, null, 2);
 }
 
@@ -23,7 +25,11 @@ function resultText(value: unknown): string {
  * Node, files or the network, and it's stopped when it runs too long or uses too much memory.
  * The code sees `input` (text) and `data` (the input parsed as JSON, or null); what it returns is the output.
  */
-export async function runCode(source: string, input: string, timeoutSeconds: number): Promise<TextResult> {
+export async function runCode(
+  source: string,
+  input: string,
+  timeoutSeconds: number,
+): Promise<TextResult> {
   const QuickJS = await (engine ??= newQuickJSWASMModuleFromVariant(engineFile));
   const runtime = QuickJS.newRuntime();
   runtime.setMemoryLimit(MEMORY_LIMIT_MB * 1024 * 1024);
@@ -103,8 +109,12 @@ function describe(
     | string,
   timeoutSeconds: number,
 ): string {
-  if (typeof error === "string") return error;
-  if (error.message === "interrupted") return `The code ran longer than ${timeoutSeconds} seconds and was stopped.`;
+  if (typeof error === "string") {
+    return error;
+  }
+  if (error.message === "interrupted") {
+    return `The code ran longer than ${timeoutSeconds} seconds and was stopped.`;
+  }
 
   if (error.message === "out of memory") {
     return `The code used more than ${MEMORY_LIMIT_MB} MB of memory and was stopped.`;

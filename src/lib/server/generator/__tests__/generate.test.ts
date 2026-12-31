@@ -33,12 +33,21 @@ const { likelyKinds, NODE_GUIDE, workflowFormat } = await import("#lib/server/ge
 const { streamed } = await import("#lib/server/generator/stream.ts");
 
 const signal = () => new AbortController().signal;
-const node = (id: string, kind: string, config: Record<string, unknown> = {}, label = id) => ({
+const node = (
+  id: string,
+  kind: string,
+  config: Record<string, unknown> = {},
+  label = id,
+) => ({
   id,
   data: { kind, label, config },
 });
 
-const edge = (source: string, target: string, sourceHandle: string | null = null) => ({
+const edge = (
+  source: string,
+  target: string,
+  sourceHandle: string | null = null,
+) => ({
   id: `${source}-${target}`,
   source,
   target,
@@ -89,7 +98,9 @@ describe("generating a workflow", () => {
   it("opens a good reply laid out, with the model's review notes, a note on sending without approval, and missing secrets", async () => {
     replies.push(JSON.stringify(good));
     const result = await generateWorkflow({ description: "Post the newest item of my feed to Slack" }, signal());
-    if (result.kind !== "workflow") throw new Error("expected a workflow");
+    if (result.kind !== "workflow") {
+      throw new Error("expected a workflow");
+    }
 
     expect(result.workflow.nodes.map((node) => node.id)).toEqual(["trigger", "feed", "post", "done"]);
 
@@ -138,7 +149,9 @@ describe("generating a workflow", () => {
 
     const result = await generateWorkflow({ description: "feed to slack please" }, signal());
     expect(result).toMatchObject({ kind: "workflow", attempts: 3 });
-    if (result.kind === "workflow") expect(result.problems.length).toBeGreaterThan(0);
+    if (result.kind === "workflow") {
+      expect(result.problems.length).toBeGreaterThan(0);
+    }
 
     replies.push("I can't do that.", "Still no.", "No.");
     await expect(generateWorkflow({ description: "feed to slack please" }, signal())).rejects.toThrow(
@@ -191,7 +204,9 @@ describe("generating a workflow", () => {
     replies.push(JSON.stringify(changed));
 
     const result = await generateWorkflow({ description: "Ask before posting", current }, signal());
-    if (result.kind !== "workflow") throw new Error("expected a workflow");
+    if (result.kind !== "workflow") {
+      throw new Error("expected a workflow");
+    }
 
     expect(result.workflow.nodes.find((node) => node.id === "feed")?.position).toEqual({ x: 100, y: 7 });
     expect(result.workflow).not.toHaveProperty("schedule");

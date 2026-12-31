@@ -33,7 +33,9 @@ export async function executeForEach({
     throw new Error('"Run once per item" needs a JSON list as input. Put a Split node before this one.');
   }
 
-  if (!Array.isArray(items)) throw new Error('"Run once per item" needs a JSON list as input, not a single value.');
+  if (!Array.isArray(items)) {
+    throw new Error('"Run once per item" needs a JSON list as input, not a single value.');
+  }
 
   const results: unknown[] = new Array(items.length);
   const metas: (Record<string, unknown> | undefined)[] = [];
@@ -87,8 +89,13 @@ export async function executeForEach({
 }
 
 /** Claude JSON replies go into the result list as objects, not as quoted strings. */
-export function parseIfJson(node: WorkflowNode, output: string): unknown {
-  if (node.data.kind !== "claude" || node.data.config.outputFormat !== "json") return output;
+export function parseIfJson(
+  node: WorkflowNode,
+  output: string,
+): unknown {
+  if (node.data.kind !== "claude" || node.data.config.outputFormat !== "json") {
+    return output;
+  }
   try {
     return JSON.parse(output);
   } catch {

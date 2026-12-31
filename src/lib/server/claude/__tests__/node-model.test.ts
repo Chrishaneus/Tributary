@@ -7,8 +7,10 @@ import type { RunContext } from "#lib/server/engine/types.ts";
 const list = vi.hoisted(() => ({ value: { models: [], source: "builtin" } as ModelList }));
 vi.mock("#lib/server/claude/models.ts", () => ({ listModels: async () => list.value }));
 
-const context = (defaultModel?: string, outputs: Record<string, string> = {}) =>
-  ({ outputs: new Map(Object.entries(outputs)), workflow: { id: "w", name: "W", defaultModel } }) as RunContext;
+const context = (
+  defaultModel?: string,
+  outputs: Record<string, string> = {},
+) => ({ outputs: new Map(Object.entries(outputs)), workflow: { id: "w", name: "W", defaultModel } }) as RunContext;
 
 beforeEach(() => {
   list.value = { models: [], source: "builtin" };

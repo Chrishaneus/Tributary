@@ -32,7 +32,9 @@ export const GET: RequestHandler = async ({ request }) => {
 
 /** Adds a server. */
 export const POST: RequestHandler = async ({ request }) => {
-  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) return refused();
+  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) {
+    return refused();
+  }
   try {
     return json(await saveServer(await request.json().catch(() => null)), { status: 201 });
   } catch (error) {

@@ -26,11 +26,15 @@ function renameIn(
   const visit = (value: unknown): unknown => {
     if (typeof value === "string") {
       const next = value.replace(pattern, `{{inputs.${to.trim()}}}`);
-      if (next !== value) changed = true;
+      if (next !== value) {
+        changed = true;
+      }
       return next;
     }
 
-    if (Array.isArray(value)) return value.map(visit);
+    if (Array.isArray(value)) {
+      return value.map(visit);
+    }
 
     if (value && typeof value === "object") {
       return Object.fromEntries(Object.entries(value).map(([key, value]) => [key, visit(value)]));
@@ -47,7 +51,10 @@ function renameIn(
  * Each node's name, to pass to followRenames next time. An emptied name (while typing a new one) keeps the
  * one before, so placeholders follow the new name.
  */
-export function knownLabels(nodes: RenamableNode[], previous?: Map<string, string>): Map<string, string> {
+export function knownLabels(
+  nodes: RenamableNode[],
+  previous?: Map<string, string>,
+): Map<string, string> {
   return new Map(
     nodes.map((node) => [node.id, node.data.label.trim() ? node.data.label : (previous?.get(node.id) ?? "")]),
   );
@@ -83,10 +90,14 @@ export function followRenames<N extends RenamableNode>(
     for (const target of targets) {
       const list: N[] = result ?? nodes;
       const index = list.findIndex((node) => node.id === target);
-      if (index === -1) continue;
+      if (index === -1) {
+        continue;
+      }
 
       const { config, changed } = renameIn(list[index].data.config, before, after);
-      if (!changed) continue;
+      if (!changed) {
+        continue;
+      }
 
       result = list.map((node, i) => (i === index ? ({ ...node, data: { ...node.data, config } } as N) : node));
     }

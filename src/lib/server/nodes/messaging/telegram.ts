@@ -46,7 +46,9 @@ async function botCall({
   );
 
   const { text, data } = await readReply<BotReply>(response);
-  if (data.ok) return data.result;
+  if (data.ok) {
+    return data.result;
+  }
 
   const code = data.error_code ?? response.status;
   const description = data.description ?? (text.slice(0, 200) || "no reason given");
@@ -131,7 +133,9 @@ export async function runTelegram({
   }
 
   const text = filled.text.trim();
-  if (!text) throw new Error("The message is empty.");
+  if (!text) {
+    throw new Error("The message is empty.");
+  }
 
   if (config.parseMode === "none" && [...text].length > TELEGRAM_TEXT_LIMIT) {
     throw new Error(
@@ -140,7 +144,9 @@ export async function runTelegram({
   }
 
   const replyTo = filled.replyTo.trim();
-  if (replyTo && !/^\d+$/.test(replyTo)) throw new Error("The message to reply to must be its id, a number.");
+  if (replyTo && !/^\d+$/.test(replyTo)) {
+    throw new Error("The message to reply to must be its id, a number.");
+  }
 
   const sent = (await botCall({
     token,

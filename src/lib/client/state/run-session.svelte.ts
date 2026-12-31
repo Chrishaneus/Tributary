@@ -11,7 +11,11 @@ type EventOf<Type extends RunEvent["type"]> = Extract<RunEvent, { type: Type }>;
 const now = () => new Date().toLocaleTimeString();
 
 /** A tool call's log entry, which opens to its arguments and result. */
-export function toolCallEntry(label: string, call: ToolCallRecord, time: string): RunLogEntry {
+export function toolCallEntry(
+  label: string,
+  call: ToolCallRecord,
+  time: string,
+): RunLogEntry {
   const firstLine = call.ok ? "" : `: ${(call.result ?? "").split("\n")[0].slice(0, 120)}`;
   return {
     time,
@@ -47,7 +51,10 @@ export class RunSession {
     this.outputs = {};
   }
 
-  async start(workflow: Workflow, input: string) {
+  async start(
+    workflow: Workflow,
+    input: string,
+  ) {
     const controller = new AbortController();
     this.#abort = controller;
     this.running = true;
@@ -71,7 +78,10 @@ export class RunSession {
   }
 
   /** Shows a past run's node statuses and outputs. `currentNodeIds` are the nodes now on the canvas. */
-  show(record: RunRecord, currentNodeIds: string[]) {
+  show(
+    record: RunRecord,
+    currentNodeIds: string[],
+  ) {
     resetRunState();
 
     for (const [id, node] of Object.entries(record.nodes)) {
@@ -106,12 +116,18 @@ export class RunSession {
     ];
   }
 
-  #write(text: string, kind: RunLogEntry["kind"] = "info") {
+  #write(
+    text: string,
+    kind: RunLogEntry["kind"] = "info",
+  ) {
     this.log = [...this.log, { time: now(), text, kind }];
   }
 
   /** Changes a node's state, keeping what it isn't told to change. */
-  #update(nodeId: string, change: Partial<NodeRunState> | ((state: NodeRunState) => Partial<NodeRunState>)) {
+  #update(
+    nodeId: string,
+    change: Partial<NodeRunState> | ((state: NodeRunState) => Partial<NodeRunState>),
+  ) {
     const state = runState[nodeId] ?? { status: "running", output: "" };
     runState[nodeId] = { ...state, ...(typeof change === "function" ? change(state) : change) };
   }
@@ -124,7 +140,10 @@ export class RunSession {
     }
   }
 
-  #handleNode(event: Extract<RunEvent, { nodeId: string }>, label: string) {
+  #handleNode(
+    event: Extract<RunEvent, { nodeId: string }>,
+    label: string,
+  ) {
     const { nodeId } = event;
     switch (event.type) {
       case "node-start":
@@ -151,7 +170,9 @@ export class RunSession {
         break;
       case "node-progress":
         // A node that waited for approval (an Agent's tool call) goes on working.
-        if (runState[nodeId]?.status === "waiting") this.#update(nodeId, { status: "running" });
+        if (runState[nodeId]?.status === "waiting") {
+          this.#update(nodeId, { status: "running" });
+        }
         this.#write(`${label}: ${event.text}`);
         break;
       case "node-tool-call":
@@ -168,7 +189,15 @@ export class RunSession {
     }
   }
 
-  #endNode({ nodeId, output, meta, branch }: EventOf<"node-end">, label: string) {
+  #endNode(
+    {
+      nodeId,
+      output,
+      meta,
+      branch,
+    }: EventOf<"node-end">,
+    label: string,
+  ) {
     const { input, thinking, toolCalls } = runState[nodeId] ?? {};
     runState[nodeId] = { status: "success", input, output, thinking, toolCalls, meta, branch };
 
@@ -179,10 +208,19 @@ export class RunSession {
       from: string;
       to: string;
     }[];
-    for (const { from, to } of fallbacks) this.#write(`${label}: ${from} declined, so ${to} answered instead`);
+    for (const { from, to } of fallbacks) {
+      this.#write(`${label}: ${from} declined, so ${to} answered instead`);
+    }
   }
 
-  #failNode({ nodeId, error, handled }: EventOf<"node-error">, label: string) {
+  #failNode(
+    {
+      nodeId,
+      error,
+      handled,
+    }: EventOf<"node-error">,
+    label: string,
+  ) {
     const { input, toolCalls } = runState[nodeId] ?? {};
     const branch = handled ? { branch: ERROR_BRANCH } : {};
     runState[nodeId] = { status: "error", input, toolCalls, output: "", error, ...branch };

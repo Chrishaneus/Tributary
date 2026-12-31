@@ -11,7 +11,10 @@ test.skip(
 const MODEL = "claude-opus-5-5";
 
 /** Opens a workflow in the editor by importing it, as a person would. */
-async function open(page: Page, workflow: object) {
+async function open(
+  page: Page,
+  workflow: object,
+) {
   await page.goto("/");
   await page.locator('input[type="file"]').setInputFiles({
     name: "workflow.json",
@@ -30,7 +33,10 @@ async function run(page: Page) {
   expect(text, (await page.locator(".log").textContent()) ?? "").toMatch(/Run complete/);
 }
 
-const result = (page: Page, label: string) => page.locator(".result", { hasText: label }).locator("pre");
+const result = (
+  page: Page,
+  label: string,
+) => page.locator(".result", { hasText: label }).locator("pre");
 
 const trigger = (sampleInput: string) => ({
   id: "t",
@@ -38,7 +44,10 @@ const trigger = (sampleInput: string) => ({
   data: { kind: "trigger", label: "Start", config: { sampleInput } },
 });
 
-const output = (id: string, y = 0) => ({
+const output = (
+  id: string,
+  y = 0,
+) => ({
   id,
   position: { x: 600, y },
   data: { kind: "output", label: id, config: { label: id } },

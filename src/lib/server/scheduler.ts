@@ -26,9 +26,13 @@ function runTimeLimit(): number | undefined {
 /** Stops a workflow's job and any of its runs under way. */
 function endJob(workflowId: string): void {
   const job = jobs.get(workflowId);
-  if (!job) return;
+  if (!job) {
+    return;
+  }
   job.cron.stop();
-  for (const run of job.running) run.abort();
+  for (const run of job.running) {
+    run.abort();
+  }
   jobs.delete(workflowId);
 }
 
@@ -39,7 +43,9 @@ function endJob(workflowId: string): void {
 export function syncSchedule(workflow: Workflow): void {
   endJob(workflow.id);
   const schedule = workflow.schedule;
-  if (!schedule?.enabled || !schedule.cron.trim()) return;
+  if (!schedule?.enabled || !schedule.cron.trim()) {
+    return;
+  }
 
   const running = new Set<AbortController>();
   try {
@@ -76,7 +82,9 @@ export function stopSchedule(workflowId: string): void {
 
 /** Stops every schedule and its run under way (when the server stops). */
 export function stopAllSchedules(): void {
-  for (const workflowId of [...jobs.keys()]) endJob(workflowId);
+  for (const workflowId of [...jobs.keys()]) {
+    endJob(workflowId);
+  }
 }
 
 /**
@@ -84,22 +92,33 @@ export function stopAllSchedules(): void {
  * schedule changing, or the workflow being deleted); SCHEDULED_RUN_TIMEOUT_MINUTES limits how long it may
  * take. Problems are logged: a scheduled run has no one watching.
  */
-export async function runScheduled(workflowId: string, signal: AbortSignal = new AbortController().signal) {
+export async function runScheduled(
+  workflowId: string,
+  signal: AbortSignal = new AbortController().signal,
+) {
   const saved = await getWorkflow(workflowId);
-  if (!saved?.schedule?.enabled) return stopSchedule(workflowId);
+  if (!saved?.schedule?.enabled) {
+    return stopSchedule(workflowId);
+  }
 
   const workflow = await loadSavedWorkflow(workflowId);
   const input = saved.schedule.input;
   const limit = runTimeLimit();
   const runSignal = limit ? AbortSignal.any([signal, AbortSignal.timeout(limit)]) : signal;
   const summary = await runAndRecord({ workflow, input, trigger: "schedule", signal: runSignal });
-  if (!summary.ok) console.error(`Scheduled run of "${workflow.name}" failed: ${summary.error}`);
+  if (!summary.ok) {
+    console.error(`Scheduled run of "${workflow.name}" failed: ${summary.error}`);
+  }
 }
 
 /** Starts the jobs of every saved workflow with a schedule. Called once when the server starts. */
 export async function startScheduler(): Promise<void> {
-  for (const workflow of await listWorkflows()) syncSchedule(workflow);
-  if (jobs.size) console.log(`Scheduled ${jobs.size} workflow${jobs.size === 1 ? "" : "s"}.`);
+  for (const workflow of await listWorkflows()) {
+    syncSchedule(workflow);
+  }
+  if (jobs.size) {
+    console.log(`Scheduled ${jobs.size} workflow${jobs.size === 1 ? "" : "s"}.`);
+  }
 }
 
 /** Runs a workflow's schedule now, as a tick would (for tests, and a future "run now"). */

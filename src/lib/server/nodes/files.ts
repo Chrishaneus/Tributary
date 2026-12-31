@@ -18,7 +18,9 @@ export async function resolveInside(relative: string): Promise<string> {
     throw new Error("Use a path inside the files folder, not an absolute path.");
   }
 
-  if (cleaned.split("/").includes("..")) throw new Error('Paths may not contain "..".');
+  if (cleaned.split("/").includes("..")) {
+    throw new Error('Paths may not contain "..".');
+  }
 
   const root = filesRoot();
   await mkdir(root, { recursive: true });
@@ -63,15 +65,23 @@ export async function runFile({
   switch (config.action) {
     case "read": {
       const info = await stat(target).catch(() => null);
-      if (!info?.isFile()) throw new Error(`There's no file "${label(target)}".`);
-      if (info.size > MAX_BYTES) throw new Error(`"${label(target)}" is larger than 5 MB.`);
+      if (!info?.isFile()) {
+        throw new Error(`There's no file "${label(target)}".`);
+      }
+      if (info.size > MAX_BYTES) {
+        throw new Error(`"${label(target)}" is larger than 5 MB.`);
+      }
       return { text: await readFile(target, "utf8"), meta: { path: label(target), bytes: info.size } };
     }
     case "write":
     case "append": {
       const bytes = Buffer.byteLength(content);
-      if (bytes > MAX_BYTES) throw new Error("The content is larger than 5 MB.");
-      if (target === (await realpath(filesRoot()))) throw new Error("Enter a file name.");
+      if (bytes > MAX_BYTES) {
+        throw new Error("The content is larger than 5 MB.");
+      }
+      if (target === (await realpath(filesRoot()))) {
+        throw new Error("Enter a file name.");
+      }
 
       await mkdir(path.dirname(target), { recursive: true });
 
@@ -85,7 +95,9 @@ export async function runFile({
     }
     case "list": {
       const info = await stat(target).catch(() => null);
-      if (!info?.isDirectory()) throw new Error(`There's no folder "${label(target)}".`);
+      if (!info?.isDirectory()) {
+        throw new Error(`There's no folder "${label(target)}".`);
+      }
 
       const entries = await readdir(target, { withFileTypes: true });
       const items = await Promise.all(

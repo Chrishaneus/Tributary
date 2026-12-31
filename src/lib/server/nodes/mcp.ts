@@ -8,7 +8,10 @@ import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 const ONE_PLACEHOLDER = /^\{\{\s*[\w.-]+\s*\}\}$/;
 
 /** The JSON type a tool's input schema gives a property, if it gives one. */
-function propertyType(schema: McpTool["inputSchema"] | undefined, key: string): string | undefined {
+function propertyType(
+  schema: McpTool["inputSchema"] | undefined,
+  key: string,
+): string | undefined {
   const type = (schema?.properties?.[key] as { type?: unknown } | undefined)?.type;
   return typeof type === "string" ? type : undefined;
 }
@@ -30,14 +33,25 @@ export function fillArguments(
     throw new Error(`The arguments aren't valid JSON: ${(error as Error).message}`, { cause: error });
   }
 
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+  if (
+    typeof parsed !== "object" ||
+    parsed === null ||
+    Array.isArray(parsed)
+  ) {
     throw new Error("The arguments must be a JSON object, such as {}.");
   }
 
-  const fill = (value: unknown, type?: string): unknown => {
+  const fill = (
+    value: unknown,
+    type?: string,
+  ): unknown => {
     if (typeof value === "string") {
       const text = render(value);
-      if (ONE_PLACEHOLDER.test(value.trim()) && type && type !== "string") {
+      if (
+        ONE_PLACEHOLDER.test(value.trim()) &&
+        type &&
+        type !== "string"
+      ) {
         try {
           return JSON.parse(text);
         } catch {
@@ -48,7 +62,9 @@ export function fillArguments(
       return text;
     }
 
-    if (Array.isArray(value)) return value.map((item) => fill(item));
+    if (Array.isArray(value)) {
+      return value.map((item) => fill(item));
+    }
 
     if (typeof value === "object" && value !== null) {
       return Object.fromEntries(Object.entries(value).map(([key, value]) => [key, fill(value)]));
@@ -79,7 +95,9 @@ export async function runMcpTool({
   policy: NetworkPolicy;
   onToolCall?: (call: ToolCallRecord) => void;
 }): Promise<TextResult> {
-  if (!config.server.trim()) throw new Error("Pick an MCP server.");
+  if (!config.server.trim()) {
+    throw new Error("Pick an MCP server.");
+  }
 
   const options = {
     signal,
@@ -92,7 +110,9 @@ export async function runMcpTool({
   try {
     text = await call();
   } catch (error) {
-    if (!signal.aborted) onToolCall?.(toolCallRecord({ name, ok: false, input, result: (error as Error).message }));
+    if (!signal.aborted) {
+      onToolCall?.(toolCallRecord({ name, ok: false, input, result: (error as Error).message }));
+    }
     throw error;
   }
 
@@ -130,12 +150,16 @@ async function prepare({
   const { server } = config;
   if (config.action === "resource") {
     const uri = render(config.uri).trim();
-    if (!uri) throw new Error("The resource URI is empty.");
+    if (!uri) {
+      throw new Error("The resource URI is empty.");
+    }
     return { name: `${server} › read resource`, input: { uri }, call: () => readResource(server, uri, options) };
   }
 
   if (config.action === "prompt") {
-    if (!config.prompt.trim()) throw new Error("Pick a prompt.");
+    if (!config.prompt.trim()) {
+      throw new Error("Pick a prompt.");
+    }
 
     // Prompt arguments are text.
     const args = Object.fromEntries(
@@ -152,11 +176,15 @@ async function prepare({
     };
   }
 
-  if (!config.tool.trim()) throw new Error("Pick a tool.");
+  if (!config.tool.trim()) {
+    throw new Error("Pick a tool.");
+  }
 
   const tools = await listTools(server, policy);
   const tool = tools.find((tool) => tool.name === config.tool);
-  if (!tool) throw new Error(`The MCP server "${server}" has no tool called "${config.tool}".`);
+  if (!tool) {
+    throw new Error(`The MCP server "${server}" has no tool called "${config.tool}".`);
+  }
 
   const args = fillArguments(config.arguments, render, tool.inputSchema);
   return {

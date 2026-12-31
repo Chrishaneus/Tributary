@@ -20,10 +20,14 @@ export class UndoHistory<T> {
   /** Records a new state. Returns false when nothing changed. */
   record(state: T): boolean {
     const json = JSON.stringify(state);
-    if (json === this.#current) return false;
+    if (json === this.#current) {
+      return false;
+    }
 
     this.#past.push(this.#current);
-    if (this.#past.length > this.limit) this.#past.shift();
+    if (this.#past.length > this.limit) {
+      this.#past.shift();
+    }
     this.#current = json;
     this.#future = [];
     this.#sync();
@@ -33,7 +37,9 @@ export class UndoHistory<T> {
 
   undo(): T | undefined {
     const previous = this.#past.pop();
-    if (previous === undefined) return undefined;
+    if (previous === undefined) {
+      return undefined;
+    }
 
     this.#future.push(this.#current);
     this.#current = previous;
@@ -44,7 +50,9 @@ export class UndoHistory<T> {
 
   redo(): T | undefined {
     const next = this.#future.pop();
-    if (next === undefined) return undefined;
+    if (next === undefined) {
+      return undefined;
+    }
 
     this.#past.push(this.#current);
     this.#current = next;

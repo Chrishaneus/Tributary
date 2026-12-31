@@ -17,8 +17,11 @@ export interface SentCall {
   form?: Record<string, string>;
 }
 
-export const reply = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", ...headers } });
+export const reply = (
+  data: unknown,
+  status = 200,
+  headers: Record<string, string> = {},
+) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", ...headers } });
 
 export const open = { blockPrivate: false, allowedHosts: [] };
 export const signal = () => AbortSignal.timeout(10_000);
@@ -69,7 +72,9 @@ export function fakeNetwork() {
           return (!method || method === call.method) && call.url.startsWith(prefix);
         })
         .sort(([first], [second]) => second.length - first.length)[0];
-      if (!route) throw new Error(`No fake answer for ${call.method} ${call.url}`);
+      if (!route) {
+        throw new Error(`No fake answer for ${call.method} ${call.url}`);
+      }
 
       const [, answer] = route;
       return answer(call);

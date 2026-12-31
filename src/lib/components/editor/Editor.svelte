@@ -136,7 +136,9 @@
   $effect(() => {
     for (const node of workflow.nodes) {
       const provider = (node.data.config as { provider?: unknown }).provider;
-      if (typeof provider === "string" && provider.trim()) void loadModels(provider);
+      if (typeof provider === "string" && provider.trim()) {
+        void loadModels(provider);
+      }
     }
   });
   $effect(() => {
@@ -164,7 +166,9 @@
 
   /** Opens the settings over the editor; the desktop app's File → Settings sends this too. */
   function showSettingsPage() {
-    if (!page.state.settings) pushState(resolve("/settings"), { settings: true });
+    if (!page.state.settings) {
+      pushState(resolve("/settings"), { settings: true });
+    }
   }
 
   onMount(() => {
@@ -176,13 +180,17 @@
 
   function copyNodes(ids: Set<string>): boolean {
     const copied = clipboard.copy(workflow.nodes, workflow.edges, ids);
-    if (copied) flash(`Copied ${copied} node${copied === 1 ? "" : "s"}`);
+    if (copied) {
+      flash(`Copied ${copied} node${copied === 1 ? "" : "s"}`);
+    }
     return copied > 0;
   }
 
   function paste(at?: Point): boolean {
     const pasted = clipboard.paste(at);
-    if (!pasted) return false;
+    if (!pasted) {
+      return false;
+    }
 
     workflow.add(pasted);
     showSelected();
@@ -206,11 +214,15 @@
 
   /** Shows the side panel when there's one selected node to show the settings of. */
   function showSelected() {
-    if (workflow.selected) showPanel = true;
+    if (workflow.selected) {
+      showPanel = true;
+    }
   }
 
   function duplicateNodes(ids: Set<string>): boolean {
-    if (ids.size === 0) return false;
+    if (ids.size === 0) {
+      return false;
+    }
     workflow.duplicate(ids);
     showSelected();
     return true;
@@ -228,25 +240,44 @@
     copy: copyNodes,
     paste,
     canPaste: () => clipboard.hasClip,
-    addAfter: (from, kind, branch) => {
+    addAfter: (
+      from,
+      kind,
+      branch,
+    ) => {
       workflow.addAfter(from, kind, branch);
       showSelected();
     },
-    addAt: (kind, at) => addNode(kind, at),
-    setErrorBranch: (id, on) => workflow.setErrorBranch(id, on),
+    addAt: (
+      kind,
+      at,
+    ) => addNode(kind, at),
+    setErrorBranch: (
+      id,
+      on,
+    ) => workflow.setErrorBranch(id, on),
     disconnect: (ids) => workflow.disconnect(ids),
     remove: (ids) => workflow.remove(ids),
-    align: (ids, how) => workflow.align(ids, how),
+    align: (
+      ids,
+      how,
+    ) => workflow.align(ids, how),
     tidyUp,
     generate: () => (generator = "new"),
     fitView: () => flow.fitView({ padding: 0.2, duration: 300 }),
     selectAll: () => workflow.selectAll(),
-    insertOnEdge: (edgeId, kind) => {
+    insertOnEdge: (
+      edgeId,
+      kind,
+    ) => {
       workflow.insertOnEdge(edgeId, kind);
       showSelected();
     },
     removeEdge: (edgeId) => workflow.removeEdge(edgeId),
-    setModel: (ids, model) => {
+    setModel: (
+      ids,
+      model,
+    ) => {
       workflow.setModel(ids, model);
       flash(`Set the model of ${ids.size} node${ids.size === 1 ? "" : "s"}`);
     },
@@ -260,7 +291,11 @@
   const covered = $derived(Boolean(page.state.settings || generator));
 
   /** Applies a generated change to the open workflow, as one undo step. */
-  async function applyGenerated(generated: Omit<Workflow, "id">, notes: ReviewNote[], missingSecrets: string[]) {
+  async function applyGenerated(
+    generated: Omit<Workflow, "id">,
+    notes: ReviewNote[],
+    missingSecrets: string[],
+  ) {
     setReview(notes, missingSecrets);
     workflow.meta.name = generated.name;
     workflow.meta.description = generated.description;
@@ -300,7 +335,10 @@
   }) {
     event?.preventDefault();
     let { x, y } = event ?? { x: 0, y: 0 };
-    if ((x === 0 && y === 0) || !event) {
+    if (
+      (x === 0 && y === 0) ||
+      !event
+    ) {
       const box = element?.getBoundingClientRect();
       x = box ? box.left + 8 : window.innerWidth / 2;
       y = box ? box.bottom : window.innerHeight / 2;
@@ -319,14 +357,21 @@
         const data = latest().data;
         workflow.updateNodeData(node.id, { ...data, config: { ...data.config, ...patch } } as WorkflowNodeData);
       },
-      swapOutputs: (first, second) => workflow.swapOutputs(node.id, first, second),
+      swapOutputs: (
+        first,
+        second,
+      ) => workflow.swapOutputs(node.id, first, second),
       openSettings: async (field) => {
         selectNode(node.id);
-        if (!field) return;
+        if (!field) {
+          return;
+        }
 
         await tick();
         const input = document.getElementById(fieldId(node.id, field)) as HTMLInputElement | HTMLTextAreaElement | null;
-        if (!input) return;
+        if (!input) {
+          return;
+        }
 
         input.focus();
         input.setSelectionRange?.(input.value.length, input.value.length);
@@ -338,11 +383,15 @@
       confirm: (question) => confirm(question),
       sendTestMessage: async () => (await api.sendTestMessage(node.data.kind, latest().data.config)).message,
       run: () => {
-        if (!session.running) run();
+        if (!session.running) {
+          run();
+        }
       },
       openWorkflow: (id) => {
         const target = documents.find(id);
-        if (!target) return flash("That workflow isn't saved any more.");
+        if (!target) {
+          return flash("That workflow isn't saved any more.");
+        }
         void documents.open(target);
       },
       lastOutput: runState[node.id]?.output || undefined,
@@ -354,14 +403,21 @@
 
   // The selected node's own items and the common ones, for the "⋯" menu in its settings.
   const selectedMenu = $derived.by(() => {
-    if (!workflow.selected) return [];
+    if (!workflow.selected) {
+      return [];
+    }
     const context = menuContext(workflow.selected);
     return groups(ownEntries(context), commonEntries(context));
   });
 
-  function openNodeMenu(event: MouseEvent | null, node: FlowNode) {
+  function openNodeMenu(
+    event: MouseEvent | null,
+    node: FlowNode,
+  ) {
     // Right-click inside the rename field keeps the browser's menu (spelling, paste).
-    if ((event?.target as Element | null)?.closest?.("input, textarea")) return;
+    if ((event?.target as Element | null)?.closest?.("input, textarea")) {
+      return;
+    }
 
     const element = document.querySelector(`.svelte-flow__node[data-id="${CSS.escape(node.id)}"]`);
     const selectedNodes = workflow.nodes.filter((node) => node.selected);
@@ -396,7 +452,9 @@
   /** The Menu key or Shift+F10: the menu for the selected nodes. */
   function openMenuFromKeyboard(): boolean {
     const node = workflow.nodes.find((node) => node.selected);
-    if (!node) return false;
+    if (!node) {
+      return false;
+    }
 
     openNodeMenu(null, node);
     return true;
@@ -405,7 +463,9 @@
   const onKeydown = shortcutHandler({
     save: () => documents.save(),
     run: () => {
-      if (!session.running) run();
+      if (!session.running) {
+        run();
+      }
     },
     undo: () => workflow.undo(),
     redo: () => workflow.redo(),
@@ -414,7 +474,9 @@
     duplicate: () => duplicateNodes(workflow.selectedIds),
     selectAll: () => workflow.selectAll(),
     rename: () => {
-      if (!workflow.selected) return false;
+      if (!workflow.selected) {
+        return false;
+      }
       startRename(workflow.selected.id);
       return true;
     },
@@ -425,12 +487,17 @@
   function flash(text: string) {
     status = text;
     setTimeout(() => {
-      if (status === text) status = "";
+      if (status === text) {
+        status = "";
+      }
     }, 3000);
   }
 
   /** Adds a node: at a dropped position, or picked from the palette, after (and connected to) the selected node. */
-  function addNode(kind: NodeKind, position?: Point) {
+  function addNode(
+    kind: NodeKind,
+    position?: Point,
+  ) {
     if (position) {
       workflow.addAt(kind, position);
     } else {
@@ -444,7 +511,9 @@
   function onDrop(event: DragEvent) {
     event.preventDefault();
     const kind = event.dataTransfer?.getData(DRAG_TYPE) as NodeKind | undefined;
-    if (!kind || !(kind in NODE_META)) return;
+    if (!kind || !(kind in NODE_META)) {
+      return;
+    }
     addNode(kind, flow.screenToFlowPosition({ x: event.clientX - 100, y: event.clientY - 30 }));
   }
 
@@ -460,7 +529,10 @@
   }
 
   /** Copies text and says what was copied. */
-  async function copyText(text: string, what: string) {
+  async function copyText(
+    text: string,
+    what: string,
+  ) {
     try {
       await navigator.clipboard.writeText(text);
       flash(`Copied ${what}`);
@@ -481,7 +553,9 @@
     showRun: (runId) => showRun(runId),
     rerun: async (runId) => {
       runInput = (await api.getRun(workflow.meta.id, runId)).input;
-      if (!session.running) run();
+      if (!session.running) {
+        run();
+      }
     },
     copyRunInput: async (runId) => copyText((await api.getRun(workflow.meta.id, runId)).input, "the run's input"),
     copyText,
@@ -489,7 +563,11 @@
   };
 
   /** Opens a list menu at the pointer, or under the item when it's opened from the keyboard. */
-  function openListMenu(event: MouseEvent, label: string, entries: MenuEntry[]) {
+  function openListMenu(
+    event: MouseEvent,
+    label: string,
+    entries: MenuEntry[],
+  ) {
     openMenu({ event, element: event.currentTarget as Element | null, label, entries });
   }
 
@@ -542,7 +620,10 @@
       drafts={drafts.others}
       onopendraft={(draft) => documents.restoreDraft(draft)}
       ondiscarddraft={listCommands.discardDraft}
-      onworkflowmenu={(event, target) =>
+      onworkflowmenu={(
+        event,
+        target,
+      ) =>
         openListMenu(
           event,
           `${target.name} menu`,
@@ -555,8 +636,10 @@
             listCommands,
           ),
         )}
-      ondraftmenu={(event, draft) =>
-        openListMenu(event, `${draft.workflow.name} draft menu`, draftMenu(draft, listCommands))}
+      ondraftmenu={(
+        event,
+        draft,
+      ) => openListMenu(event, `${draft.workflow.name} draft menu`, draftMenu(draft, listCommands))}
       onaddnode={(kind) => addNode(kind)}
       ongenerate={() => (generator = "new")}
       onopen={(target) => documents.open(target)}
@@ -590,10 +673,18 @@
       {nodeTypes}
       {edgeTypes}
       onnodeclick={() => (showPanel = true)}
-      onnodecontextmenu={({ event, node }) => openNodeMenu(event, node)}
-      onselectioncontextmenu={({ event, nodes: chosen }) =>
-        openMenu({ event, label: "Selection menu", entries: selectionMenu(chosen, workflow.edges, commands) })}
-      onedgecontextmenu={({ event, edge }) => {
+      onnodecontextmenu={({
+        event,
+        node,
+      }) => openNodeMenu(event, node)}
+      onselectioncontextmenu={({
+        event,
+        nodes: chosen,
+      }) => openMenu({ event, label: "Selection menu", entries: selectionMenu(chosen, workflow.edges, commands) })}
+      onedgecontextmenu={({
+        event,
+        edge,
+      }) => {
         workflow.selectEdge(edge.id);
         openMenu({ event, label: "Connection menu", entries: edgeMenu(edge, workflow.nodes, commands) });
       }}
@@ -631,7 +722,10 @@
       bind:defaultModel={() => workflow.meta.defaultModel ?? "", (model) => (workflow.meta.defaultModel = model)}
       bind:schedule={workflow.meta.schedule}
       bind:mcp={workflow.meta.mcp}
-      onnodechange={(id, data) => workflow.updateNodeData(id, data)}
+      onnodechange={(
+        id,
+        data,
+      ) => workflow.updateNodeData(id, data)}
       nodeMenu={selectedMenu}
       onmenuerror={(message) => flash(message)}
       onnodedelete={(id) => workflow.remove(new Set([id]))}
@@ -639,7 +733,10 @@
       ontogglewebhook={(enabled) => documents.setWebhook(enabled)}
       onrun={run}
       onshowrun={showRun}
-      onrunmenu={(event, run) => openListMenu(event, "Run menu", runMenu(run, listCommands))}
+      onrunmenu={(
+        event,
+        run,
+      ) => openListMenu(event, "Run menu", runMenu(run, listCommands))}
     />
   {/if}
 </div>

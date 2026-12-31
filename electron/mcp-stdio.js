@@ -12,7 +12,13 @@ import { createInterface } from "node:readline";
  *   Imports the built app's handler; called once the settings are in place, since the app reads them as it loads.
  * @param {{ input?: NodeJS.ReadableStream; output?: NodeJS.WritableStream }} [streams]
  */
-export async function serveMcpOverStdio(loadHandler, { input = process.stdin, output = process.stdout } = {}) {
+export async function serveMcpOverStdio(
+  loadHandler,
+  {
+    input = process.stdin,
+    output = process.stdout,
+  } = {},
+) {
   // stdout carries the protocol, so anything the app logs goes to stderr.
   console.log = console.info = console.debug = (...args) => console.error(...args);
 
@@ -60,16 +66,25 @@ export async function serveMcpOverStdio(loadHandler, { input = process.stdin, ou
         },
         body: line,
       });
-      if (response.status === 202) return;
+      if (response.status === 202) {
+        return;
+      }
 
       const body = await response.json().catch(() => null);
-      if (body && ("result" in body || "error" in body)) return write(body);
+      if (
+        body &&
+        ("result" in body || "error" in body)
+      ) {
+        return write(body);
+      }
 
       if (id !== null) {
         write({ jsonrpc: "2.0", id, error: { code: -32603, message: body?.message ?? `HTTP ${response.status}` } });
       }
     } catch (error) {
-      if (id !== null) write({ jsonrpc: "2.0", id, error: { code: -32603, message: String(error) } });
+      if (id !== null) {
+        write({ jsonrpc: "2.0", id, error: { code: -32603, message: String(error) } });
+      }
     }
   }
 
@@ -77,7 +92,9 @@ export async function serveMcpOverStdio(loadHandler, { input = process.stdin, ou
   const pending = new Set();
   const lines = createInterface({ input, crlfDelay: Infinity });
   lines.on("line", (line) => {
-    if (!line.trim()) return;
+    if (!line.trim()) {
+      return;
+    }
     const done = relay(line).finally(() => pending.delete(done));
     pending.add(done);
   });

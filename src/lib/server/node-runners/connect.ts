@@ -20,13 +20,19 @@ import { runGit } from "#lib/server/nodes/git/index.ts";
 import { runHttp } from "#lib/server/nodes/http.ts";
 import { runMcpTool } from "#lib/server/nodes/mcp.ts";
 
-async function runHttpNode(config: HttpConfig, run: NodeRun): Promise<NodeResult> {
+async function runHttpNode(
+  config: HttpConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { input, outputs, signal, variables } = run;
   const result = await runHttp({ config, input, outputs, signal, variables });
   return { output: result.text, meta: result.meta };
 }
 
-async function runGitNode(config: GitConfig, run: NodeRun): Promise<NodeResult> {
+async function runGitNode(
+  config: GitConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { signal, fill } = run;
   const result = await runGit(
     {
@@ -55,7 +61,10 @@ async function runGitNode(config: GitConfig, run: NodeRun): Promise<NodeResult> 
   return { output: result.text, meta: result.meta };
 }
 
-async function runMcpNode(config: McpConfig, run: NodeRun): Promise<NodeResult> {
+async function runMcpNode(
+  config: McpConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { node, context, signal, fill } = run;
   const result = await runMcpTool({
     config,
@@ -67,13 +76,19 @@ async function runMcpNode(config: McpConfig, run: NodeRun): Promise<NodeResult> 
   return { output: result.text, meta: result.meta };
 }
 
-async function runRssNode(config: RssConfig, run: NodeRun): Promise<NodeResult> {
+async function runRssNode(
+  config: RssConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { signal, fill } = run;
   const result = await readFeed({ url: fill(config.url), limit: config.limit, signal, policy: networkPolicy() });
   return { output: result.text, meta: result.meta };
 }
 
-async function runBrowserNode(config: BrowserConfig, run: NodeRun): Promise<NodeResult> {
+async function runBrowserNode(
+  config: BrowserConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { signal, fill } = run;
   const result = await runBrowser({
     request: {
@@ -90,14 +105,20 @@ async function runBrowserNode(config: BrowserConfig, run: NodeRun): Promise<Node
   return { output: result.text, meta: result.meta };
 }
 
-async function runDatabaseNode(config: DatabaseConfig, run: NodeRun): Promise<NodeResult> {
+async function runDatabaseNode(
+  config: DatabaseConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { signal, fill } = run;
   const params = parseParams(fill(config.params));
   const result = await runQuery({ config, params, signal, policy: networkPolicy() });
   return { output: result.text, meta: result.meta };
 }
 
-async function runFileNode(config: FileConfig, run: NodeRun): Promise<NodeResult> {
+async function runFileNode(
+  config: FileConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
   const { input, fill } = run;
   const result = await runFile({ config, filePath: fill(config.path), content: fill(config.content), input });
   return { output: result.text, meta: result.meta };

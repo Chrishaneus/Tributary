@@ -4,13 +4,21 @@ import { createSession, passwordMatches, safeNext, SESSION_COOKIE } from "#lib/s
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = ({ url }) => {
-  if (!APP_PASSWORD) redirect(303, "/");
+  if (!APP_PASSWORD) {
+    redirect(303, "/");
+  }
   return { next: safeNext(url.searchParams.get("next")) };
 };
 
 export const actions: Actions = {
-  default: async ({ request, cookies, url }) => {
-    if (!APP_PASSWORD) redirect(303, "/");
+  default: async ({
+    request,
+    cookies,
+    url,
+  }) => {
+    if (!APP_PASSWORD) {
+      redirect(303, "/");
+    }
     const form = await request.formData();
     const attempt = String(form.get("password") ?? "");
     if (!passwordMatches(APP_PASSWORD, attempt)) {

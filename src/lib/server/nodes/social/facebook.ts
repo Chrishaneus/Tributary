@@ -23,7 +23,9 @@ export async function runFacebook({
   const page = await metaPage(config.account, config.page);
   if (config.action === "comments") {
     const postId = filled.postId.trim();
-    if (!postId) throw new Error("Enter the post's id.");
+    if (!postId) {
+      throw new Error("Enter the post's id.");
+    }
 
     const params = new URLSearchParams({
       fields: "id,message,from,created_time",
@@ -51,8 +53,12 @@ export async function runFacebook({
 
   const message = filled.message.trim();
   const link = filled.link.trim();
-  if (!message && !link) throw new Error("The post is empty: give it a message or a link.");
-  if (link && !/^https?:\/\/\S+$/.test(link)) throw new Error("The link must be an http:// or https:// address.");
+  if (!message && !link) {
+    throw new Error("The post is empty: give it a message or a link.");
+  }
+  if (link && !/^https?:\/\/\S+$/.test(link)) {
+    throw new Error("The link must be an http:// or https:// address.");
+  }
 
   const { data } = await accountCall({
     token: page.accessToken,

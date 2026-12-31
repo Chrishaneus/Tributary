@@ -4,7 +4,10 @@ import type { SpecsOf } from "#lib/common/node-specs/types.ts";
 import { checkCondition } from "#lib/common/node-specs/condition.ts";
 import { wholeNumberInRange, type Report } from "#lib/common/validation/setting-checks.ts";
 
-function checkExtract(config: ExtractConfig, at: Report): void {
+function checkExtract(
+  config: ExtractConfig,
+  at: Report,
+): void {
   if (config.pattern === "custom") {
     if (!config.regex) {
       at("error", "Enter the regular expression.");
@@ -18,13 +21,25 @@ function checkExtract(config: ExtractConfig, at: Report): void {
   }
 }
 
-function checkLimit(config: LimitConfig, at: Report): void {
-  if (!wholeNumberInRange(config.take, 1)) at("error", "Keep at least 1 item.");
-  if (!wholeNumberInRange(config.skip, 0)) at("error", "Skip must be a whole number, 0 or more.");
+function checkLimit(
+  config: LimitConfig,
+  at: Report,
+): void {
+  if (!wholeNumberInRange(config.take, 1)) {
+    at("error", "Keep at least 1 item.");
+  }
+  if (!wholeNumberInRange(config.skip, 0)) {
+    at("error", "Skip must be a whole number, 0 or more.");
+  }
 }
 
-function checkDateTime(config: DateTimeConfig, at: Report): void {
-  if (!Number.isInteger(config.shiftAmount)) at("error", "Shift by a whole number.");
+function checkDateTime(
+  config: DateTimeConfig,
+  at: Report,
+): void {
+  if (!Number.isInteger(config.shiftAmount)) {
+    at("error", "Shift by a whole number.");
+  }
 
   if (config.timeZone.trim()) {
     try {
@@ -41,12 +56,22 @@ function checkDateTime(config: DateTimeConfig, at: Report): void {
   }
 }
 
-function checkCsv(config: CsvConfig, at: Report): void {
-  if (!config.delimiter) at("error", "Enter the separator, for example a comma.");
+function checkCsv(
+  config: CsvConfig,
+  at: Report,
+): void {
+  if (!config.delimiter) {
+    at("error", "Enter the separator, for example a comma.");
+  }
 }
 
-function checkSplit(config: SplitConfig, at: Report): void {
-  if (config.mode === "separator" && !config.separator) at("error", "Enter the separator to split on.");
+function checkSplit(
+  config: SplitConfig,
+  at: Report,
+): void {
+  if (config.mode === "separator" && !config.separator) {
+    at("error", "Enter the separator to split on.");
+  }
 }
 
 export const listSpecs: SpecsOf<

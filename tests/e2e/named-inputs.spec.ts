@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-const templateNode = (id: string, label: string, template: string, x: number, y = 0) => ({
+const templateNode = (
+  id: string,
+  label: string,
+  template: string,
+  x: number,
+  y = 0,
+) => ({
   id,
   position: { x, y },
   data: { kind: "template", label, config: { template } },

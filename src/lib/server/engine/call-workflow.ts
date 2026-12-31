@@ -7,7 +7,9 @@ import type { RunEvent } from "#lib/common/types.ts";
 /** A run's results as one text: the result itself when there is one, otherwise JSON keyed by label. */
 function resultsAsText(results: Record<string, string>): string {
   const values = Object.values(results);
-  if (values.length === 0) return "";
+  if (values.length === 0) {
+    return "";
+  }
   return values.length === 1 ? values[0] : JSON.stringify(results, null, 2);
 }
 
@@ -33,7 +35,9 @@ export async function callWorkflow({
     throw new Error("This call would start a loop: a workflow can't call itself, even through others.");
   }
 
-  if (stack.length > MAX_CALL_DEPTH) throw new Error(`Calls can nest at most ${MAX_CALL_DEPTH} deep.`);
+  if (stack.length > MAX_CALL_DEPTH) {
+    throw new Error(`Calls can nest at most ${MAX_CALL_DEPTH} deep.`);
+  }
 
   const workflow = await loadSavedWorkflow(id);
   const labelOf = (nodeId: string) => workflow.nodes.find((node) => node.id === nodeId)?.data.label ?? nodeId;
@@ -49,7 +53,9 @@ export async function callWorkflow({
   };
 
   const summary = await runToCompletion({ workflow, input, signal, observe: report, callStack: stack });
-  if (!summary.ok) throw new Error(`"${workflow.name}" failed: ${summary.error ?? "unknown error"}`);
+  if (!summary.ok) {
+    throw new Error(`"${workflow.name}" failed: ${summary.error ?? "unknown error"}`);
+  }
 
   return {
     output: resultsAsText(summary.results),

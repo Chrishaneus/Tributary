@@ -24,8 +24,12 @@ export async function classify({
   meta: Record<string, unknown>;
 }> {
   const categories = config.categories.filter((name) => name.trim());
-  if (categories.length === 0) throw new Error("Add at least one category.");
-  if (!text.trim()) throw new Error("There is no text to classify.");
+  if (categories.length === 0) {
+    throw new Error("Add at least one category.");
+  }
+  if (!text.trim()) {
+    throw new Error("There is no text to classify.");
+  }
 
   const schema = {
     type: "object",

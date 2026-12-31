@@ -5,7 +5,11 @@ import type { ModelOption, Effort } from "#lib/common/types.ts";
  * The model a node runs with: its own, else its workflow's default, else the server's
  * (DEFAULT_CLAUDE_MODEL).
  */
-export function resolveModel(nodeModel: string, workflowDefault: string | undefined, serverDefault: string): string {
+export function resolveModel(
+  nodeModel: string,
+  workflowDefault: string | undefined,
+  serverDefault: string,
+): string {
   return nodeModel.trim() || workflowDefault?.trim() || serverDefault;
 }
 
@@ -13,7 +17,10 @@ export function resolveModel(nodeModel: string, workflowDefault: string | undefi
  * A model to use instead of `id`: the newest one on offer from the same line (the list is newest
  * first), else the first model on offer that isn't being retired.
  */
-export function suggestReplacement(id: string, models: ModelOption[]): ModelOption | undefined {
+export function suggestReplacement(
+  id: string,
+  models: ModelOption[],
+): ModelOption | undefined {
   const current = models.filter((model) => !model.deprecated && model.id !== id);
   const line = models.find((model) => model.id === id)?.line ?? MODEL_LINES.find((line) => id.includes(line));
   return (
@@ -38,7 +45,9 @@ export function effortOptions(
     value: Effort;
     label: string;
   }[] = offered.map((level) => ({ value: level, label: level }));
-  if (!offered.includes(current)) options.push({ value: current, label: `${current} (not supported)` });
+  if (!offered.includes(current)) {
+    options.push({ value: current, label: `${current} (not supported)` });
+  }
 
   return options;
 }

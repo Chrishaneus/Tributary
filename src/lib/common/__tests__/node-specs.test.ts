@@ -17,8 +17,14 @@ describe("node specs", () => {
   it.each(kinds)("%s: placeholders are in text settings, and the defaults are allowed choices", (kind) => {
     const config = NODE_DEFAULTS[kind].config as unknown as Record<string, unknown>;
     const { templated } = NODE_SPECS[kind];
-    if (Array.isArray(templated)) for (const field of templated) expect(config[field]).toBeTypeOf("string");
+    if (Array.isArray(templated)) {
+      for (const field of templated) {
+        expect(config[field]).toBeTypeOf("string");
+      }
+    }
 
-    for (const [field, values] of Object.entries(choicesOf(kind))) expect(values).toContain(config[field]);
+    for (const [field, values] of Object.entries(choicesOf(kind))) {
+      expect(values).toContain(config[field]);
+    }
   });
 });

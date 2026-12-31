@@ -24,13 +24,21 @@ export class JsonMapFile<T> {
     try {
       text = await readFile(file, "utf8");
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        return {};
+      }
       throw new Error(`Couldn't read the ${this.what} file (${file}): ${(error as Error).message}`, { cause: error });
     }
 
     try {
       const raw: unknown = JSON.parse(text);
-      if (typeof raw === "object" && raw !== null && !Array.isArray(raw)) return raw as Record<string, T>;
+      if (
+        typeof raw === "object" &&
+        raw !== null &&
+        !Array.isArray(raw)
+      ) {
+        return raw as Record<string, T>;
+      }
     } catch {
       // Not JSON: moved aside below.
     }
@@ -47,7 +55,10 @@ export class JsonMapFile<T> {
   }
 
   /** Changes one entry (undefined removes it) and writes the file whole. Changes run one at a time. */
-  update(key: string, change: (current: T | undefined) => T | undefined): Promise<void> {
+  update(
+    key: string,
+    change: (current: T | undefined) => T | undefined,
+  ): Promise<void> {
     const next = this.queue.then(async () => {
       const all = await this.readAll();
       const changed = change(all[key]);

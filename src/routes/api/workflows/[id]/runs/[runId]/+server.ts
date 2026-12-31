@@ -11,6 +11,8 @@ export const GET: RequestHandler = async ({ params }) => {
     error(400, "Invalid workflow id");
   }
 
-  if (!run) error(404, "Run not found");
+  if (!run) {
+    error(404, "Run not found");
+  }
   return json(run);
 };

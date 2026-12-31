@@ -7,8 +7,13 @@ export const browserItems: NodeMenuItems<"browser"> = (context) => [openUrlEntry
 export const rssItems: NodeMenuItems<"rss"> = (context) => [openUrlEntry(context, context.config.url, "Open feed")];
 
 /** The task or revision a Phabricator node names (T12, D34), or "" when its number isn't one. */
-function phabricatorObject(number: string, action: GitConfig["action"]): string {
-  if (/^[TD]\d+$/i.test(number)) return number.toUpperCase();
+function phabricatorObject(
+  number: string,
+  action: GitConfig["action"],
+): string {
+  if (/^[TD]\d+$/i.test(number)) {
+    return number.toUpperCase();
+  }
   // A bare number is a revision, except for comments, which go to tasks too.
   return /^\d+$/.test(number) && action !== "comment" ? `D${number}` : "";
 }
@@ -24,14 +29,18 @@ export function repositoryUrl(config: GitConfig): string {
     .replace(/\/+$/, "")
     .replace(/\/api(\/v4)?$/, "");
   if (config.provider === "phabricator") {
-    if (!server) return "";
+    if (!server) {
+      return "";
+    }
     const object = phabricatorObject(config.number.trim(), config.action);
     return object && config.action !== "list-issues" && config.action !== "create-issue"
       ? `${server}/${object}`
       : server;
   }
 
-  if (!config.repo.trim()) return "";
+  if (!config.repo.trim()) {
+    return "";
+  }
 
   const web = config.provider === "github" ? "https://github.com" : server || "https://gitlab.com";
   return `${web}/${config.repo.trim()}`;

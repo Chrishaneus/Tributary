@@ -14,7 +14,9 @@ import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
  * command run it, so this needs the same rights as saving.
  */
 export const POST: RequestHandler = async ({ request }) => {
-  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) return refused();
+  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) {
+    return refused();
+  }
 
   const body = await request.json().catch(() => null);
   try {

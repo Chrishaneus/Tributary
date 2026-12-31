@@ -30,7 +30,9 @@ interface Part {
 
 function contentsFor(request: ChatRequest): unknown[] {
   return request.messages.map((message) => {
-    if (message.role === "user") return { role: "user", parts: [{ text: message.text }] };
+    if (message.role === "user") {
+      return { role: "user", parts: [{ text: message.text }] };
+    }
 
     if (message.role === "assistant") {
       // The model's parts go back exactly as they came, with their thought signatures.
@@ -61,9 +63,16 @@ function contentsFor(request: ChatRequest): unknown[] {
 /** Finish reasons that mean Gemini declined, rather than finished or ran out of room. */
 const DECLINED = new Set(["SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "LANGUAGE"]);
 
-function stopReason(finish: string, usesTools: boolean): ChatReply["stop"] {
-  if (finish === "MAX_TOKENS") return "max_tokens";
-  if (DECLINED.has(finish)) return "refusal";
+function stopReason(
+  finish: string,
+  usesTools: boolean,
+): ChatReply["stop"] {
+  if (finish === "MAX_TOKENS") {
+    return "max_tokens";
+  }
+  if (DECLINED.has(finish)) {
+    return "refusal";
+  }
   return usesTools ? "tool_use" : "end_turn";
 }
 
@@ -137,11 +146,19 @@ async function readReply({
 
   await readEvents(response, (data) => {
     const chunk = parseChunk(data);
-    if (!chunk) return;
-    if (chunk.error) throw new Error(`${name(provider)}: ${chunk.error.message ?? "the stream failed"}`);
+    if (!chunk) {
+      return;
+    }
+    if (chunk.error) {
+      throw new Error(`${name(provider)}: ${chunk.error.message ?? "the stream failed"}`);
+    }
 
-    if (chunk.modelVersion) model = chunk.modelVersion;
-    if (chunk.promptFeedback?.blockReason) blocked = chunk.promptFeedback.blockReason;
+    if (chunk.modelVersion) {
+      model = chunk.modelVersion;
+    }
+    if (chunk.promptFeedback?.blockReason) {
+      blocked = chunk.promptFeedback.blockReason;
+    }
 
     if (chunk.usageMetadata) {
       usage.input = chunk.usageMetadata.promptTokenCount ?? usage.input;
@@ -157,7 +174,9 @@ async function readReply({
       }
     }
 
-    if (candidate?.finishReason) finish = candidate.finishReason;
+    if (candidate?.finishReason) {
+      finish = candidate.finishReason;
+    }
   });
 
   if (blocked) {
@@ -193,7 +212,9 @@ export async function chatGemini({
     { method: "POST", headers: headers(provider), body: JSON.stringify(requestBody(request)), signal },
     PROVIDER_POLICY,
   );
-  if (!response.ok) throw await failure(response, name(provider));
+  if (!response.ok) {
+    throw await failure(response, name(provider));
+  }
 
   return readReply({ response, provider, requestedModel: request.model, onText });
 }
@@ -206,7 +227,10 @@ interface GeminiModel {
 }
 
 /** The models the key can use, with the methods each supports. */
-export async function listGeminiModels(provider: ProviderConfig, signal: AbortSignal): Promise<GeminiModel[]> {
+export async function listGeminiModels(
+  provider: ProviderConfig,
+  signal: AbortSignal,
+): Promise<GeminiModel[]> {
   const models: GeminiModel[] = [];
   let pageToken = "";
   do {
@@ -215,7 +239,9 @@ export async function listGeminiModels(provider: ProviderConfig, signal: AbortSi
       { method: "GET", headers: headers(provider), signal },
       PROVIDER_POLICY,
     );
-    if (!response.ok) throw await failure(response, name(provider));
+    if (!response.ok) {
+      throw await failure(response, name(provider));
+    }
 
     const data = (await response.json()) as {
       models?: GeminiModel[];
@@ -263,7 +289,9 @@ export async function embedGemini({
       },
       PROVIDER_POLICY,
     );
-    if (!response.ok) throw await failure(response, name(provider));
+    if (!response.ok) {
+      throw await failure(response, name(provider));
+    }
 
     const data = (await response.json()) as { embeddings?: { values: number[] }[] };
     vectors.push(...(data.embeddings ?? []).map((embedding) => embedding.values));

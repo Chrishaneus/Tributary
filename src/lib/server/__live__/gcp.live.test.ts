@@ -54,7 +54,11 @@ afterAll(() => {
   delete process.env.SECRET_GCP_LIVE;
 });
 
-const gcp = (patch: Partial<GcpConfig>, object: string, content = "") =>
+const gcp = (
+  patch: Partial<GcpConfig>,
+  object: string,
+  content = "",
+) =>
   runGcp({
     config: { ...NODE_DEFAULTS.gcp.config, endpoint: ENDPOINT, keySecret: "GCP_LIVE", bucket, ...patch },
     filled: { object, content, url: "" },

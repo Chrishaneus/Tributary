@@ -23,11 +23,17 @@ export function parseRecipients(to: string): string[] {
     .split(/[,;\n]/)
     .map((address) => address.trim())
     .filter(Boolean);
-  if (list.length === 0) throw new Error("Enter at least one recipient.");
-  if (list.length > MAX_RECIPIENTS) throw new Error(`Send to at most ${MAX_RECIPIENTS} recipients at a time.`);
+  if (list.length === 0) {
+    throw new Error("Enter at least one recipient.");
+  }
+  if (list.length > MAX_RECIPIENTS) {
+    throw new Error(`Send to at most ${MAX_RECIPIENTS} recipients at a time.`);
+  }
 
   const bad = list.find((address) => !EMAIL.test(address));
-  if (bad) throw new Error(`"${bad}" isn't an email address.`);
+  if (bad) {
+    throw new Error(`"${bad}" isn't an email address.`);
+  }
 
   return list;
 }
@@ -45,7 +51,9 @@ export async function sendEmail(
   messageId: string;
 }> {
   const to = parseRecipients(request.to);
-  if (!request.subject.trim()) throw new Error("Enter a subject.");
+  if (!request.subject.trim()) {
+    throw new Error("Enter a subject.");
+  }
 
   const smtpUrl = requireSecret(request.smtpSecret, "SMTP URL");
   let server: URL;
@@ -65,7 +73,9 @@ export async function sendEmail(
   await assertAllowed(new URL(`https://${server.hostname}`), policy);
 
   const from = request.from.trim() || decodeURIComponent(server.username);
-  if (!EMAIL.test(from)) throw new Error("Enter the sender address (From); the SMTP login isn't an email address.");
+  if (!EMAIL.test(from)) {
+    throw new Error("Enter the sender address (From); the SMTP login isn't an email address.");
+  }
 
   const transport = nodemailer.createTransport({
     url: smtpUrl,
@@ -86,7 +96,9 @@ export async function sendEmail(
     });
     return { to, messageId: info.messageId };
   } catch (error) {
-    if (signal.aborted) throw new Error("Run cancelled.", { cause: error });
+    if (signal.aborted) {
+      throw new Error("Run cancelled.", { cause: error });
+    }
     // nodemailer's messages name the server and the SMTP reply, never the password.
     throw new Error(`The email wasn't sent: ${(error as Error).message}`, { cause: error });
   } finally {

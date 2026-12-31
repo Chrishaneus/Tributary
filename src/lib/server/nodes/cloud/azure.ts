@@ -24,7 +24,9 @@ export function parseConnectionString(text: string): Record<string, string> {
   const parts: Record<string, string> = {};
   for (const part of text.split(";")) {
     const at = part.indexOf("=");
-    if (at > 0) parts[part.slice(0, at).trim()] = part.slice(at + 1).trim();
+    if (at > 0) {
+      parts[part.slice(0, at).trim()] = part.slice(at + 1).trim();
+    }
   }
 
   return parts;
@@ -49,7 +51,11 @@ function storageAccount(secretName: string): StorageAccount {
     blobEndpoint = `${parts.DefaultEndpointsProtocol || "https"}://${name}.blob.${parts.EndpointSuffix || "core.windows.net"}`;
   }
 
-  if (!blobEndpoint || (!parts.AccountKey && !sas) || (parts.AccountKey && !name)) {
+  if (
+    !blobEndpoint ||
+    (!parts.AccountKey && !sas) ||
+    (parts.AccountKey && !name)
+  ) {
     throw new Error(
       `SECRET_${secretName} isn't a storage connection string: it needs AccountName and AccountKey (or BlobEndpoint and SharedAccessSignature).`,
     );
@@ -113,7 +119,9 @@ function errorMessage(body: string): string {
   const xml = (tag: string) => body.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1];
   const code = xml("Code");
   const message = xml("Message") ?? xml("Detail");
-  if (code || message) return [code, message?.split("\n")[0]].filter(Boolean).join(": ");
+  if (code || message) {
+    return [code, message?.split("\n")[0]].filter(Boolean).join(": ");
+  }
 
   const data = jsonFields<{
     error: {
@@ -125,19 +133,35 @@ function errorMessage(body: string): string {
   return [data.error?.code, data.error?.message ?? data.message].filter(Boolean).join(": ") || body.slice(0, 200);
 }
 
-function hint(status: number, message: string): string {
-  if (status === 401 || status === 403 || /AuthenticationFailed|AuthorizationFailure/.test(message)) {
+function hint(
+  status: number,
+  message: string,
+): string {
+  if (
+    status === 401 ||
+    status === 403 ||
+    /AuthenticationFailed|AuthorizationFailure/.test(message)
+  ) {
     return " Check the connection string or key secret, and that it's allowed to do this.";
   }
   return "";
 }
 
-async function check(response: Response, hide: string[] = []): Promise<Response> {
-  if (response.ok) return response;
+async function check(
+  response: Response,
+  hide: string[] = [],
+): Promise<Response> {
+  if (response.ok) {
+    return response;
+  }
 
   let message = errorMessage(await response.text());
   // A server that quotes the request back must not show a signature or token.
-  for (const value of hide) if (value) message = message.replaceAll(value, "[the signature]");
+  for (const value of hide) {
+    if (value) {
+      message = message.replaceAll(value, "[the signature]");
+    }
+  }
   throw new Error(
     `Azure answered ${response.status}: ${message}.${hint(response.status, message)}`.replace(/\.\./g, "."),
   );
@@ -158,21 +182,27 @@ interface BlobRequest {
 async function blobCall(request: BlobRequest): Promise<Response> {
   const { account, method, path, query = {}, body, signal, policy } = request;
   const url = new URL(`${account.blobEndpoint}/${path}`);
-  for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
+  for (const [name, value] of Object.entries(query)) {
+    url.searchParams.set(name, value);
+  }
 
   const headers: Record<string, string> = {
     "x-ms-date": new Date().toUTCString(),
     "x-ms-version": STORAGE_VERSION,
     ...request.headers,
   };
-  if (body !== undefined) headers["content-length"] = String(Buffer.byteLength(body));
+  if (body !== undefined) {
+    headers["content-length"] = String(Buffer.byteLength(body));
+  }
 
   let authorization = "";
   if (account.key) {
     authorization = sharedKeyAuthorization({ account: { name: account.name, key: account.key }, method, url, headers });
     headers.authorization = authorization;
   } else {
-    for (const [name, value] of new URLSearchParams(account.sas)) url.searchParams.set(name, value);
+    for (const [name, value] of new URLSearchParams(account.sas)) {
+      url.searchParams.set(name, value);
+    }
   }
 
   // fetch sets Content-Length itself, from the body; it was only needed for the signature.
@@ -274,8 +304,10 @@ async function listBlobs(run: AzureRun): Promise<TextResult> {
   });
 
   const xml = await response.text();
-  const value = (block: string, tag: string) =>
-    decodeXml(block.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1] ?? "");
+  const value = (
+    block: string,
+    tag: string,
+  ) => decodeXml(block.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1] ?? "");
   const folders = [...xml.matchAll(/<BlobPrefix>([\s\S]*?)<\/BlobPrefix>/g)].map(([, block]): ListEntry => ({
     name: value(block, "Name").slice(prefix.length),
     type: "folder",
@@ -323,12 +355,18 @@ async function callFunction(run: AzureRun): Promise<TextResult> {
 
 async function sendToServiceBus(run: AzureRun): Promise<TextResult> {
   const { config, content, input, signal, policy } = run;
-  if (!content) throw new Error("The message is empty.");
+  if (!content) {
+    throw new Error("The message is empty.");
+  }
 
   checkSize(content);
   const name = config.serviceBusSecret.trim();
   const parts = parseConnectionString(secretValue(name));
-  if (!parts.Endpoint || !parts.SharedAccessKeyName || !parts.SharedAccessKey) {
+  if (
+    !parts.Endpoint ||
+    !parts.SharedAccessKeyName ||
+    !parts.SharedAccessKey
+  ) {
     throw new Error(
       `SECRET_${name} isn't a Service Bus connection string: it needs Endpoint, SharedAccessKeyName and SharedAccessKey.`,
     );

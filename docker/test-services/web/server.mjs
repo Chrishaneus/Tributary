@@ -23,16 +23,23 @@ const received = new Map();
  * @param {import("node:http").IncomingMessage} request
  * @param {import("node:http").ServerResponse} response
  */
-async function serveSite(request, response) {
+async function serveSite(
+  request,
+  response,
+) {
   const url = new URL(request.url ?? "/", "http://localhost");
-  if (url.pathname === "/health") return response.writeHead(200).end("ok");
+  if (url.pathname === "/health") {
+    return response.writeHead(200).end("ok");
+  }
 
   if (url.pathname === "/status/500") {
     return response.writeHead(500, { "content-type": "text/plain" }).end("Broken on purpose");
   }
 
   const file = path.join(site, path.normalize(url.pathname === "/" ? "/index.html" : url.pathname));
-  if (!file.startsWith(site + path.sep)) return response.writeHead(404).end();
+  if (!file.startsWith(site + path.sep)) {
+    return response.writeHead(404).end();
+  }
 
   try {
     const body = await readFile(file);
@@ -46,19 +53,30 @@ async function serveSite(request, response) {
  * @param {import("node:http").IncomingMessage} request
  * @param {import("node:http").ServerResponse} response
  */
-async function serveHooks(request, response) {
+async function serveHooks(
+  request,
+  response,
+) {
   const url = new URL(request.url ?? "/", "https://localhost");
   const [, area, name] = url.pathname.split("/");
-  if (area === "hooks" && name && request.method === "POST") {
+  if (
+    area === "hooks" &&
+    name &&
+    request.method === "POST"
+  ) {
     let body = "";
-    for await (const chunk of request) body += chunk;
+    for await (const chunk of request) {
+      body += chunk;
+    }
 
     const list = received.get(name) ?? [];
     list.push({ at: new Date().toISOString(), headers: request.headers, body });
     received.set(name, list);
 
     // A hook named "gone" answers like a deleted webhook.
-    if (name === "gone") return response.writeHead(404, { "content-type": "text/plain" }).end("no_service");
+    if (name === "gone") {
+      return response.writeHead(404, { "content-type": "text/plain" }).end("no_service");
+    }
 
     return response.writeHead(200, { "content-type": "text/plain" }).end("ok");
   }
