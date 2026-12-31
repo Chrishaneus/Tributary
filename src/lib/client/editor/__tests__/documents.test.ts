@@ -1,0 +1,202 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "#lib/client/api.ts";
+import { memoryStorage } from "#lib/client/editor/__tests__/memory-storage.ts";
+import { Documents } from "#lib/client/editor/documents.svelte.ts";
+import { DraftStore } from "#lib/client/editor/drafts.ts";
+import { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
+import { review } from "#lib/client/state/review-notes.svelte.ts";
+import { starterWorkflow } from "#lib/client/workflow-factory.ts";
+import type { Preset, Workflow } from "#lib/common/types.ts";
+
+const T1 = "2026-01-01T00:00:00.000Z";
+const T2 = "2026-01-02T00:00:00.000Z";
+
+const makeWorkflow = (name: string): Workflow => ({ ...starterWorkflow(), name, updatedAt: T1 });
+
+/** Documents with one saved workflow, and a new one open. */
+function setup() {
+  const workflow = new OpenWorkflow(starterWorkflow());
+  const store = new DraftStore(memoryStorage());
+  const messages: string[] = [];
+  const onopen = vi.fn();
+  const fitView = vi.fn();
+  const saved = makeWorkflow("Saved one");
+  const documents = new Documents({
+    workflow,
+    saved: [saved],
+    draftStore: store,
+    flash: (text) => messages.push(text),
+    onopen,
+    fitView,
+  });
+  return { workflow, store, messages, onopen, fitView, saved, documents };
+}
+
+describe("Documents", () => {
+  const confirm = vi.fn<(question: string) => boolean>();
+
+  beforeEach(() => {
+    confirm.mockReset().mockReturnValue(true);
+    vi.stubGlobal("confirm", confirm);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("opens a saved workflow without asking when nothing changed", async () => {
+    const { workflow, saved, documents, onopen, fitView } = setup();
+    expect(documents.isSaved).toBe(false);
+    await documents.open(saved);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(workflow.meta.name).toBe("Saved one");
+    expect(documents.isSaved).toBe(true);
+    expect(documents.dirty).toBe(false);
+    expect(onopen).toHaveBeenCalledOnce();
+    expect(fitView).toHaveBeenCalledOnce();
+  });
+
+  it("asks before throwing away changes, and deletes their draft only when they're thrown away", async () => {
+    const { workflow, store, saved, documents } = setup();
+    const { id } = workflow.meta;
+    workflow.meta.name = "Changed";
+    documents.drafts.write();
+    expect(store.get(id)).toBeDefined();
+
+    confirm.mockReturnValue(false);
+    await documents.open(saved);
+    expect(confirm).toHaveBeenCalledWith('Discard the unsaved changes to "Changed"?');
+    expect(workflow.meta.name).toBe("Changed");
+    expect(store.get(id)).toBeDefined();
+
+    confirm.mockReturnValue(true);
+    await documents.open(saved);
+    expect(workflow.meta.name).toBe("Saved one");
+    expect(store.get(id)).toBeUndefined();
+  });
+
+  it("opens a preset as a new workflow", async () => {
+    const { workflow, messages, documents } = setup();
+    const preset = { ...makeWorkflow("Triage"), category: "Support" } as unknown as Preset;
+    await documents.openPreset(preset);
+    expect(workflow.meta.name).toBe("Triage");
+    expect(workflow.meta.id).not.toBe(preset.id);
+    expect(workflow.meta).not.toHaveProperty("category");
+    expect(messages).toEqual(['Loaded preset "Triage". Save to keep your changes.']);
+  });
+
+  it("copies a workflow without its webhook and MCP offer, with its schedule off", async () => {
+    const { workflow, saved, documents } = setup();
+    const source = {
+      ...saved,
+      webhook: { token: "t" },
+      mcp: { enabled: true },
+      schedule: { enabled: true, cron: "0 9 * * *" },
+    } as unknown as Workflow;
+    await documents.duplicate(source);
+    expect(workflow.meta.name).toBe("Saved one (copy)");
+    expect(workflow.meta.id).not.toBe(saved.id);
+    expect(workflow.meta.webhook).toBeUndefined();
+    expect(workflow.meta.mcp).toBeUndefined();
+    expect(workflow.meta.schedule).toMatchObject({ enabled: false, cron: "0 9 * * *" });
+  });
+
+  it("copies the open workflow with its unsaved changes, without asking", async () => {
+    const { workflow, saved, documents } = setup();
+    await documents.open(saved);
+    workflow.meta.name = "Changed";
+    await documents.duplicate(saved);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(workflow.meta.name).toBe("Changed (copy)");
+  });
+
+  it("saves the open workflow, puts it first in the list and deletes its draft", async () => {
+    const { workflow, store, messages, documents } = setup();
+    vi.spyOn(api, "saveWorkflow").mockImplementation(async (w) => ({ ...w, updatedAt: T2 }));
+    workflow.meta.name = "Mine";
+    documents.drafts.write();
+    await documents.save();
+    expect(documents.saved.map((w) => w.name)).toEqual(["Mine", "Saved one"]);
+    expect(documents.dirty).toBe(false);
+    expect(store.list()).toEqual([]);
+    expect(messages).toEqual(["Saved"]);
+  });
+
+  it("keeps the changes unsaved when saving fails", async () => {
+    const { workflow, messages, documents } = setup();
+    vi.spyOn(api, "saveWorkflow").mockRejectedValue(new Error("disk full"));
+    workflow.meta.name = "Mine";
+    await documents.save();
+    expect(documents.dirty).toBe(true);
+    expect(messages).toEqual(["Save failed: disk full"]);
+  });
+
+  it("deletes a workflow after asking, and keeps it in the list when that fails", async () => {
+    const { saved, messages, documents } = setup();
+    const deleteWorkflow = vi.spyOn(api, "deleteWorkflow").mockRejectedValueOnce(new Error("no access"));
+    confirm.mockReturnValueOnce(false);
+    await documents.remove(saved);
+    expect(deleteWorkflow).not.toHaveBeenCalled();
+
+    await documents.remove(saved);
+    expect(documents.saved).toHaveLength(1);
+    expect(messages).toEqual([`Couldn't delete "Saved one": no access`]);
+
+    deleteWorkflow.mockResolvedValue(undefined);
+    await documents.remove(saved);
+    expect(documents.saved).toEqual([]);
+  });
+
+  it("turns the webhook on without marking the workflow as changed", async () => {
+    const { workflow, saved, documents } = setup();
+    vi.spyOn(api, "setWebhook").mockResolvedValue({ webhook: { token: "t" }, updatedAt: T2 });
+    await documents.open(saved);
+    await documents.setWebhook(true);
+    expect(workflow.meta.webhook).toEqual({ token: "t" });
+    expect(documents.find(saved.id)).toMatchObject({ webhook: { token: "t" }, updatedAt: T2 });
+    expect(documents.dirty).toBe(false);
+  });
+
+  it("restores a draft of a saved workflow as one step on top of the saved copy", async () => {
+    const { workflow, store, saved, documents } = setup();
+    store.save({ ...saved, name: "Edited" }, T1);
+    await documents.open(saved);
+    expect(workflow.meta.name).toBe("Saved one");
+
+    await documents.restoreDraft(documents.drafts.offered!);
+    expect(workflow.meta.name).toBe("Edited");
+    expect(documents.dirty).toBe(true);
+    expect(documents.drafts.offered).toBeNull();
+
+    workflow.undo();
+    expect(workflow.meta.name).toBe("Saved one");
+    expect(documents.dirty).toBe(false);
+  });
+
+  it("restores a draft of a workflow that was never saved as unsaved", async () => {
+    const { workflow, store, documents } = setup();
+    const draft = makeWorkflow("Never saved");
+    store.save(draft);
+    await documents.restoreDraft(store.get(draft.id)!);
+    expect(workflow.meta.name).toBe("Never saved");
+    expect(documents.dirty).toBe(true);
+  });
+
+  it("opens a generated workflow as unsaved, with its notes, which another workflow clears", async () => {
+    const { saved, documents } = setup();
+    const { id: _id, ...generated } = makeWorkflow("Generated");
+    await documents.openGenerated(generated, [], ["SLACK_TOKEN"]);
+    expect(documents.dirty).toBe(true);
+    expect(review.missingSecrets).toEqual(["SLACK_TOKEN"]);
+
+    await documents.open(saved);
+    expect(review.missingSecrets).toEqual([]);
+  });
+
+  it("says why a file couldn't be imported", async () => {
+    const { messages, documents } = setup();
+    await documents.importFile(new File(["not json"], "a.json"));
+    expect(messages).toEqual(["Import failed: the file isn't JSON"]);
+  });
+});

@@ -35,8 +35,7 @@
   import { renaming } from "#lib/client/state/renaming.svelte.ts";
   import CanvasMenu from "#lib/components/editor/CanvasMenu.svelte";
   import { shortcutHandler } from "#lib/client/editor/keyboard.ts";
-  import { UnsavedChanges } from "#lib/client/editor/unsaved-changes.svelte.ts";
-  import { DraftKeeper } from "#lib/client/editor/draft-keeper.svelte.ts";
+  import { Documents } from "#lib/client/editor/documents.svelte.ts";
   import { browserStorage, DraftStore } from "#lib/client/editor/drafts.ts";
   import DraftBar from "#lib/components/editor/DraftBar.svelte";
   import ReviewBar from "#lib/components/editor/ReviewBar.svelte";
@@ -54,7 +53,6 @@
   import WorkflowEdgeView from "#lib/components/editor/WorkflowEdge.svelte";
   import WorkflowNodeView from "#lib/components/editor/WorkflowNode.svelte";
   import { NODE_META } from "#lib/common/node-catalog.ts";
-  import { downloadWorkflow, readJsonFile } from "#lib/client/files.ts";
   import { DRAG_MIME, type FlowNode } from "#lib/client/flow.ts";
   import { setNodeIssues } from "#lib/client/state/issues.svelte.ts";
   import { RunSession } from "#lib/client/state/run-session.svelte.ts";
@@ -68,7 +66,7 @@
     Point,
   } from "#lib/common/types.ts";
   import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
-  import { newWorkflowId, starterWorkflow } from "#lib/client/workflow-factory.ts";
+  import { starterWorkflow } from "#lib/client/workflow-factory.ts";
 
   interface Props {
     presets: Preset[];
@@ -78,7 +76,7 @@
     signInEnabled?: boolean;
   }
 
-  let { presets, saved: initialSaved, defaultModel, signInEnabled = false }: Props = $props();
+  let { presets, saved, defaultModel, signInEnabled = false }: Props = $props();
 
   const nodeTypes = { workflow: WorkflowNodeView };
   // Every connection is drawn by WorkflowEdge, which marks the path the run on the canvas took.
@@ -86,8 +84,6 @@
   const flow = useSvelteFlow();
 
   const workflow = new OpenWorkflow(starterWorkflow());
-  // Starts from the server-loaded list, then tracks saves and deletes made on this page.
-  let saved = $state<Workflow[]>(untrack(() => initialSaved));
   let status = $state("");
   let runInput = $state("");
   // On narrow screens the node palette starts hidden to leave room for the canvas.
@@ -102,7 +98,6 @@
 
   const session = new RunSession((id) => workflow.labelOf(id));
 
-  const isSaved = $derived(saved.some((w) => w.id === workflow.meta.id));
   const issues = $derived(
     validateWorkflow(
       {
@@ -150,26 +145,18 @@
 
   $effect(() => workflow.recordSoon());
 
-  // Unsaved changes: compare what Save would store with what was last loaded or saved.
-  const unsaved = new UnsavedChanges(() => {
-    const { webhook: _webhook, ...content } = workflow.current();
-    return JSON.stringify(content);
-  });
-
-  /** Asks before throwing away unsaved changes; throwing them away also deletes their draft. */
-  function confirmDiscard(): boolean {
-    const hadChanges = unsaved.dirty;
-    if (!unsaved.confirmDiscard(workflow.meta.name)) return false;
-    if (hadChanges) drafts.changesDiscarded();
-    return true;
-  }
-
-  const drafts = new DraftKeeper({
-    store: new DraftStore(browserStorage()),
+  const documents = new Documents({
     workflow,
-    dirty: () => unsaved.dirty,
-    saved: () => saved,
+    saved: untrack(() => saved),
+    draftStore: new DraftStore(browserStorage()),
+    flash,
+    onopen: () => {
+      session.reset();
+      runInput = "";
+    },
+    fitView: () => flow.fitView({ padding: 0.2 }),
   });
+  const { drafts } = documents;
   $effect(() => drafts.writeSoon());
   onMount(() => drafts.start());
 
@@ -182,38 +169,6 @@
     window.addEventListener("tributary:open-settings", showSettingsPage);
     return () => window.removeEventListener("tributary:open-settings", showSettingsPage);
   });
-
-  /**
-   * Opens the offered draft as unsaved changes. For a saved workflow it's one step on top of the saved
-   * copy, so Undo goes back to that copy.
-   */
-  async function restoreDraft(draft = drafts.offered) {
-    if (!draft || !confirmDiscard()) return;
-
-    drafts.restoring(draft);
-    const copy = saved.find((w) => w.id === draft.workflow.id);
-    if (copy) {
-      await loadWorkflow(copy, { offerDraft: false });
-      workflow.applyDraft(draft.workflow);
-      await tick();
-      flow.fitView({ padding: 0.2 });
-    } else {
-      await loadWorkflow(draft.workflow, { offerDraft: false });
-      unsaved.markUnsaved();
-    }
-
-    drafts.restored(draft);
-    flash("Restored the unsaved changes. Save to keep them.");
-  }
-
-  function setDrafts(on: boolean) {
-    drafts.setOn(on);
-    flash(
-      on
-        ? "Unsaved changes are kept in this browser until you save."
-        : "Drafts are off. The ones kept in this browser are deleted.",
-    );
-  }
 
   const clipboard = new NodeClipboard();
 
@@ -236,21 +191,6 @@
     workflow.tidyUp();
     await tick();
     flow.fitView({ padding: 0.2, duration: 300 });
-  }
-
-  /**
-   * Opens a copy of a workflow (the current one by default), without its webhook or MCP offer, and with
-   * its schedule off.
-   */
-  function duplicate(source: Workflow = workflow.current()) {
-    const { webhook: _token, mcp: _mcp, schedule, ...content } = $state.snapshot(source) as Workflow;
-    loadWorkflow({
-      ...content,
-      id: newWorkflowId(),
-      name: `${content.name} (copy)`,
-      ...(schedule ? { schedule: { ...schedule, enabled: false } } : {}),
-    });
-    flash("Opened a copy. Save to keep it.");
   }
 
   // Right-click menus: built for what was clicked, from the commands below.
@@ -316,18 +256,6 @@
 
   /** Whether the settings or a dialog cover the canvas, so keys pressed there aren't meant for it. */
   const covered = $derived(Boolean(page.state.settings || generator));
-
-  /** Opens a generated workflow as a new, unsaved one, with what to check before running it. */
-  async function openGenerated(generated: Omit<Workflow, "id">, notes: ReviewNote[], missingSecrets: string[]) {
-    if (!confirmDiscard()) return;
-
-    await loadWorkflow({ ...generated, id: newWorkflowId() } as Workflow);
-    setReview(notes, missingSecrets);
-
-    // Marked unsaved, so leaving warns first and a draft keeps it: it cost a model call to make.
-    unsaved.markUnsaved();
-    flash(`Generated "${generated.name}". Review it, then save to keep it.`);
-  }
 
   /** Applies a generated change to the open workflow, as one undo step. */
   async function applyGenerated(generated: Omit<Workflow, "id">, notes: ReviewNote[], missingSecrets: string[]) {
@@ -411,14 +339,14 @@
         if (!session.running) run();
       },
       openWorkflow: (id) => {
-        const target = saved.find((w) => w.id === id);
+        const target = documents.find(id);
         if (!target) return flash("That workflow isn't saved any more.");
-        if (confirmDiscard()) loadWorkflow(target);
+        void documents.open(target);
       },
       lastOutput: runState[node.id]?.output || undefined,
       models: modelList.models,
       defaultModelLabel: defaultModelLabel(),
-      savedWorkflows: saved.map(({ id, name }) => ({ id, name })),
+      savedWorkflows: documents.saved.map(({ id, name }) => ({ id, name })),
     };
   }
 
@@ -473,7 +401,7 @@
   }
 
   const onKeydown = shortcutHandler({
-    save: () => save(),
+    save: () => documents.save(),
     run: () => {
       if (!session.running) run();
     },
@@ -499,28 +427,6 @@
     }, 3000);
   }
 
-  /** Opens a workflow. A newer draft of it, if there is one, is offered in the bar. */
-  async function loadWorkflow(source: Workflow, { offerDraft = true } = {}) {
-    // Presets and saved workflows live in $state proxies; take a plain copy before editing.
-    const plain = $state.snapshot(source) as Workflow;
-    drafts.opening(plain, { offer: offerDraft });
-    workflow.open(plain);
-    clearReview();
-    session.reset();
-    runInput = "";
-    unsaved.markSaved();
-    await tick();
-    flow.fitView({ padding: 0.2 });
-  }
-
-  /** Opens a preset as a new, unsaved workflow so the preset itself never changes. */
-  function openPreset(preset: Preset) {
-    if (!confirmDiscard()) return;
-    const { category: _category, ...content } = $state.snapshot(preset) as Preset;
-    loadWorkflow({ ...content, id: newWorkflowId() });
-    flash(`Loaded preset "${preset.name}". Save to keep your changes.`);
-  }
-
   /** Adds a node: at a dropped position, or picked from the palette, after (and connected to) the selected node. */
   function addNode(kind: NodeKind, position?: Point) {
     if (position) {
@@ -538,57 +444,6 @@
     const kind = e.dataTransfer?.getData(DRAG_MIME) as NodeKind | undefined;
     if (!kind || !(kind in NODE_META)) return;
     addNode(kind, flow.screenToFlowPosition({ x: e.clientX - 100, y: e.clientY - 30 }));
-  }
-
-  async function save() {
-    try {
-      const result = await api.saveWorkflow(workflow.current());
-      saved = [result, ...saved.filter((w) => w.id !== result.id)];
-      unsaved.markSaved();
-      drafts.workflowSaved(result);
-      flash("Saved");
-    } catch (err) {
-      flash(`Save failed: ${(err as Error).message}`);
-    }
-  }
-
-  async function removeSaved(target: Workflow) {
-    if (!confirm(`Delete "${target.name}"? This can't be undone.`)) return;
-
-    try {
-      await api.deleteWorkflow(target.id);
-    } catch (err) {
-      flash(`Couldn't delete "${target.name}": ${(err as Error).message}`);
-      return;
-    }
-
-    saved = saved.filter((w) => w.id !== target.id);
-    drafts.discard(target.id);
-  }
-
-  async function toggleWebhook(enabled: boolean) {
-    try {
-      const { webhook, updatedAt } = await api.setWebhook(workflow.meta.id, enabled);
-      workflow.meta.webhook = webhook ?? undefined;
-      // Turning the webhook on or off saves the file again; that isn't a change made elsewhere.
-      drafts.fileTouched(updatedAt);
-      saved = saved.map((w) => (w.id === workflow.meta.id ? { ...w, webhook: webhook ?? undefined, updatedAt } : w));
-      flash(enabled ? "Webhook on. Anyone with the URL and token can run this workflow." : "Webhook off");
-    } catch (err) {
-      flash(`Couldn't change the webhook: ${(err as Error).message}`);
-    }
-  }
-
-  /** Opens a workflow file as a new, unsaved workflow. */
-  async function importWorkflow(file: File) {
-    try {
-      if (!confirmDiscard()) return;
-      const imported = await api.importWorkflow(await readJsonFile(file));
-      await loadWorkflow({ ...imported, id: newWorkflowId() });
-      flash(`Imported "${imported.name}". Save to keep it.`);
-    } catch (err) {
-      flash(`Import failed: ${(err as Error).message}`);
-    }
   }
 
   function run() {
@@ -615,22 +470,12 @@
 
   /** What the menus in the sidebar's workflow list and in History can do; see list-menus.ts. */
   const listCommands: ListCommands = {
-    openWorkflow: (target) => confirmDiscard() && loadWorkflow(target),
-    duplicateWorkflow: (target) => {
-      if (target.id === workflow.meta.id) {
-        duplicate();
-      } else if (confirmDiscard()) {
-        duplicate(target);
-      }
-    },
-    exportWorkflow: (target) => downloadWorkflow(target.id === workflow.meta.id ? workflow.current() : target),
-    deleteWorkflow: (target) => removeSaved(target),
-    openDraft: (draft) => restoreDraft(draft),
-    discardDraft: (draft) => {
-      if (confirm(`Discard the unsaved changes to "${draft.workflow.name}"? This can't be undone.`)) {
-        drafts.discard(draft.workflow.id);
-      }
-    },
+    openWorkflow: (target) => documents.open(target),
+    duplicateWorkflow: (target) => documents.duplicate(target),
+    exportWorkflow: (target) => documents.export(target),
+    deleteWorkflow: (target) => documents.remove(target),
+    openDraft: (draft) => documents.restoreDraft(draft),
+    discardDraft: (draft) => documents.discardDraft(draft),
     showRun: (runId) => showRun(runId),
     rerun: async (runId) => {
       runInput = (await api.getRun(workflow.meta.id, runId)).input;
@@ -665,23 +510,23 @@
     bind:name={workflow.meta.name}
     bind:showSidebar
     bind:showPanel
-    dirty={unsaved.dirty}
+    dirty={documents.dirty}
     {status}
     canUndo={workflow.canUndo}
     canRedo={workflow.canRedo}
     running={session.running}
     {signInEnabled}
     drafts={drafts.on}
-    ondraftschange={setDrafts}
+    ondraftschange={(on) => documents.setDrafts(on)}
     onundo={() => workflow.undo()}
     onredo={() => workflow.redo()}
-    onnew={() => confirmDiscard() && loadWorkflow(starterWorkflow())}
+    onnew={() => documents.openNew()}
     ongenerate={(mode) => (generator = mode)}
     oncopyformat={copyFormat}
-    onduplicate={() => duplicate()}
-    onimport={importWorkflow}
-    onexport={() => downloadWorkflow(workflow.current())}
-    onsave={save}
+    onduplicate={() => documents.duplicateCurrent()}
+    onimport={(file) => documents.importFile(file)}
+    onexport={() => documents.export()}
+    onsave={() => documents.save()}
     onrun={run}
     onstop={() => session.stop()}
     onsettings={showSettingsPage}
@@ -689,11 +534,11 @@
 
   {#if showSidebar}
     <Sidebar
-      {saved}
+      saved={documents.saved}
       {presets}
       currentId={workflow.meta.id}
       drafts={drafts.others}
-      onopendraft={(draft) => restoreDraft(draft)}
+      onopendraft={(draft) => documents.restoreDraft(draft)}
       ondiscarddraft={listCommands.discardDraft}
       onworkflowmenu={(event, target) =>
         openListMenu(
@@ -712,9 +557,9 @@
         openListMenu(event, `${draft.workflow.name} draft menu`, draftMenu(draft, listCommands))}
       onaddnode={(kind) => addNode(kind)}
       ongenerate={() => (generator = "new")}
-      onopen={(target) => confirmDiscard() && loadWorkflow(target)}
-      ondelete={removeSaved}
-      onopenpreset={openPreset}
+      onopen={(target) => documents.open(target)}
+      ondelete={(target) => documents.remove(target)}
+      onopenpreset={(preset) => documents.openPreset(preset)}
     />
   {/if}
 
@@ -728,13 +573,13 @@
       ondone={clearReview}
     />
     {#if drafts.offered}
-      {@const { workflow: draftOf } = drafts.offered}
+      {@const offered = drafts.offered}
       <DraftBar
-        draft={drafts.offered}
-        current={draftOf.id === workflow.meta.id}
+        draft={offered}
+        current={offered.workflow.id === workflow.meta.id}
         savedSince={drafts.offeredSavedSince}
-        onrestore={() => restoreDraft()}
-        ondiscard={() => drafts.discard(draftOf.id)}
+        onrestore={() => documents.restoreDraft(offered)}
+        ondiscard={() => drafts.discard(offered.workflow.id)}
       />
     {/if}
     <SvelteFlow
@@ -775,7 +620,7 @@
     <SidePanel
       selected={workflow.selected}
       meta={workflow.meta}
-      {isSaved}
+      isSaved={documents.isSaved}
       {issues}
       nodes={workflow.nodes}
       {session}
@@ -789,7 +634,7 @@
       onmenuerror={(message) => flash(message)}
       onnodedelete={(id) => workflow.remove(new Set([id]))}
       onselectnode={selectNode}
-      ontogglewebhook={toggleWebhook}
+      ontogglewebhook={(enabled) => documents.setWebhook(enabled)}
       onrun={run}
       onshowrun={showRun}
       onrunmenu={(event, run) => openListMenu(event, "Run menu", runMenu(run, listCommands))}
@@ -802,7 +647,7 @@
     mode={generator}
     current={() => workflow.current()}
     onclose={() => (generator = null)}
-    onopen={openGenerated}
+    onopen={(...generated) => documents.openGenerated(...generated)}
     onapply={applyGenerated}
     ondescribe={(text) => (workflow.meta.description = text)}
   />
