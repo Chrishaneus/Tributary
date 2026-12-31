@@ -1,8 +1,7 @@
 import type { TextResult, ItemVariables } from "#lib/server/engine/types.ts";
 import { renderTemplate, renderTemplateWithSecrets } from "#lib/server/engine/template.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
-import { guardedFetch } from "#lib/server/security/network-guard.ts";
-import { networkPolicy } from "#lib/server/security/network-policy.ts";
+import { guardedFetch, networkPolicy } from "#lib/server/security";
 import type { HttpConfig } from "#lib/common/types";
 
 const HTTP_DEFAULT_TIMEOUT_MS = 30_000;

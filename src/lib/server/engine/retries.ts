@@ -3,7 +3,7 @@ import { nodeModel } from "#lib/server/claude/node-model.ts";
 import { executeNode } from "#lib/server/engine/execute-node.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import type { ItemVariables, RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
-import { canRetry, hasModel } from "#lib/common/nodes/specs/index.ts";
+import { canRetry, hasModel } from "#lib/common/nodes/specs";
 import type { WorkflowNode } from "#lib/common/types";
 
 /** Wait before retry n is 1 s, 2 s, 4 s, … */

@@ -1,5 +1,5 @@
 import type { Usage, RunTotals } from "#lib/common/types";
-import { PRICES, CACHE_WRITE_MULTIPLIER } from "#lib/common/constants/prices.ts";
+import { PRICES, CACHE_WRITE_MULTIPLIER } from "#lib/common/constants";
 
 /** Whether the cost estimate knows a model's price. */
 export const hasPrice = (model: string) => model in PRICES;

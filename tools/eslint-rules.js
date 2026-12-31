@@ -1,7 +1,11 @@
 /*
- * The project's own ESLint rules. All but short-names fix what they find with `npx eslint --fix`.
+ * The project's own ESLint rules. All but short-names and types-in-types-files fix what they find with `npx eslint --fix`.
  * tools/prettier-plugin.js has the layouts that Prettier itself would otherwise undo.
  */
+
+import { globSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 /**
  * Object types have one field per line. Prettier keeps them that way once there's a line break after the `{`,
@@ -257,10 +261,74 @@ const typesInTypesFiles = {
   },
 };
 
+const LIB = fileURLToPath(new URL("../src/lib/", import.meta.url));
+
+/**
+ * The index.ts of each folder in `src/lib` that has one, by folder ("common/constants").
+ * @type {Map<string, string>}
+ */
+const folderIndexes = new Map(
+  globSync("**/index.ts", { cwd: LIB }).map((file) => [
+    path.dirname(file).replaceAll(path.sep, "/"),
+    readFileSync(path.join(LIB, file), "utf8"),
+  ]),
+);
+
+/**
+ * Files outside a folder import what its index.ts exports from the folder; files inside it import from each
+ * other, since importing their own index.ts would make a loop.
+ */
+const folderImports = {
+  meta: {
+    type: "suggestion",
+    fixable: "code",
+    schema: [],
+    messages: {
+      folder: 'Import this from "{{folder}}", which exports it.',
+      loop: "This file is part of that folder: import from the specific file, so the imports don't form a loop.",
+    },
+  },
+  /** @param {any} context */
+  create(context) {
+    const importer = path.relative(LIB, context.filename).replaceAll(path.sep, "/");
+
+    /** @param {any} node */
+    const check = (node) => {
+      const source = node.source.value;
+      if (!source.startsWith("#lib/")) {
+        return;
+      }
+
+      const target = source.slice("#lib/".length);
+      if (folderIndexes.has(target) && importer.startsWith(`${target}/`)) {
+        context.report({
+          node: node.source,
+          messageId: "loop",
+        });
+        return;
+      }
+
+      const folder = path.posix.dirname(target);
+      const isExported = target.endsWith("/index.ts") || folderIndexes.get(folder)?.includes(`* from "${source}"`);
+      if (isExported && !importer.startsWith(`${folder}/`)) {
+        context.report({
+          node: node.source,
+          messageId: "folder",
+          data: { folder: `#lib/${folder}` },
+          fix: (/** @type {any} */ fixer) => fixer.replaceText(node.source, `"#lib/${folder}"`),
+        });
+      }
+    };
+
+    return { ImportDeclaration: check };
+  },
+};
+
 export const localRules = {
   "multiline-types": multilineTypes,
   "multiline-arguments": multilineArguments,
   "blank-lines": blankLines,
+  "folder-imports": folderImports,
   "short-names": shortNames,
   "types-in-types-files": typesInTypesFiles,
 };

@@ -1,4 +1,4 @@
-import { COLUMN_WIDTH, ROW_HEIGHT } from "#lib/common/constants/layout.ts";
+import { COLUMN_WIDTH, ROW_HEIGHT } from "#lib/common/constants";
 import { topologicalOrder } from "#lib/common/nodes/graph.ts";
 import type { WorkflowEdge, WorkflowNode, Point } from "#lib/common/types";
 

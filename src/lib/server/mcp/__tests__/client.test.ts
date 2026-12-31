@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { McpConfig } from "#lib/common/types";
 import {
   callTool,

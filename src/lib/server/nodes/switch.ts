@@ -1,5 +1,5 @@
-import { caseHandle } from "#lib/common/nodes/branches.ts";
-import { DEFAULT_BRANCH } from "#lib/common/constants/branches.ts";
+import { caseHandle } from "#lib/common/nodes";
+import { DEFAULT_BRANCH } from "#lib/common/constants";
 import { getPath, valueAsText } from "#lib/common/json.ts";
 import type { SwitchConfig } from "#lib/common/types";
 

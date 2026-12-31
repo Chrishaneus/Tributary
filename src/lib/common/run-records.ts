@@ -1,4 +1,4 @@
-import { INPUT_PREVIEW_CHARACTERS, TOOL_PREVIEW_CHARACTERS } from "#lib/common/constants/runs.ts";
+import { INPUT_PREVIEW_CHARACTERS, TOOL_PREVIEW_CHARACTERS } from "#lib/common/constants";
 import type { ToolCallRecord } from "#lib/common/types";
 
 export const previewOf = (text: string) =>

@@ -1,6 +1,6 @@
 // Helpers shared by the cloud provider nodes (AWS, Google Cloud, Azure).
 import type { ListEntry } from "#lib/server/nodes/cloud/types.ts";
-import { requireSecret } from "#lib/server/security/secrets.ts";
+import { requireSecret } from "#lib/server/security";
 
 /** The largest file read or written, as for the File node. */
 export const MAX_OBJECT_BYTES = 5 * 1024 * 1024;

@@ -1,5 +1,5 @@
 import type { TeamsChannel, TeamsMessage } from "#lib/common/types";
-import { TEAMS_ID, TEAMS_THREAD } from "#lib/common/constants/messaging.ts";
+import { TEAMS_ID, TEAMS_THREAD } from "#lib/common/constants";
 
 /**
  * A WhatsApp recipient as the Cloud API wants it: digits only, country code first. Spaces, dashes,

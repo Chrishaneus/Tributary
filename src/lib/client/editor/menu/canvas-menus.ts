@@ -1,10 +1,9 @@
 import type { EditorCommands, MenuEntry } from "#lib/client/editor/menu/types.ts";
 import type { Edge } from "@xyflow/svelte";
-import { connectionCount, hasInput, outputsOf } from "#lib/client/nodes/node-actions.ts";
-import type { FlowNode } from "#lib/client/nodes/types.ts";
+import { connectionCount, hasInput, outputsOf, type FlowNode } from "#lib/client/nodes";
 import { count, groups, shortcut } from "#lib/client/editor/menu/entries.ts";
-import { NODE_META, PALETTE } from "#lib/common/constants/node-catalog.ts";
-import { hasModel } from "#lib/common/nodes/specs/index.ts";
+import { NODE_META, PALETTE } from "#lib/common/constants";
+import { hasModel } from "#lib/common/nodes/specs";
 import type { NodeKind, Point } from "#lib/common/types";
 
 /** The palette as menu entries, grouped as in the sidebar, leaving out kinds `skip` rejects. */

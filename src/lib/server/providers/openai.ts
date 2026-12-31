@@ -1,10 +1,9 @@
 // OpenAI-compatible APIs: OpenAI itself, and servers that offer the same Chat Completions API, such as
 // Ollama, LM Studio, vLLM and OpenRouter.
-import { guardedFetch } from "#lib/server/security/network-guard.ts";
-import { requireSecret } from "#lib/server/security/secrets.ts";
+import { guardedFetch, requireSecret } from "#lib/server/security";
 import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat.ts";
 import type { ChatReply, ChatRequest, ChatToolCall } from "#lib/server/providers/types.ts";
-import type { ProviderConfig } from "#lib/common/providers/types.ts";
+import type { ProviderConfig } from "#lib/common/providers";
 
 const base = (provider: ProviderConfig) => (provider.baseUrl ?? "").trim().replace(/\/+$/, "");
 const name = (provider: ProviderConfig) => provider.label || provider.id;

@@ -3,8 +3,8 @@
 // and settings the chosen model doesn't support.
 import type { ModelCheckOptions, ModelList, ModelOption, Workflow, WorkflowNode, Issue } from "#lib/common/types";
 import { resolveModel, suggestReplacement } from "#lib/common/models.ts";
-import { hasModel } from "#lib/common/nodes/specs/index.ts";
-import type { ProviderSummary } from "#lib/common/providers/types.ts";
+import { hasModel } from "#lib/common/nodes/specs";
+import type { ProviderSummary } from "#lib/common/providers";
 
 type At = (severity: Issue["severity"], message: string) => void;
 

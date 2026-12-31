@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Preset, RunEvent, Workflow } from "#lib/common/types";
-import { PRESETS } from "#lib/server/presets/index.ts";
+import { PRESETS } from "#lib/server/presets";
 import * as run from "../run/+server";
 
 // Claude is mocked: it quotes the start of its prompt, or returns sample JSON matching the schema

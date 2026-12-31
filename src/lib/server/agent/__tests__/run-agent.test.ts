@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { AgentConfig, ToolCallRecord } from "#lib/common/types";
 
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));

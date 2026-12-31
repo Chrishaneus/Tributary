@@ -1,5 +1,5 @@
 import { json } from "@sveltejs/kit";
-import { disconnectAccount } from "#lib/server/accounts/connect.ts";
+import { disconnectAccount } from "#lib/server/accounts";
 import type { RequestHandler } from "./$types";
 
 /** Forgets a connected account and its tokens. */

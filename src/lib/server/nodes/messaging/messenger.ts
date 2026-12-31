@@ -2,10 +2,10 @@
 // permission, which the account gets when connected with "Connect with Messenger". Meta's Messenger
 // reference pages couldn't be read in December 2026; the requests follow the long-standing Send API.
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { AccountCallError, accountCall } from "#lib/server/accounts/connect.ts";
-import { GRAPH, metaPage } from "#lib/server/nodes/social/meta.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
-import { MESSENGER_TEXT_LIMIT } from "#lib/common/constants/messaging.ts";
+import { AccountCallError, accountCall } from "#lib/server/accounts";
+import { GRAPH, metaPage } from "#lib/server/nodes/social";
+import type { NetworkPolicy } from "#lib/server/security";
+import { MESSENGER_TEXT_LIMIT } from "#lib/common/constants";
 import type { MessengerConfig } from "#lib/common/types";
 
 /** Says what a Send API refusal means, by Graph error code and subcode. */

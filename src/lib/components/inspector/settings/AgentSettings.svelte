@@ -3,16 +3,15 @@
   import TextField from "#lib/components/controls/TextField.svelte";
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import ModelField from "#lib/components/inspector/ModelField.svelte";
-  import { effectiveModel, modelInfo, providerOf } from "#lib/client/state/model-list.svelte.ts";
+  import { effectiveModel, modelInfo, providerOf, loadMcpServers, mcpServers } from "#lib/client/state";
   import ProviderField from "#lib/components/inspector/ProviderField.svelte";
   import { effortOptions, maxTokensFor } from "#lib/common/models.ts";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { loadMcpServers, mcpServers } from "#lib/client/state/mcp-servers.svelte.ts";
   import type { AgentConfig } from "#lib/common/types";
-  import { MAX_AGENT_TURNS } from "#lib/common/constants/limits.ts";
+  import { MAX_AGENT_TURNS } from "#lib/common/constants";
   import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Agent nodes. */

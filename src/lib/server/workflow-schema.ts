@@ -1,5 +1,5 @@
-import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
-import { choicesOf } from "#lib/common/nodes/specs/index.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants";
+import { choicesOf } from "#lib/common/nodes/specs";
 import { describeSchedule } from "#lib/common/schedule.ts";
 import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/common/types";
 

@@ -1,6 +1,6 @@
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
 import type { RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
-import { canRunPerItem } from "#lib/common/nodes/specs/index.ts";
+import { canRunPerItem } from "#lib/common/nodes/specs";
 import type { WorkflowNode } from "#lib/common/types";
 
 /** How many list items a "once per item" node processes at the same time. */

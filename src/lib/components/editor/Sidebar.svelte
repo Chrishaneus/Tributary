@@ -5,9 +5,9 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import * as Tabs from "#lib/components/ui/tabs/index.js";
   import PresetList from "#lib/components/editor/PresetList.svelte";
-  import { NODE_META, PALETTE } from "#lib/common/constants/node-catalog.ts";
+  import { NODE_META, PALETTE } from "#lib/common/constants";
   import type { NodeKind, Preset, Workflow } from "#lib/common/types";
-  import { DRAG_TYPE } from "#lib/client/nodes/drag.ts";
+  import { DRAG_TYPE } from "#lib/client/nodes";
   import { draftTime } from "#lib/client/editor/drafts.ts";
   import type { Draft } from "#lib/client/editor/types.ts";
 

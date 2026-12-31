@@ -90,7 +90,23 @@
   },
   "imports": {
     "#lib": "./src/lib",
+    "#lib/client/editor/menu": "./src/lib/client/editor/menu/index.ts",
+    "#lib/client/editor/menu/nodes": "./src/lib/client/editor/menu/nodes/index.ts",
+    "#lib/client/nodes": "./src/lib/client/nodes/index.ts",
+    "#lib/client/state": "./src/lib/client/state/index.ts",
+    "#lib/common/constants": "./src/lib/common/constants/index.ts",
+    "#lib/common/nodes": "./src/lib/common/nodes/index.ts",
+    "#lib/common/nodes/specs": "./src/lib/common/nodes/specs/index.ts",
+    "#lib/common/providers": "./src/lib/common/providers/index.ts",
     "#lib/common/types": "./src/lib/common/types/index.ts",
+    "#lib/server/accounts": "./src/lib/server/accounts/index.ts",
+    "#lib/server/agent": "./src/lib/server/agent/index.ts",
+    "#lib/server/node-runners": "./src/lib/server/node-runners/index.ts",
+    "#lib/server/nodes/git": "./src/lib/server/nodes/git/index.ts",
+    "#lib/server/nodes/messaging": "./src/lib/server/nodes/messaging/index.ts",
+    "#lib/server/nodes/social": "./src/lib/server/nodes/social/index.ts",
+    "#lib/server/presets": "./src/lib/server/presets/index.ts",
+    "#lib/server/security": "./src/lib/server/security/index.ts",
     "#lib/*": "./src/lib/*"
   }
 }

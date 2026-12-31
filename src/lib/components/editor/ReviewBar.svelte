@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { review } from "#lib/client/state/review-notes.svelte.ts";
+  import { review } from "#lib/client/state";
   import { Button } from "#lib/components/ui/button/index.js";
 
   /** What to check in a generated workflow before running it. Each note leads to its node. */

@@ -1,4 +1,4 @@
-import { ALL_EFFORTS, MODEL_LINES } from "#lib/common/constants/models.ts";
+import { ALL_EFFORTS, MODEL_LINES } from "#lib/common/constants";
 import type { ModelOption, Effort } from "#lib/common/types";
 
 /**

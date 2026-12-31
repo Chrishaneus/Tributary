@@ -1,10 +1,9 @@
 // Google's Gemini API (generativelanguage.googleapis.com, v1beta), with an API key from Google AI Studio.
 // Request and reply fields checked against Google's API reference in December 2026.
-import { guardedFetch } from "#lib/server/security/network-guard.ts";
-import { requireSecret } from "#lib/server/security/secrets.ts";
+import { guardedFetch, requireSecret } from "#lib/server/security";
 import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat.ts";
 import type { ChatReply, ChatRequest, ChatToolCall } from "#lib/server/providers/types.ts";
-import type { ProviderConfig } from "#lib/common/providers/types.ts";
+import type { ProviderConfig } from "#lib/common/providers";
 
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const name = (provider: ProviderConfig) => provider.label || provider.id;

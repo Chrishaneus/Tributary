@@ -3,7 +3,7 @@ import { MCP_TOKEN } from "$app/env/private";
 import { listServers } from "#lib/server/mcp/client.ts";
 import { configPath } from "#lib/server/mcp/config.ts";
 import type { RequestHandler } from "./$types";
-import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
+import { hideSecrets } from "#lib/server/security";
 
 /**
  * The MCP servers in the MCP servers file, where that file is, and whether this app serves /mcp

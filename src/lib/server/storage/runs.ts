@@ -1,5 +1,4 @@
-import { ERROR_BRANCH } from "#lib/common/constants/branches.ts";
-import { MAX_RUNS_PER_WORKFLOW } from "#lib/common/constants/runs.ts";
+import { ERROR_BRANCH, MAX_RUNS_PER_WORKFLOW } from "#lib/common/constants";
 import type { RunEvent, RunRecord, RunSummary, RunTrigger, Workflow } from "#lib/common/types";
 import { historyDb, insertRun } from "#lib/server/storage/history-db.ts";
 

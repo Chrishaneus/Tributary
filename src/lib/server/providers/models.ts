@@ -1,9 +1,8 @@
 import { listModels } from "#lib/server/claude/models.ts";
 import { MOCK_CLAUDE } from "$app/env/private";
-import { BUILTIN_MODELS } from "#lib/common/constants/models.ts";
+import { BUILTIN_MODELS } from "#lib/common/constants";
 import type { ModelList, ModelOption } from "#lib/common/types";
-import { featuresOf } from "#lib/common/providers/catalog.ts";
-import type { ProviderConfig } from "#lib/common/providers/types.ts";
+import { featuresOf, type ProviderConfig } from "#lib/common/providers";
 
 const LIST_MAX_AGE_MS = 60 * 60 * 1000;
 const cache = new Map<

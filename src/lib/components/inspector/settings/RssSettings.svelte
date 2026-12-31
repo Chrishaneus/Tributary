@@ -4,7 +4,7 @@
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import type { RssConfig } from "#lib/common/types";
-  import { MAX_FEED_ITEMS } from "#lib/common/constants/limits.ts";
+  import { MAX_FEED_ITEMS } from "#lib/common/constants";
 
   /** Settings fields of RSS feed nodes. */
   let {

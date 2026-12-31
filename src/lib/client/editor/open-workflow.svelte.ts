@@ -1,6 +1,7 @@
 import type { Edge } from "@xyflow/svelte";
-import { followRenames, knownLabels } from "#lib/client/nodes/follow-renames.ts";
 import {
+  followRenames,
+  knownLabels,
   addFromPalette,
   addNodeAfter,
   addNodeAt,
@@ -10,14 +11,17 @@ import {
   duplicateNodes,
   insertOnEdge,
   selectedIn,
-} from "#lib/client/nodes/node-actions.ts";
-import type { Alignment, Graph, FlowNode, Clip } from "#lib/client/nodes/types.ts";
+  type Alignment,
+  type Graph,
+  type FlowNode,
+  type Clip,
+  withDefaultSettings,
+} from "#lib/client/nodes";
 import type { WorkflowMeta } from "#lib/client/types.ts";
-import { UndoHistory } from "#lib/client/state/undo-history.svelte.ts";
+import { UndoHistory } from "#lib/client/state";
 import { toWorkflow } from "#lib/client/workflow-factory.ts";
-import { withDefaultSettings } from "#lib/client/nodes/node-factory.ts";
-import { autoLayout } from "#lib/common/nodes/layout.ts";
-import { hasModel } from "#lib/common/nodes/specs/index.ts";
+import { autoLayout } from "#lib/common/nodes";
+import { hasModel } from "#lib/common/nodes/specs";
 import type { NodeKind, Point, Workflow, WorkflowNodeData } from "#lib/common/types";
 
 /** What undo and redo go back and forth between: everything the user edits on the canvas. */

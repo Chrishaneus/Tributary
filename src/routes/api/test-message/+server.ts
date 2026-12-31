@@ -1,9 +1,8 @@
 import { json } from "@sveltejs/kit";
 import { readJson } from "#lib/server/request-body.ts";
 import { sendTestMessage, TEST_MESSAGE_KINDS, type TestMessageKind } from "#lib/server/nodes/test-message.ts";
-import { networkPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy, hideSecrets } from "#lib/server/security";
 import type { RequestHandler } from "./$types";
-import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
 
 /** How long a test message may take. */
 const TIMEOUT_MS = 30_000;

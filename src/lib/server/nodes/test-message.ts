@@ -5,7 +5,7 @@ import type { ChatWebhookConfig, EmailConfig } from "#lib/common/types";
 import { postChatMessage } from "#lib/server/nodes/chat-webhook.ts";
 import type { ChatService } from "#lib/server/nodes/types.ts";
 import { sendEmail } from "#lib/server/nodes/email.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
+import type { NetworkPolicy } from "#lib/server/security";
 
 export const TEST_MESSAGE_KINDS = ["slack", "discord", "teams", "email"] as const;
 export type TestMessageKind = (typeof TEST_MESSAGE_KINDS)[number];

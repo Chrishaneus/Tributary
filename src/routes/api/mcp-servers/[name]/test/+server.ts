@@ -1,8 +1,7 @@
 import { json } from "@sveltejs/kit";
 import { disconnect, listTools } from "#lib/server/mcp/client.ts";
-import { networkPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy, hideSecrets } from "#lib/server/security";
 import type { RequestHandler } from "./$types";
-import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
 
 /**
  * Connects to a saved server afresh and lists its tools, to check its settings. Like listing tools in the

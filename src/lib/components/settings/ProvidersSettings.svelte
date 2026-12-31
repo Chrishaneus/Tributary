@@ -2,14 +2,18 @@
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import { api } from "#lib/client/api.ts";
-  import { loadProviders, providers } from "#lib/client/state/model-list.svelte.ts";
+  import { loadProviders, providers } from "#lib/client/state";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { providerProblems } from "#lib/common/providers/validation.ts";
-  import { kindName } from "#lib/common/providers/catalog.ts";
-  import { DEFAULT_REFUSAL_FALLBACK, REFUSAL_FALLBACK_OFF, PROVIDER_KINDS } from "#lib/common/constants/providers.ts";
-  import type { ProviderConfig, ProviderKind, ProviderSummary } from "#lib/common/providers/types.ts";
+  import {
+    providerProblems,
+    kindName,
+    type ProviderConfig,
+    type ProviderKind,
+    type ProviderSummary,
+  } from "#lib/common/providers";
+  import { DEFAULT_REFUSAL_FALLBACK, REFUSAL_FALLBACK_OFF, PROVIDER_KINDS } from "#lib/common/constants";
 
   /**
    * Where Claude, Classify and Agent nodes send their requests: list, add, change and remove providers,

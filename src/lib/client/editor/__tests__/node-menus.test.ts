@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import type { NodeMenuContext, MenuEntry } from "#lib/client/editor/menu/types.ts";
+import type { NodeMenuContext, MenuEntry } from "#lib/client/editor/menu";
 import { curlCommand } from "#lib/client/editor/menu/nodes/http.ts";
-import { commonEntries, NODE_MENUS, ownEntries } from "#lib/client/editor/menu/nodes/index.ts";
+import { commonEntries, NODE_MENUS, ownEntries } from "#lib/client/editor/menu/nodes";
 import { repositoryUrl } from "#lib/client/editor/menu/nodes/web.ts";
-import { makeNode } from "#lib/client/nodes/node-factory.ts";
-import { NODE_META, NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
+import { makeNode } from "#lib/client/nodes";
+import { NODE_META, NODE_DEFAULTS } from "#lib/common/constants";
 import type { NodeKind } from "#lib/common/types";
 
 /** A fake context for a node of `kind`, recording what the items ask for. */

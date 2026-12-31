@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { InstagramConfig } from "#lib/common/types";
 import { PROCESSING, runInstagram } from "#lib/server/nodes/social/instagram.ts";
 import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";

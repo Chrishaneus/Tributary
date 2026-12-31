@@ -1,4 +1,4 @@
-import type { Effort } from "#lib/common/types";
+import type { Effort } from "#lib/common/types/nodes.ts";
 
 export interface ModelOption {
   id: string;

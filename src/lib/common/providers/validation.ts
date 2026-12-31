@@ -1,7 +1,6 @@
-import { PROVIDER_ID, MODEL_ID, HTTP_ADDRESS, SECRET_FIELDS, PROVIDER_KINDS } from "#lib/common/constants/providers.ts";
+import { PROVIDER_ID, MODEL_ID, HTTP_ADDRESS, SECRET_FIELDS, PROVIDER_KINDS, SECRET_NAME } from "#lib/common/constants";
 import { isBuiltinProvider } from "#lib/common/providers/catalog.ts";
 import type { ProviderConfig, ProviderKind } from "#lib/common/providers/types.ts";
-import { SECRET_NAME } from "#lib/common/constants/secrets.ts";
 
 /** A problem list with `sentence` in it when `value` is missing, or an empty one. */
 const missing = (

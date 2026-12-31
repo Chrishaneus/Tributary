@@ -2,7 +2,7 @@ import { json } from "@sveltejs/kit";
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { generateWorkflow } from "#lib/server/generator/generate.ts";
 import { readJson, workflowOr400 } from "#lib/server/request-body.ts";
-import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
+import { hideSecrets } from "#lib/server/security";
 import { streamed, wantsStream } from "#lib/server/generator/stream.ts";
 import type { RequestHandler } from "./$types";
 

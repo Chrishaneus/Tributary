@@ -1,13 +1,13 @@
 <script lang="ts">
   import type { WorkflowMeta } from "#lib/client/types.ts";
-  import type { FlowNode } from "#lib/client/nodes/types.ts";
-  import type { RunSession } from "#lib/client/state/run-session.svelte.ts";
+  import type { FlowNode } from "#lib/client/nodes";
+  import type { RunSession } from "#lib/client/state";
   import Inspector from "#lib/components/inspector/Inspector.svelte";
   import RunHistory from "#lib/components/run/RunHistory.svelte";
   import RunPanel from "#lib/components/run/RunPanel.svelte";
   import ScheduleSettings from "#lib/components/run/ScheduleSettings.svelte";
   import McpServeSettings from "#lib/components/run/McpServeSettings.svelte";
-  import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
+  import type { MenuEntry } from "#lib/client/editor/menu";
   import type { RunSummary, Workflow, WorkflowNodeData, Issue } from "#lib/common/types";
 
   interface Props {

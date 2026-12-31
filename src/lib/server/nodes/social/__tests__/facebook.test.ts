@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { FacebookConfig } from "#lib/common/types";
-import { updateAccount } from "#lib/server/accounts/store.ts";
+import { updateAccount } from "#lib/server/accounts";
 import { runFacebook } from "#lib/server/nodes/social/facebook.ts";
 import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";
 

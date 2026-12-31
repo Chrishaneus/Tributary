@@ -1,8 +1,7 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { accountCall } from "#lib/server/accounts/connect.ts";
-import { LINKEDIN_VERSION } from "#lib/server/accounts/providers.ts";
+import { accountCall, LINKEDIN_VERSION } from "#lib/server/accounts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
+import type { NetworkPolicy } from "#lib/server/security";
 import type { LinkedInConfig } from "#lib/common/types";
 
 /**

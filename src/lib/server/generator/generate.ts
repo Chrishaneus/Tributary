@@ -17,12 +17,11 @@ import { DEFAULT_CLAUDE_MODEL, MOCK_CLAUDE } from "$app/env/private";
 import { runClaude } from "#lib/server/claude/client.ts";
 import { ACTING_KINDS, likelyKinds, NODE_GUIDE, REPLY_FORMAT, workflowFormat } from "#lib/server/generator/format.ts";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
-import { ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security/secrets.ts";
+import { ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
-import { upstreamOf } from "#lib/common/nodes/graph.ts";
-import { autoLayout } from "#lib/common/nodes/layout.ts";
-import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
-import { isClaudeKind } from "#lib/common/providers/catalog.ts";
+import { upstreamOf, autoLayout } from "#lib/common/nodes";
+import { NODE_DEFAULTS } from "#lib/common/constants";
+import { isClaudeKind } from "#lib/common/providers";
 import { validateWorkflow } from "#lib/common/validation.ts";
 
 /** How many times problems are sent back to the model before the result is shown as it is. */

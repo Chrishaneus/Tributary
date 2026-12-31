@@ -4,7 +4,7 @@ import { memoryStorage } from "#lib/client/editor/__tests__/memory-storage.ts";
 import { Documents } from "#lib/client/editor/documents.svelte.ts";
 import { DraftStore } from "#lib/client/editor/drafts.ts";
 import { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
-import { review } from "#lib/client/state/review-notes.svelte.ts";
+import { review } from "#lib/client/state";
 import { starterWorkflow } from "#lib/client/workflow-factory.ts";
 import type { Preset, Workflow } from "#lib/common/types";
 

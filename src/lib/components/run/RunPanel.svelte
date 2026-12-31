@@ -1,7 +1,7 @@
 <script lang="ts">
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Section from "#lib/components/controls/Section.svelte";
-  import { modelDefaults, modelLabel } from "#lib/client/state/model-list.svelte.ts";
+  import { modelDefaults, modelLabel, runState } from "#lib/client/state";
   import ModelField from "#lib/components/inspector/ModelField.svelte";
   import ApprovalList from "#lib/components/run/ApprovalList.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -9,7 +9,6 @@
   import type { NodeDataOf, WorkflowNodeData, Issue } from "#lib/common/types";
   import type { RunLogEntry } from "#lib/client/types.ts";
   import { formatDollars, totalUsage } from "#lib/common/pricing.ts";
-  import { runState } from "#lib/client/state/run-state.svelte.ts";
 
   interface Props {
     input: string;

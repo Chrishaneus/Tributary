@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { draftMenu, runMenu, workflowMenu } from "#lib/client/editor/menu/list-menus.ts";
-import type { ListCommands, MenuEntry } from "#lib/client/editor/menu/types.ts";
+import { draftMenu, runMenu, workflowMenu, type ListCommands, type MenuEntry } from "#lib/client/editor/menu";
 import type { RunSummary, Workflow } from "#lib/common/types";
 
 const commands = (running = false): ListCommands => ({

@@ -3,13 +3,13 @@ import type { AgentConfig, ClassifyConfig, ClaudeConfig, EmbeddingsConfig } from
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
 import { CHROMIUM_PATH } from "$app/env/private";
-import { categoryHandle } from "#lib/common/nodes/branches.ts";
-import { OTHER_CATEGORY } from "#lib/common/constants/branches.ts";
+import { categoryHandle } from "#lib/common/nodes";
+import { OTHER_CATEGORY } from "#lib/common/constants";
 import { askPerson } from "#lib/server/node-runners/ask-person.ts";
 import { classify } from "#lib/server/nodes/classify.ts";
-import { networkPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security";
 import { nodeModel } from "#lib/server/claude/node-model.ts";
-import { runAgent } from "#lib/server/agent/run-agent.ts";
+import { runAgent } from "#lib/server/agent";
 import { runClaude } from "#lib/server/claude/client.ts";
 import { runEmbeddings } from "#lib/server/nodes/embeddings.ts";
 

@@ -2,9 +2,9 @@
 // either be refused with a SchemaError (a 400) or come out as a well-formed workflow, never crash.
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { NodeKind, Workflow } from "#lib/common/types";
-import { PRESETS } from "#lib/server/presets/index.ts";
+import { PRESETS } from "#lib/server/presets";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 
 const KINDS = Object.keys(NODE_DEFAULTS) as NodeKind[];

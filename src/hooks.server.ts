@@ -2,9 +2,8 @@ import { json, redirect } from "@sveltejs/kit";
 import type { Handle, ServerInit } from "@sveltejs/kit/hooks";
 import { building } from "$app/env";
 import { APP_PASSWORD, NO_SCHEDULES } from "$app/env/private";
-import { isValidSession, SESSION_COOKIE } from "#lib/server/security/auth.ts";
+import { isValidSession, SESSION_COOKIE, ensureEnvLoaded } from "#lib/server/security";
 import { startScheduler } from "#lib/server/scheduler.ts";
-import { ensureEnvLoaded } from "#lib/server/security/secrets.ts";
 import { closeOnShutdown } from "#lib/server/shutdown.ts";
 
 /**

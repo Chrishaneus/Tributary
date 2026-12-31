@@ -7,7 +7,7 @@ import {
   X_POST_LIMIT,
   SUBREDDIT,
   LINKEDIN_ORGANIZATION,
-} from "#lib/common/constants/social.ts";
+} from "#lib/common/constants";
 import type {
   FacebookConfig,
   InstagramConfig,

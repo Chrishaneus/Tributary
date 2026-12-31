@@ -1,8 +1,7 @@
 import { jsonFields } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { AwsV4Signer } from "aws4fetch";
-import { guardedFetch } from "#lib/server/security/network-guard.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 import {
   checkSize,
   contentTypeFor,

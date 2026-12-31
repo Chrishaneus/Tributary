@@ -1,7 +1,6 @@
 import type { BrowserRequest } from "#lib/server/nodes/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { assertAllowed } from "#lib/server/security/network-guard.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
+import { assertAllowed, type NetworkPolicy } from "#lib/server/security";
 
 /** Longer results are cut, like HTTP responses. */
 const MAX_CHARACTERS = 500_000;

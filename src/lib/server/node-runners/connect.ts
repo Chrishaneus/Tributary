@@ -11,12 +11,12 @@ import type {
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
 import { CHROMIUM_PATH } from "$app/env/private";
-import { networkPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security";
 import { parseParams, runQuery } from "#lib/server/nodes/database.ts";
 import { readFeed } from "#lib/server/nodes/rss.ts";
 import { runBrowser } from "#lib/server/nodes/browser.ts";
 import { runFile } from "#lib/server/nodes/files.ts";
-import { runGit } from "#lib/server/nodes/git/index.ts";
+import { runGit } from "#lib/server/nodes/git";
 import { runHttp } from "#lib/server/nodes/http.ts";
 import { runMcpTool } from "#lib/server/nodes/mcp.ts";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeNode } from "#lib/client/nodes/node-factory.ts";
+import { makeNode } from "#lib/client/nodes";
 import { starterWorkflow, toWorkflow } from "#lib/client/workflow-factory.ts";
 
 describe("workflow factory", () => {

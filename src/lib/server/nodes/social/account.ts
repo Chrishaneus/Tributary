@@ -1,8 +1,6 @@
 import type { AccountProvider } from "#lib/common/types";
-import { PROVIDERS } from "#lib/server/accounts/providers.ts";
-import { accessToken } from "#lib/server/accounts/connect.ts";
-import type { StoredAccount } from "#lib/server/accounts/types.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
+import { PROVIDERS, accessToken, type StoredAccount } from "#lib/server/accounts";
+import type { NetworkPolicy } from "#lib/server/security";
 
 const STARTS_WITH_VOWEL_SOUND = /^(X\b|[AEIOU])/;
 

@@ -1,8 +1,7 @@
 // The kinds that ask a model.
 import type { AgentConfig, ClassifyConfig, ClaudeConfig, EmbeddingsConfig, Report } from "#lib/common/types";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
-import { MAX_AGENT_TURNS, MAX_TOKENS_LIMIT } from "#lib/common/constants/limits.ts";
-import { OTHER_CATEGORY } from "#lib/common/constants/branches.ts";
+import { MAX_AGENT_TURNS, MAX_TOKENS_LIMIT, OTHER_CATEGORY } from "#lib/common/constants";
 import { checkJsonSchema } from "#lib/common/json.ts";
 import { wholeNumberInRange, required, secretName } from "#lib/common/validation/setting-checks.ts";
 

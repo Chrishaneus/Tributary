@@ -1,5 +1,5 @@
 import { APP_PASSWORD, DEFAULT_CLAUDE_MODEL } from "$app/env/private";
-import { PRESETS } from "#lib/server/presets/index.ts";
+import { PRESETS } from "#lib/server/presets";
 import { listWorkflows } from "#lib/server/storage/workflows.ts";
 import type { PageServerLoad } from "./$types";
 

@@ -9,13 +9,8 @@ import type {
 } from "#lib/common/types";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
-import { networkPolicy } from "#lib/server/security/network-policy.ts";
-import { runFacebook } from "#lib/server/nodes/social/facebook.ts";
-import { runInstagram } from "#lib/server/nodes/social/instagram.ts";
-import { runLinkedIn } from "#lib/server/nodes/social/linkedin.ts";
-import { runReddit } from "#lib/server/nodes/social/reddit.ts";
-import { runTikTok } from "#lib/server/nodes/social/tiktok.ts";
-import { runX } from "#lib/server/nodes/social/x.ts";
+import { networkPolicy } from "#lib/server/security";
+import { runFacebook, runInstagram, runLinkedIn, runReddit, runTikTok, runX } from "#lib/server/nodes/social";
 
 async function runFacebookNode(
   config: FacebookConfig,

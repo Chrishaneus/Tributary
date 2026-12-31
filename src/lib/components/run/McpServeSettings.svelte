@@ -2,7 +2,7 @@
   import Section from "#lib/components/controls/Section.svelte";
   import { Checkbox } from "#lib/components/ui/checkbox/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { loadMcpServers, mcpServers } from "#lib/client/state/mcp-servers.svelte.ts";
+  import { loadMcpServers, mcpServers } from "#lib/client/state";
   import { mcpToolName } from "#lib/common/mcp.ts";
   import type { Workflow } from "#lib/common/types";
 

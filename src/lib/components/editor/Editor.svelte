@@ -6,18 +6,23 @@
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { api } from "#lib/client/api.ts";
-  import { NodeClipboard } from "#lib/client/nodes/clipboard.ts";
-  import { edgeMenu, nodeMenu, paneMenu, selectionMenu } from "#lib/client/editor/menu/canvas-menus.ts";
-  import type {
-    EditorCommands,
-    NodeMenuContext,
-    MenuEntry,
-    OpenMenu,
-    ListCommands,
-  } from "#lib/client/editor/menu/types.ts";
-  import { commonEntries, ownEntries } from "#lib/client/editor/menu/nodes/index.ts";
-  import { groups } from "#lib/client/editor/menu/entries.ts";
-  import { draftMenu, runMenu, workflowMenu } from "#lib/client/editor/menu/list-menus.ts";
+  import { NodeClipboard, type Graph, type FlowNode, DRAG_TYPE } from "#lib/client/nodes";
+  import {
+    edgeMenu,
+    nodeMenu,
+    paneMenu,
+    selectionMenu,
+    type EditorCommands,
+    type NodeMenuContext,
+    type MenuEntry,
+    type OpenMenu,
+    type ListCommands,
+    groups,
+    draftMenu,
+    runMenu,
+    workflowMenu,
+  } from "#lib/client/editor/menu";
+  import { commonEntries, ownEntries } from "#lib/client/editor/menu/nodes";
   import {
     effectiveModel,
     fetchedModelList,
@@ -26,22 +31,24 @@
     modelLabel,
     modelList,
     providers,
-  } from "#lib/client/state/model-list.svelte.ts";
+    runState,
+    renaming,
+    selectedInputs,
+    clearReview,
+    setReview,
+    setNodeIssues,
+    RunSession,
+  } from "#lib/client/state";
   import { modelOptions } from "#lib/client/editor/menu/nodes/shared.ts";
-  import { runState } from "#lib/client/state/run-state.svelte.ts";
   import { fieldId } from "#lib/components/inspector/fields.ts";
-  import type { Graph, FlowNode } from "#lib/client/nodes/types.ts";
   import { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
-  import { renaming } from "#lib/client/state/renaming.svelte.ts";
   import CanvasMenu from "#lib/components/editor/CanvasMenu.svelte";
   import { shortcutHandler } from "#lib/client/editor/keyboard.ts";
   import { Documents } from "#lib/client/editor/documents.svelte.ts";
   import { browserStorage, DraftStore } from "#lib/client/editor/drafts.ts";
   import DraftBar from "#lib/components/editor/DraftBar.svelte";
   import ReviewBar from "#lib/components/editor/ReviewBar.svelte";
-  import { selectedInputs } from "#lib/client/state/selected-inputs.svelte.ts";
-  import { inputNodes } from "#lib/common/nodes/graph.ts";
-  import { clearReview, setReview } from "#lib/client/state/review-notes.svelte.ts";
+  import { inputNodes } from "#lib/common/nodes";
   import type {
     ReviewNote,
     NodeKind,
@@ -62,10 +69,7 @@
   import EdgeArrowheads from "#lib/components/nodes/EdgeArrowheads.svelte";
   import WorkflowEdgeView from "#lib/components/nodes/WorkflowEdge.svelte";
   import WorkflowNodeView from "#lib/components/nodes/WorkflowNode.svelte";
-  import { NODE_META } from "#lib/common/constants/node-catalog.ts";
-  import { DRAG_TYPE } from "#lib/client/nodes/drag.ts";
-  import { setNodeIssues } from "#lib/client/state/issues.svelte.ts";
-  import { RunSession } from "#lib/client/state/run-session.svelte.ts";
+  import { NODE_META } from "#lib/common/constants";
   import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
   import { starterWorkflow } from "#lib/client/workflow-factory.ts";
 

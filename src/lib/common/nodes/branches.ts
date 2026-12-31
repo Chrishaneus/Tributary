@@ -1,5 +1,5 @@
 import type { Branch, WorkflowNodeData } from "#lib/common/types";
-import { DEFAULT_BRANCH, OTHER_CATEGORY } from "#lib/common/constants/branches.ts";
+import { DEFAULT_BRANCH, OTHER_CATEGORY } from "#lib/common/constants";
 
 /** Handle id of a Switch case. Cases are identified by their value, so reordering keeps connections. */
 export const caseHandle = (value: string) => `case:${value}`;

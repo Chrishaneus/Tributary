@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { estimateCost, formatDollars, hasPrice, totalUsage } from "#lib/common/pricing.ts";
-import { BUILTIN_MODELS } from "#lib/common/constants/models.ts";
+import { BUILTIN_MODELS } from "#lib/common/constants";
 
 describe("pricing", () => {
   it("prices input, output and cache tokens", () => {

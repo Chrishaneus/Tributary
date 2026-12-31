@@ -2,7 +2,7 @@
 import type { AwsConfig, AzureConfig, GcpConfig } from "#lib/common/types";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
-import { networkPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security";
 import { runAws } from "#lib/server/nodes/cloud/aws.ts";
 import { runAzure } from "#lib/server/nodes/cloud/azure.ts";
 import { runGcp } from "#lib/server/nodes/cloud/gcp.ts";

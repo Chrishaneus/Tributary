@@ -3,10 +3,9 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { AgentConfig } from "#lib/common/types";
 import { runBrowser } from "#lib/server/nodes/browser.ts";
 import { mcpAgentTools } from "#lib/server/agent/mcp-tools.ts";
-import { runGit } from "#lib/server/nodes/git/index.ts";
+import { runGit } from "#lib/server/nodes/git";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
-import { guardedFetch } from "#lib/server/security/network-guard.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 
 /** Longer tool results are cut, so one big page doesn't fill Claude's context. */
 const MAX_RESULT_CHARACTERS = 30_000;

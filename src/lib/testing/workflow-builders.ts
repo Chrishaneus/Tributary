@@ -1,4 +1,4 @@
-import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants";
 import type {
   NodeConfigMap,
   NodeKind,

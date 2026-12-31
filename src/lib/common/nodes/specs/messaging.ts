@@ -8,7 +8,7 @@ import {
   VIBER_SENDER_LIMIT,
   VIBER_TEXT_LIMIT,
   WHATSAPP_TEXT_LIMIT,
-} from "#lib/common/constants/messaging.ts";
+} from "#lib/common/constants";
 import type {
   DiscordConfig,
   EmailConfig,

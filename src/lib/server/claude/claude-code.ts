@@ -4,8 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import type { CanUseTool, SDKResultMessage, SDKResultSuccess } from "@anthropic-ai/claude-agent-sdk";
 import { CREDENTIALS_HINT } from "#lib/server/claude/errors.ts";
-import { assertAllowed } from "#lib/server/security/network-guard.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
+import { assertAllowed, type NetworkPolicy } from "#lib/server/security";
 
 /*
  * Claude through the Claude Agent SDK, which runs Claude Code as a library. Claude Code signs in with

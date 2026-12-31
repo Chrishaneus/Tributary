@@ -1,6 +1,5 @@
-import { finishConnect } from "#lib/server/accounts/connect.ts";
-import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
-import { networkPolicy } from "#lib/server/security/network-policy.ts";
+import { finishConnect } from "#lib/server/accounts";
+import { hideSecrets, networkPolicy } from "#lib/server/security";
 import type { RequestHandler } from "./$types";
 
 const escape = (text: string) =>

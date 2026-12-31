@@ -1,4 +1,4 @@
-import { BUILTIN_PROVIDERS, PROVIDER_KINDS } from "#lib/common/constants/providers.ts";
+import { BUILTIN_PROVIDERS, PROVIDER_KINDS } from "#lib/common/constants";
 import type { ProviderFeatures, ProviderKind } from "#lib/common/providers/types.ts";
 
 /** Whether an id is one of the providers that are always there. */

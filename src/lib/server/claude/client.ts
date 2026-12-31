@@ -6,13 +6,13 @@ import { checkJsonSchema } from "#lib/common/json.ts";
 import { CREDENTIALS_HINT, fallbacksIn } from "#lib/server/claude/errors.ts";
 import { allowOnly, runClaudeCode } from "#lib/server/claude/claude-code.ts";
 import { runMock } from "#lib/server/claude/mock.ts";
-import { networkPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security";
 import { baseRequest } from "#lib/server/claude/request.ts";
 import { anthropicModelId, claudeClient, platformModelId, webToolsFor } from "#lib/server/providers/claude-clients.ts";
 import { runChatModel } from "#lib/server/providers/chat.ts";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
 import { addUsage, noUsage, usageMeta } from "#lib/server/claude/usage.ts";
-import type { ProviderConfig } from "#lib/common/providers/types.ts";
+import type { ProviderConfig } from "#lib/common/providers";
 import type { ClaudeConfig } from "#lib/common/types";
 
 export { getClient } from "#lib/server/claude/client-instance.ts";

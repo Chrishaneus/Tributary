@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 import type { AccountProvider } from "#lib/common/types";
-import { accountKey, updateAccount } from "#lib/server/accounts/store.ts";
+import { accountKey, updateAccount } from "#lib/server/accounts";
 
 export const reply = (
   data: unknown,

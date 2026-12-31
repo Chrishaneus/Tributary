@@ -6,7 +6,7 @@
   import { api } from "#lib/client/api.ts";
   import { emptyForm, formFrom, parseServerSnippet, serverFrom, serverSummary } from "#lib/client/mcp-settings.ts";
   import type { McpServerForm as Form } from "#lib/client/types.ts";
-  import { mcpServersChanged } from "#lib/client/state/mcp-servers.svelte.ts";
+  import { mcpServersChanged } from "#lib/client/state";
   import type { McpServerSettings } from "#lib/common/types";
 
   /** The MCP servers workflows may use: list, add, change, remove and test them. */

@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import type { ArrowheadColor } from "#lib/client/nodes/types.ts";
+  import type { ArrowheadColor } from "#lib/client/nodes";
 
   /** The marker-end value for a connection's arrowhead. */
   export const arrowheadUrl = (color: ArrowheadColor) => `url(#wf-arrowhead-${color})`;

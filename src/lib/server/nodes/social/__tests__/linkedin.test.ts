@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { LinkedInConfig } from "#lib/common/types";
 import { escapeLittleText, runLinkedIn } from "#lib/server/nodes/social/linkedin.ts";
 import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";

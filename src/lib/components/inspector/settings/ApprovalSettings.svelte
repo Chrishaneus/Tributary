@@ -4,7 +4,7 @@
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import type { ApprovalConfig } from "#lib/common/types";
-  import { MAX_APPROVAL_MINUTES } from "#lib/common/constants/limits.ts";
+  import { MAX_APPROVAL_MINUTES } from "#lib/common/constants";
 
   /** Settings fields of Approval nodes. */
   let {

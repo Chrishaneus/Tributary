@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { NODE_DEFAULTS, NODE_META, PALETTE } from "#lib/common/constants/node-catalog.ts";
+import { NODE_DEFAULTS, NODE_META, PALETTE } from "#lib/common/constants";
 
 it("lists every node kind in the palette exactly once", () => {
   const listed = PALETTE.flatMap((group) => group.kinds);

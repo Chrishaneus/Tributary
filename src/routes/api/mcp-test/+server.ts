@@ -4,9 +4,8 @@ import { probeServer } from "#lib/server/mcp/client.ts";
 import { draftServer, mayChangeServers } from "#lib/server/mcp/config-file.ts";
 import { McpConfigError } from "#lib/server/mcp/config.ts";
 import { refused } from "#lib/server/mcp/settings-responses.ts";
-import { networkPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy, hideSecrets } from "#lib/server/security";
 import type { RequestHandler } from "./$types";
-import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
 
 /**
  * Tests a server's settings before they're saved: connects, lists the tools, disconnects. The body is

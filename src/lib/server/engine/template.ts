@@ -1,5 +1,5 @@
 import type { ItemVariables } from "#lib/server/engine/types.ts";
-import { fillSecrets } from "#lib/server/security/secrets.ts";
+import { fillSecrets } from "#lib/server/security";
 
 const PLACEHOLDER = /\{\{\s*(input|item|index|node\.([\w-]+)|inputs\.([^{}]+?)|secret\.[A-Za-z0-9_]+)\s*\}\}/g;
 

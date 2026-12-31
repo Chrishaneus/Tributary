@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import { api } from "#lib/client/api.ts";
-  import { accounts, loadAccounts } from "#lib/client/state/accounts.svelte.ts";
+  import { accounts, loadAccounts } from "#lib/client/state";
   import { Button } from "#lib/components/ui/button/index.js";
   import type { AccountProvider } from "#lib/common/types";
 

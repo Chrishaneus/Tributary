@@ -1,6 +1,6 @@
 import { fail, redirect } from "@sveltejs/kit";
 import { APP_PASSWORD } from "$app/env/private";
-import { createSession, passwordMatches, safeNext, SESSION_COOKIE } from "#lib/server/security/auth.ts";
+import { createSession, passwordMatches, safeNext, SESSION_COOKIE } from "#lib/server/security";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = ({ url }) => {

@@ -3,12 +3,10 @@
 // 2026.
 import { errorDetail, readReply } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { GRAPH_VERSION } from "#lib/server/accounts/providers.ts";
-import { guardedFetch } from "#lib/server/security/network-guard.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
-import { requireSecret } from "#lib/server/security/secrets.ts";
+import { GRAPH_VERSION } from "#lib/server/accounts";
+import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";
 import { whatsappNumber } from "#lib/common/messaging.ts";
-import { WHATSAPP_TEXT_LIMIT } from "#lib/common/constants/messaging.ts";
+import { WHATSAPP_TEXT_LIMIT } from "#lib/common/constants";
 import type { WhatsAppConfig } from "#lib/common/types";
 
 /** What some of WhatsApp's error codes mean for the person, by code. */

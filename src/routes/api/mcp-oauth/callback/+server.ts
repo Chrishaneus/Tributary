@@ -1,6 +1,6 @@
 import { disconnect, policedFetch } from "#lib/server/mcp/client.ts";
 import { finishSignIn } from "#lib/server/mcp/oauth.ts";
-import { networkPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security";
 import type { RequestHandler } from "./$types";
 
 const escape = (text: string) =>

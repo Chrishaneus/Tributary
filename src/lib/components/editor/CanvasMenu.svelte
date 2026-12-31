@@ -1,7 +1,7 @@
 <script lang="ts">
   import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
   import MenuEntries from "#lib/components/editor/MenuEntries.svelte";
-  import type { OpenMenu } from "#lib/client/editor/menu/types.ts";
+  import type { OpenMenu } from "#lib/client/editor/menu";
 
   interface Props {
     menu: OpenMenu | null;

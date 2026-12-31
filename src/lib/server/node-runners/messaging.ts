@@ -11,13 +11,9 @@ import type {
 } from "#lib/common/types";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
-import { networkPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security";
 import { postChatMessage } from "#lib/server/nodes/chat-webhook.ts";
-import { runMessenger } from "#lib/server/nodes/messaging/messenger.ts";
-import { runTeams } from "#lib/server/nodes/messaging/teams.ts";
-import { runTelegram } from "#lib/server/nodes/messaging/telegram.ts";
-import { runViber } from "#lib/server/nodes/messaging/viber.ts";
-import { runWhatsApp } from "#lib/server/nodes/messaging/whatsapp.ts";
+import { runMessenger, runTeams, runTelegram, runViber, runWhatsApp } from "#lib/server/nodes/messaging";
 import { sendEmail } from "#lib/server/nodes/email.ts";
 
 async function runEmailNode(

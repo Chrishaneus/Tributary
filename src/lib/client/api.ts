@@ -14,7 +14,7 @@ import type {
   RunSummary,
   Workflow,
 } from "#lib/common/types";
-import type { ProviderConfig, ProvidersFile, ProviderSummary } from "#lib/common/providers/types.ts";
+import type { ProviderConfig, ProvidersFile, ProviderSummary } from "#lib/common/providers";
 
 type StreamedAnswer<T> =
   | GenerateEvent

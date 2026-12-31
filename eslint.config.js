@@ -28,6 +28,7 @@ export default ts.config(
       "local/multiline-types": "error",
       "local/multiline-arguments": "error",
       "local/blank-lines": "error",
+      "local/folder-imports": "error",
       "local/short-names": "error",
       "local/types-in-types-files": "error",
       // Names starting with _ mark values left out on purpose, as in `const { webhook: _token, ...rest } = workflow`.

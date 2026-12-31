@@ -8,8 +8,8 @@
 // merging allowed (the default). Each run leaves behind a closed issue and two closed pull requests,
 // one of them merged (adding a file under live-tests/); its branches are deleted.
 import { afterAll, describe, expect, it } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
-import { runGit, type GitRequest } from "#lib/server/nodes/git/index.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants";
+import { runGit, type GitRequest } from "#lib/server/nodes/git";
 
 const REPO = process.env.GITHUB_TEST_REPO ?? "";
 const TOKEN_SECRET = "GITHUB_TEST_TOKEN";

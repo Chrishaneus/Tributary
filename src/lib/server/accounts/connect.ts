@@ -8,9 +8,7 @@ import type { AccountProvider, ProviderStatus } from "#lib/common/types";
 import { PROVIDERS } from "#lib/server/accounts/providers.ts";
 import type { ProviderFetch, ProviderSpec, TokenSet, StoredAccount } from "#lib/server/accounts/types.ts";
 import { accountKey, getAccount, updateAccount } from "#lib/server/accounts/store.ts";
-import { guardedFetch } from "#lib/server/security/network-guard.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
-import { ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security/secrets.ts";
+import { guardedFetch, type NetworkPolicy, ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security";
 
 /** How long a started sign-in may take. */
 const SIGN_IN_MS = 10 * 60 * 1000;

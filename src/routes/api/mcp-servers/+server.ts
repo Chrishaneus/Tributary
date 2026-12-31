@@ -5,7 +5,7 @@ import { configPath } from "#lib/server/mcp/config.ts";
 import { isSignedIn } from "#lib/server/mcp/oauth.ts";
 import { failed, refused } from "#lib/server/mcp/settings-responses.ts";
 import type { RequestHandler } from "./$types";
-import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
+import { hideSecrets } from "#lib/server/security";
 
 /**
  * The settings page's view of the MCP servers file: the servers (key-like values hidden), where the

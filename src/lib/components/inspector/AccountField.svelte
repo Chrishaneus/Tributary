@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { accounts, loadAccounts } from "#lib/client/state/accounts.svelte.ts";
+  import { accounts, loadAccounts } from "#lib/client/state";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { AccountProvider } from "#lib/common/types";

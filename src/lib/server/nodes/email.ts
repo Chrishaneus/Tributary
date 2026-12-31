@@ -1,9 +1,7 @@
 import type { EmailRequest } from "#lib/server/nodes/types.ts";
 import nodemailer from "nodemailer";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
-import { assertAllowed } from "#lib/server/security/network-guard.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
-import { requireSecret } from "#lib/server/security/secrets.ts";
+import { assertAllowed, type NetworkPolicy, requireSecret } from "#lib/server/security";
 
 const MAX_RECIPIENTS = 20;
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;

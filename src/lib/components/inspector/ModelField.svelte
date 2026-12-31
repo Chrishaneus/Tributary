@@ -1,12 +1,6 @@
 <script lang="ts">
   import TextField from "#lib/components/controls/TextField.svelte";
-  import {
-    loadModels,
-    modelDefaults,
-    modelLabel,
-    modelListFor,
-    providerOf,
-  } from "#lib/client/state/model-list.svelte.ts";
+  import { loadModels, modelDefaults, modelLabel, modelListFor, providerOf } from "#lib/client/state";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
 

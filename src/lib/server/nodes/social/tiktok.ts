@@ -1,8 +1,8 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { AccountCallError, accountCall } from "#lib/server/accounts/connect.ts";
+import { AccountCallError, accountCall } from "#lib/server/accounts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
+import type { NetworkPolicy } from "#lib/server/security";
 import type { TikTokConfig } from "#lib/common/types";
 
 const API = "https://open.tiktokapis.com/v2/post/publish";

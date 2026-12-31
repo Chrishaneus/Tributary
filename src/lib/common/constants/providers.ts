@@ -1,4 +1,4 @@
-import type { ProviderKind } from "#lib/common/providers/types.ts";
+import type { ProviderKind } from "#lib/common/providers";
 
 export const BUILTIN_PROVIDERS = ["anthropic", "claude-code"] as const;
 

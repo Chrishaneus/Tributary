@@ -1,4 +1,4 @@
-import { OTHER_CATEGORY } from "#lib/common/constants/branches.ts";
+import { OTHER_CATEGORY } from "#lib/common/constants";
 import type { ClassifyConfig } from "#lib/common/types";
 import { runClaude } from "#lib/server/claude/client.ts";
 

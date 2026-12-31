@@ -93,8 +93,11 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
 
 - **`#lib`, not `$lib`.** Shared code is imported through the subpath imports in `package.json`, with the
   file extension: `import { api } from "#lib/api.ts"`, `import Editor from "#lib/Editor.svelte"`.
-  The shared types are the exception: `import type { Workflow } from "#lib/common/types"` reads that folder's
-  `index.ts`, through its own line in `package.json`. Subpath imports don't look for an `index.ts` by themselves.
+- **Folders with an `index.ts`** are imported by their folder: `import { PRICES } from "#lib/common/constants"`. Each has
+  a line of its own under `imports` in `package.json`, since subpath imports don't look for an `index.ts` by themselves.
+  A new file goes in its folder's `index.ts`; files inside the folder import from each other directly. The
+  `local/folder-imports` rule checks both. `server/engine`, `claude`, `providers`, `nodes`, `mcp`, `storage` and
+  `generator` have none on purpose: it would make import loops, or load SDKs where they aren't used.
 - **Environment variables** are declared in `src/env.ts` with `defineEnvVars`, and read from
   `$app/env/private` (server) or `$app/env/public` (browser). Add a variable there before using it.
 - **No `svelte.config.js`.** SvelteKit options go to `sveltekit({ ... })` in `vite.config.ts`.

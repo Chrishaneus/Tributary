@@ -3,7 +3,7 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import { api } from "#lib/client/api.ts";
-  import { loadProviders, providers } from "#lib/client/state/model-list.svelte.ts";
+  import { loadProviders, providers } from "#lib/client/state";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";

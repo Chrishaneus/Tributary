@@ -1,5 +1,5 @@
 import { redirect } from "@sveltejs/kit";
-import { SESSION_COOKIE } from "#lib/server/security/auth.ts";
+import { SESSION_COOKIE } from "#lib/server/security";
 import type { RequestHandler } from "./$types";
 
 export const POST: RequestHandler = ({ cookies }) => {

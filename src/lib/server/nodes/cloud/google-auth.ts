@@ -4,8 +4,7 @@
 import type { ServiceAccountKey } from "#lib/server/nodes/cloud/types.ts";
 import { errorDetail, readReply } from "#lib/server/http-reply.ts";
 import { createSign } from "node:crypto";
-import { guardedFetch } from "#lib/server/security/network-guard.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 
 export const CLOUD_PLATFORM_SCOPE = "https://www.googleapis.com/auth/cloud-platform";
 

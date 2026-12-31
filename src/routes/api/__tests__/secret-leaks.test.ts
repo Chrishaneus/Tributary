@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { SMTPServer } from "smtp-server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { NodeKind, RunEvent, Workflow } from "#lib/common/types";
 import { saveWorkflow } from "#lib/server/storage/workflows.ts";
 import * as mcpTools from "../mcp/[server]/tools/+server";

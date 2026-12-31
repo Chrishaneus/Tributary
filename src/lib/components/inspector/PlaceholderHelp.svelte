@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { selectedInputs } from "#lib/client/state/selected-inputs.svelte.ts";
+  import { selectedInputs } from "#lib/client/state";
 
   let copied = $state("");
 

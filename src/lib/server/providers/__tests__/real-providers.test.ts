@@ -2,7 +2,7 @@
 // Each test sends a request of a few tokens, billed by the provider (or free on a local server). The
 // opt-in is read from the command line, not .env, so a line in .env can't switch them on for every run.
 import { describe, expect, it, vi } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants";
 
 const optedIn = process.env.REAL_PROVIDERS === "1";
 

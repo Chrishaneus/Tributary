@@ -1,7 +1,5 @@
 import type { ChatService } from "#lib/server/nodes/types.ts";
-import { guardedFetch } from "#lib/server/security/network-guard.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
-import { requireSecret } from "#lib/server/security/secrets.ts";
+import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";
 
 interface ServiceInfo {
   name: string;
