@@ -1,4 +1,4 @@
-import { jsonFields } from "#lib/server/http-reply.ts";
+import { jsonFields, readText } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { AwsV4Signer } from "aws4fetch";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
@@ -132,7 +132,7 @@ async function send({
     policy,
   );
   if (!response.ok) {
-    const message = errorMessage(await response.text());
+    const message = errorMessage(await readText(response));
     throw new Error(
       `AWS answered ${response.status}: ${message}.${hint(response.status, message)}`.replace(/\.\./g, "."),
     );
@@ -228,7 +228,7 @@ async function listObjects(run: AwsRun): Promise<TextResult> {
     signal,
     policy,
   });
-  const xml = await response.text();
+  const xml = await readText(response);
   const folders = [...xml.matchAll(/<CommonPrefixes>([\s\S]*?)<\/CommonPrefixes>/g)].map(([, block]): ListEntry => ({
     name: xmlValues(block, "Prefix")[0].slice(prefix.length),
     type: "folder",
@@ -308,7 +308,7 @@ async function sendToQueue(run: AwsRun): Promise<TextResult> {
     policy,
   });
 
-  const data = (await response.json()) as { MessageId?: string };
+  const data = JSON.parse(await readText(response)) as { MessageId?: string };
 
   // Like the chat nodes, sending passes the input on.
   return { text: input, meta: { queueUrl, messageId: data.MessageId } };

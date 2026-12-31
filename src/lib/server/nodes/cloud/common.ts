@@ -1,4 +1,5 @@
 // Helpers shared by the cloud provider nodes (AWS, Google Cloud, Azure).
+import { readBytesUpTo } from "#lib/server/http-reply.ts";
 import type { ListEntry } from "#lib/server/nodes/cloud/types.ts";
 import { requireSecret } from "#lib/server/security";
 
@@ -23,8 +24,8 @@ export async function readLimited(
     throw new Error(`${what} is larger than 5 MB.`);
   }
 
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.byteLength > MAX_OBJECT_BYTES) {
+  const { bytes, isCut } = await readBytesUpTo(response, MAX_OBJECT_BYTES);
+  if (isCut) {
     throw new Error(`${what} is larger than 5 MB.`);
   }
 

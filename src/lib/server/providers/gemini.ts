@@ -1,5 +1,6 @@
 // Google's Gemini API (generativelanguage.googleapis.com, v1beta), with an API key from Google AI Studio.
 // Request and reply fields checked against Google's API reference in December 2026.
+import { readText } from "#lib/server/http-reply.ts";
 import { guardedFetch, requireSecret } from "#lib/server/security";
 import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat.ts";
 import type { ChatReply, ChatRequest, ChatToolCall } from "#lib/server/providers/types.ts";
@@ -261,7 +262,7 @@ export async function listGeminiModels(
       throw await failure(response, name(provider));
     }
 
-    const data = (await response.json()) as {
+    const data = JSON.parse(await readText(response)) as {
       models?: GeminiModel[];
       nextPageToken?: string;
     };
@@ -312,7 +313,7 @@ export async function embedGemini({
       throw await failure(response, name(provider));
     }
 
-    const data = (await response.json()) as { embeddings?: { values: number[] }[] };
+    const data = JSON.parse(await readText(response)) as { embeddings?: { values: number[] }[] };
 
     vectors.push(...(data.embeddings ?? []).map((embedding) => embedding.values));
   }

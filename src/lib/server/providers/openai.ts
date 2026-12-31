@@ -1,5 +1,6 @@
 // OpenAI-compatible APIs: OpenAI itself, and servers that offer the same Chat Completions API, such as
 // Ollama, LM Studio, vLLM and OpenRouter.
+import { readText } from "#lib/server/http-reply.ts";
 import { guardedFetch, requireSecret } from "#lib/server/security";
 import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat.ts";
 import type { ChatReply, ChatRequest, ChatToolCall } from "#lib/server/providers/types.ts";
@@ -304,7 +305,7 @@ export async function listOpenAIModels(
     throw await failure(response, name(provider));
   }
 
-  const data = (await response.json()) as { data?: { id: string }[] };
+  const data = JSON.parse(await readText(response)) as { data?: { id: string }[] };
 
   return (data.data ?? []).map((model) => model.id);
 }
@@ -346,7 +347,7 @@ export async function embedOpenAI({
     throw await failure(response, name(provider));
   }
 
-  const data = (await response.json()) as {
+  const data = JSON.parse(await readText(response)) as {
     data?: {
       index: number;
       embedding: number[];

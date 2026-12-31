@@ -4,11 +4,14 @@ import type { AgentConfig } from "#lib/common/types";
 import { runBrowser } from "#lib/server/nodes/browser.ts";
 import { mcpAgentTools } from "#lib/server/agent/mcp-tools.ts";
 import { runGit } from "#lib/server/nodes/git";
+import { readTextUpTo } from "#lib/server/http-reply.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 
 /** Longer tool results are cut, so one big page doesn't fill Claude's context. */
 const MAX_RESULT_CHARACTERS = 30_000;
+/** The most read of a page before it's turned into text and cut. */
+const MAX_PAGE_BYTES = 5 * 1024 * 1024;
 const HTTP_TIMEOUT_MS = 30_000;
 
 export const clip = (text: string) =>
@@ -110,7 +113,7 @@ const httpRequest: AgentTool = {
       context.policy,
     );
 
-    const text = await response.text();
+    const { text } = await readTextUpTo(response, MAX_PAGE_BYTES);
     const body = /html/i.test(response.headers.get("content-type") ?? "") ? htmlToText(text) : text;
 
     return clip(`HTTP ${response.status} ${response.statusText}\n\n${body}`);

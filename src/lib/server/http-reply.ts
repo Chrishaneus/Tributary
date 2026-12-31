@@ -10,9 +10,67 @@ export function jsonFields<T extends object = Record<string, unknown>>(text: str
   }
 }
 
+/** The most read of a reply that's needed whole, such as an API's answer. */
+const MAX_REPLY_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Reads a reply's first `maxBytes`, then stops the download, so a huge or endless reply never fills the
+ * memory. The limit counts bytes after decompression.
+ */
+export async function readBytesUpTo(
+  response: Response,
+  maxBytes: number,
+): Promise<{
+  bytes: Uint8Array;
+  isCut: boolean;
+}> {
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  const reader = response.body?.getReader();
+  while (reader && received <= maxBytes) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+
+    chunks.push(value);
+    received += value.byteLength;
+  }
+
+  const isCut = received > maxBytes;
+  if (isCut) {
+    await reader?.cancel().catch(() => {});
+  }
+
+  return { bytes: Buffer.concat(chunks).subarray(0, maxBytes), isCut };
+}
+
+/** Like readBytesUpTo, as text. A character cut in half at the end is left out. */
+export async function readTextUpTo(
+  response: Response,
+  maxBytes: number,
+): Promise<{
+  text: string;
+  isCut: boolean;
+}> {
+  const { bytes, isCut } = await readBytesUpTo(response, maxBytes);
+
+  return { text: new TextDecoder().decode(bytes, { stream: isCut }), isCut };
+}
+
+/** A reply's text; throws when it's larger than any answer should be. */
+export async function readText(response: Response): Promise<string> {
+  const { text, isCut } = await readTextUpTo(response, MAX_REPLY_BYTES);
+  if (isCut) {
+    throw new Error(`The reply is larger than ${MAX_REPLY_BYTES / 1024 / 1024} MB.`);
+  }
+
+  return text;
+}
+
 /** Reads a reply to its end, as text and as JSON fields. */
 export async function readReply<T extends object = Record<string, unknown>>(response: Response): Promise<Reply<T>> {
-  const text = await response.text();
+  const text = await readText(response);
   return { text, data: jsonFields<T>(text) };
 }
 

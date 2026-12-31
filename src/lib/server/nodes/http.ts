@@ -1,11 +1,14 @@
 import type { TextResult, ItemVariables } from "#lib/server/engine/types.ts";
 import { renderTemplate, renderTemplateWithSecrets } from "#lib/server/engine/template.ts";
+import { readTextUpTo } from "#lib/server/http-reply.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch, networkPolicy } from "#lib/server/security";
 import type { HttpConfig } from "#lib/common/types";
 
 const HTTP_DEFAULT_TIMEOUT_MS = 30_000;
 const HTTP_MAX_CHARACTERS = 500_000;
+/** Enough for that many characters, which take up to four bytes each. */
+const HTTP_MAX_BYTES = HTTP_MAX_CHARACTERS * 4;
 
 /** Runs an HTTP request node. */
 export async function runHttp({
@@ -88,12 +91,11 @@ export async function runHttp({
     },
     networkPolicy(),
   );
-  let text = await response.text();
-  const receivedChars = text.length;
-  const truncated = receivedChars > HTTP_MAX_CHARACTERS;
-  if (truncated) {
-    text = text.slice(0, HTTP_MAX_CHARACTERS);
-  }
+  const reply = await readTextUpTo(response, HTTP_MAX_BYTES);
+  const truncated = reply.isCut || reply.text.length > HTTP_MAX_CHARACTERS;
+  const text = reply.text.slice(0, HTTP_MAX_CHARACTERS);
+  // The whole length isn't known when the download was stopped.
+  const receivedChars = reply.isCut ? undefined : reply.text.length;
 
   if (!response.ok) {
     throw new Error(`HTTP ${response.status} ${response.statusText}: ${text.slice(0, 300)}`);

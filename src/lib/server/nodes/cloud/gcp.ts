@@ -1,4 +1,4 @@
-import { errorDetail, hideValue, jsonFields } from "#lib/server/http-reply.ts";
+import { errorDetail, hideValue, jsonFields, readText } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import {
   checkSize,
@@ -82,7 +82,7 @@ async function send({
   );
   if (!response.ok) {
     // A server that quotes the request back must not show the token, which works for an hour.
-    const message = hideValue(errorMessage(await response.text()), token);
+    const message = hideValue(errorMessage(await readText(response)), token);
     throw new Error(
       `Google Cloud answered ${response.status}: ${message}.${hint(response.status)}`.replace(/\.\./g, "."),
     );
@@ -178,7 +178,7 @@ async function putObject(run: GcpRun): Promise<TextResult> {
     policy,
   });
 
-  const data = (await response.json()) as { generation?: string };
+  const data = JSON.parse(await readText(response)) as { generation?: string };
 
   // Like the File node, writing passes the input on.
   return { text: input, meta: { bucket: config.bucket, object, bytes, generation: data.generation } };
@@ -201,7 +201,7 @@ async function listObjects(run: GcpRun): Promise<TextResult> {
     policy,
   });
 
-  const data = (await response.json()) as {
+  const data = JSON.parse(await readText(response)) as {
     items?: {
       name: string;
       size: string;
@@ -288,7 +288,7 @@ async function publish(run: GcpRun): Promise<TextResult> {
     policy,
   });
 
-  const data = (await response.json()) as { messageIds?: string[] };
+  const data = JSON.parse(await readText(response)) as { messageIds?: string[] };
 
   // Like the chat nodes, publishing passes the input on.
   return { text: input, meta: { topic, messageId: data.messageIds?.[0] } };

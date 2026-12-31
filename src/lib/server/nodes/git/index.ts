@@ -1,4 +1,4 @@
-import { hideValue } from "#lib/server/http-reply.ts";
+import { hideValue, readText } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { github } from "#lib/server/nodes/git/github.ts";
 import { gitlab } from "#lib/server/nodes/git/gitlab.ts";
@@ -114,7 +114,7 @@ export async function runGit(
       },
       policy,
     );
-    const text = await response.text();
+    const text = await readText(response);
     if (!response.ok) {
       const hint = failureHint(response.status, request.action);
       throw new Error(`${provider.name} answered ${response.status}.${hint} ${hideValue(text, token).slice(0, 200)}`);

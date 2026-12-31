@@ -1,11 +1,12 @@
 import type { FeedItem } from "#lib/server/nodes/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { MAX_FEED_ITEMS } from "#lib/common/constants";
+import { readTextUpTo } from "#lib/server/http-reply.ts";
 import { decodeEntities, htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 
 const FETCH_TIMEOUT_MS = 30_000;
-const MAX_FEED_CHARACTERS = 5_000_000;
+const MAX_FEED_BYTES = 5_000_000;
 const MAX_SUMMARY_CHARACTERS = 1000;
 
 /** The inner text of the first <name> element in `xml`, or "". Handles attributes and namespaced names. */
@@ -104,7 +105,7 @@ export async function readFeed({
     throw new Error(`The feed answered ${response.status} ${response.statusText}.`);
   }
 
-  const xml = (await response.text()).slice(0, MAX_FEED_CHARACTERS);
+  const xml = (await readTextUpTo(response, MAX_FEED_BYTES)).text;
   const feed = parseFeed(xml, Math.min(Math.max(1, limit), MAX_FEED_ITEMS));
 
   return { text: JSON.stringify(feed.items, null, 2), meta: { feedTitle: feed.title, items: feed.items.length } };

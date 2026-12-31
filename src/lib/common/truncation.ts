@@ -4,7 +4,11 @@ export function truncationNote(meta: Record<string, unknown> | undefined): strin
     return null;
   }
 
-  if (typeof meta.receivedChars === "number" && typeof meta.keptChars === "number") {
+  if (typeof meta.keptChars === "number") {
+    if (typeof meta.receivedChars !== "number") {
+      return `The response was cut to its first ${meta.keptChars.toLocaleString("en")} characters.`;
+    }
+
     return `The response was cut to its first ${meta.keptChars.toLocaleString("en")} of ${meta.receivedChars.toLocaleString("en")} characters.`;
   }
 

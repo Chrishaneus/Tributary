@@ -1,3 +1,4 @@
+import { readText } from "#lib/server/http-reply.ts";
 import type { ChatService } from "#lib/server/nodes/types.ts";
 import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";
 
@@ -77,7 +78,7 @@ export async function postChatMessage({
     policy,
   );
   if (!response.ok) {
-    const reply = (await response.text()).slice(0, 200);
+    const reply = (await readText(response)).slice(0, 200);
     const hint =
       response.status === 401 || response.status === 403 || response.status === 404
         ? " Check that the webhook URL is still active."

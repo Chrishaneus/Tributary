@@ -1,4 +1,4 @@
-import { jsonFields } from "#lib/server/http-reply.ts";
+import { jsonFields, readText } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { createHmac } from "node:crypto";
 import {
@@ -158,7 +158,7 @@ async function check(
     return response;
   }
 
-  let message = errorMessage(await response.text());
+  let message = errorMessage(await readText(response));
   // A server that quotes the request back must not show a signature or token.
   for (const value of hide) {
     if (value) {
@@ -324,7 +324,7 @@ async function listBlobs(run: AzureRun): Promise<TextResult> {
     policy,
   });
 
-  const xml = await response.text();
+  const xml = await readText(response);
   const value = (
     block: string,
     tag: string,

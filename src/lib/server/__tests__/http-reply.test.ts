@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { errorDetail, hideValue, jsonFields, readReply } from "#lib/server/http-reply.ts";
+import { describe, expect, it, vi } from "vitest";
+import { errorDetail, hideValue, jsonFields, readReply, readTextUpTo } from "#lib/server/http-reply.ts";
 
 const detailOf = (text: string) =>
   errorDetail({
@@ -47,4 +47,48 @@ describe("hideValue", () => {
     expect(hideValue("a tok b tok", "tok")).toBe("a [the token] b [the token]");
     expect(hideValue("a b", "")).toBe("a b");
   });
+});
+
+/** A reply that never ends, and whether its download was stopped. */
+function endlessReply(chunk: string) {
+  const cancel = vi.fn();
+  const pull = vi.fn((controller: ReadableStreamDefaultController) =>
+    controller.enqueue(new TextEncoder().encode(chunk)),
+  );
+  const body = new ReadableStream({
+    pull,
+    cancel,
+  });
+
+  return { response: new Response(body), pull, cancel };
+}
+
+it("stops a download at the limit", async () => {
+  const { response, pull, cancel } = endlessReply("x".repeat(1000));
+
+  expect(await readTextUpTo(response, 2500)).toEqual({
+    text: "x".repeat(2500),
+    isCut: true,
+  });
+  expect(cancel).toHaveBeenCalled();
+  expect(pull.mock.calls.length).toBeLessThan(6);
+});
+
+it("reads shorter replies whole, and leaves out half a character at the cut", async () => {
+  expect(await readTextUpTo(new Response("héllo"), 100)).toEqual({
+    text: "héllo",
+    isCut: false,
+  });
+  expect(await readTextUpTo(new Response("héllo"), 2)).toEqual({
+    text: "h",
+    isCut: true,
+  });
+  expect(await readTextUpTo(new Response(null), 2)).toEqual({
+    text: "",
+    isCut: false,
+  });
+});
+
+it("refuses an API's answer that's far too large", async () => {
+  await expect(readReply(endlessReply("x".repeat(1_000_000)).response)).rejects.toThrow(/larger than 10 MB/);
 });
