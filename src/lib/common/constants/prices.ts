@@ -1,14 +1,10 @@
+import type { Price } from "#lib/common/types.ts";
+
 /**
  * Claude API list prices in US dollars per million tokens (first-party API, December 2026).
  * Used only for estimates in the UI: check https://platform.claude.com/docs/en/about-claude/pricing
  * for current prices.
  */
-export interface Price {
-  input: number;
-  output: number;
-  cacheRead: number;
-}
-
 export const PRICES: Record<string, Price> = {
   "claude-fable-5-2": { input: 8, output: 40, cacheRead: 0.2 },
   "claude-mythos-5-2": { input: 8, output: 40, cacheRead: 0.2 },

@@ -6,11 +6,12 @@ import type {
   MergeConfig,
   SwitchConfig,
   WaitConfig,
+  Report,
 } from "#lib/common/types.ts";
 import type { CheckedNode, SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import { MAX_APPROVAL_MINUTES, MAX_CODE_SECONDS, MAX_WAIT_SECONDS } from "#lib/common/constants/limits.ts";
 import { checkCondition } from "#lib/common/nodes/specs/condition.ts";
-import { inRange, required, type Report } from "#lib/common/validation/setting-checks.ts";
+import { inRange, required } from "#lib/common/validation/setting-checks.ts";
 
 function checkCall(
   config: CallConfig,

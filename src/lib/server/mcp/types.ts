@@ -1,3 +1,6 @@
+import type { RunRecord, Workflow } from "#lib/common/types.ts";
+import type { RunSummary } from "#lib/server/engine/types.ts";
+
 export interface StdioServer {
   type: "stdio";
   command: string;
@@ -57,4 +60,28 @@ export interface McpPrompt {
     description?: string;
     required?: boolean;
   }[];
+}
+
+export interface McpServerDependencies {
+  listWorkflows: () => Promise<Workflow[]>;
+  run: (workflow: Workflow, input: string, signal: AbortSignal) => Promise<RunSummary>;
+  /** The workflow's newest run in history, if any. */
+  lastRun: (workflowId: string) => Promise<RunRecord | null>;
+  /**
+   * Building workflows: the format's instructions, and checking and saving a workflow an MCP client's
+   * model wrote. Without them, the server offers only the saved workflows.
+   */
+  builder?: {
+    format: () => string;
+    create: (raw: unknown) => Promise<
+      | {
+          ok: true;
+          workflow: Workflow;
+        }
+      | {
+          ok: false;
+          problems: string[];
+        }
+    >;
+  };
 }

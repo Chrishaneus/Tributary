@@ -1,5 +1,4 @@
-import type { MenuTools, NodeMenuItems } from "#lib/client/editor/menu/node-context.ts";
-import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
+import type { MenuTools, NodeMenuItems, MenuEntry } from "#lib/client/editor/menu/types.ts";
 
 /**
  * "Send a test message": sends a fixed message with the node's settings. It really sends, so it says

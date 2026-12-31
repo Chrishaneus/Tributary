@@ -7,17 +7,11 @@ import type {
   HttpConfig,
   McpConfig,
   RssConfig,
+  Report,
 } from "#lib/common/types.ts";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import { MAX_DB_ROWS, MAX_FEED_ITEMS } from "#lib/common/constants/limits.ts";
-import {
-  filled,
-  wholeNumberInRange,
-  required,
-  secretName,
-  templated,
-  type Report,
-} from "#lib/common/validation/setting-checks.ts";
+import { filled, wholeNumberInRange, required, secretName, templated } from "#lib/common/validation/setting-checks.ts";
 
 /** What to enter when a Git action needs a number and has none. */
 function missingNumberMessage(

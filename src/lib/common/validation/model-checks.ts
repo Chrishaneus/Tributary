@@ -1,25 +1,10 @@
 // Checks of the models Claude, Classify and Agent nodes use, against the list of models on offer:
 // models that aren't offered (retired, mistyped, or from an imported workflow) or are being retired,
 // and settings the chosen model doesn't support.
+import type { ModelCheckOptions, ModelList, ModelOption, Workflow, WorkflowNode, Issue } from "#lib/common/types.ts";
 import { resolveModel, suggestReplacement } from "#lib/common/models.ts";
-import type { ModelList, ModelOption, Workflow, WorkflowNode } from "#lib/common/types.ts";
 import { hasModel } from "#lib/common/nodes/specs/index.ts";
-import type { Issue } from "#lib/common/validation.ts";
 import type { ProviderSummary } from "#lib/common/providers/types.ts";
-
-export interface ModelCheckOptions {
-  /** The default provider's models. */
-  models: ModelList;
-  /** The server's default model (DEFAULT_CLAUDE_MODEL). */
-  serverDefault: string;
-  /** The providers set up, and the one nodes use when they don't choose one; without them, all nodes use `models`. */
-  providers?: {
-    list: ProviderSummary[];
-    resolvedDefault: string;
-  };
-  /** A provider's models, when known. */
-  modelsFor?: (providerId: string) => ModelList | undefined;
-}
 
 type At = (severity: Issue["severity"], message: string) => void;
 

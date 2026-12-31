@@ -1,3 +1,5 @@
+import type Anthropic from "@anthropic-ai/sdk";
+
 export interface ChatToolCall {
   id: string;
   name: string;
@@ -55,4 +57,9 @@ export interface ChatReply {
   model: string;
   /** The reply as the provider's own message, to send back in later turns. */
   raw?: unknown;
+}
+
+/** What this app calls on a client: the beta Messages API. */
+export interface ClaudeClient {
+  beta: { messages: Pick<Anthropic.Beta.Messages, "stream" | "create"> };
 }

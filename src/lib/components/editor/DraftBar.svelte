@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Button } from "#lib/components/ui/button/index.js";
-  import { draftTime, type Draft } from "#lib/client/editor/drafts.ts";
+  import { draftTime } from "#lib/client/editor/drafts.ts";
+  import type { Draft } from "#lib/client/editor/types.ts";
 
   interface Props {
     draft: Draft;

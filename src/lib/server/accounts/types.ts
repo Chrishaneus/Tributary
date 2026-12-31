@@ -65,3 +65,9 @@ export interface ProviderSpec {
   /** Shown in the settings, such as what the network needs before posting works. */
   note: string;
 }
+
+export interface StoredAccount extends Identity {
+  provider: AccountProvider;
+  tokens: TokenSet;
+  connectedAt: string;
+}

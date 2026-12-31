@@ -5,9 +5,9 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts/connect.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
-import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { teamsChannel, teamsChat, teamsMessage } from "#lib/common/messaging.ts";
-import type { StoredAccount } from "#lib/server/accounts/store.ts";
+import type { StoredAccount } from "#lib/server/accounts/types.ts";
 import type { TeamsConfig } from "#lib/common/types.ts";
 
 const GRAPH = "https://graph.microsoft.com/v1.0";

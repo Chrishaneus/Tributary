@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { shortcutHandler, type ShortcutActions } from "#lib/client/editor/keyboard.ts";
+import { shortcutHandler } from "#lib/client/editor/keyboard.ts";
+import type { ShortcutActions } from "#lib/client/editor/types.ts";
 
 function setup(overrides: Partial<ShortcutActions> = {}) {
   const actions: ShortcutActions = {

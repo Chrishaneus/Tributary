@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { selectionMenu, type EditorCommands } from "#lib/client/editor/menu/canvas-menus.ts";
-import type { MenuEntry, RadioEntry, SubmenuEntry } from "#lib/client/editor/menu/types.ts";
+import { selectionMenu } from "#lib/client/editor/menu/canvas-menus.ts";
+import type { EditorCommands, MenuEntry, RadioEntry, SubmenuEntry } from "#lib/client/editor/menu/types.ts";
 import type { FlowNode } from "#lib/client/nodes/types.ts";
 import { makeNode } from "#lib/client/nodes/node-factory.ts";
 import type { NodeKind } from "#lib/common/types.ts";

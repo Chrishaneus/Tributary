@@ -1,21 +1,12 @@
+import type { EmailRequest } from "#lib/server/nodes/types.ts";
 import nodemailer from "nodemailer";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
-import { assertAllowed, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import { assertAllowed } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 
 const MAX_RECIPIENTS = 20;
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
-
-export interface EmailRequest {
-  to: string;
-  subject: string;
-  body: string;
-  html: boolean;
-  /** Sender address; empty uses the login name from the SMTP URL. */
-  from: string;
-  /** Secret holding the SMTP URL, such as smtps://user:password@smtp.example.com:465. */
-  smtpSecret: string;
-}
 
 /** Splits and checks a comma- or semicolon-separated recipient list. */
 export function parseRecipients(to: string): string[] {

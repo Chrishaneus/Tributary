@@ -1,5 +1,6 @@
 import type { RunTrigger, Workflow } from "#lib/common/types.ts";
-import { runToCompletion, type RunSummary } from "#lib/server/engine/run-workflow.ts";
+import { runToCompletion } from "#lib/server/engine/run-workflow.ts";
+import type { RunSummary } from "#lib/server/engine/types.ts";
 import { createRunRecorder } from "#lib/server/storage/runs.ts";
 import { getWorkflow } from "#lib/server/storage/workflows.ts";
 

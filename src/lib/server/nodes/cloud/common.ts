@@ -1,18 +1,11 @@
 // Helpers shared by the cloud provider nodes (AWS, Google Cloud, Azure).
+import type { ListEntry } from "#lib/server/nodes/cloud/types.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 
 /** The largest file read or written, as for the File node. */
 export const MAX_OBJECT_BYTES = 5 * 1024 * 1024;
 /** Most files listed at once. */
 export const MAX_LIST = 1000;
-
-/** One entry of a folder listing, the same shape as the File node's. */
-export interface ListEntry {
-  name: string;
-  type: "file" | "folder";
-  size: number | null;
-  modified: string | null;
-}
 
 /** The value of the secret SECRET_<name>; throws, naming it, when it isn't set. */
 export const secretValue = (

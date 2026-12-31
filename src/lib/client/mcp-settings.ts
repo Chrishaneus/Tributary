@@ -1,23 +1,6 @@
 // The MCP server form on the settings page: lists as text, one entry per line, to and from settings.
+import type { McpServerForm } from "#lib/client/types.ts";
 import type { McpOAuthApp, McpServerSettings } from "#lib/common/types.ts";
-
-export interface McpServerForm {
-  name: string;
-  type: "stdio" | "http";
-  command: string;
-  /** One argument per line. */
-  args: string;
-  /** NAME=value, one per line. */
-  env: string;
-  cwd: string;
-  url: string;
-  /** Name: value, one per line. */
-  headers: string;
-  /** An OAuth app registered by hand: all empty when the server registers apps itself. */
-  clientId: string;
-  clientSecret: string;
-  scope: string;
-}
 
 export const emptyForm = (): McpServerForm => ({
   name: "",

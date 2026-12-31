@@ -8,15 +8,11 @@ import {
   readLimited,
   secretValue,
   sortEntries,
-  type ListEntry,
 } from "#lib/server/nodes/cloud/common.ts";
-import {
-  CLOUD_PLATFORM_SCOPE,
-  googleToken,
-  parseServiceAccountKey,
-  type ServiceAccountKey,
-} from "#lib/server/nodes/cloud/google-auth.ts";
-import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import type { ListEntry, ServiceAccountKey } from "#lib/server/nodes/cloud/types.ts";
+import { CLOUD_PLATFORM_SCOPE, googleToken, parseServiceAccountKey } from "#lib/server/nodes/cloud/google-auth.ts";
+import { guardedFetch } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import type { GcpConfig } from "#lib/common/types.ts";
 
 const STORAGE = "https://storage.googleapis.com";

@@ -5,7 +5,8 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { loadServers } from "#lib/server/mcp/config.ts";
-import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { signInFor } from "#lib/server/mcp/oauth.ts";
 import { fillSecrets } from "#lib/server/security/secrets.ts";
 

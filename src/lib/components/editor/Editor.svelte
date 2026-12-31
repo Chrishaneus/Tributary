@@ -7,18 +7,17 @@
   import { page } from "$app/state";
   import { api } from "#lib/client/api.ts";
   import { NodeClipboard } from "#lib/client/nodes/clipboard.ts";
-  import {
-    edgeMenu,
-    nodeMenu,
-    paneMenu,
-    selectionMenu,
-    type EditorCommands,
-  } from "#lib/client/editor/menu/canvas-menus.ts";
-  import type { NodeMenuContext } from "#lib/client/editor/menu/node-context.ts";
+  import { edgeMenu, nodeMenu, paneMenu, selectionMenu } from "#lib/client/editor/menu/canvas-menus.ts";
+  import type {
+    EditorCommands,
+    NodeMenuContext,
+    MenuEntry,
+    OpenMenu,
+    ListCommands,
+  } from "#lib/client/editor/menu/types.ts";
   import { commonEntries, ownEntries } from "#lib/client/editor/menu/nodes/index.ts";
-  import type { MenuEntry, OpenMenu } from "#lib/client/editor/menu/types.ts";
   import { groups } from "#lib/client/editor/menu/entries.ts";
-  import { draftMenu, runMenu, workflowMenu, type ListCommands } from "#lib/client/editor/menu/list-menus.ts";
+  import { draftMenu, runMenu, workflowMenu } from "#lib/client/editor/menu/list-menus.ts";
   import {
     effectiveModel,
     fetchedModelList,
@@ -58,7 +57,8 @@
   import SettingsView from "#lib/components/settings/SettingsView.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import Sidebar from "#lib/components/editor/Sidebar.svelte";
-  import GeneratorDialog, { type GeneratorMode } from "#lib/components/editor/GeneratorDialog.svelte";
+  import GeneratorDialog from "#lib/components/editor/GeneratorDialog.svelte";
+  import type { GeneratorMode } from "#lib/client/editor/types.ts";
   import EdgeArrowheads from "#lib/components/nodes/EdgeArrowheads.svelte";
   import WorkflowEdgeView from "#lib/components/nodes/WorkflowEdge.svelte";
   import WorkflowNodeView from "#lib/components/nodes/WorkflowNode.svelte";

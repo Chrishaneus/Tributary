@@ -1,16 +1,8 @@
+import type { Issue, ModelCheckOptions, Workflow } from "#lib/common/types.ts";
 import { topologicalOrder, WorkflowLoopError } from "#lib/common/nodes/graph.ts";
 import { checkNodeSettings } from "#lib/common/nodes/specs/index.ts";
 import { checkNodeWiring } from "#lib/common/nodes/node-checks.ts";
-import { checkModels, type ModelCheckOptions } from "#lib/common/validation/model-checks.ts";
-import type { Workflow } from "#lib/common/types.ts";
-
-export interface Issue {
-  /** The node the problem is on; absent for problems with the workflow as a whole. */
-  nodeId?: string;
-  /** Errors stop a run from starting; warnings don't. */
-  severity: "error" | "warning";
-  message: string;
-}
+import { checkModels } from "#lib/common/validation/model-checks.ts";
 
 /**
  * Finds problems that would make a run fail or behave unexpectedly, before it starts. With `models`,

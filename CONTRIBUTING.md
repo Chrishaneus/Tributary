@@ -137,14 +137,13 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
 - At most three parameters; beyond that, one options object, so the arguments are named: `send({ config, call, signal, policy })`.
   Tests are exempt.
 - Regex groups with names: `const [, kind, id] = match`, not `match[1]`.
+- Exported types in the `types.ts` beside the code, or in `src/lib/common/types/` when the browser and the server
+  share them. A type only one file uses stays next to its code, not exported.
 
 These are up to you and the reviewer:
 
 - One blank line between separate steps, and none between lines that belong together, such as a value and
   the `if` that checks it.
-- Types in their own file: when a file mixes several exported types with code, move the types to a `types.ts`
-  beside it, or to `src/lib/common/types/` when the browser and the server share them. A type only one file
-  uses stays next to its code.
 - One job per function. Return results rather than adding to a list the caller passed in.
 - Names for limits, and for regexes and conditions that aren't obvious.
 

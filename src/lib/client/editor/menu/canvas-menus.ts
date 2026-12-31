@@ -1,42 +1,11 @@
+import type { EditorCommands, MenuEntry } from "#lib/client/editor/menu/types.ts";
 import type { Edge } from "@xyflow/svelte";
 import { connectionCount, hasInput, outputsOf } from "#lib/client/nodes/node-actions.ts";
-import type { Alignment, FlowNode } from "#lib/client/nodes/types.ts";
-import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
+import type { FlowNode } from "#lib/client/nodes/types.ts";
 import { count, groups, shortcut } from "#lib/client/editor/menu/entries.ts";
 import { NODE_META, PALETTE } from "#lib/common/constants/node-catalog.ts";
 import { hasModel } from "#lib/common/nodes/specs/index.ts";
 import type { NodeKind, Point } from "#lib/common/types.ts";
-
-/** What the canvas menus can ask the editor to do. Each call is one undo step. */
-export interface EditorCommands {
-  openSettings: (id: string) => void;
-  rename: (id: string) => void;
-  duplicate: (ids: Set<string>) => void;
-  copy: (ids: Set<string>) => void;
-  /** Pastes at a point on the canvas, or at the usual offset. */
-  paste: (at?: Point) => void;
-  canPaste: () => boolean;
-  addAfter: (from: FlowNode, kind: NodeKind, branch?: string) => void;
-  addAt: (kind: NodeKind, at: Point) => void;
-  setErrorBranch: (id: string, on: boolean) => void;
-  disconnect: (ids: Set<string>) => void;
-  remove: (ids: Set<string>) => void;
-  align: (ids: Set<string>, how: Alignment) => void;
-  tidyUp: () => void;
-  /** Opens the workflow generator for a new workflow. */
-  generate: () => void;
-  fitView: () => void;
-  selectAll: () => void;
-  insertOnEdge: (edgeId: string, kind: NodeKind) => void;
-  removeEdge: (edgeId: string) => void;
-  /** Sets the model of every Claude, Classify and Agent node among `ids` ("" for the workflow default). */
-  setModel: (ids: Set<string>, model: string) => void;
-  /** The model choices to offer, the workflow default first. */
-  modelOptions: () => {
-    value: string;
-    label: string;
-  }[];
-}
 
 /** The palette as menu entries, grouped as in the sidebar, leaving out kinds `skip` rejects. */
 export function paletteEntries(

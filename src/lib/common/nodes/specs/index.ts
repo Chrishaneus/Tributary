@@ -14,8 +14,7 @@ import type {
   RetryKind,
   SpecsOf,
 } from "#lib/common/nodes/specs/types.ts";
-import type { NodeKind, WorkflowNode, WorkflowNodeData } from "#lib/common/types.ts";
-import type { Report } from "#lib/common/validation/setting-checks.ts";
+import type { NodeKind, WorkflowNode, WorkflowNodeData, Report } from "#lib/common/types.ts";
 
 /** Every node kind: the settings that take placeholders or fixed choices, what it can do, and its checks. */
 export const NODE_SPECS: SpecsOf<NodeKind> = {

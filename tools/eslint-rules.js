@@ -229,9 +229,38 @@ const blankLines = {
   },
 };
 
+/** Exported types belong in a types file. Types worked out from a value (`typeof`) stay beside it. */
+const typesInTypesFiles = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      move: "Move this type to the types.ts beside this file, or to src/lib/common/types/ when both sides use it.",
+    },
+  },
+  /** @param {any} context */
+  create(context) {
+    /** @param {any} node */
+    const check = (node) => {
+      if (!context.sourceCode.getText(node).includes("typeof ")) {
+        context.report({
+          node,
+          messageId: "move",
+        });
+      }
+    };
+
+    return {
+      "ExportNamedDeclaration > TSInterfaceDeclaration": check,
+      "ExportNamedDeclaration > TSTypeAliasDeclaration": check,
+    };
+  },
+};
+
 export const localRules = {
   "multiline-types": multilineTypes,
   "multiline-arguments": multilineArguments,
   "blank-lines": blankLines,
   "short-names": shortNames,
+  "types-in-types-files": typesInTypesFiles,
 };

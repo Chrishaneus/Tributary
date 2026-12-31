@@ -1,4 +1,4 @@
-import type { NodeMenuItems } from "#lib/client/editor/menu/node-context.ts";
+import type { NodeMenuItems } from "#lib/client/editor/menu/types.ts";
 
 export const triggerItems: NodeMenuItems<"trigger"> = (context) => [
   { type: "action", label: "Run workflow", shortcut: "Ctrl+Enter", run: () => context.run() },

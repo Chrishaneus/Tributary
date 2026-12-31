@@ -1,4 +1,4 @@
-import type { NodeMenuContext, NodeMenuItems } from "#lib/client/editor/menu/node-context.ts";
+import type { NodeMenuContext, NodeMenuItems, MenuEntry } from "#lib/client/editor/menu/types.ts";
 import { agentItems } from "#lib/client/editor/menu/nodes/agent.ts";
 import { claudeItems } from "#lib/client/editor/menu/nodes/claude.ts";
 import { classifyItems } from "#lib/client/editor/menu/nodes/classify.ts";
@@ -8,7 +8,6 @@ import { discordItems, emailItems, slackItems, teamsItems } from "#lib/client/ed
 import { callItems, codeItems, triggerItems, waitItems } from "#lib/client/editor/menu/nodes/misc.ts";
 import { switchItems } from "#lib/client/editor/menu/nodes/switch.ts";
 import { browserItems, gitItems, rssItems } from "#lib/client/editor/menu/nodes/web.ts";
-import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
 import type { NodeKind } from "#lib/common/types.ts";
 
 /**

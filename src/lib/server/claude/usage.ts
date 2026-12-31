@@ -1,12 +1,5 @@
+import type { TokenUsage } from "#lib/server/claude/types.ts";
 import type Anthropic from "@anthropic-ai/sdk";
-
-/** Tokens a step used, added up over all its requests. */
-export interface TokenUsage {
-  input: number;
-  output: number;
-  cacheRead: number;
-  cacheWrite: number;
-}
 
 export const noUsage = (): TokenUsage => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
 

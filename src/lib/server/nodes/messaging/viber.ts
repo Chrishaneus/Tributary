@@ -2,7 +2,8 @@
 // documentation (7.3.0) in December 2026. Since February 2024, Viber only creates bots on commercial terms.
 import { readReply } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 import { viberReceivers } from "#lib/common/messaging.ts";
 import { VIBER_BROADCAST_LIMIT, VIBER_SENDER_LIMIT, VIBER_TEXT_LIMIT } from "#lib/common/constants/messaging.ts";

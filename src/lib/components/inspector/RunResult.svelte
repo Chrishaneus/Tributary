@@ -1,6 +1,6 @@
 <script lang="ts">
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
-  import type { NodeRunState } from "#lib/client/state/run-state.svelte.ts";
+  import type { NodeRunState } from "#lib/client/state/types.ts";
   import * as Collapsible from "#lib/components/ui/collapsible/index.js";
   import { truncationNote } from "#lib/common/truncation.ts";
 

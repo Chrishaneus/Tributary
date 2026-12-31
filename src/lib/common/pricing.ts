@@ -1,20 +1,8 @@
+import type { Usage, RunTotals } from "#lib/common/types.ts";
 import { PRICES, CACHE_WRITE_MULTIPLIER } from "#lib/common/constants/prices.ts";
 
 /** Whether the cost estimate knows a model's price. */
 export const hasPrice = (model: string) => model in PRICES;
-
-export interface Usage {
-  model: string;
-  /**
-   * The provider's kind, when the call didn't go to the Claude API. Foundry bills Anthropic's list prices;
-   * Bedrock and Vertex AI bill their own, and other model makers' prices aren't known here.
-   */
-  providerKind?: string;
-  inputTokens: number;
-  outputTokens: number;
-  cacheReadTokens: number;
-  cacheWriteTokens: number;
-}
 
 /** Estimated cost in dollars, or null when the model's price isn't known. */
 export function estimateCost(usage: Usage): number | null {
@@ -34,17 +22,6 @@ export function estimateCost(usage: Usage): number | null {
       usage.outputTokens * price.output) /
     1_000_000
   );
-}
-
-export interface RunTotals {
-  calls: number;
-  inputTokens: number;
-  outputTokens: number;
-  cacheReadTokens: number;
-  /** Estimated dollars for the calls whose model price is known. */
-  cost: number;
-  /** True when at least one call used a model without a known price. */
-  partial: boolean;
 }
 
 /** Adds up the usage of every real Claude call in a run (mocked calls are skipped). */

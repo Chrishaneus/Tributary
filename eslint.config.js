@@ -29,6 +29,7 @@ export default ts.config(
       "local/multiline-arguments": "error",
       "local/blank-lines": "error",
       "local/short-names": "error",
+      "local/types-in-types-files": "error",
       // Names starting with _ mark values left out on purpose, as in `const { webhook: _token, ...rest } = workflow`.
       "@typescript-eslint/no-unused-vars": [
         "error",
@@ -96,5 +97,10 @@ export default ts.config(
   {
     files: ["**/*.svelte", "**/*.svelte.ts"],
     languageOptions: { parserOptions: { parser: ts.parser, extraFileExtensions: [".svelte"] } },
+  },
+  // Where exported types belong, and shadcn-svelte's own helpers.
+  {
+    files: ["**/types.ts", "src/lib/common/types/*.ts", "src/lib/utils.ts"],
+    rules: { "local/types-in-types-files": "off" },
   },
 );

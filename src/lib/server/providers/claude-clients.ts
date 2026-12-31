@@ -1,6 +1,7 @@
 // Clients for Claude on the clouds, through the Anthropic SDK's own client for each (setup checked against
 // Anthropic's SDK documentation, December 2026). Nodes keep Anthropic's model ids, such as
 // claude-opus-5-5; each cloud's id is worked out here.
+import type { ClaudeClient } from "#lib/server/providers/types.ts";
 import Anthropic, { betaRefusalFallbackMiddleware } from "@anthropic-ai/sdk";
 import { AnthropicBedrock, AnthropicBedrockMantle } from "@anthropic-ai/bedrock-sdk";
 import AnthropicFoundry from "@anthropic-ai/foundry-sdk";
@@ -8,14 +9,9 @@ import { AnthropicVertex } from "@anthropic-ai/vertex-sdk";
 import { getClient } from "#lib/server/claude/client-instance.ts";
 import { CLOUD_PLATFORM_SCOPE, googleToken, parseServiceAccountKey } from "#lib/server/nodes/cloud/google-auth.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
-import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { DEFAULT_REFUSAL_FALLBACK, REFUSAL_FALLBACK_OFF } from "#lib/common/constants/providers.ts";
 import type { ProviderConfig, ProviderKind } from "#lib/common/providers/types.ts";
-
-/** What this app calls on a client: the beta Messages API. */
-export interface ClaudeClient {
-  beta: { messages: Pick<Anthropic.Beta.Messages, "stream" | "create"> };
-}
 
 /** Models Amazon Bedrock serves only on bedrock-runtime (not the Mantle endpoint), with a global. prefix. */
 const BEDROCK_RUNTIME_ONLY = new Set(["claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2", "claude-mythos-5-2"]);

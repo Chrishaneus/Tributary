@@ -1,11 +1,9 @@
+import type { SignIn } from "#lib/server/claude/types.ts";
 import { readdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { ANTHROPIC_API_KEY, CLAUDE_SIGN_IN } from "$app/env/private";
 import { claudeCodeExecutable } from "#lib/server/claude/claude-code.ts";
-
-/** "api": the Anthropic SDK with an API key or `ant` profile. "claude-login": Claude Code's login on this machine. */
-export type SignIn = "api" | "claude-login";
 
 /** Whether the Anthropic SDK can find credentials: a key, a token, or an `ant auth login` profile. */
 export function hasApiCredentials(env: NodeJS.ProcessEnv = process.env): boolean {

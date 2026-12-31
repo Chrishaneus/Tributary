@@ -1,5 +1,5 @@
-import type { TextResult } from "#lib/server/engine/types.ts";
-import { renderTemplate, renderTemplateWithSecrets, type ItemVariables } from "#lib/server/engine/template.ts";
+import type { TextResult, ItemVariables } from "#lib/server/engine/types.ts";
+import { renderTemplate, renderTemplateWithSecrets } from "#lib/server/engine/template.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch } from "#lib/server/security/network-guard.ts";
 import { networkPolicy } from "#lib/server/security/network-policy.ts";

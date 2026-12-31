@@ -1,7 +1,7 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall } from "#lib/server/accounts/connect.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
-import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import type { XConfig } from "#lib/common/types.ts";
 
 const API = "https://api.x.com/2";

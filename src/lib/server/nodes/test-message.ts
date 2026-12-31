@@ -2,9 +2,10 @@
 // they can be checked without running the workflow. It really sends, so the editor asks first. The
 // message text is fixed (the node's own text may use placeholders only a run can fill in).
 import type { ChatWebhookConfig, EmailConfig } from "#lib/common/types.ts";
-import { postChatMessage, type ChatService } from "#lib/server/nodes/chat-webhook.ts";
+import { postChatMessage } from "#lib/server/nodes/chat-webhook.ts";
+import type { ChatService } from "#lib/server/nodes/types.ts";
 import { sendEmail } from "#lib/server/nodes/email.ts";
-import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 
 export const TEST_MESSAGE_KINDS = ["slack", "discord", "teams", "email"] as const;
 export type TestMessageKind = (typeof TEST_MESSAGE_KINDS)[number];

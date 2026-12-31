@@ -6,11 +6,10 @@
   import ApprovalList from "#lib/components/run/ApprovalList.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import type { Snippet } from "svelte";
-  import type { NodeDataOf, WorkflowNodeData } from "#lib/common/types.ts";
+  import type { NodeDataOf, WorkflowNodeData, Issue } from "#lib/common/types.ts";
   import type { RunLogEntry } from "#lib/client/types.ts";
   import { formatDollars, totalUsage } from "#lib/common/pricing.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
-  import type { Issue } from "#lib/common/validation.ts";
 
   interface Props {
     input: string;

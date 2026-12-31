@@ -1,10 +1,5 @@
+import type { ItemVariables } from "#lib/server/engine/types.ts";
 import { fillSecrets } from "#lib/server/security/secrets.ts";
-
-/** Values for `{{item}}` and `{{index}}` while a node runs once per list item. */
-export type ItemVariables = {
-  item: string;
-  index: string;
-};
 
 const PLACEHOLDER = /\{\{\s*(input|item|index|node\.([\w-]+)|inputs\.([^{}]+?)|secret\.[A-Za-z0-9_]+)\s*\}\}/g;
 

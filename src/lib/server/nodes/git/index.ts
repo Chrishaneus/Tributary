@@ -5,7 +5,8 @@ import { gitlab } from "#lib/server/nodes/git/gitlab.ts";
 import { phabricator } from "#lib/server/nodes/git/phabricator.ts";
 import { WRITES } from "#lib/server/nodes/git/common.ts";
 import type { Call, GitProvider, GitRequest } from "#lib/server/nodes/git/types.ts";
-import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 
 export type { GitRequest } from "#lib/server/nodes/git/types.ts";

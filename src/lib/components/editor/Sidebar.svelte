@@ -8,7 +8,8 @@
   import { NODE_META, PALETTE } from "#lib/common/constants/node-catalog.ts";
   import type { NodeKind, Preset, Workflow } from "#lib/common/types.ts";
   import { DRAG_TYPE } from "#lib/client/nodes/drag.ts";
-  import { draftTime, type Draft } from "#lib/client/editor/drafts.ts";
+  import { draftTime } from "#lib/client/editor/drafts.ts";
+  import type { Draft } from "#lib/client/editor/types.ts";
 
   interface Props {
     saved: Workflow[];

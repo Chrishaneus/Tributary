@@ -1,21 +1,9 @@
+import type { Draft } from "#lib/client/editor/types.ts";
 import type { Workflow } from "#lib/common/types.ts";
 import { toWorkflow } from "#lib/client/workflow-factory.ts";
 import type { WorkflowMeta } from "#lib/client/types.ts";
 import type { FlowNode } from "#lib/client/nodes/types.ts";
 import type { Edge } from "@xyflow/svelte";
-
-/**
- * Unsaved drafts: a copy of the open workflow kept in the browser's localStorage while it has unsaved
- * changes, so reloading the page, a crash or restarting the server doesn't lose the work. A draft holds
- * what Save would store, without the webhook token.
- */
-export interface Draft {
-  workflow: Workflow;
-  /** When the draft was written, in milliseconds since the epoch. */
-  savedAt: number;
-  /** The saved copy's updatedAt when the draft's changes started; absent for a workflow never saved. */
-  baseUpdatedAt?: string;
-}
 
 const PREFIX = "awa:draft:";
 const OFF_KEY = "awa:drafts-off";

@@ -4,7 +4,8 @@ import pg from "pg";
 import type { DatabaseConfig } from "#lib/common/types.ts";
 import { MAX_DB_ROWS } from "#lib/common/constants/limits.ts";
 import { resolveInside } from "#lib/server/nodes/files.ts";
-import { assertAllowed, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import { assertAllowed } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 
 const STATEMENT_TIMEOUT_MS = 30_000;

@@ -1,7 +1,8 @@
 import { tick } from "svelte";
 import { api } from "#lib/client/api.ts";
 import { DraftKeeper } from "#lib/client/editor/draft-keeper.svelte.ts";
-import type { Draft, DraftStore } from "#lib/client/editor/drafts.ts";
+import type { DraftStore } from "#lib/client/editor/drafts.ts";
+import type { Draft } from "#lib/client/editor/types.ts";
 import type { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
 import { UnsavedChanges } from "#lib/client/editor/unsaved-changes.svelte.ts";
 import { downloadWorkflow, readJsonFile } from "#lib/client/files.ts";

@@ -1,4 +1,4 @@
-import type { Issue } from "#lib/common/validation.ts";
+import type { Issue } from "#lib/common/types.ts";
 
 /** Current problems per node id, shown as markers on the canvas. Updated by the editor. */
 export const nodeIssues: Record<string, Issue[]> = $state({});

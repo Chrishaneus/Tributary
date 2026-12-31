@@ -1,9 +1,9 @@
+import type { RunSummary, Emit, NodeInput, NodeResult, RunContext } from "#lib/server/engine/types.ts";
 import { hasErrorBranch } from "#lib/common/nodes/branches.ts";
 import { ERROR_BRANCH } from "#lib/common/constants/branches.ts";
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { executeForEach, runsPerItem } from "#lib/server/engine/for-each.ts";
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
-import type { Emit, NodeInput, NodeResult, RunContext } from "#lib/server/engine/types.ts";
 import { topologicalOrder } from "#lib/common/nodes/graph.ts";
 import type { RunEvent, Workflow, WorkflowEdge, WorkflowNode } from "#lib/common/types.ts";
 import { previewOf } from "#lib/common/run-records.ts";
@@ -317,13 +317,6 @@ export async function runWorkflow({
     signal,
     callStack,
   }).run();
-}
-
-export interface RunSummary {
-  ok: boolean;
-  /** Output results keyed by the output node's result label (or its id when labels repeat). */
-  results: Record<string, string>;
-  error?: string;
 }
 
 /** Runs a workflow without streaming and returns the final results, for webhooks, schedules and Call workflow. */

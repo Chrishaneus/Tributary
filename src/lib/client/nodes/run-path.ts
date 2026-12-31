@@ -1,22 +1,7 @@
+import type { EdgeRunState, NodeRun } from "#lib/client/nodes/types.ts";
 import { branchesOf } from "#lib/common/nodes/branches.ts";
 import { ERROR_BRANCH } from "#lib/common/constants/branches.ts";
-import type { NodeStatus, WorkflowNodeData } from "#lib/common/types.ts";
-
-/**
- * What a connection did in the run on the canvas (live, or a past one from history):
- * - idle: no run to show, or the run hasn't got there yet;
- * - flowing: data went down it and the node it feeds is working on it now;
- * - taken: data went down it;
- * - untaken: its node finished, failed or was skipped without passing data down it.
- */
-export type EdgeRunState = "idle" | "flowing" | "taken" | "untaken";
-
-/** What the run says about one node; see NodeRunState. */
-export interface NodeRun {
-  status: NodeStatus;
-  /** The output the node passed its data down, when it reported one. */
-  branch?: string;
-}
+import type { WorkflowNodeData } from "#lib/common/types.ts";
 
 /**
  * Works out a connection's state from the run states of the nodes at its ends. Mirrors how the engine

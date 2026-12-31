@@ -1,5 +1,4 @@
-import type { ItemVariables } from "#lib/server/engine/template.ts";
-import type { NodeInput, NodeResult, RunContext } from "#lib/server/engine/types.ts";
+import type { ItemVariables, NodeInput, NodeResult, RunContext } from "#lib/server/engine/types.ts";
 import type { NodeConfigMap, NodeKind, WorkflowNode } from "#lib/common/types.ts";
 
 /** One node's run: what it works on, and what its run shares. */

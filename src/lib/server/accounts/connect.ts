@@ -6,9 +6,10 @@ import { errorDetail, hideValue, readReply } from "#lib/server/http-reply.ts";
 import { createHash, randomBytes } from "node:crypto";
 import type { AccountProvider, ProviderStatus } from "#lib/common/types.ts";
 import { PROVIDERS } from "#lib/server/accounts/providers.ts";
-import type { ProviderFetch, ProviderSpec, TokenSet } from "#lib/server/accounts/types.ts";
-import { accountKey, getAccount, updateAccount, type StoredAccount } from "#lib/server/accounts/store.ts";
-import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import type { ProviderFetch, ProviderSpec, TokenSet, StoredAccount } from "#lib/server/accounts/types.ts";
+import { accountKey, getAccount, updateAccount } from "#lib/server/accounts/store.ts";
+import { guardedFetch } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security/secrets.ts";
 
 /** How long a started sign-in may take. */

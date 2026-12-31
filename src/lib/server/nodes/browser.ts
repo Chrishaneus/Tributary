@@ -1,17 +1,11 @@
+import type { BrowserRequest } from "#lib/server/nodes/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import type { BrowserConfig } from "#lib/common/types.ts";
-import { assertAllowed, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import { assertAllowed } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 
 /** Longer results are cut, like HTTP responses. */
 const MAX_CHARACTERS = 500_000;
 const NAVIGATION_TIMEOUT_MS = 30_000;
-
-export interface BrowserRequest {
-  url: string;
-  action: BrowserConfig["action"];
-  selector: string;
-  waitFor: string;
-}
 
 type Browser = import("playwright-core").Browser;
 type Page = import("playwright-core").Page;

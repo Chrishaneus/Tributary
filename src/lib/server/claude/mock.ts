@@ -1,4 +1,4 @@
-import type { ClaudeResult } from "#lib/server/claude/client.ts";
+import type { ClaudeResult } from "#lib/server/claude/types.ts";
 import type { ClaudeConfig } from "#lib/common/types.ts";
 
 /** Builds a placeholder value that matches a JSON Schema: the first enum value, empty text, 0, and so on. */

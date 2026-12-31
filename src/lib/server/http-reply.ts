@@ -1,9 +1,4 @@
-/** A service's reply, read whole. */
-export interface Reply<T extends object = Record<string, unknown>> {
-  text: string;
-  /** The reply's fields; none when it isn't a JSON object, which failed replies often aren't. */
-  data: Partial<T>;
-}
+import type { Reply } from "#lib/server/types.ts";
 
 /** The fields of a JSON object, or none when `text` isn't one. */
 export function jsonFields<T extends object = Record<string, unknown>>(text: string): Partial<T> {

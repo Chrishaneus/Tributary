@@ -1,6 +1,5 @@
 import type { CheckedNode } from "#lib/common/nodes/specs/types.ts";
-import type { ConditionConfig, FilterConfig } from "#lib/common/types.ts";
-import type { Report } from "#lib/common/validation/setting-checks.ts";
+import type { ConditionConfig, FilterConfig, Report } from "#lib/common/types.ts";
 
 /** Checks a comparison, in an If or a Filter node. */
 export function checkCondition(

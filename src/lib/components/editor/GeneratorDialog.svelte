@@ -9,9 +9,8 @@
   import ModelField from "#lib/components/inspector/ModelField.svelte";
   import ProviderField from "#lib/components/inspector/ProviderField.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
+  import type { GeneratorMode } from "#lib/client/editor/types.ts";
   import { changesSomething, workflowDiff } from "#lib/common/nodes/workflow-diff.ts";
-
-  export type GeneratorMode = "new" | "change" | "explain";
 
   /**
    * Describe a workflow and a model builds it; describe a change to the open one; or have the open one

@@ -1,13 +1,6 @@
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { lookup as dnsLookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
-
-/** What HTTP nodes may reach. */
-export interface NetworkPolicy {
-  /** Refuse loopback and private-network addresses (resolving hostnames to check). */
-  blockPrivate: boolean;
-  /** When non-empty, only these hosts (and their subdomains) may be called. */
-  allowedHosts: string[];
-}
 
 export class BlockedUrlError extends Error {}
 

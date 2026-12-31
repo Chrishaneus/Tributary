@@ -1,3 +1,4 @@
+import type { ClaudeResult, TokenUsage } from "#lib/server/claude/types.ts";
 import Anthropic from "@anthropic-ai/sdk";
 import type { BetaMessageStream } from "@anthropic-ai/sdk/lib/BetaMessageStream";
 import { MOCK_CLAUDE } from "$app/env/private";
@@ -10,7 +11,7 @@ import { baseRequest } from "#lib/server/claude/request.ts";
 import { anthropicModelId, claudeClient, platformModelId, webToolsFor } from "#lib/server/providers/claude-clients.ts";
 import { runChatModel } from "#lib/server/providers/chat.ts";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
-import { addUsage, noUsage, usageMeta, type TokenUsage } from "#lib/server/claude/usage.ts";
+import { addUsage, noUsage, usageMeta } from "#lib/server/claude/usage.ts";
 import type { ProviderConfig } from "#lib/common/providers/types.ts";
 import type { ClaudeConfig } from "#lib/common/types.ts";
 
@@ -18,11 +19,6 @@ export { getClient } from "#lib/server/claude/client-instance.ts";
 
 /** How many times a paused server-tool turn is resumed before giving up. */
 const MAX_RESUMES = 5;
-
-export interface ClaudeResult {
-  text: string;
-  meta: Record<string, unknown>;
-}
 
 /** One Claude step: the node's settings with its prompts filled in, and where its text goes. */
 interface ClaudeStep {

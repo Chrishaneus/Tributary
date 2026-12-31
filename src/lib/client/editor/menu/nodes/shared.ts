@@ -1,5 +1,4 @@
-import type { MenuTools } from "#lib/client/editor/menu/node-context.ts";
-import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
+import type { MenuTools, MenuEntry } from "#lib/client/editor/menu/types.ts";
 import type { Effort } from "#lib/common/types.ts";
 
 /** Web addresses that can be opened as they are: http(s), and no {{placeholders}} left to fill in. */

@@ -1,6 +1,5 @@
 <script lang="ts" module>
-  /** The arrowhead colors: a connection's own state, or selected, which wins. */
-  export type ArrowheadColor = "idle" | "selected" | "flowing" | "taken";
+  import type { ArrowheadColor } from "#lib/client/nodes/types.ts";
 
   /** The marker-end value for a connection's arrowhead. */
   export const arrowheadUrl = (color: ArrowheadColor) => `url(#wf-arrowhead-${color})`;

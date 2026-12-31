@@ -2,8 +2,8 @@ import { DEFAULT_CLAUDE_MODEL } from "$app/env/private";
 import { listModelsFor } from "#lib/server/providers/models.ts";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
 import { isClaudeKind } from "#lib/common/providers/catalog.ts";
-import { renderTemplate, type ItemVariables } from "#lib/server/engine/template.ts";
-import type { RunContext } from "#lib/server/engine/types.ts";
+import { renderTemplate } from "#lib/server/engine/template.ts";
+import type { ItemVariables, RunContext } from "#lib/server/engine/types.ts";
 import { resolveModel } from "#lib/common/models.ts";
 
 /** A model id as Anthropic writes them; used when only the built-in model list is known. */

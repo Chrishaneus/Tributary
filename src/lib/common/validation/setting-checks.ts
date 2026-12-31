@@ -1,8 +1,5 @@
+import type { Report } from "#lib/common/types.ts";
 import { SECRET_NAME } from "#lib/common/constants/secrets.ts";
-import type { Issue } from "#lib/common/validation.ts";
-
-/** Reports one problem on the node being checked. */
-export type Report = (severity: Issue["severity"], message: string) => void;
 
 export const filled = (value: string) => value.trim() !== "";
 

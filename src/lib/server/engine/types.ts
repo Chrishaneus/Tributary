@@ -38,3 +38,16 @@ export interface RunContext {
   /** Ids of the workflows that called this one through Call workflow nodes, outermost first. */
   callStack: string[];
 }
+
+export interface RunSummary {
+  ok: boolean;
+  /** Output results keyed by the output node's result label (or its id when labels repeat). */
+  results: Record<string, string>;
+  error?: string;
+}
+
+/** Values for `{{item}}` and `{{index}}` while a node runs once per list item. */
+export type ItemVariables = {
+  item: string;
+  index: string;
+};

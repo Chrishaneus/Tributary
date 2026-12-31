@@ -1,4 +1,4 @@
-import type { Issue } from "#lib/common/validation.ts";
+import type { Issue } from "#lib/common/types/validation.ts";
 
 // Run events, streamed while a workflow runs, and the records kept in run history.
 

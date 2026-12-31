@@ -1,5 +1,5 @@
+import type { RequestSettings } from "#lib/server/claude/types.ts";
 import type Anthropic from "@anthropic-ai/sdk";
-import type { Effort } from "#lib/common/types.ts";
 
 // Models that accept the server-side refusal fallback (`fallbacks: "default"`).
 const FALLBACK_MODELS = new Set([
@@ -11,15 +11,6 @@ const FALLBACK_MODELS = new Set([
   "claude-sonnet-5-6",
   "claude-sonnet-5-5",
 ]);
-
-/** Settings shared by every Claude request this app makes. */
-export interface RequestSettings {
-  model: string;
-  maxTokens: number;
-  effort: Effort;
-  system: string;
-  showThinking: boolean;
-}
 
 /**
  * The parts of a Messages request that every Claude node sends: the cached system prompt, adaptive

@@ -3,7 +3,7 @@
 // thinking summaries, refusal fallbacks) have no counterpart here.
 import type { ChatRequest, ChatReply } from "#lib/server/providers/types.ts";
 import { errorDetail, readReply } from "#lib/server/http-reply.ts";
-import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import type { ProviderConfig } from "#lib/common/providers/types.ts";
 
 /** A provider's refusal of a request, with its HTTP status (404 for an unknown model, 503 when overloaded). */

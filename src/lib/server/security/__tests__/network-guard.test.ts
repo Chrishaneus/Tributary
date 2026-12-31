@@ -1,10 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  assertAllowed,
-  BlockedUrlError,
-  guardedFetch,
-  type NetworkPolicy,
-} from "#lib/server/security/network-guard.ts";
+import { assertAllowed, BlockedUrlError, guardedFetch } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 
 const open: NetworkPolicy = { blockPrivate: false, allowedHosts: [] };
 const strict: NetworkPolicy = { blockPrivate: true, allowedHosts: [] };

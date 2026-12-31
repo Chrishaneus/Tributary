@@ -46,3 +46,23 @@ export interface Workflow {
 export interface Preset extends Workflow {
   category: string;
 }
+
+export interface WorkflowDiff {
+  renamed?: {
+    from: string;
+    to: string;
+  };
+  describedDifferently: boolean;
+  /** Labels of the nodes added and removed. */
+  added: string[];
+  removed: string[];
+  /** Nodes kept but changed: the label, and what changed (settings by name). */
+  changed: {
+    label: string;
+    what: string[];
+  }[];
+  connections: {
+    added: number;
+    removed: number;
+  };
+}

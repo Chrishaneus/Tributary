@@ -2,7 +2,8 @@
 // documentation (Bot API 10.5) in December 2026.
 import { readReply } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 import { TELEGRAM_CHAT, TELEGRAM_TEXT_LIMIT } from "#lib/common/constants/messaging.ts";
 import type { TelegramConfig } from "#lib/common/types.ts";

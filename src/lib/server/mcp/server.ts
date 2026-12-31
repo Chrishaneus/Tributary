@@ -4,36 +4,13 @@
 // to run it. This is
 // MCP's streamable HTTP transport without sessions or server-sent events: every request gets one JSON
 // answer, which the protocol allows.
+import type { McpServerDependencies } from "#lib/server/mcp/types.ts";
 import { mcpToolName } from "#lib/common/mcp.ts";
 import type { RunRecord, Workflow } from "#lib/common/types.ts";
-import type { RunSummary } from "#lib/server/engine/run-workflow.ts";
+import type { RunSummary } from "#lib/server/engine/types.ts";
 
 /** Protocol versions this server speaks, newest first. */
 export const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
-
-export interface McpServerDependencies {
-  listWorkflows: () => Promise<Workflow[]>;
-  run: (workflow: Workflow, input: string, signal: AbortSignal) => Promise<RunSummary>;
-  /** The workflow's newest run in history, if any. */
-  lastRun: (workflowId: string) => Promise<RunRecord | null>;
-  /**
-   * Building workflows: the format's instructions, and checking and saving a workflow an MCP client's
-   * model wrote. Without them, the server offers only the saved workflows.
-   */
-  builder?: {
-    format: () => string;
-    create: (raw: unknown) => Promise<
-      | {
-          ok: true;
-          workflow: Workflow;
-        }
-      | {
-          ok: false;
-          problems: string[];
-        }
-    >;
-  };
-}
 
 /** Tools that build workflows, named so no workflow's tool can take their names. */
 export const FORMAT_TOOL = "get_workflow_format";

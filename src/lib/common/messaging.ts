@@ -1,3 +1,4 @@
+import type { TeamsChannel, TeamsMessage } from "#lib/common/types.ts";
 import { TEAMS_ID, TEAMS_THREAD } from "#lib/common/constants/messaging.ts";
 
 /**
@@ -25,17 +26,6 @@ type TeamsLink = {
   id: string;
   rest: string[];
   params: URLSearchParams;
-};
-
-export type TeamsChannel = {
-  teamId: string;
-  channelId: string;
-};
-
-export type TeamsMessage = {
-  messageId: string;
-  /** Known when the message was given as a link. */
-  channel?: TeamsChannel;
 };
 
 function teamsLink(raw: string): TeamsLink | null {

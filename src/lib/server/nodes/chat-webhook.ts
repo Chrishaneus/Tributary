@@ -1,8 +1,7 @@
-import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import type { ChatService } from "#lib/server/nodes/types.ts";
+import { guardedFetch } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
-
-/** Chat services that take messages through a webhook URL. */
-export type ChatService = "slack" | "discord" | "teams";
 
 interface ServiceInfo {
   name: string;

@@ -18,17 +18,11 @@ import type {
   TelegramConfig,
   ViberConfig,
   WhatsAppConfig,
+  Report,
 } from "#lib/common/types.ts";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import { teamsChannel, teamsChat, teamsMessage, viberReceivers, whatsappNumber } from "#lib/common/messaging.ts";
-import {
-  wholeNumberInRange,
-  required,
-  secretName,
-  templated,
-  tooLong,
-  type Report,
-} from "#lib/common/validation/setting-checks.ts";
+import { wholeNumberInRange, required, secretName, templated, tooLong } from "#lib/common/validation/setting-checks.ts";
 
 function checkEmail(
   config: EmailConfig,

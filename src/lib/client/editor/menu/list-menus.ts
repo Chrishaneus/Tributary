@@ -1,28 +1,9 @@
 // Right-click menus outside the canvas: on a workflow or a draft in the sidebar's Workflows tab, and on a
 // run in History. Built as data like the canvas menus (canvas-menus.ts) and drawn by the same component.
-import type { Draft } from "#lib/client/editor/drafts.ts";
-import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
+import type { ListCommands, MenuEntry } from "#lib/client/editor/menu/types.ts";
+import type { Draft } from "#lib/client/editor/types.ts";
 import { groups } from "#lib/client/editor/menu/entries.ts";
 import type { RunSummary, Workflow } from "#lib/common/types.ts";
-
-/** What the list menus can ask the editor to do. */
-export interface ListCommands {
-  openWorkflow: (workflow: Workflow) => void;
-  /** Opens a copy of a saved workflow as a new, unsaved one. */
-  duplicateWorkflow: (workflow: Workflow) => void;
-  exportWorkflow: (workflow: Workflow) => void;
-  deleteWorkflow: (workflow: Workflow) => void;
-  openDraft: (draft: Draft) => void;
-  discardDraft: (draft: Draft) => void;
-  showRun: (runId: string) => void;
-  /** Runs the open workflow again with a past run's input. */
-  rerun: (runId: string) => void;
-  /** Copies the input a past run started with. */
-  copyRunInput: (runId: string) => void;
-  copyText: (text: string, what: string) => void;
-  /** Whether a run is going, which rules out starting another. */
-  running: () => boolean;
-}
 
 /** A saved workflow in the sidebar. */
 export function workflowMenu(

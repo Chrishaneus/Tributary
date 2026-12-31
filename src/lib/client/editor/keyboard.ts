@@ -1,21 +1,4 @@
-/**
- * What the editor does for each shortcut. Actions that return false had nothing to do, so the key keeps
- * its usual meaning in the browser.
- */
-export interface ShortcutActions {
-  save: () => void;
-  run: () => void;
-  undo: () => void;
-  redo: () => void;
-  copy: () => boolean;
-  paste: () => boolean;
-  duplicate: () => boolean;
-  selectAll: () => void;
-  rename: () => boolean;
-  /** Opens the right-click menu for the selected nodes. */
-  openMenu: () => boolean;
-  deselect: () => void;
-}
+import type { ShortcutActions } from "#lib/client/editor/types.ts";
 
 /**
  * Turns key presses into editor actions. Save (Ctrl+S) and run (Ctrl+Enter) work everywhere; the

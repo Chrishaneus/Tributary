@@ -1,21 +1,12 @@
 // Test helpers for the social media nodes: a temporary accounts file with a connected account, and a fake
 // network that answers by URL and records what it was sent.
+import type { SentCall } from "#lib/testing/types.ts";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 import type { AccountProvider } from "#lib/common/types.ts";
 import { accountKey, updateAccount } from "#lib/server/accounts/store.ts";
-
-export interface SentCall {
-  url: string;
-  method: string;
-  headers: Record<string, string>;
-  body?: string;
-  /** The body parsed as JSON, or as a form. */
-  json?: Record<string, unknown>;
-  form?: Record<string, string>;
-}
 
 export const reply = (
   data: unknown,

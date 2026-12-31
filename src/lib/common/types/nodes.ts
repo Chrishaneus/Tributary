@@ -720,3 +720,9 @@ export interface NodeDataOf<K extends NodeKind> {
  * `data.config` holds, so no casts are needed.
  */
 export type WorkflowNodeData = { [K in NodeKind]: NodeDataOf<K> }[NodeKind];
+
+/** One output of a branching node: the handle id connections attach to, and its label on the canvas. */
+export interface Branch {
+  id: string;
+  label: string;
+}

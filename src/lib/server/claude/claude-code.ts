@@ -1,10 +1,11 @@
+import type { ClaudeCodeRun, ClaudeCodeResult } from "#lib/server/claude/types.ts";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import type { CanUseTool, Options, SDKResultMessage, SDKResultSuccess } from "@anthropic-ai/claude-agent-sdk";
+import type { CanUseTool, SDKResultMessage, SDKResultSuccess } from "@anthropic-ai/claude-agent-sdk";
 import { CREDENTIALS_HINT } from "#lib/server/claude/errors.ts";
-import { assertAllowed, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
-import type { Effort } from "#lib/common/types.ts";
+import { assertAllowed } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 
 /*
  * Claude through the Claude Agent SDK, which runs Claude Code as a library. Claude Code signs in with
@@ -71,35 +72,6 @@ export function isSignInError(text: string): boolean {
 }
 
 export const NOT_SIGNED_IN = `Claude Code isn't signed in on this machine. ${CREDENTIALS_HINT}`;
-
-export interface ClaudeCodeRun {
-  prompt: string;
-  system: string;
-  model: string;
-  effort: Effort;
-  maxTokens: number;
-  maxTurns: number;
-  showThinking?: boolean;
-  /** Claude answers with JSON matching this schema. */
-  schema?: Record<string, unknown>;
-  /** Claude Code's own tools to switch on, such as WebSearch. None by default. */
-  builtinTools?: string[];
-  mcpServers?: Options["mcpServers"];
-  /** Decides each tool call; anything it doesn't allow is refused. */
-  canUseTool?: CanUseTool;
-  signal: AbortSignal;
-  onText: (delta: string) => void;
-  onThinking?: (delta: string) => void;
-  onToolUse?: (name: string, input: Record<string, unknown>) => void;
-}
-
-export interface ClaudeCodeResult {
-  /** All the text Claude wrote, across turns (the JSON, when there's a schema). */
-  text: string;
-  model: string;
-  result: SDKResultSuccess;
-  meta: Record<string, unknown>;
-}
 
 const denyAll: CanUseTool = async () => ({ behavior: "deny", message: "This tool isn't available here." });
 

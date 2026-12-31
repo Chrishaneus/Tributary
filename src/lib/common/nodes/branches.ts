@@ -1,11 +1,5 @@
+import type { Branch, WorkflowNodeData } from "#lib/common/types.ts";
 import { DEFAULT_BRANCH, OTHER_CATEGORY } from "#lib/common/constants/branches.ts";
-import type { WorkflowNodeData } from "#lib/common/types.ts";
-
-/** One output of a branching node: the handle id connections attach to, and its label on the canvas. */
-export interface Branch {
-  id: string;
-  label: string;
-}
 
 /** Handle id of a Switch case. Cases are identified by their value, so reordering keeps connections. */
 export const caseHandle = (value: string) => `case:${value}`;

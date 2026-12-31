@@ -1,19 +1,10 @@
 // Facebook Pages and Instagram accounts, through Meta's Graph API with the Page's own token (kept when the
 // account was connected; Page tokens made from a long-lived sign-in don't expire).
+import type { MetaPage } from "#lib/server/nodes/social/types.ts";
 import { GRAPH_VERSION } from "#lib/server/accounts/providers.ts";
 import { getAccount } from "#lib/server/accounts/store.ts";
 
 export const GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
-
-export interface MetaPage {
-  id: string;
-  name: string;
-  accessToken: string;
-  instagram?: {
-    id: string;
-    username: string;
-  };
-}
 
 /** The connected Meta account's Page, with its token. Throws saying what to fix. */
 export async function metaPage(

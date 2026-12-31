@@ -4,14 +4,8 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import McpServerForm from "#lib/components/settings/McpServerForm.svelte";
   import { api } from "#lib/client/api.ts";
-  import {
-    emptyForm,
-    formFrom,
-    parseServerSnippet,
-    serverFrom,
-    serverSummary,
-    type McpServerForm as Form,
-  } from "#lib/client/mcp-settings.ts";
+  import { emptyForm, formFrom, parseServerSnippet, serverFrom, serverSummary } from "#lib/client/mcp-settings.ts";
+  import type { McpServerForm as Form } from "#lib/client/types.ts";
   import { mcpServersChanged } from "#lib/client/state/mcp-servers.svelte.ts";
   import type { McpServerSettings } from "#lib/common/types.ts";
 

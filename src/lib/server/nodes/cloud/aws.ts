@@ -1,7 +1,8 @@
 import { jsonFields } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { AwsV4Signer } from "aws4fetch";
-import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import {
   checkSize,
   contentTypeFor,
@@ -11,8 +12,8 @@ import {
   readLimited,
   secretValue as secret,
   sortEntries,
-  type ListEntry,
 } from "#lib/server/nodes/cloud/common.ts";
+import type { ListEntry } from "#lib/server/nodes/cloud/types.ts";
 import type { AwsConfig } from "#lib/common/types.ts";
 
 /** One signed call to an AWS service. */
