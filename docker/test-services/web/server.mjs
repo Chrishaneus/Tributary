@@ -21,11 +21,14 @@ const received = new Map();
 async function serveSite(request, response) {
   const url = new URL(request.url, "http://localhost");
   if (url.pathname === "/health") return response.writeHead(200).end("ok");
+
   if (url.pathname === "/status/500") {
     return response.writeHead(500, { "content-type": "text/plain" }).end("Broken on purpose");
   }
+
   const file = path.join(site, path.normalize(url.pathname === "/" ? "/index.html" : url.pathname));
   if (!file.startsWith(site + path.sep)) return response.writeHead(404).end();
+
   try {
     const body = await readFile(file);
     response.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "text/plain" }).end(body);
@@ -40,13 +43,17 @@ async function serveHooks(request, response) {
   if (area === "hooks" && name && request.method === "POST") {
     let body = "";
     for await (const chunk of request) body += chunk;
+
     const list = received.get(name) ?? [];
     list.push({ at: new Date().toISOString(), headers: request.headers, body });
     received.set(name, list);
+
     // A hook named "gone" answers like a deleted webhook.
     if (name === "gone") return response.writeHead(404, { "content-type": "text/plain" }).end("no_service");
+
     return response.writeHead(200, { "content-type": "text/plain" }).end("ok");
   }
+
   if (area === "_requests" && name) {
     if (request.method === "DELETE") {
       received.delete(name);
@@ -56,6 +63,7 @@ async function serveHooks(request, response) {
       .writeHead(200, { "content-type": "application/json" })
       .end(JSON.stringify(received.get(name) ?? []));
   }
+
   return serveSite(request, response);
 }
 

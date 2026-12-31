@@ -38,4 +38,5 @@ const result = spawnSync(
   ],
   { stdio: "inherit" },
 );
+
 process.exit(result.status ?? 1);

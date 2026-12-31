@@ -7,9 +7,11 @@ import { serveMcpOverStdio } from "../electron/mcp-stdio.js";
 
 process.chdir(fileURLToPath(new URL("..", import.meta.url)));
 if (existsSync(".env")) process.loadEnvFile(".env");
+
 if (!existsSync("build/handler.js")) {
   console.error("Build the app first: npm run build");
   process.exit(1);
 }
+
 await serveMcpOverStdio(() => import("../build/handler.js"));
 process.exit(0);

@@ -26,6 +26,7 @@ export async function serveMcpOverStdio(loadHandler, { input = process.stdin, ou
     PROTOCOL_HEADER: "x-forwarded-proto",
     HOST_HEADER: "host",
   });
+
   const { handler } = await loadHandler();
   const server = createServer((request, response) => {
     request.headers["x-forwarded-proto"] = "http";
@@ -35,6 +36,7 @@ export async function serveMcpOverStdio(loadHandler, { input = process.stdin, ou
     server.once("error", reject);
     server.listen(0, "127.0.0.1", () => resolve(undefined));
   });
+
   const address = /** @type {import("node:net").AddressInfo} */ (server.address());
   const url = `http://127.0.0.1:${address.port}/mcp`;
 
@@ -47,6 +49,7 @@ export async function serveMcpOverStdio(loadHandler, { input = process.stdin, ou
     } catch {
       return write({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "The message isn't valid JSON." } });
     }
+
     try {
       const response = await fetch(url, {
         method: "POST",
@@ -58,8 +61,10 @@ export async function serveMcpOverStdio(loadHandler, { input = process.stdin, ou
         body: line,
       });
       if (response.status === 202) return;
+
       const body = await response.json().catch(() => null);
       if (body && ("result" in body || "error" in body)) return write(body);
+
       if (id !== null) {
         write({ jsonrpc: "2.0", id, error: { code: -32603, message: body?.message ?? `HTTP ${response.status}` } });
       }

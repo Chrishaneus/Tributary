@@ -41,12 +41,14 @@ async function waitForApp() {
     }
     await new Promise((r) => setTimeout(r, 500));
   }
+
   throw new Error(`The container didn't answer at ${URL} within 60 seconds. See: docker logs ${CONTAINER}`);
 }
 
 if (sh("docker", ["build", "-t", IMAGE, "."]).status !== 0) process.exit(1);
 
 stopContainer(); // left over from an interrupted run
+
 // `-e NAME` without a value passes the variable from this process, so the key isn't on the command line.
 // No volume: workflows and runs saved during the tests disappear with the container.
 const started = sh("docker", [
@@ -76,4 +78,5 @@ try {
 } finally {
   stopContainer();
 }
+
 process.exit(status);

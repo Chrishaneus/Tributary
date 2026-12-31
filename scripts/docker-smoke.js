@@ -29,11 +29,13 @@ async function waitForApp() {
     }
     await new Promise((r) => setTimeout(r, 500));
   }
+
   throw new Error(`The container didn't answer at ${URL} within 60 seconds.`);
 }
 
 if (sh("docker", ["build", "-t", IMAGE, "."]).status !== 0) process.exit(1);
 cleanUp(); // left over from an interrupted run
+
 let status = 1;
 try {
   const started = sh("docker", [
@@ -52,6 +54,7 @@ try {
     IMAGE,
   ]);
   if (started.status !== 0) throw new Error("The container didn't start.");
+
   await waitForApp();
   status =
     sh("npx", ["playwright", "test", "--config", "playwright.docker.config.ts", ...process.argv.slice(2)], {
@@ -68,4 +71,5 @@ try {
   if (status !== 0) sh("docker", ["logs", "--tail", "50", CONTAINER]);
   cleanUp();
 }
+
 process.exit(status);

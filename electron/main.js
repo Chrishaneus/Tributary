@@ -18,12 +18,15 @@ import { serveMcpOverStdio } from "./mcp-stdio.js";
 
 const APP_NAME = "Tributary";
 app.setName(APP_NAME);
+
 // The app used to be called "AI Workflow Automation". If that name's folder exists, keep using it, so
 // saved workflows, settings and the last port (which unsaved drafts depend on) carry over.
 const oldUserData = path.join(app.getPath("appData"), "AI Workflow Automation");
 if (existsSync(oldUserData)) app.setPath("userData", oldUserData);
+
 // Lets tests (and side-by-side installs) use their own folder.
 if (process.env.AWA_USER_DATA) app.setPath("userData", process.env.AWA_USER_DATA);
+
 // For tests: run with the window never shown on screen.
 const hidden = process.env.AWA_HIDDEN === "1";
 // `tributary --mcp-stdio`: no window, just an MCP server on stdin and stdout for a client such as Claude
@@ -98,6 +101,7 @@ async function startServer() {
     request.headers["x-forwarded-proto"] = "http";
     handler(request, response);
   });
+
   // The last launch's port, so the window's address (and the drafts kept for it) stays the same;
   // any free port when that one is taken.
   const previous = lastPort();
@@ -107,8 +111,10 @@ async function startServer() {
     if (!previous || /** @type {NodeJS.ErrnoException} */ (err).code !== "EADDRINUSE") throw err;
     await listen(server, 0);
   }
+
   const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
   if (port !== previous) writeFileSync(portFile, `${port}\n`);
+
   return { server, url: `http://127.0.0.1:${port}`, password };
 }
 
@@ -120,8 +126,10 @@ async function signIn(url, password) {
     body: new URLSearchParams({ password, next: "/" }),
     redirect: "manual",
   });
+
   const cookie = response.headers.getSetCookie().find((c) => c.startsWith("workflow_session="));
   if (!cookie) throw new Error(`Signing in to the app's server failed (HTTP ${response.status}).`);
+
   const value = cookie.split(";")[0].slice("workflow_session=".length);
   await session.defaultSession.cookies.set({ url, name: "workflow_session", value, httpOnly: true });
 }
@@ -152,6 +160,7 @@ function createWindow(url) {
     paintWhenInitiallyHidden: true,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: !hidden },
   });
+
   // Links to other sites open in the default browser; the window only ever shows the app.
   win.webContents.setWindowOpenHandler(({ url: target }) => {
     openLink(target);
@@ -163,10 +172,12 @@ function createWindow(url) {
       openLink(target);
     }
   });
+
   // The editor asks before leaving with unsaved changes. A browser shows its own prompt; Electron
   // would silently refuse to close, so ask here. Calling preventDefault lets the window close.
   win.webContents.on("will-prevent-unload", (event) => {
     if (hidden) return event.preventDefault();
+
     const choice = dialog.showMessageBoxSync(win, {
       type: "question",
       buttons: ["Leave", "Stay"],
@@ -177,6 +188,7 @@ function createWindow(url) {
     });
     if (choice === 0) event.preventDefault();
   });
+
   win.loadURL(url);
   return win;
 }
@@ -211,6 +223,7 @@ function buildMenu(currentWindow) {
     { role: "viewMenu" },
     { role: "windowMenu" },
   ];
+
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 

@@ -17,6 +17,7 @@ if (process.env.ORIGIN) {
   // protocol header is present, so plain-HTTP requests are marked as http here.
   process.env.PROTOCOL_HEADER ||= "x-forwarded-proto";
   process.env.HOST_HEADER ||= "host";
+
   const { handler } = await import("../build/handler.js");
   const protocolHeader = process.env.PROTOCOL_HEADER.toLowerCase();
   const server = createServer((request, response) => {
@@ -26,6 +27,7 @@ if (process.env.ORIGIN) {
   server.listen(Number(process.env.PORT), process.env.HOST, () => {
     console.log(`Listening on http://${process.env.HOST}:${process.env.PORT}`);
   });
+
   const stop = () => server.close(() => process.exit(0));
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
