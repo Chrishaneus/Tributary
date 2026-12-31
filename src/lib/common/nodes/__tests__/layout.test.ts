@@ -35,6 +35,15 @@ describe("autoLayout", () => {
     expect(positions.get("t")!.y).toBe(0);
   });
 
+  it("passes over connections from nodes that are gone", () => {
+    const positions = autoLayout([nodeAt("a")], [{ source: "gone", target: "a" }]);
+
+    expect(positions.get("a")).toEqual({
+      x: 0,
+      y: 0,
+    });
+  });
+
   it("leaves a workflow with a loop as it is", () => {
     const nodes = [nodeAt("a"), nodeAt("b")];
     const positions = autoLayout(nodes, [

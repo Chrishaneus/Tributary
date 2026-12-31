@@ -1,5 +1,5 @@
 import { COLUMN_WIDTH, ROW_HEIGHT } from "#lib/common/constants";
-import { topologicalOrder } from "#lib/common/nodes/graph.ts";
+import { connectionsOf, topologicalOrder } from "#lib/common/nodes/graph.ts";
 import type { WorkflowEdge, WorkflowNode, Point } from "#lib/common/types";
 
 /**
@@ -11,6 +11,12 @@ export function autoLayout(
   nodes: Pick<WorkflowNode, "id" | "position">[],
   edges: Pick<WorkflowEdge, "source" | "target">[],
 ): Map<string, Point> {
+  const { byId, into } = connectionsOf({
+    nodes,
+    edges,
+  });
+  const sourcesOf = (id: string) =>
+    (into.get(id) ?? []).map((edge) => edge.source).filter((source) => byId.has(source));
   let order: { id: string }[];
   try {
     order = topologicalOrder({
@@ -23,7 +29,7 @@ export function autoLayout(
 
   const column = new Map<string, number>();
   for (const { id } of order) {
-    const inputs = edges.filter((edge) => edge.target === id).map((edge) => column.get(edge.source) ?? 0);
+    const inputs = sourcesOf(id).map((source) => column.get(source) ?? 0);
     column.set(id, inputs.length ? Math.max(...inputs) + 1 : 0);
   }
 
@@ -33,12 +39,11 @@ export function autoLayout(
   }
 
   const row = new Map<string, number>();
-  const byId = new Map(nodes.map((node) => [node.id, node]));
   for (const ids of columns) {
     const weight = (id: string) => {
-      const parents = edges
-        .filter((edge) => edge.target === id && row.has(edge.source))
-        .map((edge) => row.get(edge.source)!);
+      const parents = sourcesOf(id)
+        .filter((source) => row.has(source))
+        .map((source) => row.get(source)!);
       // Nodes without placed inputs keep their current top-to-bottom order.
       return parents.length
         ? parents.reduce((first, second) => first + second, 0) / parents.length
