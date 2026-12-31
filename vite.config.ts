@@ -38,6 +38,13 @@ export default defineConfig({
   ],
   test: {
     environment: "node",
+    // npm run test:coverage. The scripts and the desktop app are listed though the browser, Docker and
+    // desktop tests are what run them, so a new file without unit tests shows up.
+    coverage: {
+      include: ["src/**/*.{ts,svelte}", "scripts/**/*.js", "electron/**/*.js"],
+      exclude: ["**/__tests__/**", "**/__live__/**", "src/lib/testing/**", "src/lib/components/ui/**"],
+      reporter: ["text-summary", "html"],
+    },
     projects: [
       {
         extends: true,

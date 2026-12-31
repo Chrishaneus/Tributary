@@ -13,6 +13,7 @@ export default ts.config(
       "node_modules/",
       "test-results/",
       "playwright-report/",
+      "coverage/",
       "out/",
       "data/",
       "src/lib/components/ui/",

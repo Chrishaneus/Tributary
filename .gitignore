@@ -9,6 +9,7 @@ data/workflows/*.json
 build/
 test-results/
 playwright-report/
+coverage/
 data/runs/
 data/files/
 data/mcp.json
