@@ -55,13 +55,13 @@ afterAll(() => {
 });
 
 const gcp = (patch: Partial<GcpConfig>, object: string, content = "") =>
-  runGcp(
-    { ...NODE_DEFAULTS.gcp.config, endpoint: ENDPOINT, keySecret: "GCP_LIVE", bucket, ...patch },
-    { object, content, url: "" },
-    "the input",
-    AbortSignal.timeout(30_000),
-    open,
-  );
+  runGcp({
+    config: { ...NODE_DEFAULTS.gcp.config, endpoint: ENDPOINT, keySecret: "GCP_LIVE", bucket, ...patch },
+    filled: { object, content, url: "" },
+    input: "the input",
+    signal: AbortSignal.timeout(30_000),
+    policy: open,
+  });
 
 describe("Google Cloud node against fake-gcs-server", () => {
   it("writes, reads and lists Cloud Storage files", async () => {

@@ -74,7 +74,14 @@ const run = (
     content: string;
     url: string;
   }> = {},
-) => runAzure(config(patch), { blob: "", content: "", url: "", ...filled }, "the input", signal(), open);
+) =>
+  runAzure({
+    config: config(patch),
+    filled: { blob: "", content: "", url: "", ...filled },
+    input: "the input",
+    signal: signal(),
+    policy: open,
+  });
 
 describe("connection strings", () => {
   it("keeps the = signs inside values", () => {
@@ -104,7 +111,9 @@ describe("SharedKey signing", () => {
       "x-ms-date:Wed, 23 Dec 2026 10:00:00 GMT\nx-ms-version:2021-12-02\n/acct/reports/a.csv\ncomp:list\nprefix:x\nrestype:container",
     ].join("\n");
     const signature = createHmac("sha256", Buffer.from(KEY, "base64")).update(expected).digest("base64");
-    expect(sharedKeyAuthorization({ name: "acct", key: KEY }, "GET", url, headers)).toBe(`SharedKey acct:${signature}`);
+    expect(sharedKeyAuthorization({ account: { name: "acct", key: KEY }, method: "GET", url, headers })).toBe(
+      `SharedKey acct:${signature}`,
+    );
   });
 });
 
@@ -222,8 +231,8 @@ describe("Azure node, Functions and Service Bus", () => {
     const expiry = now / 1000 + 600;
     const sr = encodeURIComponent("https://shop.servicebus.windows.net/orders");
     const sig = createHmac("sha256", "the-key").update(`${sr}\n${expiry}`).digest("base64");
-    expect(serviceBusToken("https://shop.servicebus.windows.net/orders", "send", "the-key", now)).toBe(
-      `SharedAccessSignature sr=${sr}&sig=${encodeURIComponent(sig)}&se=${expiry}&skn=send`,
-    );
+    expect(
+      serviceBusToken({ resource: "https://shop.servicebus.windows.net/orders", keyName: "send", key: "the-key", now }),
+    ).toBe(`SharedAccessSignature sr=${sr}&sig=${encodeURIComponent(sig)}&se=${expiry}&skn=send`);
   });
 });

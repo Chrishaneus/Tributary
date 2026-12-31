@@ -61,15 +61,20 @@ function storageAccount(secretName: string): StorageAccount {
  * Signs a Blob Storage request with the account key (Azure's SharedKey scheme): the method, the standard
  * headers, the x-ms- headers and the resource, HMAC-SHA256 with the key.
  */
-export function sharedKeyAuthorization(
+export function sharedKeyAuthorization({
+  account,
+  method,
+  url,
+  headers,
+}: {
   account: {
     name: string;
     key: string;
-  },
-  method: string,
-  url: URL,
-  headers: Record<string, string>,
-): string {
+  };
+  method: string;
+  url: URL;
+  headers: Record<string, string>;
+}): string {
   const h = (name: string) => headers[name] ?? "";
   const length = h("content-length") === "0" ? "" : h("content-length");
   const msHeaders = Object.keys(headers)
@@ -171,7 +176,7 @@ async function blobCall(request: BlobRequest): Promise<Response> {
 
   let authorization = "";
   if (account.key) {
-    authorization = sharedKeyAuthorization({ name: account.name, key: account.key }, method, url, headers);
+    authorization = sharedKeyAuthorization({ account: { name: account.name, key: account.key }, method, url, headers });
     headers.authorization = authorization;
   } else {
     for (const [k, v] of new URLSearchParams(account.sas)) url.searchParams.set(k, v);
@@ -186,7 +191,17 @@ async function blobCall(request: BlobRequest): Promise<Response> {
 const encodePath = (name: string) => name.split("/").map(encodeURIComponent).join("/");
 
 /** A Service Bus SAS token for `resource`, from the namespace's connection string. */
-export function serviceBusToken(resource: string, keyName: string, key: string, now = Date.now()): string {
+export function serviceBusToken({
+  resource,
+  keyName,
+  key,
+  now = Date.now(),
+}: {
+  resource: string;
+  keyName: string;
+  key: string;
+  now?: number;
+}): string {
   const sr = encodeURIComponent(resource.toLowerCase());
   const expiry = Math.floor(now / 1000) + SAS_SECONDS;
   const sig = createHmac("sha256", key).update(`${sr}\n${expiry}`, "utf8").digest("base64");
@@ -328,7 +343,7 @@ async function sendToServiceBus(run: AzureRun): Promise<TextResult> {
 
   const host = new URL(parts.Endpoint.replace(/^sb:/, "https:")).host;
   const resource = `https://${host}/${c.queue.trim()}`;
-  const token = serviceBusToken(resource, parts.SharedAccessKeyName, parts.SharedAccessKey);
+  const token = serviceBusToken({ resource, keyName: parts.SharedAccessKeyName, key: parts.SharedAccessKey });
   const response = await guardedFetch(
     `${resource}/messages`,
     {
@@ -347,19 +362,25 @@ async function sendToServiceBus(run: AzureRun): Promise<TextResult> {
 }
 
 /** Runs an Azure node. `blob`, `content` and `url` arrive with their placeholders filled in. */
-export async function runAzure(
-  c: AzureConfig,
+export async function runAzure({
+  config,
+  filled,
+  input,
+  signal,
+  policy,
+}: {
+  config: AzureConfig;
   filled: {
     blob: string;
     content: string;
     url: string;
-  },
-  input: string,
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
-  const run: AzureRun = { c, ...filled, input, signal, policy };
-  switch (c.action) {
+  };
+  input: string;
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
+  const run: AzureRun = { c: config, ...filled, input, signal, policy };
+  switch (config.action) {
     case "blob-get":
       return getBlob(run);
     case "blob-put":

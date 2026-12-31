@@ -362,21 +362,28 @@ async function runFileNode(config: FileConfig, run: NodeRun): Promise<NodeResult
 
 async function runAwsNode(config: AwsConfig, run: NodeRun): Promise<NodeResult> {
   const { input, signal, fill } = run;
-  const result = await runAws(config, fill(config.key), fill(config.content), input, signal, netPolicy());
+  const result = await runAws({
+    config,
+    key: fill(config.key),
+    content: fill(config.content),
+    input,
+    signal,
+    policy: netPolicy(),
+  });
   return { output: result.text, meta: result.meta };
 }
 
 async function runGcpNode(config: GcpConfig, run: NodeRun): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const filled = { object: fill(config.object), content: fill(config.content), url: fill(config.url) };
-  const result = await runGcp(config, filled, input, signal, netPolicy());
+  const result = await runGcp({ config, filled, input, signal, policy: netPolicy() });
   return { output: result.text, meta: result.meta };
 }
 
 async function runAzureNode(config: AzureConfig, run: NodeRun): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const filled = { blob: fill(config.blob), content: fill(config.content), url: fill(config.url) };
-  const result = await runAzure(config, filled, input, signal, netPolicy());
+  const result = await runAzure({ config, filled, input, signal, policy: netPolicy() });
   return { output: result.text, meta: result.meta };
 }
 

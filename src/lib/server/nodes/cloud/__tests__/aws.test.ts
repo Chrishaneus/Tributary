@@ -61,7 +61,7 @@ afterEach(() => {
 
 const config = (patch: Partial<AwsConfig>): AwsConfig => ({ ...NODE_DEFAULTS.aws.config, endpoint, ...patch });
 const run = (patch: Partial<AwsConfig>, key = "", content = "") =>
-  runAws(config(patch), key, content, "the input", signal(), open);
+  runAws({ config: config(patch), key, content, input: "the input", signal: signal(), policy: open });
 
 describe("AWS node, S3", () => {
   it("reads an object as text, signed for S3 in the region", async () => {
@@ -217,7 +217,14 @@ describe("AWS node, SQS", () => {
 describe("AWS node, addresses on AWS itself", () => {
   async function urlFor(patch: Partial<AwsConfig>, key = "k") {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response('{"MessageId":"x"}'));
-    await runAws({ ...NODE_DEFAULTS.aws.config, ...patch }, key, "body", "", signal(), open);
+    await runAws({
+      config: { ...NODE_DEFAULTS.aws.config, ...patch },
+      key,
+      content: "body",
+      input: "",
+      signal: signal(),
+      policy: open,
+    });
     return String(fetchMock.mock.calls.at(-1)![0]);
   }
 

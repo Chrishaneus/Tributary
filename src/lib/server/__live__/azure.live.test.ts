@@ -14,13 +14,13 @@ const container = `tributary-live-${Date.now().toString(36)}`;
 const conn = parseConnectionString(process.env.SECRET_AZURE_STORAGE_CONNECTION_STRING!);
 
 const azure = (patch: Partial<AzureConfig>, blob: string, content = "") =>
-  runAzure(
-    { ...NODE_DEFAULTS.azure.config, container, ...patch },
-    { blob, content, url: "" },
-    "the input",
-    AbortSignal.timeout(30_000),
-    open,
-  );
+  runAzure({
+    config: { ...NODE_DEFAULTS.azure.config, container, ...patch },
+    filled: { blob, content, url: "" },
+    input: "the input",
+    signal: AbortSignal.timeout(30_000),
+    policy: open,
+  });
 
 beforeAll(async () => {
   const url = new URL(`${conn.BlobEndpoint}/${container}?restype=container`);
@@ -31,7 +31,12 @@ beforeAll(async () => {
       method: "PUT",
       headers: {
         ...headers,
-        authorization: sharedKeyAuthorization({ name: conn.AccountName, key: conn.AccountKey }, "PUT", url, headers),
+        authorization: sharedKeyAuthorization({
+          account: { name: conn.AccountName, key: conn.AccountKey },
+          method: "PUT",
+          url,
+          headers,
+        }),
       },
       signal: AbortSignal.timeout(5000),
     });

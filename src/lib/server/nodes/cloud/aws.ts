@@ -85,18 +85,28 @@ function hint(status: number, message: string): string {
   return "";
 }
 
-async function send(c: AwsConfig, call: Call, signal: AbortSignal, policy: NetPolicy): Promise<Response> {
-  const sessionToken = c.sessionTokenSecret.trim() ? secret(c.sessionTokenSecret) : undefined;
+async function send({
+  config,
+  call,
+  signal,
+  policy,
+}: {
+  config: AwsConfig;
+  call: Call;
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<Response> {
+  const sessionToken = config.sessionTokenSecret.trim() ? secret(config.sessionTokenSecret) : undefined;
   const signer = new AwsV4Signer({
     method: call.method,
     url: call.url,
     headers: call.headers ?? {},
     body: call.body,
-    accessKeyId: secret(c.accessKeySecret),
-    secretAccessKey: secret(c.secretKeySecret),
+    accessKeyId: secret(config.accessKeySecret),
+    secretAccessKey: secret(config.secretKeySecret),
     sessionToken,
     service: call.service,
-    region: c.region.trim(),
+    region: config.region.trim(),
   });
 
   const signed = await signer.sign();
@@ -141,7 +151,12 @@ interface AwsRun {
 
 async function getObject(run: AwsRun): Promise<TextResult> {
   const { c, key, signal, policy } = run;
-  const response = await send(c, { service: "s3", method: "GET", url: bucketUrl(c, encodeKey(key)) }, signal, policy);
+  const response = await send({
+    config: c,
+    call: { service: "s3", method: "GET", url: bucketUrl(c, encodeKey(key)) },
+    signal,
+    policy,
+  });
   const text = await readLimited(response, `s3://${c.bucket}/${key}`);
   return {
     text,
@@ -157,9 +172,9 @@ async function getObject(run: AwsRun): Promise<TextResult> {
 async function putObject(run: AwsRun): Promise<TextResult> {
   const { c, key, content, input, signal, policy } = run;
   const bytes = checkSize(content);
-  const response = await send(
-    c,
-    {
+  const response = await send({
+    config: c,
+    call: {
       service: "s3",
       method: "PUT",
       url: bucketUrl(c, encodeKey(key)),
@@ -168,7 +183,7 @@ async function putObject(run: AwsRun): Promise<TextResult> {
     },
     signal,
     policy,
-  );
+  });
 
   // Like the File node, writing passes the input on.
   return {
@@ -182,7 +197,12 @@ async function listObjects(run: AwsRun): Promise<TextResult> {
   const { c, key, signal, policy } = run;
   const prefix = folderPrefix(key);
   const params = new URLSearchParams({ "list-type": "2", delimiter: "/", "max-keys": String(MAX_LIST), prefix });
-  const response = await send(c, { service: "s3", method: "GET", url: bucketUrl(c, `?${params}`) }, signal, policy);
+  const response = await send({
+    config: c,
+    call: { service: "s3", method: "GET", url: bucketUrl(c, `?${params}`) },
+    signal,
+    policy,
+  });
   const xml = await response.text();
   const folders = [...xml.matchAll(/<CommonPrefixes>([\s\S]*?)<\/CommonPrefixes>/g)].map(([, block]): ListEntry => ({
     name: xmlValues(block, "Prefix")[0].slice(prefix.length),
@@ -213,9 +233,9 @@ async function invokeLambda(run: AwsRun): Promise<TextResult> {
   // The event must be JSON; plain text is sent as a JSON string.
   const event = isJson(content) ? content : JSON.stringify(content);
   const name = encodeURIComponent(c.functionName.trim());
-  const response = await send(
-    c,
-    {
+  const response = await send({
+    config: c,
+    call: {
       service: "lambda",
       method: "POST",
       url: `${serviceUrl(c, "lambda")}/2015-03-31/functions/${name}/invocations`,
@@ -224,7 +244,7 @@ async function invokeLambda(run: AwsRun): Promise<TextResult> {
     },
     signal,
     policy,
-  );
+  });
 
   const result = await readLimited(response, "The function's result");
   // A function that throws still answers 200, with the error as its result.
@@ -243,9 +263,9 @@ async function sendToQueue(run: AwsRun): Promise<TextResult> {
   if (!content) throw new Error("The message is empty.");
 
   const queueUrl = c.queueUrl.trim();
-  const response = await send(
-    c,
-    {
+  const response = await send({
+    config: c,
+    call: {
       service: "sqs",
       method: "POST",
       // With an endpoint set, the call goes there; else to the queue's own host.
@@ -255,7 +275,7 @@ async function sendToQueue(run: AwsRun): Promise<TextResult> {
     },
     signal,
     policy,
-  );
+  });
 
   const data = (await response.json()) as { MessageId?: string };
   // Like the chat nodes, sending passes the input on.
@@ -263,16 +283,23 @@ async function sendToQueue(run: AwsRun): Promise<TextResult> {
 }
 
 /** Runs an AWS node. `key` and `content` arrive with their placeholders filled in. */
-export async function runAws(
-  c: AwsConfig,
-  key: string,
-  content: string,
-  input: string,
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<TextResult> {
-  const run: AwsRun = { c, key, content, input, signal, policy };
-  switch (c.action) {
+export async function runAws({
+  config,
+  key,
+  content,
+  input,
+  signal,
+  policy,
+}: {
+  config: AwsConfig;
+  key: string;
+  content: string;
+  input: string;
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<TextResult> {
+  const run: AwsRun = { c: config, key, content, input, signal, policy };
+  switch (config.action) {
     case "s3-get":
       return getObject(run);
     case "s3-put":

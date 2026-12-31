@@ -109,12 +109,12 @@ export async function claudeClient(
       // application default credentials (gcloud auth application-default login, or the machine's account).
       const keyText = secret(provider.keySecret);
       const accessToken = keyText
-        ? await googleToken(
-            parseServiceAccountKey(keyText, provider.keySecret!),
-            { scope: CLOUD_PLATFORM_SCOPE },
+        ? await googleToken({
+            key: parseServiceAccountKey(keyText, provider.keySecret!),
+            want: { scope: CLOUD_PLATFORM_SCOPE },
             signal,
-            policy(),
-          )
+            policy: policy(),
+          })
         : undefined;
 
       return new AnthropicVertex({

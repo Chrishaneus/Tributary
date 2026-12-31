@@ -72,12 +72,17 @@ export function clearGoogleTokens() {
 }
 
 /** A token for the account: an access token for `scope`, or an ID token for `audience`. */
-export async function googleToken(
-  key: ServiceAccountKey,
-  want: { scope: string } | { audience: string },
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<string> {
+export async function googleToken({
+  key,
+  want,
+  signal,
+  policy,
+}: {
+  key: ServiceAccountKey;
+  want: { scope: string } | { audience: string };
+  signal: AbortSignal;
+  policy: NetPolicy;
+}): Promise<string> {
   const cacheKey = JSON.stringify([key.client_email, key.token_uri, want]);
   const cached = cache.get(cacheKey);
   if (cached && cached.expires > Date.now()) return cached.token;

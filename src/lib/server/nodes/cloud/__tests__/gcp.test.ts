@@ -98,7 +98,14 @@ const run = (
     content: string;
     url: string;
   }> = {},
-) => runGcp(config(patch), { object: "", content: "", url: "", ...filled }, "the input", signal(), open);
+) =>
+  runGcp({
+    config: config(patch),
+    filled: { object: "", content: "", url: "", ...filled },
+    input: "the input",
+    signal: signal(),
+    policy: open,
+  });
 
 describe("Google Cloud sign-in", () => {
   it("signs a JWT with the key, for the cloud-platform scope, and reuses the token", async () => {
@@ -222,13 +229,13 @@ describe("Google Cloud node, Cloud Run and Pub/Sub", () => {
 
   it("refuses a plain http:// service on Google", async () => {
     await expect(
-      runGcp(
-        { ...NODE_DEFAULTS.gcp.config, action: "run-call" },
-        { object: "", content: "", url: "http://example.com/" },
-        "",
-        signal(),
-        open,
-      ),
+      runGcp({
+        config: { ...NODE_DEFAULTS.gcp.config, action: "run-call" },
+        filled: { object: "", content: "", url: "http://example.com/" },
+        input: "",
+        signal: signal(),
+        policy: open,
+      }),
     ).rejects.toThrow("must start with https://");
   });
 

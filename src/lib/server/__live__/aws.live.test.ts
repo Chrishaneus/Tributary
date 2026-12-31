@@ -47,14 +47,14 @@ async function direct(
 }
 
 const aws = (patch: Partial<AwsConfig>, key = "", content = "") =>
-  runAws(
-    { ...NODE_DEFAULTS.aws.config, endpoint: ENDPOINT, ...patch },
+  runAws({
+    config: { ...NODE_DEFAULTS.aws.config, endpoint: ENDPOINT, ...patch },
     key,
     content,
-    "the input",
-    AbortSignal.timeout(30_000),
-    open,
-  );
+    input: "the input",
+    signal: AbortSignal.timeout(30_000),
+    policy: open,
+  });
 
 let queueUrl: string;
 beforeAll(async () => {
