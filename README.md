@@ -668,7 +668,14 @@ theme colors are the CSS variables in `src/styles/theme.css`.
 
 `npm start` only listens on `127.0.0.1` by default, and so does `npm run dev`. Set `APP_PASSWORD` to
 require a password for the editor and the API; webhooks keep using their own tokens. Sessions last 30
-days, and changing the password signs everyone out. HTTP request nodes can reach anything the machine running the server can reach, except cloud metadata
+days, and changing the password signs everyone out. After ten wrong passwords, an address has to wait 15 minutes; behind a
+reverse proxy, set `ADDRESS_HEADER` (such as `x-forwarded-for`) so visitors are told apart.
+
+Without a password, the app only answers at `localhost`, an IP address, a name without a dot, or a `.local` name, since
+another website could point its own hostname at this machine (DNS rebinding). To open it at another name, set
+`APP_PASSWORD`, or `ORIGIN` to that address.
+
+HTTP request nodes can reach anything the machine running the server can reach, except cloud metadata
 addresses (such as `169.254.169.254`), which are always refused. Before others can reach the app:
 
 - set `HTTP_BLOCK_PRIVATE=1` to refuse loopback and private-network addresses (hostnames are resolved and
@@ -685,6 +692,7 @@ as from a webhook, or in another node's output stays as text.
 
 The app sends a Content Security Policy that only allows its own scripts and connections, and stops other
 sites from framing it. When a redirect leaves the original site, only harmless headers (such as `Accept`) go along, never a token.
+Everything a Browser node's page loads follows the same rules as HTTP nodes, redirects and WebSockets included.
 Hostnames are checked by the address they resolve to, and the request goes to that same address, so a name can't
 pass the check and then point somewhere else (DNS rebinding). Keep API keys in `.env`, which is git-ignored, as are
 `data/mcp.json` and `data/mcp-oauth.json`.
