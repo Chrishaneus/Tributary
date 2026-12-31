@@ -113,8 +113,11 @@
     }
     await load();
     mcpServersChanged();
-    if (failed.length) pasting = { ...pasting, busy: false, error: `Not added: ${failed.join(" ")}` };
-    else pasting = null;
+    if (failed.length) {
+      pasting = { ...pasting, busy: false, error: `Not added: ${failed.join(" ")}` };
+    } else {
+      pasting = null;
+    }
   }
 
   type TestResult = { busy: boolean; ok?: boolean; text?: string };
@@ -160,8 +163,11 @@
         tests[name] = { busy: false, ok: true, text: "Signed in." };
         return load();
       }
-      if (tab) tab.location.href = authorizationUrl;
-      else window.open(authorizationUrl, "_blank", "noopener");
+      if (tab) {
+        tab.location.href = authorizationUrl;
+      } else {
+        window.open(authorizationUrl, "_blank", "noopener");
+      }
       tests[name] = { busy: false, ok: true, text: "Finish signing in on the page that opened…" };
       signingIn[name] = true;
       for (let i = 0; i < 150 && !destroyed && signingIn[name]; i++) {

@@ -111,8 +111,11 @@ function expectWellFormed(wf: Workflow) {
     const config = node.data.config as unknown as Record<string, unknown>;
     expect(Object.keys(config).sort()).toEqual(Object.keys(defaults).sort());
     for (const [key, fallback] of Object.entries(defaults)) {
-      if (Array.isArray(fallback)) expect(Array.isArray(config[key])).toBe(true);
-      else expect(typeof config[key]).toBe(typeof fallback);
+      if (Array.isArray(fallback)) {
+        expect(Array.isArray(config[key])).toBe(true);
+      } else {
+        expect(typeof config[key]).toBe(typeof fallback);
+      }
     }
   }
   for (const edge of wf.edges) {

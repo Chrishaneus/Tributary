@@ -48,8 +48,11 @@ export class JsonMapFile<T> {
     const next = this.queue.then(async () => {
       const all = await this.readAll();
       const changed = change(all[key]);
-      if (changed) all[key] = changed;
-      else delete all[key];
+      if (changed) {
+        all[key] = changed;
+      } else {
+        delete all[key];
+      }
       const file = this.file();
       await mkdir(path.dirname(file), { recursive: true });
       await writeFileWhole(file, JSON.stringify(all, null, 2) + "\n", { mode: 0o600 });

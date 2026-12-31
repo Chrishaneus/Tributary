@@ -43,8 +43,9 @@ async function botCall(
   const code = data.error_code ?? res.status;
   const description = data.description ?? "no reason given";
   let hint = "";
-  if (code === 401 || code === 404) hint = " Check the bot token: it's the one @BotFather gave you.";
-  else if (/chat not found/i.test(description)) {
+  if (code === 401 || code === 404) {
+    hint = " Check the bot token: it's the one @BotFather gave you.";
+  } else if (/chat not found/i.test(description)) {
     hint =
       " Check the chat id. A person must have started a chat with the bot, and the bot must be a member of a group or an admin of a channel.";
   } else if (/blocked by the user|bot was kicked|not a member/i.test(description)) {

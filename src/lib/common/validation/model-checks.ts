@@ -140,8 +140,11 @@ export function checkModels(
 
     const fallback = String(config.fallbackModel ?? "").trim();
     if (fallback) {
-      if (fallback === effective) at("warning", "The fallback model is the same as the model, so it won't help.");
-      else if (list) checkChoice(fallback, list, at, "The fallback model");
+      if (fallback === effective) {
+        at("warning", "The fallback model is the same as the model, so it won't help.");
+      } else if (list) {
+        checkChoice(fallback, list, at, "The fallback model");
+      }
     }
   }
 }

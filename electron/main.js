@@ -132,8 +132,11 @@ globalThis.openedLinks = [];
 /** Opens a link in the default browser; while hidden, only records it, so tests never open a browser. */
 function openLink(target) {
   if (!/^https?:\/\//.test(target)) return;
-  if (hidden) globalThis.openedLinks.push(target);
-  else shell.openExternal(target);
+  if (hidden) {
+    globalThis.openedLinks.push(target);
+  } else {
+    shell.openExternal(target);
+  }
 }
 
 function createWindow(url) {

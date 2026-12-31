@@ -113,8 +113,9 @@ function checkOAuthApp(o: unknown): McpOAuthApp | undefined {
   const clientSecret = (o.clientSecret as string | undefined)?.trim() ?? "";
   const scope = (o.scope as string | undefined)?.trim() ?? "";
   if (!clientId) {
-    if (clientSecret || scope)
+    if (clientSecret || scope) {
       throw new McpConfigError("Enter the OAuth client ID that goes with the secret or scopes.");
+    }
     return undefined;
   }
   return { clientId, ...(clientSecret ? { clientSecret } : {}), ...(scope ? { scope } : {}) };
@@ -245,8 +246,11 @@ export async function saveServer(input: unknown, previousName?: string): Promise
   // A renamed server keeps its place in the file.
   const next: Json = {};
   for (const [name, value] of Object.entries(servers)) {
-    if (name === previousName) next[settings.name] = entry;
-    else next[name] = value;
+    if (name === previousName) {
+      next[settings.name] = entry;
+    } else {
+      next[name] = value;
+    }
   }
   if (previousName === undefined) next[settings.name] = entry;
 

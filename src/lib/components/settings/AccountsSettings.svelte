@@ -35,8 +35,11 @@
     const before = new Set(accounts.list.map((a) => a.key));
     try {
       const { url } = await api.connectAccount(provider, withOptional);
-      if (tab) tab.location.href = url;
-      else window.open(url, "_blank", "noopener");
+      if (tab) {
+        tab.location.href = url;
+      } else {
+        window.open(url, "_blank", "noopener");
+      }
       messages[provider] = { ok: true, text: "Finish signing in on the page that opened…" };
       for (let i = 0; i < 150 && !destroyed; i++) {
         await new Promise((r) => setTimeout(r, 2000));

@@ -13,8 +13,9 @@ export const filesRoot = () => path.resolve(process.env.FILES_DIR || "data/files
  */
 export async function resolveInside(relative: string): Promise<string> {
   const cleaned = relative.trim().replace(/\\/g, "/");
-  if (path.isAbsolute(cleaned) || /^[a-z]:/i.test(cleaned))
+  if (path.isAbsolute(cleaned) || /^[a-z]:/i.test(cleaned)) {
     throw new Error("Use a path inside the files folder, not an absolute path.");
+  }
   if (cleaned.split("/").includes("..")) throw new Error('Paths may not contain "..".');
   const root = filesRoot();
   await mkdir(root, { recursive: true });
@@ -32,8 +33,9 @@ export async function resolveInside(relative: string): Promise<string> {
     }
   }
   const real = await realpath(existing);
-  if (real !== realRoot && !real.startsWith(realRoot + path.sep))
+  if (real !== realRoot && !real.startsWith(realRoot + path.sep)) {
     throw new Error("That path leads outside the files folder.");
+  }
   return target;
 }
 
@@ -60,8 +62,11 @@ export async function runFile(
       if (bytes > MAX_BYTES) throw new Error("The content is larger than 5 MB.");
       if (target === (await realpath(filesRoot()))) throw new Error("Enter a file name.");
       await mkdir(path.dirname(target), { recursive: true });
-      if (config.action === "write") await writeFile(target, content);
-      else await appendFile(target, content.endsWith("\n") ? content : `${content}\n`);
+      if (config.action === "write") {
+        await writeFile(target, content);
+      } else {
+        await appendFile(target, content.endsWith("\n") ? content : `${content}\n`);
+      }
       return { text: input, meta: { path: label(target), bytes } };
     }
     case "list": {

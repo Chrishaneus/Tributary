@@ -110,8 +110,9 @@ export async function runTeams(
   };
   const needChat = (raw: string) => {
     const chat = teamsChat(raw);
-    if (!chat)
+    if (!chat) {
       throw new Error("Paste the chat's link, or its id (19:…@thread.v2); list the account's chats to find it.");
+    }
     return `${GRAPH}/chats/${encodeURIComponent(chat)}`;
   };
 
@@ -129,12 +130,15 @@ export async function runTeams(
   const content = filled.text.trim();
   if (!content) throw new Error("The message is empty.");
   let url: string;
-  if (c.action === "chat") url = `${needChat(filled.chat)}/messages`;
-  else if (c.action === "reply") {
+  if (c.action === "chat") {
+    url = `${needChat(filled.chat)}/messages`;
+  } else if (c.action === "reply") {
     const target = teamsMessage(filled.message);
     if (!target) throw new Error("Paste the link of the message to reply to (its ⋯ menu › Copy link), or its id.");
     url = `${needChannel(target.channel ? `${target.channel.teamId}/${target.channel.channelId}` : filled.channel)}/messages/${target.messageId}/replies`;
-  } else url = `${needChannel(filled.channel)}/messages`;
+  } else {
+    url = `${needChannel(filled.channel)}/messages`;
+  }
   const sent = (await call(
     url,
     { method: "POST", json: { body: { contentType: c.format, content } } },

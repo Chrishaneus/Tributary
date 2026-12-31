@@ -125,7 +125,9 @@ export function loadModels(providerId = ""): Promise<void> {
       .then((list) => {
         if (!id || id === providers.resolvedDefault) {
           if (list.models.length || !providerOf(id)?.claude) Object.assign(modelList, list);
-        } else otherLists[id] = list;
+        } else {
+          otherLists[id] = list;
+        }
       })
       .catch(() => {
         // The built-in list stays in use meanwhile.

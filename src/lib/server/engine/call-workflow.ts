@@ -10,15 +10,19 @@ async function load(id: string): Promise<Workflow> {
   try {
     raw = await getWorkflow(id);
   } catch (err) {
-    if (err instanceof InvalidIdError) raw = null;
-    else throw err;
+    if (err instanceof InvalidIdError) {
+      raw = null;
+    } else {
+      throw err;
+    }
   }
   if (!raw) throw new Error(`There is no saved workflow with the id "${id}".`);
   try {
     return parseWorkflow(raw);
   } catch (err) {
-    if (err instanceof SchemaError)
+    if (err instanceof SchemaError) {
       throw new Error(`The workflow "${raw.name}" can't be loaded: ${err.message}`, { cause: err });
+    }
     throw err;
   }
 }
@@ -35,17 +39,21 @@ export async function callWorkflow(
   onProgress: (line: string) => void,
 ): Promise<NodeResult> {
   const stack = [...ctx.callStack, ctx.workflow.id];
-  if (stack.includes(id))
+  if (stack.includes(id)) {
     throw new Error("This call would start a loop: a workflow can't call itself, even through others.");
+  }
   if (stack.length > MAX_CALL_DEPTH) throw new Error(`Calls can nest at most ${MAX_CALL_DEPTH} deep.`);
 
   const workflow = await load(id);
   const labelOf = (nodeId: string) => workflow.nodes.find((n) => n.id === nodeId)?.data.label ?? nodeId;
   const report = (event: RunEvent) => {
-    if (event.type === "node-end") onProgress(`${workflow.name} › ${labelOf(event.nodeId)}: done`);
-    else if (event.type === "node-error") onProgress(`${workflow.name} › ${labelOf(event.nodeId)}: ${event.error}`);
-    else if (event.type === "node-waiting")
+    if (event.type === "node-end") {
+      onProgress(`${workflow.name} › ${labelOf(event.nodeId)}: done`);
+    } else if (event.type === "node-error") {
+      onProgress(`${workflow.name} › ${labelOf(event.nodeId)}: ${event.error}`);
+    } else if (event.type === "node-waiting") {
       onProgress(`${workflow.name} › ${labelOf(event.nodeId)}: waiting for approval`);
+    }
   };
 
   const summary = await runToCompletion(workflow, input, signal, report, stack);

@@ -35,8 +35,9 @@ export function isModelUnavailable(err: unknown): boolean {
   if (err instanceof ProviderError) return err.status === 404 || err.status === 503 || err.status === 529;
   if (err instanceof Anthropic.APIError) {
     if (err.status === 529 || err.status === 503 || err.status === 404) return true;
-    if (err.status === 400)
+    if (err.status === 400) {
       return /^model:|\bmodel\b.*\b(not (found|available|supported)|no longer|retired|deprecated)/i.test(err.message);
+    }
     return false;
   }
   // The Claude Code login path reports these as plain errors.

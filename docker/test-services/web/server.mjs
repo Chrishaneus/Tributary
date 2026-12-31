@@ -21,8 +21,9 @@ const received = new Map();
 async function serveSite(req, res) {
   const url = new URL(req.url, "http://localhost");
   if (url.pathname === "/health") return res.writeHead(200).end("ok");
-  if (url.pathname === "/status/500")
+  if (url.pathname === "/status/500") {
     return res.writeHead(500, { "content-type": "text/plain" }).end("Broken on purpose");
+  }
   const file = path.join(site, path.normalize(url.pathname === "/" ? "/index.html" : url.pathname));
   if (!file.startsWith(site + path.sep)) return res.writeHead(404).end();
   try {

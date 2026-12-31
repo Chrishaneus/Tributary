@@ -72,8 +72,9 @@ function hint(status: number, message: string): string {
   if (status === 403 || /AccessDenied|InvalidAccessKeyId|SignatureDoesNotMatch|UnrecognizedClient/.test(message)) {
     return " Check the access key secrets, and that the key is allowed to do this.";
   }
-  if (/PermanentRedirect|AuthorizationHeaderMalformed/.test(message))
+  if (/PermanentRedirect|AuthorizationHeaderMalformed/.test(message)) {
     return " Check the region: the bucket is in another.";
+  }
   return "";
 }
 

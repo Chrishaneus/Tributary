@@ -28,6 +28,23 @@ export default ts.config(
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", destructuredArrayIgnorePattern: "^_" },
       ],
+      // Braces on everything except one-line guards, such as `if (!id) return null;`.
+      curly: ["error", "multi-line"],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "IfStatement[alternate] > :not(BlockStatement).consequent",
+          message: "Put braces around both sides of an if with an else.",
+        },
+        {
+          selector: "IfStatement > IfStatement.alternate > :not(BlockStatement).consequent",
+          message: "Put braces around both sides of an if with an else.",
+        },
+        {
+          selector: "IfStatement > :not(BlockStatement, IfStatement).alternate",
+          message: "Put braces around both sides of an if with an else.",
+        },
+      ],
     },
   },
   {

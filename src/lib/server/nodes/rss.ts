@@ -67,8 +67,9 @@ export async function readFeed(
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
-  if (!/^https?:\/\//i.test(url.trim()))
+  if (!/^https?:\/\//i.test(url.trim())) {
     throw new Error(`The feed URL must start with http:// or https:// (got "${url}").`);
+  }
   const res = await guardedFetch(
     url.trim(),
     {

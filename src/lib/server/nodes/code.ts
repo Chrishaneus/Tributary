@@ -73,7 +73,8 @@ ${source}
 function describe(error: { name?: string; message?: string } | string, timeoutSeconds: number): string {
   if (typeof error === "string") return error;
   if (error.message === "interrupted") return `The code ran longer than ${timeoutSeconds} seconds and was stopped.`;
-  if (error.message === "out of memory")
+  if (error.message === "out of memory") {
     return `The code used more than ${MEMORY_LIMIT_MB} MB of memory and was stopped.`;
+  }
   return `${error.name ?? "Error"}: ${error.message ?? "unknown error"}`;
 }

@@ -189,8 +189,9 @@ export async function accessToken(
   _signal?: AbortSignal,
 ): Promise<{ account: StoredAccount; token: string }> {
   const account = await getAccount(key);
-  if (!account)
+  if (!account) {
     throw new Error("That account isn't connected any more. Connect it under Settings, then choose it in the node.");
+  }
   if (fresh(account)) return { account, token: account.tokens.accessToken };
   // One refresh per account at a time: networks that rotate refresh tokens (TikTok, X) refuse the old one
   // once it's been used, so a second refresh at the same moment would fail.

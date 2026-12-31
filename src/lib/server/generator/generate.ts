@@ -82,11 +82,16 @@ export function extractJson(text: string): unknown {
     for (let i = start; i < trimmed.length; i++) {
       const ch = trimmed[i];
       if (inString) {
-        if (ch === "\\") i++;
-        else if (ch === '"') inString = false;
-      } else if (ch === '"') inString = true;
-      else if (ch === "{") depth++;
-      else if (ch === "}" && --depth === 0) {
+        if (ch === "\\") {
+          i++;
+        } else if (ch === '"') {
+          inString = false;
+        }
+      } else if (ch === '"') {
+        inString = true;
+      } else if (ch === "{") {
+        depth++;
+      } else if (ch === "}" && --depth === 0) {
         try {
           return JSON.parse(trimmed.slice(start, i + 1));
         } catch {
@@ -147,8 +152,9 @@ export function checkGenerated(raw: unknown): { workflow?: Workflow; problems: s
   for (const e of workflow.edges) {
     if (!ids.has(e.source) || !ids.has(e.target)) problems.push(`Edge ${e.id} connects a node that doesn't exist.`);
   }
-  if (!workflow.nodes.some((n) => n.data.kind === "trigger"))
+  if (!workflow.nodes.some((n) => n.data.kind === "trigger")) {
     problems.push("Add a trigger node to start the workflow.");
+  }
   return { workflow, problems: [...new Set(problems)] };
 }
 
@@ -268,8 +274,9 @@ function mockReply(req: GenerateRequest): string {
     if (first) first.data.label = `${first.data.label} (changed)`;
     const trigger = changed.nodes.find((n) => n.data.kind === "trigger");
     changed.nodes.push({ id: "mock-extra", data: { kind: "output", label: "Extra", config: { label: "Extra" } } });
-    if (trigger)
+    if (trigger) {
       changed.edges.push({ id: "mock-extra-edge", source: trigger.id, target: "mock-extra", sourceHandle: null });
+    }
     return JSON.stringify({
       workflow: changed,
       summary: "Mock change: renamed a node and added an output.",

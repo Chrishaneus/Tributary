@@ -27,8 +27,9 @@ export function validateWorkflow(
   }
 
   for (const node of workflow.nodes) {
-    if (ids.has(node.id))
+    if (ids.has(node.id)) {
       issues.push({ nodeId: node.id, severity: "error", message: `Two nodes share the id "${node.id}".` });
+    }
     ids.add(node.id);
   }
 
@@ -41,8 +42,11 @@ export function validateWorkflow(
   try {
     topologicalOrder(workflow);
   } catch (err) {
-    if (err instanceof WorkflowLoopError) issues.push({ severity: "error", message: err.message });
-    else throw err;
+    if (err instanceof WorkflowLoopError) {
+      issues.push({ severity: "error", message: err.message });
+    } else {
+      throw err;
+    }
   }
 
   if (!workflow.nodes.some((n) => n.data.kind === "trigger")) {

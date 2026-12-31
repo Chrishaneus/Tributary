@@ -106,7 +106,9 @@
             status = e.text;
             // Each attempt's reply starts over.
             streamedText = "";
-          } else streamedText += e.text;
+          } else {
+            streamedText += e.text;
+          }
         },
       );
       if (reply.kind === "questions") {

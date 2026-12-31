@@ -111,8 +111,11 @@ export function checkNodeWiring(
   const reported = new Set<string>();
   for (const text of templatedText(node)) {
     for (const ref of referencedNodeIds(text)) {
-      if (!ids.has(ref)) at("error", `{{node.${ref}}} refers to a node that doesn't exist.`);
-      else if (!upstream.has(ref)) at("error", `{{node.${ref}}} refers to a node that doesn't run before this one.`);
+      if (!ids.has(ref)) {
+        at("error", `{{node.${ref}}} refers to a node that doesn't exist.`);
+      } else if (!upstream.has(ref)) {
+        at("error", `{{node.${ref}}} refers to a node that doesn't run before this one.`);
+      }
     }
     for (const name of referencedInputNames(text)) {
       const key = name.toLowerCase();
@@ -152,9 +155,13 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       const seen = new Set<string>();
       for (const name of c.categories) {
         const key = name.trim().toLowerCase();
-        if (!key) at("error", "A category is empty.");
-        else if (key === OTHER_CATEGORY) at("error", `"${OTHER_CATEGORY}" is added for you; remove it from the list.`);
-        else if (seen.has(key)) at("error", `The category "${name}" is listed twice.`);
+        if (!key) {
+          at("error", "A category is empty.");
+        } else if (key === OTHER_CATEGORY) {
+          at("error", `"${OTHER_CATEGORY}" is added for you; remove it from the list.`);
+        } else if (seen.has(key)) {
+          at("error", `The category "${name}" is listed twice.`);
+        }
         seen.add(key);
       }
       break;
@@ -191,8 +198,11 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
         at("error", `Max tokens must be a whole number from 1 to ${MAX_TOKENS_LIMIT.toLocaleString("en")}.`);
       }
       if (c.outputFormat === "json") {
-        if (!c.jsonSchema.trim()) at("error", "JSON output needs a JSON schema.");
-        else for (const problem of checkJsonSchema(c.jsonSchema).problems) at("error", problem);
+        if (!c.jsonSchema.trim()) {
+          at("error", "JSON output needs a JSON schema.");
+        } else {
+          for (const problem of checkJsonSchema(c.jsonSchema).problems) at("error", problem);
+        }
       }
       break;
     }
@@ -218,8 +228,9 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       if (!c.to.trim()) at("error", "Enter at least one recipient.");
       if (!c.subject.trim()) at("error", "Enter a subject.");
       if (!c.body.trim()) at("error", "Enter the message.");
-      if (!/^[A-Za-z0-9_]+$/.test(c.smtpSecret))
+      if (!/^[A-Za-z0-9_]+$/.test(c.smtpSecret)) {
         at("error", "The SMTP secret name may only contain letters, digits and _.");
+      }
       break;
     }
     case "teams": {
@@ -235,20 +246,25 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       const fixed = (text: string) => text.trim() && !text.includes("{{");
       const message = c.action === "reply" && fixed(c.message) ? teamsMessage(c.message) : null;
       if (c.action === "reply") {
-        if (!c.message.trim()) at("error", "Enter the link of the message to reply to.");
-        else if (fixed(c.message) && !message) {
+        if (!c.message.trim()) {
+          at("error", "Enter the link of the message to reply to.");
+        } else if (fixed(c.message) && !message) {
           at("error", "The message must be its link (its ⋯ menu › Copy link) or its id.");
         }
       }
       if (c.action === "channel" || c.action === "read-channel" || (c.action === "reply" && !message?.channel)) {
-        if (!c.channel.trim()) at("error", "Enter the channel's link (its ⋯ menu › Get link to channel).");
-        else if (fixed(c.channel) && !teamsChannel(c.channel)) {
+        if (!c.channel.trim()) {
+          at("error", "Enter the channel's link (its ⋯ menu › Get link to channel).");
+        } else if (fixed(c.channel) && !teamsChannel(c.channel)) {
           at("error", "The channel must be its link (its ⋯ menu › Get link to channel).");
         }
       }
       if (c.action === "chat" || c.action === "read-chat") {
-        if (!c.chat.trim()) at("error", "Enter the chat's link or id (list the account's chats to find it).");
-        else if (fixed(c.chat) && !teamsChat(c.chat)) at("error", "The chat must be its link or its id (19:…).");
+        if (!c.chat.trim()) {
+          at("error", "Enter the chat's link or id (list the account's chats to find it).");
+        } else if (fixed(c.chat) && !teamsChat(c.chat)) {
+          at("error", "The chat must be its link or its id (19:…).");
+        }
       }
       if (c.action === "channel" || c.action === "reply" || c.action === "chat") {
         if (!c.text.trim()) at("error", "Enter the message.");
@@ -362,10 +378,15 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     }
     case "mcp": {
       const c = data.config;
-      if (!c.server.trim()) at("error", "Pick an MCP server.");
-      else if (c.action === "tool" && !c.tool.trim()) at("error", "Pick a tool.");
-      else if (c.action === "resource" && !c.uri.trim()) at("error", "Pick a resource or enter its URI.");
-      else if (c.action === "prompt" && !c.prompt.trim()) at("error", "Pick a prompt.");
+      if (!c.server.trim()) {
+        at("error", "Pick an MCP server.");
+      } else if (c.action === "tool" && !c.tool.trim()) {
+        at("error", "Pick a tool.");
+      } else if (c.action === "resource" && !c.uri.trim()) {
+        at("error", "Pick a resource or enter its URI.");
+      } else if (c.action === "prompt" && !c.prompt.trim()) {
+        at("error", "Pick a prompt.");
+      }
       if (c.action !== "resource") {
         try {
           const args: unknown = JSON.parse(c.arguments.trim() || "{}");
@@ -384,8 +405,9 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     case "rss": {
       const c = data.config;
       const url = c.url.trim();
-      if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{"))
+      if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{")) {
         at("error", "The feed URL must start with http:// or https://.");
+      }
       if (!Number.isInteger(c.limit) || c.limit < 1 || c.limit > MAX_FEED_ITEMS) {
         at("error", `Keep between 1 and ${MAX_FEED_ITEMS} items.`);
       }
@@ -394,8 +416,9 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     case "browser": {
       const c = data.config;
       const url = c.url.trim();
-      if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{"))
+      if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{")) {
         at("error", "The URL must start with http:// or https://.");
+      }
       if (c.action === "selector" && !c.selector.trim()) at("error", "Enter a CSS selector.");
       break;
     }
@@ -423,8 +446,9 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     case "extract": {
       const c = data.config;
       if (c.pattern === "custom") {
-        if (!c.regex) at("error", "Enter the regular expression.");
-        else {
+        if (!c.regex) {
+          at("error", "Enter the regular expression.");
+        } else {
           try {
             new RegExp(c.regex);
           } catch {
@@ -465,8 +489,9 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
         ["access key", c.accessKeySecret],
         ["secret key", c.secretKeySecret],
       ] as const) {
-        if (!/^[A-Za-z0-9_]+$/.test(name))
+        if (!/^[A-Za-z0-9_]+$/.test(name)) {
           at("error", `The ${label} secret name may only contain letters, digits and _.`);
+        }
       }
       if (c.sessionTokenSecret && !/^[A-Za-z0-9_]+$/.test(c.sessionTokenSecret)) {
         at("error", "The session token secret name may only contain letters, digits and _.");
@@ -479,8 +504,9 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
           at("error", "Enter the bucket's name: 3 to 63 lowercase letters, digits, dots and dashes.");
         }
         if (c.action !== "s3-list" && !c.key.trim()) at("error", "Enter the object's key, such as reports/today.csv.");
-        if (c.key.startsWith("/"))
+        if (c.key.startsWith("/")) {
           at("warning", "S3 keys don't usually start with /; this one makes a folder with no name.");
+        }
       }
       if (c.action === "lambda-invoke" && !c.functionName.trim()) at("error", "Enter the function's name or ARN.");
       if (c.action === "sqs-send") {
@@ -503,8 +529,9 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
         if (!/^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/.test(c.bucket.trim())) {
           at("error", "Enter the bucket's name: lowercase letters, digits, dots, dashes and _.");
         }
-        if (c.action !== "gcs-list" && !c.object.trim())
+        if (c.action !== "gcs-list" && !c.object.trim()) {
           at("error", "Enter the object's name, such as reports/today.csv.");
+        }
       }
       if (c.action === "run-call" && !/^(https:\/\/|\{\{)/.test(c.url.trim())) {
         at("error", "Enter the service's https:// URL, such as https://report-abc123-uc.a.run.app/.");
@@ -519,10 +546,14 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     }
     case "facebook": {
       const c = data.config;
-      if (!c.account) at("error", "Choose the Facebook account to use (connect one under Settings).");
-      else if (!c.page) at("error", "Choose the Page.");
-      if (c.action === "post" && !c.message.trim() && !c.link.trim())
+      if (!c.account) {
+        at("error", "Choose the Facebook account to use (connect one under Settings).");
+      } else if (!c.page) {
+        at("error", "Choose the Page.");
+      }
+      if (c.action === "post" && !c.message.trim() && !c.link.trim()) {
         at("error", "Enter the post's message or a link.");
+      }
       if (c.action === "comments") {
         if (!c.postId.trim()) at("error", "Enter the post's id.");
         if (!Number.isInteger(c.limit) || c.limit < 1 || c.limit > 100) at("error", "Read between 1 and 100 comments.");
@@ -531,16 +562,21 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     }
     case "instagram": {
       const c = data.config;
-      if (!c.account) at("error", "Choose the Facebook account the Instagram account is linked through.");
-      else if (!c.page) at("error", "Choose the Instagram account.");
+      if (!c.account) {
+        at("error", "Choose the Facebook account the Instagram account is linked through.");
+      } else if (!c.page) {
+        at("error", "Choose the Instagram account.");
+      }
       if (c.action !== "comments") {
         const url = c.mediaUrl.trim();
-        if (!url) at("error", `Enter the ${c.action === "reel" ? "video" : "photo"}'s public address.`);
-        else if (!url.includes("{{") && !/^https:\/\/\S+$/.test(url)) {
+        if (!url) {
+          at("error", `Enter the ${c.action === "reel" ? "video" : "photo"}'s public address.`);
+        } else if (!url.includes("{{") && !/^https:\/\/\S+$/.test(url)) {
           at("error", "Instagram fetches the file itself, so give a public https:// address.");
         }
-        if ([...c.caption].length > IG_CAPTION_LIMIT)
+        if ([...c.caption].length > IG_CAPTION_LIMIT) {
           at("error", `Captions can be at most ${IG_CAPTION_LIMIT} characters.`);
+        }
       } else {
         if (!c.mediaId.trim()) at("error", "Enter the post's media id.");
         if (!Number.isInteger(c.limit) || c.limit < 1 || c.limit > 50) at("error", "Read between 1 and 50 comments.");
@@ -553,9 +589,11 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       const sub = c.subreddit.trim().replace(/^\/?r\//, "");
       if (c.action !== "comment" && !/^\w{2,21}$/.test(sub)) at("error", "Enter the subreddit's name, such as webdev.");
       if (c.action === "post") {
-        if (!c.title.trim()) at("error", "Enter the post's title.");
-        else if (!c.title.includes("{{") && [...c.title].length > 300)
+        if (!c.title.trim()) {
+          at("error", "Enter the post's title.");
+        } else if (!c.title.includes("{{") && [...c.title].length > 300) {
           at("error", "Titles can be at most 300 characters.");
+        }
         if (c.kind === "link" && !c.url.trim()) at("error", "Enter the link's address.");
       }
       if (c.action === "comment") {
@@ -570,9 +608,11 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     case "linkedin": {
       const c = data.config;
       if (!c.account) at("error", "Choose the LinkedIn account to use (connect one under Settings).");
-      if (!c.text.trim()) at("error", "Enter the post's text.");
-      else if (!c.text.includes("{{") && [...c.text].length > 3000)
+      if (!c.text.trim()) {
+        at("error", "Enter the post's text.");
+      } else if (!c.text.includes("{{") && [...c.text].length > 3000) {
         at("error", "LinkedIn posts can be at most 3000 characters.");
+      }
       if (c.author === "organization") {
         if (!/^(urn:li:organization:)?\d+$/.test(c.organizationId.trim())) {
           at("error", "Enter the company page's organization id (the number in its admin address).");
@@ -585,12 +625,14 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       const c = data.config;
       if (!c.account) at("error", "Choose the TikTok account to use (connect one under Settings).");
       const url = c.videoUrl.trim();
-      if (!url) at("error", "Enter the video's public address.");
-      else if (!url.includes("{{") && !/^https:\/\/\S+$/.test(url)) {
+      if (!url) {
+        at("error", "Enter the video's public address.");
+      } else if (!url.includes("{{") && !/^https:\/\/\S+$/.test(url)) {
         at("error", "TikTok fetches the video itself, so give a public https:// address.");
       }
-      if (!c.title.includes("{{") && [...c.title].length > 2200)
+      if (!c.title.includes("{{") && [...c.title].length > 2200) {
         at("error", "Captions can be at most 2200 characters.");
+      }
       if (c.privacy !== "SELF_ONLY") {
         at("warning", 'Until TikTok has reviewed the app, only "Only me" works; other choices are refused.');
       }
@@ -605,14 +647,16 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
         at("error", "Enter the phone number id: a number from the app's WhatsApp › API setup page.");
       }
       const to = c.to.trim();
-      if (!to) at("error", "Enter the recipient's number.");
-      else if (!to.includes("{{") && !whatsappNumber(to)) {
+      if (!to) {
+        at("error", "Enter the recipient's number.");
+      } else if (!to.includes("{{") && !whatsappNumber(to)) {
         at("error", "Give the recipient's number with its country code, such as +44 7700 900123.");
       }
       if (c.mode === "template") {
         if (!c.template.trim()) at("error", "Enter the approved template's name.");
-        if (!/^[a-z]{2,3}(_[A-Z]{2})?$/.test(c.language.trim()))
+        if (!/^[a-z]{2,3}(_[A-Z]{2})?$/.test(c.language.trim())) {
           at("error", "Enter the template's language code, such as en_US.");
+        }
       } else if (!c.text.trim()) {
         at("error", "Enter the message.");
       } else if (!c.text.includes("{{") && [...c.text].length > WHATSAPP_TEXT_LIMIT) {
@@ -622,16 +666,21 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     }
     case "messenger": {
       const c = data.config;
-      if (!c.account) at("error", "Choose the Facebook account to use (connect one under Settings).");
-      else if (!c.page) at("error", "Choose the Page to send from.");
+      if (!c.account) {
+        at("error", "Choose the Facebook account to use (connect one under Settings).");
+      } else if (!c.page) {
+        at("error", "Choose the Page to send from.");
+      }
       if (c.action === "send") {
         const recipient = c.recipient.trim();
-        if (!recipient) at("error", "Enter the person's id (list the Page's conversations to find it).");
-        else if (!recipient.includes("{{") && !/^\d+$/.test(recipient)) {
+        if (!recipient) {
+          at("error", "Enter the person's id (list the Page's conversations to find it).");
+        } else if (!recipient.includes("{{") && !/^\d+$/.test(recipient)) {
           at("error", "The person's id is a number: their id for this Page.");
         }
-        if (!c.text.trim()) at("error", "Enter the message.");
-        else if (!c.text.includes("{{") && [...c.text].length > MESSENGER_TEXT_LIMIT) {
+        if (!c.text.trim()) {
+          at("error", "Enter the message.");
+        } else if (!c.text.includes("{{") && [...c.text].length > MESSENGER_TEXT_LIMIT) {
           at("error", `Messenger messages can be at most ${MESSENGER_TEXT_LIMIT} characters.`);
         }
       } else if (!Number.isInteger(c.limit) || c.limit < 1 || c.limit > 100) {
@@ -645,12 +694,14 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
         at("error", "The bot token secret name may only contain letters, digits and _.");
       }
       const receivers = viberReceivers(c.receivers);
-      if (!receivers.length) at("error", "Enter at least one receiver id.");
-      else if (!c.receivers.includes("{{") && receivers.length > VIBER_BROADCAST_LIMIT) {
+      if (!receivers.length) {
+        at("error", "Enter at least one receiver id.");
+      } else if (!c.receivers.includes("{{") && receivers.length > VIBER_BROADCAST_LIMIT) {
         at("error", `Viber broadcasts reach at most ${VIBER_BROADCAST_LIMIT} people.`);
       }
-      if (!c.text.trim()) at("error", "Enter the message.");
-      else if (!c.text.includes("{{") && [...c.text].length > VIBER_TEXT_LIMIT) {
+      if (!c.text.trim()) {
+        at("error", "Enter the message.");
+      } else if (!c.text.includes("{{") && [...c.text].length > VIBER_TEXT_LIMIT) {
         at("error", `Viber messages can be at most ${VIBER_TEXT_LIMIT} characters.`);
       }
       const sender = c.senderName.trim();
@@ -679,17 +730,20 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       if (c.action === "send") {
         const chat = c.chatId.trim();
-        if (!chat) at("error", 'Enter the chat\'s id (run the node with "Read recent messages" to find it).');
-        else if (!chat.includes("{{") && !TELEGRAM_CHAT.test(chat)) {
+        if (!chat) {
+          at("error", 'Enter the chat\'s id (run the node with "Read recent messages" to find it).');
+        } else if (!chat.includes("{{") && !TELEGRAM_CHAT.test(chat)) {
           at("error", "The chat must be its id (a number) or a public channel's @name.");
         }
-        if (!c.text.trim()) at("error", "Enter the message.");
-        else if (c.parseMode === "none" && !c.text.includes("{{") && [...c.text].length > TELEGRAM_TEXT_LIMIT) {
+        if (!c.text.trim()) {
+          at("error", "Enter the message.");
+        } else if (c.parseMode === "none" && !c.text.includes("{{") && [...c.text].length > TELEGRAM_TEXT_LIMIT) {
           at("error", `Telegram messages can be at most ${TELEGRAM_TEXT_LIMIT} characters.`);
         }
         const reply = c.replyTo.trim();
-        if (reply && !reply.includes("{{") && !/^\d+$/.test(reply))
+        if (reply && !reply.includes("{{") && !/^\d+$/.test(reply)) {
           at("error", "The message to reply to must be its id.");
+        }
       } else if (!Number.isInteger(c.limit) || c.limit < 1 || c.limit > 100) {
         at("error", "Read between 1 and 100 messages.");
       }
@@ -699,8 +753,9 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       const c = data.config;
       if (!c.account) at("error", "Choose the X account to use (connect one under Settings).");
       if (c.action !== "mentions") {
-        if (!c.text.trim()) at("error", "Enter the post's text.");
-        else if (!c.text.includes("{{") && [...c.text].length > X_POST_LIMIT) {
+        if (!c.text.trim()) {
+          at("error", "Enter the post's text.");
+        } else if (!c.text.includes("{{") && [...c.text].length > X_POST_LIMIT) {
           at("warning", `Posts over ${X_POST_LIMIT} characters need X Premium.`);
         }
       }
@@ -713,16 +768,18 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
     case "azure": {
       const c = data.config;
       const secretName = (label: string, name: string) => {
-        if (!/^[A-Za-z0-9_]+$/.test(name))
+        if (!/^[A-Za-z0-9_]+$/.test(name)) {
           at("error", `The ${label} secret name may only contain letters, digits and _.`);
+        }
       };
       if (c.action.startsWith("blob-")) {
         secretName("storage", c.storageSecret);
         if (!/^(\$root|[a-z0-9](?!.*--)[a-z0-9-]{1,61}[a-z0-9])$/.test(c.container.trim())) {
           at("error", "Enter the container's name: 3 to 63 lowercase letters, digits and dashes.");
         }
-        if (c.action !== "blob-list" && !c.blob.trim())
+        if (c.action !== "blob-list" && !c.blob.trim()) {
           at("error", "Enter the blob's name, such as reports/today.csv.");
+        }
       }
       if (c.action === "function-call") {
         // http:// only on this machine, for trying a function locally.
@@ -742,8 +799,9 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       const c = data.config;
       const p = c.path.trim();
       if (c.action !== "list" && !p) at("error", "Enter the file path, such as reports/today.txt.");
-      if (p.startsWith("/") || /^[a-z]:/i.test(p))
+      if (p.startsWith("/") || /^[a-z]:/i.test(p)) {
         at("error", "Use a path inside the files folder, not an absolute path.");
+      }
       if (p.replace(/\\/g, "/").split("/").includes("..")) at("error", 'Paths may not contain "..".');
       break;
     }
@@ -804,11 +862,12 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       if (c.mode === "field" && !c.field.trim()) at("error", "Enter the JSON field to compare, for example urgency.");
       if (!c.value) at("warning", "The value to compare against is empty.");
-      if (!workflow.edges.some((e) => e.source === node.id))
+      if (!workflow.edges.some((e) => e.source === node.id)) {
         at(
           "warning",
           data.kind === "condition" ? "Neither branch is connected." : "The output isn't connected to anything.",
         );
+      }
       break;
     }
   }

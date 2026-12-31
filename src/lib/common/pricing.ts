@@ -92,8 +92,11 @@ export function totalUsage(metas: (Record<string, unknown> | undefined)[]): RunT
     totals.outputTokens += usage.outputTokens;
     totals.cacheReadTokens += usage.cacheReadTokens;
     const cost = estimateCost(usage);
-    if (cost === null) totals.partial = true;
-    else totals.cost += cost;
+    if (cost === null) {
+      totals.partial = true;
+    } else {
+      totals.cost += cost;
+    }
   }
   return totals;
 }

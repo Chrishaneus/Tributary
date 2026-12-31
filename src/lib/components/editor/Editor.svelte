@@ -244,8 +244,11 @@
 
   function writeDraft() {
     if (!draftsOn || offered?.workflow.id === meta.id) return;
-    if (unsaved.dirty) drafts.save(currentWorkflow(), baseUpdatedAt);
-    else drafts.remove(meta.id);
+    if (unsaved.dirty) {
+      drafts.save(currentWorkflow(), baseUpdatedAt);
+    } else {
+      drafts.remove(meta.id);
+    }
     draftsVersion++;
   }
   $effect(() => {
@@ -636,9 +639,13 @@
     baseUpdatedAt = saved.find((w) => w.id === rest.id)?.updatedAt;
     if (offerDraft) {
       const draft = drafts.get(rest.id);
-      if (draft && sameContent(draft.workflow, source)) drafts.remove(rest.id);
-      else if (draft) offered = draft;
-      else if (offered?.workflow.id === rest.id) offered = null;
+      if (draft && sameContent(draft.workflow, source)) {
+        drafts.remove(rest.id);
+      } else if (draft) {
+        offered = draft;
+      } else if (offered?.workflow.id === rest.id) {
+        offered = null;
+      }
     }
     meta = rest;
     clearReview();
@@ -775,15 +782,19 @@
   const listCommands: ListCommands = {
     openWorkflow: (wf) => confirmDiscard() && loadWorkflow(wf),
     duplicateWorkflow: (wf) => {
-      if (wf.id === meta.id) duplicate();
-      else if (confirmDiscard()) duplicate(wf);
+      if (wf.id === meta.id) {
+        duplicate();
+      } else if (confirmDiscard()) {
+        duplicate(wf);
+      }
     },
     exportWorkflow: (wf) => downloadWorkflow(wf.id === meta.id ? currentWorkflow() : wf),
     deleteWorkflow: (wf) => removeSaved(wf),
     openDraft: (draft) => restoreDraft(draft),
     discardDraft: (draft) => {
-      if (confirm(`Discard the unsaved changes to "${draft.workflow.name}"? This can't be undone.`))
+      if (confirm(`Discard the unsaved changes to "${draft.workflow.name}"? This can't be undone.`)) {
         discardDraft(draft);
+      }
     },
     showRun: (runId) => showRun(runId),
     rerun: async (runId) => {

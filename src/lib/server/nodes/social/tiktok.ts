@@ -42,8 +42,9 @@ export async function runTikTok(
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
   const { account, token } = await accountFor(c.account, "tiktok", policy, signal);
   const videoUrl = filled.videoUrl.trim();
-  if (!/^https:\/\/\S+$/.test(videoUrl))
+  if (!/^https:\/\/\S+$/.test(videoUrl)) {
     throw new Error("Give the video as a public https:// address; TikTok fetches it from there.");
+  }
   const call = async (path: string, json: unknown, what: string) => {
     try {
       const { data } = await accountCall(
@@ -105,8 +106,9 @@ export async function runTikTok(
         meta: { account: account.name, publishId, privacy: c.privacy },
       };
     }
-    if (state === "FAILED")
+    if (state === "FAILED") {
       throw new Error(`TikTok couldn't publish the video: ${String(status.fail_reason ?? "no reason given")}.`);
+    }
     if (i >= PUBLISHING.tries) {
       return {
         text: JSON.stringify({ publishId, status: state, postIds: [] }, null, 2),

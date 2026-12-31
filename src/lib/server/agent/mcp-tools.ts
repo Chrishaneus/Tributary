@@ -8,8 +8,9 @@ const toolName = (server: string, tool: string) => `${server}__${tool}`.replace(
 
 /** Waits for a person to approve a call to a server marked "ask first"; a rejection throws. */
 async function approve(server: string, tool: string, input: Record<string, unknown>, ctx: ToolContext) {
-  if (!ctx.askApproval)
+  if (!ctx.askApproval) {
     throw new Error(`Calls to the MCP server "${server}" need approval, which isn't available here.`);
+  }
   const decision = await ctx.askApproval(
     `Claude wants to call the tool "${tool}" of the MCP server "${server}" with:\n\n${JSON.stringify(input, null, 2)}`,
   );

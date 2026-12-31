@@ -16,8 +16,9 @@ export interface MetaPage {
 export async function metaPage(accountKey: string, pageId: string): Promise<MetaPage> {
   if (!accountKey.startsWith("meta:")) throw new Error("Choose a Facebook account in the node's settings.");
   const account = await getAccount(accountKey);
-  if (!account)
+  if (!account) {
     throw new Error("That account isn't connected any more. Connect it under Settings, then choose it in the node.");
+  }
   const pages = (account.extra?.pages as MetaPage[] | undefined) ?? [];
   if (!pageId) throw new Error("Choose the Page in the node's settings.");
   const page = pages.find((p) => p.id === pageId);

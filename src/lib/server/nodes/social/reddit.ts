@@ -53,8 +53,9 @@ export async function runReddit(
 
   if (c.action === "comment") {
     const thing = filled.thingId.trim();
-    if (!/^t[13]_\w+$/.test(thing))
+    if (!/^t[13]_\w+$/.test(thing)) {
       throw new Error("Give the post (t3_…) or comment (t1_…) to reply to by its full name.");
+    }
     if (!filled.text.trim()) throw new Error("The comment is empty.");
     const { data } = await accountCall(
       token,
@@ -80,8 +81,9 @@ export async function runReddit(
   if (!/^\w{2,21}$/.test(subreddit)) throw new Error("Enter the subreddit's name, such as webdev.");
   const title = filled.title.trim();
   if (!title) throw new Error("The post needs a title.");
-  if (c.kind === "link" && !/^https?:\/\/\S+$/.test(filled.url.trim()))
+  if (c.kind === "link" && !/^https?:\/\/\S+$/.test(filled.url.trim())) {
     throw new Error("A link post needs an http(s) address.");
+  }
   const { data } = await accountCall(
     token,
     `${API}/api/submit`,

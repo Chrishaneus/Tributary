@@ -115,11 +115,16 @@ const SECRET_NAME = /^[A-Za-z0-9_]+$/;
 /** What's wrong with a provider's settings, if anything; one sentence each. */
 export function providerProblems(p: ProviderConfig, others: ProviderConfig[] = []): string[] {
   const problems: string[] = [];
-  if (!PROVIDER_ID.test(p.id)) problems.push("The name may only contain lowercase letters, digits and dashes.");
-  else if ((BUILTIN_PROVIDERS as readonly string[]).includes(p.id)) problems.push(`"${p.id}" is a built-in provider.`);
-  else if (others.some((o) => o.id === p.id)) problems.push(`There's already a provider named "${p.id}".`);
-  if (!PROVIDER_KINDS.some((k) => k.kind === p.kind && !k.builtin))
+  if (!PROVIDER_ID.test(p.id)) {
+    problems.push("The name may only contain lowercase letters, digits and dashes.");
+  } else if ((BUILTIN_PROVIDERS as readonly string[]).includes(p.id)) {
+    problems.push(`"${p.id}" is a built-in provider.`);
+  } else if (others.some((o) => o.id === p.id)) {
+    problems.push(`There's already a provider named "${p.id}".`);
+  }
+  if (!PROVIDER_KINDS.some((k) => k.kind === p.kind && !k.builtin)) {
     problems.push("Choose what kind of provider it is.");
+  }
   const need = (value: string | undefined, sentence: string) => {
     if (!value?.trim()) problems.push(sentence);
   };
@@ -129,8 +134,9 @@ export function providerProblems(p: ProviderConfig, others: ProviderConfig[] = [
     [p.awsSecretKeySecret, "AWS secret key"],
     [p.keySecret, "service account key"],
   ] as const) {
-    if (field && !SECRET_NAME.test(field))
+    if (field && !SECRET_NAME.test(field)) {
       problems.push(`The ${name} secret name may only contain letters, digits and _.`);
+    }
   }
   const fallback = p.refusalFallback?.trim() ?? "";
   if (fallback && !/^[A-Za-z0-9][\w.:@/-]*$/.test(fallback)) {

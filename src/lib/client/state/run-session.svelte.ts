@@ -184,8 +184,11 @@ export class RunSession {
         break;
       case "run-end":
         this.outputs = event.outputs;
-        if (event.ok) this.#write("Run complete", "success");
-        else if (event.error) this.#write(`Run stopped: ${event.error}`, "error");
+        if (event.ok) {
+          this.#write("Run complete", "success");
+        } else if (event.error) {
+          this.#write(`Run stopped: ${event.error}`, "error");
+        }
         break;
     }
   }

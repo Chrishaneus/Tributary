@@ -116,8 +116,11 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
   const { query } = await import("@anthropic-ai/claude-agent-sdk");
   const abortController = new AbortController();
   const abort = () => abortController.abort();
-  if (run.signal.aborted) abort();
-  else run.signal.addEventListener("abort", abort, { once: true });
+  if (run.signal.aborted) {
+    abort();
+  } else {
+    run.signal.addEventListener("abort", abort, { once: true });
+  }
 
   let model = run.model;
   const texts: string[] = [];

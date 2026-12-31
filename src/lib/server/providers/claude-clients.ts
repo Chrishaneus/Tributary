@@ -95,8 +95,9 @@ export async function claudeClient(
       // bedrock-runtime, for models the Mantle endpoint doesn't serve.
       const common = { awsRegion: provider.region, ...fallbacks };
       if (apiKey) return new AnthropicBedrock({ ...common, apiKey });
-      if (accessKey && secretKey)
+      if (accessKey && secretKey) {
         return new AnthropicBedrock({ ...common, awsAccessKey: accessKey, awsSecretKey: secretKey });
+      }
       return new AnthropicBedrock(common);
     }
     case "vertex": {
@@ -141,15 +142,22 @@ export function webToolsFor(kind: ProviderKind, webSearch: boolean, webFetch: bo
     throw new Error(`${what} isn't available on this provider. Turn it off, or choose another provider.`);
   };
   if (webSearch) {
-    if (kind === "anthropic") tools.push({ type: "web_search_20260318", name: "web_search", max_uses: 5 });
-    else if (kind === "vertex" || kind === "foundry")
+    if (kind === "anthropic") {
+      tools.push({ type: "web_search_20260318", name: "web_search", max_uses: 5 });
+    } else if (kind === "vertex" || kind === "foundry") {
       tools.push({ type: "web_search_20250305", name: "web_search", max_uses: 5 });
-    else unsupported("Web search");
+    } else {
+      unsupported("Web search");
+    }
   }
   if (webFetch) {
-    if (kind === "anthropic") tools.push({ type: "web_fetch_20260318", name: "web_fetch", max_uses: 5 });
-    else if (kind === "foundry") tools.push({ type: "web_fetch_20250910", name: "web_fetch", max_uses: 5 });
-    else unsupported("Web fetch");
+    if (kind === "anthropic") {
+      tools.push({ type: "web_fetch_20260318", name: "web_fetch", max_uses: 5 });
+    } else if (kind === "foundry") {
+      tools.push({ type: "web_fetch_20250910", name: "web_fetch", max_uses: 5 });
+    } else {
+      unsupported("Web fetch");
+    }
   }
   return tools;
 }

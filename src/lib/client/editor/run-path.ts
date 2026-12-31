@@ -36,11 +36,14 @@ export function edgeRunState(
 
   const handle = sourceHandle ?? null;
   let taken: boolean;
-  if (source.branch !== undefined) taken = handle === source.branch;
-  else if (handle === ERROR_BRANCH || (sourceData && branchesOf(sourceData))) {
+  if (source.branch !== undefined) {
+    taken = handle === source.branch;
+  } else if (handle === ERROR_BRANCH || (sourceData && branchesOf(sourceData))) {
     // A run recorded before branches were reported: judge by whether the node it feeds ran.
     taken = target !== undefined && target.status !== "pending" && target.status !== "skipped";
-  } else taken = true;
+  } else {
+    taken = true;
+  }
 
   if (!taken) return "untaken";
   return target?.status === "running" || target?.status === "waiting" ? "flowing" : "taken";

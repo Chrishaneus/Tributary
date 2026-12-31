@@ -152,8 +152,9 @@ export async function runGcp(
     }
     case "run-call": {
       const url = new URL(filled.url.trim());
-      if (url.protocol !== "https:" && !c.endpoint.trim())
+      if (url.protocol !== "https:" && !c.endpoint.trim()) {
         throw new Error("The service's URL must start with https://.");
+      }
       // Cloud Run and Cloud Functions take an ID token whose audience is the service's address.
       const idToken = await googleToken(key, { audience: url.origin }, signal, policy);
       const res = await send(

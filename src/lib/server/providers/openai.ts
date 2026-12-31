@@ -37,8 +37,9 @@ function strictable(schema: unknown): boolean {
 function messagesFor(request: ChatRequest): unknown[] {
   const out: unknown[] = request.system.trim() ? [{ role: "system", content: request.system }] : [];
   for (const m of request.messages) {
-    if (m.role === "user") out.push({ role: "user", content: m.text });
-    else if (m.role === "assistant") {
+    if (m.role === "user") {
+      out.push({ role: "user", content: m.text });
+    } else if (m.role === "assistant") {
       out.push(
         m.raw ?? {
           role: "assistant",

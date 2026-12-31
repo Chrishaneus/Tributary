@@ -60,8 +60,9 @@ export async function runInstagram(
         `Instagram couldn't process the ${c.action === "reel" ? "video" : "photo"} (${status}). Check that the address is public and the file is in a supported format.`,
       );
     }
-    if (i >= PROCESSING.tries)
+    if (i >= PROCESSING.tries) {
       throw new Error("Instagram is still processing the post after 5 minutes; it wasn't published.");
+    }
     await sleep(PROCESSING.intervalMs, signal);
   }
 

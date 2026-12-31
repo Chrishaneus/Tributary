@@ -92,8 +92,9 @@ export function parseConfig(raw: unknown): Record<string, McpServerConfig> {
     }
     if (!isObject(value)) throw new McpConfigError(`${field} must be an object.`);
     if (typeof value.url === "string") {
-      if (!/^https?:\/\//i.test(value.url))
+      if (!/^https?:\/\//i.test(value.url)) {
         throw new McpConfigError(`${field}.url must start with http:// or https://.`);
+      }
       const oauth = oauthApp(value.oauth, `${field}.oauth`);
       servers[name] = {
         type: "http",

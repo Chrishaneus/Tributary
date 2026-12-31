@@ -85,9 +85,11 @@ export async function runWorkflow(
       },
       (err) => {
         let message: string;
-        if (signal.aborted) message = "Run cancelled.";
-        else if (failure) message = "Stopped because another node failed.";
-        else if (hasErrorBranch(node.data)) {
+        if (signal.aborted) {
+          message = "Run cancelled.";
+        } else if (failure) {
+          message = "Stopped because another node failed.";
+        } else if (hasErrorBranch(node.data)) {
           // The failure is handled: its message goes down the error branch and the run goes on.
           message = describeClaudeError(err);
           outputs.set(node.id, message);
@@ -96,7 +98,9 @@ export async function runWorkflow(
           settled.add(node.id);
           emit({ type: "node-error", nodeId: node.id, error: message, handled: true });
           return;
-        } else message = failure = describeClaudeError(err);
+        } else {
+          message = failure = describeClaudeError(err);
+        }
         emit({ type: "node-error", nodeId: node.id, error: message });
         stopRun.abort();
       },

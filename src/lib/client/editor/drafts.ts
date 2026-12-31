@@ -44,8 +44,9 @@ export class DraftStore {
   /** Turning drafts off also deletes every draft kept so far. */
   setEnabled(on: boolean) {
     this.#try(() => {
-      if (on) this.storage?.removeItem(OFF_KEY);
-      else {
+      if (on) {
+        this.storage?.removeItem(OFF_KEY);
+      } else {
         for (const key of this.#keys()) this.storage?.removeItem(key);
         this.storage?.setItem(OFF_KEY, "1");
       }

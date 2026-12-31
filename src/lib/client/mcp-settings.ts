@@ -166,8 +166,11 @@ export function parseServerSnippet(text: string): McpServerSettings[] {
       throw new Error("That isn't JSON. Paste the server's settings as its README shows them.");
     }
   }
-  if (isObject(raw) && isObject(raw.mcpServers)) raw = raw.mcpServers;
-  else if (isObject(raw) && isObject(raw.servers)) raw = raw.servers;
+  if (isObject(raw) && isObject(raw.mcpServers)) {
+    raw = raw.mcpServers;
+  } else if (isObject(raw) && isObject(raw.servers)) {
+    raw = raw.servers;
+  }
   if (isServer(raw)) return [fromJson("", raw as Record<string, unknown>)];
   const servers = isObject(raw)
     ? Object.entries(raw)
