@@ -1,6 +1,6 @@
 <script lang="ts">
   import { BaseEdge, getBezierPath, useNodesData, type EdgeProps } from "@xyflow/svelte";
-  import { arrowheadUrl } from "#lib/components/editor/EdgeArrowheads.svelte";
+  import { arrowheadUrl } from "#lib/components/nodes/EdgeArrowheads.svelte";
   import { edgeRunState } from "#lib/client/nodes/run-path.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
   import type { WorkflowNodeData } from "#lib/common/types.ts";

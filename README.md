@@ -627,7 +627,8 @@ src/
                               node kind's own items in menu/nodes/)
       state/                  Reactive stores: run state, problems, model list, undo history
     components/
-      editor/                 Editor, TopBar, Sidebar, SidePanel, the canvas node
+      editor/                 Editor, TopBar, Sidebar, SidePanel, menus and dialogs
+      nodes/                  A node and a connection on the canvas
       inspector/              Node settings: one component per kind in settings/, shared fields
       run/                    Run panel, schedule, history
       settings/               The settings page (MCP servers)

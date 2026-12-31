@@ -59,9 +59,9 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import Sidebar from "#lib/components/editor/Sidebar.svelte";
   import GeneratorDialog, { type GeneratorMode } from "#lib/components/editor/GeneratorDialog.svelte";
-  import EdgeArrowheads from "#lib/components/editor/EdgeArrowheads.svelte";
-  import WorkflowEdgeView from "#lib/components/editor/WorkflowEdge.svelte";
-  import WorkflowNodeView from "#lib/components/editor/WorkflowNode.svelte";
+  import EdgeArrowheads from "#lib/components/nodes/EdgeArrowheads.svelte";
+  import WorkflowEdgeView from "#lib/components/nodes/WorkflowEdge.svelte";
+  import WorkflowNodeView from "#lib/components/nodes/WorkflowNode.svelte";
   import { NODE_META } from "#lib/common/constants/node-catalog.ts";
   import { DRAG_TYPE } from "#lib/client/nodes/drag.ts";
   import { setNodeIssues } from "#lib/client/state/issues.svelte.ts";
