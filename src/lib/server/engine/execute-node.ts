@@ -117,6 +117,7 @@ function askPerson(run: NodeRun, message: string, timeoutMinutes: number) {
     nodeLabel: node.data.label,
     message,
   };
+
   return waitForApproval(request, timeoutMinutes, signal, (approvalId) =>
     context.emit({ type: "node-waiting", nodeId: node.id, approvalId, message }),
   );
@@ -161,6 +162,7 @@ async function runAgentNode(config: AgentConfig, run: NodeRun): Promise<NodeResu
       onToolCall: (call) => context.emit({ type: "node-tool-call", nodeId: node.id, call }),
     },
   );
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -172,6 +174,7 @@ async function runClaudeNode(config: ClaudeConfig, run: NodeRun): Promise<NodeRe
   const settings = await withModel(config, run);
   const prompt = fill(config.prompt);
   if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
+
   const result = await runClaude(
     settings,
     prompt,
@@ -180,6 +183,7 @@ async function runClaudeNode(config: ClaudeConfig, run: NodeRun): Promise<NodeRe
     signal,
     onDelta("node-thinking"),
   );
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -203,6 +207,7 @@ async function runEmailNode(config: EmailConfig, run: NodeRun): Promise<NodeResu
     signal,
     netPolicy(),
   );
+
   return { output: input, meta: { to: sent.to, subject: fill(config.subject), messageId: sent.messageId } };
 }
 
@@ -213,12 +218,14 @@ async function runTeamsNode(config: TeamsConfig, run: NodeRun): Promise<NodeResu
     await postChatMessage("teams", text, config.webhookSecret, signal, netPolicy());
     return { output: input, meta: { sent: text } };
   }
+
   const result = await runTeams(
     config,
     { text: fill(config.text), channel: fill(config.channel), chat: fill(config.chat), message: fill(config.message) },
     signal,
     netPolicy(),
   );
+
   // Sending passes the input on, as with the webhook; reading and listing output what they found.
   const sends = config.action === "channel" || config.action === "reply" || config.action === "chat";
   return { output: sends ? input : result.text, meta: result.meta };
@@ -263,6 +270,7 @@ async function runGitNode(config: GitConfig, run: NodeRun): Promise<NodeResult> 
     signal,
     netPolicy(),
   );
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -288,6 +296,7 @@ async function runBrowserNode(config: BrowserConfig, run: NodeRun): Promise<Node
     netPolicy(),
     CHROMIUM_PATH,
   );
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -379,6 +388,7 @@ async function runRedditNode(config: RedditConfig, run: NodeRun): Promise<NodeRe
     url: fill(config.url),
     thingId: fill(config.thingId),
   };
+
   const result = await runReddit(config, filled, signal, netPolicy());
   return { output: result.text, meta: result.meta };
 }
@@ -397,6 +407,7 @@ async function runTikTokNode(config: TikTokConfig, run: NodeRun): Promise<NodeRe
     signal,
     netPolicy(),
   );
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -408,6 +419,7 @@ async function runWhatsAppNode(config: WhatsAppConfig, run: NodeRun): Promise<No
     signal,
     netPolicy(),
   );
+
   return { output: input, meta: result.meta };
 }
 
@@ -419,6 +431,7 @@ async function runMessengerNode(config: MessengerConfig, run: NodeRun): Promise<
     signal,
     netPolicy(),
   );
+
   return config.action === "send" ? { output: input, meta: result.meta } : { output: result.text, meta: result.meta };
 }
 
@@ -430,6 +443,7 @@ async function runViberNode(config: ViberConfig, run: NodeRun): Promise<NodeResu
     signal,
     netPolicy(),
   );
+
   return { output: input, meta: result.meta };
 }
 
@@ -443,6 +457,7 @@ async function runEmbeddingsNode(config: EmbeddingsConfig, run: NodeRun): Promis
     },
     signal,
   );
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -454,6 +469,7 @@ async function runTelegramNode(config: TelegramConfig, run: NodeRun): Promise<No
     signal,
     netPolicy(),
   );
+
   // A sent message passes the input on, like the other messaging nodes; reading outputs the messages.
   return config.action === "send" ? { output: input, meta: result.meta } : { output: result.text, meta: result.meta };
 }

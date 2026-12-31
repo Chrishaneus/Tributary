@@ -29,15 +29,19 @@ export async function executeWithRetries(
   } catch (err) {
     const { data } = node;
     if (data.kind !== "claude" && data.kind !== "classify" && data.kind !== "agent") throw err;
+
     const fallback = data.config.fallbackModel.trim();
     if (!fallback || signal.aborted || !isModelUnavailable(err)) throw err;
+
     const from = await nodeModel(data.config.model, context, input, vars, data.config.provider);
     if (fallback === from) throw err;
+
     context.emit({
       type: "node-progress",
       nodeId: node.id,
       text: `${from} is unavailable (${describeClaudeError(err)}); trying the fallback model, ${fallback}.`,
     });
+
     const onFallback = {
       ...node,
       data: { ...data, config: { ...data.config, model: fallback, fallbackModel: "" } },

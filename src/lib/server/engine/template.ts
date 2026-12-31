@@ -68,9 +68,11 @@ export function withNamedInputs(
   }[],
 ): Map<string, string> {
   if (!inputs.length) return outputs;
+
   const named = new Map(outputs);
   for (const i of inputs) {
     for (const key of [inputKey(i.label), inputKey(i.nodeId)]) if (!named.has(key)) named.set(key, i.output);
   }
+
   return named;
 }

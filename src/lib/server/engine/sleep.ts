@@ -2,6 +2,7 @@
 export function sleep(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(new Error("Run cancelled."));
+
     const onAbort = () => {
       clearTimeout(timer);
       reject(new Error("Run cancelled."));

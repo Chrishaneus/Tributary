@@ -50,6 +50,7 @@ class WorkflowRun {
       if (this.#running.size === 0) break;
       await Promise.race(this.#running.values());
     }
+
     // Let cancelled nodes finish reporting before the run ends.
     await Promise.all(this.#running.values());
 
@@ -63,6 +64,7 @@ class WorkflowRun {
       progressed = false;
       for (const node of this.#order) {
         if (!this.#pending.has(node.id)) continue;
+
         const incoming = this.workflow.edges.filter((e) => e.target === node.id);
         if (!incoming.every((e) => this.#settled.has(e.source))) continue;
 
@@ -136,6 +138,7 @@ class WorkflowRun {
       this.emit({ type: "node-error", nodeId: node.id, error, handled: true });
       return;
     }
+
     this.#failure = error;
     this.#stop(node, error);
   }
@@ -158,6 +161,7 @@ class WorkflowRun {
       const output = this.#outputs.get(node.id);
       if (node.data.kind === "output" && output !== undefined) results[node.id] = output;
     }
+
     this.emit({ type: "run-end", ok: true, outputs: results });
   }
 }
@@ -224,11 +228,13 @@ export async function runToCompletion(
     signal,
     callStack,
   );
+
   const results: Record<string, string> = {};
   for (const [nodeId, output] of Object.entries(end?.outputs ?? {})) {
     const node = workflow.nodes.find((n) => n.id === nodeId);
     const label = node?.data.kind === "output" ? (node.data.config as { label: string }).label : "";
     results[label && !(label in results) ? label : nodeId] = output;
   }
+
   return { ok: end?.ok ?? false, results, ...(end?.error ? { error: end.error } : {}) };
 }

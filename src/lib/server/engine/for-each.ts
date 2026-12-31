@@ -30,6 +30,7 @@ export async function executeForEach(
   } catch {
     throw new Error('"Run once per item" needs a JSON list as input. Put a Split node before this one.');
   }
+
   if (!Array.isArray(items)) throw new Error('"Run once per item" needs a JSON list as input, not a single value.');
 
   const results: unknown[] = new Array(items.length);
@@ -40,6 +41,7 @@ export async function executeForEach(
   // (down the node's error branch) without anything else stopping them.
   const failed = new AbortController();
   const itemSignal = AbortSignal.any([signal, failed.signal]);
+
   const worker = async () => {
     while (next < items.length && !itemSignal.aborted) {
       const index = next++;
@@ -53,10 +55,12 @@ export async function executeForEach(
         failed.abort();
         throw err;
       }
+
       done++;
       context.emit({ type: "node-delta", nodeId: node.id, text: `Item ${done} of ${items.length} done\n` });
     }
   };
+
   await Promise.all(Array.from({ length: Math.min(ITEM_CONCURRENCY, items.length) }, worker));
 
   const sum = (key: string) =>

@@ -16,7 +16,9 @@ async function load(id: string): Promise<Workflow> {
       throw err;
     }
   }
+
   if (!raw) throw new Error(`There is no saved workflow with the id "${id}".`);
+
   try {
     return parseWorkflow(raw);
   } catch (err) {
@@ -49,10 +51,12 @@ export async function callWorkflow(
   if (stack.includes(id)) {
     throw new Error("This call would start a loop: a workflow can't call itself, even through others.");
   }
+
   if (stack.length > MAX_CALL_DEPTH) throw new Error(`Calls can nest at most ${MAX_CALL_DEPTH} deep.`);
 
   const workflow = await load(id);
   const labelOf = (nodeId: string) => workflow.nodes.find((n) => n.id === nodeId)?.data.label ?? nodeId;
+
   const report = (event: RunEvent) => {
     if (event.type === "node-end") {
       onProgress(`${workflow.name} › ${labelOf(event.nodeId)}: done`);
