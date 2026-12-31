@@ -2,8 +2,8 @@ import { json } from "@sveltejs/kit";
 import { MCP_TOKEN } from "$app/env/private";
 import { listServers } from "#lib/server/mcp/client.ts";
 import { configPath } from "#lib/server/mcp/config.ts";
+import { safeMessage } from "#lib/server/error-response.ts";
 import type { RequestHandler } from "./$types";
-import { hideSecrets } from "#lib/server/security";
 
 /**
  * The MCP servers in the MCP servers file, where that file is, and whether this app serves /mcp
@@ -21,7 +21,7 @@ export const GET: RequestHandler = async () => {
       file: configPath(),
       servers: [],
       serving: Boolean(MCP_TOKEN),
-      error: hideSecrets((error as Error).message),
+      error: safeMessage(error),
     });
   }
 };

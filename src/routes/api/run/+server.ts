@@ -5,6 +5,7 @@ import { readJson, workflowOr400 } from "#lib/server/request-body.ts";
 import { createRunRecorder } from "#lib/server/storage/runs.ts";
 import { findSavedWorkflow } from "#lib/server/storage/load-workflow.ts";
 import type { RunEvent } from "#lib/common/types";
+import { safeMessage } from "#lib/server/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 /** Runs a workflow and streams RunEvents back as newline-delimited JSON. */
@@ -61,7 +62,7 @@ export const POST: RequestHandler = async ({ request }) => {
         type: "run-end",
         ok: false,
         outputs: {},
-        error: (error as Error).message,
+        error: safeMessage(error),
       });
     }
 

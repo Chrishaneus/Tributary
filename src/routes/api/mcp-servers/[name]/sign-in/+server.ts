@@ -6,6 +6,7 @@ import { loadServers } from "#lib/server/mcp/config.ts";
 import { signOut, startSignIn } from "#lib/server/mcp/oauth.ts";
 import { refused } from "#lib/server/mcp/settings-responses.ts";
 import { networkPolicy } from "#lib/server/security";
+import { safeMessage } from "#lib/server/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 /**
@@ -39,10 +40,7 @@ export const POST: RequestHandler = async ({
 
     return json(authorizationUrl ? { authorizationUrl } : { signedIn: true });
   } catch (error) {
-    return json(
-      { message: `Couldn't start signing in to "${params.name}": ${(error as Error).message}` },
-      { status: 502 },
-    );
+    return json({ message: `Couldn't start signing in to "${params.name}": ${safeMessage(error)}` }, { status: 502 });
   }
 };
 

@@ -1,7 +1,8 @@
 import { json } from "@sveltejs/kit";
 import { readJson } from "#lib/server/request-body.ts";
 import { sendTestMessage, TEST_MESSAGE_KINDS, type TestMessageKind } from "#lib/server/nodes/test-message.ts";
-import { networkPolicy, hideSecrets } from "#lib/server/security";
+import { networkPolicy } from "#lib/server/security";
+import { errorJson } from "#lib/server/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 /** How long a test message may take. */
@@ -30,6 +31,6 @@ export const POST: RequestHandler = async ({ request }) => {
     return json({ message });
   } catch (error) {
     // A server's reply can quote what it was sent, secrets included.
-    return json({ message: hideSecrets((error as Error).message) }, { status: 502 });
+    return errorJson(error, 502);
   }
 };

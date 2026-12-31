@@ -1,5 +1,8 @@
 import { ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security/secrets.ts";
 
+/** The app's own keys, which don't have the SECRET_ prefix. */
+const APP_KEYS = new Set(["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "MCP_TOKEN"]);
+
 /** Shorter values aren't hidden: they'd match ordinary text, and they aren't worth stealing anyway. */
 const MIN_LENGTH = 6;
 
@@ -56,7 +59,7 @@ function formsOf(value: string): string[] {
 }
 
 /**
- * Returns a function that replaces every SECRET_ value in a text with "[secret NAME]". The values are
+ * Returns a function that replaces every SECRET_ value, and the app's own keys, in a text with "[secret NAME]". The values are
  * read once, when it's made, from `env` (by default the environment and .env).
  */
 export function secretHider(env: Record<string, string | undefined> = process.env): (text: string) => string {
@@ -65,9 +68,12 @@ export function secretHider(env: Record<string, string | undefined> = process.en
   }
 
   const forms = Object.entries(env)
-    .filter(([key, value]) => key.startsWith(SECRET_PREFIX) && value)
+    .filter(([key, value]) => (key.startsWith(SECRET_PREFIX) || APP_KEYS.has(key)) && value)
     .flatMap(([key, value]) =>
-      formsOf(value!).map((form) => ({ form, label: `[secret ${key.slice(SECRET_PREFIX.length)}]` })),
+      formsOf(value!).map((form) => ({
+        form,
+        label: `[secret ${key.startsWith(SECRET_PREFIX) ? key.slice(SECRET_PREFIX.length) : key}]`,
+      })),
     )
     // Longest first, so a password inside a URL doesn't break up the URL's own replacement.
     .sort((first, second) => second.form.length - first.form.length);

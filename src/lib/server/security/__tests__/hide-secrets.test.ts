@@ -15,6 +15,15 @@ describe("secretHider", () => {
     expect(hide("visible-value")).toBe("visible-value");
   });
 
+  it("hides the app's own keys", () => {
+    const hideKeys = secretHider({
+      ANTHROPIC_API_KEY: "sk-test-123456",
+      MCP_TOKEN: "mcp-token-1",
+    });
+
+    expect(hideKeys("sk-test-123456 and mcp-token-1")).toBe("[secret ANTHROPIC_API_KEY] and [secret MCP_TOKEN]");
+  });
+
   it("hides a URL whole, and its password alone or URL-encoded", () => {
     expect(hide("can't reach postgres://app:p%40ss-word9@db:5432/main")).toBe("can't reach [secret DB]");
     expect(hide('password "p@ss-word9" is wrong')).toBe('password "[secret DB]" is wrong');

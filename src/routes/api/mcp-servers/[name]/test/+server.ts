@@ -1,6 +1,7 @@
 import { json } from "@sveltejs/kit";
 import { disconnect, listTools } from "#lib/server/mcp/client.ts";
-import { networkPolicy, hideSecrets } from "#lib/server/security";
+import { networkPolicy } from "#lib/server/security";
+import { errorJson } from "#lib/server/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 /**
@@ -13,6 +14,6 @@ export const POST: RequestHandler = async ({ params }) => {
     const tools = await listTools(params.name, networkPolicy());
     return json({ tools: tools.map(({ name, description }) => ({ name, description })) });
   } catch (error) {
-    return json({ message: hideSecrets((error as Error).message) }, { status: 502 });
+    return errorJson(error, 502);
   }
 };

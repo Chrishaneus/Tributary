@@ -2,8 +2,8 @@ import { json } from "@sveltejs/kit";
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { generateWorkflow } from "#lib/server/generator/generate.ts";
 import { readJson, workflowOr400 } from "#lib/server/request-body.ts";
-import { hideSecrets } from "#lib/server/security";
 import { streamed, wantsStream } from "#lib/server/generator/stream.ts";
+import { errorJson } from "#lib/server/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 interface Body {
@@ -64,6 +64,6 @@ export const POST: RequestHandler = async ({ request }) => {
   try {
     return json(await generateWorkflow(generateRequest, request.signal));
   } catch (error) {
-    return json({ message: hideSecrets(describeClaudeError(error)) }, { status: 502 });
+    return errorJson(describeClaudeError(error), 502);
   }
 };

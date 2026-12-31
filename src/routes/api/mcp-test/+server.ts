@@ -4,7 +4,8 @@ import { probeServer } from "#lib/server/mcp/client.ts";
 import { draftServer, mayChangeServers } from "#lib/server/mcp/config-file.ts";
 import { McpConfigError } from "#lib/server/mcp/config.ts";
 import { refused } from "#lib/server/mcp/settings-responses.ts";
-import { networkPolicy, hideSecrets } from "#lib/server/security";
+import { networkPolicy } from "#lib/server/security";
+import { errorJson } from "#lib/server/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 /**
@@ -28,6 +29,6 @@ export const POST: RequestHandler = async ({ request }) => {
     return json({ tools: tools.map(({ name, description }) => ({ name, description })) });
   } catch (error) {
     const status = error instanceof McpConfigError ? 400 : 502;
-    return json({ message: hideSecrets((error as Error).message) }, { status });
+    return errorJson(error, status);
   }
 };

@@ -5,13 +5,14 @@ import { forgetModelLists } from "#lib/server/providers/models.ts";
 import { providerSummaries } from "#lib/server/providers/resolve.ts";
 import { refused } from "#lib/server/providers/responses.ts";
 import { ProvidersConfigError, writeProviders } from "#lib/server/providers/store.ts";
+import { errorJson } from "#lib/server/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async () => {
   try {
     return json(await providerSummaries());
   } catch (error) {
-    return json({ message: (error as Error).message }, { status: 500 });
+    return errorJson(error, 500);
   }
 };
 
@@ -27,6 +28,6 @@ export const PUT: RequestHandler = async ({ request }) => {
     forgetModelLists();
     return json(await providerSummaries());
   } catch (error) {
-    return json({ message: (error as Error).message }, { status: error instanceof ProvidersConfigError ? 400 : 500 });
+    return errorJson(error, error instanceof ProvidersConfigError ? 400 : 500);
   }
 };

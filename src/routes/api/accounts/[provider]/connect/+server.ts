@@ -2,6 +2,7 @@ import { error, json } from "@sveltejs/kit";
 import { ACCOUNT_PROVIDERS } from "#lib/common/constants";
 import type { AccountProvider } from "#lib/common/types";
 import { startConnect } from "#lib/server/accounts";
+import { safeMessage } from "#lib/server/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 /**
@@ -21,6 +22,6 @@ export const POST: RequestHandler = async ({
     const withOptional = url.searchParams.has("with");
     return json({ url: startConnect(provider, `${url.origin}/api/accounts/callback`, withOptional) });
   } catch (failure) {
-    error(400, (failure as Error).message);
+    error(400, safeMessage(failure));
   }
 };

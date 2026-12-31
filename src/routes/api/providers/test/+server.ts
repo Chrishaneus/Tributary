@@ -4,9 +4,9 @@ import { mayChangeServers } from "#lib/server/mcp/config-file.ts";
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { builtinProviders, cleanProvider } from "#lib/server/providers/store.ts";
 import { testProvider } from "#lib/server/providers/test-provider.ts";
-import { hideSecrets } from "#lib/server/security";
 import { providerProblems } from "#lib/common/providers";
 import { refused } from "#lib/server/providers/responses.ts";
+import { errorJson } from "#lib/server/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 /** Tries a provider's settings, saved or not: { provider }. Unsaved settings can name any secret, hence the rights. */
@@ -31,6 +31,6 @@ export const POST: RequestHandler = async ({ request }) => {
   try {
     return json({ message: await testProvider(provider) });
   } catch (error) {
-    return json({ message: hideSecrets(describeClaudeError(error)) }, { status: 502 });
+    return errorJson(describeClaudeError(error), 502);
   }
 };

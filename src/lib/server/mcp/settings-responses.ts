@@ -1,3 +1,4 @@
+import { errorJson } from "#lib/server/error-response.ts";
 // Responses the MCP servers settings routes share.
 import { json } from "@sveltejs/kit";
 import { McpConfigError } from "#lib/server/mcp/config.ts";
@@ -16,5 +17,5 @@ export function refused() {
 /** A problem with what was sent or with the file is the user's to fix; anything else is the server's. */
 export function failed(error: unknown) {
   const status = error instanceof McpConfigError ? 400 : 500;
-  return json({ message: (error as Error).message }, { status });
+  return errorJson(error, status);
 }

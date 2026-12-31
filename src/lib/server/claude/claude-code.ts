@@ -44,7 +44,7 @@ function findExecutable(): string | undefined {
 }
 
 /** Variables Claude Code never gets: the app's secrets, and API credentials that would replace the login. */
-const HIDDEN_ENV = /^(SECRET_|ANTHROPIC_API_KEY$|ANTHROPIC_AUTH_TOKEN$|APP_PASSWORD$)/;
+const HIDDEN_ENV = /^(SECRET_|ANTHROPIC_API_KEY$|ANTHROPIC_AUTH_TOKEN$|APP_PASSWORD$|MCP_TOKEN$)/;
 
 /** The environment for Claude Code: this process's, without secrets, and with the output limit. */
 export function claudeCodeEnv(
