@@ -29,8 +29,57 @@ function explain(err: unknown): never {
   throw new AccountCallError(`${err.message}${hint}`, err.status, err.data);
 }
 
-/** Sends a message from a Facebook Page to someone who wrote to it, or lists the Page's conversations. */
-export async function runMessenger(
+type Page = Awaited<ReturnType<typeof metaPage>>;
+
+/** A conversation as Graph lists it. */
+interface Conversation {
+  id: string;
+  participants?: {
+    data?: {
+      id: string;
+      name?: string;
+    }[];
+  };
+  snippet?: string;
+  updated_time?: string;
+}
+
+async function listConversations(
+  page: Page,
+  c: MessengerConfig,
+  signal: AbortSignal,
+  policy: NetPolicy,
+): Promise<TextResult> {
+  const params = new URLSearchParams({
+    platform: "messenger",
+    fields: "participants,updated_time,snippet",
+    limit: String(c.limit),
+  });
+  const { data } = await accountCall(
+    page.accessToken,
+    `${GRAPH}/${page.id}/conversations?${params}`,
+    {},
+    policy,
+    signal,
+    "Reading the Page's conversations",
+  ).catch(explain);
+  const conversations = ((data.data as Conversation[]) ?? []).map((conversation) => ({
+    id: conversation.id,
+    // The people in it other than the Page: their ids are what sending needs.
+    people: (conversation.participants?.data ?? [])
+      .filter((person) => person.id !== page.id)
+      .map(({ id, name }) => ({ id, name })),
+    snippet: conversation.snippet,
+    updatedAt: conversation.updated_time,
+  }));
+  return {
+    text: JSON.stringify(conversations, null, 2),
+    meta: { page: page.name, conversations: conversations.length },
+  };
+}
+
+async function sendMessage(
+  page: Page,
   c: MessengerConfig,
   filled: {
     recipient: string;
@@ -39,48 +88,6 @@ export async function runMessenger(
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<TextResult> {
-  const page = await metaPage(c.account, c.page);
-  if (c.action === "conversations") {
-    const params = new URLSearchParams({
-      platform: "messenger",
-      fields: "participants,updated_time,snippet",
-      limit: String(c.limit),
-    });
-    const { data } = await accountCall(
-      page.accessToken,
-      `${GRAPH}/${page.id}/conversations?${params}`,
-      {},
-      policy,
-      signal,
-      "Reading the Page's conversations",
-    ).catch(explain);
-    const conversations = ((data.data as Record<string, unknown>[]) ?? []).map((t) => ({
-      id: t.id,
-      // The people in it other than the Page: their ids are what sending needs.
-      people: (
-        ((
-          t.participants as {
-            data?: {
-              id: string;
-              name?: string;
-            }[];
-          }
-        )?.data ?? []) as {
-          id: string;
-          name?: string;
-        }[]
-      )
-        .filter((p) => p.id !== page.id)
-        .map((p) => ({ id: p.id, name: p.name })),
-      snippet: t.snippet,
-      updatedAt: t.updated_time,
-    }));
-    return {
-      text: JSON.stringify(conversations, null, 2),
-      meta: { page: page.name, conversations: conversations.length },
-    };
-  }
-
   const recipient = filled.recipient.trim();
   if (!/^\d+$/.test(recipient)) {
     throw new Error("Give the person's id for this Page (a number; list the Page's conversations to find it).");
@@ -112,4 +119,20 @@ export async function runMessenger(
     text: JSON.stringify({ messageId: data.message_id, recipient: data.recipient_id }, null, 2),
     meta: { page: page.name, messageId: data.message_id },
   };
+}
+
+/** Sends a message from a Facebook Page to someone who wrote to it, or lists the Page's conversations. */
+export async function runMessenger(
+  c: MessengerConfig,
+  filled: {
+    recipient: string;
+    text: string;
+  },
+  signal: AbortSignal,
+  policy: NetPolicy,
+): Promise<TextResult> {
+  const page = await metaPage(c.account, c.page);
+  return c.action === "conversations"
+    ? listConversations(page, c, signal, policy)
+    : sendMessage(page, c, filled, signal, policy);
 }
