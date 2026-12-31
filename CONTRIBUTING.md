@@ -13,14 +13,15 @@ Set `MOCK_CLAUDE=1` in `.env` to work without Claude credentials: Claude nodes t
 
 ## Checks
 
-Run these before opening a pull request. CI runs the same ones, and `npm run test:live` in a job of
-its own with the test services (GitLab only nightly, in `live-gitlab.yml`).
+Run these before opening a pull request. CI (`.github/workflows/ci.yml`) runs them side by side, except
+the ones that call real Claude, and GitLab's live tests run nightly (`live-gitlab.yml`).
 
 | Command                           | What it checks                                                                                                                                                                                                                                                |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run typecheck`               | Types, with `svelte-check`                                                                                                                                                                                                                                    |
 | `npm run lint`                    | ESLint, and Prettier formatting (`npm run format` fixes formatting)                                                                                                                                                                                           |
 | `npm test`                        | Unit and API tests (Vitest)                                                                                                                                                                                                                                   |
+| `npm run test:coverage`           | The same tests, and which lines they run: a summary, and a page per file in `coverage/index.html`                                                                                                                                                             |
 | `npm run test:e2e`                | Browser tests (Playwright) against the production build, with Claude mocked, including accessibility checks with axe                                                                                                                                          |
 | `npm run test:visual:docker`      | Screenshots of the editor, its menus and the settings page, compared with `tests/visual/__screenshots__`, in Playwright's Docker image (see below)                                                                                                            |
 | `npm run test:real-claude`        | Browser tests of the Claude, Agent and Classify nodes against real Claude: billed to the API key (a few cents a run) or counted against the Claude Code login's plan. Skipped unless run as `REAL_CLAUDE=1 npm run test:real-claude`, and without credentials |
@@ -31,6 +32,22 @@ its own with the test services (GitLab only nightly, in `live-gitlab.yml`).
 
 The first browser test run needs a browser: `npx playwright install chromium`. To use a Chromium
 that's already installed, set `CHROMIUM_PATH` to its executable.
+
+Tests never use `data/`, which has your own workflows and runs. Each unit test file gets a temporary folder
+(`src/lib/testing/setup.ts`), with `testFolder` and `newFolder()` from `src/lib/testing/test-folder.ts` for files
+of its own, and a test that would fall back to `data/` fails. The browser tests' servers have one too.
+
+The Playwright suites share their settings in `tests/suite.ts`, and each has its own port (`tests/ports.js`) and
+output folder, so they can run side by side. They all build the app into `build/`, though: to run several at once,
+build it first and set `APP_BUILT=1`.
+
+```bash
+npm run build
+APP_BUILT=1 npm run test:e2e
+```
+
+In browser tests, wait for something the page shows, or move the page's clock (`page.clock`), rather than for a
+fixed time.
 
 ### Screenshots
 
@@ -44,8 +61,8 @@ npm run test:visual:docker -- --update-snapshots
 ```
 
 On Linux the container runs as you, with the repository's `node_modules`. On Windows or macOS, let the
-CI job's report show the differences instead. When `@playwright/test` is upgraded, update the image
-version in `ci.yml` too, and the screenshots.
+CI job's report show the differences instead. Both take the image's version from `@playwright/test`, so
+upgrading that may need new screenshots.
 
 ### Test services
 

@@ -647,10 +647,11 @@ src/
       scheduler.ts            Cron schedules
       shutdown.ts             Closes connections and the database when the server stops
       workflow-schema.ts      Checks request bodies
-    testing/                  Builders for workflows in tests
+    testing/                  Set-up and builders for the unit tests
   styles/                     Theme, layout, canvas and panel stylesheets (imported by app.css)
   env.ts                      Declares the environment variables the server reads
   hooks.server.ts             Sign-in and cross-site checks; starts the scheduler
+tests/                        Browser, desktop, Docker and screenshot tests (Playwright)
 tools/                        The project's own ESLint rules and Prettier plugin
 scripts/start.js              Production start with local-only defaults
 electron/main.js              The desktop app: starts the server inside Electron and opens the window
