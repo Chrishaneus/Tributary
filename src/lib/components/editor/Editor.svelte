@@ -69,7 +69,7 @@
   import { inputNodes } from "#lib/common/graph.ts";
   import { followRenames } from "#lib/client/editor/follow-renames.ts";
   import { clearReview, setReview } from "#lib/client/state/review-notes.svelte.ts";
-  import type { ReviewNote } from "#lib/client/api.ts";
+  import type { ReviewNote } from "#lib/common/types.ts";
   import SidePanel from "#lib/components/editor/SidePanel.svelte";
   import TopBar from "#lib/components/editor/TopBar.svelte";
   import SettingsView from "#lib/components/settings/SettingsView.svelte";

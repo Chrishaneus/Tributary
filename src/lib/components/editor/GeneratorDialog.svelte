@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { api, type GenerateResult, type ReviewNote } from "#lib/client/api.ts";
+  import { api } from "#lib/client/api.ts";
+  import type { GenerateResult, ReviewNote } from "#lib/common/types.ts";
   import { providerOf } from "#lib/client/state/model-list.svelte.ts";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import ModelField from "#lib/components/inspector/ModelField.svelte";

@@ -1,4 +1,4 @@
-import type { ReviewNote } from "#lib/client/api.ts";
+import type { ReviewNote } from "#lib/common/types.ts";
 
 /**
  * What to check in a generated workflow before running it: notes on nodes, and secrets that aren't set.

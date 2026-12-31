@@ -2,18 +2,16 @@ import { readNdjson, request, send, sendOnly } from "#lib/client/api/request.ts"
 import type { AccountProvider, AccountSummary, ProviderStatus } from "#lib/common/accounts.ts";
 import type { ProviderConfig, ProvidersFile, ProviderSummary } from "#lib/common/providers.ts";
 import type { McpServerSettings } from "#lib/common/mcp.ts";
-import type { PendingApproval, RunEvent, RunRecord, RunSummary, Workflow } from "#lib/common/types.ts";
-
-/** What the generator is doing: a status line, or the model's text as it arrives. */
-export type GenerateEvent =
-  | {
-      type: "status";
-      text: string;
-    }
-  | {
-      type: "text";
-      text: string;
-    };
+import type {
+  GenerateEvent,
+  GenerateRequest,
+  GenerateResult,
+  PendingApproval,
+  RunEvent,
+  RunRecord,
+  RunSummary,
+  Workflow,
+} from "#lib/common/types.ts";
 
 type StreamedAnswer<T> =
   | GenerateEvent
@@ -51,40 +49,6 @@ async function streamedPost<T>({
 
   throw new Error("The connection closed before the model finished.");
 }
-
-export interface GenerateBody {
-  description: string;
-  provider: string;
-  model: string;
-  current?: Workflow;
-  answers?: {
-    question: string;
-    answer: string;
-  }[];
-  /** Short instructions, for models with a small context. */
-  compact?: boolean;
-}
-
-export interface ReviewNote {
-  node: string;
-  label: string;
-  note: string;
-}
-
-export type GenerateResult =
-  | {
-      kind: "questions";
-      questions: string[];
-    }
-  | {
-      kind: "workflow";
-      workflow: Omit<Workflow, "id">;
-      summary: string;
-      review: ReviewNote[];
-      problems: string[];
-      missingSecrets: string[];
-      attempts: number;
-    };
 
 /** An MCP server from the MCP servers file. */
 export interface McpServerInfo {
@@ -224,7 +188,7 @@ export const api = {
    * Generates a workflow (or a change to `current`) from a description, or the model's questions, passing
    * on its progress as it happens.
    */
-  generateWorkflow: (body: GenerateBody, signal?: AbortSignal, onEvent: (e: GenerateEvent) => void = () => {}) =>
+  generateWorkflow: (body: GenerateRequest, signal?: AbortSignal, onEvent: (e: GenerateEvent) => void = () => {}) =>
     streamedPost<GenerateResult>({ url: "/api/generate", body, signal, onEvent }),
   /** A plain-language summary of a workflow, passed on as it's written. */
   explainWorkflow: (
