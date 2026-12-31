@@ -60,11 +60,13 @@ function textMap(value: unknown, field: string): Record<string, string> {
 function oauthApp(value: unknown, field: string): OAuthApp | undefined {
   if (value === undefined) return undefined;
   if (!isObject(value)) throw new McpConfigError(`${field} must be an object.`);
+
   for (const key of ["clientId", "clientSecret", "scope"]) {
     if (value[key] !== undefined && typeof value[key] !== "string") {
       throw new McpConfigError(`${field}.${key} must be text.`);
     }
   }
+
   // Other apps' fields alone (such as Claude Code's callbackPort) don't make an app.
   if (!(value.clientId as string | undefined)?.trim()) {
     if (value.clientSecret || (value.scope as string | undefined)?.trim()) {
@@ -72,6 +74,7 @@ function oauthApp(value: unknown, field: string): OAuthApp | undefined {
     }
     return undefined;
   }
+
   return {
     clientId: (value.clientId as string).trim(),
     ...(value.clientSecret ? { clientSecret: value.clientSecret as string } : {}),
@@ -84,17 +87,22 @@ export function parseConfig(raw: unknown): Record<string, McpServerConfig> {
   if (!isObject(raw) || (raw.mcpServers !== undefined && !isObject(raw.mcpServers))) {
     throw new McpConfigError('The file must hold an object with an "mcpServers" object.');
   }
+
   const servers: Record<string, McpServerConfig> = {};
   for (const [name, value] of Object.entries((raw.mcpServers as Record<string, unknown>) ?? {})) {
     const field = `mcpServers.${name}`;
+
     if (!SERVER_NAME.test(name)) {
       throw new McpConfigError(`"${name}" isn't a usable server name: use up to 32 letters, digits, _ or -.`);
     }
+
     if (!isObject(value)) throw new McpConfigError(`${field} must be an object.`);
+
     if (typeof value.url === "string") {
       if (!/^https?:\/\//i.test(value.url)) {
         throw new McpConfigError(`${field}.url must start with http:// or https://.`);
       }
+
       const oauth = oauthApp(value.oauth, `${field}.oauth`);
       servers[name] = {
         type: "http",
@@ -107,9 +115,11 @@ export function parseConfig(raw: unknown): Record<string, McpServerConfig> {
       if (!Array.isArray(args) || !args.every((a) => typeof a === "string")) {
         throw new McpConfigError(`${field}.args must be a list of text.`);
       }
+
       if (value.cwd !== undefined && typeof value.cwd !== "string") {
         throw new McpConfigError(`${field}.cwd must be text.`);
       }
+
       servers[name] = {
         type: "stdio",
         command: value.command,
@@ -121,6 +131,7 @@ export function parseConfig(raw: unknown): Record<string, McpServerConfig> {
       throw new McpConfigError(`${field} needs a "url" (a remote server) or a "command" (a local one).`);
     }
   }
+
   return servers;
 }
 
@@ -147,14 +158,18 @@ export async function loadServers(): Promise<Record<string, McpServerConfig>> {
     cache = undefined;
     return {};
   }
+
   if (cache?.file === file && cache.mtimeMs === mtimeMs) return cache.servers;
+
   let raw: unknown;
   try {
     raw = JSON.parse(await readFile(file, "utf8"));
   } catch (err) {
     throw new McpConfigError(`Couldn't read ${path.basename(file)}: ${(err as Error).message}`);
   }
+
   const servers = parseConfig(raw);
   cache = { file, mtimeMs, servers };
+
   return servers;
 }

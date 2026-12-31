@@ -98,6 +98,7 @@ async function allTools(client: Client): Promise<McpTool[]> {
     tools.push(...(page.tools as McpTool[]));
     cursor = page.nextCursor;
   } while (cursor);
+
   return tools;
 }
 
@@ -129,9 +130,11 @@ function connect(name: string, server: McpServerConfig, policy: NetPolicy): Prom
       await client.close().catch(() => {});
       throw connectError(name, err);
     });
+
   client.onclose = () => {
     if (connections.get(name)?.client === pending) connections.delete(name);
   };
+
   return pending;
 }
 
@@ -146,13 +149,16 @@ async function connectionFor(name: string, policy: NetPolicy): Promise<Connectio
   if (!server) {
     throw new Error(`There's no MCP server called "${name}". Add it to the MCP servers file, or pick another.`);
   }
+
   // Reconnect when the settings or the network rules changed.
   const key = JSON.stringify([server, policy]);
   const open = connections.get(name);
   if (open?.key === key) return open;
+
   if (open) void open.client.then((c) => c.close()).catch(() => {});
   const connection: Connection = { key, client: connect(name, server, policy) };
   connections.set(name, connection);
+
   return connection;
 }
 
@@ -173,6 +179,7 @@ export async function listTools(name: string, policy: NetPolicy): Promise<McpToo
     connection.tools = undefined;
     throw err;
   });
+
   return connection.tools;
 }
 
@@ -181,14 +188,18 @@ export function resultText(result: Record<string, unknown>): string {
   if (result.structuredContent !== undefined) return JSON.stringify(result.structuredContent, null, 2);
   // Servers on the oldest protocol version answer with toolResult.
   if (result.toolResult !== undefined) return JSON.stringify(result.toolResult, null, 2);
+
   const parts = Array.isArray(result.content) ? (result.content as Record<string, unknown>[]) : [];
   return parts
     .map((p) => {
       if (p.type === "text") return String(p.text);
+
       if (p.type === "resource" && typeof (p.resource as { text?: unknown })?.text === "string") {
         return (p.resource as { text: string }).text;
       }
+
       if (p.type === "resource_link") return String(p.uri);
+
       return `[${String(p.type)}${p.mimeType ? ` ${String(p.mimeType)}` : ""}]`;
     })
     .join("\n");
@@ -259,6 +270,7 @@ async function allPages<T>(
     items.push(...next.items);
     cursor = next.nextCursor;
   } while (cursor);
+
   return items;
 }
 
@@ -266,16 +278,19 @@ async function allPages<T>(
 export async function listResources(name: string, policy: NetPolicy): Promise<McpResource[]> {
   const client = await clientFor(name, policy);
   if (!client.getServerCapabilities()?.resources) return [];
+
   const pick = (r: Record<string, unknown>) => ({
     name: String(r.name ?? ""),
     ...(typeof r.title === "string" ? { title: r.title } : {}),
     ...(typeof r.description === "string" ? { description: r.description } : {}),
     ...(typeof r.mimeType === "string" ? { mimeType: r.mimeType } : {}),
   });
+
   const resources = await allPages(async (cursor) => {
     const page = await client.listResources(cursor ? { cursor } : undefined);
     return { items: page.resources.map((r) => ({ uri: r.uri, ...pick(r) })), nextCursor: page.nextCursor };
   });
+
   // Older servers may not know templates.
   const templates = await allPages(async (cursor) => {
     const page = await client.listResourceTemplates(cursor ? { cursor } : undefined);
@@ -284,6 +299,7 @@ export async function listResources(name: string, policy: NetPolicy): Promise<Mc
       nextCursor: page.nextCursor,
     };
   }).catch(() => []);
+
   return [...resources, ...templates];
 }
 
@@ -291,6 +307,7 @@ export async function listResources(name: string, policy: NetPolicy): Promise<Mc
 export async function listPrompts(name: string, policy: NetPolicy): Promise<McpPrompt[]> {
   const client = await clientFor(name, policy);
   if (!client.getServerCapabilities()?.prompts) return [];
+
   return allPages(async (cursor) => {
     const page = await client.listPrompts(cursor ? { cursor } : undefined);
     return {
@@ -312,13 +329,17 @@ export async function listPrompts(name: string, policy: NetPolicy): Promise<McpP
 /** Text for one piece of content: text as it is, anything else described in brackets. */
 function contentText(part: Record<string, unknown>): string {
   if (typeof part.text === "string") return part.text;
+
   if (typeof part.blob === "string") {
     return `[binary${part.mimeType ? ` ${String(part.mimeType)}` : ""}, ${Math.floor((part.blob.length * 3) / 4)} bytes]`;
   }
+
   if (part.type === "resource" && typeof part.resource === "object" && part.resource) {
     return contentText(part.resource as Record<string, unknown>);
   }
+
   if (part.type === "resource_link") return String(part.uri);
+
   return `[${String(part.type)}${part.mimeType ? ` ${String(part.mimeType)}` : ""}]`;
 }
 
@@ -347,6 +368,7 @@ export async function getPrompt(
     text: contentText(m.content as Record<string, unknown>),
   }));
   if (messages.length === 1) return messages[0].text;
+
   return messages.map((m) => `${m.role}: ${m.text}`).join("\n\n");
 }
 

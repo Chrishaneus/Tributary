@@ -38,13 +38,16 @@ async function readRaw(file: string): Promise<Json> {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return {};
     throw new McpConfigError(`Couldn't read ${path.basename(file)}: ${(err as Error).message}`);
   }
+
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch (err) {
     throw new McpConfigError(`${path.basename(file)} isn't valid JSON: ${(err as Error).message}`);
   }
+
   if (!isObject(raw)) throw new McpConfigError(`${path.basename(file)} must hold a JSON object.`);
+
   return raw;
 }
 
@@ -103,12 +106,14 @@ const textMap = (v: unknown): v is Record<string, string> =>
 /** The OAuth app the page sent; none when it has no client ID. */
 function checkOAuthApp(o: unknown): McpOAuthApp | undefined {
   if (o === undefined) return undefined;
+
   if (
     !isObject(o) ||
     !["clientId", "clientSecret", "scope"].every((k) => o[k] === undefined || typeof o[k] === "string")
   ) {
     throw new McpConfigError("The OAuth client ID, secret and scopes must be text.");
   }
+
   const clientId = (o.clientId as string | undefined)?.trim() ?? "";
   const clientSecret = (o.clientSecret as string | undefined)?.trim() ?? "";
   const scope = (o.scope as string | undefined)?.trim() ?? "";
@@ -118,22 +123,28 @@ function checkOAuthApp(o: unknown): McpOAuthApp | undefined {
     }
     return undefined;
   }
+
   return { clientId, ...(clientSecret ? { clientSecret } : {}), ...(scope ? { scope } : {}) };
 }
 
 /** Checks what the page sent, with messages that name the page's fields. */
 function checkSettings(s: unknown): McpServerSettings {
   if (!isObject(s)) throw new McpConfigError("Send the server's settings.");
+
   if (typeof s.name !== "string" || !MCP_SERVER_NAME.test(s.name)) {
     throw new McpConfigError("Give the server a name of up to 32 letters, digits, _ or -.");
   }
+
   if (s.type === "stdio") {
     if (typeof s.command !== "string" || !s.command.trim()) throw new McpConfigError("Enter the command to run.");
+
     if (!Array.isArray(s.args) || !s.args.every((a) => typeof a === "string")) {
       throw new McpConfigError("The arguments must be text.");
     }
+
     if (!textMap(s.env)) throw new McpConfigError("The environment variables must be text.");
     if (s.cwd !== undefined && typeof s.cwd !== "string") throw new McpConfigError("The folder must be text.");
+
     return {
       name: s.name,
       type: "stdio",
@@ -143,14 +154,18 @@ function checkSettings(s: unknown): McpServerSettings {
       ...(s.cwd?.trim() ? { cwd: s.cwd.trim() } : {}),
     };
   }
+
   if (s.type === "http") {
     if (typeof s.url !== "string" || !/^https?:\/\/[^/\s]+/i.test(s.url.trim())) {
       throw new McpConfigError("Enter the server's address, starting with http:// or https://.");
     }
+
     if (!textMap(s.headers)) throw new McpConfigError("The headers must be text.");
+
     const oauth = checkOAuthApp(s.oauth);
     return { name: s.name, type: "http", url: s.url.trim(), headers: s.headers, ...(oauth ? { oauth } : {}) };
   }
+
   throw new McpConfigError("Pick whether the server is local (a command) or remote (an address).");
 }
 
@@ -164,6 +179,7 @@ function oauthEntry(app: McpOAuthApp | undefined, before: unknown): Json | undef
     Object.entries(old).filter(([k]) => !["clientId", "clientSecret", "scope"].includes(k)),
   );
   if (!app) return Object.keys(kept).length ? kept : undefined;
+
   let clientSecret = app.clientSecret;
   if (clientSecret === HIDDEN_VALUE) {
     // A secret for another client ID isn't this one's.
@@ -172,6 +188,7 @@ function oauthEntry(app: McpOAuthApp | undefined, before: unknown): Json | undef
     }
     clientSecret = old.clientSecret;
   }
+
   return {
     ...kept,
     clientId: app.clientId,
@@ -196,6 +213,7 @@ function entryFor(settings: McpServerSettings, servers: Json, previousName?: str
   if (previousName !== undefined && !(previousName in servers)) {
     throw new McpConfigError(`There's no MCP server called "${previousName}" any more.`);
   }
+
   const before = previousName !== undefined && isObject(servers[previousName]) ? servers[previousName] : {};
   const kept = Object.fromEntries(Object.entries(before).filter(([k]) => !MANAGED.includes(k)));
   const oauth = settings.type === "http" ? oauthEntry(settings.oauth, before.oauth) : undefined;
@@ -241,6 +259,7 @@ export async function saveServer(input: unknown, previousName?: string): Promise
   if (settings.name !== previousName && settings.name in servers) {
     throw new McpConfigError(`There's already a server called "${settings.name}".`);
   }
+
   const entry = entryFor(settings, servers, previousName);
 
   // A renamed server keeps its place in the file.
@@ -252,11 +271,13 @@ export async function saveServer(input: unknown, previousName?: string): Promise
       next[name] = value;
     }
   }
+
   if (previousName === undefined) next[settings.name] = entry;
 
   // The whole file must still be one this app can use.
   parseConfig({ ...raw, mcpServers: next });
   await writeRaw(file, { ...raw, mcpServers: next });
+
   return (await readServerSettings()).find((s) => s.name === settings.name)!;
 }
 
@@ -266,6 +287,7 @@ export async function removeServer(name: string): Promise<void> {
   const raw = await readRaw(file);
   const servers = isObject(raw.mcpServers) ? raw.mcpServers : {};
   if (!(name in servers)) throw new McpConfigError(`There's no MCP server called "${name}".`);
+
   const { [name]: _removed, ...rest } = servers;
   await writeRaw(file, { ...raw, mcpServers: rest });
 }

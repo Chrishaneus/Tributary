@@ -108,6 +108,7 @@ class StoredSignIn implements OAuthClientProvider {
     const stored = (await entryFor(this.name, this.server))?.client;
     const app = this.server.oauth;
     if (!app) return stored;
+
     // The secret is read from the settings (and the environment) each time, never kept with the tokens.
     return {
       client_id: app.clientId,
@@ -181,6 +182,7 @@ export async function startSignIn(
   if (current && (!matches(current, server) || current.redirectUrl !== redirectUrl)) {
     await update(name, () => undefined);
   }
+
   const result = await auth(provider, { serverUrl: server.url, scope: server.oauth?.scope, fetchFn });
   return result === "REDIRECT" ? { authorizationUrl } : {};
 }
@@ -192,14 +194,17 @@ export async function finishSignIn(state: string, code: string, fetchFn: FetchLi
     ([, e]) => e.state === state && Date.now() - (e.startedAt ?? 0) < SIGN_IN_MINUTES * 60_000,
   );
   if (!found) throw new Error("This sign-in isn't known or took too long. Start it again from the settings.");
+
   const [name, entry] = found;
   const server = (await loadServers())[name];
   if (server?.type !== "http" || !matches(entry, server)) {
     throw new Error(`The settings of the MCP server "${name}" changed during the sign-in. Start it again.`);
   }
+
   const provider = new StoredSignIn(name, server, entry.redirectUrl);
   await auth(provider, { serverUrl: server.url, authorizationCode: code, fetchFn });
   await update(name, (e) => e && { ...e, state: undefined, startedAt: undefined, codeVerifier: undefined });
+
   return name;
 }
 

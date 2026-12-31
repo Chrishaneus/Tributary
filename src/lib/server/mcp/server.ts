@@ -61,6 +61,7 @@ const BUILDER_TOOLS = [
 ];
 
 type JsonRpcId = string | number;
+
 interface JsonRpcRequest {
   jsonrpc: "2.0";
   id?: JsonRpcId;
@@ -122,12 +123,15 @@ export function workflowResourceText(tool: string, workflow: Workflow, last: Run
     "## Last run",
     "",
   ];
+
   if (!last) return [...lines, "It hasn't run yet."].join("\n");
+
   const when = last.finishedAt ?? last.startedAt;
   lines.push(`${outcome(last.ok)} at ${when} (started from ${last.trigger}).`);
   if (last.input) lines.push("", "Input:", "", last.input);
   if (last.error) lines.push("", `Error: ${last.error}`);
   for (const [label, value] of Object.entries(last.outputs)) lines.push("", `### ${label}`, "", value);
+
   return lines.join("\n");
 }
 
@@ -208,9 +212,11 @@ async function callTool(id: JsonRpcId, params: Params, deps: McpServerDeps, sign
 
   const tool = (await offeredTools(deps)).find((t) => t.name === name);
   if (!tool) return failure(id, INVALID_PARAMS, `There's no tool called "${name}".`);
+
   if (args.input !== undefined && typeof args.input !== "string") {
     return result(id, textContent('"input" must be text.', true));
   }
+
   const summary = await deps.run(tool.workflow, (args.input as string | undefined) ?? "", signal);
   return result(id, textContent(resultText(summary), !summary.ok));
 }
@@ -229,8 +235,10 @@ async function listResources(id: JsonRpcId, deps: McpServerDeps) {
 async function readResource(id: JsonRpcId, params: Params, deps: McpServerDeps) {
   const uri = params.uri;
   if (typeof uri !== "string") return failure(id, INVALID_PARAMS, "params.uri must be a resource URI.");
+
   const tool = (await offeredTools(deps)).find((t) => RESOURCE_PREFIX + t.name === uri);
   if (!tool) return failure(id, RESOURCE_NOT_FOUND, `There's no resource "${uri}".`);
+
   const text = workflowResourceText(tool.name, tool.workflow, await deps.lastRun(tool.workflow.id));
   return result(id, { contents: [{ uri, mimeType: "text/markdown", text }] });
 }
@@ -248,8 +256,10 @@ async function listPrompts(id: JsonRpcId, deps: McpServerDeps) {
 async function getPrompt(id: JsonRpcId, params: Params, deps: McpServerDeps) {
   const name = params.name;
   if (typeof name !== "string") return failure(id, INVALID_PARAMS, "params.name must be a prompt name.");
+
   const tool = (await offeredTools(deps)).find((t) => t.name === name);
   if (!tool) return failure(id, INVALID_PARAMS, `There's no prompt called "${name}".`);
+
   const input = (params.arguments as Record<string, unknown> | undefined)?.input;
   const text =
     `Run the Tributary workflow "${tool.workflow.name}" with the tool \`${tool.name}\`` +
@@ -273,11 +283,14 @@ export async function handleMcpMessage(
   if (typeof message !== "object" || message === null || Array.isArray(message)) {
     return failure(null, INVALID_REQUEST, "Send one JSON-RPC request per POST.");
   }
+
   const request = message as JsonRpcRequest;
   if (request.jsonrpc !== "2.0" || typeof request.method !== "string") {
     return failure(request.id ?? null, INVALID_REQUEST, "Not a JSON-RPC 2.0 request.");
   }
+
   if (request.id === undefined) return null;
+
   const id = request.id;
   const params = request.params ?? {};
 
