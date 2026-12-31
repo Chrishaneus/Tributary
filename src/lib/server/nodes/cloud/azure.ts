@@ -136,27 +136,28 @@ async function check(response: Response, hide: string[] = []): Promise<Response>
   );
 }
 
+interface BlobRequest {
+  account: StorageAccount;
+  method: "GET" | "PUT";
+  path: string;
+  query?: Record<string, string>;
+  headers?: Record<string, string>;
+  body?: string;
+  signal: AbortSignal;
+  policy: NetPolicy;
+}
+
 /** Sends a Blob Storage request, signed with the account key or carrying the SAS token. */
-async function blobCall(
-  account: StorageAccount,
-  method: "GET" | "PUT",
-  path: string,
-  query: Record<string, string>,
-  extra: {
-    headers?: Record<string, string>;
-    body?: string;
-  },
-  signal: AbortSignal,
-  policy: NetPolicy,
-): Promise<Response> {
+async function blobCall(request: BlobRequest): Promise<Response> {
+  const { account, method, path, query = {}, body, signal, policy } = request;
   const url = new URL(`${account.blobEndpoint}/${path}`);
   for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
   const headers: Record<string, string> = {
     "x-ms-date": new Date().toUTCString(),
     "x-ms-version": STORAGE_VERSION,
-    ...extra.headers,
+    ...request.headers,
   };
-  if (extra.body !== undefined) headers["content-length"] = String(Buffer.byteLength(extra.body));
+  if (body !== undefined) headers["content-length"] = String(Buffer.byteLength(body));
   let authorization = "";
   if (account.key) {
     authorization = sharedKeyAuthorization({ name: account.name, key: account.key }, method, url, headers);
@@ -166,7 +167,7 @@ async function blobCall(
   }
   // fetch sets Content-Length itself, from the body; it was only needed for the signature.
   const { "content-length": _length, ...sent } = headers;
-  const response = await guardedFetch(url.toString(), { method, headers: sent, body: extra.body, signal }, policy);
+  const response = await guardedFetch(url.toString(), { method, headers: sent, body, signal }, policy);
   return check(response, [authorization.split(":").pop() ?? "", new URLSearchParams(account.sas).get("sig") ?? ""]);
 }
 
@@ -197,7 +198,13 @@ export async function runAzure(
   switch (c.action) {
     case "blob-get": {
       const account = storageAccount(c.storageSecret.trim());
-      const response = await blobCall(account, "GET", `${container}/${encodePath(blob)}`, {}, {}, signal, policy);
+      const response = await blobCall({
+        account,
+        method: "GET",
+        path: `${container}/${encodePath(blob)}`,
+        signal,
+        policy,
+      });
       const text = await readLimited(response, `${c.container}/${blob}`);
       return {
         text,
@@ -212,15 +219,15 @@ export async function runAzure(
     case "blob-put": {
       const bytes = checkSize(content);
       const account = storageAccount(c.storageSecret.trim());
-      const response = await blobCall(
+      const response = await blobCall({
         account,
-        "PUT",
-        `${container}/${encodePath(blob)}`,
-        {},
-        { headers: { "content-type": contentTypeFor(content), "x-ms-blob-type": "BlockBlob" }, body: content },
+        method: "PUT",
+        path: `${container}/${encodePath(blob)}`,
+        headers: { "content-type": contentTypeFor(content), "x-ms-blob-type": "BlockBlob" },
+        body: content,
         signal,
         policy,
-      );
+      });
       // Like the File node, writing passes the input on.
       return {
         text: input,
@@ -230,15 +237,14 @@ export async function runAzure(
     case "blob-list": {
       const account = storageAccount(c.storageSecret.trim());
       const prefix = folderPrefix(blob);
-      const response = await blobCall(
+      const response = await blobCall({
         account,
-        "GET",
-        container,
-        { restype: "container", comp: "list", delimiter: "/", maxresults: String(MAX_LIST), prefix },
-        {},
+        method: "GET",
+        path: container,
+        query: { restype: "container", comp: "list", delimiter: "/", maxresults: String(MAX_LIST), prefix },
         signal,
         policy,
-      );
+      });
       const xml = await response.text();
       const value = (block: string, tag: string) =>
         decodeXml(block.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1] ?? "");
