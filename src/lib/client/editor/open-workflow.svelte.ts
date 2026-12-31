@@ -1,0 +1,250 @@
+import type { Edge } from "@xyflow/svelte";
+import { followRenames, knownLabels } from "#lib/client/editor/follow-renames.ts";
+import {
+  addFromPalette,
+  addNodeAfter,
+  addNodeAt,
+  alignNodes,
+  deleteNodes,
+  disconnectNodes,
+  duplicateNodes,
+  insertOnEdge,
+  selectedIn,
+  type Alignment,
+  type Graph,
+} from "#lib/client/editor/node-actions.ts";
+import type { FlowNode } from "#lib/client/flow.ts";
+import { UndoHistory } from "#lib/client/state/undo-history.svelte.ts";
+import { toWorkflow, withDefaultSettings, type Clip, type WorkflowMeta } from "#lib/client/workflow-factory.ts";
+import { autoLayout } from "#lib/common/layout.ts";
+import { hasModel } from "#lib/common/node-specs/index.ts";
+import type { NodeKind, Point, Workflow, WorkflowNodeData } from "#lib/common/types.ts";
+
+/** What undo and redo go back and forth between: everything the user edits on the canvas. */
+interface Editable extends Graph {
+  name: string;
+  description: string;
+  defaultModel: string;
+}
+
+/** How long after an edit it becomes an undo step, so a drag or a burst of typing is one step. */
+const RECORD_DELAY_MS = 300;
+
+/**
+ * The workflow open in the editor: its name and settings, its nodes and connections, which nodes are
+ * selected, and its undo history. The selection is each node's own `selected`, which the canvas sets too.
+ */
+export class OpenWorkflow {
+  meta: WorkflowMeta = $state()!;
+  nodes = $state.raw<FlowNode[]>([]);
+  edges = $state.raw<Edge[]>([]);
+
+  readonly selectedIds: Set<string> = $derived(selectedIn(this.nodes));
+  /** The selected node, when exactly one is: the one the side panel shows. */
+  readonly selected: FlowNode | undefined = $derived(
+    this.selectedIds.size === 1 ? this.nodes.find((n) => n.selected) : undefined,
+  );
+
+  #history: UndoHistory<Editable>;
+  /** Each node's last known name, to tell which nodes were renamed. */
+  #lastLabels = knownLabels([]);
+
+  constructor(workflow: Workflow) {
+    this.#setContent(workflow);
+    this.#history = new UndoHistory(this.#editable());
+  }
+
+  /** The workflow as Save stores it. */
+  current(): Workflow {
+    return toWorkflow($state.snapshot(this.meta) as WorkflowMeta, this.nodes, this.edges);
+  }
+
+  /** Opens another workflow, with nothing selected and nothing to undo. */
+  open(workflow: Workflow) {
+    // Forgotten, so the new workflow's nodes aren't taken for renamed ones.
+    this.#lastLabels = knownLabels([]);
+    this.#setContent(workflow);
+    this.#history.reset(this.#editable());
+  }
+
+  /** Puts a draft of the open workflow in its place, as one undo step. The webhook stays as it is. */
+  applyDraft(draft: Workflow) {
+    const { webhook } = this.meta;
+    const { webhook: _webhook, ...content } = draft;
+    this.#setContent({ ...content, ...(webhook ? { webhook } : {}) });
+    this.record();
+  }
+
+  #setContent({ nodes, edges, updatedAt: _updated, ...meta }: Workflow) {
+    this.meta = meta;
+    this.nodes = withDefaultSettings(nodes) as FlowNode[];
+    this.edges = edges as Edge[];
+  }
+
+  find(id: string): FlowNode | undefined {
+    return this.nodes.find((n) => n.id === id);
+  }
+
+  labelOf(id: string): string {
+    return this.find(id)?.data.label ?? id;
+  }
+
+  /** Selects one node, or none. */
+  select(id: string | null) {
+    this.nodes = this.nodes.map((n) => ({ ...n, selected: n.id === id }));
+  }
+
+  selectAll() {
+    this.nodes = this.nodes.map((n) => ({ ...n, selected: true }));
+  }
+
+  selectEdge(id: string) {
+    this.edges = this.edges.map((e) => ({ ...e, selected: e.id === id }));
+  }
+
+  get #graph(): Graph {
+    return { nodes: this.nodes, edges: this.edges };
+  }
+
+  /** Replaces the nodes and connections. */
+  apply({ nodes, edges }: Graph) {
+    this.nodes = nodes;
+    this.edges = edges;
+  }
+
+  /** Adds a node picked from the palette, after the selected one; see addFromPalette. */
+  addFromPalette(kind: NodeKind, fallback: Point) {
+    this.apply(addFromPalette({ graph: this.#graph, kind, from: this.selected, fallback }));
+  }
+
+  addAt(kind: NodeKind, position: Point) {
+    this.apply(addNodeAt(this.#graph, kind, position));
+  }
+
+  addAfter(from: FlowNode, kind: NodeKind, branch?: string) {
+    this.apply(addNodeAfter({ graph: this.#graph, from, kind, branch }));
+  }
+
+  /** Puts a new node in the middle of a connection. */
+  insertOnEdge(edgeId: string, kind: NodeKind) {
+    const result = insertOnEdge(this.#graph, edgeId, kind);
+    if (result) this.apply(result);
+  }
+
+  duplicate(ids: Set<string>) {
+    this.apply(duplicateNodes(this.#graph, ids));
+  }
+
+  /** Adds pasted nodes and their connections. The pasted nodes come selected, in place of the others. */
+  add(clip: Clip) {
+    this.apply({
+      nodes: [...this.nodes.map((n) => ({ ...n, selected: false })), ...clip.nodes],
+      edges: [...this.edges, ...clip.edges],
+    });
+  }
+
+  remove(ids: Set<string>) {
+    this.apply(deleteNodes(this.#graph, ids));
+  }
+
+  disconnect(ids: Set<string>) {
+    this.apply(disconnectNodes(this.#graph, ids));
+  }
+
+  removeEdge(id: string) {
+    this.edges = this.edges.filter((e) => e.id !== id);
+  }
+
+  align(ids: Set<string>, how: Alignment) {
+    this.nodes = alignNodes(this.nodes, ids, how);
+  }
+
+  /** Arranges the nodes left to right. */
+  tidyUp() {
+    const positions = autoLayout(this.nodes, this.edges);
+    this.nodes = this.nodes.map((n) => ({ ...n, position: positions.get(n.id) ?? n.position }));
+  }
+
+  updateNodeData(id: string, data: WorkflowNodeData) {
+    this.nodes = this.nodes.map((n) => (n.id === id ? { ...n, data } : n));
+  }
+
+  setErrorBranch(id: string, on: boolean) {
+    this.nodes = this.nodes.map((n) =>
+      n.id === id ? { ...n, data: { ...n.data, errorBranch: on || undefined } as WorkflowNodeData } : n,
+    );
+  }
+
+  /** Sets the model of the given nodes that have one: one change, so it's one undo step. */
+  setModel(ids: Set<string>, model: string) {
+    this.nodes = this.nodes.map((n) =>
+      ids.has(n.id) && hasModel(n.data)
+        ? ({ ...n, data: { ...n.data, config: { ...n.data.config, model } } } as FlowNode)
+        : n,
+    );
+  }
+
+  /** Swaps what two of a node's outputs lead to. */
+  swapOutputs(id: string, a: string, b: string) {
+    const swap = (handle: string | null | undefined) => {
+      if (handle === a) return b;
+      if (handle === b) return a;
+      return handle;
+    };
+    this.edges = this.edges.map((e) => (e.source === id ? { ...e, sourceHandle: swap(e.sourceHandle) } : e));
+  }
+
+  /** Updates the {{inputs.<name>}} placeholders that named a node renamed since the last call. */
+  followRenames() {
+    const next = followRenames(this.nodes, this.edges, this.#lastLabels);
+    this.#lastLabels = knownLabels(this.nodes, this.#lastLabels);
+    if (next) this.nodes = next;
+  }
+
+  get canUndo(): boolean {
+    return this.#history.canUndo;
+  }
+
+  get canRedo(): boolean {
+    return this.#history.canRedo;
+  }
+
+  /** Makes the current state an undo step, unless nothing changed. */
+  record() {
+    this.#history.record(this.#editable());
+  }
+
+  /** Records the current state after a short pause. Returns what cancels it, for use as an effect. */
+  recordSoon(): () => void {
+    const state = this.#editable();
+    const timer = setTimeout(() => this.#history.record(state), RECORD_DELAY_MS);
+    return () => clearTimeout(timer);
+  }
+
+  undo() {
+    // An edit still waiting to be recorded is recorded now, so this undoes it rather than the edit before.
+    this.record();
+    this.#restore(this.#history.undo());
+  }
+
+  redo() {
+    this.#restore(this.#history.redo());
+  }
+
+  #editable(): Editable {
+    const { name, description, defaultModel = "", nodes, edges } = this.current();
+    return { name, description, defaultModel, nodes: nodes as FlowNode[], edges: edges as Edge[] };
+  }
+
+  /** Goes back to a recorded state. What was selected stays selected; the history doesn't hold that. */
+  #restore(state: Editable | undefined) {
+    if (!state) return;
+
+    const selected = this.selectedIds;
+    this.meta.name = state.name;
+    this.meta.description = state.description;
+    this.meta.defaultModel = state.defaultModel;
+    this.nodes = state.nodes.map((n) => (selected.has(n.id) ? { ...n, selected: true } : n));
+    this.edges = state.edges;
+  }
+}

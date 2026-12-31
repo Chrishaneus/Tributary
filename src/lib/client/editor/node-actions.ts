@@ -28,6 +28,9 @@ export function outputsOf(node: FlowNode): {
   return hasErrorBranch(node.data) ? [...own, { id: ERROR_BRANCH, label: "error" }] : own;
 }
 
+/** The ids of the selected nodes. */
+export const selectedIn = (nodes: FlowNode[]) => new Set(nodes.filter((n) => n.selected).map((n) => n.id));
+
 const deselected = (nodes: FlowNode[]) => nodes.map((n) => (n.selected ? { ...n, selected: false } : n));
 
 /**

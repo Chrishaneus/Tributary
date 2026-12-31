@@ -761,3 +761,36 @@ test("the Messaging group has the chat services, and Teams can send as a connect
     "Enter the channel's link (its ⋯ menu › Get link to channel).",
   ]);
 });
+
+test("the settings panel follows the selection, and dragging a node doesn't open a hidden panel", async ({ page }) => {
+  const claude = page.locator(".wf-node", { hasText: "Claude" });
+  const nameField = page.locator(".inspector input").first();
+  await claude.click();
+  await expect(nameField).toHaveValue("Claude");
+
+  // Undo keeps the node selected, with its settings open.
+  await nameField.fill("Summary");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(nameField).toHaveValue("Claude");
+  await expect(page.locator(".svelte-flow__node.selected")).toHaveCount(1);
+
+  // With several nodes selected there's no single node to show the settings of.
+  await page.locator(".svelte-flow__pane").click({ position: { x: 40, y: 40 } });
+  await expect(page.locator(".inspector")).toHaveCount(0);
+  await page.keyboard.press("Control+a");
+  await expect(page.locator(".svelte-flow__node.selected")).toHaveCount(3);
+  await expect(page.locator(".inspector")).toHaveCount(0);
+
+  await page.locator(".svelte-flow__pane").click({ position: { x: 40, y: 40 } });
+  await page.getByRole("button", { name: "Toggle the right panel" }).click();
+  const box = (await claude.boundingBox())!;
+  await page.mouse.move(box.x + 60, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 120, box.y + 90, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator(".svelte-flow__node.selected")).toHaveCount(1);
+  await expect(page.locator(".inspector")).toHaveCount(0);
+
+  await claude.click();
+  await expect(nameField).toHaveValue("Claude");
+});

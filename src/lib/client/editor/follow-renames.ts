@@ -44,6 +44,14 @@ function renameIn(
 }
 
 /**
+ * Each node's name, to pass to followRenames next time. An emptied name (while typing a new one) keeps the
+ * one before, so placeholders follow the new name.
+ */
+export function knownLabels(nodes: RenamableNode[], previous?: Map<string, string>): Map<string, string> {
+  return new Map(nodes.map((n) => [n.id, n.data.label.trim() ? n.data.label : (previous?.get(n.id) ?? "")]));
+}
+
+/**
  * The nodes with placeholders following renames since `previous` (each node's last known label), or null
  * when nothing needs to change. Only nodes connected straight from the renamed one are touched.
  */
