@@ -5,9 +5,7 @@
 import { spawnSync } from "node:child_process";
 import { PORTS } from "../tests/ports.js";
 
-// An image that's built already (CI builds it with a layer cache), or none to build one here.
-const BUILT_IMAGE = process.env.DOCKER_SMOKE_IMAGE;
-const IMAGE = BUILT_IMAGE || "ai-workflow-automation:smoke";
+const IMAGE = "ai-workflow-automation:smoke";
 const CONTAINER = "tributary-smoke";
 const VOLUME = "tributary-smoke-data";
 const PORT = process.env.DOCKER_SMOKE_PORT || String(PORTS.docker);
@@ -59,7 +57,7 @@ async function waitForApp() {
   throw new Error(`The container didn't answer at ${URL} within 60 seconds.`);
 }
 
-if (!BUILT_IMAGE && run("docker", ["build", "-t", IMAGE, "."]).status !== 0) {
+if (run("docker", ["build", "-t", IMAGE, "."]).status !== 0) {
   process.exit(1);
 }
 

@@ -131,26 +131,16 @@ jobs:
           path: playwright-report/
 
   # The Docker image: build it, start it with Claude mocked, sign in, run and save a workflow, and find
-  # it again after a restart. Its layers are kept between runs, so the packages are installed again only
-  # when the lock file changes.
+  # it again after a restart. Its layers aren't cached between runs: saving them took longer than the
+  # 20 seconds that installing the packages does.
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      DOCKER_SMOKE_IMAGE: ai-workflow-automation:smoke
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
         with:
           chromium: true
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          load: true
-          tags: ${{ env.DOCKER_SMOKE_IMAGE }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
       - run: npm run test:docker
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
