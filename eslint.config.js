@@ -23,7 +23,7 @@ export default ts.config(
   {
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: {
-      // Names starting with _ mark values left out on purpose, as in `const { webhook: _token, ...rest } = wf`.
+      // Names starting with _ mark values left out on purpose, as in `const { webhook: _token, ...rest } = workflow`.
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", destructuredArrayIgnorePattern: "^_" },
@@ -31,6 +31,11 @@ export default ts.config(
       // Braces on everything except one-line guards, such as `if (!id) return null;`.
       curly: ["error", "multi-line"],
       "no-nested-ternary": "error",
+      // Names are written out, except for very common abbreviations (id, url, min, max...).
+      "id-denylist": [
+        "error",
+        ...["cb", "cfg", "ch", "ctx", "desc", "el", "fid", "msg", "num", "prev", "req", "res", "str", "tmp", "wf"],
+      ],
       "no-restricted-syntax": [
         "error",
         {

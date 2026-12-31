@@ -18,43 +18,45 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".xml": "application/rss+xm
 /** Recorded webhook requests, per hook name. */
 const received = new Map();
 
-async function serveSite(req, res) {
-  const url = new URL(req.url, "http://localhost");
-  if (url.pathname === "/health") return res.writeHead(200).end("ok");
+async function serveSite(request, response) {
+  const url = new URL(request.url, "http://localhost");
+  if (url.pathname === "/health") return response.writeHead(200).end("ok");
   if (url.pathname === "/status/500") {
-    return res.writeHead(500, { "content-type": "text/plain" }).end("Broken on purpose");
+    return response.writeHead(500, { "content-type": "text/plain" }).end("Broken on purpose");
   }
   const file = path.join(site, path.normalize(url.pathname === "/" ? "/index.html" : url.pathname));
-  if (!file.startsWith(site + path.sep)) return res.writeHead(404).end();
+  if (!file.startsWith(site + path.sep)) return response.writeHead(404).end();
   try {
     const body = await readFile(file);
-    res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "text/plain" }).end(body);
+    response.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "text/plain" }).end(body);
   } catch {
-    res.writeHead(404, { "content-type": "text/plain" }).end("Not found");
+    response.writeHead(404, { "content-type": "text/plain" }).end("Not found");
   }
 }
 
-async function serveHooks(req, res) {
-  const url = new URL(req.url, "https://localhost");
+async function serveHooks(request, response) {
+  const url = new URL(request.url, "https://localhost");
   const [, area, name] = url.pathname.split("/");
-  if (area === "hooks" && name && req.method === "POST") {
+  if (area === "hooks" && name && request.method === "POST") {
     let body = "";
-    for await (const chunk of req) body += chunk;
+    for await (const chunk of request) body += chunk;
     const list = received.get(name) ?? [];
-    list.push({ at: new Date().toISOString(), headers: req.headers, body });
+    list.push({ at: new Date().toISOString(), headers: request.headers, body });
     received.set(name, list);
     // A hook named "gone" answers like a deleted webhook.
-    if (name === "gone") return res.writeHead(404, { "content-type": "text/plain" }).end("no_service");
-    return res.writeHead(200, { "content-type": "text/plain" }).end("ok");
+    if (name === "gone") return response.writeHead(404, { "content-type": "text/plain" }).end("no_service");
+    return response.writeHead(200, { "content-type": "text/plain" }).end("ok");
   }
   if (area === "_requests" && name) {
-    if (req.method === "DELETE") {
+    if (request.method === "DELETE") {
       received.delete(name);
-      return res.writeHead(204).end();
+      return response.writeHead(204).end();
     }
-    return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(received.get(name) ?? []));
+    return response
+      .writeHead(200, { "content-type": "application/json" })
+      .end(JSON.stringify(received.get(name) ?? []));
   }
-  return serveSite(req, res);
+  return serveSite(request, response);
 }
 
 const [key, cert] = await Promise.all([

@@ -45,23 +45,29 @@ export async function runHttp(
   const timeout = AbortSignal.timeout(
     config.timeoutSeconds > 0 ? config.timeoutSeconds * 1000 + 1000 : HTTP_DEFAULT_TIMEOUT_MS,
   );
-  const res = await guardedFetch(
+  const response = await guardedFetch(
     url,
     { method: config.method, headers, body, signal: AbortSignal.any([signal, timeout]) },
     netPolicy(),
   );
-  let text = await res.text();
+  let text = await response.text();
   const receivedChars = text.length;
   const truncated = receivedChars > HTTP_MAX_CHARS;
   if (truncated) text = text.slice(0, HTTP_MAX_CHARS);
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}: ${text.slice(0, 300)}`);
-  const isHtml = /html/i.test(res.headers.get("content-type") ?? "") || /^\s*<(!doctype html|html)/i.test(text);
+  if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}: ${text.slice(0, 300)}`);
+  const isHtml = /html/i.test(response.headers.get("content-type") ?? "") || /^\s*<(!doctype html|html)/i.test(text);
   if (config.extractText && isHtml) {
     const extracted = htmlToText(text);
     return {
       text: extracted,
-      meta: { status: res.status, truncated, receivedChars, keptChars: HTTP_MAX_CHARS, textChars: extracted.length },
+      meta: {
+        status: response.status,
+        truncated,
+        receivedChars,
+        keptChars: HTTP_MAX_CHARS,
+        textChars: extracted.length,
+      },
     };
   }
-  return { text, meta: { status: res.status, truncated, receivedChars, keptChars: HTTP_MAX_CHARS } };
+  return { text, meta: { status: response.status, truncated, receivedChars, keptChars: HTTP_MAX_CHARS } };
 }

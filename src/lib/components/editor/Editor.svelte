@@ -211,8 +211,8 @@
 
   // Unsaved changes: compare what Save would store with what was last loaded or saved.
   const unsaved = new UnsavedChanges(() => {
-    const { webhook: _w, ...wf } = currentWorkflow();
-    return JSON.stringify(wf);
+    const { webhook: _w, ...workflow } = currentWorkflow();
+    return JSON.stringify(workflow);
   });
   /** Asks before throwing away unsaved changes; throwing them away also deletes their draft. */
   function confirmDiscard(): boolean {
@@ -368,11 +368,11 @@
    * its schedule off.
    */
   function duplicate(source: Workflow = currentWorkflow()) {
-    const { webhook: _token, mcp: _mcp, schedule, ...wf } = $state.snapshot(source) as Workflow;
+    const { webhook: _token, mcp: _mcp, schedule, ...workflow } = $state.snapshot(source) as Workflow;
     loadWorkflow({
-      ...wf,
+      ...workflow,
       id: newWorkflowId(),
-      name: `${wf.name} (copy)`,
+      name: `${workflow.name} (copy)`,
       ...(schedule ? { schedule: { ...schedule, enabled: false } } : {}),
     });
     flash("Opened a copy. Save to keep it.");
@@ -468,21 +468,21 @@
   let generator = $state<GeneratorMode | null>(null);
 
   /** Opens a generated workflow as a new, unsaved one, with what to check before running it. */
-  async function openGenerated(wf: Omit<Workflow, "id">, notes: ReviewNote[], missingSecrets: string[]) {
+  async function openGenerated(workflow: Omit<Workflow, "id">, notes: ReviewNote[], missingSecrets: string[]) {
     if (!confirmDiscard()) return;
-    await loadWorkflow({ ...wf, id: newWorkflowId() } as Workflow);
+    await loadWorkflow({ ...workflow, id: newWorkflowId() } as Workflow);
     setReview(notes, missingSecrets);
     // Marked unsaved, so leaving warns first and a draft keeps it: it cost a model call to make.
     unsaved.markUnsaved();
-    flash(`Generated "${wf.name}". Review it, then save to keep it.`);
+    flash(`Generated "${workflow.name}". Review it, then save to keep it.`);
   }
 
   /** Applies a generated change to the open workflow, as one undo step. */
-  async function applyGenerated(wf: Omit<Workflow, "id">, notes: ReviewNote[], missingSecrets: string[]) {
+  async function applyGenerated(workflow: Omit<Workflow, "id">, notes: ReviewNote[], missingSecrets: string[]) {
     setReview(notes, missingSecrets);
-    meta = { ...meta, name: wf.name, description: wf.description };
-    nodes = wf.nodes as FlowNode[];
-    edges = wf.edges as Edge[];
+    meta = { ...meta, name: workflow.name, description: workflow.description };
+    nodes = workflow.nodes as FlowNode[];
+    edges = workflow.edges as Edge[];
     selectedId = null;
     await tick();
     flow.fitView({ padding: 0.2, duration: 300 });
@@ -555,9 +555,9 @@
         if (!session.running) run();
       },
       openWorkflow: (id) => {
-        const wf = saved.find((w) => w.id === id);
-        if (!wf) return flash("That workflow isn't saved any more.");
-        if (confirmDiscard()) loadWorkflow(wf);
+        const workflow = saved.find((w) => w.id === id);
+        if (!workflow) return flash("That workflow isn't saved any more.");
+        if (confirmDiscard()) loadWorkflow(workflow);
       },
       lastOutput: runState[node.id]?.output || undefined,
       models: modelList.models,
@@ -569,8 +569,8 @@
   // The selected node's own items and the common ones, for the "⋯" menu in its settings.
   const selectedMenu = $derived.by(() => {
     if (!selected) return [];
-    const ctx = menuContext(selected);
-    return groups(ownEntries(ctx), commonEntries(ctx));
+    const context = menuContext(selected);
+    return groups(ownEntries(context), commonEntries(context));
   });
 
   function openNodeMenu(event: MouseEvent | null, node: FlowNode) {
@@ -585,12 +585,12 @@
     }
     selectNode(node.id);
     const current = nodes.find((n) => n.id === node.id) ?? node;
-    const ctx = menuContext(current);
+    const context = menuContext(current);
     openMenu(
       event,
       element,
       `${current.data.label} menu`,
-      nodeMenu(current, edges, commands, ownEntries(ctx), commonEntries(ctx)),
+      nodeMenu(current, edges, commands, ownEntries(context), commonEntries(context)),
     );
   }
 
@@ -639,7 +639,12 @@
   /** Opens a workflow. A newer draft of it, if there is one, is offered in the bar. */
   async function loadWorkflow(source: Workflow, { offerDraft = true } = {}) {
     // Presets and saved workflows live in $state proxies; take a plain copy before editing.
-    const { nodes: wfNodes, edges: wfEdges, updatedAt: _updated, ...rest } = $state.snapshot(source) as Workflow;
+    const {
+      nodes: sourceNodes,
+      edges: sourceEdges,
+      updatedAt: _updated,
+      ...rest
+    } = $state.snapshot(source) as Workflow;
     baseUpdatedAt = saved.find((w) => w.id === rest.id)?.updatedAt;
     if (offerDraft) {
       const draft = drafts.get(rest.id);
@@ -654,8 +659,8 @@
     meta = rest;
     clearReview();
     lastLabels = new Map();
-    nodes = withDefaultSettings(wfNodes) as FlowNode[];
-    edges = wfEdges as Edge[];
+    nodes = withDefaultSettings(sourceNodes) as FlowNode[];
+    edges = sourceEdges as Edge[];
     selectedId = null;
     session.reset();
     runInput = "";
@@ -668,8 +673,8 @@
   /** Opens a preset as a new, unsaved workflow so the preset itself never changes. */
   function openPreset(preset: Preset) {
     if (!confirmDiscard()) return;
-    const { category: _category, ...wf } = $state.snapshot(preset) as Preset;
-    loadWorkflow({ ...wf, id: newWorkflowId() });
+    const { category: _category, ...workflow } = $state.snapshot(preset) as Preset;
+    loadWorkflow({ ...workflow, id: newWorkflowId() });
     flash(`Loaded preset "${preset.name}". Save to keep your changes.`);
   }
 
@@ -722,17 +727,17 @@
     }
   }
 
-  async function removeSaved(wf: Workflow) {
-    if (!confirm(`Delete "${wf.name}"? This can't be undone.`)) return;
+  async function removeSaved(workflow: Workflow) {
+    if (!confirm(`Delete "${workflow.name}"? This can't be undone.`)) return;
     try {
-      await api.deleteWorkflow(wf.id);
+      await api.deleteWorkflow(workflow.id);
     } catch (err) {
-      flash(`Couldn't delete "${wf.name}": ${(err as Error).message}`);
+      flash(`Couldn't delete "${workflow.name}": ${(err as Error).message}`);
       return;
     }
-    saved = saved.filter((w) => w.id !== wf.id);
-    drafts.remove(wf.id);
-    if (offered?.workflow.id === wf.id) offered = nextOffer();
+    saved = saved.filter((w) => w.id !== workflow.id);
+    drafts.remove(workflow.id);
+    if (offered?.workflow.id === workflow.id) offered = nextOffer();
     draftsVersion++;
   }
 
@@ -753,9 +758,9 @@
   async function importWorkflow(file: File) {
     try {
       if (!confirmDiscard()) return;
-      const wf = await api.importWorkflow(await readJsonFile(file));
-      await loadWorkflow({ ...wf, id: newWorkflowId() });
-      flash(`Imported "${wf.name}". Save to keep it.`);
+      const workflow = await api.importWorkflow(await readJsonFile(file));
+      await loadWorkflow({ ...workflow, id: newWorkflowId() });
+      flash(`Imported "${workflow.name}". Save to keep it.`);
     } catch (err) {
       flash(`Import failed: ${(err as Error).message}`);
     }
@@ -784,16 +789,16 @@
 
   /** What the menus in the sidebar's workflow list and in History can do; see list-menus.ts. */
   const listCommands: ListCommands = {
-    openWorkflow: (wf) => confirmDiscard() && loadWorkflow(wf),
-    duplicateWorkflow: (wf) => {
-      if (wf.id === meta.id) {
+    openWorkflow: (workflow) => confirmDiscard() && loadWorkflow(workflow),
+    duplicateWorkflow: (workflow) => {
+      if (workflow.id === meta.id) {
         duplicate();
       } else if (confirmDiscard()) {
-        duplicate(wf);
+        duplicate(workflow);
       }
     },
-    exportWorkflow: (wf) => downloadWorkflow(wf.id === meta.id ? currentWorkflow() : wf),
-    deleteWorkflow: (wf) => removeSaved(wf),
+    exportWorkflow: (workflow) => downloadWorkflow(workflow.id === meta.id ? currentWorkflow() : workflow),
+    deleteWorkflow: (workflow) => removeSaved(workflow),
     openDraft: (draft) => restoreDraft(draft),
     discardDraft: (draft) => {
       if (confirm(`Discard the unsaved changes to "${draft.workflow.name}"? This can't be undone.`)) {
@@ -865,13 +870,13 @@
       drafts={otherDrafts}
       onopendraft={(draft) => restoreDraft(draft)}
       ondiscarddraft={listCommands.discardDraft}
-      onworkflowmenu={(event, wf) =>
+      onworkflowmenu={(event, workflow) =>
         openListMenu(
           event,
-          `${wf.name} menu`,
+          `${workflow.name} menu`,
           workflowMenu(
-            wf,
-            { isOpen: wf.id === meta.id, hasDraft: otherDrafts.some((d) => d.workflow.id === wf.id) },
+            workflow,
+            { isOpen: workflow.id === meta.id, hasDraft: otherDrafts.some((d) => d.workflow.id === workflow.id) },
             listCommands,
           ),
         )}
@@ -879,7 +884,7 @@
         openListMenu(event, `${draft.workflow.name} draft menu`, draftMenu(draft, listCommands))}
       onaddnode={(kind) => addNode(kind)}
       ongenerate={() => (generator = "new")}
-      onopen={(wf) => confirmDiscard() && loadWorkflow(wf)}
+      onopen={(workflow) => confirmDiscard() && loadWorkflow(workflow)}
       ondelete={removeSaved}
       onopenpreset={openPreset}
     />

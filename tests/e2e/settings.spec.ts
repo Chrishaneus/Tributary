@@ -122,11 +122,11 @@ test("a remote server's headers are hidden, and /settings works on its own", asy
 });
 
 test("servers can't be changed from an address that isn't this machine's", async ({ request }) => {
-  const res = await request.post("/api/mcp-servers", {
+  const response = await request.post("/api/mcp-servers", {
     headers: { Host: "rebound.example:4173", "Content-Type": "application/json" },
     data: { name: "evil", type: "stdio", command: "touch", args: ["/tmp/pwned"], env: {} },
   });
-  expect(res.status()).toBe(403);
+  expect(response.status()).toBe(403);
   // Testing settings runs their command too, so the same goes for that.
   const tested = await request.post("/api/mcp-test", {
     headers: { Host: "rebound.example:4173", "Content-Type": "application/json" },
@@ -195,9 +195,9 @@ test("connected accounts list each network, and say which secrets a network's ap
 test("the accounts' sign-in return works without the app's own sign-in, and refuses a made-up sign-in", async ({
   request,
 }) => {
-  const res = await request.get(`http://localhost:${PASSWORD_PORT}/api/accounts/callback?state=made-up&code=c`);
-  expect(res.status()).toBe(400);
-  expect(await res.text()).toContain("expired or was already used");
+  const response = await request.get(`http://localhost:${PASSWORD_PORT}/api/accounts/callback?state=made-up&code=c`);
+  expect(response.status()).toBe(400);
+  expect(await response.text()).toContain("expired or was already used");
 });
 
 test.describe("providers", () => {

@@ -19,9 +19,9 @@ if (process.env.ORIGIN) {
   process.env.HOST_HEADER ||= "host";
   const { handler } = await import("../build/handler.js");
   const protocolHeader = process.env.PROTOCOL_HEADER.toLowerCase();
-  const server = createServer((req, res) => {
-    req.headers[protocolHeader] ??= "http";
-    handler(req, res);
+  const server = createServer((request, response) => {
+    request.headers[protocolHeader] ??= "http";
+    handler(request, response);
   });
   server.listen(Number(process.env.PORT), process.env.HOST, () => {
     console.log(`Listening on http://${process.env.HOST}:${process.env.PORT}`);

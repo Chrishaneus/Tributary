@@ -13,14 +13,14 @@
     set,
   }: { nodeId: string; config: ConditionConfig; set: (patch: Partial<ConditionConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="row">
   <div class="field" style="flex: 0 0 150px">
-    <Label for={fid("mode")}>Input…</Label>
+    <Label for={inputId("mode")}>Input…</Label>
     <Choice
-      id={fid("mode")}
+      id={inputId("mode")}
       value={condition.mode}
       options={[
         { value: "contains", label: "contains" },
@@ -33,9 +33,9 @@
   </div>
   {#if condition.mode === "field"}
     <div class="field">
-      <Label for={fid("field")}>Field</Label>
+      <Label for={inputId("field")}>Field</Label>
       <Input
-        id={fid("field")}
+        id={inputId("field")}
         value={condition.field}
         oninput={(e) => set({ field: value(e) })}
         placeholder="urgency"
@@ -43,12 +43,12 @@
     </div>
   {/if}
   <div class="field">
-    <Label for={fid("value")}>Value</Label>
-    <Input id={fid("value")} value={condition.value} oninput={(e) => set({ value: value(e) })} />
+    <Label for={inputId("value")}>Value</Label>
+    <Input id={inputId("value")} value={condition.value} oninput={(e) => set({ value: value(e) })} />
   </div>
 </div>
 <CheckField
-  id={fid("case")}
+  id={inputId("case")}
   label="Case sensitive"
   checked={condition.caseSensitive}
   onchange={(v) => set({ caseSensitive: v })}

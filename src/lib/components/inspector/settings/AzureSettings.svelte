@@ -14,7 +14,7 @@
     set,
   }: { nodeId: string; config: AzureConfig; set: (patch: Partial<AzureConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
   const storage = $derived(azure.action.startsWith("blob-"));
   const hasContent = $derived(
     azure.action === "blob-put" ||
@@ -30,9 +30,9 @@
 </script>
 
 <div class="field">
-  <Label for={fid("azure-action")}>Action</Label>
+  <Label for={inputId("azure-action")}>Action</Label>
   <Choice
-    id={fid("azure-action")}
+    id={inputId("azure-action")}
     value={azure.action}
     options={[
       { value: "blob-get", label: "Blob Storage: read a file" },
@@ -46,20 +46,20 @@
 </div>
 {#if storage}
   <div class="field">
-    <Label for={fid("azure-container")}>Container</Label>
+    <Label for={inputId("azure-container")}>Container</Label>
     <Input
-      id={fid("azure-container")}
+      id={inputId("azure-container")}
       class="mono"
       value={azure.container}
       oninput={(e) => set({ container: value(e) })}
     />
   </div>
   <div class="field">
-    <Label for={fid("azure-blob")}>
+    <Label for={inputId("azure-blob")}>
       {azure.action === "blob-list" ? "Folder (empty for the top)" : "Blob (file path)"}
     </Label>
     <Input
-      id={fid("azure-blob")}
+      id={inputId("azure-blob")}
       class="mono"
       value={azure.blob}
       oninput={(e) => set({ blob: value(e) })}
@@ -67,9 +67,9 @@
     />
   </div>
   <div class="field">
-    <Label for={fid("azure-storage-secret")}>Connection string secret</Label>
+    <Label for={inputId("azure-storage-secret")}>Connection string secret</Label>
     <Input
-      id={fid("azure-storage-secret")}
+      id={inputId("azure-storage-secret")}
       class="mono"
       value={azure.storageSecret}
       oninput={(e) => set({ storageSecret: value(e) })}
@@ -78,9 +78,9 @@
 {:else if azure.action === "function-call"}
   <div class="row">
     <div class="field" style="flex: 0 0 96px">
-      <Label for={fid("azure-method")}>Method</Label>
+      <Label for={inputId("azure-method")}>Method</Label>
       <Choice
-        id={fid("azure-method")}
+        id={inputId("azure-method")}
         value={azure.method}
         options={[
           { value: "POST", label: "POST" },
@@ -90,9 +90,9 @@
       />
     </div>
     <div class="field">
-      <Label for={fid("azure-url")}>URL</Label>
+      <Label for={inputId("azure-url")}>URL</Label>
       <Input
-        id={fid("azure-url")}
+        id={inputId("azure-url")}
         class="mono"
         value={azure.url}
         oninput={(e) => set({ url: value(e) })}
@@ -101,9 +101,9 @@
     </div>
   </div>
   <div class="field">
-    <Label for={fid("azure-function-key")}>Function key secret (optional)</Label>
+    <Label for={inputId("azure-function-key")}>Function key secret (optional)</Label>
     <Input
-      id={fid("azure-function-key")}
+      id={inputId("azure-function-key")}
       class="mono"
       value={azure.functionKeySecret}
       oninput={(e) => set({ functionKeySecret: value(e) })}
@@ -112,13 +112,13 @@
   </div>
 {:else}
   <div class="field">
-    <Label for={fid("azure-queue")}>Queue or topic</Label>
-    <Input id={fid("azure-queue")} class="mono" value={azure.queue} oninput={(e) => set({ queue: value(e) })} />
+    <Label for={inputId("azure-queue")}>Queue or topic</Label>
+    <Input id={inputId("azure-queue")} class="mono" value={azure.queue} oninput={(e) => set({ queue: value(e) })} />
   </div>
   <div class="field">
-    <Label for={fid("azure-sb-secret")}>Connection string secret</Label>
+    <Label for={inputId("azure-sb-secret")}>Connection string secret</Label>
     <Input
-      id={fid("azure-sb-secret")}
+      id={inputId("azure-sb-secret")}
       class="mono"
       value={azure.serviceBusSecret}
       oninput={(e) => set({ serviceBusSecret: value(e) })}
@@ -127,9 +127,9 @@
 {/if}
 {#if hasContent}
   <div class="field">
-    <Label for={fid("azure-content")}>{contentLabel}</Label>
+    <Label for={inputId("azure-content")}>{contentLabel}</Label>
     <Textarea
-      id={fid("azure-content")}
+      id={inputId("azure-content")}
       class="mono"
       rows={5}
       value={azure.content}

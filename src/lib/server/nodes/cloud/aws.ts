@@ -35,7 +35,10 @@ const encodeKey = (key: string) =>
   key
     .split("/")
     .map((part) =>
-      encodeURIComponent(part).replace(/[!'()*]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`),
+      encodeURIComponent(part).replace(
+        /[!'()*]/g,
+        (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+      ),
     )
     .join("/");
 
@@ -92,16 +95,18 @@ async function send(c: AwsConfig, call: Call, signal: AbortSignal, policy: NetPo
     region: c.region.trim(),
   });
   const signed = await signer.sign();
-  const res = await guardedFetch(
+  const response = await guardedFetch(
     signed.url.toString(),
     { method: call.method, headers: Object.fromEntries(signed.headers), body: call.body, signal },
     policy,
   );
-  if (!res.ok) {
-    const message = errorMessage(await res.text());
-    throw new Error(`AWS answered ${res.status}: ${message}.${hint(res.status, message)}`.replace(/\.\./g, "."));
+  if (!response.ok) {
+    const message = errorMessage(await response.text());
+    throw new Error(
+      `AWS answered ${response.status}: ${message}.${hint(response.status, message)}`.replace(/\.\./g, "."),
+    );
   }
-  return res;
+  return response;
 }
 
 /** The text of every <tag> in a block of XML, with entities decoded. */
@@ -128,16 +133,26 @@ export async function runAws(
 ): Promise<CloudResult> {
   switch (c.action) {
     case "s3-get": {
-      const res = await send(c, { service: "s3", method: "GET", url: bucketUrl(c, encodeKey(key)) }, signal, policy);
-      const text = await readLimited(res, `s3://${c.bucket}/${key}`);
+      const response = await send(
+        c,
+        { service: "s3", method: "GET", url: bucketUrl(c, encodeKey(key)) },
+        signal,
+        policy,
+      );
+      const text = await readLimited(response, `s3://${c.bucket}/${key}`);
       return {
         text,
-        meta: { bucket: c.bucket, key, bytes: Buffer.byteLength(text), contentType: res.headers.get("content-type") },
+        meta: {
+          bucket: c.bucket,
+          key,
+          bytes: Buffer.byteLength(text),
+          contentType: response.headers.get("content-type"),
+        },
       };
     }
     case "s3-put": {
       const bytes = checkSize(content);
-      const res = await send(
+      const response = await send(
         c,
         {
           service: "s3",
@@ -150,14 +165,17 @@ export async function runAws(
         policy,
       );
       // Like the File node, writing passes the input on.
-      return { text: input, meta: { bucket: c.bucket, key, bytes, etag: res.headers.get("etag")?.replace(/"/g, "") } };
+      return {
+        text: input,
+        meta: { bucket: c.bucket, key, bytes, etag: response.headers.get("etag")?.replace(/"/g, "") },
+      };
     }
     case "s3-list": {
       // Lists one "folder": objects directly under the prefix, and the folders below it.
       const prefix = folderPrefix(key);
       const params = new URLSearchParams({ "list-type": "2", delimiter: "/", "max-keys": String(MAX_LIST), prefix });
-      const res = await send(c, { service: "s3", method: "GET", url: bucketUrl(c, `?${params}`) }, signal, policy);
-      const xml = await res.text();
+      const response = await send(c, { service: "s3", method: "GET", url: bucketUrl(c, `?${params}`) }, signal, policy);
+      const xml = await response.text();
       const folders = [...xml.matchAll(/<CommonPrefixes>([\s\S]*?)<\/CommonPrefixes>/g)].map(
         ([, block]): ListEntry => ({
           name: xmlValues(block, "Prefix")[0].slice(prefix.length),
@@ -185,7 +203,7 @@ export async function runAws(
       // The event must be JSON; plain text is sent as a JSON string.
       const event = isJson(content) ? content : JSON.stringify(content);
       const name = encodeURIComponent(c.functionName.trim());
-      const res = await send(
+      const response = await send(
         c,
         {
           service: "lambda",
@@ -197,20 +215,20 @@ export async function runAws(
         signal,
         policy,
       );
-      const result = await readLimited(res, "The function's result");
+      const result = await readLimited(response, "The function's result");
       // A function that throws still answers 200, with the error as its result.
-      if (res.headers.get("x-amz-function-error")) {
+      if (response.headers.get("x-amz-function-error")) {
         throw new Error(`The function failed: ${errorMessage(result)}`);
       }
       return {
         text: result,
-        meta: { functionName: c.functionName, version: res.headers.get("x-amz-executed-version") },
+        meta: { functionName: c.functionName, version: response.headers.get("x-amz-executed-version") },
       };
     }
     case "sqs-send": {
       if (!content) throw new Error("The message is empty.");
       const queueUrl = c.queueUrl.trim();
-      const res = await send(
+      const response = await send(
         c,
         {
           service: "sqs",
@@ -223,7 +241,7 @@ export async function runAws(
         signal,
         policy,
       );
-      const data = (await res.json()) as { MessageId?: string };
+      const data = (await response.json()) as { MessageId?: string };
       // Like the chat nodes, sending passes the input on.
       return { text: input, meta: { queueUrl, messageId: data.MessageId } };
     }

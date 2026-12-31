@@ -10,11 +10,11 @@ const base = () => ({
 
 describe("parseWorkflow", () => {
   it("fills in missing settings from the defaults and drops unknown fields", () => {
-    const wf = parseWorkflow({ ...base(), extra: 1 });
-    expect(wf.nodes[0].data.config).toMatchObject({ prompt: "hi", effort: "medium", maxTokens: 16000 });
-    expect(wf.nodes[0].position).toEqual({ x: 0, y: 0 });
-    expect(wf).not.toHaveProperty("extra");
-    expect(wf.description).toBe("");
+    const workflow = parseWorkflow({ ...base(), extra: 1 });
+    expect(workflow.nodes[0].data.config).toMatchObject({ prompt: "hi", effort: "medium", maxTokens: 16000 });
+    expect(workflow.nodes[0].position).toEqual({ x: 0, y: 0 });
+    expect(workflow).not.toHaveProperty("extra");
+    expect(workflow.description).toBe("");
   });
 
   it("keeps a default model, and drops an empty one", () => {
@@ -25,10 +25,10 @@ describe("parseWorkflow", () => {
 
   it("accepts every preset unchanged", () => {
     for (const preset of PRESETS) {
-      const { category: _category, ...wf } = preset;
-      const parsed = parseWorkflow(wf);
-      expect(parsed.nodes).toEqual(wf.nodes);
-      expect(parsed.edges).toEqual(wf.edges.map((e) => ({ ...e, targetHandle: null })));
+      const { category: _category, ...workflow } = preset;
+      const parsed = parseWorkflow(workflow);
+      expect(parsed.nodes).toEqual(workflow.nodes);
+      expect(parsed.edges).toEqual(workflow.edges.map((e) => ({ ...e, targetHandle: null })));
     }
   });
 

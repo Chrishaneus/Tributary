@@ -17,19 +17,19 @@
 
   let { nodeId, config, set, help }: Props = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <!-- Message and webhook secret, shared by the Slack, Discord and Teams nodes. -->
 <div class="field">
-  <Label for={fid("text")}>Message</Label>
-  <Textarea id={fid("text")} class="mono" rows={5} value={config.text} oninput={(e) => set({ text: value(e) })} />
+  <Label for={inputId("text")}>Message</Label>
+  <Textarea id={inputId("text")} class="mono" rows={5} value={config.text} oninput={(e) => set({ text: value(e) })} />
 </div>
 <PlaceholderHelp />
 <div class="field">
-  <Label for={fid("webhook")}>Webhook URL secret</Label>
+  <Label for={inputId("webhook")}>Webhook URL secret</Label>
   <Input
-    id={fid("webhook")}
+    id={inputId("webhook")}
     class="mono"
     value={config.webhookSecret}
     oninput={(e) => set({ webhookSecret: value(e) })}

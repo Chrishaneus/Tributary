@@ -22,7 +22,7 @@
     set,
   }: { nodeId: string; config: AgentConfig; set: (patch: Partial<AgentConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 
   // What the model the node runs with supports.
   const info = $derived(modelInfo(effectiveModel(agent.model, agent.provider), agent.provider));
@@ -49,13 +49,13 @@
 </script>
 
 <ProviderField
-  id={fid("provider")}
+  id={inputId("provider")}
   value={agent.provider}
   onchange={(provider) => set({ provider, model: "", fallbackModel: "" })}
 />
-<ModelField id={fid("model")} provider={agent.provider} value={agent.model} onchange={(model) => set({ model })} />
+<ModelField id={inputId("model")} provider={agent.provider} value={agent.model} onchange={(model) => set({ model })} />
 <ModelField
-  id={fid("fallback-model")}
+  id={inputId("fallback-model")}
   provider={agent.provider}
   label="Fallback model"
   value={agent.fallbackModel}
@@ -64,14 +64,14 @@
 />
 <p class="hint">Tried when the model is overloaded or no longer offered, after any retries.</p>
 <div class="field">
-  <Label for={fid("task")}>Task</Label>
-  <Textarea id={fid("task")} class="mono" rows={8} value={agent.task} oninput={(e) => set({ task: value(e) })} />
+  <Label for={inputId("task")}>Task</Label>
+  <Textarea id={inputId("task")} class="mono" rows={8} value={agent.task} oninput={(e) => set({ task: value(e) })} />
   <PlaceholderHelp />
 </div>
 <div class="field">
-  <Label for={fid("system")}>System prompt</Label>
+  <Label for={inputId("system")}>System prompt</Label>
   <Textarea
-    id={fid("system")}
+    id={inputId("system")}
     class="mono"
     rows={3}
     value={agent.system}
@@ -81,28 +81,28 @@
 </div>
 <div class="section-title">Tools</div>
 <CheckField
-  id={fid("http-tool")}
+  id={inputId("http-tool")}
   label="HTTP requests (under this app's network rules)"
   checked={agent.httpTool}
   onchange={(v) => set({ httpTool: v })}
 />
 <CheckField
-  id={fid("page-tool")}
+  id={inputId("page-tool")}
   label="Read web pages in a browser"
   checked={agent.pageTool}
   onchange={(v) => set({ pageTool: v })}
 />
 <CheckField
-  id={fid("git-tool")}
+  id={inputId("git-tool")}
   label="Read GitHub, GitLab and Phabricator"
   checked={agent.gitTool}
   onchange={(v) => set({ gitTool: v })}
 />
 {#if agent.gitTool}
   <div class="field">
-    <Label for={fid("git-token")}>Git token secret</Label>
+    <Label for={inputId("git-token")}>Git token secret</Label>
     <Input
-      id={fid("git-token")}
+      id={inputId("git-token")}
       class="mono"
       value={agent.gitTokenSecret}
       oninput={(e) => set({ gitTokenSecret: value(e) })}
@@ -114,9 +114,9 @@
   </p>
   <div class="row">
     <div class="field">
-      <Label for={fid("phab-url")}>Phabricator server (optional)</Label>
+      <Label for={inputId("phab-url")}>Phabricator server (optional)</Label>
       <Input
-        id={fid("phab-url")}
+        id={inputId("phab-url")}
         value={agent.phabricatorUrl}
         oninput={(e) => set({ phabricatorUrl: value(e) })}
         placeholder="https://phabricator.example.com"
@@ -124,9 +124,9 @@
     </div>
     {#if agent.phabricatorUrl.trim()}
       <div class="field">
-        <Label for={fid("phab-token")}>Phabricator token secret</Label>
+        <Label for={inputId("phab-token")}>Phabricator token secret</Label>
         <Input
-          id={fid("phab-token")}
+          id={inputId("phab-token")}
           class="mono"
           value={agent.phabricatorTokenSecret}
           oninput={(e) => set({ phabricatorTokenSecret: value(e) })}
@@ -143,7 +143,7 @@
 <!-- Hidden when the model can't use them, unless one is still on (so it can be switched off). -->
 {#if (info?.webTools !== false && features?.webSearch !== false) || agent.webSearch}
   <CheckField
-    id={fid("web-search")}
+    id={inputId("web-search")}
     label="Web search (Anthropic)"
     checked={agent.webSearch}
     onchange={(v) => set({ webSearch: v })}
@@ -151,7 +151,7 @@
 {/if}
 {#if (info?.webTools !== false && features?.webFetch !== false) || agent.webFetch}
   <CheckField
-    id={fid("web-fetch")}
+    id={inputId("web-fetch")}
     label="Fetch web pages (Anthropic)"
     checked={agent.webFetch}
     onchange={(v) => set({ webFetch: v })}
@@ -159,7 +159,7 @@
 {/if}
 {#each serverNames as name (name)}
   <CheckField
-    id={fid(`mcp-${name}`)}
+    id={inputId(`mcp-${name}`)}
     label={`Tools of the MCP server "${name}"${mcpServers.some((s) => s.name === name) ? "" : " (not in the servers file)"}`}
     checked={agent.mcpServers.includes(name)}
     onchange={(v) => toggleServer(name, v)}
@@ -167,7 +167,7 @@
   {#if agent.mcpServers.includes(name)}
     <CheckField
       class="nested-check"
-      id={fid(`mcp-ask-${name}`)}
+      id={inputId(`mcp-ask-${name}`)}
       label={`Ask a person before each call to "${name}"`}
       checked={agent.mcpAsk.includes(name)}
       onchange={(v) => set({ mcpAsk: v ? [...agent.mcpAsk, name] : agent.mcpAsk.filter((n) => n !== name) })}
@@ -182,9 +182,9 @@
 </p>
 <div class="row">
   <div class="field">
-    <Label for={fid("max-turns")}>Max turns</Label>
+    <Label for={inputId("max-turns")}>Max turns</Label>
     <Input
-      id={fid("max-turns")}
+      id={inputId("max-turns")}
       type="number"
       min="1"
       max={MAX_AGENT_TURNS}
@@ -194,9 +194,9 @@
   </div>
   {#if features?.effort !== false}
     <div class="field">
-      <Label for={fid("effort")}>Effort</Label>
+      <Label for={inputId("effort")}>Effort</Label>
       <Choice
-        id={fid("effort")}
+        id={inputId("effort")}
         value={agent.effort}
         options={effortOptions(info, agent.effort)}
         onchange={(v) => set({ effort: v })}
@@ -204,9 +204,9 @@
     </div>
   {/if}
   <div class="field">
-    <Label for={fid("max-tokens")}>Max tokens per turn</Label>
+    <Label for={inputId("max-tokens")}>Max tokens per turn</Label>
     <Input
-      id={fid("max-tokens")}
+      id={inputId("max-tokens")}
       type="number"
       min="256"
       max={maxTokensFor(info)}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { runCode } from "#lib/server/nodes/code.ts";
-import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.ts";
+import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
 describe("Code node", () => {
   it("returns text as it is, and other values as JSON", async () => {
@@ -47,11 +47,11 @@ describe("Code node", () => {
 
   it("runs as a step in a workflow", async () => {
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("c", "code", { code: "return input.split(',').map(Number);" }), node("o", "output")],
       [edge("t", "c"), edge("c", "o")],
     );
-    await runWorkflow(wf, "1,2,3", r.emit, new AbortController().signal);
+    await runWorkflow(workflow, "1,2,3", r.emit, new AbortController().signal);
     expect(JSON.parse(r.end().outputs.o)).toEqual([1, 2, 3]);
   });
 });

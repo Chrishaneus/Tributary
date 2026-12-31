@@ -12,7 +12,7 @@ import type { NodeKind } from "#lib/common/types.ts";
 function fakeContext(kind: NodeKind, config: object = {}) {
   const node = makeNode(kind, { x: 0, y: 0 });
   node.data = { ...node.data, config: { ...node.data.config, ...config } } as typeof node.data;
-  const ctx: NodeMenuContext = {
+  const context: NodeMenuContext = {
     node,
     config: node.data.config,
     updateConfig: vi.fn(),
@@ -29,7 +29,7 @@ function fakeContext(kind: NodeKind, config: object = {}) {
     defaultModelLabel: "Workflow default (Claude Opus 5.5)",
     savedWorkflows: [{ id: "wf-1", name: "Weekly report" }],
   };
-  return ctx;
+  return context;
 }
 
 /** Finds an entry by label. Inside a submenu first, so "Effort" finds the radio group, not its submenu. */
@@ -57,14 +57,14 @@ describe("node menus", () => {
   });
 
   it("changes a Claude node's effort and switches web search on", () => {
-    const ctx = fakeContext("claude");
-    const effort = find(ownEntries(ctx), "Effort");
+    const context = fakeContext("claude");
+    const effort = find(ownEntries(context), "Effort");
     expect(effort).toMatchObject({ type: "radio", value: "medium" });
     if (effort?.type === "radio") effort.set("high");
-    const search = find(ownEntries(ctx), "Web search");
+    const search = find(ownEntries(context), "Web search");
     if (search?.type === "checkbox") search.toggle(true);
-    expect(ctx.updateConfig).toHaveBeenCalledWith({ effort: "high" });
-    expect(ctx.updateConfig).toHaveBeenCalledWith({ webSearch: true });
+    expect(context.updateConfig).toHaveBeenCalledWith({ effort: "high" });
+    expect(context.updateConfig).toHaveBeenCalledWith({ webSearch: true });
   });
 
   it("offers the workflow default first, marked when the node follows it", () => {
@@ -86,23 +86,23 @@ describe("node menus", () => {
   });
 
   it("switches an Agent's tools", () => {
-    const ctx = fakeContext("agent", { gitTool: false });
-    const git = find(ownEntries(ctx), "Read GitHub, GitLab and Phabricator");
+    const context = fakeContext("agent", { gitTool: false });
+    const git = find(ownEntries(context), "Read GitHub, GitLab and Phabricator");
     expect(git).toMatchObject({ type: "checkbox", checked: false });
     if (git?.type === "checkbox") git.toggle(true);
-    expect(ctx.updateConfig).toHaveBeenCalledWith({ gitTool: true });
+    expect(context.updateConfig).toHaveBeenCalledWith({ gitTool: true });
   });
 
   it("swaps an If node's branches and opens a Switch's cases", () => {
-    const ifCtx = fakeContext("condition");
-    const swap = find(ownEntries(ifCtx), "Swap true and false");
+    const ifContext = fakeContext("condition");
+    const swap = find(ownEntries(ifContext), "Swap true and false");
     if (swap?.type === "action") swap.run();
-    expect(ifCtx.swapOutputs).toHaveBeenCalledWith("true", "false");
+    expect(ifContext.swapOutputs).toHaveBeenCalledWith("true", "false");
 
-    const switchCtx = fakeContext("switch");
-    const edit = find(ownEntries(switchCtx), "Edit cases");
+    const switchContext = fakeContext("switch");
+    const edit = find(ownEntries(switchContext), "Edit cases");
     if (edit?.type === "action") edit.run();
-    expect(switchCtx.openSettings).toHaveBeenCalledWith("cases");
+    expect(switchContext.openSettings).toHaveBeenCalledWith("cases");
   });
 
   it("opens web addresses only when they're complete", () => {
@@ -121,22 +121,22 @@ describe("node menus", () => {
   });
 
   it("opens the called workflow, or explains that one has to be picked", () => {
-    const ctx = fakeContext("call", { workflowId: "wf-1" });
-    const open = find(ownEntries(ctx), 'Open "Weekly report"');
+    const context = fakeContext("call", { workflowId: "wf-1" });
+    const open = find(ownEntries(context), 'Open "Weekly report"');
     if (open?.type === "action") open.run();
-    expect(ctx.openWorkflow).toHaveBeenCalledWith("wf-1");
+    expect(context.openWorkflow).toHaveBeenCalledWith("wf-1");
     expect(find(ownEntries(fakeContext("call", { workflowId: "" })), "Open the called workflow")).toMatchObject({
       disabled: "Pick a saved workflow first",
     });
   });
 
   it("copies the last output and the node id", async () => {
-    const ctx = { ...fakeContext("template"), lastOutput: "hello" };
-    const [output, id] = commonEntries(ctx);
+    const context = { ...fakeContext("template"), lastOutput: "hello" };
+    const [output, id] = commonEntries(context);
     if (output.type === "action") await output.run();
     if (id.type === "action") await id.run();
-    expect(ctx.copyText).toHaveBeenCalledWith("hello", "the output");
-    expect(ctx.copyText).toHaveBeenCalledWith(ctx.node.id, `the id ${ctx.node.id}`);
+    expect(context.copyText).toHaveBeenCalledWith("hello", "the output");
+    expect(context.copyText).toHaveBeenCalledWith(context.node.id, `the id ${context.node.id}`);
     expect(commonEntries(fakeContext("template"))[0]).toMatchObject({ disabled: "It hasn't run yet" });
   });
 });

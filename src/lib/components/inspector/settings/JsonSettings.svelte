@@ -12,15 +12,15 @@
     set,
   }: { nodeId: string; config: JsonConfig; set: (patch: Partial<JsonConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("path")}>Field</Label>
-  <Input id={fid("path")} value={pick.path} oninput={(e) => set({ path: value(e) })} placeholder="items.0.title" />
+  <Label for={inputId("path")}>Field</Label>
+  <Input id={inputId("path")} value={pick.path} oninput={(e) => set({ path: value(e) })} placeholder="items.0.title" />
 </div>
 <CheckField
-  id={fid("pretty")}
+  id={inputId("pretty")}
   label="Indent objects and lists"
   checked={pick.pretty}
   onchange={(v) => set({ pretty: v })}

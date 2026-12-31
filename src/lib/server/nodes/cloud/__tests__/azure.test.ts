@@ -27,11 +27,16 @@ let server: Server;
 let base: string;
 
 beforeAll(async () => {
-  server = createServer(async (req, res) => {
+  server = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(chunk as Buffer);
-    seen.push({ method: req.method!, url: req.url!, headers: req.headers, body: Buffer.concat(chunks).toString() });
-    res.writeHead(reply.status, reply.headers ?? {}).end(reply.body);
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    seen.push({
+      method: request.method!,
+      url: request.url!,
+      headers: request.headers,
+      body: Buffer.concat(chunks).toString(),
+    });
+    response.writeHead(reply.status, reply.headers ?? {}).end(reply.body);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -147,11 +152,11 @@ describe("Azure node, Blob Storage", () => {
   it("shows Azure's error, never the signature", async () => {
     reply = { status: 403, body: "" };
     server.removeAllListeners("request");
-    server.on("request", async (req, res) => {
-      res
+    server.on("request", async (request, response) => {
+      response
         .writeHead(403)
         .end(
-          `<?xml version="1.0"?><Error><Code>AuthenticationFailed</Code><Message>Signature did not match: ${req.headers.authorization}\nRequestId:1</Message></Error>`,
+          `<?xml version="1.0"?><Error><Code>AuthenticationFailed</Code><Message>Signature did not match: ${request.headers.authorization}\nRequestId:1</Message></Error>`,
         );
     });
     const error = await run({ action: "blob-get", container: "c" }, { blob: "b" }).catch((e: Error) => e.message);

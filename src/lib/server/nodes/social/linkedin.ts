@@ -8,7 +8,7 @@ import type { LinkedInConfig } from "#lib/common/types.ts";
  * LinkedIn reads post text as its "little text" format, where these characters are markup; written as
  * they are, they make the post fail or get cut short, so they're escaped.
  */
-export const escapeLittleText = (text: string) => text.replace(/[\\|{}@[\]()<>#*_~]/g, (ch) => `\\${ch}`);
+export const escapeLittleText = (text: string) => text.replace(/[\\|{}@[\]()<>#*_~]/g, (character) => `\\${character}`);
 
 /** Posts text to LinkedIn as the connected member, or as a company page they administer. */
 export async function runLinkedIn(
@@ -25,7 +25,7 @@ export async function runLinkedIn(
     throw new Error("Give the company page's organization id (the number in its admin address).");
   }
   const author = c.author === "organization" ? `urn:li:organization:${organization}` : String(account.extra?.personUrn);
-  const { res } = await accountCall(
+  const { response } = await accountCall(
     token,
     "https://api.linkedin.com/rest/posts",
     {
@@ -45,7 +45,7 @@ export async function runLinkedIn(
     c.author === "organization" ? "Posting as the company page" : "Posting",
   );
   // The new post's URN comes back in a header, not the body.
-  const id = res.headers.get("x-restli-id");
+  const id = response.headers.get("x-restli-id");
   return {
     text: JSON.stringify({ id, url: id ? `https://www.linkedin.com/feed/update/${id}/` : null }, null, 2),
     meta: { account: account.name, id },

@@ -12,14 +12,14 @@
     set,
   }: { nodeId: string; config: SplitConfig; set: (patch: Partial<SplitConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="row">
   <div class="field">
-    <Label for={fid("split-mode")}>Split the input</Label>
+    <Label for={inputId("split-mode")}>Split the input</Label>
     <Choice
-      id={fid("split-mode")}
+      id={inputId("split-mode")}
       value={split.mode}
       options={[
         { value: "lines", label: "into lines" },
@@ -31,8 +31,8 @@
   </div>
   {#if split.mode === "separator"}
     <div class="field" style="flex: 0 0 110px">
-      <Label for={fid("separator")}>Separator</Label>
-      <Input id={fid("separator")} value={split.separator} oninput={(e) => set({ separator: value(e) })} />
+      <Label for={inputId("separator")}>Separator</Label>
+      <Input id={inputId("separator")} value={split.separator} oninput={(e) => set({ separator: value(e) })} />
     </div>
   {/if}
 </div>

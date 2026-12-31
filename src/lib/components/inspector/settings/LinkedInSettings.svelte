@@ -15,14 +15,14 @@
     set,
   }: { nodeId: string; config: LinkedInConfig; set: (patch: Partial<LinkedInConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<AccountField id={fid("account")} provider="linkedin" value={li.account} onchange={(account) => set({ account })} />
+<AccountField id={inputId("account")} provider="linkedin" value={li.account} onchange={(account) => set({ account })} />
 <div class="field">
-  <Label for={fid("li-author")}>Post as</Label>
+  <Label for={inputId("li-author")}>Post as</Label>
   <Choice
-    id={fid("li-author")}
+    id={inputId("li-author")}
     value={li.author}
     options={[
       { value: "person", label: "The account's member" },
@@ -33,9 +33,9 @@
 </div>
 {#if li.author === "organization"}
   <div class="field">
-    <Label for={fid("li-org")}>Organization id</Label>
+    <Label for={inputId("li-org")}>Organization id</Label>
     <Input
-      id={fid("li-org")}
+      id={inputId("li-org")}
       class="mono"
       value={li.organizationId}
       oninput={(e) => set({ organizationId: value(e) })}
@@ -48,9 +48,9 @@
   </p>
 {:else}
   <div class="field">
-    <Label for={fid("li-visibility")}>Who sees it</Label>
+    <Label for={inputId("li-visibility")}>Who sees it</Label>
     <Choice
-      id={fid("li-visibility")}
+      id={inputId("li-visibility")}
       value={li.visibility}
       options={[
         { value: "PUBLIC", label: "Anyone" },
@@ -61,8 +61,8 @@
   </div>
 {/if}
 <div class="field">
-  <Label for={fid("li-text")}>Text</Label>
-  <Textarea id={fid("li-text")} rows={6} value={li.text} oninput={(e) => set({ text: value(e) })} />
+  <Label for={inputId("li-text")}>Text</Label>
+  <Textarea id={inputId("li-text")} rows={6} value={li.text} oninput={(e) => set({ text: value(e) })} />
 </div>
 <PlaceholderHelp />
 <p class="hint">Posts straight away. Outputs the new post's id and address.</p>

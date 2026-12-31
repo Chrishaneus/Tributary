@@ -60,7 +60,7 @@ export async function runWhatsApp(
     message = { type: "text", text: { body, preview_url: /https?:\/\//.test(body) } };
   }
 
-  const res = await guardedFetch(
+  const response = await guardedFetch(
     `https://graph.facebook.com/${GRAPH_VERSION}/${from}/messages`,
     {
       method: "POST",
@@ -70,18 +70,18 @@ export async function runWhatsApp(
     },
     policy,
   );
-  const text = await res.text();
+  const text = await response.text();
   let data: Record<string, unknown> = {};
   try {
     data = JSON.parse(text);
   } catch {
     // Not JSON.
   }
-  if (!res.ok) {
+  if (!response.ok) {
     const error = data.error as { message?: string; code?: number; error_data?: { details?: string } } | undefined;
     const detail = error?.error_data?.details ?? error?.message ?? text.slice(0, 200);
     const hint = error?.code !== undefined ? HINTS[error.code] : undefined;
-    throw new Error(`WhatsApp refused the message (${res.status}): ${detail}${hint ? ` ${hint}` : ""}`);
+    throw new Error(`WhatsApp refused the message (${response.status}): ${detail}${hint ? ` ${hint}` : ""}`);
   }
   const id = (data.messages as { id: string }[] | undefined)?.[0]?.id;
   const waId = (data.contacts as { wa_id: string }[] | undefined)?.[0]?.wa_id ?? to;

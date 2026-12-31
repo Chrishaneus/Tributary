@@ -14,14 +14,14 @@
     set,
   }: { nodeId: string; config: SwitchConfig; set: (patch: Partial<SwitchConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="row">
   <div class="field" style="flex: 0 0 130px">
-    <Label for={fid("switch-mode")}>Value…</Label>
+    <Label for={inputId("switch-mode")}>Value…</Label>
     <Choice
-      id={fid("switch-mode")}
+      id={inputId("switch-mode")}
       value={sw.mode}
       options={[
         { value: "equals", label: "equals a case" },
@@ -31,9 +31,9 @@
     />
   </div>
   <div class="field">
-    <Label for={fid("switch-field")}>JSON field (optional)</Label>
+    <Label for={inputId("switch-field")}>JSON field (optional)</Label>
     <Input
-      id={fid("switch-field")}
+      id={inputId("switch-field")}
       value={sw.field}
       oninput={(e) => set({ field: value(e) })}
       placeholder="whole input"
@@ -41,9 +41,9 @@
   </div>
 </div>
 <div class="field">
-  <Label for={fid("cases")}>Cases, one per line</Label>
+  <Label for={inputId("cases")}>Cases, one per line</Label>
   <Textarea
-    id={fid("cases")}
+    id={inputId("cases")}
     class="mono"
     rows={Math.max(3, sw.cases.length + 1)}
     value={sw.cases.join("\n")}
@@ -56,7 +56,7 @@
   />
 </div>
 <CheckField
-  id={fid("switch-case")}
+  id={inputId("switch-case")}
   label="Case sensitive"
   checked={sw.caseSensitive}
   onchange={(v) => set({ caseSensitive: v })}

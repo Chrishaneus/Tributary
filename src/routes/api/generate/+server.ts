@@ -33,7 +33,7 @@ export const POST: RequestHandler = async ({ request }) => {
         .map((a) => ({ question: text(a.question), answer: text(a.answer) }))
         .filter((a) => a.question && a.answer.trim())
     : [];
-  const req = {
+  const generateRequest = {
     description,
     provider: text(body.provider),
     model: text(body.model),
@@ -42,9 +42,9 @@ export const POST: RequestHandler = async ({ request }) => {
     compact: body.compact === true,
   };
   // Streamed for the editor, which shows progress; a plain answer otherwise.
-  if (wantsStream(request)) return streamed(request, (signal, emit) => generateWorkflow(req, signal, emit));
+  if (wantsStream(request)) return streamed(request, (signal, emit) => generateWorkflow(generateRequest, signal, emit));
   try {
-    return json(await generateWorkflow(req, request.signal));
+    return json(await generateWorkflow(generateRequest, request.signal));
   } catch (err) {
     return json({ message: hideSecrets(describeClaudeError(err)) }, { status: 502 });
   }

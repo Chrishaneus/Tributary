@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { postChatMessage } from "#lib/server/nodes/chat-webhook.ts";
-import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.ts";
+import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
 const open = { blockPrivate: false, allowedHosts: [] };
 const signal = () => new AbortController().signal;
@@ -25,11 +25,11 @@ describe("Slack node", () => {
     process.env.SECRET_SLACK_WEBHOOK_URL = HOOK;
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("s", "slack", { text: "New: {{input}}" }), node("o", "output")],
       [edge("t", "s"), edge("s", "o")],
     );
-    await runWorkflow(wf, "ticket 42", r.emit, signal());
+    await runWorkflow(workflow, "ticket 42", r.emit, signal());
     expect(r.end().outputs.o).toBe("ticket 42");
     expect(r.events).toContainEqual(
       expect.objectContaining({ type: "node-end", nodeId: "s", meta: { sent: "New: ticket 42" } }),

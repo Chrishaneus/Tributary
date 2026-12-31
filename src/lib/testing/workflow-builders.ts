@@ -22,7 +22,7 @@ export function edge(source: string, target: string, sourceHandle?: string): Wor
   return { id: `${source}-${target}-${sourceHandle ?? ""}`, source, target, sourceHandle: sourceHandle ?? null };
 }
 
-export function workflow(nodes: WorkflowNode[], edges: WorkflowEdge[]): Workflow {
+export function makeWorkflow(nodes: WorkflowNode[], edges: WorkflowEdge[]): Workflow {
   return { id: "test", name: "Test", description: "", nodes, edges };
 }
 

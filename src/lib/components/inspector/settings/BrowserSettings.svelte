@@ -13,17 +13,17 @@
     set,
   }: { nodeId: string; config: BrowserConfig; set: (patch: Partial<BrowserConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("page-url")}>Page URL</Label>
-  <Input id={fid("page-url")} value={browser.url} oninput={(e) => set({ url: value(e) })} />
+  <Label for={inputId("page-url")}>Page URL</Label>
+  <Input id={inputId("page-url")} value={browser.url} oninput={(e) => set({ url: value(e) })} />
 </div>
 <div class="field">
-  <Label for={fid("browser-action")}>Read</Label>
+  <Label for={inputId("browser-action")}>Read</Label>
   <Choice
-    id={fid("browser-action")}
+    id={inputId("browser-action")}
     value={browser.action}
     options={[
       { value: "text", label: "The page's text" },
@@ -36,9 +36,9 @@
 </div>
 {#if browser.action === "selector"}
   <div class="field">
-    <Label for={fid("selector")}>CSS selector</Label>
+    <Label for={inputId("selector")}>CSS selector</Label>
     <Input
-      id={fid("selector")}
+      id={inputId("selector")}
       class="mono"
       value={browser.selector}
       oninput={(e) => set({ selector: value(e) })}
@@ -47,9 +47,9 @@
   </div>
 {/if}
 <div class="field">
-  <Label for={fid("wait-for")}>Wait for (optional)</Label>
+  <Label for={inputId("wait-for")}>Wait for (optional)</Label>
   <Input
-    id={fid("wait-for")}
+    id={inputId("wait-for")}
     class="mono"
     value={browser.waitFor}
     oninput={(e) => set({ waitFor: value(e) })}

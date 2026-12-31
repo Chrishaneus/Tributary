@@ -16,22 +16,22 @@
     set,
   }: { nodeId: string; config: InstagramConfig; set: (patch: Partial<InstagramConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <AccountField
-  id={fid("account")}
+  id={inputId("account")}
   provider="meta"
   value={ig.account}
   onchange={(account) => set({ account, page: "" })}
 />
 {#if ig.account}
-  <PageField id={fid("page")} account={ig.account} value={ig.page} instagram onchange={(page) => set({ page })} />
+  <PageField id={inputId("page")} account={ig.account} value={ig.page} instagram onchange={(page) => set({ page })} />
 {/if}
 <div class="field">
-  <Label for={fid("ig-action")}>Action</Label>
+  <Label for={inputId("ig-action")}>Action</Label>
   <Choice
-    id={fid("ig-action")}
+    id={inputId("ig-action")}
     value={ig.action}
     options={[
       { value: "image", label: "Publish a photo" },
@@ -44,13 +44,13 @@
 {#if ig.action === "comments"}
   <div class="row">
     <div class="field">
-      <Label for={fid("ig-media")}>Media id</Label>
-      <Input id={fid("ig-media")} class="mono" value={ig.mediaId} oninput={(e) => set({ mediaId: value(e) })} />
+      <Label for={inputId("ig-media")}>Media id</Label>
+      <Input id={inputId("ig-media")} class="mono" value={ig.mediaId} oninput={(e) => set({ mediaId: value(e) })} />
     </div>
     <div class="field" style="flex: 0 0 96px">
-      <Label for={fid("ig-limit")}>How many</Label>
+      <Label for={inputId("ig-limit")}>How many</Label>
       <Input
-        id={fid("ig-limit")}
+        id={inputId("ig-limit")}
         type="number"
         min="1"
         max="50"
@@ -62,9 +62,9 @@
   <p class="hint">Outputs a JSON list of the top-level comments (id, text, username and time), newest first.</p>
 {:else}
   <div class="field">
-    <Label for={fid("ig-url")}>{ig.action === "reel" ? "Video address" : "Photo address"}</Label>
+    <Label for={inputId("ig-url")}>{ig.action === "reel" ? "Video address" : "Photo address"}</Label>
     <Input
-      id={fid("ig-url")}
+      id={inputId("ig-url")}
       class="mono"
       value={ig.mediaUrl}
       oninput={(e) => set({ mediaUrl: value(e) })}
@@ -72,8 +72,8 @@
     />
   </div>
   <div class="field">
-    <Label for={fid("ig-caption")}>Caption</Label>
-    <Textarea id={fid("ig-caption")} rows={4} value={ig.caption} oninput={(e) => set({ caption: value(e) })} />
+    <Label for={inputId("ig-caption")}>Caption</Label>
+    <Textarea id={inputId("ig-caption")} rows={4} value={ig.caption} oninput={(e) => set({ caption: value(e) })} />
   </div>
   <p class="hint">
     Instagram fetches the file from its address, so it must be public: a JPEG photo, or an MP4 video for a reel. The

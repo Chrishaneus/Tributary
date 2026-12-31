@@ -25,16 +25,16 @@ vi.mock("$app/env/private", () => ({
   DEFAULT_CLAUDE_MODEL: "claude-opus-5-5",
 }));
 
-let tmp: string;
+let tempFolder: string;
 beforeAll(async () => {
-  tmp = await mkdtemp(path.join(tmpdir(), "concurrent-runs-"));
-  process.env.WORKFLOWS_DIR = path.join(tmp, "workflows");
-  process.env.RUNS_DIR = path.join(tmp, "runs");
+  tempFolder = await mkdtemp(path.join(tmpdir(), "concurrent-runs-"));
+  process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
+  process.env.RUNS_DIR = path.join(tempFolder, "runs");
 });
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  await rm(tmp, { recursive: true, force: true });
+  await rm(tempFolder, { recursive: true, force: true });
 });
 
 function node<K extends NodeKind>(id: string, kind: K, config: Record<string, unknown> = {}): WorkflowNode {
@@ -47,7 +47,7 @@ function node<K extends NodeKind>(id: string, kind: K, config: Record<string, un
 }
 
 /** Trigger → Claude (mocked, which takes a few milliseconds per word, so runs overlap) → Output. */
-function workflow(id: string): Workflow {
+function makeWorkflow(id: string): Workflow {
   return {
     id,
     name: `Concurrent ${id}`,
@@ -65,14 +65,14 @@ function workflow(id: string): Workflow {
   };
 }
 
-async function runFromEditor(wf: Workflow, input: string): Promise<RunEvent[]> {
+async function runFromEditor(workflow: Workflow, input: string): Promise<RunEvent[]> {
   const request = new Request("http://localhost:3000/api/run", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ workflow: wf, input }),
+    body: JSON.stringify({ workflow, input }),
   });
-  const res = await (run.POST as unknown as (e: unknown) => Promise<Response>)({ request });
-  return (await res.text())
+  const response = await (run.POST as unknown as (e: unknown) => Promise<Response>)({ request });
+  return (await response.text())
     .split("\n")
     .filter(Boolean)
     .map((line) => JSON.parse(line) as RunEvent);
@@ -106,62 +106,62 @@ async function expectHistoryFilesWhole(workflowId: string) {
 
 describe("concurrent runs", () => {
   it("records every run from the editor whole, while the history is read", async () => {
-    const wf = workflow("editor-runs");
-    await saveWorkflow(wf);
+    const workflow = makeWorkflow("editor-runs");
+    await saveWorkflow(workflow);
     const count = 30;
     let finished = false;
-    const reading = readWhile(wf.id, () => finished);
-    const results = await Promise.all(Array.from({ length: count }, (_, i) => runFromEditor(wf, `input-${i}`)));
+    const reading = readWhile(workflow.id, () => finished);
+    const results = await Promise.all(Array.from({ length: count }, (_, i) => runFromEditor(workflow, `input-${i}`)));
     finished = true;
 
     expect(await reading).toEqual([]);
     for (const events of results) expect(events.at(-1)).toMatchObject({ type: "run-end", ok: true });
-    const runs = await listRuns(wf.id);
+    const runs = await listRuns(workflow.id);
     expect(runs).toHaveLength(count);
-    const inputs = await Promise.all(runs.map(async (r) => (await getRun(wf.id, r.id))!.input));
+    const inputs = await Promise.all(runs.map(async (r) => (await getRun(workflow.id, r.id))!.input));
     expect(inputs.sort()).toEqual(Array.from({ length: count }, (_, i) => `input-${i}`).sort());
     // Each record holds its own run's output, not another's.
     for (const r of runs) {
-      const record = (await getRun(wf.id, r.id))!;
+      const record = (await getRun(workflow.id, r.id))!;
       expect(record.ok).toBe(true);
       expect(record.outputs.out).toContain(`Echo ${record.input} one`);
       expect(record.nodes.claude.status).toBe("success");
     }
-    await expectHistoryFilesWhole(wf.id);
+    await expectHistoryFilesWhole(workflow.id);
   });
 
   it(`keeps only the newest ${MAX_RUNS_PER_WORKFLOW} when more runs than that finish at once`, async () => {
-    const wf = workflow("many-runs");
-    await saveWorkflow(wf);
-    await Promise.all(Array.from({ length: MAX_RUNS_PER_WORKFLOW + 15 }, (_, i) => runFromEditor(wf, `n-${i}`)));
-    expect(await listRuns(wf.id)).toHaveLength(MAX_RUNS_PER_WORKFLOW);
-    await expectHistoryFilesWhole(wf.id);
+    const workflow = makeWorkflow("many-runs");
+    await saveWorkflow(workflow);
+    await Promise.all(Array.from({ length: MAX_RUNS_PER_WORKFLOW + 15 }, (_, i) => runFromEditor(workflow, `n-${i}`)));
+    expect(await listRuns(workflow.id)).toHaveLength(MAX_RUNS_PER_WORKFLOW);
+    await expectHistoryFilesWhole(workflow.id);
   });
 
   it("records overlapping scheduled and editor runs, while the workflow is saved again and again", async () => {
-    const wf = workflow("scheduled-runs");
-    await saveWorkflow(wf);
+    const workflow = makeWorkflow("scheduled-runs");
+    await saveWorkflow(workflow);
     let finished = false;
-    const reading = readWhile(wf.id, () => finished);
+    const reading = readWhile(workflow.id, () => finished);
     const saving = (async () => {
       for (let i = 0; !finished; i++) {
-        await saveWorkflow({ ...wf, description: `edit ${i} `.repeat(i % 50) });
+        await saveWorkflow({ ...workflow, description: `edit ${i} `.repeat(i % 50) });
         await new Promise((r) => setImmediate(r));
       }
     })();
     await Promise.all([
-      ...Array.from({ length: 10 }, () => runScheduled(wf.id)),
-      ...Array.from({ length: 10 }, (_, i) => runFromEditor(wf, `editor-${i}`)),
+      ...Array.from({ length: 10 }, () => runScheduled(workflow.id)),
+      ...Array.from({ length: 10 }, (_, i) => runFromEditor(workflow, `editor-${i}`)),
     ]);
     finished = true;
     await saving;
 
     expect(await reading).toEqual([]);
-    const runs = await listRuns(wf.id);
+    const runs = await listRuns(workflow.id);
     expect(runs).toHaveLength(20);
     expect(runs.filter((r) => r.trigger === "schedule")).toHaveLength(10);
     expect(runs.every((r) => r.ok)).toBe(true);
-    expect((await getWorkflow(wf.id))?.id).toBe(wf.id);
-    await expectHistoryFilesWhole(wf.id);
+    expect((await getWorkflow(workflow.id))?.id).toBe(workflow.id);
+    await expectHistoryFilesWhole(workflow.id);
   });
 });

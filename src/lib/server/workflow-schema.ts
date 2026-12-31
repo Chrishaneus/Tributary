@@ -73,13 +73,13 @@ export const MAX_NODES = 500;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-function str(v: unknown, field: string, fallback?: string): string {
+function readString(v: unknown, field: string, fallback?: string): string {
   if (v === undefined && fallback !== undefined) return fallback;
   if (typeof v !== "string") throw new SchemaError(`${field} must be text.`);
   return v;
 }
 
-function num(v: unknown, field: string): number {
+function readNumber(v: unknown, field: string): number {
   if (typeof v !== "number" || !Number.isFinite(v)) throw new SchemaError(`${field} must be a number.`);
   return v;
 }
@@ -119,7 +119,7 @@ function errorBranch(v: unknown, field: string): boolean {
 function parseNode(raw: unknown, i: number): WorkflowNode {
   const field = `nodes[${i}]`;
   if (!isObject(raw)) throw new SchemaError(`${field} must be an object.`);
-  const id = str(raw.id, `${field}.id`);
+  const id = readString(raw.id, `${field}.id`);
   if (!NODE_ID.test(id)) throw new SchemaError(`${field}.id may only contain letters, digits, _ and -.`);
   const position = isObject(raw.position) ? raw.position : {};
   const data = raw.data;
@@ -131,11 +131,14 @@ function parseNode(raw: unknown, i: number): WorkflowNode {
   return {
     id,
     type: "workflow",
-    position: { x: num(position.x ?? 0, `${field}.position.x`), y: num(position.y ?? 0, `${field}.position.y`) },
+    position: {
+      x: readNumber(position.x ?? 0, `${field}.position.x`),
+      y: readNumber(position.y ?? 0, `${field}.position.y`),
+    },
     // parseConfig checked the settings against this kind's defaults.
     data: {
       kind: kind as NodeKind,
-      label: str(data.label, `${field}.data.label`, NODE_DEFAULTS[kind as NodeKind].label),
+      label: readString(data.label, `${field}.data.label`, NODE_DEFAULTS[kind as NodeKind].label),
       config: parseConfig(kind as NodeKind, data.config ?? {}, `${field}.data.config`),
       ...(errorBranch(data.errorBranch, `${field}.data.errorBranch`) ? { errorBranch: true } : {}),
     } as WorkflowNodeData,
@@ -145,11 +148,12 @@ function parseNode(raw: unknown, i: number): WorkflowNode {
 function parseEdge(raw: unknown, i: number): WorkflowEdge {
   const field = `edges[${i}]`;
   if (!isObject(raw)) throw new SchemaError(`${field} must be an object.`);
-  const handle = (v: unknown, name: string) => (v === undefined || v === null ? null : str(v, `${field}.${name}`));
+  const handle = (v: unknown, name: string) =>
+    v === undefined || v === null ? null : readString(v, `${field}.${name}`);
   return {
-    id: str(raw.id, `${field}.id`),
-    source: str(raw.source, `${field}.source`),
-    target: str(raw.target, `${field}.target`),
+    id: readString(raw.id, `${field}.id`),
+    source: readString(raw.source, `${field}.source`),
+    target: readString(raw.target, `${field}.target`),
     sourceHandle: handle(raw.sourceHandle, "sourceHandle"),
     targetHandle: handle(raw.targetHandle, "targetHandle"),
   };
@@ -163,12 +167,12 @@ function parseMcp(raw: unknown): NonNullable<Workflow["mcp"]> {
 function parseSchedule(raw: unknown): NonNullable<Workflow["schedule"]> {
   if (!isObject(raw)) throw new SchemaError("schedule must be an object.");
   if (typeof raw.enabled !== "boolean") throw new SchemaError("schedule.enabled must be true or false.");
-  const cron = str(raw.cron, "schedule.cron", "");
+  const cron = readString(raw.cron, "schedule.cron", "");
   if (raw.enabled) {
     const check = describeSchedule(cron);
     if ("error" in check) throw new SchemaError(check.error);
   }
-  return { enabled: raw.enabled, cron, input: str(raw.input, "schedule.input", "") };
+  return { enabled: raw.enabled, cron, input: readString(raw.input, "schedule.input", "") };
 }
 
 /** Parses an untrusted request body into a Workflow, or throws SchemaError. */
@@ -177,18 +181,18 @@ export function parseWorkflow(raw: unknown): Workflow {
   if (!Array.isArray(raw.nodes)) throw new SchemaError("nodes must be a list.");
   if (!Array.isArray(raw.edges)) throw new SchemaError("edges must be a list.");
   if (raw.nodes.length > MAX_NODES) throw new SchemaError(`A workflow can have at most ${MAX_NODES} nodes.`);
-  const name = str(raw.name, "name", "Untitled workflow").trim();
+  const name = readString(raw.name, "name", "Untitled workflow").trim();
   if (!name) throw new SchemaError("name must not be empty.");
   return {
-    id: str(raw.id, "id", ""),
+    id: readString(raw.id, "id", ""),
     name,
-    description: str(raw.description, "description", ""),
+    description: readString(raw.description, "description", ""),
     nodes: raw.nodes.map(parseNode),
     edges: raw.edges.map(parseEdge),
     ...(raw.schedule === undefined || raw.schedule === null ? {} : { schedule: parseSchedule(raw.schedule) }),
     ...(raw.mcp === undefined || raw.mcp === null ? {} : { mcp: parseMcp(raw.mcp) }),
     ...(raw.defaultModel === undefined || raw.defaultModel === null || raw.defaultModel === ""
       ? {}
-      : { defaultModel: str(raw.defaultModel, "defaultModel").trim() }),
+      : { defaultModel: readString(raw.defaultModel, "defaultModel").trim() }),
   };
 }

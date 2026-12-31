@@ -54,7 +54,7 @@ export interface ProviderSpec {
   /** Turns the token reply into the token set to keep, such as Meta's swap for a long-lived token. */
   finishTokens?: (
     tokens: TokenSet,
-    ctx: { fetch: ProviderFetch; clientId: string; clientSecret: string },
+    context: { fetch: ProviderFetch; clientId: string; clientSecret: string },
   ) => Promise<TokenSet>;
   /** Who signed in. */
   identify: (tokens: TokenSet, fetch: ProviderFetch, reply: Record<string, unknown>) => Promise<Identity>;
@@ -62,18 +62,18 @@ export interface ProviderSpec {
   note: string;
 }
 
-const json = async (res: Response, what: string): Promise<Record<string, unknown>> => {
-  const text = await res.text();
+const json = async (response: Response, what: string): Promise<Record<string, unknown>> => {
+  const text = await response.text();
   let data: Record<string, unknown> = {};
   try {
     data = JSON.parse(text);
   } catch {
     // Not JSON.
   }
-  if (!res.ok) {
+  if (!response.ok) {
     const error = data.error as { message?: string } | string | undefined;
     const message = typeof error === "object" ? error?.message : error;
-    throw new Error(`${what} failed (${res.status}): ${message ?? text.slice(0, 200)}`);
+    throw new Error(`${what} failed (${response.status}): ${message ?? text.slice(0, 200)}`);
   }
   return data;
 };

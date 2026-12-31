@@ -92,12 +92,12 @@ export async function chatGemini(
       ...(request.schema ? { responseMimeType: "application/json", responseJsonSchema: request.schema } : {}),
     },
   };
-  const res = await guardedFetch(
+  const response = await guardedFetch(
     `${API}/${modelPath(request.model)}:streamGenerateContent?alt=sse`,
     { method: "POST", headers: headers(provider), body: JSON.stringify(body), signal },
     PROVIDER_POLICY,
   );
-  if (!res.ok) throw await failure(res, name(provider));
+  if (!response.ok) throw await failure(response, name(provider));
 
   const parts: Part[] = [];
   let text = "";
@@ -105,7 +105,7 @@ export async function chatGemini(
   let blocked = "";
   let model = request.model;
   const usage = { input: 0, output: 0 };
-  await readEvents(res, (data) => {
+  await readEvents(response, (data) => {
     let chunk: {
       candidates?: { content?: { parts?: Part[] }; finishReason?: string }[];
       promptFeedback?: { blockReason?: string };
@@ -163,13 +163,13 @@ export async function listGeminiModels(provider: ProviderConfig, signal: AbortSi
   const models: GeminiModel[] = [];
   let pageToken = "";
   do {
-    const res = await guardedFetch(
+    const response = await guardedFetch(
       `${API}/models?pageSize=1000${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`,
       { method: "GET", headers: headers(provider), signal },
       PROVIDER_POLICY,
     );
-    if (!res.ok) throw await failure(res, name(provider));
-    const data = (await res.json()) as { models?: GeminiModel[]; nextPageToken?: string };
+    if (!response.ok) throw await failure(response, name(provider));
+    const data = (await response.json()) as { models?: GeminiModel[]; nextPageToken?: string };
     models.push(...(data.models ?? []));
     pageToken = data.nextPageToken ?? "";
   } while (pageToken);
@@ -190,7 +190,7 @@ export async function embedGemini(
   const vectors: number[][] = [];
   for (let i = 0; i < texts.length; i += EMBED_BATCH) {
     const batch = texts.slice(i, i + EMBED_BATCH);
-    const res = await guardedFetch(
+    const response = await guardedFetch(
       `${API}/${modelPath(model)}:batchEmbedContents`,
       {
         method: "POST",
@@ -202,8 +202,8 @@ export async function embedGemini(
       },
       PROVIDER_POLICY,
     );
-    if (!res.ok) throw await failure(res, name(provider));
-    const data = (await res.json()) as { embeddings?: { values: number[] }[] };
+    if (!response.ok) throw await failure(response, name(provider));
+    const data = (await response.json()) as { embeddings?: { values: number[] }[] };
     vectors.push(...(data.embeddings ?? []).map((e) => e.values));
   }
   return { vectors, tokens: 0 };

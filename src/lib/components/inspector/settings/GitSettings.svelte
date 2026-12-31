@@ -15,7 +15,7 @@
     set,
   }: { nodeId: string; config: GitConfig; set: (patch: Partial<GitConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 
   type Provider = GitConfig["provider"];
   type Action = GitConfig["action"];
@@ -121,9 +121,9 @@
 
 <div class="row">
   <div class="field" style="flex: 0 0 130px">
-    <Label for={fid("provider")}>Provider</Label>
+    <Label for={inputId("provider")}>Provider</Label>
     <Choice
-      id={fid("provider")}
+      id={inputId("provider")}
       value={git.provider}
       options={[
         { value: "github", label: "GitHub" },
@@ -134,15 +134,17 @@
     />
   </div>
   <div class="field">
-    <Label for={fid("git-action")}>Action</Label>
-    <Choice id={fid("git-action")} value={git.action} options={actions} onchange={(v) => set({ action: v })} />
+    <Label for={inputId("git-action")}>Action</Label>
+    <Choice id={inputId("git-action")} value={git.action} options={actions} onchange={(v) => set({ action: v })} />
   </div>
 </div>
 {#if !phab}
   <div class="field">
-    <Label for={fid("repo")}>{git.provider === "github" ? "Repository (owner/name)" : "Project (group/name)"}</Label>
+    <Label for={inputId("repo")}>
+      {git.provider === "github" ? "Repository (owner/name)" : "Project (group/name)"}
+    </Label>
     <Input
-      id={fid("repo")}
+      id={inputId("repo")}
       value={git.repo}
       oninput={(e) => set({ repo: value(e) })}
       placeholder="octocat/hello-world"
@@ -152,9 +154,9 @@
 {#if git.action === "get-file"}
   <div class="row">
     <div class="field">
-      <Label for={fid("path")}>File path</Label>
+      <Label for={inputId("path")}>File path</Label>
       <Input
-        id={fid("path")}
+        id={inputId("path")}
         class="mono"
         value={git.path}
         oninput={(e) => set({ path: value(e) })}
@@ -162,16 +164,16 @@
       />
     </div>
     <div class="field" style="flex: 0 0 120px">
-      <Label for={fid("ref")}>Branch or tag</Label>
-      <Input id={fid("ref")} value={git.ref} oninput={(e) => set({ ref: value(e) })} placeholder="default" />
+      <Label for={inputId("ref")}>Branch or tag</Label>
+      <Input id={inputId("ref")} value={git.ref} oninput={(e) => set({ ref: value(e) })} placeholder="default" />
     </div>
   </div>
 {/if}
 {#if git.action === "get-pr" || commenting || updating || merging}
   <div class="field">
-    <Label for={fid("number")}>{numberLabel}</Label>
+    <Label for={inputId("number")}>{numberLabel}</Label>
     <Input
-      id={fid("number")}
+      id={inputId("number")}
       value={git.number}
       oninput={(e) => set({ number: value(e) })}
       placeholder={`${numberExample} or {{input}}`}
@@ -180,9 +182,9 @@
 {/if}
 {#if creating && phab}
   <div class="field">
-    <Label for={fid("diff")}>Diff</Label>
+    <Label for={inputId("diff")}>Diff</Label>
     <Textarea
-      id={fid("diff")}
+      id={inputId("diff")}
       class="mono"
       rows={4}
       value={git.diff}
@@ -191,9 +193,9 @@
     />
   </div>
   <div class="field">
-    <Label for={fid("test-plan")}>Test plan</Label>
+    <Label for={inputId("test-plan")}>Test plan</Label>
     <Textarea
-      id={fid("test-plan")}
+      id={inputId("test-plan")}
       rows={2}
       value={git.testPlan}
       oninput={(e) => set({ testPlan: value(e) })}
@@ -201,9 +203,9 @@
     />
   </div>
   <div class="field">
-    <Label for={fid("repo-phid")}>Repository PHID (optional)</Label>
+    <Label for={inputId("repo-phid")}>Repository PHID (optional)</Label>
     <Input
-      id={fid("repo-phid")}
+      id={inputId("repo-phid")}
       class="mono"
       value={git.repo}
       oninput={(e) => set({ repo: value(e) })}
@@ -214,9 +216,9 @@
 {#if creating && !phab}
   <div class="row">
     <div class="field">
-      <Label for={fid("source-branch")}>Branch with the changes</Label>
+      <Label for={inputId("source-branch")}>Branch with the changes</Label>
       <Input
-        id={fid("source-branch")}
+        id={inputId("source-branch")}
         class="mono"
         value={git.sourceBranch}
         oninput={(e) => set({ sourceBranch: value(e) })}
@@ -224,9 +226,9 @@
       />
     </div>
     <div class="field">
-      <Label for={fid("target-branch")}>Merge into</Label>
+      <Label for={inputId("target-branch")}>Merge into</Label>
       <Input
-        id={fid("target-branch")}
+        id={inputId("target-branch")}
         class="mono"
         value={git.targetBranch}
         oninput={(e) => set({ targetBranch: value(e) })}
@@ -237,9 +239,9 @@
 {/if}
 {#if git.action === "create-issue" || creating || updating}
   <div class="field">
-    <Label for={fid("title")}>{updating ? "New title" : "Title"}</Label>
+    <Label for={inputId("title")}>{updating ? "New title" : "Title"}</Label>
     <Input
-      id={fid("title")}
+      id={inputId("title")}
       value={git.title}
       oninput={(e) => set({ title: value(e) })}
       placeholder={updating ? "unchanged" : ""}
@@ -249,18 +251,18 @@
 {#if merging}
   <div class="row">
     <div class="field">
-      <Label for={fid("merge-method")}>Merge method</Label>
+      <Label for={inputId("merge-method")}>Merge method</Label>
       <Choice
-        id={fid("merge-method")}
+        id={inputId("merge-method")}
         value={git.mergeMethod}
         options={mergeMethods}
         onchange={(mergeMethod) => set({ mergeMethod })}
       />
     </div>
     <div class="field">
-      <Label for={fid("commit-title")}>Commit message (optional)</Label>
+      <Label for={inputId("commit-title")}>Commit message (optional)</Label>
       <Input
-        id={fid("commit-title")}
+        id={inputId("commit-title")}
         value={git.title}
         oninput={(e) => set({ title: value(e) })}
         placeholder={`${git.provider === "github" ? "GitHub" : "GitLab"}'s default`}
@@ -276,11 +278,11 @@
 {/if}
 {#if git.action === "create-issue" || commenting || creating || updating}
   <div class="field">
-    <Label for={fid("git-body")}>
+    <Label for={inputId("git-body")}>
       {bodyLabel}
     </Label>
     <Textarea
-      id={fid("git-body")}
+      id={inputId("git-body")}
       class="mono"
       rows={5}
       value={git.body}
@@ -291,7 +293,7 @@
 {/if}
 {#if creating && !phab}
   <CheckField
-    id={fid("draft")}
+    id={inputId("draft")}
     label={`Open as a draft ${request}`}
     checked={git.draft}
     onchange={(draft) => set({ draft })}
@@ -301,9 +303,9 @@
   <div class="row">
     {#if !phab}
       <div class="field">
-        <Label for={fid("target-branch")}>New target branch</Label>
+        <Label for={inputId("target-branch")}>New target branch</Label>
         <Input
-          id={fid("target-branch")}
+          id={inputId("target-branch")}
           class="mono"
           value={git.targetBranch}
           oninput={(e) => set({ targetBranch: value(e) })}
@@ -312,9 +314,9 @@
       </div>
     {/if}
     <div class="field">
-      <Label for={fid("pr-state")}>State</Label>
+      <Label for={inputId("pr-state")}>State</Label>
       <Choice
-        id={fid("pr-state")}
+        id={inputId("pr-state")}
         value={git.state || "keep"}
         options={stateOptions}
         onchange={(v) => set({ state: v === "keep" ? "" : v })}
@@ -325,13 +327,13 @@
 {/if}
 <div class="row">
   <div class="field">
-    <Label for={fid("token")}>Token secret</Label>
-    <Input id={fid("token")} class="mono" value={git.tokenSecret} oninput={(e) => set({ tokenSecret: value(e) })} />
+    <Label for={inputId("token")}>Token secret</Label>
+    <Input id={inputId("token")} class="mono" value={git.tokenSecret} oninput={(e) => set({ tokenSecret: value(e) })} />
   </div>
   <div class="field">
-    <Label for={fid("base")}>{phab ? "Server URL" : "API URL (self-hosted)"}</Label>
+    <Label for={inputId("base")}>{phab ? "Server URL" : "API URL (self-hosted)"}</Label>
     <Input
-      id={fid("base")}
+      id={inputId("base")}
       value={git.baseUrl}
       oninput={(e) => set({ baseUrl: value(e) })}
       placeholder={API_URL_EXAMPLES[git.provider]}

@@ -7,11 +7,11 @@ import type { NetPolicy } from "#lib/server/security/network-guard.ts";
 const toolName = (server: string, tool: string) => `${server}__${tool}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64);
 
 /** Waits for a person to approve a call to a server marked "ask first"; a rejection throws. */
-async function approve(server: string, tool: string, input: Record<string, unknown>, ctx: ToolContext) {
-  if (!ctx.askApproval) {
+async function approve(server: string, tool: string, input: Record<string, unknown>, context: ToolContext) {
+  if (!context.askApproval) {
     throw new Error(`Calls to the MCP server "${server}" need approval, which isn't available here.`);
   }
-  const decision = await ctx.askApproval(
+  const decision = await context.askApproval(
     `Claude wants to call the tool "${tool}" of the MCP server "${server}" with:\n\n${JSON.stringify(input, null, 2)}`,
   );
   if (!decision.approved) {
@@ -50,9 +50,9 @@ export async function mcpAgentTools(
           typeof input === "object" && input !== null && !Array.isArray(input)
             ? { ok: true, value: input as Record<string, unknown> }
             : { ok: false, error: "The input must be a JSON object." },
-        run: async (input, ctx) => {
-          if (ctx.config.mcpAsk.includes(server)) await approve(server, tool.name, input, ctx);
-          return clip(await callTool(server, tool.name, input, { signal: ctx.signal, policy: ctx.policy }));
+        run: async (input, context) => {
+          if (context.config.mcpAsk.includes(server)) await approve(server, tool.name, input, context);
+          return clip(await callTool(server, tool.name, input, { signal: context.signal, policy: context.policy }));
         },
       });
     }
@@ -100,7 +100,7 @@ function readResourceTool(
       typeof input === "object" && input !== null && typeof (input as { uri?: unknown }).uri === "string"
         ? { ok: true, value: input as Record<string, unknown> }
         : { ok: false, error: '"uri" is required.' },
-    run: async (input, ctx) =>
-      clip(await readResource(server, String(input.uri), { signal: ctx.signal, policy: ctx.policy })),
+    run: async (input, context) =>
+      clip(await readResource(server, String(input.uri), { signal: context.signal, policy: context.policy })),
   };
 }

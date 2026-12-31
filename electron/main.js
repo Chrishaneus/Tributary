@@ -94,9 +94,9 @@ async function startServer() {
 
   // Imported only now: the server reads its settings when it loads.
   const { handler } = await loadHandler();
-  const server = createServer((req, res) => {
-    req.headers["x-forwarded-proto"] = "http";
-    handler(req, res);
+  const server = createServer((request, response) => {
+    request.headers["x-forwarded-proto"] = "http";
+    handler(request, response);
   });
   // The last launch's port, so the window's address (and the drafts kept for it) stays the same;
   // any free port when that one is taken.
@@ -114,14 +114,14 @@ async function startServer() {
 
 /** Signs in with the launch password and gives the session cookie to the window's browser session. */
 async function signIn(url, password) {
-  const res = await fetch(`${url}/login`, {
+  const response = await fetch(`${url}/login`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", origin: url },
     body: new URLSearchParams({ password, next: "/" }),
     redirect: "manual",
   });
-  const cookie = res.headers.getSetCookie().find((c) => c.startsWith("workflow_session="));
-  if (!cookie) throw new Error(`Signing in to the app's server failed (HTTP ${res.status}).`);
+  const cookie = response.headers.getSetCookie().find((c) => c.startsWith("workflow_session="));
+  if (!cookie) throw new Error(`Signing in to the app's server failed (HTTP ${response.status}).`);
   const value = cookie.split(";")[0].slice("workflow_session=".length);
   await session.defaultSession.cookies.set({ url, name: "workflow_session", value, httpOnly: true });
 }

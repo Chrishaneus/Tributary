@@ -12,13 +12,13 @@
     set,
   }: { nodeId: string; config: SortConfig; set: (patch: Partial<SortConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("sort-field")}>Sort by field (optional)</Label>
+  <Label for={inputId("sort-field")}>Sort by field (optional)</Label>
   <Input
-    id={fid("sort-field")}
+    id={inputId("sort-field")}
     value={sort.field}
     oninput={(e) => set({ field: value(e) })}
     placeholder="the items themselves"
@@ -26,9 +26,9 @@
 </div>
 <div class="row">
   <div class="field">
-    <Label for={fid("order")}>Order</Label>
+    <Label for={inputId("order")}>Order</Label>
     <Choice
-      id={fid("order")}
+      id={inputId("order")}
       value={sort.order}
       options={[
         { value: "asc", label: "Smallest first (A→Z)" },
@@ -38,9 +38,9 @@
     />
   </div>
   <div class="field">
-    <Label for={fid("compare")}>Compare as</Label>
+    <Label for={inputId("compare")}>Compare as</Label>
     <Choice
-      id={fid("compare")}
+      id={inputId("compare")}
       value={sort.compareAs}
       options={[
         { value: "auto", label: "Automatic" },

@@ -3,7 +3,7 @@ import type { Workflow } from "#lib/common/types.ts";
 import type { RunSummary } from "#lib/server/engine/run-workflow.ts";
 import { handleMcpMessage, resultText, workflowTools, type McpServerDeps } from "#lib/server/mcp/server.ts";
 
-const wf = (id: string, name: string, enabled = true, description = ""): Workflow => ({
+const workflow = (id: string, name: string, enabled = true, description = ""): Workflow => ({
   id,
   name,
   description,
@@ -13,10 +13,10 @@ const wf = (id: string, name: string, enabled = true, description = ""): Workflo
 });
 
 const workflows = [
-  wf("b", "Summarize text", true, "Summarizes text."),
-  wf("a", "Summarize text!", true),
-  wf("c", "Private", false),
-  { ...wf("d", "Never offered"), mcp: undefined },
+  workflow("b", "Summarize text", true, "Summarizes text."),
+  workflow("a", "Summarize text!", true),
+  workflow("c", "Private", false),
+  { ...workflow("d", "Never offered"), mcp: undefined },
 ];
 const runs: { id: string; input: string }[] = [];
 const deps: McpServerDeps = {
@@ -175,7 +175,7 @@ describe("building workflows over MCP", () => {
       create: async (raw) => {
         created.push(raw);
         return (raw as { name?: string }).name === "Good"
-          ? { ok: true, workflow: { ...wf("wf-new", "Good"), mcp: undefined } }
+          ? { ok: true, workflow: { ...workflow("wf-new", "Good"), mcp: undefined } }
           : { ok: false, problems: ["Add a trigger node to start the workflow."] };
       },
     },
@@ -207,6 +207,6 @@ describe("building workflows over MCP", () => {
   });
 
   it("keeps a workflow named like a builder tool from taking its name", () => {
-    expect(workflowTools([wf("x", "create workflow")]).map((t) => t.name)).not.toContain("create_workflow");
+    expect(workflowTools([workflow("x", "create workflow")]).map((t) => t.name)).not.toContain("create_workflow");
   });
 });

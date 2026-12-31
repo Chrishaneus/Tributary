@@ -98,13 +98,13 @@ const workflowArb = fc.record(
 );
 
 /** Checks a parsed workflow has only the fields and types the app expects. */
-function expectWellFormed(wf: Workflow) {
-  expect(Object.keys(wf).sort()).toEqual(
-    ["id", "name", "description", "nodes", "edges", "schedule", "mcp"].filter((k) => k in wf).sort(),
+function expectWellFormed(workflow: Workflow) {
+  expect(Object.keys(workflow).sort()).toEqual(
+    ["id", "name", "description", "nodes", "edges", "schedule", "mcp"].filter((k) => k in workflow).sort(),
   );
-  expect(typeof wf.id).toBe("string");
-  expect(wf.name.trim()).not.toBe("");
-  for (const node of wf.nodes) {
+  expect(typeof workflow.id).toBe("string");
+  expect(workflow.name.trim()).not.toBe("");
+  for (const node of workflow.nodes) {
     expect(node.id).toMatch(/^[\w-]{1,80}$/);
     expect(Number.isFinite(node.position.x) && Number.isFinite(node.position.y)).toBe(true);
     const defaults = NODE_DEFAULTS[node.data.kind].config as unknown as Record<string, unknown>;
@@ -118,7 +118,7 @@ function expectWellFormed(wf: Workflow) {
       }
     }
   }
-  for (const edge of wf.edges) {
+  for (const edge of workflow.edges) {
     expect(typeof edge.source).toBe("string");
     expect(typeof edge.target).toBe("string");
   }
@@ -179,9 +179,9 @@ describe("parseWorkflow with random input", () => {
     );
     fc.assert(
       fc.property(fc.constantFrom(...cases), anything, ({ preset, i, key }, value) => {
-        const { category: _category, ...wf } = structuredClone(preset);
-        (wf.nodes[i].data.config as unknown as Record<string, unknown>)[key] = value;
-        const result = parse(JSON.parse(JSON.stringify(wf)));
+        const { category: _category, ...workflow } = structuredClone(preset);
+        (workflow.nodes[i].data.config as unknown as Record<string, unknown>)[key] = value;
+        const result = parse(JSON.parse(JSON.stringify(workflow)));
         if (!(result instanceof SchemaError)) expectWellFormed(result);
       }),
       RUNS,

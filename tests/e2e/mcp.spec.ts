@@ -192,8 +192,8 @@ test("offers a saved workflow to MCP clients, which can run it", async ({ page, 
   } finally {
     // Deleting needs a same-site request.
     const saved = await page.evaluate(() => fetch("/api/workflows").then((r) => r.json()));
-    for (const wf of saved as { id: string }[]) {
-      await page.evaluate((wfId) => fetch(`/api/workflows/${wfId}`, { method: "DELETE" }), wf.id);
+    for (const workflow of saved as { id: string }[]) {
+      await page.evaluate((workflowId) => fetch(`/api/workflows/${workflowId}`, { method: "DELETE" }), workflow.id);
     }
   }
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
-import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.ts";
+import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
 const signal = () => new AbortController().signal;
 
@@ -8,11 +8,11 @@ describe("Wait node", () => {
   it("passes its input on after the wait", async () => {
     vi.useFakeTimers();
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("w", "wait", { seconds: 3 }), node("o", "output")],
       [edge("t", "w"), edge("w", "o")],
     );
-    const done = runWorkflow(wf, "later", r.emit, signal());
+    const done = runWorkflow(workflow, "later", r.emit, signal());
     await vi.advanceTimersByTimeAsync(2999);
     expect(r.statusOf("o")).toBeUndefined();
     await vi.advanceTimersByTimeAsync(1);
@@ -24,8 +24,8 @@ describe("Wait node", () => {
   it("stops waiting when the run is cancelled", async () => {
     const controller = new AbortController();
     const r = recorder();
-    const wf = workflow([node("t", "trigger"), node("w", "wait", { seconds: 3600 })], [edge("t", "w")]);
-    const done = runWorkflow(wf, "x", r.emit, controller.signal);
+    const workflow = makeWorkflow([node("t", "trigger"), node("w", "wait", { seconds: 3600 })], [edge("t", "w")]);
+    const done = runWorkflow(workflow, "x", r.emit, controller.signal);
     setTimeout(() => controller.abort(), 20);
     await done;
     expect(r.end()).toMatchObject({ ok: false, error: "Run cancelled." });

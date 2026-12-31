@@ -12,14 +12,14 @@
     set,
   }: { nodeId: string; config: MergeConfig; set: (patch: Partial<MergeConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="row">
   <div class="field">
-    <Label for={fid("merge-mode")}>Combine as</Label>
+    <Label for={inputId("merge-mode")}>Combine as</Label>
     <Choice
-      id={fid("merge-mode")}
+      id={inputId("merge-mode")}
       value={merge.mode}
       options={[
         { value: "object", label: "JSON object, by input name" },
@@ -31,9 +31,9 @@
   </div>
   {#if merge.mode === "text"}
     <div class="field" style="flex: 0 0 110px">
-      <Label for={fid("merge-separator")}>Separator</Label>
+      <Label for={inputId("merge-separator")}>Separator</Label>
       <Input
-        id={fid("merge-separator")}
+        id={inputId("merge-separator")}
         value={merge.separator.replaceAll("\n", "\\n")}
         oninput={(e) => set({ separator: value(e).replaceAll("\\n", "\n") })}
       />

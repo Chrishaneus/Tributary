@@ -71,11 +71,13 @@ export async function runGit(
       headers["Content-Type"] = "application/json";
       body = JSON.stringify(call.body);
     }
-    const res = await guardedFetch(base + call.path, { method: call.method, headers, body, signal }, policy);
-    const text = await res.text();
-    if (!res.ok) {
-      const hint = failureHint(res.status, r.action);
-      throw new Error(`${provider.name} answered ${res.status}.${hint} ${withoutToken(text, token).slice(0, 200)}`);
+    const response = await guardedFetch(base + call.path, { method: call.method, headers, body, signal }, policy);
+    const text = await response.text();
+    if (!response.ok) {
+      const hint = failureHint(response.status, r.action);
+      throw new Error(
+        `${provider.name} answered ${response.status}.${hint} ${withoutToken(text, token).slice(0, 200)}`,
+      );
     }
     return text;
   };

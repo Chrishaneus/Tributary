@@ -29,14 +29,14 @@ async function direct(
   path: string,
   init: { method?: string; body?: string; target?: string } = {},
 ) {
-  const res = await client.fetch(`${ENDPOINT}${path}`, {
+  const response = await client.fetch(`${ENDPOINT}${path}`, {
     method: init.method ?? "GET",
     body: init.body,
     headers: init.target ? { "content-type": "application/x-amz-json-1.0", "x-amz-target": init.target } : {},
     aws: { service, region: "us-east-1" },
   });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`${path} answered ${res.status}: ${text}`);
+  const text = await response.text();
+  if (!response.ok) throw new Error(`${path} answered ${response.status}: ${text}`);
   return text;
 }
 

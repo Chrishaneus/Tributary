@@ -56,8 +56,8 @@ test("the server refuses requests that don't come from the window", async () => 
   const url = new URL(page.url()).origin;
   expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
   // A request without the window's session cookie, as another program on this machine would send.
-  const res = await fetch(`${url}/api/workflows`, { redirect: "manual" });
-  expect([302, 303, 401]).toContain(res.status);
+  const response = await fetch(`${url}/api/workflows`, { redirect: "manual" });
+  expect([302, 303, 401]).toContain(response.status);
 });
 
 test("sends links to other sites to the default browser instead of opening them in the app", async () => {

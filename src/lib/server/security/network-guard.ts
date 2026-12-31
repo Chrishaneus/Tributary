@@ -100,14 +100,14 @@ export async function guardedFetch(
 
   for (let hop = 0; ; hop++) {
     await assertAllowed(url, policy, lookup);
-    const res = await fetch(url, { method, headers, body, signal: init.signal, redirect: "manual" });
-    const location = res.headers.get("location");
-    if (![301, 302, 303, 307, 308].includes(res.status) || !location) return res;
+    const response = await fetch(url, { method, headers, body, signal: init.signal, redirect: "manual" });
+    const location = response.headers.get("location");
+    if (![301, 302, 303, 307, 308].includes(response.status) || !location) return response;
     if (hop >= MAX_REDIRECTS) throw new Error(`Stopped after ${MAX_REDIRECTS} redirects.`);
 
     url = new URL(location, url);
     // Like browsers: 303, and 301/302 after a POST, continue as a GET without a body.
-    if (res.status === 303 || ((res.status === 301 || res.status === 302) && method === "POST")) {
+    if (response.status === 303 || ((response.status === 301 || response.status === 302) && method === "POST")) {
       method = "GET";
       body = undefined;
     }

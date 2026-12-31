@@ -72,12 +72,12 @@ let loadingProviders: Promise<void> | undefined;
 let loading: Record<string, Promise<void>> = {};
 
 /** A reply's JSON, or an error with the server's message. */
-async function jsonOf<T>(res: Response): Promise<T> {
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { message?: string };
-    throw new Error(body.message ?? `${res.status} ${res.statusText}`);
+async function jsonOf<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { message?: string };
+    throw new Error(body.message ?? `${response.status} ${response.statusText}`);
   }
-  return res.json() as Promise<T>;
+  return response.json() as Promise<T>;
 }
 
 /**
@@ -87,7 +87,7 @@ async function jsonOf<T>(res: Response): Promise<T> {
 export function loadProviders(force = false): Promise<void> {
   if (force) loadingProviders = undefined;
   loadingProviders ??= fetch("/api/providers")
-    .then((res) => jsonOf<{ default: string; resolvedDefault: string; providers: ProviderSummary[] }>(res))
+    .then((response) => jsonOf<{ default: string; resolvedDefault: string; providers: ProviderSummary[] }>(response))
     .then((data) => {
       const changedDefault = data.resolvedDefault !== providers.resolvedDefault;
       Object.assign(providers, {
@@ -121,7 +121,7 @@ export function loadModels(providerId = ""): Promise<void> {
   let pending = loading[key];
   if (!pending) {
     pending = fetch(`/api/models${id ? `?provider=${encodeURIComponent(id)}` : ""}`)
-      .then((res) => jsonOf<ModelList>(res))
+      .then((response) => jsonOf<ModelList>(response))
       .then((list) => {
         if (!id || id === providers.resolvedDefault) {
           if (list.models.length || !providerOf(id)?.claude) Object.assign(modelList, list);

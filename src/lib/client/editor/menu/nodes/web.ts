@@ -2,9 +2,9 @@ import type { NodeMenuItems } from "#lib/client/editor/menu/node-context.ts";
 import { openUrlEntry } from "#lib/client/editor/menu/nodes/shared.ts";
 import type { GitConfig } from "#lib/common/types.ts";
 
-export const browserItems: NodeMenuItems<"browser"> = (ctx) => [openUrlEntry(ctx, ctx.config.url)];
+export const browserItems: NodeMenuItems<"browser"> = (context) => [openUrlEntry(context, context.config.url)];
 
-export const rssItems: NodeMenuItems<"rss"> = (ctx) => [openUrlEntry(ctx, ctx.config.url, "Open feed")];
+export const rssItems: NodeMenuItems<"rss"> = (context) => [openUrlEntry(context, context.config.url, "Open feed")];
 
 /** The task or revision a Phabricator node names (T12, D34), or "" when its number isn't one. */
 function phabricatorObject(number: string, action: GitConfig["action"]): string {
@@ -35,10 +35,10 @@ export function repositoryUrl(config: GitConfig): string {
   return `${web}/${config.repo.trim()}`;
 }
 
-export const gitItems: NodeMenuItems<"git"> = (ctx) => [
+export const gitItems: NodeMenuItems<"git"> = (context) => [
   openUrlEntry(
-    ctx,
-    repositoryUrl(ctx.config),
-    ctx.config.provider === "phabricator" ? "Open on Phabricator" : "Open repository",
+    context,
+    repositoryUrl(context.config),
+    context.config.provider === "phabricator" ? "Open on Phabricator" : "Open repository",
   ),
 ];

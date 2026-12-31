@@ -19,13 +19,13 @@
     onopendraft: (draft: Draft) => void;
     ondiscarddraft: (draft: Draft) => void;
     /** Right-click (or the menu key) on a saved workflow or a never-saved draft. */
-    onworkflowmenu: (event: MouseEvent, wf: Workflow) => void;
+    onworkflowmenu: (event: MouseEvent, workflow: Workflow) => void;
     ondraftmenu: (event: MouseEvent, draft: Draft) => void;
     onaddnode: (kind: NodeKind) => void;
     /** Opens the workflow generator. */
     ongenerate: () => void;
-    onopen: (wf: Workflow) => void;
-    ondelete: (wf: Workflow) => void;
+    onopen: (workflow: Workflow) => void;
+    ondelete: (workflow: Workflow) => void;
     onopenpreset: (preset: Preset) => void;
   }
 
@@ -83,7 +83,7 @@
   let workflowSearch = $state("");
   const shownSaved = $derived.by(() => {
     const matches = matcher(workflowSearch);
-    return saved.filter((wf) => matches(wf.name, wf.description));
+    return saved.filter((workflow) => matches(workflow.name, workflow.description));
   });
   /** Saved workflows with a draft, by id: marked in the list, and opening one offers the draft. */
   const draftOf = $derived(new Map(drafts.map((d) => [d.workflow.id, d])));
@@ -183,23 +183,23 @@
         <p class="hint">No saved workflow matches "{workflowSearch}".</p>
       {/if}
       <ul class="list">
-        {#each shownSaved as wf (wf.id)}
-          <li class:active={wf.id === currentId}>
+        {#each shownSaved as workflow (workflow.id)}
+          <li class:active={workflow.id === currentId}>
             <Button
               variant="ghost"
               size="sm"
               class="saved-name h-auto min-w-0 flex-1 justify-start truncate px-1 font-normal"
-              onclick={() => onopen(wf)}
-              oncontextmenu={(e) => onworkflowmenu(e, wf)}
-              title={wf.description}
-              aria-current={wf.id === currentId ? "true" : undefined}
+              onclick={() => onopen(workflow)}
+              oncontextmenu={(e) => onworkflowmenu(e, workflow)}
+              title={workflow.description}
+              aria-current={workflow.id === currentId ? "true" : undefined}
             >
-              <span class="truncate">{wf.name}</span>
-              {#if draftOf.has(wf.id)}
+              <span class="truncate">{workflow.name}</span>
+              {#if draftOf.has(workflow.id)}
                 <span
                   class="draft-badge"
                   title="Has unsaved changes from {draftTime(
-                    draftOf.get(wf.id)!.savedAt,
+                    draftOf.get(workflow.id)!.savedAt,
                   )}. Open it to restore or discard them."
                 >
                   draft
@@ -210,9 +210,9 @@
               variant="ghost"
               size="icon-xs"
               class="delete-saved"
-              onclick={() => ondelete(wf)}
+              onclick={() => ondelete(workflow)}
               title="Delete workflow"
-              aria-label="Delete {wf.name}"
+              aria-label="Delete {workflow.name}"
             >
               <X />
             </Button>

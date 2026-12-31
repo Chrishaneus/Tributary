@@ -16,14 +16,14 @@
     set,
   }: { nodeId: string; config: TikTokConfig; set: (patch: Partial<TikTokConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<AccountField id={fid("account")} provider="tiktok" value={tt.account} onchange={(account) => set({ account })} />
+<AccountField id={inputId("account")} provider="tiktok" value={tt.account} onchange={(account) => set({ account })} />
 <div class="field">
-  <Label for={fid("tt-url")}>Video address</Label>
+  <Label for={inputId("tt-url")}>Video address</Label>
   <Input
-    id={fid("tt-url")}
+    id={inputId("tt-url")}
     class="mono"
     value={tt.videoUrl}
     oninput={(e) => set({ videoUrl: value(e) })}
@@ -31,13 +31,13 @@
   />
 </div>
 <div class="field">
-  <Label for={fid("tt-title")}>Caption</Label>
-  <Textarea id={fid("tt-title")} rows={3} value={tt.title} oninput={(e) => set({ title: value(e) })} />
+  <Label for={inputId("tt-title")}>Caption</Label>
+  <Textarea id={inputId("tt-title")} rows={3} value={tt.title} oninput={(e) => set({ title: value(e) })} />
 </div>
 <div class="field">
-  <Label for={fid("tt-privacy")}>Who can see it</Label>
+  <Label for={inputId("tt-privacy")}>Who can see it</Label>
   <Choice
-    id={fid("tt-privacy")}
+    id={inputId("tt-privacy")}
     value={tt.privacy}
     options={[
       { value: "SELF_ONLY", label: "Only me" },
@@ -49,7 +49,7 @@
   />
 </div>
 <CheckField
-  id={fid("tt-comments")}
+  id={inputId("tt-comments")}
   label="Turn comments off"
   checked={tt.disableComment}
   onchange={(v) => set({ disableComment: v })}

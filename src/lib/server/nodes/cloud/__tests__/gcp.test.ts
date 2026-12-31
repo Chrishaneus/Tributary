@@ -36,24 +36,26 @@ function verifiedClaims(assertion: string): Record<string, unknown> {
 }
 
 beforeAll(async () => {
-  server = createServer(async (req, res) => {
+  server = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(chunk as Buffer);
+    for await (const chunk of request) chunks.push(chunk as Buffer);
     const body = Buffer.concat(chunks).toString();
-    if (req.url === "/token") {
+    if (request.url === "/token") {
       const form = new URLSearchParams(body);
       try {
         const claims = verifiedClaims(form.get("assertion")!);
         tokenRequests.push({ grant: form.get("grant_type"), ...claims });
         const token = claims.scope ? { access_token: "access-token-1", expires_in: 3599 } : { id_token: "id-token-1" };
-        res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(token));
+        response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(token));
       } catch {
-        res.writeHead(400).end(JSON.stringify({ error: "invalid_grant", error_description: "Invalid JWT Signature." }));
+        response
+          .writeHead(400)
+          .end(JSON.stringify({ error: "invalid_grant", error_description: "Invalid JWT Signature." }));
       }
       return;
     }
-    seen.push({ method: req.method!, url: req.url!, headers: req.headers, body });
-    res.writeHead(reply.status, { "content-type": "application/json", ...reply.headers }).end(reply.body);
+    seen.push({ method: request.method!, url: request.url!, headers: request.headers, body });
+    response.writeHead(reply.status, { "content-type": "application/json", ...reply.headers }).end(reply.body);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

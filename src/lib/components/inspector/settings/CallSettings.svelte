@@ -14,7 +14,7 @@
     set,
   }: { nodeId: string; config: CallConfig; set: (patch: Partial<CallConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 
   let saved = $state<{ id: string; name: string }[]>([]);
   let loadError = $state("");
@@ -34,15 +34,15 @@
 </script>
 
 <div class="field">
-  <Label for={fid("workflow")}>Workflow</Label>
-  <Choice id={fid("workflow")} value={call.workflowId} {options} onchange={(v) => set({ workflowId: v })} />
+  <Label for={inputId("workflow")}>Workflow</Label>
+  <Choice id={inputId("workflow")} value={call.workflowId} {options} onchange={(v) => set({ workflowId: v })} />
 </div>
 {#if loadError}
   <p class="hint">Couldn't list the saved workflows: {loadError}</p>
 {/if}
 <div class="field">
-  <Label for={fid("input")}>Input</Label>
-  <Textarea id={fid("input")} class="mono" rows={3} value={call.input} oninput={(e) => set({ input: value(e) })} />
+  <Label for={inputId("input")}>Input</Label>
+  <Textarea id={inputId("input")} class="mono" rows={3} value={call.input} oninput={(e) => set({ input: value(e) })} />
   <PlaceholderHelp />
 </div>
 <p class="hint">

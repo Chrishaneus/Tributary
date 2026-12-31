@@ -7,7 +7,7 @@ import type { RunContext } from "#lib/server/engine/types.ts";
 const list = vi.hoisted(() => ({ value: { models: [], source: "builtin" } as ModelList }));
 vi.mock("#lib/server/claude/models.ts", () => ({ listModels: async () => list.value }));
 
-const ctx = (defaultModel?: string, outputs: Record<string, string> = {}) =>
+const context = (defaultModel?: string, outputs: Record<string, string> = {}) =>
   ({ outputs: new Map(Object.entries(outputs)), workflow: { id: "w", name: "W", defaultModel } }) as RunContext;
 
 beforeEach(() => {
@@ -32,26 +32,26 @@ describe("renderWithFields", () => {
 describe("nodeModel", () => {
   it("takes a model from the input, checked against the account's list", async () => {
     list.value = { models: [{ id: "claude-haiku-5-5", label: "Claude Haiku 5.5" }], source: "api" };
-    expect(await nodeModel("{{input.model}}", ctx(), '{"model": "claude-haiku-5-5"}')).toBe("claude-haiku-5-5");
-    await expect(nodeModel("{{input.model}}", ctx(), '{"model": "claude-opus-1"}')).rejects.toThrow(
+    expect(await nodeModel("{{input.model}}", context(), '{"model": "claude-haiku-5-5"}')).toBe("claude-haiku-5-5");
+    await expect(nodeModel("{{input.model}}", context(), '{"model": "claude-opus-1"}')).rejects.toThrow(
       'The model "claude-opus-1" (from {{input.model}}) isn\'t one this account can use. Use a model id such as claude-haiku-5-5.',
     );
   });
 
   it("only checks the shape of a model id when the account's list isn't known", async () => {
-    expect(await nodeModel("{{input.model}}", ctx(), '{"model": "claude-opus-4-8"}')).toBe("claude-opus-4-8");
-    await expect(nodeModel("{{input.model}}", ctx(), '{"model": "gpt-5; rm -rf /"}')).rejects.toThrow(
+    expect(await nodeModel("{{input.model}}", context(), '{"model": "claude-opus-4-8"}')).toBe("claude-opus-4-8");
+    await expect(nodeModel("{{input.model}}", context(), '{"model": "gpt-5; rm -rf /"}')).rejects.toThrow(
       "isn't one this account can use",
     );
   });
 
   it("falls back to the defaults when the field is empty", async () => {
-    expect(await nodeModel("{{input.model}}", ctx("claude-sonnet-5-5"), "{}")).toBe("claude-sonnet-5-5");
+    expect(await nodeModel("{{input.model}}", context("claude-sonnet-5-5"), "{}")).toBe("claude-sonnet-5-5");
   });
 
   it("doesn't look at the list for a model chosen in the settings", async () => {
     list.value = { models: [], source: "api" };
-    expect(await nodeModel("claude-anything", ctx())).toBe("claude-anything");
-    expect(await nodeModel("", ctx("claude-sonnet-5-5"))).toBe("claude-sonnet-5-5");
+    expect(await nodeModel("claude-anything", context())).toBe("claude-anything");
+    expect(await nodeModel("", context("claude-sonnet-5-5"))).toBe("claude-sonnet-5-5");
   });
 });

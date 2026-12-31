@@ -14,7 +14,7 @@
     set,
   }: { nodeId: string; config: GcpConfig; set: (patch: Partial<GcpConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
   const storage = $derived(gcp.action.startsWith("gcs-"));
   const hasContent = $derived(
     gcp.action === "gcs-put" || gcp.action === "pubsub-publish" || (gcp.action === "run-call" && gcp.method === "POST"),
@@ -28,9 +28,9 @@
 </script>
 
 <div class="field">
-  <Label for={fid("gcp-action")}>Action</Label>
+  <Label for={inputId("gcp-action")}>Action</Label>
   <Choice
-    id={fid("gcp-action")}
+    id={inputId("gcp-action")}
     value={gcp.action}
     options={[
       { value: "gcs-get", label: "Cloud Storage: read a file" },
@@ -44,15 +44,15 @@
 </div>
 {#if storage}
   <div class="field">
-    <Label for={fid("gcp-bucket")}>Bucket</Label>
-    <Input id={fid("gcp-bucket")} class="mono" value={gcp.bucket} oninput={(e) => set({ bucket: value(e) })} />
+    <Label for={inputId("gcp-bucket")}>Bucket</Label>
+    <Input id={inputId("gcp-bucket")} class="mono" value={gcp.bucket} oninput={(e) => set({ bucket: value(e) })} />
   </div>
   <div class="field">
-    <Label for={fid("gcp-object")}>
+    <Label for={inputId("gcp-object")}>
       {gcp.action === "gcs-list" ? "Folder (empty for the top)" : "Object (file path)"}
     </Label>
     <Input
-      id={fid("gcp-object")}
+      id={inputId("gcp-object")}
       class="mono"
       value={gcp.object}
       oninput={(e) => set({ object: value(e) })}
@@ -62,9 +62,9 @@
 {:else if gcp.action === "run-call"}
   <div class="row">
     <div class="field" style="flex: 0 0 96px">
-      <Label for={fid("gcp-method")}>Method</Label>
+      <Label for={inputId("gcp-method")}>Method</Label>
       <Choice
-        id={fid("gcp-method")}
+        id={inputId("gcp-method")}
         value={gcp.method}
         options={[
           { value: "POST", label: "POST" },
@@ -74,9 +74,9 @@
       />
     </div>
     <div class="field">
-      <Label for={fid("gcp-url")}>URL</Label>
+      <Label for={inputId("gcp-url")}>URL</Label>
       <Input
-        id={fid("gcp-url")}
+        id={inputId("gcp-url")}
         class="mono"
         value={gcp.url}
         oninput={(e) => set({ url: value(e) })}
@@ -86,9 +86,9 @@
   </div>
 {:else}
   <div class="field">
-    <Label for={fid("gcp-topic")}>Topic</Label>
+    <Label for={inputId("gcp-topic")}>Topic</Label>
     <Input
-      id={fid("gcp-topic")}
+      id={inputId("gcp-topic")}
       class="mono"
       value={gcp.topic}
       oninput={(e) => set({ topic: value(e) })}
@@ -98,9 +98,9 @@
 {/if}
 {#if hasContent}
   <div class="field">
-    <Label for={fid("gcp-content")}>{contentLabel}</Label>
+    <Label for={inputId("gcp-content")}>{contentLabel}</Label>
     <Textarea
-      id={fid("gcp-content")}
+      id={inputId("gcp-content")}
       class="mono"
       rows={5}
       value={gcp.content}
@@ -111,13 +111,13 @@
 <PlaceholderHelp />
 
 <div class="field">
-  <Label for={fid("gcp-key")}>Service account key secret</Label>
-  <Input id={fid("gcp-key")} class="mono" value={gcp.keySecret} oninput={(e) => set({ keySecret: value(e) })} />
+  <Label for={inputId("gcp-key")}>Service account key secret</Label>
+  <Input id={inputId("gcp-key")} class="mono" value={gcp.keySecret} oninput={(e) => set({ keySecret: value(e) })} />
 </div>
 <div class="field">
-  <Label for={fid("gcp-endpoint")}>Endpoint (optional)</Label>
+  <Label for={inputId("gcp-endpoint")}>Endpoint (optional)</Label>
   <Input
-    id={fid("gcp-endpoint")}
+    id={inputId("gcp-endpoint")}
     class="mono"
     value={gcp.endpoint}
     oninput={(e) => set({ endpoint: value(e) })}

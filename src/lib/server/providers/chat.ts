@@ -62,8 +62,8 @@ export class ProviderError extends Error {
 export const PROVIDER_POLICY: NetPolicy = { blockPrivate: false, allowedHosts: [] };
 
 /** Reads a server-sent events body, calling `onData` with each event's data. */
-export async function readEvents(res: Response, onData: (data: string) => void): Promise<void> {
-  if (!res.body) return;
+export async function readEvents(response: Response, onData: (data: string) => void): Promise<void> {
+  if (!response.body) return;
   const decoder = new TextDecoder();
   let buffer = "";
   const flush = (block: string) => {
@@ -74,7 +74,7 @@ export async function readEvents(res: Response, onData: (data: string) => void):
       .join("\n");
     if (data) onData(data);
   };
-  for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+  for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
     buffer += decoder.decode(chunk, { stream: true });
     let end: RegExpExecArray | null;
     while ((end = /\r?\n\r?\n/.exec(buffer))) {
@@ -93,8 +93,8 @@ function failureHint(status: number): string {
 }
 
 /** The error message of a failed reply: the provider's own words when it gives them. */
-export async function failure(res: Response, name: string): Promise<ProviderError> {
-  const text = await res.text().catch(() => "");
+export async function failure(response: Response, name: string): Promise<ProviderError> {
+  const text = await response.text().catch(() => "");
   let message = text.slice(0, 300);
   try {
     const data = JSON.parse(text) as { error?: { message?: string } | string; message?: string };
@@ -103,8 +103,8 @@ export async function failure(res: Response, name: string): Promise<ProviderErro
     // Not JSON.
   }
   return new ProviderError(
-    `${name} refused the request (${res.status}): ${message}${failureHint(res.status)}`,
-    res.status,
+    `${name} refused the request (${response.status}): ${message}${failureHint(response.status)}`,
+    response.status,
   );
 }
 

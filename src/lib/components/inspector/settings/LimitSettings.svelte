@@ -12,18 +12,24 @@
     set,
   }: { nodeId: string; config: LimitConfig; set: (patch: Partial<LimitConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="row">
   <div class="field">
-    <Label for={fid("take")}>Keep</Label>
-    <Input id={fid("take")} type="number" min="1" value={limit.take} oninput={(e) => set({ take: Number(value(e)) })} />
+    <Label for={inputId("take")}>Keep</Label>
+    <Input
+      id={inputId("take")}
+      type="number"
+      min="1"
+      value={limit.take}
+      oninput={(e) => set({ take: Number(value(e)) })}
+    />
   </div>
   <div class="field">
-    <Label for={fid("from")}>Items from the</Label>
+    <Label for={inputId("from")}>Items from the</Label>
     <Choice
-      id={fid("from")}
+      id={inputId("from")}
       value={limit.from}
       options={[
         { value: "start", label: "start" },
@@ -33,8 +39,14 @@
     />
   </div>
   <div class="field">
-    <Label for={fid("skip")}>After skipping</Label>
-    <Input id={fid("skip")} type="number" min="0" value={limit.skip} oninput={(e) => set({ skip: Number(value(e)) })} />
+    <Label for={inputId("skip")}>After skipping</Label>
+    <Input
+      id={inputId("skip")}
+      type="number"
+      min="0"
+      value={limit.skip}
+      oninput={(e) => set({ skip: Number(value(e)) })}
+    />
   </div>
 </div>
 <p class="hint">

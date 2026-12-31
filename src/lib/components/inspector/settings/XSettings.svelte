@@ -15,14 +15,14 @@
     set,
   }: { nodeId: string; config: XConfig; set: (patch: Partial<XConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<AccountField id={fid("account")} provider="x" value={x.account} onchange={(account) => set({ account })} />
+<AccountField id={inputId("account")} provider="x" value={x.account} onchange={(account) => set({ account })} />
 <div class="field">
-  <Label for={fid("x-action")}>Action</Label>
+  <Label for={inputId("x-action")}>Action</Label>
   <Choice
-    id={fid("x-action")}
+    id={inputId("x-action")}
     value={x.action}
     options={[
       { value: "post", label: "Post" },
@@ -34,15 +34,15 @@
 </div>
 {#if x.action === "reply"}
   <div class="field">
-    <Label for={fid("x-reply-to")}>Post to reply to (id or address)</Label>
-    <Input id={fid("x-reply-to")} class="mono" value={x.replyTo} oninput={(e) => set({ replyTo: value(e) })} />
+    <Label for={inputId("x-reply-to")}>Post to reply to (id or address)</Label>
+    <Input id={inputId("x-reply-to")} class="mono" value={x.replyTo} oninput={(e) => set({ replyTo: value(e) })} />
   </div>
 {/if}
 {#if x.action === "mentions"}
   <div class="field">
-    <Label for={fid("x-max")}>How many</Label>
+    <Label for={inputId("x-max")}>How many</Label>
     <Input
-      id={fid("x-max")}
+      id={inputId("x-max")}
       type="number"
       min="5"
       max="100"
@@ -53,8 +53,8 @@
   <p class="hint">Outputs a JSON list of posts (id, text, author, time and address), newest first.</p>
 {:else}
   <div class="field">
-    <Label for={fid("x-text")}>Text</Label>
-    <Textarea id={fid("x-text")} rows={4} value={x.text} oninput={(e) => set({ text: value(e) })} />
+    <Label for={inputId("x-text")}>Text</Label>
+    <Textarea id={inputId("x-text")} rows={4} value={x.text} oninput={(e) => set({ text: value(e) })} />
   </div>
   <PlaceholderHelp />
   <p class="hint">

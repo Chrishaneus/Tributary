@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { decide, listApprovals, waitForApproval } from "#lib/server/approvals.ts";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
-import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.ts";
+import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
 const details = { workflowId: "wf", workflowName: "Flow", nodeId: "a", nodeLabel: "Check", message: "OK?" };
 
@@ -37,8 +37,8 @@ describe("waitForApproval", () => {
 });
 
 describe("Approval node", () => {
-  const wf = () =>
-    workflow(
+  const workflow = () =>
+    makeWorkflow(
       [
         node("t", "trigger"),
         node("a", "approval", { message: "Send {{input}}?" }),
@@ -57,7 +57,7 @@ describe("Approval node", () => {
     [false, "no", "yes"],
   ])("approved=%s continues down %s and skips %s", async (approved, taken, skipped) => {
     const r = recorder();
-    const done = runWorkflow(wf(), "the report", r.emit, new AbortController().signal);
+    const done = runWorkflow(workflow(), "the report", r.emit, new AbortController().signal);
     await vi.waitFor(() => expect(r.events.some((e) => e.type === "node-waiting")).toBe(true));
     const waiting = r.events.find((e) => e.type === "node-waiting") as { approvalId: string; message: string };
     expect(waiting.message).toBe("Send the report?");

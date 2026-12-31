@@ -113,13 +113,13 @@ export class RunSession {
         this.#write(`${label} started`);
         break;
       case "node-delta": {
-        const prev = runState[event.nodeId] ?? { status: "running", output: "" };
-        runState[event.nodeId] = { ...prev, output: prev.output + event.text };
+        const previous = runState[event.nodeId] ?? { status: "running", output: "" };
+        runState[event.nodeId] = { ...previous, output: previous.output + event.text };
         break;
       }
       case "node-thinking": {
-        const prev = runState[event.nodeId] ?? { status: "running", output: "" };
-        runState[event.nodeId] = { ...prev, thinking: (prev.thinking ?? "") + event.text };
+        const previous = runState[event.nodeId] ?? { status: "running", output: "" };
+        runState[event.nodeId] = { ...previous, thinking: (previous.thinking ?? "") + event.text };
         break;
       }
       case "node-end":
@@ -157,8 +157,8 @@ export class RunSession {
         this.#write(`${label}: ${event.text}`);
         break;
       case "node-tool-call": {
-        const prev = runState[event.nodeId] ?? { status: "running", output: "" };
-        runState[event.nodeId] = { ...prev, toolCalls: [...(prev.toolCalls ?? []), event.call] };
+        const previous = runState[event.nodeId] ?? { status: "running", output: "" };
+        runState[event.nodeId] = { ...previous, toolCalls: [...(previous.toolCalls ?? []), event.call] };
         this.log = [...this.log, toolCallEntry(label, event.call, now())];
         break;
       }

@@ -40,9 +40,9 @@ export async function runWorkflow(workflow: Workflow, input: string, approve?: b
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ workflow, input }),
   });
-  const res = await (run.POST as unknown as (e: unknown) => Promise<Response>)({ request });
+  const response = await (run.POST as unknown as (e: unknown) => Promise<Response>)({ request });
   const events: RunEvent[] = [];
-  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
   let pending = "";
   for (;;) {
     const { done, value } = await reader.read();

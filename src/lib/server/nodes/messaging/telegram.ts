@@ -22,7 +22,7 @@ async function botCall(
   signal: AbortSignal,
   what: string,
 ): Promise<unknown> {
-  const res = await guardedFetch(
+  const response = await guardedFetch(
     `https://api.telegram.org/bot${token}/${method}`,
     {
       method: "POST",
@@ -32,15 +32,15 @@ async function botCall(
     },
     policy,
   );
-  const text = await res.text();
+  const text = await response.text();
   let data: BotReply;
   try {
     data = JSON.parse(text) as BotReply;
   } catch {
-    data = { ok: false, error_code: res.status, description: text.slice(0, 200) };
+    data = { ok: false, error_code: response.status, description: text.slice(0, 200) };
   }
   if (data.ok) return data.result;
-  const code = data.error_code ?? res.status;
+  const code = data.error_code ?? response.status;
   const description = data.description ?? "no reason given";
   let hint = "";
   if (code === 401 || code === 404) {

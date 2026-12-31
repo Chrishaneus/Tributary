@@ -36,7 +36,7 @@ export async function runAgentWithClaudeLogin(
   task: string,
   system: string,
   tools: AgentTool[],
-  ctx: ToolContext,
+  context: ToolContext,
   callbacks: AgentCallbacks,
   describeCall: (name: string, input: Record<string, unknown>) => string,
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
@@ -46,7 +46,7 @@ export async function runAgentWithClaudeLogin(
     tools: tools.map((t) =>
       tool(t.definition.name, t.definition.description ?? "", shapeOf(t.definition.input_schema), async (args) => {
         const call = { type: "tool_use", id: "", name: t.definition.name, input: args, caller: { type: "direct" } };
-        const { result, ok } = await runToolCall(tools, call as Anthropic.Beta.BetaToolUseBlock, ctx);
+        const { result, ok } = await runToolCall(tools, call as Anthropic.Beta.BetaToolUseBlock, context);
         const text = String(result.content);
         const record = toolCallRecord(t.definition.name, ok, args, text);
         toolCalls.push(record);
@@ -66,8 +66,8 @@ export async function runAgentWithClaudeLogin(
     maxTurns: config.maxTurns,
     builtinTools: web,
     ...(tools.length ? { mcpServers: { [SERVER]: server } } : {}),
-    canUseTool: allowOnly([...web, ...tools.map((t) => PREFIX + t.definition.name)], ctx.policy),
-    signal: ctx.signal,
+    canUseTool: allowOnly([...web, ...tools.map((t) => PREFIX + t.definition.name)], context.policy),
+    signal: context.signal,
     onText: callbacks.onText,
     onToolUse: (name, input) => callbacks.onProgress(describeCall(name.replace(PREFIX, ""), input)),
   });

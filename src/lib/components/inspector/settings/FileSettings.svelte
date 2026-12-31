@@ -14,13 +14,13 @@
     set,
   }: { nodeId: string; config: FileConfig; set: (patch: Partial<FileConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("file-action")}>Action</Label>
+  <Label for={inputId("file-action")}>Action</Label>
   <Choice
-    id={fid("file-action")}
+    id={inputId("file-action")}
     value={file.action}
     options={[
       { value: "read", label: "Read a file" },
@@ -32,9 +32,9 @@
   />
 </div>
 <div class="field">
-  <Label for={fid("file-path")}>{file.action === "list" ? "Folder (empty for the top)" : "File path"}</Label>
+  <Label for={inputId("file-path")}>{file.action === "list" ? "Folder (empty for the top)" : "File path"}</Label>
   <Input
-    id={fid("file-path")}
+    id={inputId("file-path")}
     class="mono"
     value={file.path}
     oninput={(e) => set({ path: value(e) })}
@@ -43,9 +43,9 @@
 </div>
 {#if file.action === "write" || file.action === "append"}
   <div class="field">
-    <Label for={fid("file-content")}>Content</Label>
+    <Label for={inputId("file-content")}>Content</Label>
     <Textarea
-      id={fid("file-content")}
+      id={inputId("file-content")}
       class="mono"
       rows={5}
       value={file.content}

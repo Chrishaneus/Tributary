@@ -22,11 +22,16 @@ let reply: { status: number; headers?: Record<string, string>; body: string | Bu
 let server: Server;
 let endpoint: string;
 beforeAll(async () => {
-  server = createServer(async (req, res) => {
+  server = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(chunk as Buffer);
-    seen.push({ method: req.method!, url: req.url!, headers: req.headers, body: Buffer.concat(chunks).toString() });
-    res.writeHead(reply.status, reply.headers ?? {}).end(reply.body);
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    seen.push({
+      method: request.method!,
+      url: request.url!,
+      headers: request.headers,
+      body: Buffer.concat(chunks).toString(),
+    });
+    response.writeHead(reply.status, reply.headers ?? {}).end(reply.body);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -57,16 +62,16 @@ describe("AWS node, S3", () => {
     expect(result.text).toBe("a,b\n1,2\n");
     expect(result.meta).toMatchObject({ bucket: "reports", bytes: 8, contentType: "text/csv" });
 
-    const [req] = seen;
-    expect(req.method).toBe("GET");
-    expect(req.url).toBe("/reports/2026/day%20one.csv");
-    expect(req.headers.authorization).toMatch(
+    const [request] = seen;
+    expect(request.method).toBe("GET");
+    expect(request.url).toBe("/reports/2026/day%20one.csv");
+    expect(request.headers.authorization).toMatch(
       /^AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE\/\d{8}\/eu-west-1\/s3\/aws4_request, SignedHeaders=[^,]*x-amz-date[^,]*, Signature=[0-9a-f]{64}$/,
     );
     // S3 takes an unsigned body hash over HTTPS; a GET has no body anyway.
-    expect(req.headers["x-amz-content-sha256"]).toMatch(/^([0-9a-f]{64}|UNSIGNED-PAYLOAD)$/);
+    expect(request.headers["x-amz-content-sha256"]).toMatch(/^([0-9a-f]{64}|UNSIGNED-PAYLOAD)$/);
     // The secret key itself is never sent.
-    expect(JSON.stringify(req)).not.toContain("wJalrXUtnFEMI");
+    expect(JSON.stringify(request)).not.toContain("wJalrXUtnFEMI");
   });
 
   it("sends the session token when one is set", async () => {

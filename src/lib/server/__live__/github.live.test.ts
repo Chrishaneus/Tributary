@@ -37,7 +37,7 @@ const git = async (patch: Partial<GitRequest>) => {
 
 /** Calls GitHub's API directly, for setting up and cleaning up around the node. */
 async function api(path: string, init: { method?: string; body?: unknown } = {}) {
-  const res = await fetch(`${API}/repos/${REPO}${path}`, {
+  const response = await fetch(`${API}/repos/${REPO}${path}`, {
     method: init.method ?? "GET",
     headers: {
       Authorization: `Bearer ${process.env[`SECRET_${TOKEN_SECRET}`]}`,
@@ -47,8 +47,10 @@ async function api(path: string, init: { method?: string; body?: unknown } = {})
     },
     ...(init.body ? { body: JSON.stringify(init.body) } : {}),
   });
-  if (!res.ok) throw new Error(`${init.method ?? "GET"} ${path} answered ${res.status}: ${await res.text()}`);
-  return res.status === 204 ? null : res.json();
+  if (!response.ok) {
+    throw new Error(`${init.method ?? "GET"} ${path} answered ${response.status}: ${await response.text()}`);
+  }
+  return response.status === 204 ? null : response.json();
 }
 
 const branches: string[] = [];

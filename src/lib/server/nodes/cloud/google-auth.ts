@@ -74,7 +74,7 @@ export async function googleToken(
   if (cached && cached.expires > Date.now()) return cached.token;
 
   const claim = "scope" in want ? { scope: want.scope } : { target_audience: want.audience };
-  const res = await guardedFetch(
+  const response = await guardedFetch(
     key.token_uri,
     {
       method: "POST",
@@ -87,7 +87,7 @@ export async function googleToken(
     },
     policy,
   );
-  const text = await res.text();
+  const text = await response.text();
   let data: {
     access_token?: string;
     id_token?: string;
@@ -101,10 +101,10 @@ export async function googleToken(
     data = {};
   }
   const token = "scope" in want ? data.access_token : data.id_token;
-  if (!res.ok || !token) {
+  if (!response.ok || !token) {
     const reason = data.error_description || data.error || text.slice(0, 200);
     throw new Error(
-      `Google refused the service account's sign-in (${res.status}): ${reason}. Check that the key is current and not deleted.`,
+      `Google refused the service account's sign-in (${response.status}): ${reason}. Check that the key is current and not deleted.`,
     );
   }
   const lifetime = (data.expires_in ?? 3600) * 1000;

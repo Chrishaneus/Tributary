@@ -14,15 +14,15 @@
     set,
   }: { nodeId: string; config: DatabaseConfig; set: (patch: Partial<DatabaseConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
   const marker = $derived(db.engine === "postgres" ? "$1, $2…" : "?");
 </script>
 
 <div class="row">
   <div class="field" style="flex: 0 0 120px">
-    <Label for={fid("engine")}>Database</Label>
+    <Label for={inputId("engine")}>Database</Label>
     <Choice
-      id={fid("engine")}
+      id={inputId("engine")}
       value={db.engine}
       options={[
         { value: "postgres", label: "Postgres" },
@@ -33,9 +33,9 @@
   </div>
   {#if db.engine === "postgres"}
     <div class="field">
-      <Label for={fid("connection")}>Connection secret</Label>
+      <Label for={inputId("connection")}>Connection secret</Label>
       <Input
-        id={fid("connection")}
+        id={inputId("connection")}
         class="mono"
         value={db.connectionSecret}
         oninput={(e) => set({ connectionSecret: value(e) })}
@@ -43,9 +43,9 @@
     </div>
   {:else}
     <div class="field">
-      <Label for={fid("sqlite-file")}>Database file</Label>
+      <Label for={inputId("sqlite-file")}>Database file</Label>
       <Input
-        id={fid("sqlite-file")}
+        id={inputId("sqlite-file")}
         class="mono"
         value={db.sqlitePath}
         oninput={(e) => set({ sqlitePath: value(e) })}
@@ -55,9 +55,9 @@
   {/if}
 </div>
 <div class="field">
-  <Label for={fid("query")}>SQL</Label>
+  <Label for={inputId("query")}>SQL</Label>
   <Textarea
-    id={fid("query")}
+    id={inputId("query")}
     class="mono"
     rows={6}
     spellcheck={false}
@@ -66,13 +66,13 @@
   />
 </div>
 <div class="field">
-  <Label for={fid("params")}>Parameters, one per line (for {marker})</Label>
-  <Textarea id={fid("params")} class="mono" rows={3} value={db.params} oninput={(e) => set({ params: value(e) })} />
+  <Label for={inputId("params")}>Parameters, one per line (for {marker})</Label>
+  <Textarea id={inputId("params")} class="mono" rows={3} value={db.params} oninput={(e) => set({ params: value(e) })} />
 </div>
 <div class="field">
-  <Label for={fid("max-rows")}>At most this many rows</Label>
+  <Label for={inputId("max-rows")}>At most this many rows</Label>
   <Input
-    id={fid("max-rows")}
+    id={inputId("max-rows")}
     type="number"
     min="1"
     max={MAX_DB_ROWS}

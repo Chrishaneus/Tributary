@@ -17,7 +17,7 @@
     set,
   }: { nodeId: string; config: ClassifyConfig; set: (patch: Partial<ClassifyConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 
   // What the model the node runs with supports.
   const info = $derived(modelInfo(effectiveModel(cls.model, cls.provider), cls.provider));
@@ -26,13 +26,13 @@
 </script>
 
 <ProviderField
-  id={fid("provider")}
+  id={inputId("provider")}
   value={cls.provider}
   onchange={(provider) => set({ provider, model: "", fallbackModel: "" })}
 />
-<ModelField id={fid("model")} provider={cls.provider} value={cls.model} onchange={(model) => set({ model })} />
+<ModelField id={inputId("model")} provider={cls.provider} value={cls.model} onchange={(model) => set({ model })} />
 <ModelField
-  id={fid("fallback-model")}
+  id={inputId("fallback-model")}
   provider={cls.provider}
   label="Fallback model"
   value={cls.fallbackModel}
@@ -41,14 +41,14 @@
 />
 <p class="hint">Tried when the model is overloaded or no longer offered, after any retries.</p>
 <div class="field">
-  <Label for={fid("text")}>Text to classify</Label>
-  <Textarea id={fid("text")} class="mono" rows={3} value={cls.text} oninput={(e) => set({ text: value(e) })} />
+  <Label for={inputId("text")}>Text to classify</Label>
+  <Textarea id={inputId("text")} class="mono" rows={3} value={cls.text} oninput={(e) => set({ text: value(e) })} />
   <PlaceholderHelp />
 </div>
 <div class="field">
-  <Label for={fid("categories")}>Categories, one per line</Label>
+  <Label for={inputId("categories")}>Categories, one per line</Label>
   <Textarea
-    id={fid("categories")}
+    id={inputId("categories")}
     class="mono"
     rows={Math.max(3, cls.categories.length + 1)}
     value={cls.categories.join("\n")}
@@ -61,9 +61,9 @@
   />
 </div>
 <div class="field">
-  <Label for={fid("instructions")}>Instructions</Label>
+  <Label for={inputId("instructions")}>Instructions</Label>
   <Textarea
-    id={fid("instructions")}
+    id={inputId("instructions")}
     class="mono"
     rows={3}
     value={cls.instructions}
@@ -73,9 +73,9 @@
 </div>
 {#if features?.effort !== false}
   <div class="field">
-    <Label for={fid("effort")}>Effort</Label>
+    <Label for={inputId("effort")}>Effort</Label>
     <Choice
-      id={fid("effort")}
+      id={inputId("effort")}
       value={cls.effort}
       options={effortOptions(info, cls.effort)}
       onchange={(v) => set({ effort: v })}

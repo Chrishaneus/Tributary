@@ -23,7 +23,7 @@
     set,
   }: { nodeId: string; config: McpConfig; set: (patch: Partial<McpConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 
   let servers = $state<McpServerInfo[] | null>(null);
   let file = $state("");
@@ -140,9 +140,9 @@
 {:else}
   <div class="row">
     <div class="field">
-      <Label for={fid("mcp-server")}>Server</Label>
+      <Label for={inputId("mcp-server")}>Server</Label>
       <Choice
-        id={fid("mcp-server")}
+        id={inputId("mcp-server")}
         value={mcp.server}
         placeholder={servers ? "Pick a server" : "Loading…"}
         options={(servers ?? []).map((s) => ({
@@ -153,15 +153,15 @@
       />
     </div>
     <div class="field">
-      <Label for={fid("mcp-action")}>Action</Label>
-      <Choice id={fid("mcp-action")} value={mcp.action} options={ACTIONS} onchange={(action) => set({ action })} />
+      <Label for={inputId("mcp-action")}>Action</Label>
+      <Choice id={inputId("mcp-action")} value={mcp.action} options={ACTIONS} onchange={(action) => set({ action })} />
     </div>
   </div>
   {#if mcp.action === "tool"}
     <div class="field">
-      <Label for={fid("mcp-tool")}>Tool</Label>
+      <Label for={inputId("mcp-tool")}>Tool</Label>
       <Choice
-        id={fid("mcp-tool")}
+        id={inputId("mcp-tool")}
         value={mcp.tool}
         placeholder={listPlaceholder(tools, "tool")}
         options={(tools ?? []).map((t) => ({ value: t.name, label: t.name }))}
@@ -170,9 +170,9 @@
     </div>
   {:else if mcp.action === "prompt"}
     <div class="field">
-      <Label for={fid("mcp-prompt")}>Prompt</Label>
+      <Label for={inputId("mcp-prompt")}>Prompt</Label>
       <Choice
-        id={fid("mcp-prompt")}
+        id={inputId("mcp-prompt")}
         value={mcp.prompt}
         placeholder={listPlaceholder(prompts, "prompt")}
         options={(prompts ?? []).map((p) => ({ value: p.name, label: p.title ?? p.name }))}
@@ -182,9 +182,9 @@
   {:else}
     {#if resources?.length}
       <div class="field">
-        <Label for={fid("mcp-resource")}>Resource</Label>
+        <Label for={inputId("mcp-resource")}>Resource</Label>
         <Choice
-          id={fid("mcp-resource")}
+          id={inputId("mcp-resource")}
           value={resource ? mcp.uri : ""}
           placeholder="Pick one, or enter a URI below"
           options={resources.map((r) => ({
@@ -198,9 +198,9 @@
       <p class="hint">This server lists no resources; enter a URI it knows.</p>
     {/if}
     <div class="field">
-      <Label for={fid("mcp-uri")}>Resource URI</Label>
+      <Label for={inputId("mcp-uri")}>Resource URI</Label>
       <Input
-        id={fid("mcp-uri")}
+        id={inputId("mcp-uri")}
         class="mono"
         value={mcp.uri}
         oninput={(e) => set({ uri: value(e) })}
@@ -235,7 +235,7 @@
 {#if mcp.action !== "resource"}
   <div class="field">
     <div class="label-row">
-      <Label for={fid("mcp-arguments")}>Arguments (JSON)</Label>
+      <Label for={inputId("mcp-arguments")}>Arguments (JSON)</Label>
       {#if picked && params.length}
         <Button variant="ghost" size="xs" onclick={() => set({ arguments: starterArguments() })}>
           Fill in from the {mcp.action}
@@ -243,7 +243,7 @@
       {/if}
     </div>
     <Textarea
-      id={fid("mcp-arguments")}
+      id={inputId("mcp-arguments")}
       class="mono"
       rows={5}
       value={mcp.arguments}
@@ -253,9 +253,9 @@
   </div>
 {/if}
 <div class="field">
-  <Label for={fid("mcp-timeout")}>Time limit (seconds, 0 for 2 minutes)</Label>
+  <Label for={inputId("mcp-timeout")}>Time limit (seconds, 0 for 2 minutes)</Label>
   <Input
-    id={fid("mcp-timeout")}
+    id={inputId("mcp-timeout")}
     type="number"
     min="0"
     max="3600"

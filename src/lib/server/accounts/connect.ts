@@ -98,10 +98,10 @@ async function tokenRequest(
   fetch: ProviderFetch,
 ): Promise<{ tokens: TokenSet; reply: Record<string, unknown> }> {
   const { clientId, clientSecret } = appCredentials(spec);
-  let res: Response;
+  let response: Response;
   if (spec.clientAuth === "query") {
     const params = new URLSearchParams({ ...form, client_id: clientId, client_secret: clientSecret });
-    res = await fetch(`${spec.tokenUrl}?${params}`);
+    response = await fetch(`${spec.tokenUrl}?${params}`);
   } else {
     const body = new URLSearchParams(
       spec.clientAuth === "body" ? { ...form, [spec.clientIdParam]: clientId, client_secret: clientSecret } : form,
@@ -113,21 +113,21 @@ async function tokenRequest(
     if (spec.clientAuth === "basic") {
       headers.authorization = `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`;
     }
-    res = await fetch(spec.tokenUrl, { method: "POST", headers, body: body.toString() });
+    response = await fetch(spec.tokenUrl, { method: "POST", headers, body: body.toString() });
   }
-  const text = await res.text();
+  const text = await response.text();
   let reply: Record<string, unknown> = {};
   try {
     reply = JSON.parse(text);
   } catch {
     // Not JSON.
   }
-  if (!res.ok || typeof reply.access_token !== "string") {
+  if (!response.ok || typeof reply.access_token !== "string") {
     const reason =
       reply.error_description ?? (reply.error as { message?: string })?.message ?? reply.error ?? text.slice(0, 200);
     // The secret must never show, even if a network quotes the request back.
     throw new Error(
-      `${spec.name} refused the sign-in (${res.status}): ${String(reason).replaceAll(clientSecret, "[the app secret]")}`,
+      `${spec.name} refused the sign-in (${response.status}): ${String(reason).replaceAll(clientSecret, "[the app secret]")}`,
     );
   }
   return {
@@ -260,7 +260,7 @@ export async function accountCall(
   policy: NetPolicy,
   signal: AbortSignal,
   what: string,
-): Promise<{ res: Response; data: Record<string, unknown> }> {
+): Promise<{ response: Response; data: Record<string, unknown> }> {
   const headers: Record<string, string> = {
     authorization: `Bearer ${token}`,
     accept: "application/json",
@@ -274,30 +274,31 @@ export async function accountCall(
     headers["content-type"] = "application/x-www-form-urlencoded";
     body = new URLSearchParams(init.form).toString();
   }
-  const res = await guardedFetch(url, { method: init.method ?? "GET", headers, body, signal }, policy);
-  const text = await res.text();
+  const response = await guardedFetch(url, { method: init.method ?? "GET", headers, body, signal }, policy);
+  const text = await response.text();
   let data: Record<string, unknown> = {};
   try {
     data = text ? JSON.parse(text) : {};
   } catch {
     // Not JSON.
   }
-  if (!res.ok) {
+  if (!response.ok) {
     const error = data.error as { message?: string } | string | undefined;
     const detail =
       (typeof error === "object" ? error?.message : error) ??
       (data.detail as string) ??
       (data.message as string) ??
       text.slice(0, 200);
-    const hint = res.status === 401 ? " The sign-in may have been revoked; reconnect the account under Settings." : "";
+    const hint =
+      response.status === 401 ? " The sign-in may have been revoked; reconnect the account under Settings." : "";
     throw new AccountCallError(
-      `${what} failed (${res.status}): ${String(detail).replaceAll(token, "[the token]")}.${hint}`.replace(
+      `${what} failed (${response.status}): ${String(detail).replaceAll(token, "[the token]")}.${hint}`.replace(
         /\.\./g,
         ".",
       ),
-      res.status,
+      response.status,
       data,
     );
   }
-  return { res, data };
+  return { response, data };
 }

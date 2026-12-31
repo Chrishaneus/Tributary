@@ -12,14 +12,14 @@
     set,
   }: { nodeId: string; config: DateTimeConfig; set: (patch: Partial<DateTimeConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="row">
   <div class="field">
-    <Label for={fid("source")}>Start from</Label>
+    <Label for={inputId("source")}>Start from</Label>
     <Choice
-      id={fid("source")}
+      id={inputId("source")}
       value={dt.source}
       options={[
         { value: "now", label: "The current time" },
@@ -30,9 +30,9 @@
   </div>
   {#if dt.source === "input"}
     <div class="field">
-      <Label for={fid("date-field")}>JSON field (optional)</Label>
+      <Label for={inputId("date-field")}>JSON field (optional)</Label>
       <Input
-        id={fid("date-field")}
+        id={inputId("date-field")}
         value={dt.field}
         oninput={(e) => set({ field: value(e) })}
         placeholder="published"
@@ -42,18 +42,18 @@
 </div>
 <div class="row">
   <div class="field" style="flex: 0 0 90px">
-    <Label for={fid("shift")}>Shift by</Label>
+    <Label for={inputId("shift")}>Shift by</Label>
     <Input
-      id={fid("shift")}
+      id={inputId("shift")}
       type="number"
       value={dt.shiftAmount}
       oninput={(e) => set({ shiftAmount: Number(value(e)) })}
     />
   </div>
   <div class="field">
-    <Label for={fid("unit")}>Unit</Label>
+    <Label for={inputId("unit")}>Unit</Label>
     <Choice
-      id={fid("unit")}
+      id={inputId("unit")}
       value={dt.shiftUnit}
       options={(["minutes", "hours", "days", "weeks", "months"] as const).map((u) => ({ value: u, label: u }))}
       onchange={(v) => set({ shiftUnit: v })}
@@ -61,9 +61,9 @@
   </div>
 </div>
 <div class="field">
-  <Label for={fid("format")}>Output</Label>
+  <Label for={inputId("format")}>Output</Label>
   <Choice
-    id={fid("format")}
+    id={inputId("format")}
     value={dt.format}
     options={[
       { value: "datetime", label: "Date and time (December 16, 2026 at 9:30 AM)" },
@@ -78,17 +78,17 @@
 </div>
 <div class="row">
   <div class="field">
-    <Label for={fid("zone")}>Time zone</Label>
+    <Label for={inputId("zone")}>Time zone</Label>
     <Input
-      id={fid("zone")}
+      id={inputId("zone")}
       value={dt.timeZone}
       oninput={(e) => set({ timeZone: value(e) })}
       placeholder="server's (e.g. Europe/Oslo)"
     />
   </div>
   <div class="field" style="flex: 0 0 100px">
-    <Label for={fid("locale")}>Language</Label>
-    <Input id={fid("locale")} value={dt.locale} oninput={(e) => set({ locale: value(e) })} />
+    <Label for={inputId("locale")}>Language</Label>
+    <Input id={inputId("locale")} value={dt.locale} oninput={(e) => set({ locale: value(e) })} />
   </div>
 </div>
 <p class="hint">

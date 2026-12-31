@@ -3,7 +3,7 @@ import { SMTPServer } from "smtp-server";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { parseRecipients, sendEmail, type EmailRequest } from "#lib/server/nodes/email.ts";
-import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.ts";
+import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
 /** A local SMTP server that accepts any login and keeps what it receives. */
 const received: { from: string; to: string[]; data: string; user?: string }[] = [];
@@ -73,7 +73,7 @@ describe("Email node", () => {
   it("passes its input on in a workflow", async () => {
     useServer();
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("e", "email", { to: "ann@example.com", subject: "Re: {{input}}", body: "About {{input}}" }),
@@ -81,7 +81,7 @@ describe("Email node", () => {
       ],
       [edge("t", "e"), edge("e", "o")],
     );
-    await runWorkflow(wf, "invoice 7", r.emit, new AbortController().signal);
+    await runWorkflow(workflow, "invoice 7", r.emit, new AbortController().signal);
     expect(r.end().outputs.o).toBe("invoice 7");
     expect(received[0].data).toContain("Subject: Re: invoice 7");
   });

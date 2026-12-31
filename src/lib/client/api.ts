@@ -3,12 +3,12 @@ import type { ProviderConfig, ProvidersFile, ProviderSummary } from "#lib/common
 import type { McpServerSettings } from "#lib/common/mcp.ts";
 import type { PendingApproval, RunEvent, RunRecord, RunSummary, Workflow } from "#lib/common/types.ts";
 
-async function json<T>(res: Response): Promise<T> {
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.message ?? `${res.status} ${res.statusText}`);
+async function json<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.message ?? `${response.status} ${response.statusText}`);
   }
-  return res.json() as Promise<T>;
+  return response.json() as Promise<T>;
 }
 
 /** What the generator is doing: a status line, or the model's text as it arrives. */
@@ -24,14 +24,14 @@ async function streamedPost<T>(
   signal: AbortSignal | undefined,
   onEvent: (event: GenerateEvent) => void,
 ): Promise<T> {
-  const res = await fetch(url, {
+  const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
     body: JSON.stringify(body),
     signal,
   });
-  if (!res.ok || !res.body) return json<T>(res);
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  if (!response.ok || !response.body) return json<T>(response);
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   for (;;) {
     const { done, value } = await reader.read();
@@ -169,11 +169,11 @@ export const api = {
   listMcpPrompts: (server: string) =>
     fetch(`/api/mcp/${encodeURIComponent(server)}/prompts`).then((r) => json<McpPromptInfo[]>(r)),
   listWorkflows: () => fetch("/api/workflows").then((r) => json<Workflow[]>(r)),
-  saveWorkflow: (wf: Workflow) =>
-    fetch(`/api/workflows/${encodeURIComponent(wf.id)}`, {
+  saveWorkflow: (workflow: Workflow) =>
+    fetch(`/api/workflows/${encodeURIComponent(workflow.id)}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(wf),
+      body: JSON.stringify(workflow),
     }).then((r) => json<Workflow>(r)),
   setWebhook: (id: string, enabled: boolean) =>
     fetch(`/api/workflows/${encodeURIComponent(id)}/webhook`, {
@@ -198,10 +198,10 @@ export const api = {
       body: JSON.stringify({ approved, note }),
     }).then((r) => json<{ ok: true }>(r)),
   deleteWorkflow: async (id: string) => {
-    const res = await fetch(`/api/workflows/${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { message?: string };
-      throw new Error(body.message ?? `${res.status} ${res.statusText}`);
+    const response = await fetch(`/api/workflows/${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as { message?: string };
+      throw new Error(body.message ?? `${response.status} ${response.statusText}`);
     }
   },
   /** Connected social accounts (never their tokens), and which networks have an app set up. */
@@ -258,15 +258,15 @@ export async function runWorkflow(
   onEvent: (event: RunEvent) => void,
   signal: AbortSignal,
 ): Promise<void> {
-  const res = await fetch("/api/run", {
+  const response = await fetch("/api/run", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ workflow, input }),
     signal,
   });
-  if (!res.ok || !res.body) throw new Error(`Run failed to start: ${res.status} ${res.statusText}`);
+  if (!response.ok || !response.body) throw new Error(`Run failed to start: ${response.status} ${response.statusText}`);
 
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   for (;;) {
     const { value, done } = await reader.read();

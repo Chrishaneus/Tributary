@@ -70,7 +70,7 @@ export async function readFeed(
   if (!/^https?:\/\//i.test(url.trim())) {
     throw new Error(`The feed URL must start with http:// or https:// (got "${url}").`);
   }
-  const res = await guardedFetch(
+  const response = await guardedFetch(
     url.trim(),
     {
       method: "GET",
@@ -79,8 +79,8 @@ export async function readFeed(
     },
     policy,
   );
-  if (!res.ok) throw new Error(`The feed answered ${res.status} ${res.statusText}.`);
-  const xml = (await res.text()).slice(0, MAX_FEED_CHARS);
+  if (!response.ok) throw new Error(`The feed answered ${response.status} ${response.statusText}.`);
+  const xml = (await response.text()).slice(0, MAX_FEED_CHARS);
   const feed = parseFeed(xml, Math.min(Math.max(1, limit), MAX_FEED_ITEMS));
   return { text: JSON.stringify(feed.items, null, 2), meta: { feedTitle: feed.title, items: feed.items.length } };
 }

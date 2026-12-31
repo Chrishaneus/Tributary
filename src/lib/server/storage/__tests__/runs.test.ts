@@ -11,23 +11,23 @@ import {
   MAX_RUNS_PER_WORKFLOW,
 } from "#lib/server/storage/runs.ts";
 import { closeHistoryDb, JSON_BACKUP } from "#lib/server/storage/history-db.ts";
-import { node, workflow } from "#lib/testing/workflow-builders.ts";
+import { node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
-let tmp: string;
+let tempFolder: string;
 beforeAll(async () => {
-  tmp = await mkdtemp(path.join(tmpdir(), "runs-"));
-  process.env.RUNS_DIR = tmp;
+  tempFolder = await mkdtemp(path.join(tmpdir(), "runs-"));
+  process.env.RUNS_DIR = tempFolder;
 });
 afterAll(async () => {
   closeHistoryDb();
   delete process.env.RUNS_DIR;
-  await rm(tmp, { recursive: true, force: true });
+  await rm(tempFolder, { recursive: true, force: true });
 });
 
-const wf = { ...workflow([node("t", "trigger"), node("o", "output")], []), id: "wf-runs" };
+const workflow = { ...makeWorkflow([node("t", "trigger"), node("o", "output")], []), id: "wf-runs" };
 
 async function recordRun(ok: boolean, startedAt?: string) {
-  const recorder = createRunRecorder(wf, "in", "editor");
+  const recorder = createRunRecorder(workflow, "in", "editor");
   if (startedAt) recorder.record.startedAt = startedAt;
   recorder.observe({ type: "node-start", nodeId: "t" });
   recorder.observe({ type: "node-end", nodeId: "t", output: "in" });
@@ -48,7 +48,7 @@ describe("run history", () => {
   });
 
   it("records the branch each node took, including an error branch", async () => {
-    const recorder = createRunRecorder(wf, "in", "editor");
+    const recorder = createRunRecorder(workflow, "in", "editor");
     recorder.observe({ type: "node-end", nodeId: "if", output: "x", branch: "false" });
     recorder.observe({ type: "node-end", nodeId: "plain", output: "x" });
     recorder.observe({ type: "node-error", nodeId: "c", error: "overloaded", handled: true });
@@ -60,7 +60,7 @@ describe("run history", () => {
   });
 
   it("records each tool call, and keeps them when the node finishes or fails", () => {
-    const recorder = createRunRecorder(wf, "in", "editor");
+    const recorder = createRunRecorder(workflow, "in", "editor");
     const call = (name: string, ok: boolean) => ({ name, ok, input: "{}", result: ok ? "done" : "nope" });
     recorder.observe({ type: "node-start", nodeId: "agent", input: "task" });
     recorder.observe({ type: "node-tool-call", nodeId: "agent", call: call("a", true) });

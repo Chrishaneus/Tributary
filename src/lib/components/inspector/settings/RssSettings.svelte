@@ -13,22 +13,22 @@
     set,
   }: { nodeId: string; config: RssConfig; set: (patch: Partial<RssConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("feed-url")}>Feed URL</Label>
+  <Label for={inputId("feed-url")}>Feed URL</Label>
   <Input
-    id={fid("feed-url")}
+    id={inputId("feed-url")}
     value={rss.url}
     oninput={(e) => set({ url: value(e) })}
     placeholder="https://example.com/feed.xml"
   />
 </div>
 <div class="field">
-  <Label for={fid("limit")}>Newest items to keep</Label>
+  <Label for={inputId("limit")}>Newest items to keep</Label>
   <Input
-    id={fid("limit")}
+    id={inputId("limit")}
     type="number"
     min="1"
     max={MAX_FEED_ITEMS}

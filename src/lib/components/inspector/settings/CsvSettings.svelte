@@ -13,14 +13,14 @@
     set,
   }: { nodeId: string; config: CsvConfig; set: (patch: Partial<CsvConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="row">
   <div class="field">
-    <Label for={fid("direction")}>Convert</Label>
+    <Label for={inputId("direction")}>Convert</Label>
     <Choice
-      id={fid("direction")}
+      id={inputId("direction")}
       value={csv.direction}
       options={[
         { value: "parse", label: "CSV text → JSON list" },
@@ -30,12 +30,12 @@
     />
   </div>
   <div class="field" style="flex: 0 0 100px">
-    <Label for={fid("delimiter")}>Separator</Label>
-    <Input id={fid("delimiter")} class="mono" value={csv.delimiter} oninput={(e) => set({ delimiter: value(e) })} />
+    <Label for={inputId("delimiter")}>Separator</Label>
+    <Input id={inputId("delimiter")} class="mono" value={csv.delimiter} oninput={(e) => set({ delimiter: value(e) })} />
   </div>
 </div>
 <CheckField
-  id={fid("header")}
+  id={inputId("header")}
   label={csv.direction === "parse" ? "The first row has column names" : "Start with a row of column names"}
   checked={csv.header}
   onchange={(v) => set({ header: v })}

@@ -8,8 +8,8 @@ test.beforeEach(async ({ page }) => {
   pageErrors = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
   // Anything the Content Security Policy blocks shows up as a console error.
-  page.on("console", (msg) => {
-    if (msg.type() === "error" && /Content Security Policy/i.test(msg.text())) pageErrors.push(msg.text());
+  page.on("console", (message) => {
+    if (message.type() === "error" && /Content Security Policy/i.test(message.text())) pageErrors.push(message.text());
   });
   await page.goto("/");
   await expect(page.locator(".wf-node")).toHaveCount(3);
@@ -28,7 +28,7 @@ test("draws an arrowhead where each connection ends", async ({ page }) => {
   await expect(paths).toHaveCount(2);
   for (const path of await paths.all()) await expect(path).toHaveAttribute("marker-end", "url(#wf-arrowhead-idle)");
   const fill = (color: string) =>
-    page.locator(`#wf-arrowhead-${color} polyline`).evaluate((el) => getComputedStyle(el).fill);
+    page.locator(`#wf-arrowhead-${color} polyline`).evaluate((element) => getComputedStyle(element).fill);
   expect(await fill("idle")).toBe("rgb(102, 102, 102)");
 
   // A selected connection's arrowhead takes its line's color.
@@ -36,7 +36,7 @@ test("draws an arrowhead where each connection ends", async ({ page }) => {
   await first.click({ force: true });
   await expect(first).toHaveAttribute("marker-end", "url(#wf-arrowhead-selected)");
   await expect(paths.last()).toHaveAttribute("marker-end", "url(#wf-arrowhead-idle)");
-  expect(await fill("selected")).toBe(await first.evaluate((el) => getComputedStyle(el).stroke));
+  expect(await fill("selected")).toBe(await first.evaluate((element) => getComputedStyle(element).stroke));
 });
 
 test("loads a preset, edits a node and runs it to the end", async ({ page }) => {
@@ -129,12 +129,12 @@ test("turns on a webhook and starts the workflow from outside the editor", async
   const url = command.match(/curl -X POST (\S+)/)![1];
   const token = command.match(/Bearer ([\w-]+)/)![1];
 
-  const res = await request.post(url, {
+  const response = await request.post(url, {
     headers: { authorization: `Bearer ${token}` },
     data: { input: "Notes to summarize" },
   });
-  expect(res.status()).toBe(200);
-  const body = await res.json();
+  expect(response.status()).toBe(200);
+  const body = await response.json();
   expect(body.ok).toBe(true);
   expect(body.results.Summary).toContain("[mock claude-opus-5-5]");
 
@@ -365,7 +365,7 @@ test("works when opened at 127.0.0.1 as well as localhost", async ({ page, baseU
 
 test("pauses for approval and continues down the approved branch", async ({ page }) => {
   // Trigger → Approval → (approved) Output; built through the API, then opened via import.
-  const wf = {
+  const workflow = {
     name: "Approval test",
     nodes: [
       {
@@ -394,7 +394,7 @@ test("pauses for approval and continues down the approved branch", async ({ page
   await page.locator('input[type="file"]').setInputFiles({
     name: "approval.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(wf)),
+    buffer: Buffer.from(JSON.stringify(workflow)),
   });
   await expect(page.locator(".wf-name")).toHaveValue("Approval test");
 
@@ -432,7 +432,7 @@ test("sends a failure down the error branch and finishes the run", async ({ page
     position: { x: 560, y },
     data: { kind: "output", label: id, config: { label: id } },
   });
-  const wf = {
+  const workflow = {
     name: "Error branch test",
     nodes: [
       { id: "t", position: { x: 0, y: 0 }, data: { kind: "trigger", label: "Start", config: {} } },
@@ -453,7 +453,7 @@ test("sends a failure down the error branch and finishes the run", async ({ page
   await page.locator('input[type="file"]').setInputFiles({
     name: "error-branch.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(wf)),
+    buffer: Buffer.from(JSON.stringify(workflow)),
   });
   await expect(page.locator(".wf-name")).toHaveValue("Error branch test");
   await expect(page.locator(".wf-handle-label")).toHaveText(["ok", "error"]);
@@ -537,7 +537,7 @@ test("the sidebar has a Nodes tab and a Workflows tab with the saved workflows a
 });
 
 test("menus animate as they open and close, and checked boxes are filled in", async ({ page }) => {
-  const animation = (el: Element) => getComputedStyle(el).animationName;
+  const animation = (element: Element) => getComputedStyle(element).animationName;
   await page.getByRole("button", { name: "Workflow", exact: true }).click();
   const menu = page.getByRole("menu");
   expect(await menu.evaluate(animation)).toBe("enter");
@@ -546,7 +546,7 @@ test("menus animate as they open and close, and checked boxes are filled in", as
 
   await page.locator(".wf-node", { hasText: "Claude" }).click();
   const box = page.getByLabel("On failure, continue down an error branch");
-  const background = () => box.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const background = () => box.evaluate((element) => getComputedStyle(element).backgroundColor);
   const unchecked = await background();
   await box.click();
   await expect(box).toBeChecked();

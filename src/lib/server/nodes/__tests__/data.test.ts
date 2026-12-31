@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { filterItems, mergeInputs, pickJson, splitItems } from "#lib/server/nodes/data.ts";
 import type { SplitConfig } from "#lib/common/types.ts";
-import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.ts";
+import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
 const signal = () => new AbortController().signal;
 
@@ -54,7 +54,7 @@ describe("Merge node", () => {
 
   it("waits for both branches and merges them in a run", async () => {
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("a", "template", { template: "A:{{input}}" }),
@@ -64,7 +64,7 @@ describe("Merge node", () => {
       ],
       [edge("t", "a"), edge("t", "b"), edge("a", "m"), edge("b", "m"), edge("m", "o")],
     );
-    await runWorkflow(wf, "x", r.emit, signal());
+    await runWorkflow(workflow, "x", r.emit, signal());
     expect(JSON.parse(r.end().outputs.o)).toEqual({ a: "A:x", b: "B:x" });
   });
 });

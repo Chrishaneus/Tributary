@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { chooseBranch } from "#lib/server/nodes/switch.ts";
 import type { SwitchConfig } from "#lib/common/types.ts";
-import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.ts";
+import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
 const base: SwitchConfig = { mode: "equals", field: "", cases: ["bug", "feature", "question"], caseSensitive: false };
 
@@ -30,7 +30,7 @@ describe("chooseBranch", () => {
 
 it("sends the input down only the matching branch", async () => {
   const r = recorder();
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("s", "switch", { cases: ["bug", "feature"] }),
@@ -45,7 +45,7 @@ it("sends the input down only the matching branch", async () => {
       { ...edge("s", "other"), sourceHandle: "default" },
     ],
   );
-  await runWorkflow(wf, "feature", r.emit, new AbortController().signal);
+  await runWorkflow(workflow, "feature", r.emit, new AbortController().signal);
   expect(r.statusOf("feature")).toBe("node-end");
   expect(r.statusOf("bug")).toBe("node-skip");
   expect(r.statusOf("other")).toBe("node-skip");

@@ -22,12 +22,12 @@ export function curlCommand(config: HttpConfig): string {
   return parts.join(" ");
 }
 
-export const httpItems: NodeMenuItems<"http"> = (ctx) => [
+export const httpItems: NodeMenuItems<"http"> = (context) => [
   {
     type: "action",
     label: "Copy as curl",
-    disabled: ctx.config.url.trim() ? false : "There's no URL yet",
-    run: () => ctx.copyText(curlCommand(ctx.config), "the curl command"),
+    disabled: context.config.url.trim() ? false : "There's no URL yet",
+    run: () => context.copyText(curlCommand(context.config), "the curl command"),
   },
-  openUrlEntry(ctx, ctx.config.url),
+  openUrlEntry(context, context.config.url),
 ];

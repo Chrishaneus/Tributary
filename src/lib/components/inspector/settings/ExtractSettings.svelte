@@ -13,13 +13,13 @@
     set,
   }: { nodeId: string; config: ExtractConfig; set: (patch: Partial<ExtractConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("pattern")}>Find</Label>
+  <Label for={inputId("pattern")}>Find</Label>
   <Choice
-    id={fid("pattern")}
+    id={inputId("pattern")}
     value={extract.pattern}
     options={[
       { value: "emails", label: "Email addresses" },
@@ -32,9 +32,9 @@
 </div>
 {#if extract.pattern === "custom"}
   <div class="field">
-    <Label for={fid("regex")}>Regular expression</Label>
+    <Label for={inputId("regex")}>Regular expression</Label>
     <Input
-      id={fid("regex")}
+      id={inputId("regex")}
       class="mono"
       value={extract.regex}
       oninput={(e) => set({ regex: value(e) })}
@@ -42,13 +42,13 @@
     />
   </div>
   <CheckField
-    id={fid("extract-case")}
+    id={inputId("extract-case")}
     label="Case sensitive"
     checked={extract.caseSensitive}
     onchange={(v) => set({ caseSensitive: v })}
   />
 {/if}
-<CheckField id={fid("unique")} label="Drop repeats" checked={extract.unique} onchange={(v) => set({ unique: v })} />
+<CheckField id={inputId("unique")} label="Drop repeats" checked={extract.unique} onchange={(v) => set({ unique: v })} />
 <p class="hint">
   Outputs a JSON list of everything found, in order. With your own expression, the first group in parentheses is used if
   there is one: <code>#(\d+)</code> finds <code>42</code> in "see #42".

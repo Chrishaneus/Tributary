@@ -14,17 +14,17 @@ const TOOLS: {
   { key: "webFetch", label: "Web fetch" },
 ];
 
-export const agentItems: NodeMenuItems<"agent"> = (ctx) => [
-  modelSubmenu(ctx, ctx.config.model, (model) => ctx.updateConfig({ model })),
-  effortSubmenu(ctx.config.effort, (effort) => ctx.updateConfig({ effort })),
+export const agentItems: NodeMenuItems<"agent"> = (context) => [
+  modelSubmenu(context, context.config.model, (model) => context.updateConfig({ model })),
+  effortSubmenu(context.config.effort, (effort) => context.updateConfig({ effort })),
   {
     type: "submenu",
     label: "Tools",
     entries: TOOLS.map(({ key, label }) => ({
       type: "checkbox" as const,
       label,
-      checked: ctx.config[key] === true,
-      toggle: (on: boolean) => ctx.updateConfig({ [key]: on }),
+      checked: context.config[key] === true,
+      toggle: (on: boolean) => context.updateConfig({ [key]: on }),
     })),
   },
 ];

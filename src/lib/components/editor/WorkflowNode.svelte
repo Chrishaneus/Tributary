@@ -56,8 +56,8 @@
       return where + (own || `${effectiveModel("", chosen) || "no model"} (default)`) + perItem;
     }
     if (data.kind === "http") {
-      const cfg = data.config;
-      return `${cfg.method} ${cfg.url}${perItem}`;
+      const config = data.config;
+      return `${config.method} ${config.url}${perItem}`;
     }
     return meta.title + perItem;
   });

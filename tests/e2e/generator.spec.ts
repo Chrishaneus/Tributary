@@ -84,9 +84,9 @@ test("the empty canvas and the sidebar open the generator, and Escape closes it"
 });
 
 test("the instructions for other LLMs describe every node kind, without secret names", async ({ request }) => {
-  const res = await request.get("/api/workflow-format");
-  const text = await res.text();
-  expect(res.headers()["content-type"]).toContain("text/markdown");
+  const response = await request.get("/api/workflow-format");
+  const text = await response.text();
+  expect(response.headers()["content-type"]).toContain("text/markdown");
   expect(text).toContain("### embeddings (Embeddings)");
   expect(text).toContain("No secrets exist yet");
 });

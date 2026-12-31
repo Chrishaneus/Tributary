@@ -14,7 +14,7 @@
     set,
   }: { nodeId: string; config: AwsConfig; set: (patch: Partial<AwsConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
   const s3 = $derived(aws.action.startsWith("s3-"));
   /** What the content field holds, for the actions where it isn't a file's content. */
   const CONTENT_LABELS: Partial<Record<typeof aws.action, string>> = {
@@ -25,9 +25,9 @@
 </script>
 
 <div class="field">
-  <Label for={fid("aws-action")}>Action</Label>
+  <Label for={inputId("aws-action")}>Action</Label>
   <Choice
-    id={fid("aws-action")}
+    id={inputId("aws-action")}
     value={aws.action}
     options={[
       { value: "s3-get", label: "S3: read a file" },
@@ -40,9 +40,9 @@
   />
 </div>
 <div class="field">
-  <Label for={fid("aws-region")}>Region</Label>
+  <Label for={inputId("aws-region")}>Region</Label>
   <Input
-    id={fid("aws-region")}
+    id={inputId("aws-region")}
     class="mono"
     value={aws.region}
     oninput={(e) => set({ region: value(e) })}
@@ -51,13 +51,15 @@
 </div>
 {#if s3}
   <div class="field">
-    <Label for={fid("aws-bucket")}>Bucket</Label>
-    <Input id={fid("aws-bucket")} class="mono" value={aws.bucket} oninput={(e) => set({ bucket: value(e) })} />
+    <Label for={inputId("aws-bucket")}>Bucket</Label>
+    <Input id={inputId("aws-bucket")} class="mono" value={aws.bucket} oninput={(e) => set({ bucket: value(e) })} />
   </div>
   <div class="field">
-    <Label for={fid("aws-key")}>{aws.action === "s3-list" ? "Folder (empty for the top)" : "Key (file path)"}</Label>
+    <Label for={inputId("aws-key")}>
+      {aws.action === "s3-list" ? "Folder (empty for the top)" : "Key (file path)"}
+    </Label>
     <Input
-      id={fid("aws-key")}
+      id={inputId("aws-key")}
       class="mono"
       value={aws.key}
       oninput={(e) => set({ key: value(e) })}
@@ -66,9 +68,9 @@
   </div>
 {:else if aws.action === "lambda-invoke"}
   <div class="field">
-    <Label for={fid("aws-function")}>Function name or ARN</Label>
+    <Label for={inputId("aws-function")}>Function name or ARN</Label>
     <Input
-      id={fid("aws-function")}
+      id={inputId("aws-function")}
       class="mono"
       value={aws.functionName}
       oninput={(e) => set({ functionName: value(e) })}
@@ -76,9 +78,9 @@
   </div>
 {:else}
   <div class="field">
-    <Label for={fid("aws-queue")}>Queue URL</Label>
+    <Label for={inputId("aws-queue")}>Queue URL</Label>
     <Input
-      id={fid("aws-queue")}
+      id={inputId("aws-queue")}
       class="mono"
       value={aws.queueUrl}
       oninput={(e) => set({ queueUrl: value(e) })}
@@ -88,9 +90,9 @@
 {/if}
 {#if aws.action === "s3-put" || aws.action === "lambda-invoke" || aws.action === "sqs-send"}
   <div class="field">
-    <Label for={fid("aws-content")}>{contentLabel}</Label>
+    <Label for={inputId("aws-content")}>{contentLabel}</Label>
     <Textarea
-      id={fid("aws-content")}
+      id={inputId("aws-content")}
       class="mono"
       rows={5}
       value={aws.content}
@@ -102,18 +104,18 @@
 
 <div class="row">
   <div class="field">
-    <Label for={fid("aws-access-key")}>Access key secret</Label>
+    <Label for={inputId("aws-access-key")}>Access key secret</Label>
     <Input
-      id={fid("aws-access-key")}
+      id={inputId("aws-access-key")}
       class="mono"
       value={aws.accessKeySecret}
       oninput={(e) => set({ accessKeySecret: value(e) })}
     />
   </div>
   <div class="field">
-    <Label for={fid("aws-secret-key")}>Secret key secret</Label>
+    <Label for={inputId("aws-secret-key")}>Secret key secret</Label>
     <Input
-      id={fid("aws-secret-key")}
+      id={inputId("aws-secret-key")}
       class="mono"
       value={aws.secretKeySecret}
       oninput={(e) => set({ secretKeySecret: value(e) })}
@@ -121,9 +123,9 @@
   </div>
 </div>
 <div class="field">
-  <Label for={fid("aws-session-token")}>Session token secret (optional)</Label>
+  <Label for={inputId("aws-session-token")}>Session token secret (optional)</Label>
   <Input
-    id={fid("aws-session-token")}
+    id={inputId("aws-session-token")}
     class="mono"
     value={aws.sessionTokenSecret}
     oninput={(e) => set({ sessionTokenSecret: value(e) })}
@@ -131,9 +133,9 @@
   />
 </div>
 <div class="field">
-  <Label for={fid("aws-endpoint")}>Endpoint (optional)</Label>
+  <Label for={inputId("aws-endpoint")}>Endpoint (optional)</Label>
   <Input
-    id={fid("aws-endpoint")}
+    id={inputId("aws-endpoint")}
     class="mono"
     value={aws.endpoint}
     oninput={(e) => set({ endpoint: value(e) })}

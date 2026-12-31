@@ -24,8 +24,8 @@ beforeAll(async () => {
       "The gcs test service isn't running. Start it with: docker compose -f compose.test.yaml up -d --wait",
     );
   }
-  tokens = createServer((_req, res) =>
-    res
+  tokens = createServer((_req, response) =>
+    response
       .writeHead(200, { "content-type": "application/json" })
       .end('{"access_token": "live-token", "expires_in": 3600}'),
   );

@@ -89,7 +89,7 @@ interface NodeRun {
   input: string;
   /** The outputs placeholders can name, with the connected inputs under their own names. */
   outputs: Map<string, string>;
-  ctx: RunContext;
+  context: RunContext;
   signal: AbortSignal;
   vars?: ItemVars;
   /** Fills in a setting's placeholders. */
@@ -98,28 +98,31 @@ interface NodeRun {
 
 /** An AI node's settings with the model it runs on, which may come from the input or the defaults. */
 async function withModel<Config extends { model: string; provider: string }>(config: Config, run: NodeRun) {
-  const { input, ctx, vars } = run;
-  return { ...config, model: await nodeModel(config.model, ctx, input, vars, config.provider) };
+  const { input, context, vars } = run;
+  return { ...config, model: await nodeModel(config.model, context, input, vars, config.provider) };
 }
 
 /** Asks a person to approve something, and waits for the answer. */
 function askPerson(run: NodeRun, message: string, timeoutMinutes: number) {
-  const { node, ctx, signal } = run;
+  const { node, context, signal } = run;
   const request = {
-    workflowId: ctx.workflow.id,
-    workflowName: ctx.workflow.name,
+    workflowId: context.workflow.id,
+    workflowName: context.workflow.name,
     nodeId: node.id,
     nodeLabel: node.data.label,
     message,
   };
   return waitForApproval(request, timeoutMinutes, signal, (approvalId) =>
-    ctx.emit({ type: "node-waiting", nodeId: node.id, approvalId, message }),
+    context.emit({ type: "node-waiting", nodeId: node.id, approvalId, message }),
   );
 }
 
 function runTriggerNode(config: TriggerConfig, run: NodeRun): NodeResult {
-  const { ctx } = run;
-  return { output: ctx.triggerInput !== undefined && ctx.triggerInput !== "" ? ctx.triggerInput : config.sampleInput };
+  const { context } = run;
+  return {
+    output:
+      context.triggerInput !== undefined && context.triggerInput !== "" ? context.triggerInput : config.sampleInput,
+  };
 }
 
 async function runClassifyNode(config: ClassifyConfig, run: NodeRun): Promise<NodeResult> {
@@ -131,7 +134,7 @@ async function runClassifyNode(config: ClassifyConfig, run: NodeRun): Promise<No
 }
 
 async function runAgentNode(config: AgentConfig, run: NodeRun): Promise<NodeResult> {
-  const { node, ctx, signal, vars, fill } = run;
+  const { node, context, signal, vars, fill } = run;
   const settings = await withModel(config, run);
   const result = await runAgent(
     settings,
@@ -143,24 +146,24 @@ async function runAgentNode(config: AgentConfig, run: NodeRun): Promise<NodeResu
       chromiumPath: CHROMIUM_PATH,
       askApproval: async (message) => {
         const decision = await askPerson(run, message, AGENT_APPROVAL_MINUTES);
-        ctx.emit({ type: "node-progress", nodeId: node.id, text: decision.approved ? "approved" : "rejected" });
+        context.emit({ type: "node-progress", nodeId: node.id, text: decision.approved ? "approved" : "rejected" });
         return decision;
       },
     },
     {
-      onText: (text) => (vars ? undefined : ctx.emit({ type: "node-delta", nodeId: node.id, text })),
-      onProgress: (text) => ctx.emit({ type: "node-progress", nodeId: node.id, text }),
-      onToolCall: (call) => ctx.emit({ type: "node-tool-call", nodeId: node.id, call }),
+      onText: (text) => (vars ? undefined : context.emit({ type: "node-delta", nodeId: node.id, text })),
+      onProgress: (text) => context.emit({ type: "node-progress", nodeId: node.id, text }),
+      onToolCall: (call) => context.emit({ type: "node-tool-call", nodeId: node.id, call }),
     },
   );
   return { output: result.text, meta: result.meta };
 }
 
 async function runClaudeNode(config: ClaudeConfig, run: NodeRun): Promise<NodeResult> {
-  const { node, ctx, signal, vars, fill } = run;
+  const { node, context, signal, vars, fill } = run;
   // In "once per item" mode, partial text from several items would interleave, so it isn't streamed.
   const onDelta = (type: "node-delta" | "node-thinking") => (text: string) =>
-    vars ? undefined : ctx.emit({ type, nodeId: node.id, text });
+    vars ? undefined : context.emit({ type, nodeId: node.id, text });
   const settings = await withModel(config, run);
   const prompt = fill(config.prompt);
   if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
@@ -259,9 +262,9 @@ async function runGitNode(config: GitConfig, run: NodeRun): Promise<NodeResult> 
 }
 
 async function runMcpNode(config: McpConfig, run: NodeRun): Promise<NodeResult> {
-  const { node, ctx, signal, fill } = run;
+  const { node, context, signal, fill } = run;
   const result = await runMcpTool(config, fill, signal, netPolicy(), (call) =>
-    ctx.emit({ type: "node-tool-call", nodeId: node.id, call }),
+    context.emit({ type: "node-tool-call", nodeId: node.id, call }),
   );
   return { output: result.text, meta: result.meta };
 }
@@ -290,9 +293,9 @@ async function runCodeNode(config: CodeConfig, run: NodeRun): Promise<NodeResult
 }
 
 function runCallNode(config: CallConfig, run: NodeRun): Promise<NodeResult> {
-  const { node, ctx, signal, fill } = run;
-  return callWorkflow(config.workflowId, fill(config.input), ctx, signal, (text) =>
-    ctx.emit({ type: "node-progress", nodeId: node.id, text }),
+  const { node, context, signal, fill } = run;
+  return callWorkflow(config.workflowId, fill(config.input), context, signal, (text) =>
+    context.emit({ type: "node-progress", nodeId: node.id, text }),
   );
 }
 
@@ -461,15 +464,15 @@ export async function executeNode(
   node: WorkflowNode,
   input: string,
   inputs: NodeInput[],
-  ctx: RunContext,
+  context: RunContext,
   signal: AbortSignal,
   vars?: ItemVars,
 ): Promise<NodeResult> {
   const { data } = node;
   // Placeholders see the node's connected inputs by name too: {{inputs.<name>}}.
-  const outputs = withNamedInputs(ctx.outputs, inputs);
+  const outputs = withNamedInputs(context.outputs, inputs);
   const fill = (text: string) => renderTemplate(text, input, outputs, vars);
-  const run: NodeRun = { node, input, outputs, ctx, signal, vars, fill };
+  const run: NodeRun = { node, input, outputs, context, signal, vars, fill };
   switch (data.kind) {
     case "trigger":
       return runTriggerNode(data.config, run);

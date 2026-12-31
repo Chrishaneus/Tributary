@@ -42,7 +42,7 @@ export function renderWithFields(template: string, input: string, outputs: Map<s
  */
 export async function nodeModel(
   model: string,
-  ctx: RunContext,
+  context: RunContext,
   input = "",
   vars?: ItemVars,
   providerId = "",
@@ -51,10 +51,10 @@ export async function nodeModel(
   const claude = isClaudeKind(provider.kind);
   const fallback = (own: string) =>
     claude
-      ? resolveModel(own, ctx.workflow.defaultModel, DEFAULT_CLAUDE_MODEL)
+      ? resolveModel(own, context.workflow.defaultModel, DEFAULT_CLAUDE_MODEL)
       : own.trim() || provider.defaultModel || "";
   if (!model.includes("{{")) return fallback(model);
-  const filled = renderWithFields(model, input, ctx.outputs, vars).trim();
+  const filled = renderWithFields(model, input, context.outputs, vars).trim();
   // An empty field falls back to the defaults, like an empty model.
   if (!filled) return fallback("");
   const shown = JSON.stringify(filled.slice(0, 80));

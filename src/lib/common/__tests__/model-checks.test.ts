@@ -7,7 +7,7 @@ import {
   type ModelOption,
 } from "#lib/common/models.ts";
 import { validateWorkflow } from "#lib/common/validation.ts";
-import { edge, node, workflow } from "#lib/testing/workflow-builders.ts";
+import { edge, node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
 const MODELS: ModelOption[] = [
   {
@@ -47,53 +47,65 @@ const MODELS: ModelOption[] = [
 const api: ModelList = { models: MODELS, source: "api" };
 const options = { models: api, serverDefault: "claude-opus-5-5" };
 
-const messages = (wf: Parameters<typeof validateWorkflow>[0], nodeId?: string, list = options) =>
-  validateWorkflow(wf, list)
+const messages = (workflow: Parameters<typeof validateWorkflow>[0], nodeId?: string, list = options) =>
+  validateWorkflow(workflow, list)
     .filter((i) => i.nodeId === nodeId && !i.message.startsWith("None of the branches"))
     .map((i) => `${i.severity}: ${i.message}`);
 
 describe("model checks", () => {
   it("flags a model the account doesn't offer, suggesting one from the same line", () => {
-    const wf = workflow([node("t", "trigger"), node("c", "claude", { model: "claude-sonnet-4-1" })], [edge("t", "c")]);
-    expect(messages(wf, "c")).toEqual([
+    const workflow = makeWorkflow(
+      [node("t", "trigger"), node("c", "claude", { model: "claude-sonnet-4-1" })],
+      [edge("t", "c")],
+    );
+    expect(messages(workflow, "c")).toEqual([
       'warning: The model "claude-sonnet-4-1" isn\'t one of the models this account can use: it may be retired, mistyped or from another account. Try Claude Sonnet 5.5 (claude-sonnet-5-5).',
     ]);
   });
 
   it("flags a model being retired, with the date", () => {
-    const wf = workflow([node("t", "trigger"), node("c", "classify", { model: "claude-sonnet-5" })], [edge("t", "c")]);
-    expect(messages(wf, "c")).toEqual([
+    const workflow = makeWorkflow(
+      [node("t", "trigger"), node("c", "classify", { model: "claude-sonnet-5" })],
+      [edge("t", "c")],
+    );
+    expect(messages(workflow, "c")).toEqual([
       "warning: The model Claude Sonnet 5 is being retired on 2027-03-01. Try Claude Sonnet 5.5 (claude-sonnet-5-5).",
     ]);
   });
 
   it("checks the workflow's default once, not on every node that follows it", () => {
-    const wf = {
-      ...workflow(
+    const workflow = {
+      ...makeWorkflow(
         [node("t", "trigger"), node("a", "claude", { model: "" }), node("b", "agent", { model: "" })],
         [edge("t", "a"), edge("a", "b")],
       ),
       defaultModel: "claude-gone-9",
     };
-    expect(messages(wf)).toEqual([
+    expect(messages(workflow)).toEqual([
       'warning: The default model "claude-gone-9" isn\'t one of the models this account can use: it may be retired, mistyped or from another account. Try Claude Opus 5.5 (claude-opus-5-5).',
     ]);
-    expect(messages(wf, "a")).toEqual([]);
+    expect(messages(workflow, "a")).toEqual([]);
   });
 
   it("doesn't call a model unknown when only the built-in list is known", () => {
-    const wf = workflow([node("t", "trigger"), node("c", "claude", { model: "claude-opus-4-8" })], [edge("t", "c")]);
-    expect(messages(wf, "c", { ...options, models: { models: MODELS, source: "builtin" } })).toEqual([]);
+    const workflow = makeWorkflow(
+      [node("t", "trigger"), node("c", "claude", { model: "claude-opus-4-8" })],
+      [edge("t", "c")],
+    );
+    expect(messages(workflow, "c", { ...options, models: { models: MODELS, source: "builtin" } })).toEqual([]);
   });
 
   it("leaves a model from a placeholder to the run", () => {
-    const wf = workflow([node("t", "trigger"), node("c", "claude", { model: "{{input}}" })], [edge("t", "c")]);
-    expect(messages(wf, "c")).toEqual([]);
+    const workflow = makeWorkflow(
+      [node("t", "trigger"), node("c", "claude", { model: "{{input}}" })],
+      [edge("t", "c")],
+    );
+    expect(messages(workflow, "c")).toEqual([]);
   });
 
   it("flags settings the model doesn't support, including through the default", () => {
-    const wf = {
-      ...workflow(
+    const workflow = {
+      ...makeWorkflow(
         [
           node("t", "trigger"),
           node("c", "claude", { model: "", maxTokens: 16_000, showThinking: true, webSearch: true }),
@@ -103,17 +115,17 @@ describe("model checks", () => {
       ),
       defaultModel: "claude-tiny-1",
     };
-    expect(messages(wf, "c")).toEqual([
+    expect(messages(workflow, "c")).toEqual([
       "error: Claude Tiny 1 doesn't take an effort setting.",
       "error: Claude Tiny 1 answers with at most 8,000 max tokens.",
       "error: Claude Tiny 1 doesn't think, so there's no thinking to show.",
       "error: Claude Tiny 1 can't use the web search and fetch tools.",
     ]);
-    expect(messages(wf, "k")).toEqual(["error: Claude Tiny 1 doesn't take an effort setting."]);
+    expect(messages(workflow, "k")).toEqual(["error: Claude Tiny 1 doesn't take an effort setting."]);
   });
 
   it("checks the fallback model too", () => {
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("same", "claude", { model: "", fallbackModel: "claude-opus-5-5" }),
@@ -122,16 +134,18 @@ describe("model checks", () => {
       ],
       [edge("t", "same"), edge("t", "gone"), edge("t", "ok")],
     );
-    expect(messages(wf, "same")).toEqual(["warning: The fallback model is the same as the model, so it won't help."]);
-    expect(messages(wf, "gone")).toEqual([
+    expect(messages(workflow, "same")).toEqual([
+      "warning: The fallback model is the same as the model, so it won't help.",
+    ]);
+    expect(messages(workflow, "gone")).toEqual([
       'warning: The fallback model "claude-gone-2" isn\'t one of the models this account can use: it may be retired, mistyped or from another account. Try Claude Opus 5.5 (claude-opus-5-5).',
     ]);
-    expect(messages(wf, "ok")).toEqual([]);
+    expect(messages(workflow, "ok")).toEqual([]);
   });
 
   it("accepts a supported effort", () => {
-    const wf = workflow([node("t", "trigger"), node("c", "claude", { effort: "xhigh" })], [edge("t", "c")]);
-    expect(messages(wf, "c")).toEqual([]);
+    const workflow = makeWorkflow([node("t", "trigger"), node("c", "claude", { effort: "xhigh" })], [edge("t", "c")]);
+    expect(messages(workflow, "c")).toEqual([]);
   });
 });
 
@@ -195,8 +209,8 @@ describe("models per provider", () => {
     ],
     source: "api",
   };
-  const messages = (wf: ReturnType<typeof workflow>, id: string) =>
-    validateWorkflow(wf, {
+  const messages = (workflow: ReturnType<typeof makeWorkflow>, id: string) =>
+    validateWorkflow(workflow, {
       models: { models: MODELS, source: "api" },
       serverDefault: "claude-opus-5-5",
       providers,
@@ -206,7 +220,7 @@ describe("models per provider", () => {
       .map((i) => `${i.severity}: ${i.message}`);
 
   it("checks a node against its provider's models and features", () => {
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("local", "claude", { provider: "ollama" }),
@@ -216,12 +230,12 @@ describe("models per provider", () => {
       ],
       ["local", "typo", "vertex", "gone"].map((id) => edge("t", id)),
     );
-    expect(messages(wf, "local")).toEqual([]);
-    expect(messages(wf, "typo")).toEqual([
+    expect(messages(workflow, "local")).toEqual([]);
+    expect(messages(workflow, "typo")).toEqual([
       'warning: The model "llama9" isn\'t one of the models this account can use: it may be retired, mistyped or from another account. Try llama3.3 (llama3.3).',
     ]);
-    expect(messages(wf, "vertex")).toEqual(["error: Vertex doesn't offer web fetch."]);
-    expect(messages(wf, "gone")).toEqual([
+    expect(messages(workflow, "vertex")).toEqual(["error: Vertex doesn't offer web fetch."]);
+    expect(messages(workflow, "gone")).toEqual([
       'error: The provider "removed" isn\'t set up. Add it under Settings › Providers, or choose another.',
     ]);
   });

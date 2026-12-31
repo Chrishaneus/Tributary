@@ -32,14 +32,14 @@ export function fakeNetwork() {
     calls: [] as SentCall[],
     routes: {} as Record<string, (call: SentCall) => Response | Promise<Response>>,
   };
-  let tmp = "";
+  let tempFolder = "";
   beforeAll(async () => {
-    tmp = await mkdtemp(path.join(tmpdir(), "social-"));
-    process.env.ACCOUNTS_FILE = path.join(tmp, "accounts.json");
+    tempFolder = await mkdtemp(path.join(tmpdir(), "social-"));
+    process.env.ACCOUNTS_FILE = path.join(tempFolder, "accounts.json");
   });
   afterAll(async () => {
     delete process.env.ACCOUNTS_FILE;
-    await rm(tmp, { recursive: true, force: true });
+    await rm(tempFolder, { recursive: true, force: true });
   });
   beforeEach(() => {
     state.calls = [];

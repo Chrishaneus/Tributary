@@ -21,7 +21,7 @@ export async function executeForEach(
   node: WorkflowNode,
   input: string,
   inputs: NodeInput[],
-  ctx: RunContext,
+  context: RunContext,
   signal: AbortSignal,
 ): Promise<NodeResult> {
   let items: unknown;
@@ -46,7 +46,7 @@ export async function executeForEach(
       const item = items[index];
       const vars = { item: typeof item === "string" ? item : JSON.stringify(item), index: String(index) };
       try {
-        const result = await executeWithRetries(node, input, inputs, ctx, itemSignal, vars);
+        const result = await executeWithRetries(node, input, inputs, context, itemSignal, vars);
         results[index] = parseIfJson(node, result.output);
         metas.push(result.meta);
       } catch (err) {
@@ -54,7 +54,7 @@ export async function executeForEach(
         throw err;
       }
       done++;
-      ctx.emit({ type: "node-delta", nodeId: node.id, text: `Item ${done} of ${items.length} done\n` });
+      context.emit({ type: "node-delta", nodeId: node.id, text: `Item ${done} of ${items.length} done\n` });
     }
   };
   await Promise.all(Array.from({ length: Math.min(ITEM_CONCURRENCY, items.length) }, worker));

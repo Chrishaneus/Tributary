@@ -19,7 +19,7 @@
     set,
   }: { nodeId: string; config: ClaudeConfig; set: (patch: Partial<ClaudeConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 
   // What the model the node runs with supports.
   const info = $derived(modelInfo(effectiveModel(claude.model, claude.provider), claude.provider));
@@ -28,13 +28,18 @@
 </script>
 
 <ProviderField
-  id={fid("provider")}
+  id={inputId("provider")}
   value={claude.provider}
   onchange={(provider) => set({ provider, model: "", fallbackModel: "" })}
 />
-<ModelField id={fid("model")} provider={claude.provider} value={claude.model} onchange={(model) => set({ model })} />
 <ModelField
-  id={fid("fallback-model")}
+  id={inputId("model")}
+  provider={claude.provider}
+  value={claude.model}
+  onchange={(model) => set({ model })}
+/>
+<ModelField
+  id={inputId("fallback-model")}
   provider={claude.provider}
   label="Fallback model"
   value={claude.fallbackModel}
@@ -43,9 +48,9 @@
 />
 <p class="hint">Tried when the model is overloaded or no longer offered, after any retries.</p>
 <div class="field">
-  <Label for={fid("system")}>System prompt</Label>
+  <Label for={inputId("system")}>System prompt</Label>
   <Textarea
-    id={fid("system")}
+    id={inputId("system")}
     class="mono"
     rows={3}
     value={claude.system}
@@ -54,16 +59,22 @@
   />
 </div>
 <div class="field">
-  <Label for={fid("prompt")}>Prompt</Label>
-  <Textarea id={fid("prompt")} class="mono" rows={8} value={claude.prompt} oninput={(e) => set({ prompt: value(e) })} />
+  <Label for={inputId("prompt")}>Prompt</Label>
+  <Textarea
+    id={inputId("prompt")}
+    class="mono"
+    rows={8}
+    value={claude.prompt}
+    oninput={(e) => set({ prompt: value(e) })}
+  />
   <PlaceholderHelp />
 </div>
 <div class="row">
   {#if features?.effort !== false}
     <div class="field">
-      <Label for={fid("effort")}>Effort</Label>
+      <Label for={inputId("effort")}>Effort</Label>
       <Choice
-        id={fid("effort")}
+        id={inputId("effort")}
         value={claude.effort}
         options={effortOptions(info, claude.effort)}
         onchange={(v) => set({ effort: v })}
@@ -71,9 +82,9 @@
     </div>
   {/if}
   <div class="field">
-    <Label for={fid("max-tokens")}>Max tokens</Label>
+    <Label for={inputId("max-tokens")}>Max tokens</Label>
     <Input
-      id={fid("max-tokens")}
+      id={inputId("max-tokens")}
       type="number"
       min="256"
       max={maxTokensFor(info)}
@@ -92,7 +103,7 @@
 <!-- A setting the model doesn't support stays visible while it's on, so it can be switched off. -->
 {#if (info?.thinking !== false && features?.thinking !== false) || claude.showThinking}
   <CheckField
-    id={fid("thinking")}
+    id={inputId("thinking")}
     label="Show a summary of Claude's thinking while it works"
     checked={claude.showThinking}
     onchange={(v) => set({ showThinking: v })}
@@ -102,7 +113,7 @@
   <div class="section-title">Tools</div>
   {#if features?.webSearch !== false || claude.webSearch}
     <CheckField
-      id={fid("web-search")}
+      id={inputId("web-search")}
       label="Web search"
       checked={claude.webSearch}
       onchange={(v) => set({ webSearch: v })}
@@ -110,7 +121,7 @@
   {/if}
   {#if features?.webFetch !== false || claude.webFetch}
     <CheckField
-      id={fid("web-fetch")}
+      id={inputId("web-fetch")}
       label="Fetch web pages"
       checked={claude.webFetch}
       onchange={(v) => set({ webFetch: v })}
@@ -121,9 +132,9 @@
   </p>
 {/if}
 <div class="field">
-  <Label for={fid("output-format")}>Output</Label>
+  <Label for={inputId("output-format")}>Output</Label>
   <Choice
-    id={fid("output-format")}
+    id={inputId("output-format")}
     value={claude.outputFormat}
     options={[
       { value: "text", label: "Text" },
@@ -134,9 +145,9 @@
 </div>
 {#if claude.outputFormat === "json"}
   <div class="field">
-    <Label for={fid("schema")}>JSON schema</Label>
+    <Label for={inputId("schema")}>JSON schema</Label>
     <Textarea
-      id={fid("schema")}
+      id={inputId("schema")}
       class="mono"
       rows={8}
       value={claude.jsonSchema}

@@ -15,13 +15,13 @@
     set,
   }: { nodeId: string; config: TelegramConfig; set: (patch: Partial<TelegramConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("tg-action")}>Action</Label>
+  <Label for={inputId("tg-action")}>Action</Label>
   <Choice
-    id={fid("tg-action")}
+    id={inputId("tg-action")}
     value={tg.action}
     options={[
       { value: "send", label: "Send a message" },
@@ -32,18 +32,18 @@
 </div>
 {#if tg.action === "send"}
   <div class="field">
-    <Label for={fid("tg-chat")}>Chat</Label>
-    <Input id={fid("tg-chat")} class="mono" value={tg.chatId} oninput={(e) => set({ chatId: value(e) })} />
+    <Label for={inputId("tg-chat")}>Chat</Label>
+    <Input id={inputId("tg-chat")} class="mono" value={tg.chatId} oninput={(e) => set({ chatId: value(e) })} />
   </div>
   <div class="field">
-    <Label for={fid("tg-text")}>Message</Label>
-    <Textarea id={fid("tg-text")} rows={5} value={tg.text} oninput={(e) => set({ text: value(e) })} />
+    <Label for={inputId("tg-text")}>Message</Label>
+    <Textarea id={inputId("tg-text")} rows={5} value={tg.text} oninput={(e) => set({ text: value(e) })} />
   </div>
   <div class="row">
     <div class="field">
-      <Label for={fid("tg-format")}>Formatting</Label>
+      <Label for={inputId("tg-format")}>Formatting</Label>
       <Choice
-        id={fid("tg-format")}
+        id={inputId("tg-format")}
         value={tg.parseMode}
         options={[
           { value: "none", label: "Plain text" },
@@ -54,11 +54,16 @@
       />
     </div>
     <div class="field">
-      <Label for={fid("tg-reply")}>Reply to (optional)</Label>
-      <Input id={fid("tg-reply")} class="mono" value={tg.replyTo} oninput={(e) => set({ replyTo: value(e) })} />
+      <Label for={inputId("tg-reply")}>Reply to (optional)</Label>
+      <Input id={inputId("tg-reply")} class="mono" value={tg.replyTo} oninput={(e) => set({ replyTo: value(e) })} />
     </div>
   </div>
-  <CheckField id={fid("tg-silent")} label="Send silently" checked={tg.silent} onchange={(v) => set({ silent: v })} />
+  <CheckField
+    id={inputId("tg-silent")}
+    label="Send silently"
+    checked={tg.silent}
+    onchange={(v) => set({ silent: v })}
+  />
   <PlaceholderHelp />
   <p class="hint">
     The chat is its id, such as <code>-1001234567890</code>, or a public channel's <code>@name</code>. A person must
@@ -67,9 +72,9 @@
   </p>
 {:else}
   <div class="field" style="max-width: 120px">
-    <Label for={fid("tg-limit")}>How many</Label>
+    <Label for={inputId("tg-limit")}>How many</Label>
     <Input
-      id={fid("tg-limit")}
+      id={inputId("tg-limit")}
       type="number"
       min="1"
       max="100"
@@ -83,8 +88,8 @@
   </p>
 {/if}
 <div class="field">
-  <Label for={fid("tg-token")}>Bot token secret</Label>
-  <Input id={fid("tg-token")} class="mono" value={tg.tokenSecret} oninput={(e) => set({ tokenSecret: value(e) })} />
+  <Label for={inputId("tg-token")}>Bot token secret</Label>
+  <Input id={inputId("tg-token")} class="mono" value={tg.tokenSecret} oninput={(e) => set({ tokenSecret: value(e) })} />
 </div>
 <p class="hint">
   Create a bot by messaging <code>@BotFather</code> on Telegram, and put the token it gives you in <code>.env</code> as

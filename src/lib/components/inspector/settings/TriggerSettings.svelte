@@ -11,13 +11,13 @@
     set,
   }: { nodeId: string; config: TriggerConfig; set: (patch: Partial<TriggerConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("sample")}>Sample input</Label>
+  <Label for={inputId("sample")}>Sample input</Label>
   <Textarea
-    id={fid("sample")}
+    id={inputId("sample")}
     class="mono"
     rows={6}
     value={trigger.sampleInput}

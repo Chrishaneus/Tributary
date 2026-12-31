@@ -25,9 +25,9 @@ const azure = (patch: Partial<AzureConfig>, blob: string, content = "") =>
 beforeAll(async () => {
   const url = new URL(`${conn.BlobEndpoint}/${container}?restype=container`);
   const headers = { "x-ms-date": new Date().toUTCString(), "x-ms-version": "2021-12-02" };
-  let res: Response;
+  let response: Response;
   try {
-    res = await fetch(url, {
+    response = await fetch(url, {
       method: "PUT",
       headers: {
         ...headers,
@@ -38,7 +38,7 @@ beforeAll(async () => {
   } catch {
     throw new Error("Azurite isn't running. Start it with: docker compose -f compose.test.yaml up -d --wait");
   }
-  expect(res.status, await res.text()).toBe(201);
+  expect(response.status, await response.text()).toBe(201);
 });
 
 describe("Azure node against Azurite", () => {

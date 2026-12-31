@@ -1,45 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { edge, node, workflow } from "#lib/testing/workflow-builders.ts";
+import { edge, node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
 
-const messages = (wf: ReturnType<typeof workflow>, nodeId?: string) =>
-  validateWorkflow(wf)
+const messages = (workflow: ReturnType<typeof makeWorkflow>, nodeId?: string) =>
+  validateWorkflow(workflow)
     .filter((i) => nodeId === undefined || i.nodeId === nodeId)
     .map((i) => `${i.severity}: ${i.message}`);
 
 describe("validateWorkflow", () => {
   it("accepts a well-formed workflow", () => {
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("c", "claude"), node("o", "output")],
       [edge("t", "c"), edge("c", "o")],
     );
-    expect(validateWorkflow(wf)).toEqual([]);
+    expect(validateWorkflow(workflow)).toEqual([]);
   });
 
   it("reports an empty workflow", () => {
-    expect(hasErrors(validateWorkflow(workflow([], [])))).toBe(true);
+    expect(hasErrors(validateWorkflow(makeWorkflow([], [])))).toBe(true);
   });
 
   it("reports loops", () => {
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("a", "template"), node("b", "template")],
       [edge("t", "a"), edge("a", "b"), edge("b", "a")],
     );
-    expect(messages(wf).join()).toMatch(/loop/);
+    expect(messages(workflow).join()).toMatch(/loop/);
   });
 
   it("warns about nodes with nothing connected, and errors for outputs and If nodes", () => {
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("tpl", "template"), node("o", "output"), node("if", "condition", { value: "x" })],
       [],
     );
-    expect(messages(wf, "tpl")).toEqual([expect.stringMatching(/^warning: Nothing is connected/)]);
-    expect(messages(wf, "o")).toEqual([expect.stringMatching(/^error: Nothing is connected/)]);
-    expect(messages(wf, "if")[0]).toMatch(/^error: Nothing is connected/);
+    expect(messages(workflow, "tpl")).toEqual([expect.stringMatching(/^warning: Nothing is connected/)]);
+    expect(messages(workflow, "o")).toEqual([expect.stringMatching(/^error: Nothing is connected/)]);
+    expect(messages(workflow, "if")[0]).toMatch(/^error: Nothing is connected/);
   });
 
   it("checks {{node.<id>}} references", () => {
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("a", "template", { template: "{{node.missing}}" }),
@@ -48,24 +48,24 @@ describe("validateWorkflow", () => {
       ],
       [edge("t", "a"), edge("a", "b"), edge("b", "c")],
     );
-    expect(messages(wf, "a")).toEqual(["error: {{node.missing}} refers to a node that doesn't exist."]);
-    expect(messages(wf, "b")).toEqual(["error: {{node.c}} refers to a node that doesn't run before this one."]);
+    expect(messages(workflow, "a")).toEqual(["error: {{node.missing}} refers to a node that doesn't exist."]);
+    expect(messages(workflow, "b")).toEqual(["error: {{node.c}} refers to a node that doesn't run before this one."]);
   });
 
   it("checks Claude settings", () => {
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("c", "claude", { prompt: " ", model: "", maxTokens: 0 })],
       [edge("t", "c")],
     );
     // An empty model is the workflow's default, so it's fine.
-    expect(messages(wf, "c")).toEqual([
+    expect(messages(workflow, "c")).toEqual([
       "error: The prompt is empty.",
       "error: Max tokens must be a whole number from 1 to 128,000.",
     ]);
   });
 
   it("checks HTTP URLs and headers", () => {
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("bad", "http", { url: "ftp://x", headers: "[1]" }),
@@ -73,26 +73,26 @@ describe("validateWorkflow", () => {
       ],
       [edge("t", "bad"), edge("t", "ok")],
     );
-    expect(messages(wf, "bad")).toEqual([
+    expect(messages(workflow, "bad")).toEqual([
       "error: The URL must start with http:// or https://.",
       'error: Headers must be a JSON object, for example {"Accept": "application/json"}.',
     ]);
-    expect(messages(wf, "ok")).toEqual([]);
+    expect(messages(workflow, "ok")).toEqual([]);
   });
 
   it("checks If nodes", () => {
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("if", "condition", { mode: "regex", value: "(" })],
       [edge("t", "if")],
     );
-    expect(messages(wf, "if")).toEqual([
+    expect(messages(workflow, "if")).toEqual([
       "error: The regular expression is not valid.",
       "warning: Neither branch is connected.",
     ]);
   });
 
   it("warns when there is no trigger", () => {
-    expect(messages(workflow([node("tpl", "template", { template: "x" })], [])).join()).toMatch(/no trigger/);
+    expect(messages(makeWorkflow([node("tpl", "template", { template: "x" })], [])).join()).toMatch(/no trigger/);
   });
 });
 
@@ -107,7 +107,10 @@ describe("JSON output checks", () => {
   it("requires a valid object schema when a Claude node outputs JSON", () => {
     const check = (jsonSchema: string) =>
       messages(
-        workflow([node("t", "trigger"), node("c", "claude", { outputFormat: "json", jsonSchema })], [edge("t", "c")]),
+        makeWorkflow(
+          [node("t", "trigger"), node("c", "claude", { outputFormat: "json", jsonSchema })],
+          [edge("t", "c")],
+        ),
         "c",
       );
     expect(check("")).toEqual(["error: JSON output needs a JSON schema."]);
@@ -117,27 +120,27 @@ describe("JSON output checks", () => {
   });
 
   it("requires a field name for JSON field conditions", () => {
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("if", "condition", { mode: "field", value: "x" }), node("o", "output")],
       [edge("t", "if"), edge("if", "o", "true")],
     );
-    expect(messages(wf, "if")).toEqual(["error: Enter the JSON field to compare, for example urgency."]);
+    expect(messages(workflow, "if")).toEqual(["error: Enter the JSON field to compare, for example urgency."]);
   });
 });
 
 it("checks retry and timeout settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [node("t", "trigger"), node("h", "http", { url: "https://x.test", retries: 9, timeoutSeconds: -1 })],
     [edge("t", "h")],
   );
-  expect(messages(wf, "h")).toEqual([
+  expect(messages(workflow, "h")).toEqual([
     "error: Retries must be a whole number from 0 to 5.",
     "error: Timeout must be from 0 to 3600 seconds.",
   ]);
 });
 
 it("warns when {{item}} and per-item mode don't go together", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("a", "template", { forEach: true, template: "same" }),
@@ -145,14 +148,14 @@ it("warns when {{item}} and per-item mode don't go together", () => {
     ],
     [edge("t", "a"), edge("t", "b")],
   );
-  expect(messages(wf, "a")).toEqual([expect.stringMatching(/^warning: Runs once per item but never uses/)]);
-  expect(messages(wf, "b")).toEqual([
+  expect(messages(workflow, "a")).toEqual([expect.stringMatching(/^warning: Runs once per item but never uses/)]);
+  expect(messages(workflow, "b")).toEqual([
     expect.stringMatching(/^warning: \{\{item\}\} and \{\{index\}\} are only filled in/),
   ]);
 });
 
 it("only allows secrets in HTTP request nodes", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("c", "claude", { prompt: "key {{secret.X}}" }),
@@ -160,16 +163,16 @@ it("only allows secrets in HTTP request nodes", () => {
     ],
     [edge("t", "c"), edge("t", "h")],
   );
-  expect(messages(wf, "c")).toEqual(["error: {{secret.…}} only works in HTTP request nodes."]);
-  expect(messages(wf, "h")).toEqual([]);
+  expect(messages(workflow, "c")).toEqual(["error: {{secret.…}} only works in HTTP request nodes."]);
+  expect(messages(workflow, "h")).toEqual([]);
 });
 
 it("checks Git node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [node("t", "trigger"), node("g", "git", { repo: "", action: "comment", tokenSecret: "" })],
     [edge("t", "g")],
   );
-  expect(messages(wf, "g")).toEqual([
+  expect(messages(workflow, "g")).toEqual([
     "error: Enter the repository as owner/name.",
     "error: Enter the issue number.",
     "error: Enter the comment.",
@@ -179,7 +182,7 @@ it("checks Git node settings", () => {
 
 it("checks the Git node's pull request actions", () => {
   const check = (config: Record<string, unknown>) =>
-    messages(workflow([node("t", "trigger"), node("g", "git", { repo: "o/r", ...config })], [edge("t", "g")]), "g");
+    messages(makeWorkflow([node("t", "trigger"), node("g", "git", { repo: "o/r", ...config })], [edge("t", "g")]), "g");
   expect(check({ action: "create-pr" })).toEqual([
     "error: Enter the branch with the changes.",
     "error: Enter the pull request title.",
@@ -211,7 +214,7 @@ it("checks the Git node's pull request actions", () => {
 it("checks Phabricator settings", () => {
   const check = (config: Record<string, unknown>) =>
     messages(
-      workflow(
+      makeWorkflow(
         [node("t", "trigger"), node("g", "git", { provider: "phabricator", repo: "", tokenSecret: "PHAB", ...config })],
         [edge("t", "g")],
       ),
@@ -248,7 +251,7 @@ it("checks Phabricator settings", () => {
 
 it("checks MCP tool node settings", () => {
   const check = (config: Record<string, unknown>) =>
-    messages(workflow([node("t", "trigger"), node("m", "mcp", config)], [edge("t", "m")]), "m");
+    messages(makeWorkflow([node("t", "trigger"), node("m", "mcp", config)], [edge("t", "m")]), "m");
   expect(check({ arguments: "{ text: {{input}} }" })).toEqual([
     "error: Pick an MCP server.",
     'error: The arguments aren\'t valid JSON. Put placeholders inside quotes: "{{input}}".',
@@ -269,43 +272,49 @@ it("checks MCP tool node settings", () => {
 });
 
 it("checks Browser node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [node("t", "trigger"), node("b", "browser", { url: "example.com", action: "selector", selector: "" })],
     [edge("t", "b")],
   );
-  expect(messages(wf, "b")).toEqual([
+  expect(messages(workflow, "b")).toEqual([
     "error: The URL must start with http:// or https://.",
     "error: Enter a CSS selector.",
   ]);
 });
 
 it("checks Wait node settings", () => {
-  const wf = workflow([node("t", "trigger"), node("w", "wait", { seconds: 99999 })], [edge("t", "w")]);
-  expect(messages(wf, "w")).toEqual(["error: Wait between 0 and 3600 seconds."]);
+  const workflow = makeWorkflow([node("t", "trigger"), node("w", "wait", { seconds: 99999 })], [edge("t", "w")]);
+  expect(messages(workflow, "w")).toEqual(["error: Wait between 0 and 3600 seconds."]);
 });
 
 it("checks Filter node settings like an If node's", () => {
-  const wf = workflow([node("t", "trigger"), node("f", "filter", { mode: "regex", value: "(" })], [edge("t", "f")]);
-  expect(messages(wf, "f")).toEqual([
+  const workflow = makeWorkflow(
+    [node("t", "trigger"), node("f", "filter", { mode: "regex", value: "(" })],
+    [edge("t", "f")],
+  );
+  expect(messages(workflow, "f")).toEqual([
     "error: The regular expression is not valid.",
     "warning: The output isn't connected to anything.",
   ]);
 });
 
 it("checks Slack node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [node("t", "trigger"), node("s", "slack", { text: " ", webhookSecret: "bad name" })],
     [edge("t", "s")],
   );
-  expect(messages(wf, "s")).toEqual([
+  expect(messages(workflow, "s")).toEqual([
     "error: Enter the message.",
     "error: The webhook secret name may only contain letters, digits and _.",
   ]);
 });
 
 it("checks RSS feed node settings", () => {
-  const wf = workflow([node("t", "trigger"), node("r", "rss", { url: "feed.xml", limit: 500 })], [edge("t", "r")]);
-  expect(messages(wf, "r")).toEqual([
+  const workflow = makeWorkflow(
+    [node("t", "trigger"), node("r", "rss", { url: "feed.xml", limit: 500 })],
+    [edge("t", "r")],
+  );
+  expect(messages(workflow, "r")).toEqual([
     "error: The feed URL must start with http:// or https://.",
     "error: Keep between 1 and 100 items.",
   ]);
@@ -313,32 +322,32 @@ it("checks RSS feed node settings", () => {
 
 describe("Switch node checks", () => {
   it("needs cases, without repeats", () => {
-    const wf = workflow([node("t", "trigger"), node("s", "switch", { cases: ["a", "A"] })], [edge("t", "s")]);
-    expect(messages(wf, "s")).toEqual([
+    const workflow = makeWorkflow([node("t", "trigger"), node("s", "switch", { cases: ["a", "A"] })], [edge("t", "s")]);
+    expect(messages(workflow, "s")).toEqual([
       "warning: None of the branches is connected.",
       'error: The case "A" is listed twice.',
     ]);
-    const empty = workflow([node("t", "trigger"), node("s", "switch", { cases: [] })], [edge("t", "s")]);
+    const empty = makeWorkflow([node("t", "trigger"), node("s", "switch", { cases: [] })], [edge("t", "s")]);
     expect(messages(empty, "s")).toContain("error: Add at least one case.");
   });
 
   it("reports connections from branches that no longer exist", () => {
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("s", "switch", { cases: ["kept"] }), node("o", "output")],
       [edge("t", "s"), { ...edge("s", "o"), sourceHandle: "case:removed" }],
     );
-    expect(messages(wf, "s")).toEqual([
+    expect(messages(workflow, "s")).toEqual([
       "error: A connection starts from a branch that no longer exists. Reconnect it to one of the branches.",
     ]);
   });
 });
 
 it("checks Approval node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [node("t", "trigger"), node("a", "approval", { message: "", timeoutMinutes: 0 })],
     [edge("t", "a")],
   );
-  expect(messages(wf, "a")).toEqual([
+  expect(messages(workflow, "a")).toEqual([
     "warning: None of the branches is connected.",
     "error: Enter what to ask.",
     "error: Wait between 1 and 10080 minutes.",
@@ -346,13 +355,22 @@ it("checks Approval node settings", () => {
 });
 
 it("checks Code node settings", () => {
-  const wf = workflow([node("t", "trigger"), node("c", "code", { code: " ", timeoutSeconds: 99 })], [edge("t", "c")]);
-  expect(messages(wf, "c")).toEqual(["error: Write some code.", "error: The time limit must be from 1 to 30 seconds."]);
+  const workflow = makeWorkflow(
+    [node("t", "trigger"), node("c", "code", { code: " ", timeoutSeconds: 99 })],
+    [edge("t", "c")],
+  );
+  expect(messages(workflow, "c")).toEqual([
+    "error: Write some code.",
+    "error: The time limit must be from 1 to 30 seconds.",
+  ]);
 });
 
 it("checks Email node settings", () => {
-  const wf = workflow([node("t", "trigger"), node("e", "email", { to: "", subject: "", body: " " })], [edge("t", "e")]);
-  expect(messages(wf, "e")).toEqual([
+  const workflow = makeWorkflow(
+    [node("t", "trigger"), node("e", "email", { to: "", subject: "", body: " " })],
+    [edge("t", "e")],
+  );
+  expect(messages(workflow, "e")).toEqual([
     "error: Enter at least one recipient.",
     "error: Enter a subject.",
     "error: Enter the message.",
@@ -360,26 +378,26 @@ it("checks Email node settings", () => {
 });
 
 it("checks Extract node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [node("t", "trigger"), node("x", "extract", { pattern: "custom", regex: "(" })],
     [edge("t", "x")],
   );
-  expect(messages(wf, "x")).toEqual(["error: The regular expression is not valid."]);
+  expect(messages(workflow, "x")).toEqual(["error: The regular expression is not valid."]);
 });
 
 it("checks Date and time node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [node("t", "trigger"), node("d", "datetime", { timeZone: "Mars/Olympus", locale: "not a locale!" })],
     [edge("t", "d")],
   );
-  expect(messages(wf, "d")).toEqual([
+  expect(messages(workflow, "d")).toEqual([
     'error: "Mars/Olympus" isn\'t a time zone. Use a name such as Europe/Oslo or America/New_York.',
     'error: "not a locale!" isn\'t a language code. Use one such as en-US or de-DE.',
   ]);
 });
 
 it("checks File node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("a", "file", { path: "" }),
@@ -388,23 +406,23 @@ it("checks File node settings", () => {
     ],
     [edge("t", "a"), edge("t", "b"), edge("t", "c")],
   );
-  expect(messages(wf, "a")).toEqual(["error: Enter the file path, such as reports/today.txt."]);
-  expect(messages(wf, "b")).toEqual(['error: Paths may not contain "..".']);
-  expect(messages(wf, "c")).toEqual(["error: Use a path inside the files folder, not an absolute path."]);
+  expect(messages(workflow, "a")).toEqual(["error: Enter the file path, such as reports/today.txt."]);
+  expect(messages(workflow, "b")).toEqual(['error: Paths may not contain "..".']);
+  expect(messages(workflow, "c")).toEqual(["error: Use a path inside the files folder, not an absolute path."]);
 });
 
 it("keeps placeholders out of Database SQL", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [node("t", "trigger"), node("d", "database", { query: "SELECT * FROM t WHERE name = '{{input}}'" })],
     [edge("t", "d")],
   );
-  expect(messages(wf, "d")).toEqual([
+  expect(messages(workflow, "d")).toEqual([
     "error: Don't put placeholders in the SQL; use $1, $2… (Postgres) or ? (SQLite) and list the values under Parameters.",
   ]);
 });
 
 it("checks Agent node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("a", "agent", { task: " ", maxTurns: 0 }),
@@ -413,14 +431,17 @@ it("checks Agent node settings", () => {
     ],
     [edge("t", "a"), edge("t", "b"), edge("t", "c")],
   );
-  expect(messages(wf, "a")).toEqual(["error: Enter the task.", "error: Allow between 1 and 30 turns."]);
-  expect(messages(wf, "b")).toEqual(["warning: No tools are switched on, so a Claude node would do the same."]);
-  expect(messages(wf, "c").some((m) => m.includes("secret"))).toBe(true);
+  expect(messages(workflow, "a")).toEqual(["error: Enter the task.", "error: Allow between 1 and 30 turns."]);
+  expect(messages(workflow, "b")).toEqual(["warning: No tools are switched on, so a Claude node would do the same."]);
+  expect(messages(workflow, "c").some((m) => m.includes("secret"))).toBe(true);
 });
 
 it("checks the Agent's Phabricator server", () => {
   const check = (config: Record<string, unknown>) =>
-    messages(workflow([node("t", "trigger"), node("a", "agent", { gitTool: true, ...config })], [edge("t", "a")]), "a");
+    messages(
+      makeWorkflow([node("t", "trigger"), node("a", "agent", { gitTool: true, ...config })], [edge("t", "a")]),
+      "a",
+    );
   expect(check({ phabricatorUrl: "phab.example.com", phabricatorTokenSecret: "" })).toEqual([
     "error: The Phabricator server's address must start with http:// or https://.",
     "error: Phabricator needs a token secret (a Conduit API token).",
@@ -434,7 +455,7 @@ it("checks the Agent's Phabricator server", () => {
 });
 
 it("checks Classify node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("a", "classify", { categories: [] }),
@@ -444,24 +465,24 @@ it("checks Classify node settings", () => {
     ],
     [edge("t", "a"), edge("t", "b"), edge("t", "c"), edge("c", "d", "category:y")],
   );
-  expect(messages(wf, "a")).toEqual([
+  expect(messages(workflow, "a")).toEqual([
     "warning: None of the branches is connected.",
     "error: Add at least one category.",
   ]);
-  expect(messages(wf, "b")).toEqual([
+  expect(messages(workflow, "b")).toEqual([
     "warning: None of the branches is connected.",
     'error: The category "bug" is listed twice.',
     'error: "other" is added for you; remove it from the list.',
     "error: A category is empty.",
   ]);
-  expect(messages(wf, "c")).toEqual([
+  expect(messages(workflow, "c")).toEqual([
     "error: A connection starts from a branch that no longer exists. Reconnect it to one of the branches.",
   ]);
 });
 
 it("checks error branch connections", () => {
   const on = node("a", "http", { url: "https://example.com" });
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       { ...on, data: { ...on.data, errorBranch: true } },
@@ -470,14 +491,16 @@ it("checks error branch connections", () => {
     ],
     [edge("t", "a"), edge("a", "o"), edge("t", "b"), edge("b", "o", "error")],
   );
-  expect(messages(wf, "a")).toEqual(["warning: The error branch isn't connected, so a failure here ends this path."]);
-  expect(messages(wf, "b")).toEqual([
+  expect(messages(workflow, "a")).toEqual([
+    "warning: The error branch isn't connected, so a failure here ends this path.",
+  ]);
+  expect(messages(workflow, "b")).toEqual([
     "error: A connection starts from the error branch, which is switched off. Switch it on or remove it.",
   ]);
 });
 
 it("checks AWS node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "aws", { bucket: "reports", key: "{{input}}.csv" }),
@@ -487,25 +510,25 @@ it("checks AWS node settings", () => {
     ],
     [edge("t", "ok"), edge("t", "s3"), edge("t", "fn"), edge("t", "q")],
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "s3")).toEqual([
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "s3")).toEqual([
     "error: Enter the region, such as us-east-1.",
     "error: Enter the bucket's name: 3 to 63 lowercase letters, digits, dots and dashes.",
     "error: Enter the object's key, such as reports/today.csv.",
   ]);
-  expect(messages(wf, "fn")).toEqual([
+  expect(messages(workflow, "fn")).toEqual([
     "error: The access key secret name may only contain letters, digits and _.",
     "error: The endpoint must be an http:// or https:// address.",
     "error: Enter the function's name or ARN.",
   ]);
-  expect(messages(wf, "q")).toEqual([
+  expect(messages(workflow, "q")).toEqual([
     "error: Enter the queue's URL, such as https://sqs.us-east-1.amazonaws.com/123456789012/orders.",
     "error: Enter the message.",
   ]);
 });
 
 it("checks Google Cloud node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "gcp", { bucket: "reports", object: "{{input}}.csv" }),
@@ -516,25 +539,25 @@ it("checks Google Cloud node settings", () => {
     ],
     [edge("t", "ok"), edge("t", "gcs"), edge("t", "run"), edge("t", "pub"), edge("t", "pub2")],
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "pub2")).toEqual([]);
-  expect(messages(wf, "gcs")).toEqual([
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "pub2")).toEqual([]);
+  expect(messages(workflow, "gcs")).toEqual([
     "error: The key secret name may only contain letters, digits and _.",
     "error: Enter the bucket's name: lowercase letters, digits, dots, dashes and _.",
     "error: Enter the object's name, such as reports/today.csv.",
   ]);
-  expect(messages(wf, "run")).toEqual([
+  expect(messages(workflow, "run")).toEqual([
     "error: The endpoint must be an http:// or https:// address.",
     "error: Enter the service's https:// URL, such as https://report-abc123-uc.a.run.app/.",
   ]);
-  expect(messages(wf, "pub")).toEqual([
+  expect(messages(workflow, "pub")).toEqual([
     "error: Enter the topic's name, or projects/<project>/topics/<name>.",
     "error: Enter the message.",
   ]);
 });
 
 it("checks Azure node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "azure", { container: "reports", blob: "{{input}}.csv" }),
@@ -545,21 +568,21 @@ it("checks Azure node settings", () => {
     ],
     [edge("t", "ok"), edge("t", "blob"), edge("t", "fn"), edge("t", "local"), edge("t", "bus")],
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "local")).toEqual([]);
-  expect(messages(wf, "blob")).toEqual([
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "local")).toEqual([]);
+  expect(messages(workflow, "blob")).toEqual([
     "error: The storage secret name may only contain letters, digits and _.",
     "error: Enter the container's name: 3 to 63 lowercase letters, digits and dashes.",
     "error: Enter the blob's name, such as reports/today.csv.",
   ]);
-  expect(messages(wf, "fn")).toEqual([
+  expect(messages(workflow, "fn")).toEqual([
     "error: Enter the function's https:// URL, such as https://my-app.azurewebsites.net/api/report.",
   ]);
-  expect(messages(wf, "bus")).toEqual(["error: Enter the queue's name.", "error: Enter the message."]);
+  expect(messages(workflow, "bus")).toEqual(["error: Enter the queue's name.", "error: Enter the message."]);
 });
 
 it("checks the nodes a model placeholder refers to", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "claude", { model: "{{input.model}}" }),
@@ -568,12 +591,14 @@ it("checks the nodes a model placeholder refers to", () => {
     ],
     [edge("t", "ok"), edge("ok", "late"), edge("late", "after")],
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "late")).toEqual(["error: {{node.after}} refers to a node that doesn't run before this one."]);
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "late")).toEqual([
+    "error: {{node.after}} refers to a node that doesn't run before this one.",
+  ]);
 });
 
 it("checks X node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "x", { account: "x:1", text: "{{input}}" }),
@@ -584,18 +609,18 @@ it("checks X node settings", () => {
     ],
     ["ok", "bad", "long", "reply", "mentions"].map((id) => edge("t", id)),
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "bad")).toEqual([
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "bad")).toEqual([
     "error: Choose the X account to use (connect one under Settings).",
     "error: Enter the post's text.",
   ]);
-  expect(messages(wf, "long")).toEqual(["warning: Posts over 280 characters need X Premium."]);
-  expect(messages(wf, "reply")).toEqual(["error: Enter the post to reply to (its id or address)."]);
-  expect(messages(wf, "mentions")).toEqual(["error: Read between 5 and 100 mentions."]);
+  expect(messages(workflow, "long")).toEqual(["warning: Posts over 280 characters need X Premium."]);
+  expect(messages(workflow, "reply")).toEqual(["error: Enter the post to reply to (its id or address)."]);
+  expect(messages(workflow, "mentions")).toEqual(["error: Read between 5 and 100 mentions."]);
 });
 
 it("checks Facebook node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "facebook", { account: "meta:1", page: "p1" }),
@@ -604,13 +629,19 @@ it("checks Facebook node settings", () => {
     ],
     ["ok", "nopage", "comments"].map((id) => edge("t", id)),
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "nopage")).toEqual(["error: Choose the Page.", "error: Enter the post's message or a link."]);
-  expect(messages(wf, "comments")).toEqual(["error: Enter the post's id.", "error: Read between 1 and 100 comments."]);
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "nopage")).toEqual([
+    "error: Choose the Page.",
+    "error: Enter the post's message or a link.",
+  ]);
+  expect(messages(workflow, "comments")).toEqual([
+    "error: Enter the post's id.",
+    "error: Read between 1 and 100 comments.",
+  ]);
 });
 
 it("checks Instagram node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "instagram", { account: "meta:1", page: "p1", mediaUrl: "{{input}}" }),
@@ -619,11 +650,11 @@ it("checks Instagram node settings", () => {
     ],
     ["ok", "http", "long"].map((id) => edge("t", id)),
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "http")).toEqual([
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "http")).toEqual([
     "error: Instagram fetches the file itself, so give a public https:// address.",
   ]);
-  expect(messages(wf, "long")).toEqual([
+  expect(messages(workflow, "long")).toEqual([
     "error: Choose the Instagram account.",
     "error: Enter the photo's public address.",
     "error: Captions can be at most 2200 characters.",
@@ -631,7 +662,7 @@ it("checks Instagram node settings", () => {
 });
 
 it("checks Reddit node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "reddit", { account: "reddit:1", subreddit: "webdev", title: "{{input}}" }),
@@ -640,21 +671,21 @@ it("checks Reddit node settings", () => {
     ],
     ["ok", "post", "comment"].map((id) => edge("t", id)),
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "post")).toEqual([
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "post")).toEqual([
     "error: Choose the Reddit account to use (connect one under Settings).",
     "error: Enter the subreddit's name, such as webdev.",
     "error: Enter the post's title.",
     "error: Enter the link's address.",
   ]);
-  expect(messages(wf, "comment")).toEqual([
+  expect(messages(workflow, "comment")).toEqual([
     "error: Enter the post (t3_…) or comment (t1_…) to reply to.",
     "error: Enter the comment.",
   ]);
 });
 
 it("checks LinkedIn node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "linkedin", { account: "linkedin:1" }),
@@ -667,15 +698,15 @@ it("checks LinkedIn node settings", () => {
     ],
     ["ok", "org"].map((id) => edge("t", id)),
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "org")).toEqual([
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "org")).toEqual([
     "error: Enter the company page's organization id (the number in its admin address).",
     "error: Company page posts can only be public.",
   ]);
 });
 
 it("checks TikTok node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "tiktok", { account: "tiktok:1", videoUrl: "{{input}}" }),
@@ -683,15 +714,15 @@ it("checks TikTok node settings", () => {
     ],
     ["ok", "public"].map((id) => edge("t", id)),
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "public")).toEqual([
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "public")).toEqual([
     "error: TikTok fetches the video itself, so give a public https:// address.",
     'warning: Until TikTok has reviewed the app, only "Only me" works; other choices are refused.',
   ]);
 });
 
 it("checks Telegram node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "telegram", { chatId: "{{input}}" }),
@@ -701,19 +732,19 @@ it("checks Telegram node settings", () => {
     ],
     ["ok", "channel", "bad", "read"].map((id) => edge("t", id)),
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "channel")).toEqual([]);
-  expect(messages(wf, "bad")).toEqual([
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "channel")).toEqual([]);
+  expect(messages(workflow, "bad")).toEqual([
     "error: The bot token secret name may only contain letters, digits and _.",
     "error: The chat must be its id (a number) or a public channel's @name.",
     "error: Enter the message.",
     "error: The message to reply to must be its id.",
   ]);
-  expect(messages(wf, "read")).toEqual(["error: Read between 1 and 100 messages."]);
+  expect(messages(workflow, "read")).toEqual(["error: Read between 1 and 100 messages."]);
 });
 
 it("checks WhatsApp node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "whatsapp", { phoneNumberId: "1065", to: "+1 (415) 555-0100" }),
@@ -722,9 +753,9 @@ it("checks WhatsApp node settings", () => {
     ],
     ["ok", "tpl", "bad"].map((id) => edge("t", id)),
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "tpl")).toEqual(["error: Enter the approved template's name."]);
-  expect(messages(wf, "bad")).toEqual([
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "tpl")).toEqual(["error: Enter the approved template's name."]);
+  expect(messages(workflow, "bad")).toEqual([
     "error: Enter the phone number id: a number from the app's WhatsApp › API setup page.",
     "error: Give the recipient's number with its country code, such as +44 7700 900123.",
     "error: Enter the message.",
@@ -741,7 +772,7 @@ it("reads WhatsApp numbers the way people write them", async () => {
 });
 
 it("checks Viber node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "viber", { receivers: "01234567890A=\n{{input}}" }),
@@ -753,8 +784,8 @@ it("checks Viber node settings", () => {
     ],
     ["ok", "bad"].map((id) => edge("t", id)),
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "bad")).toEqual([
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "bad")).toEqual([
     "error: Viber broadcasts reach at most 300 people.",
     "error: Enter the message.",
     "error: Give the sender a name of 1 to 28 characters.",
@@ -762,7 +793,7 @@ it("checks Viber node settings", () => {
 });
 
 it("checks Messenger node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "messenger", { account: "meta:1", page: "p1", recipient: "{{input}}" }),
@@ -771,13 +802,13 @@ it("checks Messenger node settings", () => {
     ],
     ["ok", "bad", "list"].map((id) => edge("t", id)),
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "bad")).toEqual([
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "bad")).toEqual([
     "error: Choose the Page to send from.",
     "error: The person's id is a number: their id for this Page.",
     "error: Enter the message.",
   ]);
-  expect(messages(wf, "list")).toEqual([
+  expect(messages(workflow, "list")).toEqual([
     "error: Choose the Facebook account to use (connect one under Settings).",
     "error: List between 1 and 100 conversations.",
   ]);
@@ -786,7 +817,7 @@ it("checks Messenger node settings", () => {
 it("checks Teams node settings when it sends as an account", () => {
   const team = "fbe2bf47-16c8-47cf-b4a5-4b9b187c508b";
   const channel = `https://teams.microsoft.com/l/channel/19%3Aabc%40thread.tacv2/General?groupId=${team}`;
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("hook", "teams", {}),
@@ -808,22 +839,22 @@ it("checks Teams node settings when it sends as an account", () => {
     ],
     ["hook", "ok", "reply", "bad", "read"].map((id) => edge("t", id)),
   );
-  expect(messages(wf, "hook")).toEqual([]);
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "reply")).toEqual([]);
-  expect(messages(wf, "bad")).toEqual([
+  expect(messages(workflow, "hook")).toEqual([]);
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "reply")).toEqual([]);
+  expect(messages(workflow, "bad")).toEqual([
     "error: Choose the Microsoft account to use (connect one under Settings).",
     "error: The chat must be its link or its id (19:…).",
     "error: Enter the message.",
   ]);
-  expect(messages(wf, "read")).toEqual([
+  expect(messages(workflow, "read")).toEqual([
     "error: The channel must be its link (its ⋯ menu › Get link to channel).",
     "error: Read between 1 and 50 messages.",
   ]);
 });
 
 it("checks Embeddings node settings", () => {
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       node("t", "trigger"),
       node("ok", "embeddings", { provider: "ollama", items: "{{input}}" }),
@@ -831,8 +862,8 @@ it("checks Embeddings node settings", () => {
     ],
     ["ok", "bad"].map((id) => edge("t", id)),
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "bad")).toEqual([
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "bad")).toEqual([
     "error: Choose a provider that makes embeddings: an OpenAI-compatible API or Gemini (Settings › Providers).",
     "error: Enter the query to compare the items with.",
     "error: Enter the items: a JSON list, or one per line.",
@@ -842,7 +873,7 @@ it("checks Embeddings node settings", () => {
 
 it("checks {{inputs.<name>}} against the nodes connected into the node", () => {
   const named = (n: ReturnType<typeof node>, label: string) => ({ ...n, data: { ...n.data, label } });
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [
       named(node("t", "trigger"), "Start"),
       named(node("a", "template", { template: "{{input}}" }), "Feed"),
@@ -853,10 +884,10 @@ it("checks {{inputs.<name>}} against the nodes connected into the node", () => {
     ],
     [edge("t", "a"), edge("t", "b"), edge("t", "ok"), edge("a", "join"), edge("b", "join")],
   );
-  expect(messages(wf, "ok")).toEqual([]);
-  expect(messages(wf, "join")).toEqual([
+  expect(messages(workflow, "ok")).toEqual([]);
+  expect(messages(workflow, "join")).toEqual([
     'warning: {{inputs.Feed}}: 2 connected nodes are named "Feed"; rename one, or use its id.',
     'error: {{inputs.Weather}}: no connected node is named "Weather". Connected: "Feed", "feed".',
   ]);
-  expect(messages(wf, "lone")).toContain("error: {{inputs.Anything}}: nothing is connected to this node.");
+  expect(messages(workflow, "lone")).toContain("error: {{inputs.Anything}}: nothing is connected to this node.");
 });

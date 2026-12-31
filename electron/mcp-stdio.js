@@ -27,9 +27,9 @@ export async function serveMcpOverStdio(loadHandler, { input = process.stdin, ou
     HOST_HEADER: "host",
   });
   const { handler } = await loadHandler();
-  const server = createServer((req, res) => {
-    req.headers["x-forwarded-proto"] = "http";
-    handler(req, res);
+  const server = createServer((request, response) => {
+    request.headers["x-forwarded-proto"] = "http";
+    handler(request, response);
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -48,7 +48,7 @@ export async function serveMcpOverStdio(loadHandler, { input = process.stdin, ou
       return write({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "The message isn't valid JSON." } });
     }
     try {
-      const res = await fetch(url, {
+      const response = await fetch(url, {
         method: "POST",
         headers: {
           authorization: `Bearer ${token}`,
@@ -57,11 +57,11 @@ export async function serveMcpOverStdio(loadHandler, { input = process.stdin, ou
         },
         body: line,
       });
-      if (res.status === 202) return;
-      const body = await res.json().catch(() => null);
+      if (response.status === 202) return;
+      const body = await response.json().catch(() => null);
       if (body && ("result" in body || "error" in body)) return write(body);
       if (id !== null) {
-        write({ jsonrpc: "2.0", id, error: { code: -32603, message: body?.message ?? `HTTP ${res.status}` } });
+        write({ jsonrpc: "2.0", id, error: { code: -32603, message: body?.message ?? `HTTP ${response.status}` } });
       }
     } catch (err) {
       if (id !== null) write({ jsonrpc: "2.0", id, error: { code: -32603, message: String(err) } });

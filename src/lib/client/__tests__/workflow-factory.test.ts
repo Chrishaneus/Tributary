@@ -16,17 +16,17 @@ describe("freeSpot", () => {
 
 describe("workflow factory", () => {
   it("starts new workflows as trigger → Claude → output, on the workflow's default model", () => {
-    const wf = starterWorkflow();
-    expect(wf.nodes.map((n) => n.data.kind)).toEqual(["trigger", "claude", "output"]);
-    expect(wf.nodes[1].data.config).toMatchObject({ model: "" });
-    expect(wf).not.toHaveProperty("defaultModel");
-    expect(wf.edges).toHaveLength(2);
+    const workflow = starterWorkflow();
+    expect(workflow.nodes.map((n) => n.data.kind)).toEqual(["trigger", "claude", "output"]);
+    expect(workflow.nodes[1].data.config).toMatchObject({ model: "" });
+    expect(workflow).not.toHaveProperty("defaultModel");
+    expect(workflow.edges).toHaveLength(2);
   });
 
   it("drops canvas-only fields when building a workflow", () => {
     const node = { ...makeNode("template", { x: 1, y: 2 }), selected: true, measured: { width: 9, height: 9 } };
-    const wf = toWorkflow({ id: "w", name: "W", description: "" }, [node], []);
-    expect(Object.keys(wf.nodes[0]).sort()).toEqual(["data", "id", "position", "type"]);
+    const workflow = toWorkflow({ id: "w", name: "W", description: "" }, [node], []);
+    expect(Object.keys(workflow.nodes[0]).sort()).toEqual(["data", "id", "position", "type"]);
   });
 });
 

@@ -12,13 +12,13 @@
     set,
   }: { nodeId: string; config: WaitConfig; set: (patch: Partial<WaitConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("seconds")}>Seconds</Label>
+  <Label for={inputId("seconds")}>Seconds</Label>
   <Input
-    id={fid("seconds")}
+    id={inputId("seconds")}
     type="number"
     min="0"
     max={MAX_WAIT_SECONDS}

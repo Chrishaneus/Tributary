@@ -20,20 +20,20 @@ export async function executeWithRetries(
   node: WorkflowNode,
   input: string,
   inputs: NodeInput[],
-  ctx: RunContext,
+  context: RunContext,
   signal: AbortSignal,
   vars?: ItemVars,
 ): Promise<NodeResult> {
   try {
-    return await withRetries(node, input, inputs, ctx, signal, vars);
+    return await withRetries(node, input, inputs, context, signal, vars);
   } catch (err) {
     const { data } = node;
     if (data.kind !== "claude" && data.kind !== "classify" && data.kind !== "agent") throw err;
     const fallback = data.config.fallbackModel.trim();
     if (!fallback || signal.aborted || !isModelUnavailable(err)) throw err;
-    const from = await nodeModel(data.config.model, ctx, input, vars, data.config.provider);
+    const from = await nodeModel(data.config.model, context, input, vars, data.config.provider);
     if (fallback === from) throw err;
-    ctx.emit({
+    context.emit({
       type: "node-progress",
       nodeId: node.id,
       text: `${from} is unavailable (${describeClaudeError(err)}); trying the fallback model, ${fallback}.`,
@@ -42,7 +42,7 @@ export async function executeWithRetries(
       ...node,
       data: { ...data, config: { ...data.config, model: fallback, fallbackModel: "" } },
     } as WorkflowNode;
-    const result = await withRetries(onFallback, input, inputs, ctx, signal, vars);
+    const result = await withRetries(onFallback, input, inputs, context, signal, vars);
     // Recorded with the run, so History says which model answered.
     return { ...result, meta: { ...result.meta, model: fallback, fallbackFrom: from } };
   }
@@ -52,7 +52,7 @@ async function withRetries(
   node: WorkflowNode,
   input: string,
   inputs: NodeInput[],
-  ctx: RunContext,
+  context: RunContext,
   signal: AbortSignal,
   vars?: ItemVars,
 ): Promise<NodeResult> {
@@ -65,12 +65,12 @@ async function withRetries(
     const timeout = timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined;
     const attemptSignal = timeout ? AbortSignal.any([signal, timeout]) : signal;
     try {
-      return await executeNode(node, input, inputs, ctx, attemptSignal, vars);
+      return await executeNode(node, input, inputs, context, attemptSignal, vars);
     } catch (err) {
       if (signal.aborted) throw err;
       const error = timeout?.aborted ? new NodeTimeoutError(`Timed out after ${timeoutMs / 1000} seconds.`) : err;
       if (attempt >= retries) throw error;
-      ctx.emit({ type: "node-retry", nodeId: node.id, attempt: attempt + 1, error: describeClaudeError(error) });
+      context.emit({ type: "node-retry", nodeId: node.id, attempt: attempt + 1, error: describeClaudeError(error) });
       await sleep(RETRY_BASE_DELAY_MS * 2 ** attempt, signal);
     }
   }

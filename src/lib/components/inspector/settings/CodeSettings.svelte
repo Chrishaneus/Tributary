@@ -13,13 +13,13 @@
     set,
   }: { nodeId: string; config: CodeConfig; set: (patch: Partial<CodeConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("code")}>JavaScript</Label>
+  <Label for={inputId("code")}>JavaScript</Label>
   <Textarea
-    id={fid("code")}
+    id={inputId("code")}
     class="mono"
     rows={12}
     spellcheck={false}
@@ -34,9 +34,9 @@
   <code>await</code>, with 32 MB of memory.
 </p>
 <div class="field">
-  <Label for={fid("code-timeout")}>Time limit (seconds)</Label>
+  <Label for={inputId("code-timeout")}>Time limit (seconds)</Label>
   <Input
-    id={fid("code-timeout")}
+    id={inputId("code-timeout")}
     type="number"
     min="1"
     max={MAX_CODE_SECONDS}

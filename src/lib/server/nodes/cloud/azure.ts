@@ -117,12 +117,14 @@ function hint(status: number, message: string): string {
   return "";
 }
 
-async function check(res: Response, hide: string[] = []): Promise<Response> {
-  if (res.ok) return res;
-  let message = errorMessage(await res.text());
+async function check(response: Response, hide: string[] = []): Promise<Response> {
+  if (response.ok) return response;
+  let message = errorMessage(await response.text());
   // A server that quotes the request back must not show a signature or token.
   for (const value of hide) if (value) message = message.replaceAll(value, "[the signature]");
-  throw new Error(`Azure answered ${res.status}: ${message}.${hint(res.status, message)}`.replace(/\.\./g, "."));
+  throw new Error(
+    `Azure answered ${response.status}: ${message}.${hint(response.status, message)}`.replace(/\.\./g, "."),
+  );
 }
 
 /** Sends a Blob Storage request, signed with the account key or carrying the SAS token. */
@@ -152,8 +154,8 @@ async function blobCall(
   }
   // fetch sets Content-Length itself, from the body; it was only needed for the signature.
   const { "content-length": _length, ...sent } = headers;
-  const res = await guardedFetch(url.toString(), { method, headers: sent, body: extra.body, signal }, policy);
-  return check(res, [authorization.split(":").pop() ?? "", new URLSearchParams(account.sas).get("sig") ?? ""]);
+  const response = await guardedFetch(url.toString(), { method, headers: sent, body: extra.body, signal }, policy);
+  return check(response, [authorization.split(":").pop() ?? "", new URLSearchParams(account.sas).get("sig") ?? ""]);
 }
 
 const encodePath = (name: string) => name.split("/").map(encodeURIComponent).join("/");
@@ -179,22 +181,22 @@ export async function runAzure(
   switch (c.action) {
     case "blob-get": {
       const account = storageAccount(c.storageSecret.trim());
-      const res = await blobCall(account, "GET", `${container}/${encodePath(blob)}`, {}, {}, signal, policy);
-      const text = await readLimited(res, `${c.container}/${blob}`);
+      const response = await blobCall(account, "GET", `${container}/${encodePath(blob)}`, {}, {}, signal, policy);
+      const text = await readLimited(response, `${c.container}/${blob}`);
       return {
         text,
         meta: {
           container: c.container,
           blob,
           bytes: Buffer.byteLength(text),
-          contentType: res.headers.get("content-type"),
+          contentType: response.headers.get("content-type"),
         },
       };
     }
     case "blob-put": {
       const bytes = checkSize(content);
       const account = storageAccount(c.storageSecret.trim());
-      const res = await blobCall(
+      const response = await blobCall(
         account,
         "PUT",
         `${container}/${encodePath(blob)}`,
@@ -206,13 +208,13 @@ export async function runAzure(
       // Like the File node, writing passes the input on.
       return {
         text: input,
-        meta: { container: c.container, blob, bytes, etag: res.headers.get("etag")?.replace(/"/g, "") },
+        meta: { container: c.container, blob, bytes, etag: response.headers.get("etag")?.replace(/"/g, "") },
       };
     }
     case "blob-list": {
       const account = storageAccount(c.storageSecret.trim());
       const prefix = folderPrefix(blob);
-      const res = await blobCall(
+      const response = await blobCall(
         account,
         "GET",
         container,
@@ -221,7 +223,7 @@ export async function runAzure(
         signal,
         policy,
       );
-      const xml = await res.text();
+      const xml = await response.text();
       const value = (block: string, tag: string) =>
         decodeXml(block.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1] ?? "");
       const folders = [...xml.matchAll(/<BlobPrefix>([\s\S]*?)<\/BlobPrefix>/g)].map(([, block]): ListEntry => ({
@@ -256,9 +258,12 @@ export async function runAzure(
         c.method === "GET"
           ? { method: "GET", headers }
           : { method: "POST", headers: { ...headers, "content-type": contentTypeFor(content) }, body: content };
-      const res = await check(await guardedFetch(url.toString(), { ...init, signal }, policy));
-      const text = await readLimited(res, "The function's reply");
-      return { text, meta: { url: url.toString(), status: res.status, contentType: res.headers.get("content-type") } };
+      const response = await check(await guardedFetch(url.toString(), { ...init, signal }, policy));
+      const text = await readLimited(response, "The function's reply");
+      return {
+        text,
+        meta: { url: url.toString(), status: response.status, contentType: response.headers.get("content-type") },
+      };
     }
     case "servicebus-send": {
       if (!content) throw new Error("The message is empty.");
@@ -273,7 +278,7 @@ export async function runAzure(
       const host = new URL(parts.Endpoint.replace(/^sb:/, "https:")).host;
       const resource = `https://${host}/${c.queue.trim()}`;
       const token = serviceBusToken(resource, parts.SharedAccessKeyName, parts.SharedAccessKey);
-      const res = await guardedFetch(
+      const response = await guardedFetch(
         `${resource}/messages`,
         {
           method: "POST",
@@ -283,7 +288,7 @@ export async function runAzure(
         },
         policy,
       );
-      await check(res, [decodeURIComponent(token.match(/sig=([^&]+)/)?.[1] ?? "")]);
+      await check(response, [decodeURIComponent(token.match(/sig=([^&]+)/)?.[1] ?? "")]);
       // Like the chat nodes, sending passes the input on.
       return { text: input, meta: { queue: c.queue.trim(), namespace: host } };
     }

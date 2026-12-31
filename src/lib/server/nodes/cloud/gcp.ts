@@ -50,17 +50,19 @@ async function send(
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<Response> {
-  const res = await guardedFetch(
+  const response = await guardedFetch(
     url,
     { method: init.method, headers: { ...init.headers, authorization: `Bearer ${token}` }, body: init.body, signal },
     policy,
   );
-  if (!res.ok) {
+  if (!response.ok) {
     // A server that quotes the request back must not show the token, which works for an hour.
-    const message = errorMessage(await res.text()).replaceAll(token, "[the token]");
-    throw new Error(`Google Cloud answered ${res.status}: ${message}.${hint(res.status)}`.replace(/\.\./g, "."));
+    const message = errorMessage(await response.text()).replaceAll(token, "[the token]");
+    throw new Error(
+      `Google Cloud answered ${response.status}: ${message}.${hint(response.status)}`.replace(/\.\./g, "."),
+    );
   }
-  return res;
+  return response;
 }
 
 /** projects/<project>/topics/<name>, taking the project from the key when only a name is given. */
@@ -88,29 +90,29 @@ export async function runGcp(
   switch (c.action) {
     case "gcs-get": {
       const url = `${base(STORAGE)}/storage/v1/b/${bucket}/o/${encodeURIComponent(object)}?alt=media`;
-      const res = await send(url, { method: "GET" }, await accessToken(), signal, policy);
-      const text = await readLimited(res, `gs://${c.bucket}/${object}`);
+      const response = await send(url, { method: "GET" }, await accessToken(), signal, policy);
+      const text = await readLimited(response, `gs://${c.bucket}/${object}`);
       return {
         text,
         meta: {
           bucket: c.bucket,
           object,
           bytes: Buffer.byteLength(text),
-          contentType: res.headers.get("content-type"),
+          contentType: response.headers.get("content-type"),
         },
       };
     }
     case "gcs-put": {
       const bytes = checkSize(content);
       const params = new URLSearchParams({ uploadType: "media", name: object });
-      const res = await send(
+      const response = await send(
         `${base(STORAGE)}/upload/storage/v1/b/${bucket}/o?${params}`,
         { method: "POST", headers: { "content-type": contentTypeFor(content) }, body: content },
         await accessToken(),
         signal,
         policy,
       );
-      const data = (await res.json()) as { generation?: string };
+      const data = (await response.json()) as { generation?: string };
       // Like the File node, writing passes the input on.
       return { text: input, meta: { bucket: c.bucket, object, bytes, generation: data.generation } };
     }
@@ -118,14 +120,14 @@ export async function runGcp(
       // Lists one "folder": objects directly under the prefix, and the folders below it.
       const prefix = folderPrefix(object);
       const params = new URLSearchParams({ prefix, delimiter: "/", maxResults: String(MAX_LIST) });
-      const res = await send(
+      const response = await send(
         `${base(STORAGE)}/storage/v1/b/${bucket}/o?${params}`,
         { method: "GET" },
         await accessToken(),
         signal,
         policy,
       );
-      const data = (await res.json()) as {
+      const data = (await response.json()) as {
         items?: { name: string; size: string; updated: string }[];
         prefixes?: string[];
         nextPageToken?: string;
@@ -157,7 +159,7 @@ export async function runGcp(
       }
       // Cloud Run and Cloud Functions take an ID token whose audience is the service's address.
       const idToken = await googleToken(key, { audience: url.origin }, signal, policy);
-      const res = await send(
+      const response = await send(
         url.toString(),
         c.method === "GET"
           ? { method: "GET" }
@@ -166,14 +168,17 @@ export async function runGcp(
         signal,
         policy,
       );
-      const text = await readLimited(res, "The service's reply");
-      return { text, meta: { url: url.toString(), status: res.status, contentType: res.headers.get("content-type") } };
+      const text = await readLimited(response, "The service's reply");
+      return {
+        text,
+        meta: { url: url.toString(), status: response.status, contentType: response.headers.get("content-type") },
+      };
     }
     case "pubsub-publish": {
       if (!content) throw new Error("The message is empty.");
       checkSize(content);
       const topic = topicPath(c.topic, key);
-      const res = await send(
+      const response = await send(
         `${base(PUBSUB)}/v1/${topic}:publish`,
         {
           method: "POST",
@@ -184,7 +189,7 @@ export async function runGcp(
         signal,
         policy,
       );
-      const data = (await res.json()) as { messageIds?: string[] };
+      const data = (await response.json()) as { messageIds?: string[] };
       // Like the chat nodes, publishing passes the input on.
       return { text: input, meta: { topic, messageId: data.messageIds?.[0] } };
     }

@@ -14,17 +14,17 @@
     set,
   }: { nodeId: string; config: WhatsAppConfig; set: (patch: Partial<WhatsAppConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("wa-to")}>To</Label>
-  <Input id={fid("wa-to")} class="mono" value={wa.to} oninput={(e) => set({ to: value(e) })} />
+  <Label for={inputId("wa-to")}>To</Label>
+  <Input id={inputId("wa-to")} class="mono" value={wa.to} oninput={(e) => set({ to: value(e) })} />
 </div>
 <div class="field">
-  <Label for={fid("wa-mode")}>Message</Label>
+  <Label for={inputId("wa-mode")}>Message</Label>
   <Choice
-    id={fid("wa-mode")}
+    id={inputId("wa-mode")}
     value={wa.mode}
     options={[
       { value: "text", label: "Text" },
@@ -35,8 +35,8 @@
 </div>
 {#if wa.mode === "text"}
   <div class="field">
-    <Label for={fid("wa-text")}>Text</Label>
-    <Textarea id={fid("wa-text")} rows={5} value={wa.text} oninput={(e) => set({ text: value(e) })} />
+    <Label for={inputId("wa-text")}>Text</Label>
+    <Textarea id={inputId("wa-text")} rows={5} value={wa.text} oninput={(e) => set({ text: value(e) })} />
   </div>
   <p class="hint">
     Text only reaches people who wrote to this number in the last 24 hours. Later, WhatsApp may accept the message and
@@ -45,17 +45,22 @@
 {:else}
   <div class="row">
     <div class="field">
-      <Label for={fid("wa-template")}>Template name</Label>
-      <Input id={fid("wa-template")} class="mono" value={wa.template} oninput={(e) => set({ template: value(e) })} />
+      <Label for={inputId("wa-template")}>Template name</Label>
+      <Input
+        id={inputId("wa-template")}
+        class="mono"
+        value={wa.template}
+        oninput={(e) => set({ template: value(e) })}
+      />
     </div>
     <div class="field" style="flex: 0 0 96px">
-      <Label for={fid("wa-lang")}>Language</Label>
-      <Input id={fid("wa-lang")} class="mono" value={wa.language} oninput={(e) => set({ language: value(e) })} />
+      <Label for={inputId("wa-lang")}>Language</Label>
+      <Input id={inputId("wa-lang")} class="mono" value={wa.language} oninput={(e) => set({ language: value(e) })} />
     </div>
   </div>
   <div class="field">
-    <Label for={fid("wa-params")}>Values (one per line)</Label>
-    <Textarea id={fid("wa-params")} rows={3} value={wa.params} oninput={(e) => set({ params: value(e) })} />
+    <Label for={inputId("wa-params")}>Values (one per line)</Label>
+    <Textarea id={inputId("wa-params")} rows={3} value={wa.params} oninput={(e) => set({ params: value(e) })} />
   </div>
   <p class="hint">
     The template must be approved in WhatsApp Manager. Each line fills the next placeholder in its body:
@@ -65,17 +70,22 @@
 <PlaceholderHelp />
 <div class="row">
   <div class="field">
-    <Label for={fid("wa-from")}>Phone number id</Label>
+    <Label for={inputId("wa-from")}>Phone number id</Label>
     <Input
-      id={fid("wa-from")}
+      id={inputId("wa-from")}
       class="mono"
       value={wa.phoneNumberId}
       oninput={(e) => set({ phoneNumberId: value(e) })}
     />
   </div>
   <div class="field">
-    <Label for={fid("wa-token")}>Access token secret</Label>
-    <Input id={fid("wa-token")} class="mono" value={wa.tokenSecret} oninput={(e) => set({ tokenSecret: value(e) })} />
+    <Label for={inputId("wa-token")}>Access token secret</Label>
+    <Input
+      id={inputId("wa-token")}
+      class="mono"
+      value={wa.tokenSecret}
+      oninput={(e) => set({ tokenSecret: value(e) })}
+    />
   </div>
 </div>
 <p class="hint">

@@ -28,14 +28,14 @@ vi.mock("$app/env/private", () => ({
 const PAGE =
   "<html><head><title>Rivers</title></head><body><nav>Menu</nav><p>Tributaries feed rivers.</p></body></html>";
 
-let tmp: string;
+let tempFolder: string;
 let server: Server;
 let pageUrl: string;
 beforeAll(async () => {
-  tmp = await mkdtemp(path.join(tmpdir(), "presets-"));
-  process.env.WORKFLOWS_DIR = path.join(tmp, "workflows");
-  process.env.RUNS_DIR = path.join(tmp, "runs");
-  server = createServer((_req, res) => res.writeHead(200, { "content-type": "text/html" }).end(PAGE));
+  tempFolder = await mkdtemp(path.join(tmpdir(), "presets-"));
+  process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
+  process.env.RUNS_DIR = path.join(tempFolder, "runs");
+  server = createServer((_req, response) => response.writeHead(200, { "content-type": "text/html" }).end(PAGE));
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   pageUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/rivers`;
 });
@@ -43,7 +43,7 @@ afterAll(async () => {
   server.close();
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  await rm(tmp, { recursive: true, force: true });
+  await rm(tempFolder, { recursive: true, force: true });
 });
 
 async function runPreset(preset: Preset, input: string): Promise<RunEvent[]> {
@@ -53,9 +53,9 @@ async function runPreset(preset: Preset, input: string): Promise<RunEvent[]> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ workflow: workflow satisfies Workflow, input }),
   });
-  const res = await (run.POST as unknown as (e: unknown) => Promise<Response>)({ request });
-  expect(res.status).toBe(200);
-  const text = await res.text();
+  const response = await (run.POST as unknown as (e: unknown) => Promise<Response>)({ request });
+  expect(response.status).toBe(200);
+  const text = await response.text();
   return text
     .split("\n")
     .filter(Boolean)

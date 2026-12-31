@@ -37,21 +37,25 @@ export const NODE_MENUS = {
 } satisfies { [K in NodeKind]?: NodeMenuItems<K> };
 
 /** The node kind's own items. */
-export function ownEntries(ctx: NodeMenuContext): MenuEntry[] {
-  const items = (NODE_MENUS as { [K in NodeKind]?: NodeMenuItems<K> })[ctx.node.data.kind];
+export function ownEntries(context: NodeMenuContext): MenuEntry[] {
+  const items = (NODE_MENUS as { [K in NodeKind]?: NodeMenuItems<K> })[context.node.data.kind];
   // The table pairs each kind with its own items; TypeScript can't follow that through the union.
-  return items ? (items as NodeMenuItems<NodeKind>)(ctx) : [];
+  return items ? (items as NodeMenuItems<NodeKind>)(context) : [];
 }
 
 /** Items every node has: copying its last output and its id. */
-export function commonEntries(ctx: NodeMenuContext): MenuEntry[] {
+export function commonEntries(context: NodeMenuContext): MenuEntry[] {
   return [
     {
       type: "action",
       label: "Copy last output",
-      disabled: ctx.lastOutput ? false : "It hasn't run yet",
-      run: () => ctx.copyText(ctx.lastOutput ?? "", "the output"),
+      disabled: context.lastOutput ? false : "It hasn't run yet",
+      run: () => context.copyText(context.lastOutput ?? "", "the output"),
     },
-    { type: "action", label: "Copy node ID", run: () => ctx.copyText(ctx.node.id, `the id ${ctx.node.id}`) },
+    {
+      type: "action",
+      label: "Copy node ID",
+      run: () => context.copyText(context.node.id, `the id ${context.node.id}`),
+    },
   ];
 }

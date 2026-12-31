@@ -23,29 +23,29 @@ const action = (entries: MenuEntry[], label: string) => {
   return entry;
 };
 
-const wf = { id: "wf-1", name: "Weekly report", description: "", nodes: [], edges: [] } as Workflow;
+const workflow = { id: "wf-1", name: "Weekly report", description: "", nodes: [], edges: [] } as Workflow;
 const run = { id: "run-1", workflowId: "wf-1", workflowName: "Weekly report", trigger: "manual", startedAt: "" };
 
 describe("list menus", () => {
   it("opens, duplicates, exports and deletes a saved workflow", () => {
     const c = commands();
-    const entries = workflowMenu(wf, { isOpen: false, hasDraft: false }, c);
+    const entries = workflowMenu(workflow, { isOpen: false, hasDraft: false }, c);
     for (const label of ["Open", "Duplicate", "Export…", "Delete…"]) action(entries, label).run();
-    expect(c.openWorkflow).toHaveBeenCalledWith(wf);
-    expect(c.duplicateWorkflow).toHaveBeenCalledWith(wf);
-    expect(c.exportWorkflow).toHaveBeenCalledWith(wf);
-    expect(c.deleteWorkflow).toHaveBeenCalledWith(wf);
+    expect(c.openWorkflow).toHaveBeenCalledWith(workflow);
+    expect(c.duplicateWorkflow).toHaveBeenCalledWith(workflow);
+    expect(c.exportWorkflow).toHaveBeenCalledWith(workflow);
+    expect(c.deleteWorkflow).toHaveBeenCalledWith(workflow);
     expect(action(entries, "Delete…").danger).toBe(true);
     action(entries, "Copy workflow ID").run();
     expect(c.copyText).toHaveBeenCalledWith("wf-1", "the id wf-1");
 
-    expect(action(workflowMenu(wf, { isOpen: true, hasDraft: false }, c), "Open").disabled).toBe("It's open");
-    action(workflowMenu(wf, { isOpen: false, hasDraft: true }, c), "Open (offers its draft)");
+    expect(action(workflowMenu(workflow, { isOpen: true, hasDraft: false }, c), "Open").disabled).toBe("It's open");
+    action(workflowMenu(workflow, { isOpen: false, hasDraft: true }, c), "Open (offers its draft)");
   });
 
   it("opens or discards a draft", () => {
     const c = commands();
-    const draft = { workflow: wf, savedAt: 0 };
+    const draft = { workflow, savedAt: 0 };
     action(draftMenu(draft, c), "Open").run();
     action(draftMenu(draft, c), "Discard…").run();
     expect(c.openDraft).toHaveBeenCalledWith(draft);

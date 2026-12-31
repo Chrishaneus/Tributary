@@ -264,8 +264,8 @@ describe("progress", () => {
   });
 
   it("streams events, then the result or the error, as lines of JSON", async () => {
-    const read = async (res: Response) =>
-      (await res.text())
+    const read = async (response: Response) =>
+      (await response.text())
         .trim()
         .split("\n")
         .map((l) => JSON.parse(l));

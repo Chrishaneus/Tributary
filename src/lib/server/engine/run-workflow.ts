@@ -56,7 +56,7 @@ export async function runWorkflow(
   const runSignal = AbortSignal.any([signal, stopRun.signal]);
   let failure: string | undefined;
 
-  const ctx: RunContext = {
+  const context: RunContext = {
     outputs,
     triggerInput,
     emit,
@@ -69,7 +69,7 @@ export async function runWorkflow(
     const input = inputs.map((i) => i.output).join("\n\n");
     emit({ type: "node-start", nodeId: node.id, input: previewOf(input) });
     const execute = runsPerItem(node) ? executeForEach : executeWithRetries;
-    const task = execute(node, input, inputs, ctx, runSignal).then(
+    const task = execute(node, input, inputs, context, runSignal).then(
       (result) => {
         outputs.set(node.id, result.output);
         if (result.branch) branchTaken.set(node.id, result.branch);

@@ -46,7 +46,7 @@ export async function runViber(
   }
 
   const broadcast = receivers.length > 1;
-  const res = await guardedFetch(
+  const response = await guardedFetch(
     `${API}/${broadcast ? "broadcast_message" : "send_message"}`,
     {
       method: "POST",
@@ -61,17 +61,17 @@ export async function runViber(
     },
     policy,
   );
-  const raw = await res.text();
+  const raw = await response.text();
   let data: { status?: number; status_message?: string; message_token?: number | string; failed_list?: unknown[] };
   try {
     data = JSON.parse(raw);
   } catch {
-    throw new Error(`Viber answered ${res.status}: ${raw.slice(0, 200)}`);
+    throw new Error(`Viber answered ${response.status}: ${raw.slice(0, 200)}`);
   }
   // Viber answers 200 even when it refuses; the status says what happened.
-  if (!res.ok || data.status !== 0) {
+  if (!response.ok || data.status !== 0) {
     throw new Error(
-      `Viber refused the message: ${reason(data.status ?? res.status, data.status_message ?? "no reason given")}`,
+      `Viber refused the message: ${reason(data.status ?? response.status, data.status_message ?? "no reason given")}`,
     );
   }
   const failed = ((data.failed_list ?? []) as { receiver: string; status: number; status_message: string }[]).map(

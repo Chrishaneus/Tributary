@@ -40,16 +40,16 @@ async function reachable(url: string) {
   }
 }
 
-let tmp: string;
+let tempFolder: string;
 beforeAll(async () => {
-  tmp = await mkdtemp(path.join(tmpdir(), "live-workflows-"));
-  process.env.WORKFLOWS_DIR = path.join(tmp, "workflows");
-  process.env.RUNS_DIR = path.join(tmp, "runs");
+  tempFolder = await mkdtemp(path.join(tmpdir(), "live-workflows-"));
+  process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
+  process.env.RUNS_DIR = path.join(tempFolder, "runs");
 });
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  await rm(tmp, { recursive: true, force: true });
+  await rm(tempFolder, { recursive: true, force: true });
 });
 
 describe("Postgres → CSV → Email", () => {

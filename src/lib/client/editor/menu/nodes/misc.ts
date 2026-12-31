@@ -1,21 +1,21 @@
 import type { NodeMenuItems } from "#lib/client/editor/menu/node-context.ts";
 
-export const triggerItems: NodeMenuItems<"trigger"> = (ctx) => [
-  { type: "action", label: "Run workflow", shortcut: "Ctrl+Enter", run: () => ctx.run() },
+export const triggerItems: NodeMenuItems<"trigger"> = (context) => [
+  { type: "action", label: "Run workflow", shortcut: "Ctrl+Enter", run: () => context.run() },
 ];
 
-export const codeItems: NodeMenuItems<"code"> = (ctx) => [
-  { type: "action", label: "Edit code", run: () => ctx.openSettings("code") },
+export const codeItems: NodeMenuItems<"code"> = (context) => [
+  { type: "action", label: "Edit code", run: () => context.openSettings("code") },
 ];
 
-export const callItems: NodeMenuItems<"call"> = (ctx) => {
-  const target = ctx.savedWorkflows.find((w) => w.id === ctx.config.workflowId);
+export const callItems: NodeMenuItems<"call"> = (context) => {
+  const target = context.savedWorkflows.find((w) => w.id === context.config.workflowId);
   return [
     {
       type: "action",
       label: target ? `Open "${target.name}"` : "Open the called workflow",
       disabled: target ? false : "Pick a saved workflow first",
-      run: () => ctx.openWorkflow(ctx.config.workflowId),
+      run: () => context.openWorkflow(context.config.workflowId),
     },
   ];
 };
@@ -28,8 +28,8 @@ const DURATIONS = [
   { value: "3600", label: "1 hour" },
 ];
 
-export const waitItems: NodeMenuItems<"wait"> = (ctx) => {
-  const value = String(ctx.config.seconds);
+export const waitItems: NodeMenuItems<"wait"> = (context) => {
+  const value = String(context.config.seconds);
   const options = DURATIONS.some((d) => d.value === value)
     ? DURATIONS
     : [...DURATIONS, { value, label: `${value} seconds` }];
@@ -38,7 +38,7 @@ export const waitItems: NodeMenuItems<"wait"> = (ctx) => {
       type: "submenu",
       label: "Wait for",
       entries: [
-        { type: "radio", label: "Wait for", value, options, set: (v) => ctx.updateConfig({ seconds: Number(v) }) },
+        { type: "radio", label: "Wait for", value, options, set: (v) => context.updateConfig({ seconds: Number(v) }) },
       ],
     },
   ];

@@ -16,22 +16,22 @@
     set,
   }: { nodeId: string; config: MessengerConfig; set: (patch: Partial<MessengerConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <AccountField
-  id={fid("account")}
+  id={inputId("account")}
   provider="meta"
   value={ms.account}
   onchange={(account) => set({ account, page: "" })}
 />
 {#if ms.account}
-  <PageField id={fid("page")} account={ms.account} value={ms.page} onchange={(page) => set({ page })} />
+  <PageField id={inputId("page")} account={ms.account} value={ms.page} onchange={(page) => set({ page })} />
 {/if}
 <div class="field">
-  <Label for={fid("ms-action")}>Action</Label>
+  <Label for={inputId("ms-action")}>Action</Label>
   <Choice
-    id={fid("ms-action")}
+    id={inputId("ms-action")}
     value={ms.action}
     options={[
       { value: "send", label: "Send a message" },
@@ -42,17 +42,17 @@
 </div>
 {#if ms.action === "send"}
   <div class="field">
-    <Label for={fid("ms-to")}>To (the person's id)</Label>
-    <Input id={fid("ms-to")} class="mono" value={ms.recipient} oninput={(e) => set({ recipient: value(e) })} />
+    <Label for={inputId("ms-to")}>To (the person's id)</Label>
+    <Input id={inputId("ms-to")} class="mono" value={ms.recipient} oninput={(e) => set({ recipient: value(e) })} />
   </div>
   <div class="field">
-    <Label for={fid("ms-text")}>Message</Label>
-    <Textarea id={fid("ms-text")} rows={4} value={ms.text} oninput={(e) => set({ text: value(e) })} />
+    <Label for={inputId("ms-text")}>Message</Label>
+    <Textarea id={inputId("ms-text")} rows={4} value={ms.text} oninput={(e) => set({ text: value(e) })} />
   </div>
   <div class="field">
-    <Label for={fid("ms-tag")}>After 24 hours</Label>
+    <Label for={inputId("ms-tag")}>After 24 hours</Label>
     <Choice
-      id={fid("ms-tag")}
+      id={inputId("ms-tag")}
       value={ms.tag}
       options={[
         { value: "none", label: "Only within 24 hours" },
@@ -72,9 +72,9 @@
   </p>
 {:else}
   <div class="field" style="max-width: 120px">
-    <Label for={fid("ms-limit")}>How many</Label>
+    <Label for={inputId("ms-limit")}>How many</Label>
     <Input
-      id={fid("ms-limit")}
+      id={inputId("ms-limit")}
       type="number"
       min="1"
       max="100"

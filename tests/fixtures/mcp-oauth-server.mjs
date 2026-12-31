@@ -29,18 +29,18 @@ app.post(
   "/mcp",
   express.json(),
   requireBearerAuth({ verifier: provider, resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(mcpUrl) }),
-  async (req, res) => {
+  async (request, response) => {
     const server = new McpServer({ name: "oauth-test-server", version: "1.0.0" });
     server.registerTool("whoami", { description: "Says which client is signed in." }, async (_args, extra) => ({
       content: [{ type: "text", text: `signed in as ${extra.authInfo?.clientId ?? "nobody"}` }],
     }));
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-    res.on("close", () => {
+    response.on("close", () => {
       transport.close();
       server.close();
     });
     await server.connect(transport);
-    await transport.handleRequest(req, res, req.body);
+    await transport.handleRequest(request, response, request.body);
   },
 );
 app.listen(port, "127.0.0.1", () => console.log("ready"));

@@ -14,31 +14,31 @@ export function parseCsvRows(text: string, delimiter: string): string[][] {
   const src = text.replace(/^\uFEFF/, ""); // byte-order mark from spreadsheet exports
 
   for (let i = 0; i < src.length; i++) {
-    const ch = src[i];
+    const character = src[i];
     if (quoted) {
-      if (ch === '"' && src[i + 1] === '"') {
+      if (character === '"' && src[i + 1] === '"') {
         field += '"';
         i++;
-      } else if (ch === '"') {
+      } else if (character === '"') {
         quoted = false;
       } else {
-        field += ch;
+        field += character;
       }
-    } else if (ch === '"' && field === "") {
+    } else if (character === '"' && field === "") {
       quoted = true;
     } else if (src.startsWith(delimiter, i)) {
       row.push(field);
       field = "";
       i += delimiter.length - 1;
-    } else if (ch === "\n" || ch === "\r") {
-      if (ch === "\r" && src[i + 1] === "\n") i++;
+    } else if (character === "\n" || character === "\r") {
+      if (character === "\r" && src[i + 1] === "\n") i++;
       row.push(field);
       rows.push(row);
       row = [];
       field = "";
       if (rows.length > MAX_ROWS) throw new Error(`The CSV has more than ${MAX_ROWS} rows.`);
     } else {
-      field += ch;
+      field += character;
     }
   }
   if (quoted) throw new Error("The CSV has a quoted field that never ends.");

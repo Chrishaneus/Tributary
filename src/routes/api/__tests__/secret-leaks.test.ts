@@ -25,7 +25,7 @@ vi.mock("#lib/server/claude/client.ts", () => ({ runClaude: vi.fn() }));
 const SENTINEL = "leak-sentinel";
 const secret = (name: string) => `${SENTINEL}-${name.toLowerCase()}-7f3a9c`;
 
-let tmp: string;
+let tempFolder: string;
 let echo: Server;
 let smtp: SMTPServer;
 let postgres: TcpServer;
@@ -36,9 +36,9 @@ const port = (server: Server | TcpServer) => (server.address() as AddressInfo).p
 const listen = <T extends Server | TcpServer>(server: T) =>
   new Promise<T>((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
 
-async function bodyOf(req: IncomingMessage) {
+async function bodyOf(request: IncomingMessage) {
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
+  for await (const chunk of request) chunks.push(chunk as Buffer);
   return Buffer.concat(chunks).toString();
 }
 
@@ -47,25 +47,25 @@ async function bodyOf(req: IncomingMessage) {
  * URL and body. Conduit methods answer 200 with an error, like Phabricator; MCP gets a 500 (a 401
  * would start a sign-in); everything else a 401.
  */
-async function quoteBack(req: IncomingMessage, res: import("node:http").ServerResponse) {
+async function quoteBack(request: IncomingMessage, response: import("node:http").ServerResponse) {
   const quoted = [
-    req.headers.authorization,
-    req.headers["private-token"],
-    req.headers["x-amz-security-token"],
-    req.headers["x-functions-key"],
-    req.headers["x-viber-auth-token"],
-    req.headers["x-goog-api-key"],
-    req.headers["x-api-key"],
-    req.headers["api-key"],
-    req.url,
-    await bodyOf(req),
+    request.headers.authorization,
+    request.headers["private-token"],
+    request.headers["x-amz-security-token"],
+    request.headers["x-functions-key"],
+    request.headers["x-viber-auth-token"],
+    request.headers["x-goog-api-key"],
+    request.headers["x-api-key"],
+    request.headers["api-key"],
+    request.url,
+    await bodyOf(request),
   ].join(" ");
-  if (req.url!.startsWith("/api/") && !req.url!.startsWith("/api/v4")) {
-    res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ result: null, error_code: "ERR-QUOTE", error_info: quoted }));
+  if (request.url!.startsWith("/api/") && !request.url!.startsWith("/api/v4")) {
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify({ result: null, error_code: "ERR-QUOTE", error_info: quoted }));
   } else {
-    res.writeHead(req.url!.startsWith("/mcp") ? 500 : 401, { "content-type": "text/plain" });
-    res.end(`Refused: ${quoted}`);
+    response.writeHead(request.url!.startsWith("/mcp") ? 500 : 401, { "content-type": "text/plain" });
+    response.end(`Refused: ${quoted}`);
   }
 }
 
@@ -102,11 +102,11 @@ function fakePostgres() {
 }
 
 beforeAll(async () => {
-  tmp = await mkdtemp(path.join(tmpdir(), "secret-leaks-"));
-  process.env.WORKFLOWS_DIR = path.join(tmp, "workflows");
-  process.env.RUNS_DIR = path.join(tmp, "runs");
+  tempFolder = await mkdtemp(path.join(tmpdir(), "secret-leaks-"));
+  process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
+  process.env.RUNS_DIR = path.join(tempFolder, "runs");
 
-  echo = await listen(createServer((req, res) => void quoteBack(req, res)));
+  echo = await listen(createServer((request, response) => void quoteBack(request, response)));
   echoUrl = `http://127.0.0.1:${port(echo)}`;
   // Services at a fixed address are sent to the quoting server instead.
   const realFetch = globalThis.fetch;
@@ -163,7 +163,7 @@ beforeAll(async () => {
     }),
   });
   // Providers whose keys are secrets, at the quoting server.
-  process.env.PROVIDERS_CONFIG = path.join(tmp, "providers.json");
+  process.env.PROVIDERS_CONFIG = path.join(tempFolder, "providers.json");
   await writeProviders({
     default: "",
     providers: [
@@ -179,7 +179,7 @@ beforeAll(async () => {
       { id: "leak-foundry", kind: "foundry", label: "", baseUrl: `${echoUrl}/anthropic`, apiKeySecret: "LEAK_FOUNDRY" },
     ],
   });
-  process.env.MCP_CONFIG = path.join(tmp, "mcp.json");
+  process.env.MCP_CONFIG = path.join(tempFolder, "mcp.json");
   await writeFile(
     process.env.MCP_CONFIG,
     JSON.stringify({
@@ -204,7 +204,7 @@ afterAll(async () => {
   delete process.env.RUNS_DIR;
   delete process.env.MCP_CONFIG;
   delete process.env.PROVIDERS_CONFIG;
-  await rm(tmp, { recursive: true, force: true });
+  await rm(tempFolder, { recursive: true, force: true });
 });
 
 /** Hosts of services that can't be pointed elsewhere, whose requests go to the quoting server. */
@@ -391,8 +391,8 @@ describe("secrets never leave a run", () => {
     await saveWorkflow(workflow);
     logged.length = 0;
 
-    const res = await call<Response>(run.POST, { request: post({ workflow, input: "hello" }) });
-    const streamed = await res.text();
+    const response = await call<Response>(run.POST, { request: post({ workflow, input: "hello" }) });
+    const streamed = await response.text();
     const events = streamed
       .split("\n")
       .filter(Boolean)
@@ -440,7 +440,7 @@ describe("secrets never leave a run", () => {
 
 describe("secrets never come back from routes that report errors", () => {
   it("test messages", async () => {
-    const res = await call<Response>(testMessage.POST, {
+    const response = await call<Response>(testMessage.POST, {
       request: post({
         kind: "email",
         config: {
@@ -451,8 +451,8 @@ describe("secrets never come back from routes that report errors", () => {
         },
       }),
     });
-    const { message } = await res.json();
-    expect(res.status).toBe(502);
+    const { message } = await response.json();
+    expect(response.status).toBe(502);
     expect(message).toContain("[secret LEAK_SMTP]");
     expect(message).not.toContain(SENTINEL);
   });
@@ -461,15 +461,15 @@ describe("secrets never come back from routes that report errors", () => {
     for (const id of ["leak-openai", "leak-foundry"]) {
       const { readProviders } = await import("#lib/server/providers/store.ts");
       const provider = (await readProviders()).providers.find((p) => p.id === id);
-      const res = await call<Response>(testProvider.POST, {
+      const response = await call<Response>(testProvider.POST, {
         request: new Request("http://localhost:3000/api/providers/test", {
           method: "POST",
           headers: { "content-type": "application/json", host: "localhost:3000" },
           body: JSON.stringify({ provider }),
         }),
       });
-      const { message } = await res.json();
-      expect(res.status, message).toBe(502);
+      const { message } = await response.json();
+      expect(response.status, message).toBe(502);
       // The OpenAI-compatible server's own words come back, with the key hidden.
       if (id === "leak-openai") expect(message).toContain("[secret LEAK_OPENAI]");
       expect(message).not.toContain(SENTINEL);
@@ -477,9 +477,9 @@ describe("secrets never come back from routes that report errors", () => {
   });
 
   it("an MCP server's tools", async () => {
-    const res = await call<Response>(mcpTools.GET, { params: { server: "quoter" } });
-    const { message } = await res.json();
-    expect(res.status).toBe(502);
+    const response = await call<Response>(mcpTools.GET, { params: { server: "quoter" } });
+    const { message } = await response.json();
+    expect(response.status).toBe(502);
     expect(message).not.toContain(SENTINEL);
   });
 });

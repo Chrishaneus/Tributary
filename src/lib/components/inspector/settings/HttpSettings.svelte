@@ -15,28 +15,28 @@
     set,
   }: { nodeId: string; config: HttpConfig; set: (patch: Partial<HttpConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="row">
   <div class="field" style="flex: 0 0 104px">
-    <Label for={fid("method")}>Method</Label>
+    <Label for={inputId("method")}>Method</Label>
     <Choice
-      id={fid("method")}
+      id={inputId("method")}
       value={http.method}
       options={(["GET", "POST", "PUT", "DELETE"] as const).map((m) => ({ value: m, label: m }))}
       onchange={(v) => set({ method: v })}
     />
   </div>
   <div class="field">
-    <Label for={fid("url")}>URL</Label>
-    <Input id={fid("url")} value={http.url} oninput={(e) => set({ url: value(e) })} />
+    <Label for={inputId("url")}>URL</Label>
+    <Input id={inputId("url")} value={http.url} oninput={(e) => set({ url: value(e) })} />
   </div>
 </div>
 <div class="field">
-  <Label for={fid("headers")}>Headers (JSON)</Label>
+  <Label for={inputId("headers")}>Headers (JSON)</Label>
   <Textarea
-    id={fid("headers")}
+    id={inputId("headers")}
     class="mono"
     rows={3}
     value={http.headers}
@@ -45,12 +45,12 @@
 </div>
 {#if http.method !== "GET"}
   <div class="field">
-    <Label for={fid("body")}>Body</Label>
-    <Textarea id={fid("body")} class="mono" rows={5} value={http.body} oninput={(e) => set({ body: value(e) })} />
+    <Label for={inputId("body")}>Body</Label>
+    <Textarea id={inputId("body")} class="mono" rows={5} value={http.body} oninput={(e) => set({ body: value(e) })} />
   </div>
 {/if}
 <CheckField
-  id={fid("extract")}
+  id={inputId("extract")}
   label="Convert HTML pages to readable text"
   checked={http.extractText ?? false}
   onchange={(v) => set({ extractText: v })}

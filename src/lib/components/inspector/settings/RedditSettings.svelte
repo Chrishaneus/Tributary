@@ -15,14 +15,14 @@
     set,
   }: { nodeId: string; config: RedditConfig; set: (patch: Partial<RedditConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<AccountField id={fid("account")} provider="reddit" value={r.account} onchange={(account) => set({ account })} />
+<AccountField id={inputId("account")} provider="reddit" value={r.account} onchange={(account) => set({ account })} />
 <div class="field">
-  <Label for={fid("reddit-action")}>Action</Label>
+  <Label for={inputId("reddit-action")}>Action</Label>
   <Choice
-    id={fid("reddit-action")}
+    id={inputId("reddit-action")}
     value={r.action}
     options={[
       { value: "post", label: "Submit a post" },
@@ -34,9 +34,9 @@
 </div>
 {#if r.action !== "comment"}
   <div class="field">
-    <Label for={fid("reddit-sub")}>Subreddit</Label>
+    <Label for={inputId("reddit-sub")}>Subreddit</Label>
     <Input
-      id={fid("reddit-sub")}
+      id={inputId("reddit-sub")}
       class="mono"
       value={r.subreddit}
       oninput={(e) => set({ subreddit: value(e) })}
@@ -46,9 +46,9 @@
 {/if}
 {#if r.action === "post"}
   <div class="field">
-    <Label for={fid("reddit-kind")}>Kind</Label>
+    <Label for={inputId("reddit-kind")}>Kind</Label>
     <Choice
-      id={fid("reddit-kind")}
+      id={inputId("reddit-kind")}
       value={r.kind}
       options={[
         { value: "self", label: "Text post" },
@@ -58,33 +58,33 @@
     />
   </div>
   <div class="field">
-    <Label for={fid("reddit-title")}>Title</Label>
-    <Input id={fid("reddit-title")} value={r.title} oninput={(e) => set({ title: value(e) })} />
+    <Label for={inputId("reddit-title")}>Title</Label>
+    <Input id={inputId("reddit-title")} value={r.title} oninput={(e) => set({ title: value(e) })} />
   </div>
   {#if r.kind === "link"}
     <div class="field">
-      <Label for={fid("reddit-url")}>Link</Label>
-      <Input id={fid("reddit-url")} class="mono" value={r.url} oninput={(e) => set({ url: value(e) })} />
+      <Label for={inputId("reddit-url")}>Link</Label>
+      <Input id={inputId("reddit-url")} class="mono" value={r.url} oninput={(e) => set({ url: value(e) })} />
     </div>
   {/if}
 {/if}
 {#if r.action === "comment"}
   <div class="field">
-    <Label for={fid("reddit-thing")}>Reply to (t3_… for a post, t1_… for a comment)</Label>
-    <Input id={fid("reddit-thing")} class="mono" value={r.thingId} oninput={(e) => set({ thingId: value(e) })} />
+    <Label for={inputId("reddit-thing")}>Reply to (t3_… for a post, t1_… for a comment)</Label>
+    <Input id={inputId("reddit-thing")} class="mono" value={r.thingId} oninput={(e) => set({ thingId: value(e) })} />
   </div>
 {/if}
 {#if (r.action === "post" && r.kind === "self") || r.action === "comment"}
   <div class="field">
-    <Label for={fid("reddit-text")}>Text (Markdown)</Label>
-    <Textarea id={fid("reddit-text")} rows={5} value={r.text} oninput={(e) => set({ text: value(e) })} />
+    <Label for={inputId("reddit-text")}>Text (Markdown)</Label>
+    <Textarea id={inputId("reddit-text")} rows={5} value={r.text} oninput={(e) => set({ text: value(e) })} />
   </div>
 {/if}
 {#if r.action === "new"}
   <div class="field">
-    <Label for={fid("reddit-limit")}>How many</Label>
+    <Label for={inputId("reddit-limit")}>How many</Label>
     <Input
-      id={fid("reddit-limit")}
+      id={inputId("reddit-limit")}
       type="number"
       min="1"
       max="100"

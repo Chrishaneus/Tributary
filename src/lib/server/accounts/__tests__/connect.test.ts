@@ -28,10 +28,10 @@ let routes: [string, (call: Call) => Response][] = [];
 const reply = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
 
-let tmp: string;
+let tempFolder: string;
 beforeAll(async () => {
-  tmp = await mkdtemp(path.join(tmpdir(), "accounts-"));
-  process.env.ACCOUNTS_FILE = path.join(tmp, "accounts.json");
+  tempFolder = await mkdtemp(path.join(tmpdir(), "accounts-"));
+  process.env.ACCOUNTS_FILE = path.join(tempFolder, "accounts.json");
   for (const id of ["X", "META", "REDDIT", "LINKEDIN", "TIKTOK", "MICROSOFT"]) {
     process.env[`SECRET_${id}_CLIENT_ID`] = `${id.toLowerCase()}-client-id`;
     process.env[`SECRET_${id}_CLIENT_SECRET`] = `${id.toLowerCase()}-client-secret-value`;
@@ -43,7 +43,7 @@ afterAll(async () => {
     delete process.env[`SECRET_${id}_CLIENT_ID`];
     delete process.env[`SECRET_${id}_CLIENT_SECRET`];
   }
-  await rm(tmp, { recursive: true, force: true });
+  await rm(tempFolder, { recursive: true, force: true });
 });
 beforeEach(() => {
   calls = [];

@@ -29,21 +29,21 @@ const SITE = "http://127.0.0.1:8091";
 const HOOKS = "https://127.0.0.1:8443";
 const START = "Start it with: docker compose -f compose.test.yaml up -d --wait";
 
-let tmp: string;
+let tempFolder: string;
 beforeAll(async () => {
   try {
     await fetch(`${SITE}/health`, { signal: AbortSignal.timeout(3000) });
   } catch {
     throw new Error(`The web test service isn't running. ${START}`);
   }
-  tmp = await mkdtemp(path.join(tmpdir(), "live-web-"));
-  process.env.WORKFLOWS_DIR = path.join(tmp, "workflows");
-  process.env.RUNS_DIR = path.join(tmp, "runs");
+  tempFolder = await mkdtemp(path.join(tmpdir(), "live-web-"));
+  process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
+  process.env.RUNS_DIR = path.join(tempFolder, "runs");
 });
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  if (tmp) await rm(tmp, { recursive: true, force: true });
+  if (tempFolder) await rm(tempFolder, { recursive: true, force: true });
 });
 
 let seq = 0;

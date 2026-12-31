@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
-import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.ts";
+import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 import { apiError } from "#lib/testing/claude-errors.ts";
 
 // Claude calls are replaced with a fake that echoes the prompt, so tests cost nothing.
@@ -20,11 +20,11 @@ const signal = () => new AbortController().signal;
 describe("runWorkflow", () => {
   it("runs nodes in dependency order and passes outputs along", async () => {
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("out", "output"), node("tpl", "template", { template: "<{{input}}>" }), node("t", "trigger")],
       [edge("t", "tpl"), edge("tpl", "out")],
     );
-    await runWorkflow(wf, "hello", r.emit, signal());
+    await runWorkflow(workflow, "hello", r.emit, signal());
     const starts = r.events.filter((e) => e.type === "node-start").map((e) => ("nodeId" in e ? e.nodeId : ""));
     expect(starts).toEqual(["t", "tpl", "out"]);
     expect(r.end()).toMatchObject({ ok: true, outputs: { out: "<hello>" } });
@@ -33,7 +33,7 @@ describe("runWorkflow", () => {
   it("uses the trigger's sample input when no input is given", async () => {
     const r = recorder();
     await runWorkflow(
-      workflow([node("t", "trigger", { sampleInput: "sample" }), node("o", "output")], [edge("t", "o")]),
+      makeWorkflow([node("t", "trigger", { sampleInput: "sample" }), node("o", "output")], [edge("t", "o")]),
       "",
       r.emit,
       signal(),
@@ -43,18 +43,18 @@ describe("runWorkflow", () => {
 
   it("joins multiple inputs with blank lines", async () => {
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("a", "trigger", { sampleInput: "A" }), node("b", "trigger", { sampleInput: "B" }), node("o", "output")],
       [edge("a", "o"), edge("b", "o")],
     );
-    await runWorkflow(wf, undefined, r.emit, signal());
+    await runWorkflow(workflow, undefined, r.emit, signal());
     expect(r.end().outputs.o).toBe("A\n\nB");
   });
 
   it("lets a node with several inputs use each by its node's name", async () => {
     const r = recorder();
     const named = (n: ReturnType<typeof node>, label: string) => ({ ...n, data: { ...n.data, label } });
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         named(node("a", "trigger", { sampleInput: "A" }), "First source"),
         named(node("b", "trigger", { sampleInput: "B" }), "Second source"),
@@ -63,13 +63,13 @@ describe("runWorkflow", () => {
       ],
       [edge("a", "tpl"), edge("b", "tpl"), edge("tpl", "o")],
     );
-    await runWorkflow(wf, undefined, r.emit, signal());
+    await runWorkflow(workflow, undefined, r.emit, signal());
     expect(r.end().outputs.o).toBe("2nd=B 1st=A");
   });
 
   it("takes only the matching branch of an If node and skips the other", async () => {
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("if", "condition", { mode: "contains", value: "urgent" }),
@@ -78,7 +78,7 @@ describe("runWorkflow", () => {
       ],
       [edge("t", "if"), edge("if", "yes", "true"), edge("if", "no", "false")],
     );
-    await runWorkflow(wf, "This is URGENT", r.emit, signal());
+    await runWorkflow(workflow, "This is URGENT", r.emit, signal());
     expect(r.statusOf("yes")).toBe("node-end");
     expect(r.statusOf("no")).toBe("node-skip");
     // The branch is reported, so the editor can show which way the run went.
@@ -89,7 +89,7 @@ describe("runWorkflow", () => {
   it("takes the branch of the category a Classify node picks, passing the input through", async () => {
     runClaude.mockResolvedValue({ text: '{"reason":"asks how","category":"question"}', meta: {} });
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("c", "classify", { categories: ["question", "bug"] }),
@@ -99,7 +99,7 @@ describe("runWorkflow", () => {
       ],
       [edge("t", "c"), edge("c", "q", "category:question"), edge("c", "b", "category:bug"), edge("c", "o", "other")],
     );
-    await runWorkflow(wf, "How do I export?", r.emit, signal());
+    await runWorkflow(workflow, "How do I export?", r.emit, signal());
     expect(r.statusOf("b")).toBe("node-skip");
     expect(r.statusOf("o")).toBe("node-skip");
     expect(r.end().outputs).toEqual({ q: "How do I export?" });
@@ -111,7 +111,7 @@ describe("runWorkflow", () => {
   it("sends a failure down the error branch and goes on with the run", async () => {
     runClaude.mockRejectedValue(new Error("model overloaded"));
     const failing = { ...node("c", "claude"), data: { ...node("c", "claude").data, errorBranch: true } };
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         failing,
@@ -122,7 +122,7 @@ describe("runWorkflow", () => {
       [edge("t", "c"), edge("c", "ok"), edge("c", "tpl", "error"), edge("tpl", "err")],
     );
     const r = recorder();
-    await runWorkflow(wf, "x", r.emit, signal());
+    await runWorkflow(workflow, "x", r.emit, signal());
 
     expect(r.events).toContainEqual({ type: "node-error", nodeId: "c", error: "model overloaded", handled: true });
     expect(r.statusOf("ok")).toBe("node-skip");
@@ -131,7 +131,7 @@ describe("runWorkflow", () => {
 
   it("skips the error branch when the node succeeds", async () => {
     const tpl = node("a", "template", { template: "fine" });
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         { ...tpl, data: { ...tpl.data, errorBranch: true } },
@@ -141,14 +141,14 @@ describe("runWorkflow", () => {
       [edge("t", "a"), edge("a", "ok"), edge("a", "err", "error")],
     );
     const r = recorder();
-    await runWorkflow(wf, "x", r.emit, signal());
+    await runWorkflow(workflow, "x", r.emit, signal());
     expect(r.statusOf("err")).toBe("node-skip");
     expect(r.end()).toMatchObject({ ok: true, outputs: { ok: "fine" } });
   });
 
   it("skips everything downstream of a skipped node", async () => {
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("if", "condition", { mode: "equals", value: "yes" }),
@@ -157,7 +157,7 @@ describe("runWorkflow", () => {
       ],
       [edge("t", "if"), edge("if", "tpl", "true"), edge("tpl", "o")],
     );
-    await runWorkflow(wf, "no", r.emit, signal());
+    await runWorkflow(workflow, "no", r.emit, signal());
     expect(r.statusOf("tpl")).toBe("node-skip");
     expect(r.statusOf("o")).toBe("node-skip");
     expect(r.end().ok).toBe(true);
@@ -170,21 +170,21 @@ describe("runWorkflow", () => {
     ["regex", "^a.c$", false, "ABC", true],
   ] as const)("If %s %j (case sensitive: %s) on %j is %s", async (mode, value, caseSensitive, input, expected) => {
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("if", "condition", { mode, value, caseSensitive }), node("o", "output")],
       [edge("t", "if"), edge("if", "o", "true")],
     );
-    await runWorkflow(wf, input, r.emit, signal());
+    await runWorkflow(workflow, input, r.emit, signal());
     expect(r.statusOf("o")).toBe(expected ? "node-end" : "node-skip");
   });
 
   it("refuses to run a workflow with a loop", async () => {
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("a", "template"), node("b", "template")],
       [edge("t", "a"), edge("a", "b"), edge("b", "a")],
     );
-    await runWorkflow(wf, "x", r.emit, signal());
+    await runWorkflow(workflow, "x", r.emit, signal());
     expect(r.end()).toMatchObject({ ok: false });
     expect(r.end().error).toMatch(/loop/);
     expect(r.events.some((e) => e.type === "node-start")).toBe(false);
@@ -192,7 +192,7 @@ describe("runWorkflow", () => {
 
   it("sends the rendered prompt and system prompt to Claude and streams its text", async () => {
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("c", "claude", { prompt: "Say {{input}}", system: "Be {{node.t}}" }),
@@ -200,7 +200,7 @@ describe("runWorkflow", () => {
       ],
       [edge("t", "c"), edge("c", "o")],
     );
-    await runWorkflow(wf, "hi", r.emit, signal());
+    await runWorkflow(workflow, "hi", r.emit, signal());
     expect(runClaude).toHaveBeenCalledOnce();
     expect(runClaude.mock.calls[0][1]).toBe("Say hi");
     expect(runClaude.mock.calls[0][2]).toBe("Be hi");
@@ -211,11 +211,11 @@ describe("runWorkflow", () => {
   it("stops at the first failing node and reports the error", async () => {
     runClaude.mockRejectedValueOnce(new Error("boom"));
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("c", "claude"), node("o", "output")],
       [edge("t", "c"), edge("c", "o")],
     );
-    await runWorkflow(wf, "hi", r.emit, signal());
+    await runWorkflow(workflow, "hi", r.emit, signal());
     expect(r.events).toContainEqual({ type: "node-error", nodeId: "c", error: "boom" });
     expect(r.statusOf("o")).toBeUndefined();
     expect(r.end()).toMatchObject({ ok: false, error: "boom" });
@@ -223,8 +223,11 @@ describe("runWorkflow", () => {
 
   it("rejects an empty Claude prompt without calling Claude", async () => {
     const r = recorder();
-    const wf = workflow([node("t", "trigger"), node("c", "claude", { prompt: "{{input}}" })], [edge("t", "c")]);
-    await runWorkflow(wf, "", r.emit, signal());
+    const workflow = makeWorkflow(
+      [node("t", "trigger"), node("c", "claude", { prompt: "{{input}}" })],
+      [edge("t", "c")],
+    );
+    await runWorkflow(workflow, "", r.emit, signal());
     expect(runClaude).not.toHaveBeenCalled();
     expect(r.end().error).toMatch(/prompt is empty/);
   });
@@ -236,11 +239,11 @@ describe("runWorkflow", () => {
       return { text: "done", meta: {} };
     });
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("c", "claude"), node("o", "output")],
       [edge("t", "c"), edge("c", "o")],
     );
-    await runWorkflow(wf, "hi", r.emit, controller.signal);
+    await runWorkflow(workflow, "hi", r.emit, controller.signal);
     expect(r.statusOf("o")).toBeUndefined();
     expect(r.end()).toMatchObject({ ok: false, error: "Run cancelled." });
   });
@@ -249,8 +252,8 @@ describe("runWorkflow", () => {
 describe("runWorkflow validation", () => {
   it("refuses to start when the workflow has errors, and returns the problems", async () => {
     const r = recorder();
-    const wf = workflow([node("t", "trigger"), node("o", "output")], []);
-    await runWorkflow(wf, "x", r.emit, signal());
+    const workflow = makeWorkflow([node("t", "trigger"), node("o", "output")], []);
+    await runWorkflow(workflow, "x", r.emit, signal());
     expect(r.events.some((e) => e.type === "node-start")).toBe(false);
     expect(r.end().ok).toBe(false);
     expect(r.end().issues).toContainEqual(expect.objectContaining({ nodeId: "o", severity: "error" }));
@@ -261,7 +264,7 @@ describe("JSON output and JSON field conditions", () => {
   it("branches on a field of Claude's JSON reply", async () => {
     runClaude.mockResolvedValueOnce({ text: '{"urgency":"urgent","meta":{"tier":"gold"}}', meta: {} });
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("c", "claude", { outputFormat: "json", jsonSchema: '{"type":"object"}' }),
@@ -271,18 +274,18 @@ describe("JSON output and JSON field conditions", () => {
       ],
       [edge("t", "c"), edge("c", "if"), edge("if", "yes", "true"), edge("if", "no", "false")],
     );
-    await runWorkflow(wf, "x", r.emit, signal());
+    await runWorkflow(workflow, "x", r.emit, signal());
     expect(r.statusOf("yes")).toBe("node-end");
     expect(r.statusOf("no")).toBe("node-skip");
   });
 
   it("explains when the input to a JSON field condition isn't JSON", async () => {
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("if", "condition", { mode: "field", field: "a", value: "b" }), node("o", "output")],
       [edge("t", "if"), edge("if", "o", "true")],
     );
-    await runWorkflow(wf, "plain text", r.emit, signal());
+    await runWorkflow(workflow, "plain text", r.emit, signal());
     expect(r.end().error).toMatch(/not JSON/);
   });
 });
@@ -295,7 +298,7 @@ it("streams Claude's thinking summary as node-thinking events", async () => {
   });
   const r = recorder();
   await runWorkflow(
-    workflow([node("t", "trigger"), node("c", "claude", { showThinking: true })], [edge("t", "c")]),
+    makeWorkflow([node("t", "trigger"), node("c", "claude", { showThinking: true })], [edge("t", "c")]),
     "x",
     r.emit,
     signal(),
@@ -305,38 +308,38 @@ it("streams Claude's thinking summary as node-thinking events", async () => {
 
 describe("parallel branches", () => {
   const fanOut = () =>
-    workflow(
+    makeWorkflow(
       [node("t", "trigger"), node("a", "claude"), node("b", "claude"), node("o", "output")],
       [edge("t", "a"), edge("t", "b"), edge("a", "o"), edge("b", "o")],
     );
 
   it("runs independent branches at the same time and waits for both before joining", async () => {
     const order: string[] = [];
-    runClaude.mockImplementation(async (cfg, prompt: string) => {
+    runClaude.mockImplementation(async (config, prompt: string) => {
       order.push(`start ${prompt}`);
       await new Promise((r) => setTimeout(r, 20));
       order.push(`end ${prompt}`);
       return { text: prompt.toUpperCase(), meta: {} };
     });
     const r = recorder();
-    const wf = fanOut();
-    wf.nodes[1].data.config = { ...wf.nodes[1].data.config, prompt: "a" };
-    wf.nodes[2].data.config = { ...wf.nodes[2].data.config, prompt: "b" };
-    await runWorkflow(wf, "x", r.emit, signal());
+    const workflow = fanOut();
+    workflow.nodes[1].data.config = { ...workflow.nodes[1].data.config, prompt: "a" };
+    workflow.nodes[2].data.config = { ...workflow.nodes[2].data.config, prompt: "b" };
+    await runWorkflow(workflow, "x", r.emit, signal());
     expect(order.slice(0, 2)).toEqual(["start a", "start b"]);
     expect(r.end()).toMatchObject({ ok: true, outputs: { o: "A\n\nB" } });
   });
 
   it("cancels the other branch when one fails", async () => {
-    runClaude.mockImplementation(async (cfg, prompt: string, _s, _t, sig: AbortSignal) => {
+    runClaude.mockImplementation(async (config, prompt: string, _s, _t, sig: AbortSignal) => {
       if (prompt === "fail") throw new Error("branch failed");
       await new Promise((_, reject) => sig.addEventListener("abort", () => reject(new Error("aborted"))));
     });
     const r = recorder();
-    const wf = fanOut();
-    wf.nodes[1].data.config = { ...wf.nodes[1].data.config, prompt: "fail" };
-    wf.nodes[2].data.config = { ...wf.nodes[2].data.config, prompt: "slow" };
-    await runWorkflow(wf, "x", r.emit, signal());
+    const workflow = fanOut();
+    workflow.nodes[1].data.config = { ...workflow.nodes[1].data.config, prompt: "fail" };
+    workflow.nodes[2].data.config = { ...workflow.nodes[2].data.config, prompt: "slow" };
+    await runWorkflow(workflow, "x", r.emit, signal());
     expect(r.events).toContainEqual({ type: "node-error", nodeId: "a", error: "branch failed" });
     expect(r.events).toContainEqual({ type: "node-error", nodeId: "b", error: "Stopped because another node failed." });
     expect(r.statusOf("o")).toBeUndefined();
@@ -349,11 +352,11 @@ describe("retries and timeouts", () => {
     vi.useFakeTimers();
     runClaude.mockRejectedValueOnce(new Error("flaky")).mockResolvedValueOnce({ text: "ok", meta: {} });
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("c", "claude", { retries: 2 }), node("o", "output")],
       [edge("t", "c"), edge("c", "o")],
     );
-    const done = runWorkflow(wf, "x", r.emit, signal());
+    const done = runWorkflow(workflow, "x", r.emit, signal());
     await vi.advanceTimersByTimeAsync(1000);
     await done;
     vi.useRealTimers();
@@ -365,8 +368,8 @@ describe("retries and timeouts", () => {
     vi.useFakeTimers();
     runClaude.mockRejectedValue(new Error("down"));
     const r = recorder();
-    const wf = workflow([node("t", "trigger"), node("c", "claude", { retries: 2 })], [edge("t", "c")]);
-    const done = runWorkflow(wf, "x", r.emit, signal());
+    const workflow = makeWorkflow([node("t", "trigger"), node("c", "claude", { retries: 2 })], [edge("t", "c")]);
+    const done = runWorkflow(workflow, "x", r.emit, signal());
     await vi.advanceTimersByTimeAsync(1000 + 2000);
     await done;
     vi.useRealTimers();
@@ -381,8 +384,8 @@ describe("retries and timeouts", () => {
         new Promise((_, reject) => sig.addEventListener("abort", () => reject(new Error("aborted")))),
     );
     const r = recorder();
-    const wf = workflow([node("t", "trigger"), node("c", "claude", { timeoutSeconds: 2 })], [edge("t", "c")]);
-    const done = runWorkflow(wf, "x", r.emit, signal());
+    const workflow = makeWorkflow([node("t", "trigger"), node("c", "claude", { timeoutSeconds: 2 })], [edge("t", "c")]);
+    const done = runWorkflow(workflow, "x", r.emit, signal());
     await vi.advanceTimersByTimeAsync(2000);
     await done;
     vi.useRealTimers();
@@ -397,7 +400,7 @@ describe("run once per item", () => {
       return { text: prompt.toUpperCase(), meta: { model: "claude-opus-5-5", inputTokens: 2, outputTokens: 3 } };
     });
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("s", "split", { mode: "lines" }),
@@ -406,7 +409,7 @@ describe("run once per item", () => {
       ],
       [edge("t", "s"), edge("s", "c"), edge("c", "o")],
     );
-    await runWorkflow(wf, "a\nb\nc", r.emit, signal());
+    await runWorkflow(workflow, "a\nb\nc", r.emit, signal());
     expect(JSON.parse(r.end().outputs.o)).toEqual(["0:A", "1:B", "2:C"]);
     const end = r.events.find((e) => e.type === "node-end" && e.nodeId === "c");
     expect(end && "meta" in end && end.meta).toMatchObject({ items: 3, inputTokens: 6, outputTokens: 9 });
@@ -415,7 +418,7 @@ describe("run once per item", () => {
   it("puts JSON replies into the list as objects", async () => {
     runClaude.mockImplementation(async (_c, prompt: string) => ({ text: JSON.stringify({ p: prompt }), meta: {} }));
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("c", "claude", {
@@ -428,7 +431,7 @@ describe("run once per item", () => {
       ],
       [edge("t", "c"), edge("c", "o")],
     );
-    await runWorkflow(wf, '["x", 2]', r.emit, signal());
+    await runWorkflow(workflow, '["x", 2]', r.emit, signal());
     expect(JSON.parse(r.end().outputs.o)).toEqual([{ p: "x" }, { p: "2" }]);
   });
 
@@ -451,11 +454,11 @@ describe("run once per item", () => {
     });
     const claude = node("c", "claude", { forEach: true, prompt: "{{item}}" });
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), { ...claude, data: { ...claude.data, errorBranch: true } }, node("handled", "output")],
       [edge("t", "c"), edge("c", "handled", "error")],
     );
-    await runWorkflow(wf, '["slow-1", "bad", "slow-2", "slow-3", "slow-4"]', r.emit, signal());
+    await runWorkflow(workflow, '["slow-1", "bad", "slow-2", "slow-3", "slow-4"]', r.emit, signal());
     expect(r.end().outputs.handled).toContain("item failed");
     await new Promise((resolve) => setTimeout(resolve, 50));
     // The items under way when "bad" failed were stopped, and the rest never began.
@@ -465,29 +468,29 @@ describe("run once per item", () => {
 
   it("explains when the input isn't a list", async () => {
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("tpl", "template", { forEach: true, template: "{{item}}" })],
       [edge("t", "tpl")],
     );
-    await runWorkflow(wf, "plain", r.emit, signal());
+    await runWorkflow(workflow, "plain", r.emit, signal());
     expect(r.end().error).toMatch(/needs a JSON list/);
   });
 });
 
 it("reports each node's input when it starts", async () => {
   const r = recorder();
-  const wf = workflow(
+  const workflow = makeWorkflow(
     [node("t", "trigger"), node("tpl", "template", { template: "<{{input}}>" }), node("o", "output")],
     [edge("t", "tpl"), edge("tpl", "o")],
   );
-  await runWorkflow(wf, "x".repeat(25_000), r.emit, signal());
+  await runWorkflow(workflow, "x".repeat(25_000), r.emit, signal());
   const start = r.events.find((e) => e.type === "node-start" && e.nodeId === "o") as { input: string };
   expect(start.input.startsWith("<xxx")).toBe(true);
   expect(start.input).toMatch(/… \(5002 more characters\)$/);
 });
 
 describe("model choice", () => {
-  const modelsUsed = () => runClaude.mock.calls.map(([cfg]) => (cfg as { model: string }).model);
+  const modelsUsed = () => runClaude.mock.calls.map(([config]) => (config as { model: string }).model);
 
   it("uses a node's own model, else the workflow's default, else the server's", async () => {
     const nodes = [
@@ -497,11 +500,16 @@ describe("model choice", () => {
     ];
     const edges = [edge("t", "own"), edge("own", "dflt")];
 
-    await runWorkflow({ ...workflow(nodes, edges), defaultModel: "claude-sonnet-5-5" }, "x", recorder().emit, signal());
+    await runWorkflow(
+      { ...makeWorkflow(nodes, edges), defaultModel: "claude-sonnet-5-5" },
+      "x",
+      recorder().emit,
+      signal(),
+    );
     expect(modelsUsed()).toEqual(["claude-haiku-5-5", "claude-sonnet-5-5"]);
 
     runClaude.mockClear();
-    await runWorkflow(workflow(nodes, edges), "x", recorder().emit, signal());
+    await runWorkflow(makeWorkflow(nodes, edges), "x", recorder().emit, signal());
     expect(modelsUsed()).toEqual(["claude-haiku-5-5", "claude-opus-5-5"]);
   });
 });
@@ -510,12 +518,12 @@ describe("fallback model", () => {
   const overloaded = () => apiError(529, "overloaded_error", "Overloaded");
 
   it("runs the node on its fallback model when its model is overloaded", async () => {
-    runClaude.mockImplementation(async (cfg: { model: string }, prompt: string) => {
-      if (cfg.model === "claude-opus-5-5") throw overloaded();
-      return { text: `${cfg.model}:${prompt}`, meta: { model: cfg.model } };
+    runClaude.mockImplementation(async (config: { model: string }, prompt: string) => {
+      if (config.model === "claude-opus-5-5") throw overloaded();
+      return { text: `${config.model}:${prompt}`, meta: { model: config.model } };
     });
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("c", "claude", { model: "claude-opus-5-5", fallbackModel: "claude-sonnet-5-5" }),
@@ -523,7 +531,7 @@ describe("fallback model", () => {
       ],
       [edge("t", "c"), edge("c", "o")],
     );
-    await runWorkflow(wf, "hi", r.emit, signal());
+    await runWorkflow(workflow, "hi", r.emit, signal());
     expect(r.end()).toMatchObject({ ok: true, outputs: { o: "claude-sonnet-5-5:hi" } });
     expect(r.events).toContainEqual({
       type: "node-progress",
@@ -537,12 +545,12 @@ describe("fallback model", () => {
   });
 
   it("uses the fallback only after the node's own retries", async () => {
-    runClaude.mockImplementation(async (cfg: { model: string }) => {
-      if (cfg.model === "claude-opus-5-5") throw overloaded();
+    runClaude.mockImplementation(async (config: { model: string }) => {
+      if (config.model === "claude-opus-5-5") throw overloaded();
       return { text: "ok", meta: {} };
     });
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [
         node("t", "trigger"),
         node("c", "claude", { model: "claude-opus-5-5", fallbackModel: "claude-haiku-5-5", retries: 1 }),
@@ -550,11 +558,11 @@ describe("fallback model", () => {
       [edge("t", "c")],
     );
     vi.useFakeTimers();
-    const done = runWorkflow(wf, "hi", r.emit, signal());
+    const done = runWorkflow(workflow, "hi", r.emit, signal());
     await vi.runAllTimersAsync();
     await done;
     vi.useRealTimers();
-    expect(runClaude.mock.calls.map(([cfg]) => (cfg as { model: string }).model)).toEqual([
+    expect(runClaude.mock.calls.map(([config]) => (config as { model: string }).model)).toEqual([
       "claude-opus-5-5",
       "claude-opus-5-5",
       "claude-haiku-5-5",
@@ -565,23 +573,23 @@ describe("fallback model", () => {
   it("doesn't switch models for errors another model would have too", async () => {
     runClaude.mockRejectedValue(apiError(401, "authentication_error", "invalid x-api-key"));
     const r = recorder();
-    const wf = workflow(
+    const workflow = makeWorkflow(
       [node("t", "trigger"), node("c", "claude", { model: "claude-opus-5-5", fallbackModel: "claude-sonnet-5-5" })],
       [edge("t", "c")],
     );
-    await runWorkflow(wf, "hi", r.emit, signal());
+    await runWorkflow(workflow, "hi", r.emit, signal());
     expect(runClaude).toHaveBeenCalledTimes(1);
     expect(r.end()).toMatchObject({ ok: false });
   });
 
   it("works for a node on the workflow's default model", async () => {
-    runClaude.mockImplementation(async (cfg: { model: string }) => {
-      if (cfg.model === "claude-gone-1") throw apiError(404, "not_found_error", "model: claude-gone-1");
-      return { text: cfg.model, meta: {} };
+    runClaude.mockImplementation(async (config: { model: string }) => {
+      if (config.model === "claude-gone-1") throw apiError(404, "not_found_error", "model: claude-gone-1");
+      return { text: config.model, meta: {} };
     });
     const r = recorder();
-    const wf = {
-      ...workflow(
+    const workflow = {
+      ...makeWorkflow(
         [
           node("t", "trigger"),
           node("c", "claude", { model: "", fallbackModel: "claude-opus-5-5" }),
@@ -591,7 +599,7 @@ describe("fallback model", () => {
       ),
       defaultModel: "claude-gone-1",
     };
-    await runWorkflow(wf, "hi", r.emit, signal());
+    await runWorkflow(workflow, "hi", r.emit, signal());
     expect(r.end()).toMatchObject({ ok: true, outputs: { o: "claude-opus-5-5" } });
   });
 });

@@ -12,13 +12,13 @@
     set,
   }: { nodeId: string; config: TemplateConfig; set: (patch: Partial<TemplateConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("template")}>Template</Label>
+  <Label for={inputId("template")}>Template</Label>
   <Textarea
-    id={fid("template")}
+    id={inputId("template")}
     class="mono"
     rows={8}
     value={template.template}

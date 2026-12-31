@@ -11,10 +11,10 @@
     set,
   }: { nodeId: string; config: OutputConfig; set: (patch: Partial<OutputConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("result-label")}>Result label</Label>
-  <Input id={fid("result-label")} value={output.label} oninput={(e) => set({ label: value(e) })} />
+  <Label for={inputId("result-label")}>Result label</Label>
+  <Input id={inputId("result-label")} value={output.label} oninput={(e) => set({ label: value(e) })} />
 </div>

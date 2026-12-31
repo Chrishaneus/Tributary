@@ -28,8 +28,8 @@ test("refuses API calls without signing in", async ({ request }) => {
 });
 
 test("sends a Content Security Policy", async ({ request }) => {
-  const res = await request.get(`${BASE}/login`);
-  const csp = res.headers()["content-security-policy"];
+  const response = await request.get(`${BASE}/login`);
+  const csp = response.headers()["content-security-policy"];
   expect(csp).toContain("script-src 'self'");
   expect(csp).toContain("frame-ancestors 'none'");
 });

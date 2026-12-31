@@ -16,7 +16,7 @@
     set,
   }: { nodeId: string; config: EmbeddingsConfig; set: (patch: Partial<EmbeddingsConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 
   loadProviders();
 
@@ -48,9 +48,9 @@
 </script>
 
 <div class="field">
-  <Label for={fid("em-provider")}>Provider</Label>
+  <Label for={inputId("em-provider")}>Provider</Label>
   <Choice
-    id={fid("em-provider")}
+    id={inputId("em-provider")}
     value={em.provider || NONE}
     {options}
     onchange={(v) => set({ provider: v === NONE ? "" : v, model: "" })}
@@ -62,37 +62,37 @@
   </p>
 {/if}
 <div class="field">
-  <Label for={fid("em-model")}>Model</Label>
+  <Label for={inputId("em-model")}>Model</Label>
   <Input
-    id={fid("em-model")}
+    id={inputId("em-model")}
     class="mono"
-    list={fid("em-models")}
+    list={inputId("em-models")}
     value={em.model}
     oninput={(e) => set({ model: value(e) })}
     placeholder={usualModel}
   />
-  <datalist id={fid("em-models")}>
+  <datalist id={inputId("em-models")}>
     {#each suggestions as model (model)}<option value={model}></option>{/each}
   </datalist>
 </div>
 <div class="field">
-  <Label for={fid("em-query")}>Query</Label>
-  <Textarea id={fid("em-query")} rows={2} value={em.query} oninput={(e) => set({ query: value(e) })} />
+  <Label for={inputId("em-query")}>Query</Label>
+  <Textarea id={inputId("em-query")} rows={2} value={em.query} oninput={(e) => set({ query: value(e) })} />
 </div>
 <div class="field">
-  <Label for={fid("em-items")}>Items</Label>
-  <Textarea id={fid("em-items")} class="mono" rows={5} value={em.items} oninput={(e) => set({ items: value(e) })} />
+  <Label for={inputId("em-items")}>Items</Label>
+  <Textarea id={inputId("em-items")} class="mono" rows={5} value={em.items} oninput={(e) => set({ items: value(e) })} />
 </div>
 <PlaceholderHelp />
 <div class="row">
   <div class="field">
-    <Label for={fid("em-field")}>Field (for a list of objects)</Label>
-    <Input id={fid("em-field")} class="mono" value={em.field} oninput={(e) => set({ field: value(e) })} />
+    <Label for={inputId("em-field")}>Field (for a list of objects)</Label>
+    <Input id={inputId("em-field")} class="mono" value={em.field} oninput={(e) => set({ field: value(e) })} />
   </div>
   <div class="field" style="flex: 0 0 96px">
-    <Label for={fid("em-top")}>How many</Label>
+    <Label for={inputId("em-top")}>How many</Label>
     <Input
-      id={fid("em-top")}
+      id={inputId("em-top")}
       type="number"
       min="1"
       max="100"

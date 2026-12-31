@@ -60,11 +60,11 @@ const config = (patch: Partial<AgentConfig> = {}): AgentConfig => ({ ...NODE_DEF
 const toolUse = (id: string, input: unknown) => ({ type: "tool_use", id, name: "http_request", input });
 const answer = (text: string) => ({ model: "m", stop_reason: "end_turn", content: [{ type: "text", text }], usage });
 
-function run(cfg: AgentConfig, askApproval?: (message: string) => Promise<{ approved: boolean; note: string }>) {
+function run(config: AgentConfig, askApproval?: (message: string) => Promise<{ approved: boolean; note: string }>) {
   const progress: string[] = [];
   const calls: ToolCallRecord[] = [];
   const result = runAgent(
-    cfg,
+    config,
     "the task",
     "",
     {

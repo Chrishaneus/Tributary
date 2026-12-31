@@ -41,11 +41,11 @@ function resultsAsText(results: Record<string, string>): string {
 export async function callWorkflow(
   id: string,
   input: string,
-  ctx: RunContext,
+  context: RunContext,
   signal: AbortSignal,
   onProgress: (line: string) => void,
 ): Promise<NodeResult> {
-  const stack = [...ctx.callStack, ctx.workflow.id];
+  const stack = [...context.callStack, context.workflow.id];
   if (stack.includes(id)) {
     throw new Error("This call would start a loop: a workflow can't call itself, even through others.");
   }

@@ -13,14 +13,14 @@
   let { nodeId, config, set }: { nodeId: string; config: TeamsConfig; set: (patch: Partial<TeamsConfig>) => void } =
     $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
   const sends = $derived(config.action === "channel" || config.action === "reply" || config.action === "chat");
 </script>
 
 <div class="field">
-  <Label for={fid("teams-via")}>Send with</Label>
+  <Label for={inputId("teams-via")}>Send with</Label>
   <Choice
-    id={fid("teams-via")}
+    id={inputId("teams-via")}
     value={config.via}
     options={[
       { value: "webhook", label: "A channel's webhook" },
@@ -39,15 +39,15 @@
   </ChatWebhookFields>
 {:else}
   <AccountField
-    id={fid("account")}
+    id={inputId("account")}
     provider="microsoft"
     value={config.account}
     onchange={(account) => set({ account })}
   />
   <div class="field">
-    <Label for={fid("teams-action")}>Action</Label>
+    <Label for={inputId("teams-action")}>Action</Label>
     <Choice
-      id={fid("teams-action")}
+      id={inputId("teams-action")}
       value={config.action}
       options={[
         { value: "channel", label: "Post to a channel" },
@@ -62,9 +62,9 @@
   </div>
   {#if config.action === "reply"}
     <div class="field">
-      <Label for={fid("teams-message")}>Message to reply to</Label>
+      <Label for={inputId("teams-message")}>Message to reply to</Label>
       <Input
-        id={fid("teams-message")}
+        id={inputId("teams-message")}
         class="mono"
         value={config.message}
         oninput={(e) => set({ message: value(e) })}
@@ -73,9 +73,11 @@
   {/if}
   {#if config.action === "channel" || config.action === "read-channel" || config.action === "reply"}
     <div class="field">
-      <Label for={fid("teams-channel")}>Channel{config.action === "reply" ? " (if the message is an id)" : ""}</Label>
+      <Label for={inputId("teams-channel")}>
+        Channel{config.action === "reply" ? " (if the message is an id)" : ""}
+      </Label>
       <Input
-        id={fid("teams-channel")}
+        id={inputId("teams-channel")}
         class="mono"
         value={config.channel}
         oninput={(e) => set({ channel: value(e) })}
@@ -84,19 +86,19 @@
   {/if}
   {#if config.action === "chat" || config.action === "read-chat"}
     <div class="field">
-      <Label for={fid("teams-chat")}>Chat</Label>
-      <Input id={fid("teams-chat")} class="mono" value={config.chat} oninput={(e) => set({ chat: value(e) })} />
+      <Label for={inputId("teams-chat")}>Chat</Label>
+      <Input id={inputId("teams-chat")} class="mono" value={config.chat} oninput={(e) => set({ chat: value(e) })} />
     </div>
   {/if}
   {#if sends}
     <div class="field">
-      <Label for={fid("teams-text")}>Message</Label>
-      <Textarea id={fid("teams-text")} rows={5} value={config.text} oninput={(e) => set({ text: value(e) })} />
+      <Label for={inputId("teams-text")}>Message</Label>
+      <Textarea id={inputId("teams-text")} rows={5} value={config.text} oninput={(e) => set({ text: value(e) })} />
     </div>
     <div class="field">
-      <Label for={fid("teams-format")}>Format</Label>
+      <Label for={inputId("teams-format")}>Format</Label>
       <Choice
-        id={fid("teams-format")}
+        id={inputId("teams-format")}
         value={config.format}
         options={[
           { value: "text", label: "Plain text" },
@@ -108,9 +110,9 @@
     <PlaceholderHelp />
   {:else if config.action !== "list"}
     <div class="field" style="max-width: 120px">
-      <Label for={fid("teams-limit")}>How many</Label>
+      <Label for={inputId("teams-limit")}>How many</Label>
       <Input
-        id={fid("teams-limit")}
+        id={inputId("teams-limit")}
         type="number"
         min="1"
         max="50"

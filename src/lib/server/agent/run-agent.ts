@@ -37,12 +37,12 @@ export async function runAgent(
   config: AgentConfig,
   task: string,
   system: string,
-  ctx: Omit<ToolContext, "config">,
+  context: Omit<ToolContext, "config">,
   callbacks: AgentCallbacks,
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
   if (!task.trim()) throw new Error("The task is empty.");
-  const tools = await toolsFor(config, ctx.policy);
-  const toolCtx: ToolContext = { ...ctx, config };
+  const tools = await toolsFor(config, context.policy);
+  const toolContext: ToolContext = { ...context, config };
 
   if (MOCK_CLAUDE) {
     const names = [...tools.map((t) => t.definition.name), ...(config.webSearch ? ["web_search"] : [])];
@@ -54,13 +54,13 @@ export async function runAgent(
 
   const provider = await resolveProvider(config.provider);
   if (provider.kind === "claude-code") {
-    return runAgentWithClaudeLogin(config, task, system, tools, toolCtx, callbacks, describeCall);
+    return runAgentWithClaudeLogin(config, task, system, tools, toolContext, callbacks, describeCall);
   }
   if (provider.kind === "openai" || provider.kind === "gemini") {
-    return runChatAgent(provider, config, task, system, tools, toolCtx, callbacks);
+    return runChatAgent(provider, config, task, system, tools, toolContext, callbacks);
   }
 
-  const client = await claudeClient(provider, config.model, ctx.signal, () => ctx.policy);
+  const client = await claudeClient(provider, config.model, context.signal, () => context.policy);
   const toolDefinitions: Anthropic.Beta.BetaToolUnion[] = [
     ...tools.map((t) => t.definition),
     ...webToolsFor(provider.kind, config.webSearch, config.webFetch),
@@ -87,7 +87,7 @@ export async function runAgent(
         ...(container ? { container } : {}),
         output_config: { effort: config.effort },
       },
-      { signal: ctx.signal },
+      { signal: context.signal },
     );
     stream.on("text", callbacks.onText);
 
@@ -96,7 +96,7 @@ export async function runAgent(
       message = await stream.finalMessage();
       retries = 0;
     } catch (err) {
-      if (err instanceof Anthropic.APIError || ctx.signal.aborted) throw err;
+      if (err instanceof Anthropic.APIError || context.signal.aborted) throw err;
       // A tool input that couldn't be parsed at all, or a dropped connection: re-send the same turn.
       if (retries++ < MAX_TURN_RETRIES) {
         turns--;
@@ -147,7 +147,7 @@ export async function runAgent(
     }
     for (const call of calls) callbacks.onProgress(describeCall(call.name, call.input as Record<string, unknown>));
     // All of a turn's tool calls run at once, and their results go back together in one message.
-    const results = await Promise.all(calls.map((call) => runToolCall(tools, call, toolCtx)));
+    const results = await Promise.all(calls.map((call) => runToolCall(tools, call, toolContext)));
     for (const [i, r] of results.entries()) {
       const record = toolCallRecord(calls[i].name, r.ok, calls[i].input, String(r.result.content));
       toolCalls.push(record);
@@ -174,7 +174,7 @@ async function runChatAgent(
   task: string,
   system: string,
   tools: AgentTool[],
-  toolCtx: ToolContext,
+  toolContext: ToolContext,
   callbacks: AgentCallbacks,
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
   const definitions = tools.map((t) => ({
@@ -198,7 +198,7 @@ async function runChatAgent(
         noToolCalls: lastTurn,
       },
       callbacks.onText,
-      toolCtx.signal,
+      toolContext.signal,
     );
     usage.input += reply.usage.input;
     usage.output += reply.usage.output;
@@ -226,7 +226,7 @@ async function runChatAgent(
     for (const call of reply.toolCalls) callbacks.onProgress(describeCall(call.name, call.input));
     const results = await Promise.all(
       reply.toolCalls.map((call) =>
-        runToolCall(tools, { type: "tool_use", id: call.id, name: call.name, input: call.input }, toolCtx),
+        runToolCall(tools, { type: "tool_use", id: call.id, name: call.name, input: call.input }, toolContext),
       ),
     );
     const content = results.map((r, i) => {

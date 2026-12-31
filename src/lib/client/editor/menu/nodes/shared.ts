@@ -26,9 +26,9 @@ export function modelOptions(
 }
 
 /** "Model ›" with the workflow default and the models on offer. */
-export function modelSubmenu(ctx: MenuTools, model: string, set: (model: string) => void): MenuEntry {
+export function modelSubmenu(context: MenuTools, model: string, set: (model: string) => void): MenuEntry {
   const value = model.trim();
-  const options = modelOptions(ctx.models, ctx.defaultModelLabel, value);
+  const options = modelOptions(context.models, context.defaultModelLabel, value);
   return { type: "submenu", label: "Model", entries: [{ type: "radio", label: "Model", value, options, set }] };
 }
 
@@ -42,11 +42,11 @@ export function effortSubmenu(effort: Effort, set: (effort: Effort) => void): Me
 }
 
 /** "Open URL", greyed out until the address is a complete web address. */
-export function openUrlEntry(ctx: MenuTools, url: string, label = "Open URL"): MenuEntry {
+export function openUrlEntry(context: MenuTools, url: string, label = "Open URL"): MenuEntry {
   return {
     type: "action",
     label,
     disabled: isOpenableUrl(url) ? false : "Needs a complete http(s) address without {{placeholders}}",
-    run: () => ctx.openUrl(url.trim()),
+    run: () => context.openUrl(url.trim()),
   };
 }

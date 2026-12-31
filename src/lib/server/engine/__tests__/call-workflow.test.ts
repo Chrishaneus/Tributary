@@ -4,27 +4,27 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { saveWorkflow } from "#lib/server/storage/workflows.ts";
-import { edge, node, recorder, workflow } from "#lib/testing/workflow-builders.ts";
+import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 import type { Workflow } from "#lib/common/types.ts";
 
-let tmp: string;
+let tempFolder: string;
 beforeAll(async () => {
-  tmp = await mkdtemp(path.join(tmpdir(), "call-"));
-  process.env.WORKFLOWS_DIR = tmp;
+  tempFolder = await mkdtemp(path.join(tmpdir(), "call-"));
+  process.env.WORKFLOWS_DIR = tempFolder;
 });
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
-  await rm(tmp, { recursive: true, force: true });
+  await rm(tempFolder, { recursive: true, force: true });
 });
 
 const signal = () => new AbortController().signal;
-const named = (id: string, wf: Workflow): Workflow => ({ ...wf, id, name: id });
+const named = (id: string, workflow: Workflow): Workflow => ({ ...workflow, id, name: id });
 
 /** A workflow that calls `target` with its input and outputs the result. */
 const caller = (id: string, target: string) =>
   named(
     id,
-    workflow(
+    makeWorkflow(
       [node("t", "trigger"), node("c", "call", { workflowId: target }), node("o", "output")],
       [edge("t", "c"), edge("c", "o")],
     ),
@@ -35,7 +35,7 @@ describe("Call workflow", () => {
     await saveWorkflow(
       named(
         "shout",
-        workflow(
+        makeWorkflow(
           [node("t", "trigger"), node("tpl", "template", { template: "{{input}}!" }), node("o", "output")],
           [edge("t", "tpl"), edge("tpl", "o")],
         ),
@@ -52,7 +52,7 @@ describe("Call workflow", () => {
     await saveWorkflow(
       named(
         "two",
-        workflow(
+        makeWorkflow(
           [node("t", "trigger"), node("a", "output", { label: "first" }), node("b", "output", { label: "second" })],
           [edge("t", "a"), edge("t", "b")],
         ),
@@ -82,7 +82,7 @@ describe("Call workflow", () => {
     await saveWorkflow(
       named(
         "broken",
-        workflow(
+        makeWorkflow(
           [node("t", "trigger"), node("j", "json", { path: "a" }), node("o", "output")],
           [edge("t", "j"), edge("j", "o")],
         ),

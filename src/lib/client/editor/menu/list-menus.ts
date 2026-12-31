@@ -6,11 +6,11 @@ import type { RunSummary, Workflow } from "#lib/common/types.ts";
 
 /** What the list menus can ask the editor to do. */
 export interface ListCommands {
-  openWorkflow: (wf: Workflow) => void;
+  openWorkflow: (workflow: Workflow) => void;
   /** Opens a copy of a saved workflow as a new, unsaved one. */
-  duplicateWorkflow: (wf: Workflow) => void;
-  exportWorkflow: (wf: Workflow) => void;
-  deleteWorkflow: (wf: Workflow) => void;
+  duplicateWorkflow: (workflow: Workflow) => void;
+  exportWorkflow: (workflow: Workflow) => void;
+  deleteWorkflow: (workflow: Workflow) => void;
   openDraft: (draft: Draft) => void;
   discardDraft: (draft: Draft) => void;
   showRun: (runId: string) => void;
@@ -25,7 +25,7 @@ export interface ListCommands {
 
 /** A saved workflow in the sidebar. */
 export function workflowMenu(
-  wf: Workflow,
+  workflow: Workflow,
   { isOpen, hasDraft }: { isOpen: boolean; hasDraft: boolean },
   c: ListCommands,
 ): MenuEntry[] {
@@ -35,13 +35,13 @@ export function workflowMenu(
         type: "action",
         label: hasDraft ? "Open (offers its draft)" : "Open",
         disabled: isOpen ? "It's open" : false,
-        run: () => c.openWorkflow(wf),
+        run: () => c.openWorkflow(workflow),
       },
-      { type: "action", label: "Duplicate", run: () => c.duplicateWorkflow(wf) },
-      { type: "action", label: "Export…", run: () => c.exportWorkflow(wf) },
-      { type: "action", label: "Copy workflow ID", run: () => c.copyText(wf.id, `the id ${wf.id}`) },
+      { type: "action", label: "Duplicate", run: () => c.duplicateWorkflow(workflow) },
+      { type: "action", label: "Export…", run: () => c.exportWorkflow(workflow) },
+      { type: "action", label: "Copy workflow ID", run: () => c.copyText(workflow.id, `the id ${workflow.id}`) },
     ],
-    [{ type: "action", label: "Delete…", danger: true, run: () => c.deleteWorkflow(wf) }],
+    [{ type: "action", label: "Delete…", danger: true, run: () => c.deleteWorkflow(workflow) }],
   );
 }
 

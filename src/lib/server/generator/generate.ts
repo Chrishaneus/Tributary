@@ -80,18 +80,18 @@ export function extractJson(text: string): unknown {
     let depth = 0;
     let inString = false;
     for (let i = start; i < trimmed.length; i++) {
-      const ch = trimmed[i];
+      const character = trimmed[i];
       if (inString) {
-        if (ch === "\\") {
+        if (character === "\\") {
           i++;
-        } else if (ch === '"') {
+        } else if (character === '"') {
           inString = false;
         }
-      } else if (ch === '"') {
+      } else if (character === '"') {
         inString = true;
-      } else if (ch === "{") {
+      } else if (character === "{") {
         depth++;
-      } else if (ch === "}" && --depth === 0) {
+      } else if (character === "}" && --depth === 0) {
         try {
           return JSON.parse(trimmed.slice(start, i + 1));
         } catch {
@@ -244,32 +244,34 @@ function forModel(workflow: Workflow) {
   };
 }
 
-function buildPrompt(req: GenerateRequest): string {
+function buildPrompt(request: GenerateRequest): string {
   const parts = [
-    req.current
+    request.current
       ? "Change this workflow as the request below says. Keep the ids of the nodes you keep, and reply with the whole changed workflow."
       : "Make a workflow that does what the description below says.",
     "",
     "<description>",
-    req.description.trim(),
+    request.description.trim(),
     "</description>",
   ];
-  if (req.current) parts.push("", "<current-workflow>", JSON.stringify(forModel(req.current)), "</current-workflow>");
-  if (req.answers?.length) {
+  if (request.current) {
+    parts.push("", "<current-workflow>", JSON.stringify(forModel(request.current)), "</current-workflow>");
+  }
+  if (request.answers?.length) {
     parts.push("", "<answers>");
-    for (const a of req.answers) parts.push(`Q: ${a.question}`, `A: ${a.answer}`);
+    for (const a of request.answers) parts.push(`Q: ${a.question}`, `A: ${a.answer}`);
     parts.push("</answers>", "Use these answers; don't ask again.");
   }
   return parts.join("\n");
 }
 
 /** Mock mode's model: questions for a very short description, otherwise a small workflow that follows it. */
-function mockReply(req: GenerateRequest): string {
-  if (req.description.trim().split(/\s+/).length < 3 && !req.answers?.length) {
+function mockReply(request: GenerateRequest): string {
+  if (request.description.trim().split(/\s+/).length < 3 && !request.answers?.length) {
     return JSON.stringify({ questions: ["What should the workflow do with its input?"] });
   }
-  if (req.current) {
-    const changed = forModel(req.current);
+  if (request.current) {
+    const changed = forModel(request.current);
     const first = changed.nodes.find((n) => n.data.kind !== "trigger" && n.data.kind !== "output");
     if (first) first.data.label = `${first.data.label} (changed)`;
     const trigger = changed.nodes.find((n) => n.data.kind === "trigger");
@@ -285,13 +287,17 @@ function mockReply(req: GenerateRequest): string {
   }
   return `Here it is:\n\n\`\`\`json\n${JSON.stringify({
     workflow: {
-      name: req.description.trim().slice(0, 40),
-      description: req.description.trim(),
+      name: request.description.trim().slice(0, 40),
+      description: request.description.trim(),
       nodes: [
         { id: "trigger", data: { kind: "trigger", label: "Start", config: { sampleInput: "Example input" } } },
         {
           id: "work",
-          data: { kind: "claude", label: "Do the work", config: { prompt: `${req.description.trim()}\n\n{{input}}` } },
+          data: {
+            kind: "claude",
+            label: "Do the work",
+            config: { prompt: `${request.description.trim()}\n\n{{input}}` },
+          },
         },
         { id: "result", data: { kind: "output", label: "Result", config: { label: "Result" } } },
       ],
@@ -307,20 +313,20 @@ function mockReply(req: GenerateRequest): string {
 
 /** Asks the model once, passing its text on as it arrives; returns its reply text and usage. */
 async function ask(
-  req: GenerateRequest,
+  request: GenerateRequest,
   prompt: string,
   system: string,
   signal: AbortSignal,
   onText: (delta: string) => void = () => {},
 ): Promise<{ text: string; meta: Record<string, unknown> }> {
   if (MOCK_CLAUDE) {
-    const text = req.description === "explain" ? prompt : mockReply(req);
+    const text = request.description === "explain" ? prompt : mockReply(request);
     for (let i = 0; i < text.length; i += 80) onText(text.slice(i, i + 80));
     return { text, meta: { mock: true } };
   }
-  const provider = await resolveProvider(req.provider ?? "");
+  const provider = await resolveProvider(request.provider ?? "");
   const model =
-    req.model?.trim() || (isClaudeKind(provider.kind) ? DEFAULT_CLAUDE_MODEL : (provider.defaultModel ?? ""));
+    request.model?.trim() || (isClaudeKind(provider.kind) ? DEFAULT_CLAUDE_MODEL : (provider.defaultModel ?? ""));
   const config: ClaudeConfig = {
     ...NODE_DEFAULTS.claude.config,
     provider: provider.id,
@@ -339,20 +345,20 @@ const addUsage = (a: Record<string, unknown>, b: Record<string, unknown>) => ({
 
 /** Generates a workflow, or a change to one, from a description. */
 export async function generateWorkflow(
-  req: GenerateRequest,
+  request: GenerateRequest,
   signal: AbortSignal,
   onEvent: (event: GenerateEvent) => void = () => {},
 ): Promise<GenerateResult> {
-  if (!req.description.trim()) throw new Error("Describe what the workflow should do.");
-  const only = req.compact
+  if (!request.description.trim()) throw new Error("Describe what the workflow should do.");
+  const only = request.compact
     ? likelyKinds(
-        `${req.description} ${req.answers?.map((a) => a.answer).join(" ") ?? ""}`,
-        req.current?.nodes.map((n) => n.data.kind),
+        `${request.description} ${request.answers?.map((a) => a.answer).join(" ") ?? ""}`,
+        request.current?.nodes.map((n) => n.data.kind),
       )
     : undefined;
   const system = `${workflowFormat(secretNames(), { only })}\n${REPLY_FORMAT}`;
-  const request = buildPrompt(req);
-  let prompt = request;
+  const firstPrompt = buildPrompt(request);
+  let prompt = firstPrompt;
   let meta: Record<string, unknown> = {};
   let last: { workflow?: Workflow; problems: string[]; reply?: Record<string, unknown> } = { problems: [] };
   let attempts = 0;
@@ -366,14 +372,14 @@ export async function generateWorkflow(
           ? "Asking the model…"
           : `Asking the model to fix ${last.problems.length} problem${last.problems.length === 1 ? "" : "s"} (round ${attempt - 1} of ${MAX_FIXES})…`,
     });
-    const answer = await ask(req, prompt, system, signal, (text) => onEvent({ type: "text", text }));
+    const answer = await ask(request, prompt, system, signal, (text) => onEvent({ type: "text", text }));
     meta = addUsage(meta, answer.meta);
     let reply: unknown;
     try {
       reply = extractJson(answer.text);
     } catch (err) {
       last = { problems: [(err as Error).message] };
-      prompt = `${request}\n\nYour previous reply had no JSON object. Reply with one JSON object only, as the format says.`;
+      prompt = `${firstPrompt}\n\nYour previous reply had no JSON object. Reply with one JSON object only, as the format says.`;
       continue;
     }
     if (isObject(reply) && Array.isArray(reply.questions) && reply.questions.length && !reply.workflow) {
@@ -383,7 +389,7 @@ export async function generateWorkflow(
     last = { ...checkGenerated(raw), reply: isObject(reply) ? reply : undefined };
     if (!last.problems.length) break;
     if (attempt <= MAX_FIXES) {
-      prompt = `${request}\n\nYour previous reply:\n${JSON.stringify(raw)}\n\nIt has these problems:\n${last.problems
+      prompt = `${firstPrompt}\n\nYour previous reply:\n${JSON.stringify(raw)}\n\nIt has these problems:\n${last.problems
         .map((p) => `- ${p}`)
         .join("\n")}\n\nReply with the corrected JSON object, in the same form.`;
     }
@@ -393,7 +399,7 @@ export async function generateWorkflow(
     throw new Error(`The model didn't return a workflow this app can open: ${last.problems.join(" ")}`);
   }
   const { schedule: _s, mcp: _m, webhook: _w, id: _id, ...workflow } = last.workflow;
-  const nodes = layOut(last.workflow, req.current);
+  const nodes = layOut(last.workflow, request.current);
   const known = new Set(secretNames());
   return {
     kind: "workflow",

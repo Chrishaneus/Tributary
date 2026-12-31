@@ -20,7 +20,7 @@ const request = (method: string, body: unknown, host = "localhost:3000") =>
     headers: { "content-type": "application/json", host },
     body: JSON.stringify(body),
   });
-const call = (handler: unknown, req: Request) => (handler as (e: unknown) => Promise<Response>)({ request: req });
+const call = (handler: unknown, request: Request) => (handler as (e: unknown) => Promise<Response>)({ request });
 const ollama = {
   id: "ollama",
   kind: "openai",
@@ -31,33 +31,39 @@ const ollama = {
 
 describe("/api/providers", () => {
   it("saves providers and the default, and lists them with the built-in ones", async () => {
-    const res = await call(providers.PUT, request("PUT", { default: "ollama", providers: [ollama] }));
-    expect(res.status).toBe(200);
-    const body = await res.json();
+    const response = await call(providers.PUT, request("PUT", { default: "ollama", providers: [ollama] }));
+    expect(response.status).toBe(200);
+    const body = await response.json();
     expect(body.resolvedDefault).toBe("ollama");
     expect(body.providers.map((p: { id: string }) => p.id)).toEqual(["anthropic", "claude-code", "ollama"]);
     expect(body.providers[2]).toMatchObject({ claude: false, features: { embeddings: true, webSearch: false } });
   });
 
   it("refuses settings that aren't complete", async () => {
-    const res = await call(providers.PUT, request("PUT", { default: "", providers: [{ ...ollama, baseUrl: "" }] }));
-    expect(res.status).toBe(400);
-    expect((await res.json()).message).toBe(
+    const response = await call(
+      providers.PUT,
+      request("PUT", { default: "", providers: [{ ...ollama, baseUrl: "" }] }),
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).message).toBe(
       'Provider "ollama": Enter the API\'s address, such as https://api.openai.com/v1.',
     );
   });
 
   it("refuses changes from an address other than localhost without APP_PASSWORD", async () => {
     // A provider names the secret it sends as its key, so a page on another name mustn't be able to set one up.
-    const res = await call(providers.PUT, request("PUT", { default: "", providers: [ollama] }, "evil.example:3000"));
-    expect(res.status).toBe(403);
+    const response = await call(
+      providers.PUT,
+      request("PUT", { default: "", providers: [ollama] }, "evil.example:3000"),
+    );
+    expect(response.status).toBe(403);
     const tried = await call(test.POST, request("POST", { provider: ollama }, "evil.example:3000"));
     expect(tried.status).toBe(403);
   });
 
   it("tests a provider's settings before they're saved", async () => {
-    const res = await call(test.POST, request("POST", { provider: ollama }));
-    expect(await res.json()).toEqual({ message: "Mock mode: nothing was sent." });
+    const response = await call(test.POST, request("POST", { provider: ollama }));
+    expect(await response.json()).toEqual({ message: "Mock mode: nothing was sent." });
     const incomplete = await call(test.POST, request("POST", { provider: { ...ollama, defaultModel: "" } }));
     expect(incomplete.status).toBe(400);
   });

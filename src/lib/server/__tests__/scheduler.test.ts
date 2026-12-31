@@ -8,22 +8,22 @@ import { listRuns } from "#lib/server/storage/runs.ts";
 import { nextScheduledRun, runScheduled, runScheduleNow, stopSchedule, syncSchedule } from "#lib/server/scheduler.ts";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 import { deleteWorkflow, saveWorkflow } from "#lib/server/storage/workflows.ts";
-import { edge, node, workflow } from "#lib/testing/workflow-builders.ts";
+import { edge, node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
-let tmp: string;
+let tempFolder: string;
 beforeAll(async () => {
-  tmp = await mkdtemp(path.join(tmpdir(), "sched-"));
-  process.env.WORKFLOWS_DIR = path.join(tmp, "workflows");
-  process.env.RUNS_DIR = path.join(tmp, "runs");
+  tempFolder = await mkdtemp(path.join(tmpdir(), "sched-"));
+  process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
+  process.env.RUNS_DIR = path.join(tempFolder, "runs");
 });
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  await rm(tmp, { recursive: true, force: true });
+  await rm(tempFolder, { recursive: true, force: true });
 });
 
 const scheduled = (enabled: boolean, cron = "0 9 * * *") => ({
-  ...workflow(
+  ...makeWorkflow(
     [node("t", "trigger"), node("tpl", "template", { template: "scheduled: {{input}}" }), node("o", "output")],
     [edge("t", "tpl"), edge("tpl", "o")],
   ),
@@ -79,7 +79,7 @@ describe("scheduler", () => {
 describe("scheduled runs under way", () => {
   /** A scheduled workflow that waits, so a run is still going when the test acts. */
   const waiting = (id: string) => ({
-    ...workflow(
+    ...makeWorkflow(
       [node("t", "trigger"), node("w", "wait", { seconds: 30 }), node("o", "output")],
       [edge("t", "w"), edge("w", "o")],
     ),

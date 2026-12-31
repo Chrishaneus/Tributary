@@ -14,13 +14,13 @@
     set,
   }: { nodeId: string; config: ApprovalConfig; set: (patch: Partial<ApprovalConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("ask")}>What to ask</Label>
+  <Label for={inputId("ask")}>What to ask</Label>
   <Textarea
-    id={fid("ask")}
+    id={inputId("ask")}
     class="mono"
     rows={5}
     value={approval.message}
@@ -29,9 +29,9 @@
 </div>
 <PlaceholderHelp />
 <div class="field">
-  <Label for={fid("approval-timeout")}>Wait at most (minutes)</Label>
+  <Label for={inputId("approval-timeout")}>Wait at most (minutes)</Label>
   <Input
-    id={fid("approval-timeout")}
+    id={inputId("approval-timeout")}
     type="number"
     min="1"
     max={MAX_APPROVAL_MINUTES}

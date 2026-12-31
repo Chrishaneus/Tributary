@@ -8,7 +8,7 @@ const policy = { blockPrivate: false, allowedHosts: [] };
 async function gitRead(patch: Partial<AgentConfig>) {
   const config = { ...NODE_DEFAULTS.agent.config, httpTool: false, gitTool: true, ...patch };
   const [tool] = await toolsFor(config, policy);
-  return { tool, ctx: { signal: new AbortController().signal, policy, config } };
+  return { tool, context: { signal: new AbortController().signal, policy, config } };
 }
 
 const enumOf = (tool: AgentTool, field: string) =>
@@ -50,14 +50,14 @@ describe("the Agent's git_read tool", () => {
     const api = vi
       .spyOn(globalThis, "fetch")
       .mockImplementation(async () => Response.json({ result: { data: [] }, error_code: null }));
-    const { tool, ctx } = await gitRead({
+    const { tool, context } = await gitRead({
       phabricatorUrl: "https://phab.example.com/",
       phabricatorTokenSecret: "PHAB",
       gitTokenSecret: "GH",
     });
     // The model can't point the tool at another server: repo is ignored for Phabricator.
     await expect(
-      tool.run({ provider: "phabricator", action: "get-pr", number: "D34", repo: "https://evil.example" }, ctx),
+      tool.run({ provider: "phabricator", action: "get-pr", number: "D34", repo: "https://evil.example" }, context),
     ).rejects.toThrow(/no revision D34/);
     expect(String(api.mock.calls[0][0])).toBe("https://phab.example.com/api/differential.revision.search");
     const params = JSON.parse(new URLSearchParams(api.mock.calls[0][1]!.body as string).get("params")!);

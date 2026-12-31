@@ -27,7 +27,7 @@ export interface AgentTool {
   definition: Anthropic.Beta.BetaTool;
   /** Returns the checked input, or a sentence saying what's wrong with it. */
   check: (input: unknown) => { ok: true; value: Record<string, unknown> } | { ok: false; error: string };
-  run: (input: Record<string, unknown>, ctx: ToolContext) => Promise<string>;
+  run: (input: Record<string, unknown>, context: ToolContext) => Promise<string>;
 }
 
 export const clip = (text: string) =>
@@ -85,26 +85,26 @@ const httpRequest: AgentTool = {
       headers: { type: "object" },
       body: { type: "string" },
     }),
-  async run(input, ctx) {
+  async run(input, context) {
     const url = String(input.url);
     if (!/^https?:\/\//i.test(url)) throw new Error("The URL must start with http:// or https://.");
     const headers = Object.fromEntries(
       Object.entries((input.headers as Record<string, unknown>) ?? {}).map(([k, v]) => [k, String(v)]),
     );
     const method = (input.method as string) ?? "GET";
-    const res = await guardedFetch(
+    const response = await guardedFetch(
       url,
       {
         method,
         headers,
         body: method === "GET" ? undefined : (input.body as string | undefined),
-        signal: AbortSignal.any([ctx.signal, AbortSignal.timeout(HTTP_TIMEOUT_MS)]),
+        signal: AbortSignal.any([context.signal, AbortSignal.timeout(HTTP_TIMEOUT_MS)]),
       },
-      ctx.policy,
+      context.policy,
     );
-    const text = await res.text();
-    const body = /html/i.test(res.headers.get("content-type") ?? "") ? htmlToText(text) : text;
-    return clip(`HTTP ${res.status} ${res.statusText}\n\n${body}`);
+    const text = await response.text();
+    const body = /html/i.test(response.headers.get("content-type") ?? "") ? htmlToText(text) : text;
+    return clip(`HTTP ${response.status} ${response.statusText}\n\n${body}`);
   },
 };
 
@@ -124,13 +124,13 @@ const readPage: AgentTool = {
     },
   },
   check: (input) => checkFields(input, { url: { type: "string", required: true }, selector: { type: "string" } }),
-  async run(input, ctx) {
+  async run(input, context) {
     const selector = (input.selector as string | undefined)?.trim() ?? "";
     const result = await runBrowser(
       { url: String(input.url), action: selector ? "selector" : "text", selector, waitFor: "" },
-      ctx.signal,
-      ctx.policy,
-      ctx.chromiumPath,
+      context.signal,
+      context.policy,
+      context.chromiumPath,
     );
     return clip(result.text);
   },
@@ -193,7 +193,7 @@ function gitRead(config: AgentConfig): AgentTool {
       }
       return checked;
     },
-    async run(input, ctx) {
+    async run(input, context) {
       const provider = (input.provider as GitReadProvider | undefined) ?? "github";
       const phab = provider === "phabricator";
       const result = await runGit(
@@ -214,10 +214,10 @@ function gitRead(config: AgentConfig): AgentTool {
           draft: false,
           state: "",
           mergeMethod: "merge",
-          tokenSecret: phab ? ctx.config.phabricatorTokenSecret : ctx.config.gitTokenSecret,
+          tokenSecret: phab ? context.config.phabricatorTokenSecret : context.config.gitTokenSecret,
         },
-        ctx.signal,
-        ctx.policy,
+        context.signal,
+        context.policy,
       );
       return clip(result.text);
     },
@@ -238,7 +238,7 @@ export async function toolsFor(config: AgentConfig, policy: NetPolicy): Promise<
 export async function runToolCall(
   tools: AgentTool[],
   call: Anthropic.Beta.BetaToolUseBlock,
-  ctx: ToolContext,
+  context: ToolContext,
 ): Promise<{ result: Anthropic.Beta.BetaToolResultBlockParam; ok: boolean }> {
   const tool = tools.find((t) => t.definition.name === call.name);
   const fail = (message: string) => ({
@@ -250,11 +250,11 @@ export async function runToolCall(
   if (!checked.ok) return fail(`Invalid input: ${checked.error}`);
   try {
     return {
-      result: { type: "tool_result", tool_use_id: call.id, content: await tool.run(checked.value, ctx) },
+      result: { type: "tool_result", tool_use_id: call.id, content: await tool.run(checked.value, context) },
       ok: true,
     };
   } catch (err) {
-    if (ctx.signal.aborted) throw err;
+    if (context.signal.aborted) throw err;
     return fail((err as Error).message);
   }
 }

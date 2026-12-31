@@ -12,17 +12,17 @@ vi.mock("#lib/server/claude/client.ts", () => ({ runClaude: vi.fn() }));
 vi.mock("#lib/server/claude/models.ts", () => ({ listModels: vi.fn() }));
 
 const BASE = "http://localhost:3000";
-let tmp: string;
+let tempFolder: string;
 
 beforeAll(async () => {
-  tmp = await mkdtemp(path.join(tmpdir(), "workflows-"));
-  process.env.WORKFLOWS_DIR = path.join(tmp, "workflows");
-  process.env.RUNS_DIR = path.join(tmp, "runs");
+  tempFolder = await mkdtemp(path.join(tmpdir(), "workflows-"));
+  process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
+  process.env.RUNS_DIR = path.join(tempFolder, "runs");
 });
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  await rm(tmp, { recursive: true, force: true });
+  await rm(tempFolder, { recursive: true, force: true });
 });
 
 const json = (method: string, body: unknown, contentType = "application/json") =>
@@ -41,7 +41,7 @@ async function statusOf(fn: () => Promise<Response>): Promise<number> {
   }
 }
 
-const wf = {
+const workflow = {
   id: "ignored",
   name: "Saved",
   description: "",
@@ -58,7 +58,7 @@ const wf = {
 
 describe("/api/workflows", () => {
   it("saves, lists, reads and deletes a workflow", async () => {
-    const saved = await call<Response>(one.PUT, { params: { id: "wf-1" }, request: json("PUT", wf) });
+    const saved = await call<Response>(one.PUT, { params: { id: "wf-1" }, request: json("PUT", workflow) });
     expect(saved.status).toBe(200);
     expect(await saved.json()).toMatchObject({ id: "wf-1", name: "Saved" });
 
@@ -74,13 +74,13 @@ describe("/api/workflows", () => {
 
   it("rejects ids that could escape the folder", async () => {
     expect(await statusOf(() => call(one.GET, { params: { id: "../etc" } }))).toBe(400);
-    expect(await statusOf(() => call(one.PUT, { params: { id: "a/b" }, request: json("PUT", wf) }))).toBe(400);
+    expect(await statusOf(() => call(one.PUT, { params: { id: "a/b" }, request: json("PUT", workflow) }))).toBe(400);
   });
 
   it("rejects bodies that aren't JSON or aren't workflows", async () => {
-    expect(await statusOf(() => call(one.PUT, { params: { id: "x" }, request: json("PUT", wf, "text/plain") }))).toBe(
-      415,
-    );
+    expect(
+      await statusOf(() => call(one.PUT, { params: { id: "x" }, request: json("PUT", workflow, "text/plain") })),
+    ).toBe(415);
     expect(
       await statusOf(() => call(one.PUT, { params: { id: "x" }, request: json("PUT", { name: "no nodes" }) })),
     ).toBe(400);
@@ -89,9 +89,9 @@ describe("/api/workflows", () => {
 
 describe("/api/run", () => {
   it("streams run events as newline-delimited JSON", async () => {
-    const res = await call<Response>(run.POST, { request: json("POST", { workflow: wf, input: "hello" }) });
-    expect(res.headers.get("content-type")).toContain("application/x-ndjson");
-    const events = (await res.text())
+    const response = await call<Response>(run.POST, { request: json("POST", { workflow, input: "hello" }) });
+    expect(response.headers.get("content-type")).toContain("application/x-ndjson");
+    const events = (await response.text())
       .trim()
       .split("\n")
       .map((line) => JSON.parse(line));
@@ -127,7 +127,7 @@ describe("hooks.server handle", () => {
 
 describe("request bodies", () => {
   it("answers 400 with the reason when a workflow is malformed", async () => {
-    const bad = { ...wf, nodes: [{ id: "t", data: { kind: "trigger", config: { sampleInput: 5 } } }] };
+    const bad = { ...workflow, nodes: [{ id: "t", data: { kind: "trigger", config: { sampleInput: 5 } } }] };
     try {
       await call(one.PUT, { params: { id: "x" }, request: json("PUT", bad) });
       expect.unreachable();
@@ -136,7 +136,7 @@ describe("request bodies", () => {
       expect(isHttpError(err) && err.body.message).toMatch(/sampleInput must be a string/);
     }
     expect(await statusOf(() => call(run.POST, { request: json("POST", { workflow: bad }) }))).toBe(400);
-    expect(await statusOf(() => call(run.POST, { request: json("POST", { workflow: wf, input: 3 }) }))).toBe(400);
+    expect(await statusOf(() => call(run.POST, { request: json("POST", { workflow, input: 3 }) }))).toBe(400);
   });
 });
 
@@ -145,8 +145,8 @@ describe("/api/models", () => {
     const { GET } = await import("../models/+server");
     const { listModels } = await import("#lib/server/claude/models.ts");
     vi.mocked(listModels).mockResolvedValueOnce({ models: [{ id: "m", label: "M" }], source: "builtin" });
-    const res = await call<Response>(GET, { url: new URL("http://localhost/api/models") });
-    expect(await res.json()).toEqual({ models: [{ id: "m", label: "M" }], source: "builtin" });
+    const response = await call<Response>(GET, { url: new URL("http://localhost/api/models") });
+    expect(await response.json()).toEqual({ models: [{ id: "m", label: "M" }], source: "builtin" });
   });
 });
 
@@ -184,9 +184,9 @@ describe("webhooks", async () => {
     const token = enabled.webhook.token as string;
     expect(token).toMatch(/^[\w-]{32}$/);
 
-    const res = await callHook("hooked", token, { input: "ping" });
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, results: { Reply: "got ping" } });
+    const response = await callHook("hooked", token, { input: "ping" });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, results: { Reply: "got ping" } });
 
     // A body without an "input" field is passed in as JSON text.
     expect((await (await callHook("hooked", token, { a: 1 })).json()).results.Reply).toBe('got {"a":1}');
@@ -220,14 +220,14 @@ describe("webhooks", async () => {
 
   it("is exempt from the cross-site check", async () => {
     const resolve = vi.fn(async () => new Response("ok"));
-    const res = await call<Response>(handle, {
+    const response = await call<Response>(handle, {
       event: {
         url: new URL("/api/hooks/x", BASE),
         request: new Request(`${BASE}/api/hooks/x`, { method: "POST", headers: { origin: "https://zapier.example" } }),
       },
       resolve,
     });
-    expect(res.status).toBe(200);
+    expect(response.status).toBe(200);
   });
 });
 
@@ -236,11 +236,11 @@ describe("history of saved workflows", async () => {
   const oneRun = await import("../workflows/[id]/runs/[runId]/+server");
 
   it("records editor runs of saved workflows, not of unsaved ones", async () => {
-    await call(one.PUT, { params: { id: "with-history" }, request: json("PUT", wf) });
-    const res = await call<Response>(run.POST, {
-      request: json("POST", { workflow: { ...wf, id: "with-history" }, input: "hi" }),
+    await call(one.PUT, { params: { id: "with-history" }, request: json("PUT", workflow) });
+    const response = await call<Response>(run.POST, {
+      request: json("POST", { workflow: { ...workflow, id: "with-history" }, input: "hi" }),
     });
-    const runId = JSON.parse((await res.text()).split("\n")[0]).runId;
+    const runId = JSON.parse((await response.text()).split("\n")[0]).runId;
 
     const list = await (await call<Response>(runs.GET, { params: { id: "with-history" } })).json();
     expect(list).toHaveLength(1);
@@ -250,7 +250,7 @@ describe("history of saved workflows", async () => {
     expect(record.nodes.t).toEqual({ status: "success", input: "", output: "hi" });
 
     await (
-      await call<Response>(run.POST, { request: json("POST", { workflow: { ...wf, id: "never-saved" } }) })
+      await call<Response>(run.POST, { request: json("POST", { workflow: { ...workflow, id: "never-saved" } }) })
     ).text();
     expect(await (await call<Response>(runs.GET, { params: { id: "never-saved" } })).json()).toEqual([]);
   });
@@ -282,8 +282,11 @@ describe("/api/approvals", async () => {
     const listed = await (await call<Response>(listRoute.GET, {})).json();
     expect(listed).toEqual([expect.objectContaining({ id, message: "Go?" })]);
 
-    const res = await call<Response>(decideRoute.POST, { params: { id }, request: json("POST", { approved: false }) });
-    expect(res.status).toBe(200);
+    const response = await call<Response>(decideRoute.POST, {
+      params: { id },
+      request: json("POST", { approved: false }),
+    });
+    expect(response.status).toBe(200);
     await expect(waiting).resolves.toEqual({ approved: false, note: "" });
   });
 

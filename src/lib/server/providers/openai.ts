@@ -102,19 +102,19 @@ export async function chatOpenAI(
         }
       : {}),
   };
-  const res = await guardedFetch(
+  const response = await guardedFetch(
     url,
     { method: "POST", headers: headers(provider), body: JSON.stringify(body), signal },
     PROVIDER_POLICY,
   );
-  if (!res.ok) throw await failure(res, name(provider));
+  if (!response.ok) throw await failure(response, name(provider));
 
   let text = "";
   let model = request.model;
   let finish = "";
   const usage = { input: 0, output: 0 };
   const calls: { id: string; name: string; args: string }[] = [];
-  await readEvents(res, (data) => {
+  await readEvents(response, (data) => {
     if (data === "[DONE]") return;
     let chunk: {
       model?: string;
@@ -170,13 +170,13 @@ export async function chatOpenAI(
 
 /** Model ids the server offers for chat (embedding, speech and image models are left out). */
 export async function listOpenAIModels(provider: ProviderConfig, signal: AbortSignal): Promise<string[]> {
-  const res = await guardedFetch(
+  const response = await guardedFetch(
     `${base(provider)}/models`,
     { method: "GET", headers: headers(provider), signal },
     PROVIDER_POLICY,
   );
-  if (!res.ok) throw await failure(res, name(provider));
-  const data = (await res.json()) as { data?: { id: string }[] };
+  if (!response.ok) throw await failure(response, name(provider));
+  const data = (await response.json()) as { data?: { id: string }[] };
   return (data.data ?? []).map((m) => m.id);
 }
 
@@ -190,13 +190,13 @@ export async function embedOpenAI(
   texts: string[],
   signal: AbortSignal,
 ): Promise<{ vectors: number[][]; tokens: number }> {
-  const res = await guardedFetch(
+  const response = await guardedFetch(
     `${base(provider)}/embeddings`,
     { method: "POST", headers: headers(provider), body: JSON.stringify({ model, input: texts }), signal },
     PROVIDER_POLICY,
   );
-  if (!res.ok) throw await failure(res, name(provider));
-  const data = (await res.json()) as {
+  if (!response.ok) throw await failure(response, name(provider));
+  const data = (await response.json()) as {
     data?: { index: number; embedding: number[] }[];
     usage?: { prompt_tokens?: number };
   };

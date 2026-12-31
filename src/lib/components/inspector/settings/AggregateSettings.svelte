@@ -12,13 +12,13 @@
     set,
   }: { nodeId: string; config: AggregateConfig; set: (patch: Partial<AggregateConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("operation")}>Calculate</Label>
+  <Label for={inputId("operation")}>Calculate</Label>
   <Choice
-    id={fid("operation")}
+    id={inputId("operation")}
     value={agg.operation}
     options={[
       { value: "count", label: "Count of items" },
@@ -34,13 +34,23 @@
 <div class="row">
   {#if agg.operation !== "count"}
     <div class="field">
-      <Label for={fid("agg-field")}>Of field</Label>
-      <Input id={fid("agg-field")} value={agg.field} oninput={(e) => set({ field: value(e) })} placeholder="items" />
+      <Label for={inputId("agg-field")}>Of field</Label>
+      <Input
+        id={inputId("agg-field")}
+        value={agg.field}
+        oninput={(e) => set({ field: value(e) })}
+        placeholder="items"
+      />
     </div>
   {/if}
   <div class="field">
-    <Label for={fid("group-by")}>Group by (optional)</Label>
-    <Input id={fid("group-by")} value={agg.groupBy} oninput={(e) => set({ groupBy: value(e) })} placeholder="author" />
+    <Label for={inputId("group-by")}>Group by (optional)</Label>
+    <Input
+      id={inputId("group-by")}
+      value={agg.groupBy}
+      oninput={(e) => set({ groupBy: value(e) })}
+      placeholder="author"
+    />
   </div>
 </div>
 <p class="hint">

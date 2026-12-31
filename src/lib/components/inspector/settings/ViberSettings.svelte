@@ -13,13 +13,13 @@
     set,
   }: { nodeId: string; config: ViberConfig; set: (patch: Partial<ViberConfig>) => void } = $props();
 
-  const fid = (field: string) => fieldId(nodeId, field);
+  const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
 <div class="field">
-  <Label for={fid("vb-to")}>Receivers (one per line)</Label>
+  <Label for={inputId("vb-to")}>Receivers (one per line)</Label>
   <Textarea
-    id={fid("vb-to")}
+    id={inputId("vb-to")}
     class="mono"
     rows={2}
     value={vb.receivers}
@@ -27,18 +27,23 @@
   />
 </div>
 <div class="field">
-  <Label for={fid("vb-text")}>Message</Label>
-  <Textarea id={fid("vb-text")} rows={5} value={vb.text} oninput={(e) => set({ text: value(e) })} />
+  <Label for={inputId("vb-text")}>Message</Label>
+  <Textarea id={inputId("vb-text")} rows={5} value={vb.text} oninput={(e) => set({ text: value(e) })} />
 </div>
 <PlaceholderHelp />
 <div class="row">
   <div class="field">
-    <Label for={fid("vb-sender")}>Sender name</Label>
-    <Input id={fid("vb-sender")} value={vb.senderName} oninput={(e) => set({ senderName: value(e) })} />
+    <Label for={inputId("vb-sender")}>Sender name</Label>
+    <Input id={inputId("vb-sender")} value={vb.senderName} oninput={(e) => set({ senderName: value(e) })} />
   </div>
   <div class="field">
-    <Label for={fid("vb-token")}>Bot token secret</Label>
-    <Input id={fid("vb-token")} class="mono" value={vb.tokenSecret} oninput={(e) => set({ tokenSecret: value(e) })} />
+    <Label for={inputId("vb-token")}>Bot token secret</Label>
+    <Input
+      id={inputId("vb-token")}
+      class="mono"
+      value={vb.tokenSecret}
+      oninput={(e) => set({ tokenSecret: value(e) })}
+    />
   </div>
 </div>
 <p class="hint">

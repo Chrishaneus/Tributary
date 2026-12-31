@@ -178,7 +178,7 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab (Git node)"
 
   /** Pushes a commit on a new branch through GitLab's API, so there's something to merge. */
   async function commitOnBranch() {
-    const res = await fetch(`${GITLAB}/api/v4/projects/root%2Fsandbox/repository/commits`, {
+    const response = await fetch(`${GITLAB}/api/v4/projects/root%2Fsandbox/repository/commits`, {
       method: "POST",
       headers: { "PRIVATE-TOKEN": process.env.SECRET_GITLAB_TOKEN!, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -188,7 +188,7 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab (Git node)"
         actions: [{ action: "create", file_path: `${runId}.txt`, content: "hello\n" }],
       }),
     });
-    expect(res.status, await res.clone().text()).toBe(201);
+    expect(response.status, await response.clone().text()).toBe(201);
   }
 
   it("reads a file, and makes, lists and comments on issues", async () => {

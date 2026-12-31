@@ -25,10 +25,10 @@ const PAGE = `<!doctype html><html><head><title>Test page</title></head><body>
 </body></html>`;
 
 beforeAll(async () => {
-  server = createServer((req, res) => {
-    hits.push(req.url ?? "");
-    if (req.url === "/missing") return void res.writeHead(404).end("nope");
-    res
+  server = createServer((request, response) => {
+    hits.push(request.url ?? "");
+    if (request.url === "/missing") return void response.writeHead(404).end("nope");
+    response
       .writeHead(200, { "content-type": "text/html" })
       .end(PAGE.replace("PORT", String((server.address() as AddressInfo).port)));
   });
