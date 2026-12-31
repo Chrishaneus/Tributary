@@ -1,5 +1,6 @@
 // Telegram, through a bot: its token (from @BotFather) is a secret. Checked against the Bot API
 // documentation (Bot API 10.5) in December 2026.
+import { readReply } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
@@ -44,18 +45,11 @@ async function botCall({
     policy,
   );
 
-  const text = await response.text();
-  let data: BotReply;
-  try {
-    data = JSON.parse(text) as BotReply;
-  } catch {
-    data = { ok: false, error_code: response.status, description: text.slice(0, 200) };
-  }
-
+  const { text, data } = await readReply<BotReply>(response);
   if (data.ok) return data.result;
 
   const code = data.error_code ?? response.status;
-  const description = data.description ?? "no reason given";
+  const description = data.description ?? (text.slice(0, 200) || "no reason given");
   let hint = "";
   if (code === 401 || code === 404) {
     hint = " Check the bot token: it's the one @BotFather gave you.";

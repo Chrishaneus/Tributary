@@ -1,6 +1,7 @@
 // WhatsApp, through Meta's WhatsApp Business Platform (Cloud API), with an access token kept as a secret,
 // such as a system user's token, which doesn't expire. Checked against Meta's documentation in December
 // 2026.
+import { errorDetail, readReply } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { GRAPH_VERSION } from "#lib/server/accounts/providers.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
@@ -85,14 +86,8 @@ export async function runWhatsApp({
     policy,
   );
 
-  const text = await response.text();
-  let data: Record<string, unknown> = {};
-  try {
-    data = JSON.parse(text);
-  } catch {
-    // Not JSON.
-  }
-
+  const reply = await readReply(response);
+  const { data } = reply;
   if (!response.ok) {
     const error = data.error as
       | {
@@ -102,7 +97,7 @@ export async function runWhatsApp({
         }
       | undefined;
 
-    const detail = error?.error_data?.details ?? error?.message ?? text.slice(0, 200);
+    const detail = error?.error_data?.details ?? errorDetail(reply);
     const hint = error?.code !== undefined ? HINTS[error.code] : undefined;
     throw new Error(`WhatsApp refused the message (${response.status}): ${detail}${hint ? ` ${hint}` : ""}`);
   }

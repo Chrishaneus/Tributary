@@ -1,3 +1,4 @@
+import { errorDetail, hideValue, jsonFields } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import {
   checkSize,
@@ -23,26 +24,16 @@ const PUBSUB = "https://pubsub.googleapis.com";
 
 /** The message in a Google API error reply, without the rest of it. */
 function errorMessage(body: string): string {
-  try {
-    const data = JSON.parse(body) as {
-      error?:
-        | {
-            message?: string;
-            status?: string;
-          }
-        | string;
-      message?: string;
-    };
-    if (typeof data.error === "object" && data.error) {
-      return [data.error.status, data.error.message].filter(Boolean).join(": ");
-    }
-
-    if (typeof data.error === "string") return data.error;
-    if (data.message) return data.message;
-  } catch {
-    // Not JSON.
-  }
-  return body.slice(0, 200);
+  const data = jsonFields(body);
+  const error = data.error as
+    | {
+        status?: string;
+        message?: string;
+      }
+    | string
+    | undefined;
+  const status = typeof error === "object" ? error?.status : undefined;
+  return [status, errorDetail({ text: body, data })].filter(Boolean).join(": ");
 }
 
 function hint(status: number): string {
@@ -76,7 +67,7 @@ async function send({
   );
   if (!response.ok) {
     // A server that quotes the request back must not show the token, which works for an hour.
-    const message = errorMessage(await response.text()).replaceAll(token, "[the token]");
+    const message = hideValue(errorMessage(await response.text()), token);
     throw new Error(
       `Google Cloud answered ${response.status}: ${message}.${hint(response.status)}`.replace(/\.\./g, "."),
     );

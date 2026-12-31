@@ -1,6 +1,7 @@
 // A small interface for other model makers' chat APIs (OpenAI-compatible servers and Gemini): text,
 // streaming, JSON output, tool calls and token use. Claude's own features (web tools, prompt caching,
 // thinking summaries, refusal fallbacks) have no counterpart here.
+import { errorDetail, readReply } from "#lib/server/http-reply.ts";
 import type { NetPolicy } from "#lib/server/security/network-guard.ts";
 import type { ProviderConfig } from "#lib/common/providers.ts";
 
@@ -117,18 +118,8 @@ function failureHint(status: number): string {
 
 /** The error message of a failed reply: the provider's own words when it gives them. */
 export async function failure(response: Response, name: string): Promise<ProviderError> {
-  const text = await response.text().catch(() => "");
-  let message = text.slice(0, 300);
-  try {
-    const data = JSON.parse(text) as {
-      error?: { message?: string } | string;
-      message?: string;
-    };
-    message = (typeof data.error === "object" ? data.error?.message : data.error) ?? data.message ?? message;
-  } catch {
-    // Not JSON.
-  }
-
+  const reply = await readReply(response).catch(() => ({ text: "", data: {} }));
+  const message = errorDetail(reply, 300);
   return new ProviderError(
     `${name} refused the request (${response.status}): ${message}${failureHint(response.status)}`,
     response.status,

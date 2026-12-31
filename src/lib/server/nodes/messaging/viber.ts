@@ -1,5 +1,6 @@
 // Viber, through a bot's REST API with its token kept as a secret. Checked against Viber's REST bot API
 // documentation (7.3.0) in December 2026. Since February 2024, Viber only creates bots on commercial terms.
+import { readReply } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
@@ -20,6 +21,13 @@ const HINTS: Record<number, string> = {
 
 const reason = (status: number, message: string) =>
   `${message} (status ${status}).${HINTS[status] ? ` ${HINTS[status]}` : ""}`;
+
+interface ViberReply {
+  status: number;
+  status_message: string;
+  message_token: number | string;
+  failed_list: unknown[];
+}
 
 /** Sends a text message to one subscriber, or broadcasts it to several (up to 300). */
 export async function runViber({
@@ -75,25 +83,12 @@ export async function runViber({
     policy,
   );
 
-  const raw = await response.text();
-  let data: {
-    status?: number;
-    status_message?: string;
-    message_token?: number | string;
-    failed_list?: unknown[];
-  };
-
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    throw new Error(`Viber answered ${response.status}: ${raw.slice(0, 200)}`);
-  }
+  const { text: raw, data } = await readReply<ViberReply>(response);
+  if (data.status === undefined) throw new Error(`Viber answered ${response.status}: ${raw.slice(0, 200)}`);
 
   // Viber answers 200 even when it refuses; the status says what happened.
   if (!response.ok || data.status !== 0) {
-    throw new Error(
-      `Viber refused the message: ${reason(data.status ?? response.status, data.status_message ?? "no reason given")}`,
-    );
+    throw new Error(`Viber refused the message: ${reason(data.status, data.status_message ?? "no reason given")}`);
   }
 
   const failed = (

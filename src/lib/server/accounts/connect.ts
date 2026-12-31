@@ -2,6 +2,7 @@
 // browser, and it comes back to /api/accounts/callback with a code, which is swapped for tokens here.
 // Tokens are refreshed when they're about to expire; a run that needs the person to sign in again fails
 // with a message saying so, since a run can't open a sign-in page.
+import { errorDetail, hideValue, readReply } from "#lib/server/http-reply.ts";
 import { createHash, randomBytes } from "node:crypto";
 import type { AccountProvider, ProviderStatus } from "#lib/common/accounts.ts";
 import { PROVIDERS, type ProviderFetch, type ProviderSpec, type TokenSet } from "#lib/server/accounts/providers.ts";
@@ -132,21 +133,11 @@ async function tokenRequest(
     response = await fetch(spec.tokenUrl, { method: "POST", headers, body: body.toString() });
   }
 
-  const text = await response.text();
-  let reply: Record<string, unknown> = {};
-  try {
-    reply = JSON.parse(text);
-  } catch {
-    // Not JSON.
-  }
-
+  const answer = await readReply(response);
+  const reply = answer.data;
   if (!response.ok || typeof reply.access_token !== "string") {
-    const reason =
-      reply.error_description ?? (reply.error as { message?: string })?.message ?? reply.error ?? text.slice(0, 200);
-    // The secret must never show, even if a network quotes the request back.
-    throw new Error(
-      `${spec.name} refused the sign-in (${response.status}): ${String(reason).replaceAll(clientSecret, "[the app secret]")}`,
-    );
+    const reason = hideValue(errorDetail(answer), clientSecret, "[the app secret]");
+    throw new Error(`${spec.name} refused the sign-in (${response.status}): ${reason}`);
   }
 
   return {
@@ -341,29 +332,14 @@ export async function accountCall({
   }
 
   const response = await guardedFetch(url, { method: init.method ?? "GET", headers, body, signal }, policy);
-  const text = await response.text();
-  let data: Record<string, unknown> = {};
-  try {
-    data = text ? JSON.parse(text) : {};
-  } catch {
-    // Not JSON.
-  }
-
+  const reply = await readReply(response);
+  const { data } = reply;
   if (!response.ok) {
-    const error = data.error as { message?: string } | string | undefined;
-    const detail =
-      (typeof error === "object" ? error?.message : error) ??
-      (data.detail as string) ??
-      (data.message as string) ??
-      text.slice(0, 200);
-
+    const detail = hideValue(errorDetail(reply), token);
     const hint =
       response.status === 401 ? " The sign-in may have been revoked; reconnect the account under Settings." : "";
     throw new AccountCallError(
-      `${what} failed (${response.status}): ${String(detail).replaceAll(token, "[the token]")}.${hint}`.replace(
-        /\.\./g,
-        ".",
-      ),
+      `${what} failed (${response.status}): ${detail}.${hint}`.replace(/\.\./g, "."),
       response.status,
       data,
     );

@@ -1,6 +1,7 @@
 // How each social network's sign-in (OAuth 2.0 authorization code) works. The app's ID and secret for a
 // network come from secrets: SECRET_<ID>_CLIENT_ID and SECRET_<ID>_CLIENT_SECRET, such as
 // SECRET_X_CLIENT_ID. Details checked against each network's documentation in December 2026.
+import { errorDetail, readReply } from "#lib/server/http-reply.ts";
 import type { AccountProvider } from "#lib/common/accounts.ts";
 
 /** Meta's Graph API version; Meta keeps each version for about two years. */
@@ -75,21 +76,9 @@ export interface ProviderSpec {
 }
 
 const json = async (response: Response, what: string): Promise<Record<string, unknown>> => {
-  const text = await response.text();
-  let data: Record<string, unknown> = {};
-  try {
-    data = JSON.parse(text);
-  } catch {
-    // Not JSON.
-  }
-
-  if (!response.ok) {
-    const error = data.error as { message?: string } | string | undefined;
-    const message = typeof error === "object" ? error?.message : error;
-    throw new Error(`${what} failed (${response.status}): ${message ?? text.slice(0, 200)}`);
-  }
-
-  return data;
+  const reply = await readReply(response);
+  if (!response.ok) throw new Error(`${what} failed (${response.status}): ${errorDetail(reply)}`);
+  return reply.data;
 };
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });

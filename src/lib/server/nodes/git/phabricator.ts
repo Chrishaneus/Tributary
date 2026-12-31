@@ -1,8 +1,8 @@
 // Phabricator (and Phorge, its community fork) through the Conduit API. Revisions in Differential stand in
 // for pull requests and tasks in Maniphest for issues. A revision is made from a raw diff rather than a
 // branch, and "Read a file" isn't offered here.
+import { hideValue } from "#lib/server/http-reply.ts";
 import {
-  withoutToken,
   json,
   need,
   needSomeChange,
@@ -55,7 +55,7 @@ async function conduit({
   if (reply.error_code) {
     const hint = /token|auth|session/i.test(String(reply.error_code)) ? " Check the API token." : "";
     // A bad token comes back quoted in error_info.
-    const info = withoutToken(String(reply.error_info ?? ""), token);
+    const info = hideValue(String(reply.error_info ?? ""), token);
     throw new Error(`Phabricator answered ${String(reply.error_code)}: ${info}${hint}`);
   }
 

@@ -1,3 +1,4 @@
+import { jsonFields } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { createHmac } from "node:crypto";
 import {
@@ -114,22 +115,14 @@ function errorMessage(body: string): string {
   const message = xml("Message") ?? xml("Detail");
   if (code || message) return [code, message?.split("\n")[0]].filter(Boolean).join(": ");
 
-  try {
-    const data = JSON.parse(body) as {
-      error?: {
-        code?: string;
-        message?: string;
-      };
+  const data = jsonFields<{
+    error: {
+      code?: string;
       message?: string;
     };
-
-    const text = [data.error?.code, data.error?.message ?? data.message].filter(Boolean).join(": ");
-    if (text) return text;
-  } catch {
-    // Not JSON.
-  }
-
-  return body.slice(0, 200);
+    message: string;
+  }>(body);
+  return [data.error?.code, data.error?.message ?? data.message].filter(Boolean).join(": ") || body.slice(0, 200);
 }
 
 function hint(status: number, message: string): string {

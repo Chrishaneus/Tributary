@@ -1,8 +1,9 @@
+import { hideValue } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { github } from "#lib/server/nodes/git/github.ts";
 import { gitlab } from "#lib/server/nodes/git/gitlab.ts";
 import { phabricator } from "#lib/server/nodes/git/phabricator.ts";
-import { WRITES, withoutToken, type Call, type GitProvider, type GitRequest } from "#lib/server/nodes/git/common.ts";
+import { WRITES, type Call, type GitProvider, type GitRequest } from "#lib/server/nodes/git/common.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 
@@ -78,9 +79,7 @@ export async function runGit(r: GitRequest, signal: AbortSignal, policy: NetPoli
     const text = await response.text();
     if (!response.ok) {
       const hint = failureHint(response.status, r.action);
-      throw new Error(
-        `${provider.name} answered ${response.status}.${hint} ${withoutToken(text, token).slice(0, 200)}`,
-      );
+      throw new Error(`${provider.name} answered ${response.status}.${hint} ${hideValue(text, token).slice(0, 200)}`);
     }
 
     return text;

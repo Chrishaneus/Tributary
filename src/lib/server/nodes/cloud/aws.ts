@@ -1,3 +1,4 @@
+import { jsonFields } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { AwsV4Signer } from "aws4fetch";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
@@ -59,18 +60,12 @@ function errorMessage(body: string): string {
   const xml = (tag: string) => body.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1];
   if (xml("Code") || xml("Message")) return [xml("Code"), xml("Message")].filter(Boolean).join(": ");
 
-  try {
-    const data = JSON.parse(body) as Record<string, unknown>;
-    const code = String(data.__type ?? data.code ?? data.Type ?? data.errorType ?? "")
-      .split("#")
-      .pop();
-    const message = data.message ?? data.Message ?? data.errorMessage;
-    if (code || message) return [code, message].filter(Boolean).join(": ");
-  } catch {
-    // Not JSON.
-  }
-
-  return body.slice(0, 200);
+  const data = jsonFields(body);
+  const code = String(data.__type ?? data.code ?? data.Type ?? data.errorType ?? "")
+    .split("#")
+    .pop();
+  const message = data.message ?? data.Message ?? data.errorMessage;
+  return [code, message].filter(Boolean).join(": ") || body.slice(0, 200);
 }
 
 function hint(status: number, message: string): string {

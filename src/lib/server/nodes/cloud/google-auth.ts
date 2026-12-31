@@ -1,6 +1,7 @@
 // Signs in to Google Cloud as a service account, from its JSON key, without Google's SDK: a JWT signed
 // with the key is exchanged at the key's token address for an access token (to call Google's APIs) or
 // an ID token (to call a Cloud Run service or Cloud Function that requires sign-in).
+import { errorDetail, readReply } from "#lib/server/http-reply.ts";
 import { createSign } from "node:crypto";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
 
@@ -57,6 +58,12 @@ export function signedAssertion(
   return `${unsigned}.${base64url(signature)}`;
 }
 
+interface TokenReply {
+  access_token: string;
+  id_token: string;
+  expires_in: number;
+}
+
 /** Tokens by account, kind and scope or audience, kept until a minute before they expire. */
 const cache = new Map<
   string,
@@ -102,26 +109,12 @@ export async function googleToken({
     policy,
   );
 
-  const text = await response.text();
-  let data: {
-    access_token?: string;
-    id_token?: string;
-    expires_in?: number;
-    error?: string;
-    error_description?: string;
-  };
-
-  try {
-    data = JSON.parse(text);
-  } catch {
-    data = {};
-  }
-
+  const reply = await readReply<TokenReply>(response);
+  const { data } = reply;
   const token = "scope" in want ? data.access_token : data.id_token;
   if (!response.ok || !token) {
-    const reason = data.error_description || data.error || text.slice(0, 200);
     throw new Error(
-      `Google refused the service account's sign-in (${response.status}): ${reason}. Check that the key is current and not deleted.`,
+      `Google refused the service account's sign-in (${response.status}): ${errorDetail(reply)}. Check that the key is current and not deleted.`,
     );
   }
 
