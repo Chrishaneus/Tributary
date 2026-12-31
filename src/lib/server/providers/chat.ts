@@ -85,6 +85,13 @@ export async function readEvents(res: Response, onData: (data: string) => void):
   if (buffer.trim()) flush(buffer);
 }
 
+/** What to check after a failed reply, as a sentence to add to its error, or nothing. */
+function failureHint(status: number): string {
+  if (status === 401 || status === 403) return " Check the provider's API key under Settings › Providers.";
+  if (status === 404) return " The model may not exist on this provider.";
+  return "";
+}
+
 /** The error message of a failed reply: the provider's own words when it gives them. */
 export async function failure(res: Response, name: string): Promise<ProviderError> {
   const text = await res.text().catch(() => "");
@@ -95,13 +102,10 @@ export async function failure(res: Response, name: string): Promise<ProviderErro
   } catch {
     // Not JSON.
   }
-  const hint =
-    res.status === 401 || res.status === 403
-      ? " Check the provider's API key under Settings › Providers."
-      : res.status === 404
-        ? " The model may not exist on this provider."
-        : "";
-  return new ProviderError(`${name} refused the request (${res.status}): ${message}${hint}`, res.status);
+  return new ProviderError(
+    `${name} refused the request (${res.status}): ${message}${failureHint(res.status)}`,
+    res.status,
+  );
 }
 
 /** Sends a chat request to an OpenAI-compatible or Gemini provider. */

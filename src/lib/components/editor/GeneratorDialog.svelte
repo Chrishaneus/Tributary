@@ -41,6 +41,11 @@
     change: "Change this workflow",
     explain: "Explain this workflow",
   };
+  const GO_LABELS: Record<GeneratorMode, string> = {
+    new: "Generate",
+    change: "Make the change",
+    explain: "Explain",
+  };
 
   let description = $state("");
   let provider = $state("");
@@ -186,7 +191,7 @@
       <div class="dialog-actions">
         <Button variant="outline" onclick={close}>Cancel</Button>
         <Button onclick={go} disabled={mode !== "explain" && !description.trim()}>
-          {mode === "explain" ? "Explain" : mode === "new" ? "Generate" : "Make the change"}
+          {GO_LABELS[mode]}
         </Button>
       </div>
     {:else if phase === "working"}

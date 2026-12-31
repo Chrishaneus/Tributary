@@ -73,6 +73,12 @@ function migrate(db: DatabaseSync) {
   }
 }
 
+/** A run's outcome as SQLite stores it: 1 or 0, or null while it hasn't finished. */
+function okColumn(ok: boolean | undefined): number | null {
+  if (ok === undefined) return null;
+  return ok ? 1 : 0;
+}
+
 /** Adds a run, or replaces the one with its id. */
 export function insertRun(db: DatabaseSync, record: RunRecord, ignoreExisting = false): void {
   db.prepare(
@@ -86,7 +92,7 @@ export function insertRun(db: DatabaseSync, record: RunRecord, ignoreExisting = 
     record.trigger,
     record.startedAt,
     record.finishedAt ?? null,
-    record.ok === undefined ? null : record.ok ? 1 : 0,
+    okColumn(record.ok),
     record.error ?? null,
     record.input,
     JSON.stringify(record.outputs),

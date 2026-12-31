@@ -407,8 +407,11 @@ describe("secrets never leave a run", () => {
     // (The Git node hides its own token first, as "[the token]", and Azure a SAS signature as
     // "[the signature]".)
     if (quoted) {
-      const label = kind === "git" ? "[the token]" : /SAS/.test(quoted) ? "[the signature]" : `[secret ${quoted}]`;
-      expect(nodeError.error).toContain(label);
+      const label = () => {
+        if (kind === "git") return "[the token]";
+        return /SAS/.test(quoted) ? "[the signature]" : `[secret ${quoted}]`;
+      };
+      expect(nodeError.error).toContain(label());
     }
 
     expect(streamed).not.toContain(SENTINEL);

@@ -8,6 +8,12 @@ export function getPath(value: unknown, path: string): unknown {
   return current;
 }
 
+/** A JSON value as text: empty when it's missing, and lists and objects as JSON. */
+export function valueAsText(value: unknown): string {
+  if (value === undefined || value === null) return "";
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
 /** Parses a JSON Schema from text and checks the basics structured outputs need. Returns problems found. */
 export function checkJsonSchema(text: string): { schema?: Record<string, unknown>; problems: string[] } {
   let schema: unknown;

@@ -36,6 +36,17 @@ function apiBase(r: GitRequest, provider: GitProvider): string {
   return r.provider === "phabricator" ? base.replace(/\/api$/, "") : base;
 }
 
+/** What to check after a failed call, as a sentence to add to its error, or nothing. */
+function failureHint(status: number, action: GitRequest["action"]): string {
+  if (status === 401 || status === 403) return " Check the token and its permissions.";
+  if (status === 404) return " Check the repository, path or number (private repositories need a token).";
+  if ([405, 406, 409].includes(status) || (status === 422 && action === "merge-pr")) {
+    return " It can't be merged as it is: it may be closed, a draft, have conflicts, or wait on checks or approvals.";
+  }
+  if (status === 422) return " Check the branches: they must exist, differ, and not already have an open request.";
+  return "";
+}
+
 /** Runs a Git node: calls the GitHub, GitLab or Phabricator API and returns compact results. */
 export async function runGit(
   r: GitRequest,
@@ -63,19 +74,7 @@ export async function runGit(
     const res = await guardedFetch(base + call.path, { method: call.method, headers, body, signal }, policy);
     const text = await res.text();
     if (!res.ok) {
-      const hint =
-        res.status === 401 || res.status === 403
-          ? " Check the token and its permissions."
-          : res.status === 404
-            ? " Check the repository, path or number (private repositories need a token)."
-            : res.status === 405 ||
-                res.status === 406 ||
-                res.status === 409 ||
-                (res.status === 422 && r.action === "merge-pr")
-              ? " It can't be merged as it is: it may be closed, a draft, have conflicts, or wait on checks or approvals."
-              : res.status === 422
-                ? " Check the branches: they must exist, differ, and not already have an open request."
-                : "";
+      const hint = failureHint(res.status, r.action);
       throw new Error(`${provider.name} answered ${res.status}.${hint} ${withoutToken(text, token).slice(0, 200)}`);
     }
     return text;

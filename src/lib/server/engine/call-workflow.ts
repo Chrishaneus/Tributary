@@ -27,6 +27,13 @@ async function load(id: string): Promise<Workflow> {
   }
 }
 
+/** A run's results as one text: the result itself when there is one, otherwise JSON keyed by label. */
+function resultsAsText(results: Record<string, string>): string {
+  const values = Object.values(results);
+  if (values.length === 0) return "";
+  return values.length === 1 ? values[0] : JSON.stringify(results, null, 2);
+}
+
 /**
  * Runs the saved workflow `id` with `input`, as one step of the current run. Its Output results become
  * this step's output: the text itself when there is one, otherwise a JSON object keyed by result label.
@@ -59,7 +66,8 @@ export async function callWorkflow(
   const summary = await runToCompletion(workflow, input, signal, report, stack);
   if (!summary.ok) throw new Error(`"${workflow.name}" failed: ${summary.error ?? "unknown error"}`);
 
-  const values = Object.values(summary.results);
-  const output = values.length === 1 ? values[0] : values.length === 0 ? "" : JSON.stringify(summary.results, null, 2);
-  return { output, meta: { workflow: workflow.name, results: Object.keys(summary.results) } };
+  return {
+    output: resultsAsText(summary.results),
+    meta: { workflow: workflow.name, results: Object.keys(summary.results) },
+  };
 }

@@ -528,7 +528,11 @@
         updateNodeData(node.id, { ...data, config: { ...data.config, ...patch } } as WorkflowNodeData);
       },
       swapOutputs: (a, b) => {
-        const swap = (handle: string | null | undefined) => (handle === a ? b : handle === b ? a : handle);
+        const swap = (handle: string | null | undefined) => {
+          if (handle === a) return b;
+          if (handle === b) return a;
+          return handle;
+        };
         edges = edges.map((e) => (e.source === node.id ? { ...e, sourceHandle: swap(e.sourceHandle) } : e));
       },
       openSettings: async (field) => {

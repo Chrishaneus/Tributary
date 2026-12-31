@@ -92,6 +92,12 @@ export function resultText(summary: RunSummary): string {
   return entries.map(([label, value]) => `## ${label}\n\n${value}`).join("\n\n");
 }
 
+/** How a run ended, from its record's `ok`; a run that was cut short has none. */
+function outcome(ok: boolean | undefined): string {
+  if (ok === undefined) return "Didn't finish";
+  return ok ? "Finished" : "Failed";
+}
+
 /** An offered workflow as a resource: what it does, how to run it, and how its last run went. */
 export function workflowResourceText(tool: string, workflow: Workflow, last: RunRecord | null): string {
   const lines = [
@@ -106,8 +112,7 @@ export function workflowResourceText(tool: string, workflow: Workflow, last: Run
   ];
   if (!last) return [...lines, "It hasn't run yet."].join("\n");
   const when = last.finishedAt ?? last.startedAt;
-  const state = last.ok === undefined ? "Didn't finish" : last.ok ? "Finished" : "Failed";
-  lines.push(`${state} at ${when} (started from ${last.trigger}).`);
+  lines.push(`${outcome(last.ok)} at ${when} (started from ${last.trigger}).`);
   if (last.input) lines.push("", "Input:", "", last.input);
   if (last.error) lines.push("", `Error: ${last.error}`);
   for (const [label, value] of Object.entries(last.outputs)) lines.push("", `### ${label}`, "", value);

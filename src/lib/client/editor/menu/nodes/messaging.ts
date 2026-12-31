@@ -39,14 +39,16 @@ export const teamsItems: NodeMenuItems<"teams"> = (ctx) =>
     ? teamsWebhookItems(ctx)
     : [testMessage(ctx, "Test messages go through a webhook; run the node to try the account", "")];
 
+/** Why a test email can't be sent yet, or false when it can. */
+function testEmailDisabled(smtpSecret: string, to: string): string | false {
+  if (!smtpSecret.trim()) return "Enter the secret that holds the SMTP URL first";
+  if (!to) return "Enter the recipients first";
+  if (to.includes("{{")) return "The recipients use placeholders, which only a run fills in";
+  return false;
+}
+
 export const emailItems: NodeMenuItems<"email"> = (ctx) => {
   const to = ctx.config.to.trim();
-  const disabled = !ctx.config.smtpSecret.trim()
-    ? "Enter the secret that holds the SMTP URL first"
-    : !to
-      ? "Enter the recipients first"
-      : to.includes("{{")
-        ? "The recipients use placeholders, which only a run fills in"
-        : false;
+  const disabled = testEmailDisabled(ctx.config.smtpSecret, to);
   return [testMessage(ctx, disabled, `Send a test email to ${to}? It's really sent.`)];
 };

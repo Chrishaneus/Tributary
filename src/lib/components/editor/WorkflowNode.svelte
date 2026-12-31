@@ -40,7 +40,10 @@
   const issues = $derived(nodeIssues[id] ?? []);
   // What to check in a generated workflow.
   const reviewNotes = $derived(notesFor(id));
-  const issueLevel = $derived(issues.some((i) => i.severity === "error") ? "error" : issues.length ? "warning" : null);
+  const issueLevel = $derived.by(() => {
+    if (issues.some((i) => i.severity === "error")) return "error";
+    return issues.length ? "warning" : null;
+  });
   const subtitle = $derived.by(() => {
     const perItem = (data.config as { forEach?: boolean }).forEach ? " · per item" : "";
     // A node on the workflow's default model shows that model, marked as the default; a node on another

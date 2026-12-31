@@ -22,6 +22,12 @@ export const CALL_TIMEOUT_MS = 120_000;
 const fillAll = (values: Record<string, string>) =>
   Object.fromEntries(Object.entries(values).map(([k, v]) => [k, fillSecrets(v)]));
 
+/** A request's body as text. OAuth token requests send a form. */
+function bodyText(body: RequestInit["body"]): string | undefined {
+  if (typeof body === "string") return body;
+  return body instanceof URLSearchParams ? body.toString() : undefined;
+}
+
 /** fetch for remote servers, under the same network rules as HTTP nodes. */
 export function policedFetch(policy: NetPolicy) {
   return async (url: string | URL, init?: RequestInit): Promise<Response> =>
@@ -30,13 +36,7 @@ export function policedFetch(policy: NetPolicy) {
       {
         method: init?.method ?? "GET",
         headers: Object.fromEntries(new Headers(init?.headers).entries()),
-        // OAuth token requests send a form.
-        body:
-          typeof init?.body === "string"
-            ? init.body
-            : init?.body instanceof URLSearchParams
-              ? init.body.toString()
-              : undefined,
+        body: bodyText(init?.body),
         signal: init?.signal ?? new AbortController().signal,
       },
       policy,

@@ -16,9 +16,12 @@
 
   const fid = (field: string) => fieldId(nodeId, field);
   const s3 = $derived(aws.action.startsWith("s3-"));
-  const contentLabel = $derived(
-    aws.action === "lambda-invoke" ? "Event (JSON)" : aws.action === "sqs-send" ? "Message" : "Content",
-  );
+  /** What the content field holds, for the actions where it isn't a file's content. */
+  const CONTENT_LABELS: Partial<Record<typeof aws.action, string>> = {
+    "lambda-invoke": "Event (JSON)",
+    "sqs-send": "Message",
+  };
+  const contentLabel = $derived(CONTENT_LABELS[aws.action] ?? "Content");
 </script>
 
 <div class="field">

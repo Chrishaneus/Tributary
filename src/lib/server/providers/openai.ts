@@ -29,9 +29,10 @@ function strictable(schema: unknown): boolean {
     const required = (s.required as string[]) ?? [];
     if (s.additionalProperties !== false || props.some((k) => !required.includes(k))) return false;
   }
-  return Object.values(s).every((v) =>
-    Array.isArray(v) ? v.every(strictable) : typeof v === "object" ? strictable(v) : true,
-  );
+  return Object.values(s).every((v) => {
+    if (Array.isArray(v)) return v.every(strictable);
+    return typeof v === "object" ? strictable(v) : true;
+  });
 }
 
 function messagesFor(request: ChatRequest): unknown[] {
@@ -60,6 +61,12 @@ function messagesFor(request: ChatRequest): unknown[] {
     }
   }
   return out;
+}
+
+function stopReason(finish: string, usesTools: boolean): ChatReply["stop"] {
+  if (finish === "length") return "max_tokens";
+  if (finish === "content_filter") return "refusal";
+  return usesTools ? "tool_use" : "end_turn";
 }
 
 export async function chatOpenAI(
@@ -157,14 +164,7 @@ export async function chatOpenAI(
     }
     return { id: c.id || `call_${i}`, name: c.name, input };
   });
-  const stop: ChatReply["stop"] =
-    finish === "length"
-      ? "max_tokens"
-      : finish === "content_filter"
-        ? "refusal"
-        : toolCalls.length
-          ? "tool_use"
-          : "end_turn";
+  const stop = stopReason(finish, toolCalls.length > 0);
   return { text, toolCalls, stop, usage, model };
 }
 

@@ -48,6 +48,15 @@ const hostAllowed = (host: string, allowed: string[]) => allowed.some((a) => hos
 type Lookup = (host: string) => Promise<{ address: string }[]>;
 const defaultLookup: Lookup = (host) => dnsLookup(host, { all: true });
 
+/** Literal IPs are checked directly; hostnames are resolved only when private addresses are blocked. */
+async function addressesToCheck(host: string, policy: NetPolicy, lookup: Lookup): Promise<string[]> {
+  if (isIP(host)) return [host];
+  if (!policy.blockPrivate) return [];
+
+  const found = await lookup(host);
+  return found.map((entry) => entry.address);
+}
+
 /** Throws BlockedUrlError when the policy doesn't allow calling this URL. */
 export async function assertAllowed(url: URL, policy: NetPolicy, lookup: Lookup = defaultLookup): Promise<void> {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
@@ -60,9 +69,7 @@ export async function assertAllowed(url: URL, policy: NetPolicy, lookup: Lookup 
   }
   if (METADATA_HOSTS.has(host)) throw new BlockedUrlError(`${host} is a cloud metadata address and can't be called.`);
 
-  // Literal IPs are checked directly; hostnames are resolved only when private addresses are blocked.
-  const addresses = isIP(host) ? [host] : policy.blockPrivate ? (await lookup(host)).map((a) => a.address) : [];
-  for (const address of addresses) {
+  for (const address of await addressesToCheck(host, policy, lookup)) {
     const kind = category(address);
     if (kind === "link-local") {
       throw new BlockedUrlError(`${host} is a link-local address (used by cloud metadata) and can't be called.`);

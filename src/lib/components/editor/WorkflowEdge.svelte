@@ -36,9 +36,10 @@
       runState[target],
     ),
   );
-  const arrowhead = $derived(
-    arrowheadUrl(selected ? "selected" : state === "taken" || state === "flowing" ? state : "idle"),
-  );
+  const arrowhead = $derived.by(() => {
+    if (selected) return arrowheadUrl("selected");
+    return arrowheadUrl(state === "taken" || state === "flowing" ? state : "idle");
+  });
 </script>
 
 <BaseEdge

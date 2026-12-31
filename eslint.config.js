@@ -30,6 +30,7 @@ export default ts.config(
       ],
       // Braces on everything except one-line guards, such as `if (!id) return null;`.
       curly: ["error", "multi-line"],
+      "no-nested-ternary": "error",
       "no-restricted-syntax": [
         "error",
         {

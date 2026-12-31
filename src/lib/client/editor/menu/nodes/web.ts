@@ -6,6 +6,13 @@ export const browserItems: NodeMenuItems<"browser"> = (ctx) => [openUrlEntry(ctx
 
 export const rssItems: NodeMenuItems<"rss"> = (ctx) => [openUrlEntry(ctx, ctx.config.url, "Open feed")];
 
+/** The task or revision a Phabricator node names (T12, D34), or "" when its number isn't one. */
+function phabricatorObject(number: string, action: GitConfig["action"]): string {
+  if (/^[TD]\d+$/i.test(number)) return number.toUpperCase();
+  // A bare number is a revision, except for comments, which go to tasks too.
+  return /^\d+$/.test(number) && action !== "comment" ? `D${number}` : "";
+}
+
 /**
  * The web address the node works on: the repository on github.com, gitlab.com or the node's own GitLab
  * server, or on Phabricator the task or revision it names (or else the server).
@@ -18,12 +25,7 @@ export function repositoryUrl(config: GitConfig): string {
     .replace(/\/api(\/v4)?$/, "");
   if (config.provider === "phabricator") {
     if (!server) return "";
-    const n = config.number.trim();
-    const object = /^[TD]\d+$/i.test(n)
-      ? n.toUpperCase()
-      : /^\d+$/.test(n) && config.action !== "comment"
-        ? `D${n}`
-        : "";
+    const object = phabricatorObject(config.number.trim(), config.action);
     return object && config.action !== "list-issues" && config.action !== "create-issue"
       ? `${server}/${object}`
       : server;

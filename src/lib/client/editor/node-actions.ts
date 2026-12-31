@@ -148,12 +148,12 @@ export function alignNodes(nodes: FlowNode[], ids: Set<string>, how: Alignment):
   const chosen = nodes.filter((n) => ids.has(n.id));
   if (chosen.length < 2) return nodes;
   const height = (n: FlowNode) => n.measured?.height ?? n.height ?? 70;
-  const target =
-    how === "left"
-      ? Math.min(...chosen.map((n) => n.position.x))
-      : how === "top"
-        ? Math.min(...chosen.map((n) => n.position.y))
-        : chosen.reduce((sum, n) => sum + n.position.y + height(n) / 2, 0) / chosen.length;
+  const targetPosition = () => {
+    if (how === "left") return Math.min(...chosen.map((n) => n.position.x));
+    if (how === "top") return Math.min(...chosen.map((n) => n.position.y));
+    return chosen.reduce((sum, n) => sum + n.position.y + height(n) / 2, 0) / chosen.length;
+  };
+  const target = targetPosition();
   return nodes.map((n) => {
     if (!ids.has(n.id)) return n;
     if (how === "left") return { ...n, position: { ...n.position, x: target } };

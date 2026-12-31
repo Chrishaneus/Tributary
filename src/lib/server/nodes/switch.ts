@@ -1,5 +1,5 @@
 import { caseHandle, DEFAULT_BRANCH } from "#lib/common/branches.ts";
-import { getPath } from "#lib/common/json.ts";
+import { getPath, valueAsText } from "#lib/common/json.ts";
 import type { SwitchConfig } from "#lib/common/types.ts";
 
 /** The value a Switch compares: the input text, or one field of JSON input. */
@@ -11,9 +11,7 @@ function valueOf(config: SwitchConfig, input: string): string {
   } catch {
     throw new Error("The input is not JSON, so the field can't be read. Clear the field to compare the whole input.");
   }
-  const value = getPath(parsed, config.field.trim());
-  if (value === undefined || value === null) return "";
-  return typeof value === "object" ? JSON.stringify(value) : String(value);
+  return valueAsText(getPath(parsed, config.field.trim()));
 }
 
 /** Picks the branch for the input: the first case that matches, or the default branch. */

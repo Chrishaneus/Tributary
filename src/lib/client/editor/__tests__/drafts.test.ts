@@ -108,16 +108,15 @@ describe("comparing drafts with saved copies", () => {
   it("ignores key order, canvas-only fields, the webhook and the save time", () => {
     const wf = workflow();
     // The same content with its keys in reverse order, as a server might send it back.
-    const reverseKeys = (value: unknown): unknown =>
-      Array.isArray(value)
-        ? value.map(reverseKeys)
-        : value && typeof value === "object"
-          ? Object.fromEntries(
-              Object.entries(value)
-                .reverse()
-                .map(([k, v]) => [k, reverseKeys(v)]),
-            )
-          : value;
+    const reverseKeys = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(reverseKeys);
+      if (!value || typeof value !== "object") return value;
+      return Object.fromEntries(
+        Object.entries(value)
+          .reverse()
+          .map(([k, v]) => [k, reverseKeys(v)]),
+      );
+    };
     const reordered = reverseKeys(wf) as Workflow;
     expect(JSON.stringify(reordered)).not.toBe(JSON.stringify(wf));
     const saved = {

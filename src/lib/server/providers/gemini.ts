@@ -58,6 +58,12 @@ function contentsFor(request: ChatRequest): unknown[] {
 /** Finish reasons that mean Gemini declined, rather than finished or ran out of room. */
 const DECLINED = new Set(["SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "LANGUAGE"]);
 
+function stopReason(finish: string, usesTools: boolean): ChatReply["stop"] {
+  if (finish === "MAX_TOKENS") return "max_tokens";
+  if (DECLINED.has(finish)) return "refusal";
+  return usesTools ? "tool_use" : "end_turn";
+}
+
 export async function chatGemini(
   provider: ProviderConfig,
   request: ChatRequest,
@@ -141,14 +147,7 @@ export async function chatGemini(
       name: p.functionCall!.name,
       input: p.functionCall!.args ?? {},
     }));
-  const stop: ChatReply["stop"] =
-    finish === "MAX_TOKENS"
-      ? "max_tokens"
-      : DECLINED.has(finish)
-        ? "refusal"
-        : toolCalls.length
-          ? "tool_use"
-          : "end_turn";
+  const stop = stopReason(finish, toolCalls.length > 0);
   return { text, toolCalls, stop, usage, model, raw: { role: "model", parts } };
 }
 

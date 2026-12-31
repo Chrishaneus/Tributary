@@ -91,7 +91,17 @@
           required: tool?.inputSchema.required?.includes(name) ?? false,
         })),
   );
-  const picked = $derived(mcp.action === "prompt" ? prompt : mcp.action === "tool" ? tool : resource);
+  const picked = $derived({ prompt, tool, resource }[mcp.action]);
+  /** What a list shows until it's loaded. */
+  const waiting = $derived.by(() => {
+    if (!mcp.server) return "Pick a server first";
+    return listError ? "—" : "Loading…";
+  });
+  /** What a list shows while nothing in it is picked. */
+  function listPlaceholder(list: unknown[] | null, one: string): string {
+    if (!list) return waiting;
+    return list.length ? `Pick a ${one}` : `This server has no ${one}s`;
+  }
 
   /** Arguments to start from: the first text field gets {{input}}, the rest a value of their type. */
   function starterArguments(): string {
@@ -147,14 +157,13 @@
       <Choice id={fid("mcp-action")} value={mcp.action} options={ACTIONS} onchange={(action) => set({ action })} />
     </div>
   </div>
-  {@const waiting = !mcp.server ? "Pick a server first" : listError ? "—" : "Loading…"}
   {#if mcp.action === "tool"}
     <div class="field">
       <Label for={fid("mcp-tool")}>Tool</Label>
       <Choice
         id={fid("mcp-tool")}
         value={mcp.tool}
-        placeholder={tools ? (tools.length ? "Pick a tool" : "This server has no tools") : waiting}
+        placeholder={listPlaceholder(tools, "tool")}
         options={(tools ?? []).map((t) => ({ value: t.name, label: t.name }))}
         onchange={(name) => set({ tool: name })}
       />
@@ -165,7 +174,7 @@
       <Choice
         id={fid("mcp-prompt")}
         value={mcp.prompt}
-        placeholder={prompts ? (prompts.length ? "Pick a prompt" : "This server has no prompts") : waiting}
+        placeholder={listPlaceholder(prompts, "prompt")}
         options={(prompts ?? []).map((p) => ({ value: p.name, label: p.title ?? p.name }))}
         onchange={(name) => set({ prompt: name })}
       />

@@ -19,9 +19,12 @@
   const hasContent = $derived(
     gcp.action === "gcs-put" || gcp.action === "pubsub-publish" || (gcp.action === "run-call" && gcp.method === "POST"),
   );
-  const contentLabel = $derived(
-    gcp.action === "pubsub-publish" ? "Message" : gcp.action === "run-call" ? "Request body" : "Content",
-  );
+  /** What the content field holds, for the actions where it isn't a file's content. */
+  const CONTENT_LABELS: Partial<Record<typeof gcp.action, string>> = {
+    "pubsub-publish": "Message",
+    "run-call": "Request body",
+  };
+  const contentLabel = $derived(CONTENT_LABELS[gcp.action] ?? "Content");
 </script>
 
 <div class="field">

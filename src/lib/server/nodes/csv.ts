@@ -1,3 +1,4 @@
+import { valueAsText } from "#lib/common/json.ts";
 import type { CsvConfig } from "#lib/common/types.ts";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import { listOutput, parseList } from "#lib/server/nodes/data.ts";
@@ -51,8 +52,7 @@ export function parseCsvRows(text: string, delimiter: string): string[][] {
 
 /** Quotes a field when it contains the delimiter, quotes or line breaks. */
 function csvField(value: unknown, delimiter: string): string {
-  const text =
-    value === undefined || value === null ? "" : typeof value === "object" ? JSON.stringify(value) : String(value);
+  const text = valueAsText(value);
   return text.includes(delimiter) || /["\r\n]/.test(text) || /^\s|\s$/.test(text)
     ? `"${text.replace(/"/g, '""')}"`
     : text;

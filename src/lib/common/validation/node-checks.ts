@@ -1,7 +1,7 @@
 import { inputNodes, referencedInputNames, referencedNodeIds, upstreamOf } from "#lib/common/graph.ts";
 import { branchesOf, ERROR_BRANCH, hasErrorBranch, OTHER_CATEGORY } from "#lib/common/branches.ts";
 import { checkJsonSchema } from "#lib/common/json.ts";
-import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
+import type { GitConfig, Workflow, WorkflowNode } from "#lib/common/types.ts";
 import type { Issue } from "#lib/common/validation.ts";
 import {
   MAX_AGENT_TURNS,
@@ -138,6 +138,15 @@ export function checkNodeWiring(
       }
     }
   }
+}
+
+/** What to enter when a Git action needs a number and has none. */
+function missingNumberMessage(provider: GitConfig["provider"], action: GitConfig["action"]): string {
+  const issue = action === "comment";
+  if (provider === "phabricator") {
+    return issue ? "Enter the task or revision (T12 or D34)." : "Enter the revision (D34).";
+  }
+  return issue ? "Enter the issue number." : "Enter the pull request number.";
 }
 
 /** Checks the settings of one node, by kind. */
@@ -335,16 +344,7 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       }
       if (c.action === "get-file" && !phab && !filled(c.path)) at("error", "Enter the file path.");
       if (["get-pr", "comment", "comment-pr", "update-pr", "merge-pr"].includes(c.action) && !filled(c.number)) {
-        at(
-          "error",
-          phab
-            ? c.action === "comment"
-              ? "Enter the task or revision (T12 or D34)."
-              : "Enter the revision (D34)."
-            : c.action === "comment"
-              ? "Enter the issue number."
-              : "Enter the pull request number.",
-        );
+        at("error", missingNumberMessage(c.provider, c.action));
       }
       if (c.action === "create-issue" && !filled(c.title)) at("error", "Enter the issue title.");
       if ((c.action === "comment" || c.action === "comment-pr") && !filled(c.body)) at("error", "Enter the comment.");

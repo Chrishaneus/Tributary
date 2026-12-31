@@ -1,6 +1,6 @@
 // List nodes that reorder or reduce a JSON list: Sort, Limit and Aggregate.
 
-import { getPath } from "#lib/common/json.ts";
+import { getPath, valueAsText } from "#lib/common/json.ts";
 import type { AggregateConfig, LimitConfig, SortConfig } from "#lib/common/types.ts";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import { listOutput, parseList } from "#lib/server/nodes/data.ts";
@@ -46,7 +46,10 @@ export function sortItems(config: SortConfig, input: string): NodeResult {
   const order = items.map((_, i) => i);
   order.sort((a, b) => {
     const [x, y] = [keys[a], keys[b]];
-    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1; // missing values last
+    if (x === null && y === null) return 0;
+    // Missing values last.
+    if (x === null) return 1;
+    if (y === null) return -1;
     const c = typeof x === "number" && typeof y === "number" ? x - y : text.compare(String(x), String(y));
     return c * direction;
   });
@@ -102,12 +105,7 @@ export function aggregateItems(config: AggregateConfig, input: string): NodeResu
   const groups = new Map<string, unknown[]>();
   for (const item of items) {
     const group = valueOf(item, config.groupBy);
-    const key =
-      group === undefined || group === null
-        ? "(none)"
-        : typeof group === "object"
-          ? JSON.stringify(group)
-          : String(group);
+    const key = group === undefined || group === null ? "(none)" : valueAsText(group);
     groups.set(key, [...(groups.get(key) ?? []), valueOf(item, config.field)]);
   }
   const result = Object.fromEntries([...groups].map(([key, values]) => [key, aggregate(config.operation, values)]));

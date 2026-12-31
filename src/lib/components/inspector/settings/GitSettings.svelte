@@ -25,6 +25,11 @@
     gitlab: "GITLAB_TOKEN",
     phabricator: "PHABRICATOR_TOKEN",
   };
+  const API_URL_EXAMPLES: Record<Provider, string> = {
+    github: "https://api.github.com",
+    gitlab: "https://gitlab.com/api/v4",
+    phabricator: "https://phabricator.example.com",
+  };
   /** What a pull request is called on each provider. */
   const REQUEST: Record<Provider, string> = {
     github: "pull request",
@@ -83,15 +88,14 @@
     ...(git.provider === "github" ? [{ value: "rebase" as const, label: "Rebase onto the target" }] : []),
   ]);
 
-  const numberLabel = $derived(
-    git.action === "comment"
-      ? phab
-        ? "Task or revision (T12 or D34)"
-        : "Issue number"
-      : phab
-        ? "Revision (D34)"
-        : `${request[0].toUpperCase()}${request.slice(1)} number`,
-  );
+  const numberLabel = $derived.by(() => {
+    if (git.action === "comment") return phab ? "Task or revision (T12 or D34)" : "Issue number";
+    return phab ? "Revision (D34)" : `${request[0].toUpperCase()}${request.slice(1)} number`;
+  });
+  const numberExample = $derived.by(() => {
+    if (!phab) return "42";
+    return git.action === "comment" ? "T12" : "D34";
+  });
 
   // The Select can't hold an empty value, so "leave it" has a stand-in.
   type StateChoice = "keep" | "close" | "reopen";
@@ -107,6 +111,11 @@
   const commenting = $derived(git.action === "comment" || git.action === "comment-pr");
   const creating = $derived(git.action === "create-pr");
   const updating = $derived(git.action === "update-pr");
+  const bodyLabel = $derived.by(() => {
+    if (commenting) return "Comment";
+    const name = phab && (creating || updating) ? "Summary" : "Description";
+    return updating ? `New ${name.toLowerCase()}` : name;
+  });
   const merging = $derived(git.action === "merge-pr");
 </script>
 
@@ -165,7 +174,7 @@
       id={fid("number")}
       value={git.number}
       oninput={(e) => set({ number: value(e) })}
-      placeholder={`${phab ? (git.action === "comment" ? "T12" : "D34") : "42"} or {{input}}`}
+      placeholder={`${numberExample} or {{input}}`}
     />
   </div>
 {/if}
@@ -268,15 +277,7 @@
 {#if git.action === "create-issue" || commenting || creating || updating}
   <div class="field">
     <Label for={fid("git-body")}>
-      {commenting
-        ? "Comment"
-        : phab && (creating || updating)
-          ? updating
-            ? "New summary"
-            : "Summary"
-          : updating
-            ? "New description"
-            : "Description"}
+      {bodyLabel}
     </Label>
     <Textarea
       id={fid("git-body")}
@@ -333,11 +334,7 @@
       id={fid("base")}
       value={git.baseUrl}
       oninput={(e) => set({ baseUrl: value(e) })}
-      placeholder={phab
-        ? "https://phabricator.example.com"
-        : git.provider === "github"
-          ? "https://api.github.com"
-          : "https://gitlab.com/api/v4"}
+      placeholder={API_URL_EXAMPLES[git.provider]}
     />
   </div>
 </div>

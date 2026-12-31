@@ -1,4 +1,4 @@
-import { getPath } from "#lib/common/json.ts";
+import { getPath, valueAsText } from "#lib/common/json.ts";
 import type { ConditionConfig } from "#lib/common/types.ts";
 
 /** Tests text (or one field of JSON text) the way an If node does. */
@@ -12,9 +12,7 @@ export function evaluateCondition(config: ConditionConfig, input: string): boole
         "The input is not JSON, so the field can't be read. Set the upstream Claude node's output to JSON.",
       );
     }
-    const value = getPath(parsed, config.field);
-    const actual =
-      value === undefined || value === null ? "" : typeof value === "object" ? JSON.stringify(value) : String(value);
+    const actual = valueAsText(getPath(parsed, config.field));
     return config.caseSensitive ? actual === config.value : actual.toLowerCase() === config.value.toLowerCase();
   }
   const haystack = config.caseSensitive ? input : input.toLowerCase();

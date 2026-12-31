@@ -50,7 +50,7 @@ function checkFields(
       if (rule.required) return { ok: false as const, error: `"${name}" is required.` };
       continue;
     }
-    const actual = typeof v === "object" ? (Array.isArray(v) ? "array" : "object") : typeof v;
+    const actual = Array.isArray(v) ? "array" : typeof v;
     if (actual !== rule.type) return { ok: false as const, error: `"${name}" must be a ${rule.type}.` };
     if (rule.oneOf && !rule.oneOf.includes(v as string)) {
       return { ok: false as const, error: `"${name}" must be one of: ${rule.oneOf.join(", ")}.` };

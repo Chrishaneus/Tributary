@@ -82,15 +82,12 @@ export async function claudeClient(
       const secretKey = secret(provider.awsSecretKeySecret);
       const id = platformModelId("bedrock", model);
       if (id.startsWith("anthropic.")) {
-        return new AnthropicBedrockMantle({
-          awsRegion: provider.region,
-          ...(apiKey
-            ? { apiKey }
-            : accessKey && secretKey
-              ? { awsAccessKey: accessKey, awsSecretAccessKey: secretKey }
-              : {}),
-          ...fallbacks,
-        });
+        const common = { awsRegion: provider.region, ...fallbacks };
+        if (apiKey) return new AnthropicBedrockMantle({ ...common, apiKey });
+        if (accessKey && secretKey) {
+          return new AnthropicBedrockMantle({ ...common, awsAccessKey: accessKey, awsSecretAccessKey: secretKey });
+        }
+        return new AnthropicBedrockMantle(common);
       }
       // bedrock-runtime, for models the Mantle endpoint doesn't serve.
       const common = { awsRegion: provider.region, ...fallbacks };

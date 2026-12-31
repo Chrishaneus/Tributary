@@ -80,12 +80,11 @@ export async function runMcpTool(
   }
   const record = toolCallRecord(name, true, input, text);
   onToolCall?.(record);
-  const what =
-    config.action === "resource"
-      ? { uri: input.uri }
-      : config.action === "prompt"
-        ? { prompt: config.prompt }
-        : { tool: config.tool };
+  const what = {
+    resource: { uri: input.uri },
+    prompt: { prompt: config.prompt },
+    tool: { tool: config.tool },
+  }[config.action];
   return { text, meta: { server: config.server, action: config.action, ...what, toolCalls: [record] } };
 }
 

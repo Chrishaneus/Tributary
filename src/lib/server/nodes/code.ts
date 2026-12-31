@@ -6,6 +6,12 @@ const MAX_LOG_LINES = 100;
 
 let engine: Promise<QuickJSWASMModule> | undefined;
 
+/** What the code returned, as the node's output text. */
+function resultText(value: unknown): string {
+  if (value === undefined || value === null) return "";
+  return typeof value === "string" ? value : JSON.stringify(value, null, 2);
+}
+
 /**
  * Runs a Code node's JavaScript in QuickJS, a separate engine compiled to WebAssembly. The code can't reach
  * Node, files or the network, and it's stopped when it runs too long or uses too much memory.
@@ -60,9 +66,7 @@ ${source}
     }
     const value = vm.dump(result.value) as unknown;
     result.value.dispose();
-    const text =
-      value === undefined || value === null ? "" : typeof value === "string" ? value : JSON.stringify(value, null, 2);
-    return { text, meta: logs.length ? { logs } : {} };
+    return { text: resultText(value), meta: logs.length ? { logs } : {} };
   } finally {
     vm.dispose();
     runtime.dispose();

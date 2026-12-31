@@ -21,9 +21,12 @@
       azure.action === "servicebus-send" ||
       (azure.action === "function-call" && azure.method === "POST"),
   );
-  const contentLabel = $derived(
-    azure.action === "servicebus-send" ? "Message" : azure.action === "function-call" ? "Request body" : "Content",
-  );
+  /** What the content field holds, for the actions where it isn't a file's content. */
+  const CONTENT_LABELS: Partial<Record<typeof azure.action, string>> = {
+    "servicebus-send": "Message",
+    "function-call": "Request body",
+  };
+  const contentLabel = $derived(CONTENT_LABELS[azure.action] ?? "Content");
 </script>
 
 <div class="field">

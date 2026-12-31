@@ -56,13 +56,17 @@
     ...list.models.map((m) => ({ value: m.id, label: m.label })),
     { value: CUSTOM, label: "Other model id…" },
   ]);
+  const choice = $derived.by(() => {
+    if (showCustom) return CUSTOM;
+    return value.trim() ? value : DEFAULT;
+  });
 </script>
 
 <div class="field">
   <Label for={id}>{label}</Label>
   <Choice
     {id}
-    value={showCustom ? CUSTOM : value.trim() ? value : DEFAULT}
+    value={choice}
     {options}
     onchange={(v) => {
       custom = v === CUSTOM;

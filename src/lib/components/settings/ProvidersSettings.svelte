@@ -36,13 +36,11 @@
   /** The kinds that run Claude on a cloud, where a declined request falls back in the SDK. */
   const isCloud = (kind: ProviderKind) => kind === "bedrock" || kind === "vertex" || kind === "foundry";
   /** The refusal fallback as the form shows it: the default, another model, or off. */
-  const fallbackChoice = $derived(
-    !draft?.refusalFallback?.trim()
-      ? "default"
-      : draft.refusalFallback.trim() === REFUSAL_FALLBACK_OFF
-        ? "off"
-        : "model",
-  );
+  const fallbackChoice = $derived.by(() => {
+    const fallback = draft?.refusalFallback?.trim();
+    if (!fallback) return "default";
+    return fallback === REFUSAL_FALLBACK_OFF ? "off" : "model";
+  });
   /** Kept while "Another model" is chosen with no id typed yet. */
   let pickingModel = $state(false);
   const name = (p: { label: string; id: string }) => p.label || p.id;
