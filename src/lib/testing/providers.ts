@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import { forgetModelLists } from "#lib/server/providers/models.ts";
 import { forgetProviders, writeProviders } from "#lib/server/providers/store.ts";
-import type { ProviderConfig } from "#lib/common/providers/index.ts";
+import type { ProviderConfig } from "#lib/common/providers/types.ts";
 
 /** Points PROVIDERS_CONFIG at a temporary file for the test file; returns a function that writes it. */
 export function tempProviders() {

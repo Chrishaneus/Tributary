@@ -13,7 +13,7 @@ import { anthropicModelId, claudeClient, platformModelId, webToolsFor } from "#l
 import { runChatModel } from "#lib/server/providers/chat.ts";
 import type { ChatMessage } from "#lib/server/providers/types.ts";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
-import type { ProviderConfig } from "#lib/common/providers/index.ts";
+import type { ProviderConfig } from "#lib/common/providers/types.ts";
 
 /** How many times one turn is re-sent when a tool input couldn't be parsed or the connection dropped. */
 const MAX_TURN_RETRIES = 2;

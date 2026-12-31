@@ -5,7 +5,7 @@ import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { builtinProviders, cleanProvider } from "#lib/server/providers/store.ts";
 import { testProvider } from "#lib/server/providers/test-provider.ts";
 import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
-import { providerProblems } from "#lib/common/providers/index.ts";
+import { providerProblems } from "#lib/common/providers/validation.ts";
 import { refused } from "#lib/server/providers/responses.ts";
 import type { RequestHandler } from "./$types";
 

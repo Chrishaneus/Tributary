@@ -11,7 +11,7 @@ import { anthropicModelId, claudeClient, platformModelId, webToolsFor } from "#l
 import { runChatModel } from "#lib/server/providers/chat.ts";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
 import { addUsage, noUsage, usageMeta, type TokenUsage } from "#lib/server/claude/usage.ts";
-import type { ProviderConfig } from "#lib/common/providers/index.ts";
+import type { ProviderConfig } from "#lib/common/providers/types.ts";
 import type { ClaudeConfig } from "#lib/common/types.ts";
 
 export { getClient } from "#lib/server/claude/client-instance.ts";

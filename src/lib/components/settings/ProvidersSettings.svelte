@@ -6,16 +6,14 @@
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
+  import { providerProblems } from "#lib/common/providers/validation.ts";
   import {
     DEFAULT_REFUSAL_FALLBACK,
     REFUSAL_FALLBACK_OFF,
     kindName,
     PROVIDER_KINDS,
-    providerProblems,
-    type ProviderConfig,
-    type ProviderKind,
-    type ProviderSummary,
-  } from "#lib/common/providers/index.ts";
+  } from "#lib/common/providers/catalog.ts";
+  import type { ProviderConfig, ProviderKind, ProviderSummary } from "#lib/common/providers/types.ts";
 
   /**
    * Where Claude, Classify and Agent nodes send their requests: list, add, change and remove providers,

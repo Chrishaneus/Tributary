@@ -1,3 +1,7 @@
+// Providers: where Claude, Classify and Agent nodes send their requests. The Claude API and the Claude Code
+// login are always there; the others are set up in Settings and kept in providers.json (addresses and the
+// names of secrets only: keys stay in .env).
+
 export type ProviderKind = "anthropic" | "claude-code" | "bedrock" | "vertex" | "foundry" | "openai" | "gemini";
 
 /** A provider as providers.json keeps it. Which fields apply depends on the kind. */
