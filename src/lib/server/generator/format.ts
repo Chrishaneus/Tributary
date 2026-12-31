@@ -164,6 +164,7 @@ export function likelyKinds(
     const words = [kind, NODE_META[kind].title.toLowerCase(), ...(KIND_WORDS[kind] ?? [])];
     return words.some((word) => (word.length <= 3 ? new RegExp(`\\b${word}\\b`).test(text) : text.includes(word)));
   });
+
   return [...new Set([...CORE_KINDS, ...named, ...current])];
 }
 
@@ -173,6 +174,7 @@ function examples(short: boolean): Preset[] {
   if (!short) {
     return both;
   }
+
   return [
     both.reduce((first, second) =>
       JSON.stringify(example(first)).length <= JSON.stringify(example(second)).length ? first : second,
@@ -186,6 +188,7 @@ function kindEntry(kind: NodeKind): string {
   const allowed = Object.entries(choicesOf(kind))
     .map(([key, values]) => `${key}: ${values.map((value) => JSON.stringify(value)).join(" | ")}`)
     .join("; ");
+
   return [
     `### ${kind} (${meta.title})`,
     NODE_GUIDE[kind],
@@ -206,6 +209,7 @@ export function workflowFormat(
   // The short form, for models with a small context: full entries for some kinds, a line for the rest.
   const kinds = options.only ? all.filter((kind) => options.only!.includes(kind)) : all;
   const others = all.filter((kind) => !kinds.includes(kind));
+
   return `# Tributary workflow format
 
 A workflow is a JSON object. Nodes do the work; edges connect one node's output to the next node's input.

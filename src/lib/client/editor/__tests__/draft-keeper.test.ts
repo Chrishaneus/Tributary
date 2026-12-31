@@ -25,7 +25,13 @@ function setup({
   const store = new DraftStore(memoryStorage());
   const workflow = new OpenWorkflow(opened);
   const state = { dirty: false, saved };
-  const keeper = new DraftKeeper({ store, workflow, dirty: () => state.dirty, saved: () => state.saved });
+  const keeper = new DraftKeeper({
+    store,
+    workflow,
+    dirty: () => state.dirty,
+    saved: () => state.saved,
+  });
+
   return { store, workflow, state, keeper, opened };
 }
 
@@ -43,6 +49,7 @@ describe("DraftKeeper", () => {
 
   it("keeps a draft while there are unsaved changes, and deletes it when there are none", () => {
     const { store, state, keeper, opened } = setup();
+
     state.dirty = true;
     keeper.writeSoon();
     vi.advanceTimersByTime(999);
@@ -58,6 +65,7 @@ describe("DraftKeeper", () => {
   it("writes right away when the page is hidden or closed, until it's stopped", () => {
     const { store, state, keeper, opened } = setup();
     const stop = keeper.start();
+
     state.dirty = true;
     window.dispatchEvent(new Event("pagehide"));
     expect(store.get(opened.id)).toBeDefined();
@@ -77,11 +85,14 @@ describe("DraftKeeper", () => {
 
   it("offers the newest draft of another workflow, then the next one when it's discarded", () => {
     const { store, keeper } = setup();
+
     vi.setSystemTime(1000);
     const older = makeWorkflow("Older");
+
     store.save(older);
     vi.setSystemTime(2000);
     const newer = makeWorkflow("Newer");
+
     store.save(newer);
 
     keeper.start();
@@ -96,7 +107,14 @@ describe("DraftKeeper", () => {
 
   it("offers the draft of a workflow that opens, and doesn't overwrite it meanwhile", () => {
     const { store, state, keeper, opened } = setup();
-    store.save({ ...opened, name: "Edited" }, EARLIER);
+
+    store.save(
+      {
+        ...opened,
+        name: "Edited",
+      },
+      EARLIER,
+    );
     state.saved = [{ ...opened, updatedAt: LATER }];
     keeper.opening(opened, { offer: true });
     expect(keeper.offered?.workflow.name).toBe("Edited");
@@ -113,6 +131,7 @@ describe("DraftKeeper", () => {
 
   it("drops a draft with the same content as the workflow that opens", () => {
     const { store, keeper, opened } = setup();
+
     store.save(opened);
     keeper.opening(opened, { offer: true });
     expect(keeper.offered).toBeNull();
@@ -121,11 +140,15 @@ describe("DraftKeeper", () => {
 
   it("notes which saved copy a draft's changes started from", () => {
     const opened = makeWorkflow("Open");
-    const { store, state, keeper } = setup({ opened, saved: [opened] });
+    const { store, state, keeper } = setup({
+      opened,
+      saved: [opened],
+    });
     const base = () => {
       keeper.write();
       return store.get(opened.id)?.baseUpdatedAt;
     };
+
     state.dirty = true;
     keeper.opening(opened, { offer: false });
     expect(base()).toBe(EARLIER);
@@ -136,13 +159,17 @@ describe("DraftKeeper", () => {
     keeper.fileTouched("2026-01-03T00:00:00.000Z");
     expect(base()).toBe(LATER);
 
-    keeper.workflowSaved({ ...opened, updatedAt: EARLIER });
+    keeper.workflowSaved({
+      ...opened,
+      updatedAt: EARLIER,
+    });
     expect(store.get(opened.id)).toBeUndefined();
     expect(base()).toBe(EARLIER);
   });
 
   it("deletes every draft when it's turned off", () => {
     const { store, state, keeper, opened } = setup();
+
     store.save(makeWorkflow("Other"));
     keeper.start();
     keeper.setOn(false);

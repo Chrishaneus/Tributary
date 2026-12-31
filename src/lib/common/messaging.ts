@@ -52,6 +52,7 @@ function teamsLink(raw: string): TeamsLink | null {
   }
 
   const [, kind, id, rest] = match;
+
   return { kind, id: decodeURIComponent(id), rest: rest.split("/"), params: url.searchParams };
 }
 
@@ -66,6 +67,7 @@ export function teamsChannel(raw: string): TeamsChannel | null {
   }
 
   const [teamId, channelId, ...more] = raw.trim().split("/");
+
   return !more.length && TEAMS_ID.test(teamId ?? "") && TEAMS_THREAD.test(channelId ?? "")
     ? { teamId, channelId }
     : null;
@@ -77,6 +79,7 @@ export function teamsChat(raw: string): string | null {
   if (link) {
     return link.kind === "chat" && TEAMS_THREAD.test(link.id) ? link.id : null;
   }
+
   return TEAMS_THREAD.test(raw.trim()) ? raw.trim() : null;
 }
 
@@ -90,8 +93,10 @@ export function teamsMessage(raw: string): TeamsMessage | null {
     if (link.kind !== "message") {
       return null;
     }
+
     const messageId = link.params.get("parentMessageId") || link.rest[0];
     const channel = teamsChannel(raw);
+
     return /^\d+$/.test(messageId ?? "") && channel ? { messageId, channel } : null;
   }
 

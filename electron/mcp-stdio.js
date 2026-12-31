@@ -23,6 +23,7 @@ export async function serveMcpOverStdio(
   console.log = console.info = console.debug = (...args) => console.error(...args);
 
   const token = randomBytes(32).toString("base64url");
+
   Object.assign(process.env, {
     MCP_TOKEN: token,
     // Only /mcp is used; the rest of the app stays locked.
@@ -38,6 +39,7 @@ export async function serveMcpOverStdio(
     request.headers["x-forwarded-proto"] = "http";
     handler(request, response);
   });
+
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", () => resolve(undefined));
@@ -53,7 +55,11 @@ export async function serveMcpOverStdio(
     try {
       id = JSON.parse(line)?.id ?? null;
     } catch {
-      return write({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "The message isn't valid JSON." } });
+      return write({
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32700, message: "The message isn't valid JSON." },
+      });
     }
 
     try {
@@ -79,23 +85,37 @@ export async function serveMcpOverStdio(
       }
 
       if (id !== null) {
-        write({ jsonrpc: "2.0", id, error: { code: -32603, message: body?.message ?? `HTTP ${response.status}` } });
+        write({
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32603, message: body?.message ?? `HTTP ${response.status}` },
+        });
       }
     } catch (error) {
       if (id !== null) {
-        write({ jsonrpc: "2.0", id, error: { code: -32603, message: String(error) } });
+        write({
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32603, message: String(error) },
+        });
       }
     }
   }
 
   // Messages are handled as they come, so a long tool call doesn't hold up a ping.
   const pending = new Set();
-  const lines = createInterface({ input, crlfDelay: Infinity });
+  const lines = createInterface({
+    input,
+    crlfDelay: Infinity,
+  });
+
   lines.on("line", (line) => {
     if (!line.trim()) {
       return;
     }
+
     const done = relay(line).finally(() => pending.delete(done));
+
     pending.add(done);
   });
   await new Promise((resolve) => lines.once("close", resolve));

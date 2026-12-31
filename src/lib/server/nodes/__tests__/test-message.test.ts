@@ -27,11 +27,22 @@ describe("test messages", () => {
 
   it("says what's missing, and never shows a secret's value", async () => {
     const api = vi.spyOn(globalThis, "fetch");
+
     await expect(
-      sendTestMessage({ kind: "discord", config: { webhookSecret: " " }, signal: signal(), policy: open }),
+      sendTestMessage({
+        kind: "discord",
+        config: { webhookSecret: " " },
+        signal: signal(),
+        policy: open,
+      }),
     ).rejects.toThrow("Enter the secret that holds the webhook URL first.");
     await expect(
-      sendTestMessage({ kind: "teams", config: { webhookSecret: "TEST_HOOK" }, signal: signal(), policy: open }),
+      sendTestMessage({
+        kind: "teams",
+        config: { webhookSecret: "TEST_HOOK" },
+        signal: signal(),
+        policy: open,
+      }),
     ).rejects.toThrow("The secret TEST_HOOK isn't set");
     await expect(
       sendTestMessage({
@@ -42,11 +53,21 @@ describe("test messages", () => {
       }),
     ).rejects.toThrow("only a run fills in");
     await expect(
-      sendTestMessage({ kind: "email", config: { to: "a@b.example", smtpSecret: "" }, signal: signal(), policy: open }),
+      sendTestMessage({
+        kind: "email",
+        config: { to: "a@b.example", smtpSecret: "" },
+        signal: signal(),
+        policy: open,
+      }),
     ).rejects.toThrow("SMTP URL first");
-    await expect(sendTestMessage({ kind: "slack", config: null, signal: signal(), policy: open })).rejects.toThrow(
-      "Send the node's settings.",
-    );
+    await expect(
+      sendTestMessage({
+        kind: "slack",
+        config: null,
+        signal: signal(),
+        policy: open,
+      }),
+    ).rejects.toThrow("Send the node's settings.");
     expect(api).not.toHaveBeenCalled();
   });
 });

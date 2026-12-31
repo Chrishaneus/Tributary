@@ -41,9 +41,18 @@ const piece = fc.oneof(
 
 const text = fc.array(piece, { maxLength: 12 }).map((parts) => parts.join(""));
 const outputs = fc
-  .record({ a: text, "b-2": text })
+  .record({
+    a: text,
+    "b-2": text,
+  })
   .map((record) => new Map(Object.entries(record)) as Map<string, string>);
-const variables = fc.option(fc.record({ item: text, index: text }), { nil: undefined });
+const variables = fc.option(
+  fc.record({
+    item: text,
+    index: text,
+  }),
+  { nil: undefined },
+);
 
 const count = (
   haystack: string,
@@ -54,7 +63,12 @@ describe("renderTemplate with random input", () => {
   it("never throws", () => {
     fc.assert(
       fc.property(text, text, outputs, variables, (template, input, outputs, itemVariables) => {
-        renderTemplate({ template, input, outputs, variables: itemVariables });
+        renderTemplate({
+          template,
+          input,
+          outputs,
+          variables: itemVariables,
+        });
       }),
     );
   });
@@ -63,7 +77,13 @@ describe("renderTemplate with random input", () => {
     fc.assert(
       fc.property(fc.string(), text, outputs, (template, input, outputs) => {
         fc.pre(!template.includes("{{"));
-        expect(renderTemplate({ template, input, outputs })).toBe(template);
+        expect(
+          renderTemplate({
+            template,
+            input,
+            outputs,
+          }),
+        ).toBe(template);
       }),
     );
   });
@@ -87,7 +107,13 @@ describe("renderTemplate with random input", () => {
   it("leaves {{secret.…}} as written", () => {
     fc.assert(
       fc.property(text, text, outputs, (template, input, outputs) => {
-        expect(renderTemplate({ template, input, outputs })).not.toContain(SECRET);
+        expect(
+          renderTemplate({
+            template,
+            input,
+            outputs,
+          }),
+        ).not.toContain(SECRET);
       }),
     );
   });
@@ -98,10 +124,16 @@ describe("renderTemplateWithSecrets with random input", () => {
     fc.assert(
       fc.property(text, text, outputs, variables, (template, input, outputs, itemVariables) => {
         fc.pre(!template.includes("NOT_SET"));
-        const rendered = renderTemplateWithSecrets({ template, input, outputs, variables: itemVariables });
+        const rendered = renderTemplateWithSecrets({
+          template,
+          input,
+          outputs,
+          variables: itemVariables,
+        });
         // Each secret in the result comes from a placeholder in the template itself. (Counting what the
         // template holds: the input and outputs hold no secret values, only placeholders.)
         const named = (template.match(/\{\{\s*secret\.FUZZ\s*\}\}/g) ?? []).length;
+
         expect(count(rendered, SECRET)).toBe(named);
       }),
     );

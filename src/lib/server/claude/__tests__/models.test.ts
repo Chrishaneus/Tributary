@@ -40,13 +40,28 @@ describe("toOption", () => {
   });
 
   it("marks a deprecated model with its retirement date", () => {
-    expect(toOption(info({ lifecycle: "deprecated", retires_at: "2027-03-01T00:00:00Z" })).deprecated).toEqual({
+    expect(
+      toOption(
+        info({
+          lifecycle: "deprecated",
+          retires_at: "2027-03-01T00:00:00Z",
+        }),
+      ).deprecated,
+    ).toEqual({
       retiresAt: "2027-03-01T00:00:00Z",
     });
   });
 
   it("leaves out what the API doesn't say", () => {
-    expect(toOption(info({ capabilities: null, line: null, max_tokens: null }))).toEqual({
+    expect(
+      toOption(
+        info({
+          capabilities: null,
+          line: null,
+          max_tokens: null,
+        }),
+      ),
+    ).toEqual({
       id: "claude-x-1",
       label: "Claude X 1",
     });

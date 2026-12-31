@@ -29,10 +29,12 @@ function endJob(workflowId: string): void {
   if (!job) {
     return;
   }
+
   job.cron.stop();
   for (const run of job.running) {
     run.abort();
   }
+
   jobs.delete(workflowId);
 }
 
@@ -60,6 +62,7 @@ export function syncSchedule(workflow: Workflow): void {
       },
       async () => {
         const controller = new AbortController();
+
         running.add(controller);
 
         try {
@@ -69,7 +72,10 @@ export function syncSchedule(workflow: Workflow): void {
         }
       },
     );
-    jobs.set(workflow.id, { cron, running });
+    jobs.set(workflow.id, {
+      cron,
+      running,
+    });
   } catch (error) {
     console.error(`Schedule for "${workflow.name}" not started:`, (error as Error).message);
   }
@@ -105,7 +111,12 @@ export async function runScheduled(
   const input = saved.schedule.input;
   const limit = runTimeLimit();
   const runSignal = limit ? AbortSignal.any([signal, AbortSignal.timeout(limit)]) : signal;
-  const summary = await runAndRecord({ workflow, input, trigger: "schedule", signal: runSignal });
+  const summary = await runAndRecord({
+    workflow,
+    input,
+    trigger: "schedule",
+    signal: runSignal,
+  });
   if (!summary.ok) {
     console.error(`Scheduled run of "${workflow.name}" failed: ${summary.error}`);
   }
@@ -116,6 +127,7 @@ export async function startScheduler(): Promise<void> {
   for (const workflow of await listWorkflows()) {
     syncSchedule(workflow);
   }
+
   if (jobs.size) {
     console.log(`Scheduled ${jobs.size} workflow${jobs.size === 1 ? "" : "s"}.`);
   }

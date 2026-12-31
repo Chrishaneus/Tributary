@@ -8,23 +8,60 @@ const base: SwitchConfig = { mode: "equals", field: "", cases: ["bug", "feature"
 
 describe("chooseBranch", () => {
   it("picks the first matching case, ignoring case and surrounding spaces", () => {
-    expect(chooseBranch(base, "  Feature \n")).toEqual({ branch: "case:feature", matched: "feature" });
+    expect(chooseBranch(base, "  Feature \n")).toEqual({
+      branch: "case:feature",
+      matched: "feature",
+    });
   });
 
   it("falls back to the default branch", () => {
-    expect(chooseBranch(base, "praise")).toEqual({ branch: "default", matched: null });
+    expect(chooseBranch(base, "praise")).toEqual({
+      branch: "default",
+      matched: null,
+    });
   });
 
   it("can match on contained text and be case sensitive", () => {
-    expect(chooseBranch({ ...base, mode: "contains" }, "This is a BUG report").branch).toBe("case:bug");
-    expect(chooseBranch({ ...base, mode: "contains", caseSensitive: true }, "This is a BUG report").branch).toBe(
-      "default",
-    );
+    expect(
+      chooseBranch(
+        {
+          ...base,
+          mode: "contains",
+        },
+        "This is a BUG report",
+      ).branch,
+    ).toBe("case:bug");
+    expect(
+      chooseBranch(
+        {
+          ...base,
+          mode: "contains",
+          caseSensitive: true,
+        },
+        "This is a BUG report",
+      ).branch,
+    ).toBe("default");
   });
 
   it("compares a JSON field", () => {
-    expect(chooseBranch({ ...base, field: "category" }, '{"category": "question"}').branch).toBe("case:question");
-    expect(() => chooseBranch({ ...base, field: "category" }, "not json")).toThrow(/not JSON/);
+    expect(
+      chooseBranch(
+        {
+          ...base,
+          field: "category",
+        },
+        '{"category": "question"}',
+      ).branch,
+    ).toBe("case:question");
+    expect(() =>
+      chooseBranch(
+        {
+          ...base,
+          field: "category",
+        },
+        "not json",
+      ),
+    ).toThrow(/not JSON/);
   });
 });
 
@@ -46,7 +83,12 @@ it("sends the input down only the matching branch", async () => {
     ],
   );
 
-  await runWorkflow({ workflow, triggerInput: "feature", report: recorded.emit, signal: new AbortController().signal });
+  await runWorkflow({
+    workflow,
+    triggerInput: "feature",
+    report: recorded.emit,
+    signal: new AbortController().signal,
+  });
   expect(recorded.statusOf("feature")).toBe("node-end");
   expect(recorded.statusOf("bug")).toBe("node-skip");
   expect(recorded.statusOf("other")).toBe("node-skip");

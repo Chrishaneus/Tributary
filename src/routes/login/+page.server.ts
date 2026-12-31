@@ -7,6 +7,7 @@ export const load: PageServerLoad = ({ url }) => {
   if (!APP_PASSWORD) {
     redirect(303, "/");
   }
+
   return { next: safeNext(url.searchParams.get("next")) };
 };
 
@@ -19,6 +20,7 @@ export const actions: Actions = {
     if (!APP_PASSWORD) {
       redirect(303, "/");
     }
+
     const form = await request.formData();
     const attempt = String(form.get("password") ?? "");
     if (!passwordMatches(APP_PASSWORD, attempt)) {
@@ -28,6 +30,7 @@ export const actions: Actions = {
     }
 
     const session = createSession(APP_PASSWORD);
+
     cookies.set(SESSION_COOKIE, session.value, {
       path: "/",
       httpOnly: true,

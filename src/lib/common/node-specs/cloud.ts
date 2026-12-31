@@ -20,6 +20,7 @@ function checkAws(
   if (!AWS_REGION.test(config.region.trim())) {
     at("error", "Enter the region, such as us-east-1.");
   }
+
   const keySecrets = [
     ["access key", config.accessKeySecret],
     ["secret key", config.secretKeySecret],
@@ -58,6 +59,7 @@ function checkAws(
     if (!SQS_QUEUE_URL.test(config.queueUrl.trim())) {
       at("error", "Enter the queue's URL, such as https://sqs.us-east-1.amazonaws.com/123456789012/orders.");
     }
+
     required(config.content, "Enter the message.", at);
   }
 }
@@ -76,6 +78,7 @@ function checkGcp(
     if (!GCS_BUCKET.test(config.bucket.trim())) {
       at("error", "Enter the bucket's name: lowercase letters, digits, dots, dashes and _.");
     }
+
     if (config.action !== "gcs-list" && !config.object.trim()) {
       at("error", "Enter the object's name, such as reports/today.csv.");
     }
@@ -89,6 +92,7 @@ function checkGcp(
     if (!PUBSUB_TOPIC.test(config.topic.trim())) {
       at("error", "Enter the topic's name, or projects/<project>/topics/<name>.");
     }
+
     required(config.content, "Enter the message.", at);
   }
 }
@@ -114,6 +118,7 @@ function checkAzure(
     if (!/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/]|\{\{)/.test(config.url.trim())) {
       at("error", "Enter the function's https:// URL, such as https://my-app.azurewebsites.net/api/report.");
     }
+
     if (config.functionKeySecret) {
       secretName("function key", config.functionKeySecret, at);
     }
@@ -124,6 +129,7 @@ function checkAzure(
     if (!SERVICE_BUS_QUEUE.test(config.queue.trim())) {
       at("error", "Enter the queue's name.");
     }
+
     required(config.content, "Enter the message.", at);
   }
 }

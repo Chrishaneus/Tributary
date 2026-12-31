@@ -26,6 +26,7 @@ export function curlCommand(config: HttpConfig): string {
   if (config.method !== "GET" && config.body.trim()) {
     parts.push("--data-raw", quote(config.body));
   }
+
   parts.push(quote(config.url));
 
   return parts.join(" ");

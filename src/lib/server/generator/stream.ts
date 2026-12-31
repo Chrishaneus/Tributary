@@ -14,6 +14,7 @@ export function streamed<T>(
 ): Response {
   const encoder = new TextEncoder();
   const controller = new AbortController();
+
   request.signal.addEventListener("abort", () => controller.abort());
 
   const body = new ReadableStream<Uint8Array>({
@@ -24,9 +25,15 @@ export function streamed<T>(
         }
       };
       try {
-        send({ type: "result", result: await work(controller.signal, send) });
+        send({
+          type: "result",
+          result: await work(controller.signal, send),
+        });
       } catch (error) {
-        send({ type: "error", message: hideSecrets(describeClaudeError(error)) });
+        send({
+          type: "error",
+          message: hideSecrets(describeClaudeError(error)),
+        });
       }
 
       try {

@@ -63,6 +63,7 @@ export function createRunRecorder(
           break;
         case "node-tool-call": {
           const node = (record.nodes[event.nodeId] ??= { status: "running" });
+
           node.toolCalls = [...(node.toolCalls ?? []), event.call];
           break;
         }
@@ -104,6 +105,7 @@ export function createRunRecorder(
 export async function saveRun(record: RunRecord): Promise<void> {
   checkId(record.workflowId);
   const db = historyDb();
+
   db.exec("BEGIN");
 
   try {
@@ -149,6 +151,7 @@ export async function listRuns(workflowId: string): Promise<RunSummary[]> {
   const rows = historyDb()
     .prepare(`SELECT ${SUMMARY_COLUMNS} FROM runs WHERE workflow_id = ? ORDER BY started_at DESC, id DESC`)
     .all(workflowId) as unknown as SummaryRow[];
+
   return rows.map(toSummary);
 }
 

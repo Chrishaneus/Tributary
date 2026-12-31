@@ -21,7 +21,12 @@ export async function runX({
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
-  const { account, token } = await accountFor({ key: config.account, provider: "x", policy, signal });
+  const { account, token } = await accountFor({
+    key: config.account,
+    provider: "x",
+    policy,
+    signal,
+  });
   if (config.action === "mentions") {
     const params = new URLSearchParams({
       max_results: String(config.maxResults),
@@ -86,8 +91,16 @@ export async function runX({
   });
 
   const id = (data.data as { id: string }).id;
+
   return {
-    text: JSON.stringify({ id, url: `https://x.com/i/status/${id}` }, null, 2),
+    text: JSON.stringify(
+      {
+        id,
+        url: `https://x.com/i/status/${id}`,
+      },
+      null,
+      2,
+    ),
     meta: { account: account.name, id },
   };
 }

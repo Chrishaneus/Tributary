@@ -34,6 +34,7 @@ async function runCodeNode(
 ): Promise<NodeResult> {
   const { input } = run;
   const result = await runCode(config.code, input, config.timeoutSeconds);
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -47,7 +48,12 @@ function runCallNode(
     input: fill(config.input),
     context,
     signal,
-    onProgress: (text) => context.emit({ type: "node-progress", nodeId: node.id, text }),
+    onProgress: (text) =>
+      context.emit({
+        type: "node-progress",
+        nodeId: node.id,
+        text,
+      }),
   });
 }
 
@@ -59,6 +65,7 @@ async function runApprovalNode(
   const message = fill(config.message);
   const decision = await askPerson(run, message, config.timeoutMinutes);
   const branch = decision.approved ? "approved" : "rejected";
+
   return { output: input, meta: { branch, note: decision.note }, branch };
 }
 
@@ -68,6 +75,7 @@ function runSwitchNode(
 ): NodeResult {
   const { input } = run;
   const { branch, matched } = chooseBranch(config, input);
+
   return { output: input, meta: { branch, matched }, branch };
 }
 
@@ -77,6 +85,7 @@ function runConditionNode(
 ): NodeResult {
   const { input } = run;
   const branch = evaluateCondition(config, input) ? "true" : "false";
+
   return { output: input, meta: { branch }, branch };
 }
 

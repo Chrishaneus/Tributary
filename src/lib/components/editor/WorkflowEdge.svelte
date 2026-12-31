@@ -25,7 +25,14 @@
   }: EdgeProps = $props();
 
   const [path, labelX, labelY] = $derived(
-    getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition }),
+    getBezierPath({
+      sourceX,
+      sourceY,
+      targetX,
+      targetY,
+      sourcePosition,
+      targetPosition,
+    }),
   );
   const sourceNode = useNodesData(() => ({ nodeIds: source }));
   const state = $derived(
@@ -41,6 +48,7 @@
     if (selected) {
       return arrowheadUrl("selected");
     }
+
     return arrowheadUrl(state === "taken" || state === "flowing" ? state : "idle");
   });
 </script>

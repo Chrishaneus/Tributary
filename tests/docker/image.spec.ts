@@ -43,7 +43,12 @@ test("signs in, runs a preset and saves it", async ({ page }) => {
   await showWorkflows(page);
   await page.getByRole("button", { name: /Summarize text/ }).click();
   await page.locator(".wf-name").fill(NAME);
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
 
   // Claude is mocked: its answer quotes the prompt.
@@ -51,14 +56,29 @@ test("signs in, runs a preset and saves it", async ({ page }) => {
   const saved = page.waitForResponse(
     (response) => response.request().method() === "PUT" && response.url().includes("/api/workflows/"),
   );
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await page
+    .getByRole("button", {
+      name: "Save",
+      exact: true,
+    })
+    .click();
   expect((await saved).ok()).toBe(true);
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
 });
 
 test("serves MCP over stdio", async () => {
-  const client = new Client({ name: "docker-smoke", version: "1.0.0" });
+  const client = new Client({
+    name: "docker-smoke",
+    version: "1.0.0",
+  });
+
   await client.connect(
     new StdioClientTransport({
       command: "docker",
@@ -86,7 +106,12 @@ test("keeps the workflow and its run after a restart", async ({ page }) => {
   await signIn(page);
   await showWorkflows(page);
   await page.locator(".list li .saved-name", { hasText: NAME }).click();
-  await page.getByRole("button", { name: "History", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "History",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".runs li")).toHaveCount(1);
   await page.locator(".runs li .run-link").click();
   await expect(page.locator(".log li").first()).toContainText("Showing a past run");

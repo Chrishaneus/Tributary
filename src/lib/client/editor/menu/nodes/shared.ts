@@ -36,8 +36,12 @@ export function modelOptions(
     ...models.map((model) => ({ value: model.id, label: model.label })),
   ];
   if (current && !options.some((option) => option.value === current)) {
-    options.push({ value: current, label: current });
+    options.push({
+      value: current,
+      label: current,
+    });
   }
+
   return options;
 }
 
@@ -49,6 +53,7 @@ export function modelSubmenu(
 ): MenuEntry {
   const value = model.trim();
   const options = modelOptions(context.models, context.defaultModelLabel, value);
+
   return { type: "submenu", label: "Model", entries: [{ type: "radio", label: "Model", value, options, set }] };
 }
 

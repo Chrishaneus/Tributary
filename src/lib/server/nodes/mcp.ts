@@ -104,19 +104,38 @@ export async function runMcpTool({
     policy,
     ...(config.timeoutSeconds > 0 ? { timeoutMs: config.timeoutSeconds * 1000 } : {}),
   };
-  const { name, input, call } = await prepare({ config, render, policy, options });
+  const { name, input, call } = await prepare({
+    config,
+    render,
+    policy,
+    options,
+  });
 
   let text: string;
   try {
     text = await call();
   } catch (error) {
     if (!signal.aborted) {
-      onToolCall?.(toolCallRecord({ name, ok: false, input, result: (error as Error).message }));
+      onToolCall?.(
+        toolCallRecord({
+          name,
+          ok: false,
+          input,
+          result: (error as Error).message,
+        }),
+      );
     }
+
     throw error;
   }
 
-  const record = toolCallRecord({ name, ok: true, input, result: text });
+  const record = toolCallRecord({
+    name,
+    ok: true,
+    input,
+    result: text,
+  });
+
   onToolCall?.(record);
 
   const what = {
@@ -124,6 +143,7 @@ export async function runMcpTool({
     prompt: { prompt: config.prompt },
     tool: { tool: config.tool },
   }[config.action];
+
   return { text, meta: { server: config.server, action: config.action, ...what, toolCalls: [record] } };
 }
 
@@ -153,6 +173,7 @@ async function prepare({
     if (!uri) {
       throw new Error("The resource URI is empty.");
     }
+
     return { name: `${server} › read resource`, input: { uri }, call: () => readResource(server, uri, options) };
   }
 
@@ -172,7 +193,13 @@ async function prepare({
     return {
       name: `${server} › prompt ${config.prompt}`,
       input: args,
-      call: () => getPrompt({ server, prompt: config.prompt, args, ...options }),
+      call: () =>
+        getPrompt({
+          server,
+          prompt: config.prompt,
+          args,
+          ...options,
+        }),
     };
   }
 
@@ -187,9 +214,16 @@ async function prepare({
   }
 
   const args = fillArguments(config.arguments, render, tool.inputSchema);
+
   return {
     name: `${server} › ${config.tool}`,
     input: args,
-    call: () => callTool({ server, tool: config.tool, args, ...options }),
+    call: () =>
+      callTool({
+        server,
+        tool: config.tool,
+        args,
+        ...options,
+      }),
   };
 }

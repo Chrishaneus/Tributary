@@ -54,6 +54,7 @@ export const DELETE: RequestHandler = async ({
   if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) {
     return refused();
   }
+
   await signOut(params.name);
   await disconnect(params.name);
   return new Response(null, { status: 204 });

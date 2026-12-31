@@ -30,12 +30,14 @@
 
     // An answer for a workflow that's no longer open is ignored, so it can't replace the current list.
     let current = true;
+
     api
       .listRuns(workflowId)
       .then((list) => {
         if (!current) {
           return;
         }
+
         runs = list;
         error = "";
       })

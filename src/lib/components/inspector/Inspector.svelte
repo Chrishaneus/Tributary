@@ -186,7 +186,11 @@
     id={fieldId(nodeId, "name")}
     label="Name"
     value={data.label}
-    onchange={(value) => onchange({ ...data, label: value })}
+    onchange={(value) =>
+      onchange({
+        ...data,
+        label: value,
+      })}
   />
 
   <Settings {nodeId} config={data.config} {set} />

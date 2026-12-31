@@ -24,18 +24,37 @@ if (process.argv[3]) {
 }
 
 const app = express();
-app.use(mcpAuthRouter({ provider, issuerUrl: base, resourceServerUrl: mcpUrl, scopesSupported: ["mcp:tools"] }));
+
+app.use(
+  mcpAuthRouter({
+    provider,
+    issuerUrl: base,
+    resourceServerUrl: mcpUrl,
+    scopesSupported: ["mcp:tools"],
+  }),
+);
 app.post(
   "/mcp",
   express.json(),
-  requireBearerAuth({ verifier: provider, resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(mcpUrl) }),
+  requireBearerAuth({
+    verifier: provider,
+    resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(mcpUrl),
+  }),
   async (request, response) => {
-    const server = new McpServer({ name: "oauth-test-server", version: "1.0.0" });
+    const server = new McpServer({
+      name: "oauth-test-server",
+      version: "1.0.0",
+    });
+
     server.registerTool("whoami", { description: "Says which client is signed in." }, async (extra) => ({
       content: [{ type: "text", text: `signed in as ${extra.authInfo?.clientId ?? "nobody"}` }],
     }));
 
-    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+      enableJsonResponse: true,
+    });
+
     response.on("close", () => {
       transport.close();
       server.close();

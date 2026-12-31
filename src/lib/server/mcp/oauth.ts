@@ -113,7 +113,11 @@ class StoredSignIn implements OAuthClientProvider {
 
   async state() {
     const state = randomBytes(24).toString("base64url");
-    await this.change({ state, startedAt: Date.now() });
+
+    await this.change({
+      state,
+      startedAt: Date.now(),
+    });
     return state;
   }
 
@@ -151,6 +155,7 @@ class StoredSignIn implements OAuthClientProvider {
     if (!this.options.onRedirect) {
       throw new Error(`Sign in to the MCP server "${this.options.name}" again: Settings → MCP servers → Sign in.`);
     }
+
     this.options.onRedirect(authorizationUrl);
   }
 
@@ -163,6 +168,7 @@ class StoredSignIn implements OAuthClientProvider {
     if (!verifier) {
       throw new Error("The sign-in has no code verifier; start it again.");
     }
+
     return verifier;
   }
 
@@ -170,12 +176,18 @@ class StoredSignIn implements OAuthClientProvider {
     if (scope === "all") {
       return update(this.options.name, () => undefined);
     }
+
     if (scope === "client") {
-      return this.change({ client: undefined, tokens: undefined });
+      return this.change({
+        client: undefined,
+        tokens: undefined,
+      });
     }
+
     if (scope === "tokens") {
       return this.change({ tokens: undefined });
     }
+
     if (scope === "verifier") {
       return this.change({ codeVerifier: undefined });
     }
@@ -190,7 +202,13 @@ export async function signInFor(
   server: HttpServer,
 ): Promise<OAuthClientProvider | undefined> {
   const entry = await entryFor(name, server);
-  return entry?.tokens ? new StoredSignIn({ name, server, redirect: entry.redirectUrl }) : undefined;
+  return entry?.tokens
+    ? new StoredSignIn({
+        name,
+        server,
+        redirect: entry.redirectUrl,
+      })
+    : undefined;
 }
 
 /**
@@ -224,7 +242,12 @@ export async function startSignIn({
     await update(name, () => undefined);
   }
 
-  const result = await auth(provider, { serverUrl: server.url, scope: server.oauth?.scope, fetchFn });
+  const result = await auth(provider, {
+    serverUrl: server.url,
+    scope: server.oauth?.scope,
+    fetchFn,
+  });
+
   return result === "REDIRECT" ? { authorizationUrl } : {};
 }
 
@@ -248,8 +271,17 @@ export async function finishSignIn(
     throw new Error(`The settings of the MCP server "${name}" changed during the sign-in. Start it again.`);
   }
 
-  const provider = new StoredSignIn({ name, server, redirect: entry.redirectUrl });
-  await auth(provider, { serverUrl: server.url, authorizationCode: code, fetchFn });
+  const provider = new StoredSignIn({
+    name,
+    server,
+    redirect: entry.redirectUrl,
+  });
+
+  await auth(provider, {
+    serverUrl: server.url,
+    authorizationCode: code,
+    fetchFn,
+  });
   await update(name, (entry) => entry && { ...entry, state: undefined, startedAt: undefined, codeVerifier: undefined });
 
   return name;
@@ -269,6 +301,7 @@ export async function moveSignIn(
   if (!entry) {
     return;
   }
+
   await update(from, () => undefined);
   if (to) {
     await update(to, () => entry);

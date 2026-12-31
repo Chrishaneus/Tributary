@@ -33,7 +33,12 @@
 <ProviderField
   id={inputId("provider")}
   value={config.provider}
-  onchange={(provider) => set({ provider, model: "", fallbackModel: "" })}
+  onchange={(provider) =>
+    set({
+      provider,
+      model: "",
+      fallbackModel: "",
+    })}
 />
 <ModelField
   id={inputId("model")}

@@ -14,7 +14,10 @@ const MCP_FILE = "/tmp/tributary-visual/mcp.json";
 // Every run starts from the same empty storage. The config is loaded again in each test worker; only
 // the first load (before the server starts) resets it.
 if (!process.env.TEST_WORKER_INDEX) {
-  rmSync(DATA, { recursive: true, force: true });
+  rmSync(DATA, {
+    recursive: true,
+    force: true,
+  });
   mkdirSync(DATA, { recursive: true });
   mkdirSync(path.dirname(MCP_FILE), { recursive: true });
   copyFileSync("tests/fixtures/mcp.json", MCP_FILE);

@@ -71,12 +71,20 @@ describe.skipIf(!optedIn || !chosen.length)("real providers", () => {
   );
 
   const embedding = chosen.filter((provider) => provider.kind === "openai" || provider.kind === "gemini");
+
   it.skipIf(!embedding.length).each(embedding.map((provider) => [provider.id, provider] as const))(
     "%s makes embeddings",
     async (_id, provider) => {
       const result = await runEmbeddings(
-        { ...NODE_DEFAULTS.embeddings.config, provider: provider.id, topK: 1 },
-        { query: "a small cat", items: "tax forms\na kitten\nrailway timetable" },
+        {
+          ...NODE_DEFAULTS.embeddings.config,
+          provider: provider.id,
+          topK: 1,
+        },
+        {
+          query: "a small cat",
+          items: "tax forms\na kitten\nrailway timetable",
+        },
         AbortSignal.timeout(60_000),
       );
       expect(JSON.parse(result.text)[0].item).toBe("a kitten");

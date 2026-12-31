@@ -17,6 +17,7 @@ import { app, BrowserWindow, dialog, Menu, session, shell } from "electron";
 import { serveMcpOverStdio } from "./mcp-stdio.js";
 
 const APP_NAME = "Tributary";
+
 app.setName(APP_NAME);
 
 // The app used to be called "AI Workflow Automation". If that name's folder exists, keep using it, so
@@ -87,6 +88,7 @@ function useAppData() {
   if (existsSync(envFile)) {
     process.loadEnvFile(envFile);
   } // values from the real environment win
+
   mkdirSync(dataFolder, { recursive: true });
   Object.assign(process.env, {
     WORKFLOWS_DIR: path.join(dataFolder, "workflows"),
@@ -101,6 +103,7 @@ const loadHandler = () => import(pathToFileURL(path.join(app.getAppPath(), "buil
 async function startServer() {
   useAppData();
   const password = randomBytes(32).toString("base64url");
+
   Object.assign(process.env, {
     APP_PASSWORD: password,
     // The browser talks to the server over plain HTTP; adapter-node would otherwise assume https.
@@ -124,6 +127,7 @@ async function startServer() {
     if (!previous || /** @type {NodeJS.ErrnoException} */ (error).code !== "EADDRINUSE") {
       throw error;
     }
+
     await listen(server, 0);
   }
 
@@ -147,7 +151,10 @@ async function signIn(
   const response = await fetch(`${url}/login`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", origin: url },
-    body: new URLSearchParams({ password, next: "/" }),
+    body: new URLSearchParams({
+      password,
+      next: "/",
+    }),
     redirect: "manual",
   });
 
@@ -157,7 +164,13 @@ async function signIn(
   }
 
   const value = cookie.split(";")[0].slice("workflow_session=".length);
-  await session.defaultSession.cookies.set({ url, name: "workflow_session", value, httpOnly: true });
+
+  await session.defaultSession.cookies.set({
+    url,
+    name: "workflow_session",
+    value,
+    httpOnly: true,
+  });
 }
 
 /**
@@ -165,6 +178,7 @@ async function signIn(
  * @type {string[]}
  */
 const openedLinks = [];
+
 Object.assign(globalThis, { openedLinks });
 
 /**
@@ -175,6 +189,7 @@ function openLink(target) {
   if (!/^https?:\/\//.test(target)) {
     return;
   }
+
   if (hidden) {
     openedLinks.push(target);
   } else {
@@ -237,6 +252,7 @@ function openSettingsFile() {
   if (!existsSync(envFile)) {
     writeFileSync(envFile, ENV_TEMPLATE, { mode: 0o600 });
   }
+
   shell.openPath(envFile);
 }
 
@@ -297,19 +313,23 @@ if (stdioMode) {
   let mainWindow;
   /** @type {string | undefined} */
   let appUrl;
+
   app.on("second-instance", () => {
     if (!mainWindow) {
       return;
     }
+
     if (mainWindow.isMinimized()) {
       mainWindow.restore();
     }
+
     mainWindow.focus();
   });
 
   app.whenReady().then(async () => {
     try {
       const { url, password } = await startServer();
+
       appUrl = url;
       await signIn(url, password);
       buildMenu(() => mainWindow);
@@ -334,10 +354,12 @@ if (stdioMode) {
     if (!appUrl) {
       return;
     }
+
     event.preventDefault();
 
     /** @type {NodeJS.EventEmitter} */
     const events = process;
+
     events.once("tributary:closed", () => app.exit(0));
     events.emit("sveltekit:shutdown");
   });

@@ -21,6 +21,7 @@ function bodyText(body: RequestInit["body"]): string | undefined {
   if (typeof body === "string") {
     return body;
   }
+
   return body instanceof URLSearchParams ? body.toString() : undefined;
 }
 
@@ -77,7 +78,11 @@ async function transportFor(
       });
 }
 
-const newClient = () => new Client({ name: "tributary", version: "1.0.0" });
+const newClient = () =>
+  new Client({
+    name: "tributary",
+    version: "1.0.0",
+  });
 /** How errors say that a server wants a sign-in. */
 const NEEDS_SIGN_IN = /\b401\b|unauthorized|invalid_token/i;
 
@@ -99,6 +104,7 @@ async function allTools(client: Client): Promise<McpTool[]> {
   let cursor: string | undefined;
   do {
     const page = await client.listTools(cursor ? { cursor } : undefined);
+
     tools.push(...(page.tools as McpTool[]));
     cursor = page.nextCursor;
   } while (cursor);
@@ -118,6 +124,7 @@ export async function probeServer(
   const client = newClient();
   try {
     const transport = await transportFor(name, server, policy);
+
     await client.connect(transport, { timeout: CONNECT_TIMEOUT_MS }).catch((error: Error) => {
       throw connectError(name, error);
     });
@@ -180,7 +187,9 @@ async function connectionFor(
   if (open) {
     void open.client.then((client) => client.close()).catch(() => {});
   }
+
   const connection: Connection = { key, client: connect(name, server, policy) };
+
   connections.set(name, connection);
 
   return connection;
@@ -202,6 +211,7 @@ export async function listTools(
   policy: NetworkPolicy,
 ): Promise<McpTool[]> {
   const connection = await connectionFor(name, policy);
+
   connection.tools ??= connection.client.then(allTools).catch((error) => {
     connection.tools = undefined;
     throw error;
@@ -215,12 +225,14 @@ export function resultText(result: Record<string, unknown>): string {
   if (result.structuredContent !== undefined) {
     return JSON.stringify(result.structuredContent, null, 2);
   }
+
   // Servers on the oldest protocol version answer with toolResult.
   if (result.toolResult !== undefined) {
     return JSON.stringify(result.toolResult, null, 2);
   }
 
   const parts = Array.isArray(result.content) ? (result.content as Record<string, unknown>[]) : [];
+
   return parts
     .map((part) => {
       if (part.type === "text") {
@@ -254,11 +266,22 @@ export async function callTool({
   args: Record<string, unknown>;
 }): Promise<string> {
   const client = await clientFor(server, policy);
-  const result = await client.callTool({ name: tool, arguments: args }, undefined, { signal, timeout: timeoutMs });
+  const result = await client.callTool(
+    {
+      name: tool,
+      arguments: args,
+    },
+    undefined,
+    {
+      signal,
+      timeout: timeoutMs,
+    },
+  );
   const text = resultText(result);
   if (result.isError) {
     throw new Error(text || `The tool "${tool}" failed.`);
   }
+
   return text;
 }
 
@@ -279,6 +302,7 @@ async function allPages<T>(
   let cursor: string | undefined;
   do {
     const next = await page(cursor);
+
     items.push(...next.items);
     cursor = next.nextCursor;
   } while (cursor);
@@ -391,7 +415,14 @@ export async function readResource(
   }: CallOptions,
 ) {
   const client = await clientFor(name, policy);
-  const result = await client.readResource({ uri }, { signal, timeout: timeoutMs });
+  const result = await client.readResource(
+    { uri },
+    {
+      signal,
+      timeout: timeoutMs,
+    },
+  );
+
   return result.contents.map((content) => contentText(content as Record<string, unknown>)).join("\n\n");
 }
 
@@ -409,7 +440,16 @@ export async function getPrompt({
   args: Record<string, string>;
 }): Promise<string> {
   const client = await clientFor(server, policy);
-  const result = await client.getPrompt({ name: prompt, arguments: args }, { signal, timeout: timeoutMs });
+  const result = await client.getPrompt(
+    {
+      name: prompt,
+      arguments: args,
+    },
+    {
+      signal,
+      timeout: timeoutMs,
+    },
+  );
   const messages = result.messages.map((message) => ({
     role: message.role,
     text: contentText(message.content as Record<string, unknown>),
@@ -424,6 +464,7 @@ export async function getPrompt({
 /** Closes the connection to one server, if one is open; the next use connects again. */
 export async function disconnect(name: string): Promise<void> {
   const open = connections.get(name);
+
   connections.delete(name);
   await open?.client.then((client) => client.close()).catch(() => {});
 }
@@ -431,6 +472,7 @@ export async function disconnect(name: string): Promise<void> {
 /** Closes every connection (when the server stops, and between tests). */
 export async function closeAll(): Promise<void> {
   const open = [...connections.values()];
+
   connections.clear();
   await Promise.all(open.map((connection) => connection.client.then((client) => client.close()).catch(() => {})));
 }

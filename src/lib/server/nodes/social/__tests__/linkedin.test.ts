@@ -24,16 +24,22 @@ describe("LinkedIn node", () => {
       name: "Ada L",
       extra: { personUrn: "urn:li:person:abc" },
     });
+
     net.routes["POST https://api.linkedin.com/rest/posts"] = () =>
       reply({}, 201, { "x-restli-id": "urn:li:share:123" });
     const result = await run({ account }, "Shipped it (finally) #launch");
+
     expect(JSON.parse(result.text)).toEqual({
       id: "urn:li:share:123",
       url: "https://www.linkedin.com/feed/update/urn:li:share:123/",
     });
 
     const [call] = net.calls;
-    expect(call.headers).toMatchObject({ "Linkedin-Version": "202607", "X-Restli-Protocol-Version": "2.0.0" });
+
+    expect(call.headers).toMatchObject({
+      "Linkedin-Version": "202607",
+      "X-Restli-Protocol-Version": "2.0.0",
+    });
     expect(call.json).toEqual({
       author: "urn:li:person:abc",
       commentary: "Shipped it \\(finally\\) \\#launch",
@@ -51,12 +57,27 @@ describe("LinkedIn node", () => {
       name: "Ada L",
       extra: { personUrn: "urn:li:person:abc" },
     });
+
     net.routes["POST https://api.linkedin.com/rest/posts"] = () => reply({}, 201, { "x-restli-id": "urn:li:share:9" });
-    await run({ account, author: "organization", organizationId: "urn:li:organization:777" }, "News");
-    expect(net.calls[0].json).toMatchObject({ author: "urn:li:organization:777" });
-    await expect(run({ account, author: "organization", organizationId: "acme" }, "News")).rejects.toThrow(
-      "organization id",
+    await run(
+      {
+        account,
+        author: "organization",
+        organizationId: "urn:li:organization:777",
+      },
+      "News",
     );
+    expect(net.calls[0].json).toMatchObject({ author: "urn:li:organization:777" });
+    await expect(
+      run(
+        {
+          account,
+          author: "organization",
+          organizationId: "acme",
+        },
+        "News",
+      ),
+    ).rejects.toThrow("organization id");
   });
 
   it("explains a refusal, such as a missing permission", async () => {
@@ -66,8 +87,15 @@ describe("LinkedIn node", () => {
       name: "Ada L",
       extra: { personUrn: "urn:li:person:abc" },
     });
+
     net.routes["POST https://api.linkedin.com/rest/posts"] = () =>
-      reply({ message: "Not enough permissions to access: partnerApiPostsExternal.CREATE", status: 403 }, 403);
+      reply(
+        {
+          message: "Not enough permissions to access: partnerApiPostsExternal.CREATE",
+          status: 403,
+        },
+        403,
+      );
     await expect(run({ account }, "Hi")).rejects.toThrow("Posting failed (403): Not enough permissions");
   });
 });

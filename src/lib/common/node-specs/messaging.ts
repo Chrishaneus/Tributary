@@ -54,6 +54,7 @@ function checkTeams(
   if (!config.account) {
     at("error", "Choose the Microsoft account to use (connect one under Settings).");
   }
+
   const fixed = (text: string) => text.trim() && !templated(text);
   const message = config.action === "reply" && fixed(config.message) ? teamsMessage(config.message) : null;
   if (config.action === "reply") {
@@ -154,6 +155,7 @@ function checkMessenger(
   } else if (!config.page) {
     at("error", "Choose the Page to send from.");
   }
+
   if (config.action === "send") {
     const recipient = config.recipient.trim();
     if (!recipient) {

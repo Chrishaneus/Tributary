@@ -70,7 +70,12 @@ async function serveHooks(
     }
 
     const list = received.get(name) ?? [];
-    list.push({ at: new Date().toISOString(), headers: request.headers, body });
+
+    list.push({
+      at: new Date().toISOString(),
+      headers: request.headers,
+      body,
+    });
     received.set(name, list);
 
     // A hook named "gone" answers like a deleted webhook.
@@ -86,6 +91,7 @@ async function serveHooks(
       received.delete(name);
       return response.writeHead(204).end();
     }
+
     return response
       .writeHead(200, { "content-type": "application/json" })
       .end(JSON.stringify(received.get(name) ?? []));
@@ -98,6 +104,13 @@ const [key, certificate] = await Promise.all([
   readFile(path.join(here, "certs/server.key")),
   readFile(path.join(here, "certs/server.crt")),
 ]);
+
 createHttp(serveSite).listen(8091, "0.0.0.0");
-createHttps({ key, cert: certificate }, serveHooks).listen(8443, "0.0.0.0");
+createHttps(
+  {
+    key,
+    cert: certificate,
+  },
+  serveHooks,
+).listen(8443, "0.0.0.0");
 console.log("Test web service on http :8091 and https :8443");

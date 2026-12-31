@@ -112,5 +112,6 @@ export async function runViber({
   }
 
   const result = { messageToken: String(data.message_token), sent: receivers.length - failed.length, failed };
+
   return { text: JSON.stringify(result, null, 2), meta: { sent: result.sent, failed: failed.length } };
 }

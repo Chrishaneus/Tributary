@@ -3,6 +3,7 @@ import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import type { AgentConfig, ToolCallRecord } from "#lib/common/types.ts";
 
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));
+
 vi.mock("$app/env/private", () => env);
 
 // A fake SDK client: each stream() call returns the next queued message.
@@ -19,6 +20,7 @@ vi.mock("@anthropic-ai/sdk", () => {
         stream: (params: Record<string, unknown>) => {
           requests.push(structuredClone(params));
           const message = replies.shift();
+
           return { on: () => {}, finalMessage: async () => message };
         },
       },
@@ -30,15 +32,21 @@ vi.mock("@anthropic-ai/sdk", () => {
 
 // The HTTP tool's requests, answered without the network.
 const fetched: string[] = [];
+
 vi.mock("#lib/server/security/network-guard.ts", () => ({
   guardedFetch: async (url: string) => {
     fetched.push(url);
-    return new Response(`body of ${url}`, { status: 200, statusText: "OK", headers: { "content-type": "text/plain" } });
+    return new Response(`body of ${url}`, {
+      status: 200,
+      statusText: "OK",
+      headers: { "content-type": "text/plain" },
+    });
   },
 }));
 
 // An MCP server with one tool, answered without starting a server.
 const mcpCalls: unknown[][] = [];
+
 vi.mock("#lib/server/mcp/client.ts", () => ({
   listTools: async () => [
     {
@@ -110,7 +118,16 @@ beforeEach(() => {
 describe("runAgent", () => {
   it("runs a turn's tool calls and sends all their results back in one message", async () => {
     const calls = [toolUse("t1", { url: "https://a.example" }), toolUse("t2", { url: "https://b.example" })];
-    replies.push({ model: "m", stop_reason: "tool_use", content: calls, usage }, answer("done"));
+
+    replies.push(
+      {
+        model: "m",
+        stop_reason: "tool_use",
+        content: calls,
+        usage,
+      },
+      answer("done"),
+    );
 
     const { result, progress } = run(config());
     const out = await result;
@@ -127,18 +144,30 @@ describe("runAgent", () => {
     }[];
 
     expect(messages).toHaveLength(3);
-    expect(messages[1]).toEqual({ role: "assistant", content: calls });
+    expect(messages[1]).toEqual({
+      role: "assistant",
+      content: calls,
+    });
     expect(messages[2].role).toBe("user");
     expect(messages[2].content.map((result) => result.tool_use_id)).toEqual(["t1", "t2"]);
     expect(messages[2].content[0].content).toContain("body of https://a.example");
     expect(progress).toEqual(["http_request https://a.example", "http_request https://b.example"]);
     expect(out.text).toBe("done");
-    expect(out.meta).toMatchObject({ turns: 2, inputTokens: 20, outputTokens: 10 });
+    expect(out.meta).toMatchObject({
+      turns: 2,
+      inputTokens: 20,
+      outputTokens: 10,
+    });
   });
 
   it("answers invalid tool input with an error result instead of running the tool", async () => {
     replies.push(
-      { model: "m", stop_reason: "tool_use", content: [toolUse("t1", { method: "GET" })], usage },
+      {
+        model: "m",
+        stop_reason: "tool_use",
+        content: [toolUse("t1", { method: "GET" })],
+        usage,
+      },
       answer("ok"),
     );
 
@@ -169,7 +198,12 @@ describe("runAgent", () => {
 
   it("switches tools off on the last allowed turn and asks for an answer", async () => {
     replies.push(
-      { model: "m", stop_reason: "tool_use", content: [toolUse("t1", { url: "https://a.example" })], usage },
+      {
+        model: "m",
+        stop_reason: "tool_use",
+        content: [toolUse("t1", { url: "https://a.example" })],
+        usage,
+      },
       answer("final"),
     );
 
@@ -205,13 +239,19 @@ describe("runAgent", () => {
 
     mcpCalls.length = 0;
 
-    const out = await run(config({ httpTool: false, mcpServers: ["files"] })).result;
+    const out = await run(
+      config({
+        httpTool: false,
+        mcpServers: ["files"],
+      }),
+    ).result;
 
     const tools = requests[0].tools as {
       name: string;
       description: string;
       input_schema: unknown;
     }[];
+
     expect(tools).toEqual([
       expect.objectContaining({
         name: "files__echo",
@@ -227,6 +267,7 @@ describe("runAgent", () => {
 
     expect(mcpCalls).toEqual([["files", "echo", { text: "hi" }]]);
     const messages = requests[1].messages as { content: { content: string }[] }[];
+
     expect(messages[2].content[0].content).toBe("echo: hi");
     expect(out.meta.toolCalls).toEqual([
       { name: "files__echo", ok: true, input: '{\n  "text": "hi"\n}', result: "echo: hi" },
@@ -252,7 +293,15 @@ describe("runAgent", () => {
       return message.includes("yes please") ? { approved: true, note: "" } : { approved: false, note: "not today" };
     };
 
-    const { result, calls } = run(config({ httpTool: false, mcpServers: ["files"], mcpAsk: ["files"] }), decide);
+    const { result, calls } = run(
+      config({
+        httpTool: false,
+        mcpServers: ["files"],
+        mcpAsk: ["files"],
+      }),
+      decide,
+    );
+
     await result;
 
     expect(asked).toEqual([
@@ -278,10 +327,20 @@ describe("runAgent", () => {
     );
 
     mcpCalls.length = 0;
-    const { result, calls } = run(config({ httpTool: false, mcpServers: ["files"], mcpAsk: ["files"] }));
+    const { result, calls } = run(
+      config({
+        httpTool: false,
+        mcpServers: ["files"],
+        mcpAsk: ["files"],
+      }),
+    );
+
     await result;
     expect(mcpCalls).toEqual([]);
-    expect(calls[0]).toMatchObject({ ok: false, result: expect.stringContaining("need approval") });
+    expect(calls[0]).toMatchObject({
+      ok: false,
+      result: expect.stringContaining("need approval"),
+    });
   });
 
   it("reads an MCP server's resources", async () => {
@@ -295,26 +354,55 @@ describe("runAgent", () => {
       answer("done"),
     );
 
-    const { result, calls } = run(config({ httpTool: false, mcpServers: ["files"] }));
+    const { result, calls } = run(
+      config({
+        httpTool: false,
+        mcpServers: ["files"],
+      }),
+    );
+
     await result;
-    expect(calls).toEqual([expect.objectContaining({ ok: true, result: "files read notes://today" })]);
+    expect(calls).toEqual([
+      expect.objectContaining({
+        ok: true,
+        result: "files read notes://today",
+      }),
+    ]);
   });
 
   it("sends only the tools that are switched on", async () => {
     replies.push(answer("a"));
-    await run(config({ httpTool: false, gitTool: true, webSearch: true })).result;
+    await run(
+      config({
+        httpTool: false,
+        gitTool: true,
+        webSearch: true,
+      }),
+    ).result;
     const names = (requests[0].tools as { name: string }[]).map((tool) => tool.name);
+
     expect(names).toEqual(["git_read", "web_search"]);
   });
 
   it("fails when a tool call is cut off at Max tokens", async () => {
-    replies.push({ model: "m", stop_reason: "max_tokens", content: [toolUse("t1", { url: "https://a." })], usage });
+    replies.push({
+      model: "m",
+      stop_reason: "max_tokens",
+      content: [toolUse("t1", { url: "https://a." })],
+      usage,
+    });
     await expect(run(config()).result).rejects.toThrow(/cut off at Max tokens/);
     expect(fetched).toEqual([]);
   });
 
   it("fails on a refusal", async () => {
-    replies.push({ model: "m", stop_reason: "refusal", stop_details: { category: "cyber" }, content: [], usage });
+    replies.push({
+      model: "m",
+      stop_reason: "refusal",
+      stop_details: { category: "cyber" },
+      content: [],
+      usage,
+    });
     await expect(run(config()).result).rejects.toThrow(/declined.*cyber/);
   });
 

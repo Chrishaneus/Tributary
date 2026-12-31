@@ -60,6 +60,7 @@ function checkInstagram(
   } else if (!config.page) {
     at("error", "Choose the Instagram account.");
   }
+
   if (config.action !== "comments") {
     const url = config.mediaUrl.trim();
     if (!url) {
@@ -86,6 +87,7 @@ function checkReddit(
   if (!config.account) {
     at("error", "Choose the Reddit account to use (connect one under Settings).");
   }
+
   const subreddit = config.subreddit.trim().replace(/^\/?r\//, "");
   if (config.action !== "comment" && !SUBREDDIT.test(subreddit)) {
     at("error", "Enter the subreddit's name, such as webdev.");
@@ -97,6 +99,7 @@ function checkReddit(
     } else if (tooLong(config.title, REDDIT_TITLE_LIMIT)) {
       at("error", `Titles can be at most ${REDDIT_TITLE_LIMIT} characters.`);
     }
+
     if (config.kind === "link" && !config.url.trim()) {
       at("error", "Enter the link's address.");
     }
@@ -130,6 +133,7 @@ function checkLinkedIn(
     if (!LINKEDIN_ORGANIZATION.test(config.organizationId.trim())) {
       at("error", "Enter the company page's organization id (the number in its admin address).");
     }
+
     if (config.visibility === "CONNECTIONS") {
       at("error", "Company page posts can only be public.");
     }
@@ -143,6 +147,7 @@ function checkTikTok(
   if (!config.account) {
     at("error", "Choose the TikTok account to use (connect one under Settings).");
   }
+
   const url = config.videoUrl.trim();
   if (!url) {
     at("error", "Enter the video's public address.");

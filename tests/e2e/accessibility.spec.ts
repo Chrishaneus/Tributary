@@ -43,12 +43,22 @@ test("the editor after a run that stopped, and one that finished", async ({ page
   // The new workflow's Claude step has no prompt, so its run stops with an error.
   await page.goto("/");
   await expect(page.locator(".wf-node")).toHaveCount(3);
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run stopped/);
   await expectNoViolations(page);
 
   await openPreset(page, "Support ticket triage");
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await expectNoViolations(page);
 });
@@ -56,7 +66,12 @@ test("the editor after a run that stopped, and one that finished", async ({ page
 test("the editor's menus", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".wf-node")).toHaveCount(3);
-  await page.getByRole("button", { name: "Workflow", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Workflow",
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("menu")).toHaveCount(1);
   await expectNoViolations(page);
   await page.keyboard.press("Escape");

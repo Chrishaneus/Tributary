@@ -161,6 +161,7 @@
     fitView: () => flow.fitView({ padding: 0.2 }),
   });
   const { drafts } = documents;
+
   $effect(() => drafts.writeSoon());
   onMount(() => drafts.start());
 
@@ -183,6 +184,7 @@
     if (copied) {
       flash(`Copied ${copied} node${copied === 1 ? "" : "s"}`);
     }
+
     return copied > 0;
   }
 
@@ -200,7 +202,10 @@
   async function tidyUp() {
     workflow.tidyUp();
     await tick();
-    flow.fitView({ padding: 0.2, duration: 300 });
+    flow.fitView({
+      padding: 0.2,
+      duration: 300,
+    });
   }
 
   // Right-click menus: built for what was clicked, from the commands below.
@@ -223,6 +228,7 @@
     if (ids.size === 0) {
       return false;
     }
+
     workflow.duplicate(ids);
     showSelected();
     return true;
@@ -264,7 +270,11 @@
     ) => workflow.align(ids, how),
     tidyUp,
     generate: () => (generator = "new"),
-    fitView: () => flow.fitView({ padding: 0.2, duration: 300 }),
+    fitView: () =>
+      flow.fitView({
+        padding: 0.2,
+        duration: 300,
+      }),
     selectAll: () => workflow.selectAll(),
     insertOnEdge: (
       edgeId,
@@ -301,7 +311,10 @@
     workflow.meta.description = generated.description;
     workflow.apply(generated as Graph);
     await tick();
-    flow.fitView({ padding: 0.2, duration: 300 });
+    flow.fitView({
+      padding: 0.2,
+      duration: 300,
+    });
     flash("Applied the change. Undo with Ctrl+Z.");
   }
 
@@ -340,6 +353,7 @@
       !event
     ) {
       const box = element?.getBoundingClientRect();
+
       x = box ? box.left + 8 : window.innerWidth / 2;
       y = box ? box.bottom : window.innerHeight / 2;
     }
@@ -392,6 +406,7 @@
         if (!target) {
           return flash("That workflow isn't saved any more.");
         }
+
         void documents.open(target);
       },
       lastOutput: runState[node.id]?.output || undefined,
@@ -406,7 +421,9 @@
     if (!workflow.selected) {
       return [];
     }
+
     const context = menuContext(workflow.selected);
+
     return groups(ownEntries(context), commonEntries(context));
   });
 
@@ -435,6 +452,7 @@
     selectNode(node.id);
     const current = workflow.find(node.id) ?? node;
     const context = menuContext(current);
+
     openMenu({
       event,
       element,
@@ -477,6 +495,7 @@
       if (!workflow.selected) {
         return false;
       }
+
       startRename(workflow.selected.id);
       return true;
     },
@@ -514,7 +533,14 @@
     if (!kind || !(kind in NODE_META)) {
       return;
     }
-    addNode(kind, flow.screenToFlowPosition({ x: event.clientX - 100, y: event.clientY - 30 }));
+
+    addNode(
+      kind,
+      flow.screenToFlowPosition({
+        x: event.clientX - 100,
+        y: event.clientY - 30,
+      }),
+    );
   }
 
   function run() {
@@ -568,7 +594,12 @@
     label: string,
     entries: MenuEntry[],
   ) {
-    openMenu({ event, element: event.currentTarget as Element | null, label, entries });
+    openMenu({
+      event,
+      element: event.currentTarget as Element | null,
+      label,
+      entries,
+    });
   }
 
   async function showRun(runId: string) {
@@ -653,7 +684,12 @@
       nodeIds={new Set(workflow.nodes.map((node) => node.id))}
       onshow={(id) => {
         selectNode(id);
-        void flow.fitView({ nodes: [{ id }], padding: 1.5, duration: 300, maxZoom: 1.2 });
+        void flow.fitView({
+          nodes: [{ id }],
+          padding: 1.5,
+          duration: 300,
+          maxZoom: 1.2,
+        });
       }}
       ondone={clearReview}
     />
@@ -680,17 +716,33 @@
       onselectioncontextmenu={({
         event,
         nodes: chosen,
-      }) => openMenu({ event, label: "Selection menu", entries: selectionMenu(chosen, workflow.edges, commands) })}
+      }) =>
+        openMenu({
+          event,
+          label: "Selection menu",
+          entries: selectionMenu(chosen, workflow.edges, commands),
+        })}
       onedgecontextmenu={({
         event,
         edge,
       }) => {
         workflow.selectEdge(edge.id);
-        openMenu({ event, label: "Connection menu", entries: edgeMenu(edge, workflow.nodes, commands) });
+        openMenu({
+          event,
+          label: "Connection menu",
+          entries: edgeMenu(edge, workflow.nodes, commands),
+        });
       }}
       onpanecontextmenu={({ event }) => {
-        const at = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
-        openMenu({ event, label: "Canvas menu", entries: paneMenu(at, workflow.nodes.length > 0, commands) });
+        const at = flow.screenToFlowPosition({
+          x: event.clientX,
+          y: event.clientY,
+        });
+        openMenu({
+          event,
+          label: "Canvas menu",
+          entries: paneMenu(at, workflow.nodes.length > 0, commands),
+        });
       }}
       deleteKey={covered ? null : ["Backspace", "Delete"]}
       forceColorMode="dark"

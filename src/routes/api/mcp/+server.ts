@@ -11,7 +11,11 @@ import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
  */
 export const GET: RequestHandler = async () => {
   try {
-    return json({ file: configPath(), servers: await listServers(), serving: Boolean(MCP_TOKEN) });
+    return json({
+      file: configPath(),
+      servers: await listServers(),
+      serving: Boolean(MCP_TOKEN),
+    });
   } catch (error) {
     return json({
       file: configPath(),

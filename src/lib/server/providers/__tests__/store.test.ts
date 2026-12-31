@@ -2,6 +2,7 @@ import { readFile, stat, writeFile } from "node:fs/promises";
 import { describe, expect, it, vi } from "vitest";
 
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));
+
 vi.mock("$app/env/private", () => env);
 
 const { providerProblems } = await import("#lib/common/providers/validation.ts");
@@ -14,23 +15,57 @@ const save = temporaryProviders();
 
 describe("provider settings", () => {
   it("says what each kind needs", () => {
-    expect(providerProblems({ id: "Bad Name", kind: "bedrock", label: "" })).toEqual([
+    expect(
+      providerProblems({
+        id: "Bad Name",
+        kind: "bedrock",
+        label: "",
+      }),
+    ).toEqual([
       "The name may only contain lowercase letters, digits and dashes.",
       "Enter the AWS region, such as us-east-1.",
     ]);
-    expect(providerProblems({ id: "anthropic", kind: "openai", label: "", baseUrl: "localhost:11434" })).toEqual([
+    expect(
+      providerProblems({
+        id: "anthropic",
+        kind: "openai",
+        label: "",
+        baseUrl: "localhost:11434",
+      }),
+    ).toEqual([
       '"anthropic" is a built-in provider.',
       "Enter the API's address, such as https://api.openai.com/v1.",
       "Enter the model nodes use when they don't choose one.",
     ]);
     expect(
-      providerProblems({ id: "aws", kind: "bedrock", label: "", region: "us-east-1", awsAccessKeySecret: "AWS_KEY" }),
+      providerProblems({
+        id: "aws",
+        kind: "bedrock",
+        label: "",
+        region: "us-east-1",
+        awsAccessKeySecret: "AWS_KEY",
+      }),
     ).toEqual(["Give both AWS key secrets, or neither to use the usual AWS credentials."]);
-    expect(providerProblems({ id: "f", kind: "foundry", label: "", apiKeySecret: "my key" })).toEqual([
+    expect(
+      providerProblems({
+        id: "f",
+        kind: "foundry",
+        label: "",
+        apiKeySecret: "my key",
+      }),
+    ).toEqual([
       "The API key secret name may only contain letters, digits and _.",
       "Enter the Foundry resource's name, or the deployment's address.",
     ]);
-    expect(providerProblems({ id: "v", kind: "vertex", label: "", projectId: "p", region: "global" })).toEqual([]);
+    expect(
+      providerProblems({
+        id: "v",
+        kind: "vertex",
+        label: "",
+        projectId: "p",
+        region: "global",
+      }),
+    ).toEqual([]);
     expect(
       providerProblems({
         id: "v",
@@ -59,6 +94,7 @@ describe("provider settings", () => {
     );
 
     const file = process.env.PROVIDERS_CONFIG!;
+
     expect((await stat(file)).mode & 0o777).toBe(0o600);
     expect(JSON.parse(await readFile(file, "utf8"))).toEqual({
       default: "ollama",
@@ -100,6 +136,7 @@ describe("provider settings", () => {
     await expect(resolveProvider("removed")).rejects.toThrow('The provider "removed" isn\'t set up.');
 
     const { providers } = await providerSummaries();
+
     expect(providers.map((provider) => [provider.id, provider.claude, provider.features.webFetch])).toEqual([
       ["anthropic", true, true],
       ["claude-code", true, true],
@@ -113,10 +150,15 @@ describe("provider settings", () => {
     ]);
 
     const bedrock = await listModelsFor(await resolveProvider("aws"));
+
     expect(bedrock.models.find((model) => model.id === "claude-opus-5-5")?.webTools).toBe(false);
 
     const foundry = await listModelsFor(await resolveProvider("az"));
+
     expect(foundry.models.find((model) => model.id === "claude-opus-5-5")?.webTools).toBe(true);
-    expect(foundry.models.at(-1)).toEqual({ id: "my-opus-deployment", label: "my-opus-deployment" });
+    expect(foundry.models.at(-1)).toEqual({
+      id: "my-opus-deployment",
+      label: "my-opus-deployment",
+    });
   });
 });

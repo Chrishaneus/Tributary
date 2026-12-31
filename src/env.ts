@@ -20,6 +20,7 @@ export const variables = defineEnvVars({
       ) {
         throw new Error("CLAUDE_SIGN_IN must be auto, api or claude-login.");
       }
+
       return mode as "auto" | "api" | "claude-login";
     },
   },

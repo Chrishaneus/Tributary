@@ -20,7 +20,11 @@ const run = (
   command,
   args,
   options,
-) => spawnSync(command, args, { stdio: "inherit", ...options });
+) =>
+  spawnSync(command, args, {
+    stdio: "inherit",
+    ...options,
+  });
 /**
  * @param {string} command
  * @param {string[]} args
@@ -45,6 +49,7 @@ async function waitForApp() {
     } catch {
       // Not listening yet.
     }
+
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
 
@@ -54,6 +59,7 @@ async function waitForApp() {
 if (run("docker", ["build", "-t", IMAGE, "."]).status !== 0) {
   process.exit(1);
 }
+
 cleanUp(); // left over from an interrupted run
 
 let status = 1;
@@ -94,6 +100,7 @@ try {
   if (status !== 0) {
     run("docker", ["logs", "--tail", "50", CONTAINER]);
   }
+
   cleanUp();
 }
 

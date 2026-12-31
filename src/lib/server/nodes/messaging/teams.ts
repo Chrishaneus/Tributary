@@ -145,6 +145,7 @@ function channelUrl(raw: string): string {
   if (!channel) {
     throw new Error("Paste the channel's link (its ⋯ menu › Get link to channel).");
   }
+
   return `${GRAPH}/teams/${channel.teamId}/channels/${encodeURIComponent(channel.channelId)}`;
 }
 
@@ -153,6 +154,7 @@ function chatUrl(raw: string): string {
   if (!chat) {
     throw new Error("Paste the chat's link, or its id (19:…@thread.v2); list the account's chats to find it.");
   }
+
   return `${GRAPH}/chats/${encodeURIComponent(chat)}`;
 }
 
@@ -170,6 +172,7 @@ async function readMessages({
   const messages = ((data.value ?? []) as GraphMessage[])
     .filter((message) => !message.messageType || message.messageType === "message")
     .map(readable);
+
   return { text: JSON.stringify(messages, null, 2), meta: { account: account.name, messages: messages.length } };
 }
 
@@ -181,6 +184,7 @@ function sendUrl({
   if (config.action === "chat") {
     return `${chatUrl(filled.chat)}/messages`;
   }
+
   if (config.action === "channel") {
     return `${channelUrl(filled.channel)}/messages`;
   }
@@ -191,6 +195,7 @@ function sendUrl({
   }
 
   const channel = target.channel ? `${target.channel.teamId}/${target.channel.channelId}` : filled.channel;
+
   return `${channelUrl(channel)}/messages/${target.messageId}/replies`;
 }
 
@@ -203,11 +208,22 @@ async function sendMessage(run: TeamsRun): Promise<TextResult> {
 
   const sent = (await call(
     sendUrl(run),
-    { method: "POST", json: { body: { contentType: config.format, content } } },
+    {
+      method: "POST",
+      json: { body: { contentType: config.format, content } },
+    },
     config.action === "reply" ? "Replying" : "Sending the message",
   )) as unknown as GraphMessage;
+
   return {
-    text: JSON.stringify({ id: sent.id, ...(sent.webUrl ? { url: sent.webUrl } : {}) }, null, 2),
+    text: JSON.stringify(
+      {
+        id: sent.id,
+        ...(sent.webUrl ? { url: sent.webUrl } : {}),
+      },
+      null,
+      2,
+    ),
     meta: { account: account.name, id: sent.id },
   };
 }
@@ -229,13 +245,25 @@ export async function runTeams({
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
-  const { account, token } = await accountFor({ key: config.account, provider: "microsoft", policy, signal });
+  const { account, token } = await accountFor({
+    key: config.account,
+    provider: "microsoft",
+    policy,
+    signal,
+  });
   const call: Call = (
     url,
     init,
     what,
   ) =>
-    accountCall({ token, url, init, policy, signal, what }).then(
+    accountCall({
+      token,
+      url,
+      init,
+      policy,
+      signal,
+      what,
+    }).then(
       (reply) => reply.data,
       (error) => explain(error, config.action),
     );

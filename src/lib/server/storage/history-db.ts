@@ -53,6 +53,7 @@ export function historyDb(): DatabaseSync {
   mkdirSync(path.dirname(file), { recursive: true });
 
   const db = new DatabaseSync(file);
+
   // Readers don't wait for writers; another process (the MCP stdio server) writing waits a moment.
   db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;");
   migrate(db);
@@ -88,6 +89,7 @@ function okColumn(ok: boolean | undefined): number | null {
   if (ok === undefined) {
     return null;
   }
+
   return ok ? 1 : 0;
 }
 
@@ -167,6 +169,7 @@ function importJsonHistory(
           // A damaged file stays in the backup.
         }
       }
+
       db.exec("COMMIT");
     } catch (error) {
       db.exec("ROLLBACK");

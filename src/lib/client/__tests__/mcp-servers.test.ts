@@ -15,6 +15,7 @@ const settle = () => vi.advanceTimersByTimeAsync(0);
 
 const list = vi.spyOn(api, "listMcpServers");
 let clock = Date.now();
+
 beforeEach(() => {
   vi.useFakeTimers();
   // Past the time an earlier test's list stays fresh.
@@ -38,6 +39,7 @@ describe("the MCP server list", () => {
 
   it("is read again after a change, ignoring an answer from before it", async () => {
     let answerLate: (value: ReturnType<typeof answer>) => void = () => {};
+
     list.mockReturnValueOnce(new Promise((resolve) => (answerLate = resolve)));
     const early = loadMcpServers();
 
@@ -53,11 +55,18 @@ describe("the MCP server list", () => {
     list.mockRejectedValueOnce(new Error("offline"));
     mcpServersChanged();
     await settle();
-    expect(mcpServers).toMatchObject({ list: [], error: "offline", serving: null });
+    expect(mcpServers).toMatchObject({
+      list: [],
+      error: "offline",
+      serving: null,
+    });
 
     list.mockResolvedValueOnce(answer("back"));
     await loadMcpServers();
-    expect(mcpServers).toMatchObject({ error: "", serving: true });
+    expect(mcpServers).toMatchObject({
+      error: "",
+      serving: true,
+    });
     expect(names()).toEqual(["back"]);
   });
 });

@@ -32,6 +32,7 @@ it("updates {{inputs.<name>}} in the nodes a renamed node feeds, and nowhere els
 
   const renamed = nodes.map((found) => (found.id === "a" ? node("a", "Fetch news") : found));
   const next = followRenames(renamed, edges, previous)!;
+
   expect(next.find((node) => node.id === "t")!.data.config).toEqual({
     template: "News: {{inputs.Fetch news}} and {{inputs.Other}}",
     list: ["{{inputs.Fetch news}}"],

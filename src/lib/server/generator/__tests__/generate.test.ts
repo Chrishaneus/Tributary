@@ -19,10 +19,15 @@ const asked: {
 }[] = [];
 
 const replies: string[] = [];
+
 vi.mock("#lib/server/claude/client.ts", () => ({
   runClaude: vi.fn(
     async ({ config, prompt, system }: { config: { model: string }; prompt: string; system: string }) => {
-      asked.push({ prompt, system, model: config.model });
+      asked.push({
+        prompt,
+        system,
+        model: config.model,
+      });
       return { text: replies.shift() ?? "", meta: { inputTokens: 100, outputTokens: 50 } };
     },
   ),
@@ -60,8 +65,24 @@ const good = {
     description: "Posts the newest item of a feed to Slack.",
     nodes: [
       node("trigger", "trigger"),
-      node("feed", "rss", { url: "https://example.com/feed.xml", limit: 1 }, "Read the feed"),
-      node("post", "slack", { text: "{{input}}", webhookSecret: "TEAM_SLACK_URL" }, "Post to Slack"),
+      node(
+        "feed",
+        "rss",
+        {
+          url: "https://example.com/feed.xml",
+          limit: 1,
+        },
+        "Read the feed",
+      ),
+      node(
+        "post",
+        "slack",
+        {
+          text: "{{input}}",
+          webhookSecret: "TEAM_SLACK_URL",
+        },
+        "Post to Slack",
+      ),
       node("done", "output", { label: "Posted" }),
     ],
     edges: [edge("trigger", "feed"), edge("feed", "post"), edge("post", "done")],
@@ -106,9 +127,13 @@ describe("generating a workflow", () => {
 
     // Laid out left to right, with defaults filled in for settings the model left out.
     const columns = result.workflow.nodes.map((node) => node.position.x);
+
     expect(columns).toEqual([...columns].sort((first, second) => first - second));
     expect(new Set(columns).size).toBe(4);
-    expect(result.workflow.nodes[1].data.config).toMatchObject({ url: "https://example.com/feed.xml", limit: 1 });
+    expect(result.workflow.nodes[1].data.config).toMatchObject({
+      url: "https://example.com/feed.xml",
+      limit: 1,
+    });
     expect(result).toMatchObject({
       summary: "Reads a feed and posts it.",
       problems: [],
@@ -128,27 +153,42 @@ describe("generating a workflow", () => {
   it("finds the JSON in a reply wrapped in prose and a code fence", async () => {
     replies.push(`Sure! Here's the workflow:\n\n\`\`\`json\n${JSON.stringify(good)}\n\`\`\`\nLet me know.`);
     const result = await generateWorkflow({ description: "feed to slack please" }, signal());
+
     expect(result.kind).toBe("workflow");
-    expect(extractJson('text {"a": "has } brace", "b": {"c": 1}} more')).toEqual({ a: "has } brace", b: { c: 1 } });
+    expect(extractJson('text {"a": "has } brace", "b": {"c": 1}} more')).toEqual({
+      a: "has } brace",
+      b: { c: 1 },
+    });
   });
 
   it("sends problems back to the model, which fixes them", async () => {
     const broken = structuredClone(good);
+
     broken.workflow.nodes[1].data.kind = "rss-reader";
     replies.push(JSON.stringify(broken), JSON.stringify(good));
 
     const result = await generateWorkflow({ description: "feed to slack please" }, signal());
-    expect(result).toMatchObject({ kind: "workflow", attempts: 2, problems: [] });
+
+    expect(result).toMatchObject({
+      kind: "workflow",
+      attempts: 2,
+      problems: [],
+    });
     expect(asked[1].prompt).toContain("It has these problems:\n- nodes[1].data.kind must be one of:");
   });
 
   it("shows what's left after the fixes run out, or fails when there's never a workflow", async () => {
     const noOutput = structuredClone(good);
+
     noOutput.workflow.edges.push(edge("feed", "missing"));
     replies.push(JSON.stringify(noOutput), JSON.stringify(noOutput), JSON.stringify(noOutput));
 
     const result = await generateWorkflow({ description: "feed to slack please" }, signal());
-    expect(result).toMatchObject({ kind: "workflow", attempts: 3 });
+
+    expect(result).toMatchObject({
+      kind: "workflow",
+      attempts: 3,
+    });
     if (result.kind === "workflow") {
       expect(result.problems.length).toBeGreaterThan(0);
     }
@@ -193,6 +233,7 @@ describe("generating a workflow", () => {
     };
 
     const changed = structuredClone(good);
+
     changed.workflow.nodes.splice(2, 0, node("check", "approval", { message: "Post this?" }, "Check first"));
     changed.workflow.edges = [
       edge("trigger", "feed"),
@@ -203,12 +244,21 @@ describe("generating a workflow", () => {
     (changed.workflow as Record<string, unknown>).schedule = { enabled: true, cron: "* * * * *", input: "" };
     replies.push(JSON.stringify(changed));
 
-    const result = await generateWorkflow({ description: "Ask before posting", current }, signal());
+    const result = await generateWorkflow(
+      {
+        description: "Ask before posting",
+        current,
+      },
+      signal(),
+    );
     if (result.kind !== "workflow") {
       throw new Error("expected a workflow");
     }
 
-    expect(result.workflow.nodes.find((node) => node.id === "feed")?.position).toEqual({ x: 100, y: 7 });
+    expect(result.workflow.nodes.find((node) => node.id === "feed")?.position).toEqual({
+      x: 100,
+      y: 7,
+    });
     expect(result.workflow).not.toHaveProperty("schedule");
     expect(result.review.some((note) => note.note.includes("without an Approval"))).toBe(false);
 
@@ -224,7 +274,11 @@ describe("generating a workflow", () => {
     expect((await generateWorkflow({ description: "slack" }, signal())).kind).toBe("questions");
 
     const result = await generateWorkflow({ description: "Summarize the input in one line" }, signal());
-    expect(result).toMatchObject({ kind: "workflow", problems: [] });
+
+    expect(result).toMatchObject({
+      kind: "workflow",
+      problems: [],
+    });
     expect(asked).toEqual([]);
 
     const explained = await explainWorkflow({
@@ -232,6 +286,7 @@ describe("generating a workflow", () => {
       options: {},
       signal: signal(),
     });
+
     expect(explained.text).toBe("Mock: this workflow runs Read the feed, then Post to Slack, then done.");
   });
 });
@@ -262,8 +317,19 @@ describe("workflows from MCP clients", async () => {
 
   it("returns the problems instead of saving a broken one", async () => {
     saved.length = 0;
-    const result = await createFromClient({ name: "Broken", nodes: [node("a", "nope")], edges: [] }, save);
-    expect(result).toEqual({ ok: false, problems: [expect.stringContaining("nodes[0].data.kind must be one of")] });
+    const result = await createFromClient(
+      {
+        name: "Broken",
+        nodes: [node("a", "nope")],
+        edges: [],
+      },
+      save,
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      problems: [expect.stringContaining("nodes[0].data.kind must be one of")],
+    });
     expect(saved).toEqual([]);
   });
 });
@@ -271,12 +337,14 @@ describe("workflows from MCP clients", async () => {
 describe("short instructions, for models with a small context", () => {
   it("describe in full only the kinds a description needs, and list the rest in a line each", () => {
     const kinds = likelyKinds("Every morning read the RSS feed and post the top three items to Slack");
+
     expect(kinds).toEqual(expect.arrayContaining(["trigger", "output", "claude", "rss", "slack", "limit"]));
     expect(kinds).not.toContain("tiktok");
     expect(likelyKinds("fix it", ["git"])).toContain("git");
 
     const full = workflowFormat();
     const short = workflowFormat([], { only: kinds });
+
     expect(short.length).toBeLessThan(full.length / 2);
     expect(short).toContain("### slack (Slack message)");
     expect(short).not.toContain("### tiktok (TikTok)");
@@ -285,7 +353,13 @@ describe("short instructions, for models with a small context", () => {
 
   it("are what the model gets when asked for", async () => {
     replies.push(JSON.stringify(good));
-    await generateWorkflow({ description: "Post my feed's newest item to Slack", compact: true }, signal());
+    await generateWorkflow(
+      {
+        description: "Post my feed's newest item to Slack",
+        compact: true,
+      },
+      signal(),
+    );
     expect(asked[0].system).toContain("### Other kinds");
     expect(asked[0].system).toContain("### rss (RSS feed)");
     expect(asked[0].system).not.toContain("### tiktok (TikTok)");
@@ -295,6 +369,7 @@ describe("short instructions, for models with a small context", () => {
 describe("progress", () => {
   it("says what the generator is doing, round by round, and passes the model's text on", async () => {
     const broken = structuredClone(good);
+
     broken.workflow.nodes[1].data.kind = "rss-reader";
     replies.push(JSON.stringify(broken), JSON.stringify(good));
 
@@ -302,6 +377,7 @@ describe("progress", () => {
       type: string;
       text: string;
     }[] = [];
+
     await generateWorkflow({ description: "feed to slack please" }, signal(), (event) => events.push(event));
     expect(events.filter((event) => event.type === "status").map((event) => event.text)).toEqual([
       "Asking the model…",
@@ -317,9 +393,13 @@ describe("progress", () => {
         .map((line) => JSON.parse(line));
 
     const ok = streamed(new Request("http://localhost/x"), async (_signal, emit) => {
-      emit({ type: "status", text: "Working" });
+      emit({
+        type: "status",
+        text: "Working",
+      });
       return { done: true };
     });
+
     expect(ok.headers.get("content-type")).toContain("application/x-ndjson");
     expect(await read(ok)).toEqual([
       { type: "status", text: "Working" },
@@ -329,6 +409,7 @@ describe("progress", () => {
     const failed = streamed(new Request("http://localhost/x"), async () => {
       throw new Error("Refused very-secret-value");
     });
+
     expect(await read(failed)).toEqual([{ type: "error", message: "Refused [secret GENERATOR_TEST]" }]);
     delete process.env.SECRET_GENERATOR_TEST;
   });

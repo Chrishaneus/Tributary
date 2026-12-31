@@ -74,7 +74,15 @@ export async function runAgent({
 
   const provider = await resolveProvider(config.provider);
   if (provider.kind === "claude-code") {
-    return runAgentWithClaudeLogin({ config, task, system, tools, context: toolContext, callbacks, describeCall });
+    return runAgentWithClaudeLogin({
+      config,
+      task,
+      system,
+      tools,
+      context: toolContext,
+      callbacks,
+      describeCall,
+    });
   }
 
   if (provider.kind === "openai" || provider.kind === "gemini") {
@@ -91,8 +99,10 @@ function runMockAgent({
   callbacks,
 }: AgentRun): TextResult {
   const names = [...tools.map((tool) => tool.definition.name), ...(config.webSearch ? ["web_search"] : [])];
+
   callbacks.onProgress(`mock agent: would use ${names.join(", ") || "no tools"}`);
   const text = `[mock agent ${config.model}] ${task.slice(0, 200)}`;
+
   callbacks.onText(text);
   return { text, meta: { model: config.model, mock: true, turns: 1, toolCalls: [], outputTokens: 1 } };
 }
@@ -109,7 +119,13 @@ async function runToolCalls(
 
   const results = await Promise.all(calls.map((call) => runToolCall(tools, call, toolContext)));
   for (const [i, { ok, result }] of results.entries()) {
-    const record = toolCallRecord({ name: calls[i].name, ok, input: calls[i].input, result: String(result.content) });
+    const record = toolCallRecord({
+      name: calls[i].name,
+      ok,
+      input: calls[i].input,
+      result: String(result.content),
+    });
+
     toolCalls.push(record);
     callbacks.onToolCall?.(record);
   }
@@ -134,8 +150,13 @@ async function runClaudeAgent(
   let container: string | undefined;
 
   for (let turns = 1; ; turns++) {
-    const request = claudeRequest(run, provider, { messages, container, lastTurn: turns >= config.maxTurns });
+    const request = claudeRequest(run, provider, {
+      messages,
+      container,
+      lastTurn: turns >= config.maxTurns,
+    });
     const message = await sendTurn(run, client, request);
+
     addUsage(usage, message.usage);
     container = message.container?.id ?? container;
 
@@ -144,7 +165,10 @@ async function runClaudeAgent(
     }
 
     // Thinking blocks and tool calls go back exactly as they came.
-    messages.push({ role: "assistant", content: message.content as Anthropic.Beta.BetaContentBlockParam[] });
+    messages.push({
+      role: "assistant",
+      content: message.content as Anthropic.Beta.BetaContentBlockParam[],
+    });
 
     if (message.stop_reason === "pause_turn") {
       continue;
@@ -176,9 +200,16 @@ async function runClaudeAgent(
     const results = await runToolCalls(run, calls);
     const content: Anthropic.Beta.BetaContentBlockParam[] = results.map((result) => result.result);
     if (turns + 1 >= config.maxTurns) {
-      content.push({ type: "text", text: LAST_TOOL_TURN });
+      content.push({
+        type: "text",
+        text: LAST_TOOL_TURN,
+      });
     }
-    messages.push({ role: "user", content });
+
+    messages.push({
+      role: "user",
+      content,
+    });
   }
 }
 
@@ -207,7 +238,14 @@ function claudeRequest(
     ...webToolsFor(provider.kind, config.webSearch, config.webFetch),
   ];
   return {
-    ...baseRequest({ ...config, system, showThinking: false }, provider.kind === "anthropic"),
+    ...baseRequest(
+      {
+        ...config,
+        system,
+        showThinking: false,
+      },
+      provider.kind === "anthropic",
+    ),
     model: platformModelId(provider.kind, config.model),
     messages: turn.messages,
     ...(definitions.length ? { tools: definitions } : {}),
@@ -230,6 +268,7 @@ async function sendTurn(
   const { signal } = toolContext;
   for (let retries = 0; ; retries++) {
     const stream = client.beta.messages.stream(request, { signal });
+
     stream.on("text", callbacks.onText);
 
     try {
@@ -238,6 +277,7 @@ async function sendTurn(
       if (error instanceof Anthropic.APIError || signal.aborted) {
         throw error;
       }
+
       if (retries >= MAX_TURN_RETRIES) {
         throw new Error(`${(error as Error).message}\n\n${CREDENTIALS_HINT}`, { cause: error });
       }
@@ -273,13 +313,20 @@ async function runChatAgent(
       noToolCalls: turns >= config.maxTurns,
     };
 
-    const reply = await runChatModel({ provider, request, onText: callbacks.onText, signal: toolContext.signal });
+    const reply = await runChatModel({
+      provider,
+      request,
+      onText: callbacks.onText,
+      signal: toolContext.signal,
+    });
+
     usage.input += reply.usage.input;
     usage.output += reply.usage.output;
 
     if (reply.stop === "refusal") {
       throw new Error("The model declined this task.");
     }
+
     if (reply.stop === "max_tokens" && reply.toolCalls.length) {
       throw new Error(CUT_OFF_TOOL_CALL);
     }
@@ -301,9 +348,15 @@ async function runChatAgent(
       };
     }
 
-    messages.push({ role: "assistant", text: reply.text, toolCalls: reply.toolCalls, raw: reply.raw });
+    messages.push({
+      role: "assistant",
+      text: reply.text,
+      toolCalls: reply.toolCalls,
+      raw: reply.raw,
+    });
     const calls = reply.toolCalls.map(({ id, name, input }) => ({ type: "tool_use" as const, id, name, input }));
     const results = await runToolCalls(run, calls);
+
     messages.push({
       role: "tool",
       results: results.map(({ ok, result }, i) => ({
@@ -315,7 +368,10 @@ async function runChatAgent(
     });
 
     if (turns + 1 >= config.maxTurns) {
-      messages.push({ role: "user", text: LAST_TOOL_TURN });
+      messages.push({
+        role: "user",
+        text: LAST_TOOL_TURN,
+      });
     }
   }
 }

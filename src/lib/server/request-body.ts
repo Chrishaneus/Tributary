@@ -10,6 +10,7 @@ export async function readJson<T>(request: Request): Promise<T> {
   if (!request.headers.get("content-type")?.includes("application/json")) {
     error(415, "Expected a JSON request body");
   }
+
   try {
     return (await request.json()) as T;
   } catch {
@@ -25,6 +26,7 @@ export function workflowOr400(raw: unknown): Workflow {
     if (failure instanceof SchemaError) {
       error(400, failure.message);
     }
+
     throw failure;
   }
 }

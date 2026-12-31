@@ -63,6 +63,7 @@ export function secretHider(env: Record<string, string | undefined> = process.en
   if (env === process.env) {
     ensureEnvLoaded();
   }
+
   const forms = Object.entries(env)
     .filter(([key, value]) => key.startsWith(SECRET_PREFIX) && value)
     .flatMap(([key, value]) =>
@@ -81,6 +82,7 @@ export function secretHider(env: Record<string, string | undefined> = process.en
         result = result.split(form).join(label);
       }
     }
+
     return result;
   };
 }
@@ -93,6 +95,7 @@ export function hideSecretsIn<T>(
   if (typeof value === "string") {
     return hide(value) as T;
   }
+
   if (Array.isArray(value)) {
     return value.map((item) => hideSecretsIn(item, hide)) as T;
   }

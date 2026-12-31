@@ -82,6 +82,7 @@ export function parsePairs(
     if (at < 0 || !name) {
       throw new Error(`Write each ${what} as NAME${separator === "=" ? "=" : ": "}value: "${line}".`);
     }
+
     // Header values lose surrounding spaces, as in HTTP; env values are kept as typed.
     out[name] = separator === ":" ? line.slice(at + 1).trim() : line.slice(at + 1);
   }
@@ -107,7 +108,13 @@ export function serverFrom(form: McpServerForm): McpServerSettings {
         url: form.url.trim(),
         headers: parsePairs(form.headers, ":", "header"),
         ...(form.clientId.trim() || form.clientSecret.trim() || form.scope.trim()
-          ? { oauth: oauthApp({ clientId: form.clientId, clientSecret: form.clientSecret, scope: form.scope }) }
+          ? {
+              oauth: oauthApp({
+                clientId: form.clientId,
+                clientSecret: form.clientSecret,
+                scope: form.scope,
+              }),
+            }
           : {}),
       };
 }
@@ -116,6 +123,7 @@ export function serverFrom(form: McpServerForm): McpServerSettings {
 function oauthApp(app: { clientId: string; clientSecret?: string; scope?: string }): McpOAuthApp {
   const secret = app.clientSecret?.trim();
   const scope = app.scope?.trim();
+
   return { clientId: app.clientId.trim(), ...(secret ? { clientSecret: secret } : {}), ...(scope ? { scope } : {}) };
 }
 
@@ -124,7 +132,9 @@ export function serverSummary(server: McpServerSettings): string {
   if (server.type === "http") {
     return server.url;
   }
+
   const quote = (argument: string) => (/^[\w./:@=+-]+$/.test(argument) ? argument : JSON.stringify(argument));
+
   return [server.command, ...server.args].map(quote).join(" ");
 }
 
@@ -147,16 +157,24 @@ function fromJson(
     const oauth = isObject(entry.oauth) ? entry.oauth : {};
     const text = (given: unknown) => (typeof given === "string" ? given : undefined);
     const clientId = text(oauth.clientId)?.trim();
+
     return {
       name,
       type: "http",
       url: entry.url,
       headers: texts(entry.headers),
       ...(clientId
-        ? { oauth: oauthApp({ clientId, clientSecret: text(oauth.clientSecret), scope: text(oauth.scope) }) }
+        ? {
+            oauth: oauthApp({
+              clientId,
+              clientSecret: text(oauth.clientSecret),
+              scope: text(oauth.scope),
+            }),
+          }
         : {}),
     };
   }
+
   return {
     name,
     type: "stdio",

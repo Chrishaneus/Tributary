@@ -43,7 +43,11 @@ function press(
 describe("shortcutHandler", () => {
   it("leaves keys that something else already used, such as an Escape that closed a menu", () => {
     const { actions, handle } = setup();
-    handle({ ...press("Escape"), defaultPrevented: true });
+
+    handle({
+      ...press("Escape"),
+      defaultPrevented: true,
+    });
     expect(actions.deselect).not.toHaveBeenCalled();
     handle(press("Escape"));
     expect(actions.deselect).toHaveBeenCalledOnce();
@@ -52,6 +56,7 @@ describe("shortcutHandler", () => {
   it("saves and runs, even from a text field", () => {
     const { actions, handle } = setup();
     const save = press("s", { ctrl: true }, true);
+
     handle(save);
     handle(press("Enter", { meta: true }, true));
     expect(actions.save).toHaveBeenCalledOnce();
@@ -61,8 +66,14 @@ describe("shortcutHandler", () => {
 
   it("undoes and redoes, but leaves text fields their own undo", () => {
     const { actions, handle } = setup();
+
     handle(press("z", { ctrl: true }));
-    handle(press("Z", { ctrl: true, shift: true }));
+    handle(
+      press("Z", {
+        ctrl: true,
+        shift: true,
+      }),
+    );
     handle(press("y", { ctrl: true }));
     handle(press("z", { ctrl: true }, true));
     expect(actions.undo).toHaveBeenCalledOnce();
@@ -70,13 +81,18 @@ describe("shortcutHandler", () => {
   });
 
   it("only takes over copy and paste when there's something to do", () => {
-    const { handle } = setup({ copy: () => false, paste: () => false });
+    const { handle } = setup({
+      copy: () => false,
+      paste: () => false,
+    });
     const copy = press("c", { ctrl: true });
+
     handle(copy);
     expect(copy.preventDefault).not.toHaveBeenCalled();
 
     const busy = setup();
     const paste = press("v", { ctrl: true });
+
     busy.handle(paste);
     expect(busy.actions.paste).toHaveBeenCalled();
     expect(paste.preventDefault).toHaveBeenCalled();
@@ -84,6 +100,7 @@ describe("shortcutHandler", () => {
 
   it("deselects with Escape outside text fields", () => {
     const { actions, handle } = setup();
+
     handle(press("Escape", {}, true));
     handle(press("Escape"));
     expect(actions.deselect).toHaveBeenCalledOnce();
@@ -92,6 +109,7 @@ describe("shortcutHandler", () => {
   it("duplicates, selects all, renames and opens the menu, but not from a text field", () => {
     const { actions, handle } = setup();
     const duplicate = press("d", { ctrl: true });
+
     handle(duplicate);
     handle(press("a", { meta: true }));
     handle(press("F2"));
@@ -104,6 +122,7 @@ describe("shortcutHandler", () => {
     expect(actions.openMenu).toHaveBeenCalledTimes(2);
 
     const { actions: inField, handle: handleInField } = setup();
+
     handleInField(press("a", { ctrl: true }, true));
     handleInField(press("F2", {}, true));
     expect(inField.selectAll).not.toHaveBeenCalled();
@@ -113,6 +132,7 @@ describe("shortcutHandler", () => {
   it("leaves Ctrl+D to the browser when nothing is selected", () => {
     const { handle } = setup({ duplicate: vi.fn(() => false) });
     const duplicate = press("d", { ctrl: true });
+
     handle(duplicate);
     expect(duplicate.preventDefault).not.toHaveBeenCalled();
   });

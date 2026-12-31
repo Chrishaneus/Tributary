@@ -51,6 +51,7 @@
   type Tab = "nodes" | "workflows";
 
   let tab = $state<Tab>("nodes");
+
   onMount(() => {
     try {
       if (localStorage.getItem(TAB_KEY) === "workflows") {

@@ -63,13 +63,21 @@ export async function runClaude({
   const step: ClaudeStep = { config, prompt, system, schema, onText, onThinking, signal };
 
   if (MOCK_CLAUDE) {
-    const result = await runMock({ config, prompt, schema, onText, onThinking, signal });
+    const result = await runMock({
+      config,
+      prompt,
+      schema,
+      onText,
+      onThinking,
+      signal,
+    });
     return provider.kind === "anthropic" ? result : { ...result, meta: { ...result.meta, ...providerMeta(provider) } };
   }
 
   if (provider.kind === "claude-code") {
     return runWithClaudeLogin(step);
   }
+
   if (provider.kind === "openai" || provider.kind === "gemini") {
     return runWithChatModel(step, provider);
   }
@@ -86,6 +94,7 @@ function checkJson(
   if (wasCutOff) {
     return;
   }
+
   try {
     JSON.parse(text);
   } catch {
@@ -157,6 +166,7 @@ async function runWithClaudeApi(
   }
 
   const fallbacks = fallbacksIn(blocks);
+
   return {
     text,
     meta: {
@@ -187,7 +197,12 @@ async function askClaude(
   provider: ProviderConfig,
 ): Promise<ClaudeAnswer> {
   const { config, prompt, system, schema, signal } = step;
-  const client = await claudeClient({ provider, model: config.model, signal, policy: networkPolicy });
+  const client = await claudeClient({
+    provider,
+    model: config.model,
+    signal,
+    policy: networkPolicy,
+  });
   const tools = webToolsFor(provider.kind, config.webSearch, config.webFetch);
 
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: prompt }];
@@ -200,7 +215,13 @@ async function askClaude(
   for (let resumes = 0; ; resumes++) {
     const stream = client.beta.messages.stream(
       {
-        ...baseRequest({ ...config, system }, provider.kind === "anthropic"),
+        ...baseRequest(
+          {
+            ...config,
+            system,
+          },
+          provider.kind === "anthropic",
+        ),
         model: platformModelId(provider.kind, config.model),
         messages,
         ...(tools.length ? { tools } : {}),
@@ -226,7 +247,10 @@ async function askClaude(
       return { message, blocks, usage, webSearches, webFetches };
     }
 
-    messages.push({ role: "assistant", content: message.content as Anthropic.Beta.BetaContentBlockParam[] });
+    messages.push({
+      role: "assistant",
+      content: message.content as Anthropic.Beta.BetaContentBlockParam[],
+    });
   }
 }
 
@@ -236,6 +260,7 @@ async function finalMessage(
   step: ClaudeStep,
 ): Promise<Anthropic.Beta.BetaMessage> {
   const { config, onText, onThinking, signal } = step;
+
   stream.on("text", onText);
   if (config.showThinking) {
     stream.on("thinking", (delta) => onThinking(delta));
@@ -248,6 +273,7 @@ async function finalMessage(
     if (!(error instanceof Anthropic.APIError) && !signal.aborted) {
       throw new Error(`${(error as Error).message}\n\n${CREDENTIALS_HINT}`, { cause: error });
     }
+
     throw error;
   }
 }
@@ -281,5 +307,6 @@ function parseSchemaOrThrow(text: string): Record<string, unknown> {
   if (!schema || problems.length) {
     throw new Error(problems[0] ?? "The JSON schema is not valid.");
   }
+
   return schema;
 }

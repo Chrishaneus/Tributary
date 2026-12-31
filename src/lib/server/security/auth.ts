@@ -30,6 +30,7 @@ export function isValidSession(
   if (!value) {
     return false;
   }
+
   const [expiresText, signature] = value.split(".");
   const expires = Number(expiresText);
   if (
@@ -39,6 +40,7 @@ export function isValidSession(
   ) {
     return false;
   }
+
   return safeEqual(signature, sign(password, expires));
 }
 
@@ -57,6 +59,7 @@ function safeEqual(
 ): boolean {
   const x = Buffer.from(first);
   const y = Buffer.from(second);
+
   return x.length === y.length && timingSafeEqual(x, y);
 }
 

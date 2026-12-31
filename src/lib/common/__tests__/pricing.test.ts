@@ -16,7 +16,13 @@ describe("pricing", () => {
 
   it("returns null for unknown models", () => {
     expect(
-      estimateCost({ model: "x", inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 }),
+      estimateCost({
+        model: "x",
+        inputTokens: 1,
+        outputTokens: 1,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+      }),
     ).toBeNull();
   });
 

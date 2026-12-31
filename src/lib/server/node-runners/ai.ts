@@ -29,7 +29,13 @@ async function withModel<
   const { input, context, variables } = run;
   return {
     ...config,
-    model: await nodeModel({ model: config.model, context, input, variables, providerId: config.provider }),
+    model: await nodeModel({
+      model: config.model,
+      context,
+      input,
+      variables,
+      providerId: config.provider,
+    }),
   };
 }
 
@@ -46,6 +52,7 @@ async function runClassifyNode(
     signal,
   });
   const branch = category === OTHER_CATEGORY ? OTHER_CATEGORY : categoryHandle(category);
+
   return { output: input, meta: { ...meta, category, reason, branch }, branch };
 }
 
@@ -65,14 +72,36 @@ async function runAgentNode(
       chromiumPath: CHROMIUM_PATH,
       askApproval: async (message) => {
         const decision = await askPerson(run, message, AGENT_APPROVAL_MINUTES);
-        context.emit({ type: "node-progress", nodeId: node.id, text: decision.approved ? "approved" : "rejected" });
+
+        context.emit({
+          type: "node-progress",
+          nodeId: node.id,
+          text: decision.approved ? "approved" : "rejected",
+        });
         return decision;
       },
     },
     callbacks: {
-      onText: (text) => (variables ? undefined : context.emit({ type: "node-delta", nodeId: node.id, text })),
-      onProgress: (text) => context.emit({ type: "node-progress", nodeId: node.id, text }),
-      onToolCall: (call) => context.emit({ type: "node-tool-call", nodeId: node.id, call }),
+      onText: (text) =>
+        variables
+          ? undefined
+          : context.emit({
+              type: "node-delta",
+              nodeId: node.id,
+              text,
+            }),
+      onProgress: (text) =>
+        context.emit({
+          type: "node-progress",
+          nodeId: node.id,
+          text,
+        }),
+      onToolCall: (call) =>
+        context.emit({
+          type: "node-tool-call",
+          nodeId: node.id,
+          call,
+        }),
     },
   });
 
@@ -86,7 +115,13 @@ async function runClaudeNode(
   const { node, context, signal, variables, fill } = run;
   // In "once per item" mode, partial text from several items would interleave, so it isn't streamed.
   const onDelta = (type: "node-delta" | "node-thinking") => (text: string) =>
-    variables ? undefined : context.emit({ type, nodeId: node.id, text });
+    variables
+      ? undefined
+      : context.emit({
+          type,
+          nodeId: node.id,
+          text,
+        });
   const settings = await withModel(config, run);
   const prompt = fill(config.prompt);
   if (!prompt.trim()) {

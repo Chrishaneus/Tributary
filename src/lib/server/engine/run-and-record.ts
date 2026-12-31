@@ -55,7 +55,13 @@ async function runThenKeep({
   signal,
 }: RecordedRun): Promise<RunSummary> {
   const recorder = createRunRecorder(workflow, input, trigger);
-  const summary = await runToCompletion({ workflow, input, signal, observe: recorder.observe });
+  const summary = await runToCompletion({
+    workflow,
+    input,
+    signal,
+    observe: recorder.observe,
+  });
+
   await keepRun(recorder);
 
   return summary;

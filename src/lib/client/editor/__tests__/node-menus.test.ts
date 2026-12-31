@@ -13,7 +13,11 @@ function fakeContext(
   kind: NodeKind,
   config: object = {},
 ) {
-  const node = makeNode(kind, { x: 0, y: 0 });
+  const node = makeNode(kind, {
+    x: 0,
+    y: 0,
+  });
+
   node.data = { ...node.data, config: { ...node.data.config, ...config } } as typeof node.data;
   const context: NodeMenuContext = {
     node,
@@ -48,6 +52,7 @@ function find(
         return inner;
       }
     }
+
     if (
       "label" in entry &&
       entry.label === label &&
@@ -56,6 +61,7 @@ function find(
       return entry;
     }
   }
+
   return undefined;
 }
 
@@ -76,7 +82,11 @@ describe("node menus", () => {
   it("changes a Claude node's effort and switches web search on", () => {
     const context = fakeContext("claude");
     const effort = find(ownEntries(context), "Effort");
-    expect(effort).toMatchObject({ type: "radio", value: "medium" });
+
+    expect(effort).toMatchObject({
+      type: "radio",
+      value: "medium",
+    });
     if (effort?.type === "radio") {
       effort.set("high");
     }
@@ -85,12 +95,14 @@ describe("node menus", () => {
     if (search?.type === "checkbox") {
       search.toggle(true);
     }
+
     expect(context.updateConfig).toHaveBeenCalledWith({ effort: "high" });
     expect(context.updateConfig).toHaveBeenCalledWith({ webSearch: true });
   });
 
   it("offers the workflow default first, marked when the node follows it", () => {
     const model = find(ownEntries(fakeContext("classify")), "Model");
+
     expect(model?.type === "radio" && model.value).toBe("");
     expect(model?.type === "radio" && model.options[0]).toEqual({
       value: "",
@@ -110,10 +122,15 @@ describe("node menus", () => {
   it("switches an Agent's tools", () => {
     const context = fakeContext("agent", { gitTool: false });
     const git = find(ownEntries(context), "Read GitHub, GitLab and Phabricator");
-    expect(git).toMatchObject({ type: "checkbox", checked: false });
+
+    expect(git).toMatchObject({
+      type: "checkbox",
+      checked: false,
+    });
     if (git?.type === "checkbox") {
       git.toggle(true);
     }
+
     expect(context.updateConfig).toHaveBeenCalledWith({ gitTool: true });
   });
 
@@ -123,6 +140,7 @@ describe("node menus", () => {
     if (swap?.type === "action") {
       swap.run();
     }
+
     expect(ifContext.swapOutputs).toHaveBeenCalledWith("true", "false");
 
     const switchContext = fakeContext("switch");
@@ -130,16 +148,19 @@ describe("node menus", () => {
     if (edit?.type === "action") {
       edit.run();
     }
+
     expect(switchContext.openSettings).toHaveBeenCalledWith("cases");
   });
 
   it("opens web addresses only when they're complete", () => {
     const ready = fakeContext("http", { url: "https://example.com/api" });
     const open = find(ownEntries(ready), "Open URL");
+
     expect(open).toMatchObject({ disabled: false });
     if (open?.type === "action") {
       open.run();
     }
+
     expect(ready.openUrl).toHaveBeenCalledWith("https://example.com/api");
 
     expect(find(ownEntries(fakeContext("http", { url: "https://{{secret.HOST}}/x" })), "Open URL")).toMatchObject({
@@ -156,6 +177,7 @@ describe("node menus", () => {
     if (open?.type === "action") {
       open.run();
     }
+
     expect(context.openWorkflow).toHaveBeenCalledWith("wf-1");
     expect(find(ownEntries(fakeContext("call", { workflowId: "" })), "Open the called workflow")).toMatchObject({
       disabled: "Pick a saved workflow first",
@@ -168,9 +190,11 @@ describe("node menus", () => {
     if (output.type === "action") {
       await output.run();
     }
+
     if (id.type === "action") {
       await id.run();
     }
+
     expect(context.copyText).toHaveBeenCalledWith("hello", "the output");
     expect(context.copyText).toHaveBeenCalledWith(context.node.id, `the id ${context.node.id}`);
     expect(commonEntries(fakeContext("template"))[0]).toMatchObject({ disabled: "It hasn't run yet" });
@@ -192,25 +216,59 @@ describe("curlCommand", () => {
   });
 
   it("leaves out headers that aren't valid JSON, and the body of a GET", () => {
-    const command = curlCommand({ ...NODE_DEFAULTS.http.config, url: "https://x.test", headers: "{oops", body: "b" });
+    const command = curlCommand({
+      ...NODE_DEFAULTS.http.config,
+      url: "https://x.test",
+      headers: "{oops",
+      body: "b",
+    });
     expect(command).toBe("curl 'https://x.test'");
   });
 });
 
 describe("repositoryUrl", () => {
   const git = NODE_DEFAULTS.git.config;
+
   it("points at GitHub, GitLab, or the node's own GitLab server", () => {
-    expect(repositoryUrl({ ...git, provider: "github", repo: "owner/name" })).toBe("https://github.com/owner/name");
-    expect(repositoryUrl({ ...git, provider: "gitlab", repo: "g/p", baseUrl: "" })).toBe("https://gitlab.com/g/p");
-    expect(repositoryUrl({ ...git, provider: "gitlab", repo: "g/p", baseUrl: "https://git.example.com/" })).toBe(
-      "https://git.example.com/g/p",
-    );
-    expect(repositoryUrl({ ...git, repo: "" })).toBe("");
+    expect(
+      repositoryUrl({
+        ...git,
+        provider: "github",
+        repo: "owner/name",
+      }),
+    ).toBe("https://github.com/owner/name");
+    expect(
+      repositoryUrl({
+        ...git,
+        provider: "gitlab",
+        repo: "g/p",
+        baseUrl: "",
+      }),
+    ).toBe("https://gitlab.com/g/p");
+    expect(
+      repositoryUrl({
+        ...git,
+        provider: "gitlab",
+        repo: "g/p",
+        baseUrl: "https://git.example.com/",
+      }),
+    ).toBe("https://git.example.com/g/p");
+    expect(
+      repositoryUrl({
+        ...git,
+        repo: "",
+      }),
+    ).toBe("");
 
     // Self-hosted GitLab's API URL points at /api/v4; the web pages don't.
-    expect(repositoryUrl({ ...git, provider: "gitlab", repo: "g/p", baseUrl: "https://git.example.com/api/v4" })).toBe(
-      "https://git.example.com/g/p",
-    );
+    expect(
+      repositoryUrl({
+        ...git,
+        provider: "gitlab",
+        repo: "g/p",
+        baseUrl: "https://git.example.com/api/v4",
+      }),
+    ).toBe("https://git.example.com/g/p");
   });
 
   it("opens the task or revision on Phabricator, or else the server", () => {
@@ -220,10 +278,34 @@ describe("repositoryUrl", () => {
       repo: "",
       baseUrl: "https://phab.example.com/api/",
     };
-    expect(repositoryUrl({ ...phabricator, action: "get-pr", number: "34" })).toBe("https://phab.example.com/D34");
-    expect(repositoryUrl({ ...phabricator, action: "comment", number: "t12" })).toBe("https://phab.example.com/T12");
-    expect(repositoryUrl({ ...phabricator, action: "list-issues", number: "" })).toBe("https://phab.example.com");
-    expect(repositoryUrl({ ...phabricator, baseUrl: "" })).toBe("");
+
+    expect(
+      repositoryUrl({
+        ...phabricator,
+        action: "get-pr",
+        number: "34",
+      }),
+    ).toBe("https://phab.example.com/D34");
+    expect(
+      repositoryUrl({
+        ...phabricator,
+        action: "comment",
+        number: "t12",
+      }),
+    ).toBe("https://phab.example.com/T12");
+    expect(
+      repositoryUrl({
+        ...phabricator,
+        action: "list-issues",
+        number: "",
+      }),
+    ).toBe("https://phab.example.com");
+    expect(
+      repositoryUrl({
+        ...phabricator,
+        baseUrl: "",
+      }),
+    ).toBe("");
   });
 
   it("sends a test message from Slack, Discord, Teams and Email nodes after asking where it goes", async () => {
@@ -241,6 +323,7 @@ describe("repositoryUrl", () => {
 
     // Saying no sends nothing.
     const teams = fakeContext("teams", { webhookSecret: "TEAMS" });
+
     vi.mocked(teams.confirm).mockReturnValue(false);
 
     const teamsSend = find(ownEntries(teams), "Send a test message…");
@@ -256,12 +339,27 @@ describe("repositoryUrl", () => {
     });
 
     const email = (config: object) => find(ownEntries(fakeContext("email", config)), "Send a test message…");
-    expect(email({ smtpSecret: "SMTP", to: "{{input}}" })).toMatchObject({
+
+    expect(
+      email({
+        smtpSecret: "SMTP",
+        to: "{{input}}",
+      }),
+    ).toMatchObject({
       disabled: expect.stringContaining("placeholders"),
     });
-    expect(email({ smtpSecret: "", to: "a@b.example" })).toMatchObject({ disabled: expect.stringContaining("SMTP") });
+    expect(
+      email({
+        smtpSecret: "",
+        to: "a@b.example",
+      }),
+    ).toMatchObject({ disabled: expect.stringContaining("SMTP") });
 
-    const ok = email({ smtpSecret: "SMTP", to: "a@b.example" });
+    const ok = email({
+      smtpSecret: "SMTP",
+      to: "a@b.example",
+    });
+
     expect(ok).toMatchObject({ disabled: false });
   });
 });

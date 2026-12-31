@@ -35,5 +35,6 @@ export function chooseBranch(
   const matched = config.cases.find((candidate) =>
     config.mode === "equals" ? value === fold(candidate.trim()) : value.includes(fold(candidate)),
   );
+
   return matched === undefined ? { branch: DEFAULT_BRANCH, matched: null } : { branch: caseHandle(matched), matched };
 }

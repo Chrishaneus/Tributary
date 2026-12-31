@@ -13,6 +13,7 @@ async function withValidId<T>(action: () => Promise<T>): Promise<T> {
     if (failure instanceof InvalidIdError) {
       error(400, failure.message);
     }
+
     throw failure;
   }
 }
@@ -23,6 +24,7 @@ export const GET: RequestHandler = ({ params }) =>
     if (!workflow) {
       error(404, "Workflow not found");
     }
+
     return json(workflow);
   });
 
@@ -40,6 +42,7 @@ export const PUT: RequestHandler = async ({
       id: params.id,
       ...(existing?.webhook ? { webhook: existing.webhook } : {}),
     });
+
     syncSchedule(saved);
 
     return json(saved);

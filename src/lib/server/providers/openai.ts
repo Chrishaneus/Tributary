@@ -33,6 +33,7 @@ function strictable(schema: unknown): boolean {
     if (Array.isArray(entry)) {
       return entry.every(strictable);
     }
+
     return typeof entry === "object" ? strictable(entry) : true;
   });
 }
@@ -41,7 +42,10 @@ function messagesFor(request: ChatRequest): unknown[] {
   const out: unknown[] = request.system.trim() ? [{ role: "system", content: request.system }] : [];
   for (const message of request.messages) {
     if (message.role === "user") {
-      out.push({ role: "user", content: message.text });
+      out.push({
+        role: "user",
+        content: message.text,
+      });
     } else if (message.role === "assistant") {
       out.push(
         message.raw ?? {
@@ -60,7 +64,11 @@ function messagesFor(request: ChatRequest): unknown[] {
       );
     } else {
       for (const result of message.results) {
-        out.push({ role: "tool", tool_call_id: result.id, content: result.content });
+        out.push({
+          role: "tool",
+          tool_call_id: result.id,
+          content: result.content,
+        });
       }
     }
   }
@@ -75,9 +83,11 @@ function stopReason(
   if (finish === "length") {
     return "max_tokens";
   }
+
   if (finish === "content_filter") {
     return "refusal";
   }
+
   return usesTools ? "tool_use" : "end_turn";
 }
 
@@ -194,6 +204,7 @@ async function readReply({
     if (!chunk) {
       return;
     }
+
     if (chunk.error) {
       throw new Error(`${name(provider)}: ${chunk.error.message ?? "the stream failed"}`);
     }
@@ -222,9 +233,11 @@ async function readReply({
       if (call.id) {
         entry.id = call.id;
       }
+
       if (call.function?.name) {
         entry.name += call.function.name;
       }
+
       if (call.function?.arguments) {
         entry.args += call.function.arguments;
       }
@@ -236,6 +249,7 @@ async function readReply({
   });
 
   const toolCalls = toolCallsFrom(calls);
+
   return { text, toolCalls, stop: stopReason(finish, toolCalls.length > 0), usage, model };
 }
 
@@ -253,14 +267,24 @@ export async function chatOpenAI({
   const url = `${base(provider)}/chat/completions`;
   const response = await guardedFetch(
     url,
-    { method: "POST", headers: headers(provider), body: JSON.stringify(requestBody(request, url)), signal },
+    {
+      method: "POST",
+      headers: headers(provider),
+      body: JSON.stringify(requestBody(request, url)),
+      signal,
+    },
     PROVIDER_POLICY,
   );
   if (!response.ok) {
     throw await failure(response, name(provider));
   }
 
-  return readReply({ response, provider, requestedModel: request.model, onText });
+  return readReply({
+    response,
+    provider,
+    requestedModel: request.model,
+    onText,
+  });
 }
 
 /** Model ids the server offers for chat (embedding, speech and image models are left out). */
@@ -270,7 +294,11 @@ export async function listOpenAIModels(
 ): Promise<string[]> {
   const response = await guardedFetch(
     `${base(provider)}/models`,
-    { method: "GET", headers: headers(provider), signal },
+    {
+      method: "GET",
+      headers: headers(provider),
+      signal,
+    },
     PROVIDER_POLICY,
   );
   if (!response.ok) {
@@ -278,6 +306,7 @@ export async function listOpenAIModels(
   }
 
   const data = (await response.json()) as { data?: { id: string }[] };
+
   return (data.data ?? []).map((model) => model.id);
 }
 
@@ -303,7 +332,15 @@ export async function embedOpenAI({
 }> {
   const response = await guardedFetch(
     `${base(provider)}/embeddings`,
-    { method: "POST", headers: headers(provider), body: JSON.stringify({ model, input: texts }), signal },
+    {
+      method: "POST",
+      headers: headers(provider),
+      body: JSON.stringify({
+        model,
+        input: texts,
+      }),
+      signal,
+    },
     PROVIDER_POLICY,
   );
   if (!response.ok) {

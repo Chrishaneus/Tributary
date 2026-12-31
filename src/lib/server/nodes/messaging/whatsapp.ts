@@ -61,6 +61,7 @@ export async function runWhatsApp({
     while (values.length && !values[values.length - 1]) {
       values.pop();
     }
+
     message = {
       type: "template",
       template: {
@@ -91,7 +92,12 @@ export async function runWhatsApp({
     {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to, ...message }),
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to,
+        ...message,
+      }),
       signal,
     },
     policy,
@@ -110,10 +116,22 @@ export async function runWhatsApp({
 
     const detail = error?.error_data?.details ?? errorDetail(reply);
     const hint = error?.code !== undefined ? HINTS[error.code] : undefined;
+
     throw new Error(`WhatsApp refused the message (${response.status}): ${detail}${hint ? ` ${hint}` : ""}`);
   }
 
   const id = (data.messages as { id: string }[] | undefined)?.[0]?.id;
   const whatsAppId = (data.contacts as { wa_id: string }[] | undefined)?.[0]?.wa_id ?? to;
-  return { text: JSON.stringify({ messageId: id, to: whatsAppId }, null, 2), meta: { to: whatsAppId, messageId: id } };
+
+  return {
+    text: JSON.stringify(
+      {
+        messageId: id,
+        to: whatsAppId,
+      },
+      null,
+      2,
+    ),
+    meta: { to: whatsAppId, messageId: id },
+  };
 }

@@ -17,6 +17,7 @@ function resultText(value: unknown): string {
   if (value === undefined || value === null) {
     return "";
   }
+
   return typeof value === "string" ? value : JSON.stringify(value, null, 2);
 }
 
@@ -32,6 +33,7 @@ export async function runCode(
 ): Promise<TextResult> {
   const QuickJS = await (engine ??= newQuickJSWASMModuleFromVariant(engineFile));
   const runtime = QuickJS.newRuntime();
+
   runtime.setMemoryLimit(MEMORY_LIMIT_MB * 1024 * 1024);
   runtime.setMaxStackSize(STACK_LIMIT_BYTES);
   runtime.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + timeoutSeconds * 1000));
@@ -41,6 +43,7 @@ export async function runCode(
 
   try {
     const rawInput = context.newString(input);
+
     context.setProp(context.global, "__input", rawInput);
     rawInput.dispose();
 
@@ -90,6 +93,7 @@ ${source}
     }
 
     const value = context.dump(result.value) as unknown;
+
     result.value.dispose();
 
     return { text: resultText(value), meta: logs.length ? { logs } : {} };
@@ -112,6 +116,7 @@ function describe(
   if (typeof error === "string") {
     return error;
   }
+
   if (error.message === "interrupted") {
     return `The code ran longer than ${timeoutSeconds} seconds and was stopped.`;
   }

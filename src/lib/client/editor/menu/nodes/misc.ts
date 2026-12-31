@@ -33,6 +33,7 @@ export const waitItems: NodeMenuItems<"wait"> = (context) => {
   const options = DURATIONS.some((duration) => duration.value === value)
     ? DURATIONS
     : [...DURATIONS, { value, label: `${value} seconds` }];
+
   return [
     {
       type: "submenu",

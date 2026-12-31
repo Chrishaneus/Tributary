@@ -10,10 +10,12 @@ export function parseDate(text: string): Date {
   if (/^\d{9,13}$/.test(value)) {
     return new Date(value.length > 10 ? Number(value) : Number(value) * 1000);
   }
+
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     throw new Error(`"${value.slice(0, 60)}" isn't a date this node can read.`);
   }
+
   return date;
 }
 
@@ -24,9 +26,11 @@ function shift(
 ): Date {
   if (unit === "months") {
     const shifted = new Date(date);
+
     shifted.setUTCMonth(shifted.getUTCMonth() + amount);
     return shifted;
   }
+
   return new Date(date.getTime() + amount * UNIT_MS[unit]);
 }
 
@@ -42,13 +46,26 @@ function format(
     case "unix":
       return String(Math.floor(date.getTime() / 1000));
     case "date":
-      return new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: zone }).format(date);
+      return new Intl.DateTimeFormat(locale, {
+        dateStyle: "long",
+        timeZone: zone,
+      }).format(date);
     case "time":
-      return new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: zone }).format(date);
+      return new Intl.DateTimeFormat(locale, {
+        timeStyle: "short",
+        timeZone: zone,
+      }).format(date);
     case "datetime":
-      return new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short", timeZone: zone }).format(date);
+      return new Intl.DateTimeFormat(locale, {
+        dateStyle: "long",
+        timeStyle: "short",
+        timeZone: zone,
+      }).format(date);
     case "weekday":
-      return new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: zone }).format(date);
+      return new Intl.DateTimeFormat(locale, {
+        weekday: "long",
+        timeZone: zone,
+      }).format(date);
   }
 }
 
@@ -78,5 +95,6 @@ export function dateTime(
   if (config.shiftAmount) {
     date = shift(date, config.shiftAmount, config.shiftUnit);
   }
+
   return { output: format(date, config), meta: { iso: date.toISOString() } };
 }

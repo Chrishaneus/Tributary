@@ -28,6 +28,7 @@
     void refreshKey;
     load();
     const timer = setInterval(load, POLL_MS);
+
     return () => clearInterval(timer);
   });
 

@@ -26,6 +26,7 @@
   async function load() {
     try {
       const response = await api.getMcpServerSettings();
+
       servers = response.servers;
       file = response.file;
       canEdit = response.canEdit;
@@ -70,6 +71,7 @@
       if (previousName) {
         delete tests[previousName];
       }
+
       await load();
       mcpServersChanged();
     } catch (error) {
@@ -83,6 +85,7 @@
     if (!confirm(`Remove the MCP server "${name}"? Nodes that use it will stop working.`)) {
       return;
     }
+
     try {
       await api.removeMcpServer(name);
       delete tests[name];
@@ -156,6 +159,7 @@
       const { tools } = await listing;
       const names = tools.map((tool) => tool.name).join(", ");
       const count = `${tools.length} ${tools.length === 1 ? "tool" : "tools"}`;
+
       return { busy: false, ok: true, text: `Connected: ${count}${names ? ` (${names})` : ""}.` };
     } catch (error) {
       return { busy: false, ok: false, text: (error as Error).message };
@@ -173,6 +177,7 @@
   /** Servers whose sign-in is being waited for. */
   let signingIn = $state<Record<string, boolean>>({});
   let destroyed = false;
+
   onDestroy(() => (destroyed = true));
 
   /**
@@ -185,6 +190,7 @@
     if (tab) {
       tab.opener = null;
     }
+
     tests[name] = { busy: true };
 
     try {

@@ -34,6 +34,7 @@ export async function readLimited(
   if (bytes.byteLength > MAX_OBJECT_BYTES) {
     throw new Error(`${what} is larger than 5 MB.`);
   }
+
   if (bytes.includes(0)) {
     throw new Error(`${what} isn't text (it looks like a binary file).`);
   }
@@ -47,6 +48,7 @@ export function checkSize(content: string): number {
   if (bytes > MAX_OBJECT_BYTES) {
     throw new Error("The content is larger than 5 MB.");
   }
+
   return bytes;
 }
 

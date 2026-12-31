@@ -33,7 +33,9 @@ function isOwnFunction(
   if (!FUNCTIONS.has(path.getParentNode(level)?.type)) {
     return false;
   }
+
   const holder = path.getParentNode(level + 1);
+
   return !CALLERS.has(holder?.type) || holder.callee === path.getParentNode(level);
 }
 
@@ -52,10 +54,12 @@ function mustBreak(path) {
     const hasDefault = path.getParentNode(1)?.type === "AssignmentPattern";
     const holder = path.getParentNode(hasDefault ? 2 : 1);
     const parameter = hasDefault ? path.getParentNode(1) : parent;
+
     return Boolean(holder?.params?.includes(parameter)) && isOwnFunction(path, hasDefault ? 2 : 1);
   }
 
   const isCondition = key === "test" && ["IfStatement", "WhileStatement"].includes(parent.type);
+
   return isCondition && countConditions(node) > 2;
 }
 

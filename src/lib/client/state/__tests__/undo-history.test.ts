@@ -4,6 +4,7 @@ import { UndoHistory } from "#lib/client/state/undo-history.svelte.ts";
 describe("UndoHistory", () => {
   it("undoes and redoes recorded states", () => {
     const history = new UndoHistory({ n: 0 });
+
     history.record({ n: 1 });
     history.record({ n: 2 });
     expect(history.undo()).toEqual({ n: 1 });
@@ -15,6 +16,7 @@ describe("UndoHistory", () => {
 
   it("ignores states that didn't change and drops the redo list after a new change", () => {
     const history = new UndoHistory({ n: 0 });
+
     expect(history.record({ n: 0 })).toBe(false);
     history.record({ n: 1 });
     history.undo();
@@ -28,10 +30,12 @@ describe("UndoHistory", () => {
     for (let i = 1; i <= 10; i++) {
       history.record(i);
     }
+
     let steps = 0;
     while (history.undo() !== undefined) {
       steps++;
     }
+
     expect(steps).toBe(3);
   });
 });

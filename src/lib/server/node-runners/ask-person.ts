@@ -20,6 +20,12 @@ export function askPerson(
     details: request,
     timeoutMinutes,
     signal,
-    onWaiting: (approvalId) => context.emit({ type: "node-waiting", nodeId: node.id, approvalId, message }),
+    onWaiting: (approvalId) =>
+      context.emit({
+        type: "node-waiting",
+        nodeId: node.id,
+        approvalId,
+        message,
+      }),
   });
 }

@@ -56,6 +56,7 @@ export class RunSession {
     input: string,
   ) {
     const controller = new AbortController();
+
     this.#abort = controller;
     this.running = true;
     resetRunState(workflow.nodes.map((node) => node.id));
@@ -63,7 +64,12 @@ export class RunSession {
     this.log = [{ time: now(), text: "Run started", kind: "info" }];
 
     try {
-      await runWorkflow({ workflow, input, onEvent: (event) => this.#handle(event), signal: controller.signal });
+      await runWorkflow({
+        workflow,
+        input,
+        onEvent: (event) => this.#handle(event),
+        signal: controller.signal,
+      });
     } catch (error) {
       this.#write(controller.signal.aborted ? "Run cancelled" : (error as Error).message, "error");
     } finally {
@@ -98,6 +104,7 @@ export class RunSession {
 
     this.outputs = record.outputs;
     const missing = Object.keys(record.nodes).filter((id) => !currentNodeIds.includes(id)).length;
+
     this.log = [
       {
         time: timeOf(record.startedAt),
@@ -173,6 +180,7 @@ export class RunSession {
         if (runState[nodeId]?.status === "waiting") {
           this.#update(nodeId, { status: "running" });
         }
+
         this.#write(`${label}: ${event.text}`);
         break;
       case "node-tool-call":
@@ -199,9 +207,11 @@ export class RunSession {
     label: string,
   ) {
     const { input, thinking, toolCalls } = runState[nodeId] ?? {};
+
     runState[nodeId] = { status: "success", input, output, thinking, toolCalls, meta, branch };
 
     const note = truncationNote(meta);
+
     this.#write(`${label} finished${note ? `. ${note}` : ""}`, note ? "error" : "success");
 
     const fallbacks = (meta?.fallbacks ?? []) as {
@@ -223,9 +233,11 @@ export class RunSession {
   ) {
     const { input, toolCalls } = runState[nodeId] ?? {};
     const branch = handled ? { branch: ERROR_BRANCH } : {};
+
     runState[nodeId] = { status: "error", input, toolCalls, output: "", error, ...branch };
 
     const what = handled ? `${label} failed, continuing down its error branch` : label;
+
     this.#write(`${what}: ${error}`, "error");
   }
 

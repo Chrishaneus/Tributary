@@ -14,5 +14,6 @@ export const POST: RequestHandler = async ({ request }) => {
       ? (body as { workflow: unknown }).workflow
       : body;
   const { webhook: _token, ...workflow } = workflowOr400(raw);
+
   return json(workflow);
 };

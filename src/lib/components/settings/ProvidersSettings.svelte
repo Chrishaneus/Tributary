@@ -44,6 +44,7 @@
     if (!fallback) {
       return "default";
     }
+
     return fallback === REFUSAL_FALLBACK_OFF ? "off" : "model";
   });
 
@@ -56,15 +57,19 @@
     if (provider.region) {
       parts.push(`region ${provider.region}`);
     }
+
     if (provider.projectId) {
       parts.push(`project ${provider.projectId}`);
     }
+
     if (provider.resource) {
       parts.push(`resource ${provider.resource}`);
     }
+
     if (provider.baseUrl) {
       parts.push(provider.baseUrl);
     }
+
     if (provider.defaultModel) {
       parts.push(`default model ${provider.defaultModel}`);
     }
@@ -88,7 +93,10 @@
   ): Promise<boolean> {
     error = "";
     try {
-      await api.saveProviders({ default: fallback, providers: next });
+      await api.saveProviders({
+        default: fallback,
+        providers: next,
+      });
       await loadProviders(true);
       return true;
     } catch (failure) {
@@ -121,6 +129,7 @@
   function startEditing(provider: ProviderSummary) {
     pickingModel = false;
     const { builtin: _b, claude: _c, features: _f, ...config } = provider;
+
     draft = { ...config };
     editingId = provider.id;
     extraModelsText = (provider.extraModels ?? []).join("\n");
@@ -152,6 +161,7 @@
       .split("\n")
       .map((model) => model.trim())
       .filter(Boolean);
+
     return { ...draft, ...(models.length ? { extraModels: models } : { extraModels: undefined }) };
   });
 
@@ -168,6 +178,7 @@
     if (!finished || draftProblems.length) {
       return;
     }
+
     const others = custom.filter((provider) => provider.id !== editingId);
     // A renamed provider that was the default stays the default.
     const fallback = editingId && providers.default === editingId ? finished.id : providers.default;
@@ -180,6 +191,7 @@
     if (!confirm(`Remove ${name(provider)}? Nodes that use it will fail until you choose another provider.`)) {
       return;
     }
+
     await save(
       custom.filter((other) => other.id !== provider.id),
       providers.default === provider.id ? "" : providers.default,
@@ -486,7 +498,15 @@
           variant="outline"
           size="sm"
           disabled={draftProblems.length > 0 || testing.__draft}
-          onclick={() => finished && test({ ...finished, id: finished.id || "draft" }, "__draft")}
+          onclick={() =>
+            finished &&
+            test(
+              {
+                ...finished,
+                id: finished.id || "draft",
+              },
+              "__draft",
+            )}
         >
           {testing.__draft ? "Testing…" : "Test"}
         </Button>

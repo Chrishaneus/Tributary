@@ -42,8 +42,10 @@
   let resources = $state<McpResourceInfo[] | null>(null);
   let prompts = $state<McpPromptInfo[] | null>(null);
   let listError = $state("");
+
   $effect(() => {
     const { server, action } = mcp;
+
     void mcpServers.version;
     tools = resources = prompts = null;
     listError = "";
@@ -90,6 +92,7 @@
     if (!mcp.server) {
       return "Pick a server first";
     }
+
     return listError ? "—" : "Loading…";
   });
 
@@ -101,6 +104,7 @@
     if (!list) {
       return waiting;
     }
+
     return list.length ? `Pick a ${one}` : `This server has no ${one}s`;
   }
 
@@ -111,6 +115,7 @@
       params.map((parameter) => {
         if (parameter.type === "string") {
           const value = inputUsed ? "" : "{{input}}";
+
           inputUsed = true;
           return [parameter.name, value];
         }
@@ -118,12 +123,15 @@
         if (parameter.type === "number" || parameter.type === "integer") {
           return [parameter.name, 0];
         }
+
         if (parameter.type === "boolean") {
           return [parameter.name, false];
         }
+
         if (parameter.type === "array") {
           return [parameter.name, []];
         }
+
         if (parameter.type === "object") {
           return [parameter.name, {}];
         }
@@ -162,7 +170,12 @@
           value: server.name,
           label: `${server.name} (${server.type === "stdio" ? "local" : "remote"})`,
         }))}
-        onchange={(server) => set({ server, tool: "", prompt: "" })}
+        onchange={(server) =>
+          set({
+            server,
+            tool: "",
+            prompt: "",
+          })}
       />
     </div>
     <div class="field">

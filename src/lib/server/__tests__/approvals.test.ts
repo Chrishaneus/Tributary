@@ -16,16 +16,30 @@ describe("waitForApproval", () => {
       signal: new AbortController().signal,
       onWaiting: (waitingId) => (id = waitingId),
     });
-    expect(listApprovals()).toEqual([expect.objectContaining({ id, message: "OK?", workflowName: "Flow" })]);
+
+    expect(listApprovals()).toEqual([
+      expect.objectContaining({
+        id,
+        message: "OK?",
+        workflowName: "Flow",
+      }),
+    ]);
     expect(decide(id, true, "  looks good ")).toBe(true);
-    await expect(waiting).resolves.toEqual({ approved: true, note: "looks good" });
+    await expect(waiting).resolves.toEqual({
+      approved: true,
+      note: "looks good",
+    });
     expect(listApprovals()).toEqual([]);
     expect(decide(id, false)).toBe(false);
   });
 
   it("gives up after the timeout", async () => {
     vi.useFakeTimers();
-    const waiting = waitForApproval({ details, timeoutMinutes: 2, signal: new AbortController().signal });
+    const waiting = waitForApproval({
+      details,
+      timeoutMinutes: 2,
+      signal: new AbortController().signal,
+    });
     const outcome = expect(waiting).rejects.toThrow("No one approved or rejected within 2 minutes.");
 
     await vi.advanceTimersByTimeAsync(2 * 60_000);
@@ -35,7 +49,12 @@ describe("waitForApproval", () => {
 
   it("stops waiting when the run is cancelled", async () => {
     const controller = new AbortController();
-    const waiting = waitForApproval({ details, timeoutMinutes: 60, signal: controller.signal });
+    const waiting = waitForApproval({
+      details,
+      timeoutMinutes: 60,
+      signal: controller.signal,
+    });
+
     controller.abort();
     await expect(waiting).rejects.toThrow("Run cancelled.");
     expect(listApprovals()).toEqual([]);
@@ -69,12 +88,14 @@ describe("Approval node", () => {
       report: recorded.emit,
       signal: new AbortController().signal,
     });
+
     await vi.waitFor(() => expect(recorded.events.some((event) => event.type === "node-waiting")).toBe(true));
 
     const waiting = recorded.events.find((event) => event.type === "node-waiting") as {
       approvalId: string;
       message: string;
     };
+
     expect(waiting.message).toBe("Send the report?");
     decide(waiting.approvalId, approved, "note");
     await done;

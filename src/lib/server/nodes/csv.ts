@@ -37,6 +37,7 @@ export function parseCsvRows(
       if (character === "\r" && source[i + 1] === "\n") {
         i++;
       }
+
       row.push(field);
       rows.push(row);
       row = [];
@@ -89,6 +90,7 @@ export function convertCsv(
     const [head = [], ...body] = rows;
     const keys = head.map((name, i) => name.trim() || `column${i + 1}`);
     const items = body.map((cells) => Object.fromEntries(keys.map((name, i) => [name, cells[i] ?? ""])));
+
     return { output: listOutput(items), meta: { rows: items.length, columns: keys } };
   }
 
@@ -108,5 +110,6 @@ export function convertCsv(
     keys.map((key) => csvField(item[key], delimiter)).join(delimiter),
   );
   const head = config.header ? [keys.map((key) => csvField(key, delimiter)).join(delimiter)] : [];
+
   return { output: [...head, ...lines].join("\n"), meta: { rows: lines.length, columns: keys } };
 }

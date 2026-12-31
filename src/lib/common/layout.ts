@@ -13,7 +13,10 @@ export function autoLayout(
 ): Map<string, Point> {
   let order: { id: string }[];
   try {
-    order = topologicalOrder({ nodes: nodes as WorkflowNode[], edges: edges as WorkflowEdge[] });
+    order = topologicalOrder({
+      nodes: nodes as WorkflowNode[],
+      edges: edges as WorkflowEdge[],
+    });
   } catch {
     return new Map(nodes.map((node) => [node.id, node.position]));
   }
@@ -46,6 +49,7 @@ export function autoLayout(
     const sorted = [...ids].sort(
       (first, second) => weight(first) - weight(second) || byId.get(first)!.position.y - byId.get(second)!.position.y,
     );
+
     // Center each column on the same line.
     sorted.forEach((id, i) => row.set(id, i - (sorted.length - 1) / 2));
   }

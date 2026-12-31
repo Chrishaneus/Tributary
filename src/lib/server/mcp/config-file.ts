@@ -46,6 +46,7 @@ async function readRaw(file: string): Promise<Json> {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return {};
     }
+
     throw new McpConfigError(`Couldn't read ${path.basename(file)}: ${(error as Error).message}`);
   }
 
@@ -117,9 +118,11 @@ function restoreHidden(
       if (value !== HIDDEN_VALUE) {
         return [name, value];
       }
+
       if (typeof old[name] !== "string") {
         throw new McpConfigError(`Type the value of the ${what} ${name} again.`);
       }
+
       return [name, old[name]];
     }),
   );
@@ -148,6 +151,7 @@ function checkOAuthApp(app: unknown): McpOAuthApp | undefined {
     if (clientSecret || scope) {
       throw new McpConfigError("Enter the OAuth client ID that goes with the secret or scopes.");
     }
+
     return undefined;
   }
 
@@ -176,6 +180,7 @@ function checkSettings(settings: unknown): McpServerSettings {
     if (!textMap(settings.env)) {
       throw new McpConfigError("The environment variables must be text.");
     }
+
     if (settings.cwd !== undefined && typeof settings.cwd !== "string") {
       throw new McpConfigError("The folder must be text.");
     }
@@ -200,6 +205,7 @@ function checkSettings(settings: unknown): McpServerSettings {
     }
 
     const oauth = checkOAuthApp(settings.oauth);
+
     return {
       name: settings.name,
       type: "http",
@@ -234,6 +240,7 @@ function oauthEntry(
     if (typeof old.clientSecret !== "string" || old.clientId !== app.clientId) {
       throw new McpConfigError("Type the OAuth client secret again.");
     }
+
     clientSecret = old.clientSecret;
   }
 
@@ -250,6 +257,7 @@ function serversOf(raw: Json): Json {
   if (raw.mcpServers !== undefined && !isObject(raw.mcpServers)) {
     throw new McpConfigError("The file's \"mcpServers\" isn't an object; fix the file first.");
   }
+
   return (raw.mcpServers as Json | undefined) ?? {};
 }
 
@@ -269,6 +277,7 @@ function entryFor(
   const before = previousName !== undefined && isObject(servers[previousName]) ? servers[previousName] : {};
   const kept = Object.fromEntries(Object.entries(before).filter(([key]) => !MANAGED.includes(key)));
   const oauth = settings.type === "http" ? oauthEntry(settings.oauth, before.oauth) : undefined;
+
   return settings.type === "stdio"
     ? {
         ...kept,
@@ -299,6 +308,7 @@ export async function draftServer(
 ): Promise<McpServerConfig> {
   const settings = checkSettings(input);
   const entry = entryFor(settings, serversOf(await readRaw(configPath())), previousName);
+
   return parseConfig({ mcpServers: { [settings.name]: entry } })[settings.name];
 }
 
@@ -335,8 +345,14 @@ export async function saveServer(
   }
 
   // The whole file must still be one this app can use.
-  parseConfig({ ...raw, mcpServers: next });
-  await writeRaw(file, { ...raw, mcpServers: next });
+  parseConfig({
+    ...raw,
+    mcpServers: next,
+  });
+  await writeRaw(file, {
+    ...raw,
+    mcpServers: next,
+  });
 
   return (await readServerSettings()).find((server) => server.name === settings.name)!;
 }
@@ -351,7 +367,11 @@ export async function removeServer(name: string): Promise<void> {
   }
 
   const { [name]: _removed, ...rest } = servers;
-  await writeRaw(file, { ...raw, mcpServers: rest });
+
+  await writeRaw(file, {
+    ...raw,
+    mcpServers: rest,
+  });
 }
 
 /** A Host header that names this machine: localhost, 127.x.x.x or [::1], with or without a port. */
@@ -369,5 +389,6 @@ export function mayChangeServers(
   if (passwordSet) {
     return true;
   }
+
   return LOOPBACK_HOST.test(host ?? "");
 }

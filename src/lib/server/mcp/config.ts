@@ -19,6 +19,7 @@ export function configPath(): string {
   if (process.env.MCP_CONFIG) {
     return path.resolve(process.env.MCP_CONFIG);
   }
+
   return path.join(path.dirname(path.resolve(process.env.WORKFLOWS_DIR || "data/workflows")), "mcp.json");
 }
 
@@ -34,9 +35,11 @@ function textMap(
   if (value === undefined) {
     return {};
   }
+
   if (!isObject(value) || !Object.values(value).every((text) => typeof text === "string")) {
     throw new McpConfigError(`${field} must be an object of text values.`);
   }
+
   return value as Record<string, string>;
 }
 
@@ -47,6 +50,7 @@ function oauthApp(
   if (value === undefined) {
     return undefined;
   }
+
   if (!isObject(value)) {
     throw new McpConfigError(`${field} must be an object.`);
   }
@@ -62,6 +66,7 @@ function oauthApp(
     if (value.clientSecret || (value.scope as string | undefined)?.trim()) {
       throw new McpConfigError(`${field}.clientId must be the client ID of the app registered with the server.`);
     }
+
     return undefined;
   }
 
@@ -99,6 +104,7 @@ export function parseConfig(raw: unknown): Record<string, McpServerConfig> {
       }
 
       const oauth = oauthApp(value.oauth, `${field}.oauth`);
+
       servers[name] = {
         type: "http",
         url: value.url,
@@ -166,6 +172,7 @@ export async function loadServers(): Promise<Record<string, McpServerConfig>> {
   }
 
   const servers = parseConfig(raw);
+
   cache = { file, mtimeMs, servers };
 
   return servers;

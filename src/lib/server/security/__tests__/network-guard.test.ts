@@ -40,12 +40,14 @@ describe("assertAllowed", () => {
 
   it("doesn't resolve hostnames when blocking is off", async () => {
     const lookup = vi.fn();
+
     await assertAllowed(new URL("https://example.com"), open, lookup);
     expect(lookup).not.toHaveBeenCalled();
   });
 
   it("limits calls to the allowed hosts and their subdomains", async () => {
     const policy = { blockPrivate: false, allowedHosts: ["example.com"] };
+
     await expect(assertAllowed(new URL("https://api.example.com/x"), policy)).resolves.toBeUndefined();
     await expect(assertAllowed(new URL("https://example.com.evil.test"), policy)).rejects.toThrow(/HTTP_ALLOWED_HOSTS/);
   });
@@ -57,12 +59,24 @@ describe("guardedFetch", () => {
   const redirect = (
     location: string,
     status = 302,
-  ) => new Response(null, { status, headers: { location } });
+  ) =>
+    new Response(null, {
+      status,
+      headers: { location },
+    });
 
   it("checks every redirect hop", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(redirect("http://169.254.169.254/"));
     await expect(
-      guardedFetch("https://ok.test/", { method: "GET", headers: {}, signal: new AbortController().signal }, open),
+      guardedFetch(
+        "https://ok.test/",
+        {
+          method: "GET",
+          headers: {},
+          signal: new AbortController().signal,
+        },
+        open,
+      ),
     ).rejects.toThrow(/link-local/);
   });
 
@@ -85,6 +99,7 @@ describe("guardedFetch", () => {
 
     expect(await response.text()).toBe("done");
     const second = fetchMock.mock.calls[1][1]!;
+
     expect(second.method).toBe("GET");
     expect(second.body).toBeUndefined();
     expect(second.headers).toEqual({ Accept: "text/plain" });
@@ -93,7 +108,15 @@ describe("guardedFetch", () => {
   it("stops after too many redirects", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => redirect("https://loop.test/"));
     await expect(
-      guardedFetch("https://loop.test/", { method: "GET", headers: {}, signal: new AbortController().signal }, open),
+      guardedFetch(
+        "https://loop.test/",
+        {
+          method: "GET",
+          headers: {},
+          signal: new AbortController().signal,
+        },
+        open,
+      ),
     ).rejects.toThrow(/after 5 redirects/);
   });
 });

@@ -45,6 +45,7 @@ export async function listModels(): Promise<ModelList> {
   if (MOCK_CLAUDE || signIn() === "claude-login") {
     return { models: BUILTIN_MODELS, source: "builtin" };
   }
+
   if (modelCache && Date.now() - modelCache.at < MODEL_LIST_MAX_AGE_MS) {
     return modelCache.list;
   }

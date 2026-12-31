@@ -86,6 +86,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 function normalize(raw: Record<string, unknown>): Record<string, unknown> {
   const nodes = Array.isArray(raw.nodes) ? raw.nodes : [];
   const edges = Array.isArray(raw.edges) ? raw.edges : [];
+
   return {
     name: raw.name,
     description: raw.description ?? "",
@@ -93,15 +94,18 @@ function normalize(raw: Record<string, unknown>): Record<string, unknown> {
       if (!isObject(node)) {
         return node;
       }
+
       const data = isObject(node.data)
         ? node.data
         : { kind: node.kind, label: node.label, config: node.config, errorBranch: node.errorBranch };
+
       return { id: node.id, position: { x: 0, y: 0 }, data };
     }),
     edges: edges.map((edge, i) => {
       if (!isObject(edge)) {
         return edge;
       }
+
       return {
         id: typeof edge.id === "string" && edge.id ? edge.id : `e${i + 1}`,
         source: edge.source ?? edge.from,
@@ -128,6 +132,7 @@ export function checkGenerated(raw: unknown): {
     if (error instanceof SchemaError) {
       return { problems: [error.message] };
     }
+
     throw error;
   }
 
@@ -157,9 +162,11 @@ function secretsUsed(workflow: Workflow): string[] {
       if (typeof value !== "string") {
         continue;
       }
+
       if (/Secret$/.test(key) && value.trim()) {
         names.add(value.trim());
       }
+
       for (const [, name] of value.matchAll(/\{\{\s*secret\.([A-Za-z0-9_]+)\s*\}\}/g)) {
         names.add(name);
       }
@@ -200,9 +207,14 @@ function reviewNotes(
     if (!isObject(entry) || typeof entry.note !== "string") {
       continue;
     }
+
     const node = byId.get(String(entry.node));
     if (node) {
-      notes.push({ node: node.id, label: node.data.label, note: entry.note });
+      notes.push({
+        node: node.id,
+        label: node.data.label,
+        note: entry.note,
+      });
     }
   }
 
@@ -231,6 +243,7 @@ function layOut(
 ): WorkflowNode[] {
   const laid = autoLayout(workflow.nodes, workflow.edges);
   const kept = new Map(current?.nodes.map((node) => [node.id, node.position]) ?? []);
+
   return workflow.nodes.map((node) => ({ ...node, position: kept.get(node.id) ?? laid.get(node.id) ?? node.position }));
 }
 
@@ -247,6 +260,7 @@ function forModel(workflow: Workflow) {
           ([key, value]) => JSON.stringify(value) !== JSON.stringify(defaults[key]),
         ),
       );
+
       return {
         id: node.id,
         data: {
@@ -286,6 +300,7 @@ function buildPrompt(request: GenerateRequest): string {
     for (const answered of request.answers) {
       parts.push(`Q: ${answered.question}`, `A: ${answered.answer}`);
     }
+
     parts.push("</answers>", "Use these answers; don't ask again.");
   }
 
@@ -306,10 +321,19 @@ function mockReply(request: GenerateRequest): string {
     }
 
     const trigger = changed.nodes.find((node) => node.data.kind === "trigger");
-    changed.nodes.push({ id: "mock-extra", data: { kind: "output", label: "Extra", config: { label: "Extra" } } });
+
+    changed.nodes.push({
+      id: "mock-extra",
+      data: { kind: "output", label: "Extra", config: { label: "Extra" } },
+    });
 
     if (trigger) {
-      changed.edges.push({ id: "mock-extra-edge", source: trigger.id, target: "mock-extra", sourceHandle: null });
+      changed.edges.push({
+        id: "mock-extra-edge",
+        source: trigger.id,
+        target: "mock-extra",
+        sourceHandle: null,
+      });
     }
 
     return JSON.stringify({
@@ -364,6 +388,7 @@ async function ask({
     for (let i = 0; i < text.length; i += 80) {
       onText(text.slice(i, i + 80));
     }
+
     return { text, meta: { mock: true } };
   }
 
@@ -378,7 +403,13 @@ async function ask({
     maxTokens: 32_000,
   };
 
-  return runClaude({ config, prompt, system, onText, signal });
+  return runClaude({
+    config,
+    prompt,
+    system,
+    onText,
+    signal,
+  });
 }
 
 const addUsage = (
@@ -428,7 +459,18 @@ export async function generateWorkflow(
           : `Asking the model to fix ${last.problems.length} problem${last.problems.length === 1 ? "" : "s"} (round ${attempt - 1} of ${MAX_FIXES})…`,
     });
 
-    const answer = await ask({ request, prompt, system, signal, onText: (text) => onEvent({ type: "text", text }) });
+    const answer = await ask({
+      request,
+      prompt,
+      system,
+      signal,
+      onText: (text) =>
+        onEvent({
+          type: "text",
+          text,
+        }),
+    });
+
     meta = addUsage(meta, answer.meta);
 
     let reply: unknown;
@@ -450,6 +492,7 @@ export async function generateWorkflow(
     }
 
     const raw = isObject(reply) && isObject(reply.workflow) ? reply.workflow : reply;
+
     last = { ...checkGenerated(raw), reply: isObject(reply) ? reply : undefined };
     if (!last.problems.length) {
       break;
@@ -469,6 +512,7 @@ export async function generateWorkflow(
   const { schedule: _s, mcp: _m, webhook: _w, id: _id, ...workflow } = last.workflow;
   const nodes = layOut(last.workflow, request.current);
   const known = new Set(secretNames());
+
   return {
     kind: "workflow",
     workflow: { ...workflow, nodes },
@@ -501,6 +545,7 @@ export async function explainWorkflow({
   if (MOCK_CLAUDE) {
     const steps = workflow.nodes.filter((node) => node.data.kind !== "trigger").map((node) => node.data.label);
     const text = `Mock: this workflow runs ${steps.join(", then ") || "nothing yet"}.`;
+
     onText(text);
     return { text, meta: { mock: true } };
   }
@@ -513,7 +558,14 @@ export async function explainWorkflow({
   ].join("\n");
 
   const prompt = `<workflow>\n${JSON.stringify(forModel(workflow))}\n</workflow>`;
-  const answer = await ask({ request: { description: "explain", ...options }, prompt, system, signal, onText });
+  const answer = await ask({
+    request: { description: "explain", ...options },
+    prompt,
+    system,
+    signal,
+    onText,
+  });
+
   return { text: answer.text.trim(), meta: answer.meta };
 }
 
@@ -542,6 +594,11 @@ export async function createFromClient(
 
   const { schedule: _s, mcp: _m, webhook: _w, ...rest } = workflow;
   const id = `wf-${Date.now().toString(36)}${randomBytes(3).toString("hex")}`;
-  const saved = await save({ ...rest, id, nodes: layOut(workflow) });
+  const saved = await save({
+    ...rest,
+    id,
+    nodes: layOut(workflow),
+  });
+
   return { ok: true, workflow: saved };
 }

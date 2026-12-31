@@ -35,5 +35,6 @@ export function signIn(): SignIn {
   if (CLAUDE_SIGN_IN === "api" || CLAUDE_SIGN_IN === "claude-login") {
     return CLAUDE_SIGN_IN;
   }
+
   return hasApiCredentials() || !claudeCodeExecutable() ? "api" : "claude-login";
 }

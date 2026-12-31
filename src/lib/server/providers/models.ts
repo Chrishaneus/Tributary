@@ -51,6 +51,7 @@ export async function listModelsFor(
         ...model,
         ...(model.webTools ? { webTools: webSearch || webFetch } : {}),
       }));
+
       return { models: [...models, ...extra(provider, models)], source: "builtin" };
     }
     case "openai":
@@ -70,7 +71,11 @@ export async function listModelsFor(
         const models =
           provider.kind === "openai" ? await openAIOptions(provider, signal) : await geminiOptions(provider, signal);
         const list: ModelList = { models: [...models, ...extra(provider, models)], source: "api" };
-        cache.set(key, { list, at: Date.now() });
+
+        cache.set(key, {
+          list,
+          at: Date.now(),
+        });
         return list;
       } catch {
         return { models: own, source: "builtin" };
@@ -118,6 +123,7 @@ export async function listEmbeddingModels(
       const { listOpenAIModels } = await import("#lib/server/providers/openai.ts");
       return (await listOpenAIModels(provider, signal)).filter((id) => /embed/i.test(id)).sort();
     }
+
     if (provider.kind === "gemini") {
       const { listGeminiModels } = await import("#lib/server/providers/gemini.ts");
       return (await listGeminiModels(provider, signal))

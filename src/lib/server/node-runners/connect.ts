@@ -25,7 +25,14 @@ async function runHttpNode(
   run: NodeRun,
 ): Promise<NodeResult> {
   const { input, outputs, signal, variables } = run;
-  const result = await runHttp({ config, input, outputs, signal, variables });
+  const result = await runHttp({
+    config,
+    input,
+    outputs,
+    signal,
+    variables,
+  });
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -71,8 +78,14 @@ async function runMcpNode(
     render: fill,
     signal,
     policy: networkPolicy(),
-    onToolCall: (call) => context.emit({ type: "node-tool-call", nodeId: node.id, call }),
+    onToolCall: (call) =>
+      context.emit({
+        type: "node-tool-call",
+        nodeId: node.id,
+        call,
+      }),
   });
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -81,7 +94,13 @@ async function runRssNode(
   run: NodeRun,
 ): Promise<NodeResult> {
   const { signal, fill } = run;
-  const result = await readFeed({ url: fill(config.url), limit: config.limit, signal, policy: networkPolicy() });
+  const result = await readFeed({
+    url: fill(config.url),
+    limit: config.limit,
+    signal,
+    policy: networkPolicy(),
+  });
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -111,7 +130,13 @@ async function runDatabaseNode(
 ): Promise<NodeResult> {
   const { signal, fill } = run;
   const params = parseParams(fill(config.params));
-  const result = await runQuery({ config, params, signal, policy: networkPolicy() });
+  const result = await runQuery({
+    config,
+    params,
+    signal,
+    policy: networkPolicy(),
+  });
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -120,7 +145,13 @@ async function runFileNode(
   run: NodeRun,
 ): Promise<NodeResult> {
   const { input, fill } = run;
-  const result = await runFile({ config, filePath: fill(config.path), content: fill(config.content), input });
+  const result = await runFile({
+    config,
+    filePath: fill(config.path),
+    content: fill(config.content),
+    input,
+  });
+
   return { output: result.text, meta: result.meta };
 }
 

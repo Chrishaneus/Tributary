@@ -98,8 +98,12 @@ export class Documents {
     }
 
     const { category: _category, ...content } = preset;
+
     this.#flash(`Loaded preset "${preset.name}". Save to keep your changes.`);
-    await this.#load({ ...content, id: newWorkflowId() });
+    await this.#load({
+      ...content,
+      id: newWorkflowId(),
+    });
   }
 
   /** Opens a workflow file as a new, unsaved workflow. */
@@ -108,8 +112,13 @@ export class Documents {
       if (!this.#confirmDiscard()) {
         return;
       }
+
       const workflow = await api.importWorkflow(await readJsonFile(file));
-      await this.#load({ ...workflow, id: newWorkflowId() });
+
+      await this.#load({
+        ...workflow,
+        id: newWorkflowId(),
+      });
       this.#flash(`Imported "${workflow.name}". Save to keep it.`);
     } catch (error) {
       this.#flash(`Import failed: ${(error as Error).message}`);
@@ -126,7 +135,10 @@ export class Documents {
       return;
     }
 
-    await this.#load({ ...workflow, id: newWorkflowId() });
+    await this.#load({
+      ...workflow,
+      id: newWorkflowId(),
+    });
     setReview(notes, missingSecrets);
 
     // Marked unsaved, so leaving warns first and a draft keeps it: it cost a model call to make.
@@ -151,6 +163,7 @@ export class Documents {
   /** Opens a copy without the webhook or the MCP offer, and with the schedule off. */
   async #openCopy(workflow: Workflow) {
     const { webhook: _token, mcp: _mcp, schedule, ...content } = workflow;
+
     this.#flash("Opened a copy. Save to keep it.");
     await this.#load({
       ...content,
@@ -169,6 +182,7 @@ export class Documents {
     const sent = this.#unsaved.snapshot();
     try {
       const result = await api.saveWorkflow(this.#workflow.current());
+
       this.#saved = [result, ...this.#saved.filter((workflow) => workflow.id !== result.id)];
       // Another workflow may have been opened, or this one edited, while it was being saved.
       if (this.#isOpen(result)) {
@@ -267,9 +281,11 @@ export class Documents {
     if (!this.#unsaved.confirmDiscard(this.#workflow.meta.name)) {
       return false;
     }
+
     if (hadChanges) {
       this.drafts.changesDiscarded();
     }
+
     return true;
   }
 
@@ -279,6 +295,7 @@ export class Documents {
   ) {
     // Presets come from the page's reactive props; take a plain copy before editing.
     const workflow = $state.snapshot(source) as Workflow;
+
     this.drafts.opening(workflow, { offer: offerDraft });
     this.#workflow.open(workflow);
     clearReview();

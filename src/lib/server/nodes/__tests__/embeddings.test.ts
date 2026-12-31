@@ -3,6 +3,7 @@ import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import type { EmbeddingsConfig } from "#lib/common/types.ts";
 
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));
+
 vi.mock("$app/env/private", () => env);
 
 const { cosine, parseItems, runEmbeddings } = await import("#lib/server/nodes/embeddings.ts");
@@ -46,13 +47,27 @@ describe("Embeddings node", () => {
       });
     };
     const result = await runEmbeddings(
-      config({ provider: "local", topK: 2 }),
-      { query: "pets", items: "taxes\ncats\ndogs" },
+      config({
+        provider: "local",
+        topK: 2,
+      }),
+      {
+        query: "pets",
+        items: "taxes\ncats\ndogs",
+      },
       signal(),
     );
+
     expect(JSON.parse(result.text).map((match: { item: string }) => match.item)).toEqual(["cats", "dogs"]);
-    expect(net.calls[0].json).toEqual({ model: "text-embedding-3-small", input: ["pets"] });
-    expect(result.meta).toMatchObject({ model: "text-embedding-3-small", items: 3, embeddingTokens: 4 });
+    expect(net.calls[0].json).toEqual({
+      model: "text-embedding-3-small",
+      input: ["pets"],
+    });
+    expect(result.meta).toMatchObject({
+      model: "text-embedding-3-small",
+      items: 3,
+      embeddingTokens: 4,
+    });
   });
 
   it("compares a field of JSON objects through Gemini, as a query and documents", async () => {
@@ -66,37 +81,74 @@ describe("Embeddings node", () => {
       { title: "cats", id: 2 },
     ]);
     const result = await runEmbeddings(
-      config({ provider: "gemini", field: "title", topK: 1 }),
-      { query: "pets", items },
+      config({
+        provider: "gemini",
+        field: "title",
+        topK: 1,
+      }),
+      {
+        query: "pets",
+        items,
+      },
       signal(),
     );
+
     expect(JSON.parse(result.text)).toEqual([{ score: expect.any(Number), item: { title: "cats", id: 2 } }]);
 
     const kinds = net.calls.map((call) => (call.json as { requests: { taskType: string }[] }).requests[0].taskType);
+
     expect(kinds).toEqual(["RETRIEVAL_QUERY", "RETRIEVAL_DOCUMENT"]);
   });
 
   it("works without a provider call in mock mode", async () => {
     env.MOCK_CLAUDE = true;
     const result = await runEmbeddings(
-      config({ provider: "local", topK: 1 }),
-      { query: "red apples", items: "blue sky\nred apples today" },
+      config({
+        provider: "local",
+        topK: 1,
+      }),
+      {
+        query: "red apples",
+        items: "blue sky\nred apples today",
+      },
       signal(),
     );
+
     expect(JSON.parse(result.text)[0].item).toBe("red apples today");
     expect(net.calls).toEqual([]);
   });
 
   it("refuses a provider without embeddings, and empty input", async () => {
     await expect(
-      runEmbeddings(config({ provider: "anthropic" }), { query: "q", items: "a" }, signal()),
+      runEmbeddings(
+        config({ provider: "anthropic" }),
+        {
+          query: "q",
+          items: "a",
+        },
+        signal(),
+      ),
     ).rejects.toThrow("doesn't make embeddings");
-    await expect(runEmbeddings(config({ provider: "local" }), { query: " ", items: "a" }, signal())).rejects.toThrow(
-      "The query is empty",
-    );
-    await expect(runEmbeddings(config({ provider: "local" }), { query: "q", items: "\n" }, signal())).rejects.toThrow(
-      "There are no items",
-    );
+    await expect(
+      runEmbeddings(
+        config({ provider: "local" }),
+        {
+          query: " ",
+          items: "a",
+        },
+        signal(),
+      ),
+    ).rejects.toThrow("The query is empty");
+    await expect(
+      runEmbeddings(
+        config({ provider: "local" }),
+        {
+          query: "q",
+          items: "\n",
+        },
+        signal(),
+      ),
+    ).rejects.toThrow("There are no items");
   });
 
   it("reads JSON lists or lines, and scores direction", () => {

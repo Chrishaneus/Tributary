@@ -35,7 +35,14 @@ export const webDigest: Preset = {
         effort: "low",
       },
     }),
-    node({ id: "out", kind: "output", x: COLUMN_WIDTH * 3, y: 0, label: "Digest", config: { label: "Digest" } }),
+    node({
+      id: "out",
+      kind: "output",
+      x: COLUMN_WIDTH * 3,
+      y: 0,
+      label: "Digest",
+      config: { label: "Digest" },
+    }),
   ],
   edges: [edge("trigger", "fetch"), edge("fetch", "digest"), edge("digest", "out")],
 };

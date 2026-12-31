@@ -35,10 +35,14 @@ const workflow = {
 test("serves offered workflows over stdio, as an MCP client starts it", async () => {
   const data = await mkdtemp(path.join(tmpdir(), "tributary-stdio-"));
   const workflows = path.join(data, "workflows");
+
   await mkdir(workflows);
   await writeFile(path.join(workflows, "greet.json"), JSON.stringify(workflow));
 
-  const client = new Client({ name: "e2e", version: "1.0.0" });
+  const client = new Client({
+    name: "e2e",
+    version: "1.0.0",
+  });
   try {
     // Started from another folder, as Claude Desktop would.
     await client.connect(
@@ -57,16 +61,28 @@ test("serves offered workflows over stdio, as an MCP client starts it", async ()
     );
 
     const { tools } = await client.listTools();
+
     expect(tools.map((tool) => tool.name)).toEqual(["get_workflow_format", "create_workflow", "greet"]);
 
-    const result = await client.callTool({ name: "greet", arguments: { input: "Ada" } });
-    expect(result).toMatchObject({ isError: false, content: [{ type: "text", text: "Hello, Ada!" }] });
+    const result = await client.callTool({
+      name: "greet",
+      arguments: { input: "Ada" },
+    });
+
+    expect(result).toMatchObject({
+      isError: false,
+      content: [{ type: "text", text: "Hello, Ada!" }],
+    });
 
     const read = await client.readResource({ uri: "tributary://workflows/greet" });
+
     expect((read.contents[0] as { text: string }).text).toContain("Hello, Ada!");
     await client.ping();
   } finally {
     await client.close();
-    await rm(data, { recursive: true, force: true });
+    await rm(data, {
+      recursive: true,
+      force: true,
+    });
   }
 });

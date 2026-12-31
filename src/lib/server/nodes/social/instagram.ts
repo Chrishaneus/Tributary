@@ -34,7 +34,15 @@ export async function runInstagram({
     url: string,
     init: Parameters<typeof accountCall>[0]["init"],
     what: string,
-  ) => accountCall({ token: page.accessToken, url, init, policy, signal, what });
+  ) =>
+    accountCall({
+      token: page.accessToken,
+      url,
+      init,
+      policy,
+      signal,
+      what,
+    });
 
   if (config.action === "comments") {
     const mediaId = filled.mediaId.trim();
@@ -42,7 +50,10 @@ export async function runInstagram({
       throw new Error("Enter the post's media id.");
     }
 
-    const params = new URLSearchParams({ fields: "id,text,username,timestamp", limit: String(config.limit) });
+    const params = new URLSearchParams({
+      fields: "id,text,username,timestamp",
+      limit: String(config.limit),
+    });
     const { data } = await call(`${GRAPH}/${encodeURIComponent(mediaId)}/comments?${params}`, {}, "Reading comments");
     const comments = ((data.data as Record<string, unknown>[]) ?? []).map((comment) => ({
       id: comment.id,
@@ -100,13 +111,24 @@ export async function runInstagram({
 
   const { data: published } = await call(
     `${GRAPH}/${instagram.id}/media_publish`,
-    { method: "POST", form: { creation_id: creationId } },
+    {
+      method: "POST",
+      form: { creation_id: creationId },
+    },
     "Publishing on Instagram",
   );
   const id = String(published.id);
   const { data: media } = await call(`${GRAPH}/${id}?fields=permalink`, {}, "Reading the new post");
+
   return {
-    text: JSON.stringify({ id, url: media.permalink ?? null }, null, 2),
+    text: JSON.stringify(
+      {
+        id,
+        url: media.permalink ?? null,
+      },
+      null,
+      2,
+    ),
     meta: { account: `@${instagram.username}`, id },
   };
 }

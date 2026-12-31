@@ -5,7 +5,18 @@ import type { AggregateConfig, LimitConfig, SortConfig } from "#lib/common/types
 const sort = (
   patch: Partial<SortConfig>,
   items: unknown[],
-) => JSON.parse(sortItems({ field: "", order: "asc", compareAs: "auto", ...patch }, JSON.stringify(items)).output);
+) =>
+  JSON.parse(
+    sortItems(
+      {
+        field: "",
+        order: "asc",
+        compareAs: "auto",
+        ...patch,
+      },
+      JSON.stringify(items),
+    ).output,
+  );
 
 describe("Sort node", () => {
   it("sorts numbers as numbers and text naturally", () => {
@@ -15,9 +26,15 @@ describe("Sort node", () => {
 
   it("sorts by a field, descending, with missing values last and ties in their original order", () => {
     const issues = [{ id: 1, votes: 3 }, { id: 2 }, { id: 3, votes: 7 }, { id: 4, votes: 3 }];
-    expect(sort({ field: "votes", order: "desc" }, issues).map((issue: { id: number }) => issue.id)).toEqual([
-      3, 1, 4, 2,
-    ]);
+    expect(
+      sort(
+        {
+          field: "votes",
+          order: "desc",
+        },
+        issues,
+      ).map((issue: { id: number }) => issue.id),
+    ).toEqual([3, 1, 4, 2]);
   });
 
   it("sorts dates", () => {
@@ -35,7 +52,17 @@ describe("Sort node", () => {
 
 describe("Limit node", () => {
   const limit = (patch: Partial<LimitConfig>) =>
-    JSON.parse(limitItems({ take: 2, skip: 0, from: "start", ...patch }, JSON.stringify([1, 2, 3, 4, 5])).output);
+    JSON.parse(
+      limitItems(
+        {
+          take: 2,
+          skip: 0,
+          from: "start",
+          ...patch,
+        },
+        JSON.stringify([1, 2, 3, 4, 5]),
+      ).output,
+    );
 
   it("keeps items from the start or the end, keeping their order", () => {
     expect(limit({})).toEqual([1, 2]);
@@ -44,7 +71,12 @@ describe("Limit node", () => {
 
   it("skips items first", () => {
     expect(limit({ skip: 1 })).toEqual([2, 3]);
-    expect(limit({ skip: 1, from: "end" })).toEqual([3, 4]);
+    expect(
+      limit({
+        skip: 1,
+        from: "end",
+      }),
+    ).toEqual([3, 4]);
     expect(limit({ skip: 9 })).toEqual([]);
   });
 });
@@ -58,23 +90,72 @@ describe("Aggregate node", () => {
   ];
 
   const config = (patch: Partial<AggregateConfig>) =>
-    aggregateItems({ operation: "count", field: "", groupBy: "", ...patch }, JSON.stringify(orders)).output;
+    aggregateItems(
+      {
+        operation: "count",
+        field: "",
+        groupBy: "",
+        ...patch,
+      },
+      JSON.stringify(orders),
+    ).output;
 
   it("counts, sums, averages and finds the extremes, skipping values that aren't numbers", () => {
     expect(config({})).toBe("4");
-    expect(config({ operation: "sum", field: "total" })).toBe("17.5");
-    expect(Number(config({ operation: "average", field: "total" }))).toBeCloseTo(17.5 / 3);
-    expect(config({ operation: "min", field: "total" })).toBe("2.5");
-    expect(config({ operation: "max", field: "total" })).toBe("10");
+    expect(
+      config({
+        operation: "sum",
+        field: "total",
+      }),
+    ).toBe("17.5");
+    expect(
+      Number(
+        config({
+          operation: "average",
+          field: "total",
+        }),
+      ),
+    ).toBeCloseTo(17.5 / 3);
+    expect(
+      config({
+        operation: "min",
+        field: "total",
+      }),
+    ).toBe("2.5");
+    expect(
+      config({
+        operation: "max",
+        field: "total",
+      }),
+    ).toBe("10");
   });
 
   it("lists distinct values", () => {
-    expect(JSON.parse(config({ operation: "distinct", field: "customer" }))).toEqual(["ann", "bo", "cy"]);
+    expect(
+      JSON.parse(
+        config({
+          operation: "distinct",
+          field: "customer",
+        }),
+      ),
+    ).toEqual(["ann", "bo", "cy"]);
   });
 
   it("groups by a field", () => {
-    expect(JSON.parse(config({ groupBy: "customer" }))).toEqual({ ann: 2, bo: 1, cy: 1 });
-    expect(JSON.parse(config({ operation: "sum", field: "total", groupBy: "customer" }))).toEqual({
+    expect(JSON.parse(config({ groupBy: "customer" }))).toEqual({
+      ann: 2,
+      bo: 1,
+      cy: 1,
+    });
+    expect(
+      JSON.parse(
+        config({
+          operation: "sum",
+          field: "total",
+          groupBy: "customer",
+        }),
+      ),
+    ).toEqual({
       ann: 15,
       bo: 2.5,
       cy: null,

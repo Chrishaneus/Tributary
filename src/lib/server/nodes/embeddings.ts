@@ -79,6 +79,7 @@ function mockVector(text: string): number[] {
   for (const word of text.toLowerCase().match(/\w+/g) ?? []) {
     vector[createHash("sha256").update(word).digest()[0] % 64] += 1;
   }
+
   return vector;
 }
 
@@ -100,10 +101,16 @@ async function embed({
 }> {
   if (provider.kind === "openai") {
     const { embedOpenAI } = await import("#lib/server/providers/openai.ts");
-    return embedOpenAI({ provider, model, texts, signal });
+    return embedOpenAI({
+      provider,
+      model,
+      texts,
+      signal,
+    });
   }
 
   const { embedGemini } = await import("#lib/server/providers/gemini.ts");
+
   return embedGemini({
     provider,
     model,
@@ -153,8 +160,21 @@ export async function runEmbeddings(
     queryVector = mockVector(query);
     vectors = texts.map(mockVector);
   } else {
-    const queryResult = await embed({ provider, model, texts: [query], kind: "query", signal });
-    const documentResult = await embed({ provider, model, texts, kind: "document", signal });
+    const queryResult = await embed({
+      provider,
+      model,
+      texts: [query],
+      kind: "query",
+      signal,
+    });
+    const documentResult = await embed({
+      provider,
+      model,
+      texts,
+      kind: "document",
+      signal,
+    });
+
     [queryVector] = queryResult.vectors;
     vectors = documentResult.vectors;
     tokens = queryResult.tokens + documentResult.tokens;
@@ -170,6 +190,7 @@ export async function runEmbeddings(
     .map((item, i) => ({ score: Math.round(cosine(queryVector, vectors[i]) * 10_000) / 10_000, item }))
     .sort((first, second) => second.score - first.score)
     .slice(0, config.topK);
+
   return {
     text: JSON.stringify(ranked, null, 2),
     meta: {

@@ -23,7 +23,13 @@ async function runFacebookNode(
 ): Promise<NodeResult> {
   const { signal, fill } = run;
   const filled = { message: fill(config.message), link: fill(config.link), postId: fill(config.postId) };
-  const result = await runFacebook({ config, filled, signal, policy: networkPolicy() });
+  const result = await runFacebook({
+    config,
+    filled,
+    signal,
+    policy: networkPolicy(),
+  });
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -33,7 +39,13 @@ async function runInstagramNode(
 ): Promise<NodeResult> {
   const { signal, fill } = run;
   const filled = { mediaUrl: fill(config.mediaUrl), caption: fill(config.caption), mediaId: fill(config.mediaId) };
-  const result = await runInstagram({ config, filled, signal, policy: networkPolicy() });
+  const result = await runInstagram({
+    config,
+    filled,
+    signal,
+    policy: networkPolicy(),
+  });
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -49,7 +61,13 @@ async function runRedditNode(
     thingId: fill(config.thingId),
   };
 
-  const result = await runReddit({ config, filled, signal, policy: networkPolicy() });
+  const result = await runReddit({
+    config,
+    filled,
+    signal,
+    policy: networkPolicy(),
+  });
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -58,7 +76,13 @@ async function runLinkedInNode(
   run: NodeRun,
 ): Promise<NodeResult> {
   const { signal, fill } = run;
-  const result = await runLinkedIn({ config, filled: { text: fill(config.text) }, signal, policy: networkPolicy() });
+  const result = await runLinkedIn({
+    config,
+    filled: { text: fill(config.text) },
+    signal,
+    policy: networkPolicy(),
+  });
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -88,6 +112,7 @@ async function runXNode(
     signal,
     policy: networkPolicy(),
   });
+
   return { output: result.text, meta: result.meta };
 }
 

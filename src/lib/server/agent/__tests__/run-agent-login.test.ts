@@ -3,10 +3,12 @@ import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import type { AgentConfig } from "#lib/common/types.ts";
 
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: undefined, CLAUDE_SIGN_IN: "claude-login" }));
+
 vi.mock("$app/env/private", () => env);
 
 // A fake Agent SDK. query() calls the first MCP tool the way Claude Code would, then answers.
 const queries: Record<string, unknown>[] = [];
+
 vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
   tool: (
     name: string,
@@ -29,6 +31,7 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
         { tools: { handler: (args: unknown) => Promise<unknown> }[] }
       >;
       const input = { method: "GET", url: "https://example.com/" };
+
       yield {
         type: "assistant",
         parent_tool_use_id: null,
@@ -36,6 +39,7 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
       };
 
       const toolResult = await servers.workflow.tools[0].handler(input);
+
       yield {
         type: "assistant",
         parent_tool_use_id: null,
@@ -57,11 +61,16 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
 
 // The HTTP tool's requests, answered without the network.
 const fetched: string[] = [];
+
 vi.mock("#lib/server/security/network-guard.ts", async (original) => ({
   ...(await original<object>()),
   guardedFetch: async (url: string) => {
     fetched.push(url);
-    return new Response("page body", { status: 200, statusText: "OK", headers: { "content-type": "text/plain" } });
+    return new Response("page body", {
+      status: 200,
+      statusText: "OK",
+      headers: { "content-type": "text/plain" },
+    });
   },
 }));
 
@@ -77,7 +86,13 @@ beforeEach(() => {
 it("runs the node's tools in this app when Claude Code calls them", async () => {
   const progress: string[] = [];
   const { text, meta } = await runAgent({
-    config: config({ httpTool: true, pageTool: false, gitTool: false, webSearch: true, maxTurns: 7 }),
+    config: config({
+      httpTool: true,
+      pageTool: false,
+      gitTool: false,
+      webSearch: true,
+      maxTurns: 7,
+    }),
     task: "the task",
     system: "",
     context: { signal: new AbortController().signal, policy: { blockPrivate: true, allowedHosts: [] } },
@@ -87,14 +102,21 @@ it("runs the node's tools in this app when Claude Code calls them", async () => 
   expect(fetched).toEqual(["https://example.com/"]);
   expect(text).toContain("page body");
   expect(progress).toEqual(["http_request GET https://example.com/"]);
-  expect(meta).toMatchObject({ signIn: "claude-login", toolCalls: [{ name: "http_request", ok: true }] });
-  expect(queries[0]).toMatchObject({ maxTurns: 7, tools: ["WebSearch"] });
+  expect(meta).toMatchObject({
+    signIn: "claude-login",
+    toolCalls: [{ name: "http_request", ok: true }],
+  });
+  expect(queries[0]).toMatchObject({
+    maxTurns: 7,
+    tools: ["WebSearch"],
+  });
 
   const canUseTool = queries[0].canUseTool as (
     name: string,
     input: object,
     options: object,
   ) => Promise<{ behavior: string }>;
+
   expect((await canUseTool("mcp__workflow__http_request", {}, {})).behavior).toBe("allow");
   expect((await canUseTool("Bash", { command: "ls" }, {})).behavior).toBe("deny");
 });

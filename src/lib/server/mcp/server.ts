@@ -87,12 +87,14 @@ export function workflowTools(workflows: Workflow[]): {
     .filter((workflow) => workflow.mcp?.enabled)
     .sort((first, second) => first.name.localeCompare(second.name) || first.id.localeCompare(second.id));
   const taken = new Set<string>([FORMAT_TOOL, CREATE_TOOL]);
+
   return offered.map((workflow) => {
     const base = mcpToolName(workflow.name);
     let name = base;
     for (let suffix = 2; taken.has(name); suffix++) {
       name = `${base.slice(0, 60)}_${suffix}`;
     }
+
     taken.add(name);
     return { name, workflow };
   });
@@ -104,12 +106,15 @@ export function resultText(summary: RunSummary): string {
   if (!summary.ok) {
     return `The workflow failed: ${summary.error ?? "unknown error"}`;
   }
+
   if (entries.length === 0) {
     return "The workflow finished without results.";
   }
+
   if (entries.length === 1) {
     return entries[0][1];
   }
+
   return entries.map(([label, value]) => `## ${label}\n\n${value}`).join("\n\n");
 }
 
@@ -118,6 +123,7 @@ function outcome(ok: boolean | undefined): string {
   if (ok === undefined) {
     return "Didn't finish";
   }
+
   return ok ? "Finished" : "Failed";
 }
 
@@ -143,13 +149,16 @@ export function workflowResourceText(
   }
 
   const when = last.finishedAt ?? last.startedAt;
+
   lines.push(`${outcome(last.ok)} at ${when} (started from ${last.trigger}).`);
   if (last.input) {
     lines.push("", "Input:", "", last.input);
   }
+
   if (last.error) {
     lines.push("", `Error: ${last.error}`);
   }
+
   for (const [label, value] of Object.entries(last.outputs)) {
     lines.push("", `### ${label}`, "", value);
   }
@@ -239,6 +248,7 @@ async function createWorkflow(
   }
 
   const { name, id } = created.workflow;
+
   return textContent(
     `Saved the workflow "${name}" (${id}) in Tributary. The person can open it from the sidebar's saved workflows, review it and run it; it isn't switched on for webhooks, schedules or MCP.`,
     false,
@@ -261,9 +271,11 @@ async function callTool({
   if (typeof name !== "string") {
     return failure(id, INVALID_PARAMS, "params.name must be a tool name.");
   }
+
   if (dependencies.builder && name === FORMAT_TOOL) {
     return result(id, textContent(dependencies.builder.format()));
   }
+
   if (dependencies.builder && name === CREATE_TOOL) {
     return result(id, await createWorkflow(dependencies.builder, args.workflow));
   }
@@ -278,6 +290,7 @@ async function callTool({
   }
 
   const summary = await dependencies.run(tool.workflow, (args.input as string | undefined) ?? "", signal);
+
   return result(id, textContent(resultText(summary), !summary.ok));
 }
 
@@ -311,6 +324,7 @@ async function readResource(
   }
 
   const text = workflowResourceText(tool.name, tool.workflow, await dependencies.lastRun(tool.workflow.id));
+
   return result(id, { contents: [{ uri, mimeType: "text/markdown", text }] });
 }
 
@@ -347,6 +361,7 @@ async function getPrompt(
     `Run the Tributary workflow "${tool.workflow.name}" with the tool \`${tool.name}\`` +
     (typeof input === "string" && input.trim() ? ` and this input:\n\n${input}\n\n` : ". ") +
     "Then show me its result.";
+
   return result(id, {
     description: tool.workflow.description.trim() || undefined,
     messages: [{ role: "user", content: { type: "text", text } }],
@@ -390,7 +405,12 @@ export async function handleMcpMessage(
     case "tools/list":
       return listTools(id, dependencies);
     case "tools/call":
-      return callTool({ id, params, dependencies, signal });
+      return callTool({
+        id,
+        params,
+        dependencies,
+        signal,
+      });
     case "resources/list":
       return listResources(id, dependencies);
     case "resources/templates/list":

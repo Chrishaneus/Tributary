@@ -78,6 +78,7 @@ function checkProviderSettings(
   if (config.webSearch && !provider.features.webSearch) {
     at("error", `${name} doesn't offer web search.`);
   }
+
   if (config.webFetch && !provider.features.webFetch) {
     at("error", `${name} doesn't offer web fetch.`);
   }
@@ -159,7 +160,11 @@ export function checkModels(
       at: (
         severity,
         message,
-      ) => issues.push({ severity, message }),
+      ) =>
+        issues.push({
+          severity,
+          message,
+        }),
       what: "The default model",
     });
   }
@@ -172,7 +177,12 @@ export function checkModels(
     const at: At = (
       severity,
       message,
-    ) => issues.push({ nodeId: node.id, severity, message });
+    ) =>
+      issues.push({
+        nodeId: node.id,
+        severity,
+        message,
+      });
     const { config } = node.data;
     // Workflows saved by older versions may lack some settings.
     const providerId = (config.provider ?? "").trim();
@@ -191,6 +201,7 @@ export function checkModels(
     if (provider) {
       checkProviderSettings(node, provider, at);
     }
+
     const own = String(config.model).trim();
     // A model from a placeholder is checked when the node runs.
     if (hasPlaceholder(own)) {
@@ -211,8 +222,14 @@ export function checkModels(
       list &&
       (own || !claude)
     ) {
-      checkChoice({ id: effective, list, at, what: "The model" });
+      checkChoice({
+        id: effective,
+        list,
+        at,
+        what: "The model",
+      });
     }
+
     const info = list?.models.find((model) => model.id === effective);
     if (info) {
       checkSettings(node, info, at);
@@ -223,7 +240,12 @@ export function checkModels(
       if (fallback === effective) {
         at("warning", "The fallback model is the same as the model, so it won't help.");
       } else if (list) {
-        checkChoice({ id: fallback, list, at, what: "The fallback model" });
+        checkChoice({
+          id: fallback,
+          list,
+          at,
+          what: "The fallback model",
+        });
       }
     }
   }

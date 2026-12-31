@@ -25,6 +25,7 @@ export const POST: RequestHandler = async ({ request }) => {
       typeof body?.previousName === "string" ? body.previousName : undefined,
     );
     const tools = await probeServer(body.server.name, server, networkPolicy());
+
     return json({ tools: tools.map(({ name, description }) => ({ name, description })) });
   } catch (error) {
     const status = error instanceof McpConfigError ? 400 : 502;

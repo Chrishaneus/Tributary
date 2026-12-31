@@ -31,6 +31,7 @@ const PAGE =
 let temporaryFolder: string;
 let server: Server;
 let pageUrl: string;
+
 beforeAll(async () => {
   temporaryFolder = await mkdtemp(path.join(tmpdir(), "presets-"));
   process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
@@ -44,7 +45,10 @@ afterAll(async () => {
   server.close();
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  await rm(temporaryFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, {
+    recursive: true,
+    force: true,
+  });
 });
 
 async function runPreset(
@@ -55,12 +59,17 @@ async function runPreset(
   const request = new Request("http://localhost:3000/api/run", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ workflow: workflow satisfies Workflow, input }),
+    body: JSON.stringify({
+      workflow: workflow satisfies Workflow,
+      input,
+    }),
   });
   const response = await (run.POST as unknown as (event: unknown) => Promise<Response>)({ request });
+
   expect(response.status).toBe(200);
 
   const text = await response.text();
+
   return text
     .split("\n")
     .filter(Boolean)
@@ -83,9 +92,11 @@ describe("every preset", () => {
     const events = await runPreset(preset, input);
 
     const errors = events.filter((event) => event.type === "node-error");
+
     expect(errors, JSON.stringify(errors)).toEqual([]);
 
     const end = events.find((event) => event.type === "run-end") as Extract<RunEvent, { type: "run-end" }>;
+
     expect(end, "the run never ended").toBeDefined();
     expect(end.ok, end.error).toBe(true);
     expect(end.issues ?? []).toEqual([]);
@@ -108,6 +119,7 @@ describe("every preset", () => {
     const preset = PRESETS.find((preset) => preset.id === "preset-web-summary")!;
     const events = await runPreset(preset, pageUrl);
     const fetched = events.find((event) => event.type === "node-end" && event.nodeId === "fetch") as { output: string };
+
     expect(fetched.output).toContain("Tributaries feed rivers.");
   });
 
@@ -118,6 +130,7 @@ describe("every preset", () => {
     const skipped = events
       .filter((event) => event.type === "node-skip")
       .map((event) => (event as { nodeId: string }).nodeId);
+
     expect(skipped).toContain("reply");
     expect(skipped).not.toContain("escalate");
   });

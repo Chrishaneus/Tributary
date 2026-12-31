@@ -59,6 +59,7 @@ test("a node's menu renames it on the canvas", async ({ page }) => {
   await item(page, /^Rename/).click();
 
   const field = page.getByRole("textbox", { name: "Node name" });
+
   await expect(field).toBeFocused();
   await field.fill("Summarise");
   await field.press("Enter");
@@ -138,21 +139,32 @@ test("the keyboard duplicates the selection and opens its menu", async ({ page }
 
 test("a connection's menu inserts a node in it, or deletes it", async ({ page }) => {
   const firstEdge = page.locator(".svelte-flow__edge").first();
-  await firstEdge.click({ button: "right", force: true });
+
+  await firstEdge.click({
+    button: "right",
+    force: true,
+  });
   await expect(menu(page)).toHaveAttribute("aria-label", "Connection menu");
   await page.getByRole("menuitem", { name: "Insert node" }).click();
   await item(page, "Template").click();
   await expect(page.locator(".wf-node")).toHaveCount(4);
   await expect(page.locator(".svelte-flow__edge")).toHaveCount(3);
 
-  await page.locator(".svelte-flow__edge").first().click({ button: "right", force: true });
+  await page.locator(".svelte-flow__edge").first().click({
+    button: "right",
+    force: true,
+  });
   await item(page, "Delete connection").click();
   await expect(page.locator(".svelte-flow__edge")).toHaveCount(2);
 });
 
 test("the canvas menu adds a node where it was opened, pastes there, and selects all", async ({ page }) => {
   const pane = page.locator(".svelte-flow__pane");
-  await pane.click({ button: "right", position: { x: 100, y: 120 } });
+
+  await pane.click({
+    button: "right",
+    position: { x: 100, y: 120 },
+  });
   await expect(menu(page)).toHaveAttribute("aria-label", "Canvas menu");
   await expect(item(page, /^Paste here/)).toBeDisabled();
   await page.getByRole("menuitem", { name: "Add node here" }).click();
@@ -161,19 +173,27 @@ test("the canvas menu adds a node where it was opened, pastes there, and selects
 
   const added = await node(page, "Wait").boundingBox();
   const canvas = await pane.boundingBox();
+
   expect(Math.abs(added!.x - (canvas!.x + 100))).toBeLessThan(30);
   expect(Math.abs(added!.y - (canvas!.y + 120))).toBeLessThan(30);
 
   await node(page, "Wait").click();
   await page.keyboard.press("Control+c");
-  await pane.click({ button: "right", position: { x: 450, y: 120 } });
+  await pane.click({
+    button: "right",
+    position: { x: 450, y: 120 },
+  });
   await item(page, /^Paste here/).click();
   await expect(page.locator(".wf-node")).toHaveCount(5);
 
   const pasted = await node(page, "Wait").last().boundingBox();
+
   expect(Math.abs(pasted!.x - (canvas!.x + 450))).toBeLessThan(30);
 
-  await pane.click({ button: "right", position: { x: 20, y: 20 } });
+  await pane.click({
+    button: "right",
+    position: { x: 20, y: 20 },
+  });
   await item(page, /^Select all/).click();
   await expect(page.locator(".svelte-flow__node.selected")).toHaveCount(5);
 });
@@ -208,17 +228,20 @@ test("every kind of node has a menu, with a section of its own items where it ha
   // It goes through every kind, which takes most of the usual limit even when nothing else runs.
   test.slow();
   const titles = await page.locator(".palette-item strong").allTextContents();
+
   expect(titles.length).toBeGreaterThan(25);
 
   for (const title of titles) {
     await paletteItem(page, title).click();
     const added = page.locator(".svelte-flow__node.selected .wf-node");
+
     await added.click({ button: "right" });
     await expect(menu(page)).toBeVisible();
 
     const heading = menu(page)
       .locator(".menu-heading")
       .filter({ hasText: new RegExp(`^${title}$`) });
+
     await expect(heading, title).toHaveCount(WITH_OWN_ITEMS.includes(title) ? 1 : 0);
 
     // Delete it again, so the canvas doesn't fill up.
@@ -230,10 +253,20 @@ test("every kind of node has a menu, with a section of its own items where it ha
 test("a node's own items change its settings, also from the ⋯ button in its settings", async ({ page }) => {
   await node(page, "Claude").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Effort" }).click();
-  await page.getByRole("menuitemradio", { name: "High", exact: true }).click();
+  await page
+    .getByRole("menuitemradio", {
+      name: "High",
+      exact: true,
+    })
+    .click();
   await node(page, "Claude").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Effort" }).click();
-  await expect(page.getByRole("menuitemradio", { name: "High", exact: true })).toHaveAttribute("aria-checked", "true");
+  await expect(
+    page.getByRole("menuitemradio", {
+      name: "High",
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 
@@ -266,15 +299,18 @@ test("a messaging node sends a test message after asking where it goes", async (
   // The secret isn't set, so nothing is sent: the server says which secret is missing.
   const asked = page.waitForEvent("dialog").then(async (dialog) => {
     const text = dialog.message();
+
     await dialog.accept();
     return text;
   });
+
   await item(page, "Send a test message…").click();
   expect(await asked).toContain("Slack webhook in SECRET_E2E_UNSET_HOOK");
   await expect(page.locator(".status-text")).toContainText("The secret E2E_UNSET_HOOK isn't set");
 
   // Saying no sends nothing.
   let requests = 0;
+
   page.on("request", (request) => request.url().includes("/api/test-message") && requests++);
   page.once("dialog", (dialog) => dialog.dismiss());
   await node(page, "Slack").click({ button: "right" });

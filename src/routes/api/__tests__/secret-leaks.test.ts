@@ -41,6 +41,7 @@ async function bodyOf(request: IncomingMessage) {
   for await (const chunk of request) {
     chunks.push(chunk as Buffer);
   }
+
   return Buffer.concat(chunks).toString();
 }
 
@@ -67,7 +68,13 @@ async function quoteBack(
   ].join(" ");
   if (request.url!.startsWith("/api/") && !request.url!.startsWith("/api/v4")) {
     response.writeHead(200, { "content-type": "application/json" });
-    response.end(JSON.stringify({ result: null, error_code: "ERR-QUOTE", error_info: quoted }));
+    response.end(
+      JSON.stringify({
+        result: null,
+        error_code: "ERR-QUOTE",
+        error_info: quoted,
+      }),
+    );
   } else {
     response.writeHead(request.url!.startsWith("/mcp") ? 500 : 401, { "content-type": "text/plain" });
     response.end(`Refused: ${quoted}`);
@@ -82,6 +89,7 @@ function fakePostgres() {
   return createTcpServer((socket) => {
     let buffer = Buffer.alloc(0);
     let started = false;
+
     socket.on("data", (data) => {
       buffer = Buffer.concat([buffer, Buffer.from(data)]);
 
@@ -93,6 +101,7 @@ function fakePostgres() {
         buffer = buffer.subarray(buffer.readInt32BE(0));
         started = true;
         const askPassword = Buffer.alloc(9);
+
         askPassword.write("R");
         askPassword.writeInt32BE(8, 1);
         askPassword.writeInt32BE(3, 5);
@@ -107,6 +116,7 @@ function fakePostgres() {
       const password = buffer.subarray(5, buffer.readInt32BE(1)).toString();
       const fields = Buffer.from(`SFATAL\0C28P01\0Mpassword "${password}" is wrong\0\0`);
       const head = Buffer.alloc(5);
+
       head.write("E");
       head.writeInt32BE(fields.length + 4, 1);
       socket.end(Buffer.concat([head, fields]));
@@ -124,6 +134,7 @@ beforeAll(async () => {
 
   // Services at a fixed address are sent to the quoting server instead.
   const realFetch = globalThis.fetch;
+
   vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     return realFetch(FIXED_HOSTS.has(url.hostname) ? `${echoUrl}${url.pathname}${url.search}` : input, init);
@@ -229,11 +240,15 @@ afterAll(async () => {
       delete process.env[key];
     }
   }
+
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
   delete process.env.MCP_CONFIG;
   delete process.env.PROVIDERS_CONFIG;
-  await rm(temporaryFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, {
+    recursive: true,
+    force: true,
+  });
 });
 
 /** Hosts of services that can't be pointed elsewhere, whose requests go to the quoting server. */
@@ -384,10 +399,14 @@ const withEcho = (config: Record<string, unknown>) =>
 
 /** Every file under `dir`, as text. */
 async function filesUnder(folder: string): Promise<string> {
-  const entries = await readdir(folder, { recursive: true, withFileTypes: true }).catch(() => []);
+  const entries = await readdir(folder, {
+    recursive: true,
+    withFileTypes: true,
+  }).catch(() => []);
   const texts = await Promise.all(
     entries.filter((entry) => entry.isFile()).map((entry) => readFile(path.join(entry.parentPath, entry.name), "utf8")),
   );
+
   return texts.join("\n");
 }
 
@@ -430,7 +449,12 @@ describe("secrets never leave a run", () => {
     await saveWorkflow(workflow);
     logged.length = 0;
 
-    const response = await call<Response>(run.POST, { request: post({ workflow, input: "hello" }) });
+    const response = await call<Response>(run.POST, {
+      request: post({
+        workflow,
+        input: "hello",
+      }),
+    });
     const streamed = await response.text();
     const events = streamed
       .split("\n")
@@ -439,9 +463,11 @@ describe("secrets never leave a run", () => {
 
     // The node really failed against the server, so the test proves something.
     const end = events.find((event) => event.type === "run-end") as Extract<RunEvent, { type: "run-end" }>;
+
     expect(end.ok, streamed).toBe(false);
 
     const nodeError = events.find((event) => event.type === "node-error") as Extract<RunEvent, { type: "node-error" }>;
+
     expect(nodeError, streamed).toBeDefined();
 
     // Where the server quoted the secret back, it shows as its name instead.
@@ -452,6 +478,7 @@ describe("secrets never leave a run", () => {
         if (kind === "git") {
           return "[the token]";
         }
+
         return /SAS/.test(quoted) ? "[the signature]" : `[secret ${quoted}]`;
       };
       expect(nodeError.error).toContain(label());
@@ -462,6 +489,7 @@ describe("secrets never leave a run", () => {
     // The run as history keeps it, and the history database's files as they are on disk.
     const runs = await listRuns(id);
     const saved = JSON.stringify(await Promise.all(runs.map((run) => getRun(id, run.id))));
+
     expect(saved).toContain(id);
     expect(saved).not.toContain(SENTINEL);
     expect(await filesUnder(process.env.RUNS_DIR!)).not.toContain(SENTINEL);
@@ -499,6 +527,7 @@ describe("secrets never come back from routes that report errors", () => {
     });
 
     const { message } = await response.json();
+
     expect(response.status).toBe(502);
     expect(message).toContain("[secret LEAK_SMTP]");
     expect(message).not.toContain(SENTINEL);
@@ -517,12 +546,14 @@ describe("secrets never come back from routes that report errors", () => {
       });
 
       const { message } = await response.json();
+
       expect(response.status, message).toBe(502);
 
       // The OpenAI-compatible server's own words come back, with the key hidden.
       if (id === "leak-openai") {
         expect(message).toContain("[secret LEAK_OPENAI]");
       }
+
       expect(message).not.toContain(SENTINEL);
     }
   });
@@ -530,6 +561,7 @@ describe("secrets never come back from routes that report errors", () => {
   it("an MCP server's tools", async () => {
     const response = await call<Response>(mcpTools.GET, { params: { server: "quoter" } });
     const { message } = await response.json();
+
     expect(response.status).toBe(502);
     expect(message).not.toContain(SENTINEL);
   });

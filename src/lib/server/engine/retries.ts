@@ -33,7 +33,14 @@ export async function executeWithRetries({
   variables?: ItemVariables;
 }): Promise<NodeResult> {
   try {
-    return await withRetries({ node, input, inputs, context, signal, variables });
+    return await withRetries({
+      node,
+      input,
+      inputs,
+      context,
+      signal,
+      variables,
+    });
   } catch (error) {
     const { data } = node;
     if (!hasModel(data)) {
@@ -70,7 +77,15 @@ export async function executeWithRetries({
       ...node,
       data: { ...data, config: { ...data.config, model: fallback, fallbackModel: "" } },
     } as WorkflowNode;
-    const result = await withRetries({ node: onFallback, input, inputs, context, signal, variables });
+    const result = await withRetries({
+      node: onFallback,
+      input,
+      inputs,
+      context,
+      signal,
+      variables,
+    });
+
     // Recorded with the run, so History says which model answered.
     return { ...result, meta: { ...result.meta, model: fallback, fallbackFrom: from } };
   }
@@ -100,16 +115,30 @@ async function withRetries({
     const timeout = timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined;
     const attemptSignal = timeout ? AbortSignal.any([signal, timeout]) : signal;
     try {
-      return await executeNode({ node, input, inputs, context, signal: attemptSignal, variables });
+      return await executeNode({
+        node,
+        input,
+        inputs,
+        context,
+        signal: attemptSignal,
+        variables,
+      });
     } catch (failure) {
       if (signal.aborted) {
         throw failure;
       }
+
       const error = timeout?.aborted ? new NodeTimeoutError(`Timed out after ${timeoutMs / 1000} seconds.`) : failure;
       if (attempt >= retries) {
         throw error;
       }
-      context.emit({ type: "node-retry", nodeId: node.id, attempt: attempt + 1, error: describeClaudeError(error) });
+
+      context.emit({
+        type: "node-retry",
+        nodeId: node.id,
+        attempt: attempt + 1,
+        error: describeClaudeError(error),
+      });
       await sleep(RETRY_BASE_DELAY_MS * 2 ** attempt, signal);
     }
   }

@@ -40,24 +40,39 @@ const ollama = {
 
 describe("/api/providers", () => {
   it("saves providers and the default, and lists them with the built-in ones", async () => {
-    const response = await call(providers.PUT, request("PUT", { default: "ollama", providers: [ollama] }));
+    const response = await call(
+      providers.PUT,
+      request("PUT", {
+        default: "ollama",
+        providers: [ollama],
+      }),
+    );
+
     expect(response.status).toBe(200);
 
     const body = await response.json();
+
     expect(body.resolvedDefault).toBe("ollama");
     expect(body.providers.map((provider: { id: string }) => provider.id)).toEqual([
       "anthropic",
       "claude-code",
       "ollama",
     ]);
-    expect(body.providers[2]).toMatchObject({ claude: false, features: { embeddings: true, webSearch: false } });
+    expect(body.providers[2]).toMatchObject({
+      claude: false,
+      features: { embeddings: true, webSearch: false },
+    });
   });
 
   it("refuses settings that aren't complete", async () => {
     const response = await call(
       providers.PUT,
-      request("PUT", { default: "", providers: [{ ...ollama, baseUrl: "" }] }),
+      request("PUT", {
+        default: "",
+        providers: [{ ...ollama, baseUrl: "" }],
+      }),
     );
+
     expect(response.status).toBe(400);
     expect((await response.json()).message).toBe(
       'Provider "ollama": Enter the API\'s address, such as https://api.openai.com/v1.',
@@ -68,18 +83,29 @@ describe("/api/providers", () => {
     // A provider names the secret it sends as its key, so a page on another name mustn't be able to set one up.
     const response = await call(
       providers.PUT,
-      request("PUT", { default: "", providers: [ollama] }, "evil.example:3000"),
+      request(
+        "PUT",
+        {
+          default: "",
+          providers: [ollama],
+        },
+        "evil.example:3000",
+      ),
     );
+
     expect(response.status).toBe(403);
 
     const tried = await call(test.POST, request("POST", { provider: ollama }, "evil.example:3000"));
+
     expect(tried.status).toBe(403);
   });
 
   it("tests a provider's settings before they're saved", async () => {
     const response = await call(test.POST, request("POST", { provider: ollama }));
+
     expect(await response.json()).toEqual({ message: "Mock mode: nothing was sent." });
     const incomplete = await call(test.POST, request("POST", { provider: { ...ollama, defaultModel: "" } }));
+
     expect(incomplete.status).toBe(400);
   });
 });

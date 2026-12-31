@@ -13,6 +13,7 @@ export class BlockedUrlError extends Error {}
 
 // Link-local covers cloud metadata endpoints such as 169.254.169.254; always refused.
 const linkLocal = new BlockList();
+
 linkLocal.addSubnet("169.254.0.0", 16, "ipv4");
 linkLocal.addSubnet("fe80::", 10, "ipv6");
 
@@ -43,9 +44,11 @@ function category(address: string): "link-local" | "private" | "public" {
   if (linkLocal.check(ip, type)) {
     return "link-local";
   }
+
   if (privateRanges.check(ip, type)) {
     return "private";
   }
+
   return "public";
 }
 
@@ -66,11 +69,13 @@ async function addressesToCheck(
   if (isIP(host)) {
     return [host];
   }
+
   if (!policy.blockPrivate) {
     return [];
   }
 
   const found = await lookup(host);
+
   return found.map((entry) => entry.address);
 }
 
@@ -130,11 +135,18 @@ export async function guardedFetch(
 
   for (let hop = 0; ; hop++) {
     await assertAllowed(url, policy);
-    const response = await fetch(url, { method, headers, body, signal: init.signal, redirect: "manual" });
+    const response = await fetch(url, {
+      method,
+      headers,
+      body,
+      signal: init.signal,
+      redirect: "manual",
+    });
     const location = response.headers.get("location");
     if (![301, 302, 303, 307, 308].includes(response.status) || !location) {
       return response;
     }
+
     if (hop >= MAX_REDIRECTS) {
       throw new Error(`Stopped after ${MAX_REDIRECTS} redirects.`);
     }

@@ -52,7 +52,15 @@ export async function executeForEach({
       const item = items[index];
       const variables = { item: typeof item === "string" ? item : JSON.stringify(item), index: String(index) };
       try {
-        const result = await executeWithRetries({ node, input, inputs, context, signal: itemSignal, variables });
+        const result = await executeWithRetries({
+          node,
+          input,
+          inputs,
+          context,
+          signal: itemSignal,
+          variables,
+        });
+
         results[index] = parseIfJson(node, result.output);
         metas.push(result.meta);
       } catch (error) {
@@ -61,7 +69,11 @@ export async function executeForEach({
       }
 
       done++;
-      context.emit({ type: "node-delta", nodeId: node.id, text: `Item ${done} of ${items.length} done\n` });
+      context.emit({
+        type: "node-delta",
+        nodeId: node.id,
+        text: `Item ${done} of ${items.length} done\n`,
+      });
     }
   };
 
@@ -70,6 +82,7 @@ export async function executeForEach({
   const sum = (key: string) =>
     metas.reduce((total, meta) => total + (typeof meta?.[key] === "number" ? (meta[key] as number) : 0), 0);
   const model = metas.find((meta) => typeof meta?.model === "string")?.model;
+
   return {
     output: JSON.stringify(results, null, 2),
     meta: {
@@ -96,6 +109,7 @@ export function parseIfJson(
   if (node.data.kind !== "claude" || node.data.config.outputFormat !== "json") {
     return output;
   }
+
   try {
     return JSON.parse(output);
   } catch {

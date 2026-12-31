@@ -26,6 +26,7 @@ export const chain = (...links: string[]) =>
   links.map((link) => {
     const [from, rest] = link.split(">");
     const [to, branch] = rest.split(":");
+
     return { id: `${from}-${to}`, source: from, target: to, ...(branch ? { sourceHandle: branch } : {}) };
   });
 
@@ -42,7 +43,10 @@ export async function runWorkflow(
   const request = new Request("http://localhost:3000/api/run", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ workflow, input }),
+    body: JSON.stringify({
+      workflow,
+      input,
+    }),
   });
   const response = await (run.POST as unknown as (event: unknown) => Promise<Response>)({ request });
   const events: RunEvent[] = [];
@@ -56,10 +60,12 @@ export async function runWorkflow(
 
     pending += value;
     const lines = pending.split("\n");
+
     pending = lines.pop()!;
 
     for (const line of lines.filter(Boolean)) {
       const event = JSON.parse(line) as RunEvent;
+
       events.push(event);
 
       if (event.type === "node-waiting") {
@@ -70,8 +76,12 @@ export async function runWorkflow(
         const answer = new Request(`http://localhost:3000/api/approvals/${event.approvalId}`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ approved: approve, note: approve ? "Ship it" : "Not yet" }),
+          body: JSON.stringify({
+            approved: approve,
+            note: approve ? "Ship it" : "Not yet",
+          }),
         });
+
         await (decide.POST as unknown as (event: unknown) => Promise<Response>)({
           params: { id: event.approvalId },
           request: answer,

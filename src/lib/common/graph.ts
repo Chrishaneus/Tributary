@@ -19,10 +19,12 @@ export function topologicalOrder(workflow: Pick<Workflow, "nodes" | "edges">): W
   const order: WorkflowNode[] = [];
   while (queue.length) {
     const node = queue.shift()!;
+
     order.push(node);
 
     for (const edge of edges.filter((edge) => edge.source === node.id)) {
       const remaining = (inDegree.get(edge.target) ?? 0) - 1;
+
       inDegree.set(edge.target, remaining);
       if (remaining === 0) {
         queue.push(byId.get(edge.target)!);

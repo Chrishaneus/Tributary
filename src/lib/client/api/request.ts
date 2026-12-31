@@ -22,11 +22,18 @@ export async function request(
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
+
   if (accept) {
     headers.Accept = accept;
   }
 
-  const response = await fetch(url, { method, headers, body: JSON.stringify(body), signal });
+  const response = await fetch(url, {
+    method,
+    headers,
+    body: JSON.stringify(body),
+    signal,
+  });
+
   return response.ok ? response : throwFailure(response);
 }
 
@@ -59,9 +66,11 @@ export async function* readNdjson<T>(response: Response): AsyncGenerator<T> {
   try {
     for (;;) {
       const { done, value } = await reader.read();
+
       buffer += value ?? "";
 
       const lines = buffer.split("\n");
+
       // The last line may still be arriving, until the response ends.
       buffer = done ? "" : lines.pop()!;
       for (const line of lines) {

@@ -4,9 +4,11 @@ import path from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const env = vi.hoisted(() => ({ ANTHROPIC_API_KEY: undefined as string | undefined, CLAUDE_SIGN_IN: "auto" }));
+
 vi.mock("$app/env/private", () => env);
 
 const claudeCode = vi.hoisted(() => ({ executable: "/usr/bin/claude" as string | undefined }));
+
 vi.mock("#lib/server/claude/claude-code.ts", () => ({ claudeCodeExecutable: () => claudeCode.executable }));
 
 const { hasApiCredentials, signIn } = await import("#lib/server/claude/sign-in.ts");
@@ -21,11 +23,27 @@ beforeEach(() => {
 
 it("finds API credentials in a key, a token, a profile name or an `ant auth login` profile", () => {
   expect(hasApiCredentials(emptyConfig())).toBe(false);
-  expect(hasApiCredentials({ ...emptyConfig(), ANTHROPIC_API_KEY: "k" })).toBe(true);
-  expect(hasApiCredentials({ ...emptyConfig(), ANTHROPIC_AUTH_TOKEN: "t" })).toBe(true);
-  expect(hasApiCredentials({ ...emptyConfig(), ANTHROPIC_PROFILE: "work" })).toBe(true);
+  expect(
+    hasApiCredentials({
+      ...emptyConfig(),
+      ANTHROPIC_API_KEY: "k",
+    }),
+  ).toBe(true);
+  expect(
+    hasApiCredentials({
+      ...emptyConfig(),
+      ANTHROPIC_AUTH_TOKEN: "t",
+    }),
+  ).toBe(true);
+  expect(
+    hasApiCredentials({
+      ...emptyConfig(),
+      ANTHROPIC_PROFILE: "work",
+    }),
+  ).toBe(true);
 
   const config = emptyConfig();
+
   mkdirSync(path.join(config.XDG_CONFIG_HOME, "anthropic"));
   expect(hasApiCredentials(config)).toBe(false); // an empty folder holds no profile
   writeFileSync(path.join(config.XDG_CONFIG_HOME, "anthropic", "config.json"), "{}");

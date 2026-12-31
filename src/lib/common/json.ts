@@ -8,6 +8,7 @@ export function getPath(
     if (current === null || typeof current !== "object") {
       return undefined;
     }
+
     current = (current as Record<string, unknown>)[key];
   }
 
@@ -19,6 +20,7 @@ export function valueAsText(value: unknown): string {
   if (value === undefined || value === null) {
     return "";
   }
+
   return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 

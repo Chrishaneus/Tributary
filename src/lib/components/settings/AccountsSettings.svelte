@@ -20,6 +20,7 @@
   >({});
   let busy = $state<Record<string, boolean>>({});
   let destroyed = false;
+
   onDestroy(() => (destroyed = true));
 
   const callback =
@@ -32,7 +33,9 @@
     if (refreshable || !at) {
       return "";
     }
+
     const days = Math.round((at - Date.now()) / 86_400_000);
+
     return days < 0 ? "sign-in expired" : `sign-in lasts ${days} more day${days === 1 ? "" : "s"}`;
   };
 
@@ -49,6 +52,7 @@
     if (tab) {
       tab.opener = null;
     }
+
     busy[provider] = true;
     const before = new Set(accounts.list.map((account) => account.key));
     try {
@@ -86,6 +90,7 @@
     if (!confirm(`Disconnect ${name}? Nodes that use it will fail until you connect it again.`)) {
       return;
     }
+
     await api.disconnectAccount(key);
     await loadAccounts();
   }

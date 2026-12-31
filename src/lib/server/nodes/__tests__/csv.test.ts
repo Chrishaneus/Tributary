@@ -5,7 +5,16 @@ import type { CsvConfig } from "#lib/common/types.ts";
 const csv = (
   patch: Partial<CsvConfig>,
   input: string,
-) => convertCsv({ direction: "parse", delimiter: ",", header: true, ...patch }, input).output;
+) =>
+  convertCsv(
+    {
+      direction: "parse",
+      delimiter: ",",
+      header: true,
+      ...patch,
+    },
+    input,
+  ).output;
 
 describe("CSV node", () => {
   it("parses quoted fields with commas, quotes and line breaks, and CRLF line endings", () => {
@@ -23,11 +32,31 @@ describe("CSV node", () => {
   });
 
   it("handles other separators, including tabs", () => {
-    expect(JSON.parse(csv({ delimiter: ";", header: false }, "1;2\n3;4"))).toEqual([
+    expect(
+      JSON.parse(
+        csv(
+          {
+            delimiter: ";",
+            header: false,
+          },
+          "1;2\n3;4",
+        ),
+      ),
+    ).toEqual([
       ["1", "2"],
       ["3", "4"],
     ]);
-    expect(JSON.parse(csv({ delimiter: "\\t", header: false }, "a\tb"))).toEqual([["a", "b"]]);
+    expect(
+      JSON.parse(
+        csv(
+          {
+            delimiter: "\\t",
+            header: false,
+          },
+          "a\tb",
+        ),
+      ),
+    ).toEqual([["a", "b"]]);
   });
 
   it("formats objects as CSV with a header, quoting only when needed", () => {

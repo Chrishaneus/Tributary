@@ -28,7 +28,13 @@ export function renderTemplate({
   outputs: Map<string, string>;
   variables?: ItemVariables;
 }): string {
-  return render({ template, input, outputs, variables, secret: (match) => match });
+  return render({
+    template,
+    input,
+    outputs,
+    variables,
+    secret: (match) => match,
+  });
 }
 
 /**
@@ -50,7 +56,13 @@ export function renderTemplateWithSecrets({
   variables?: ItemVariables;
   escape?: (value: string) => string;
 }): string {
-  return render({ template, input, outputs, variables, secret: (match) => escape(fillSecrets(match)) });
+  return render({
+    template,
+    input,
+    outputs,
+    variables,
+    secret: (match) => escape(fillSecrets(match)),
+  });
 }
 
 function render({
@@ -69,20 +81,25 @@ function render({
   if (!template.includes("{{")) {
     return template;
   }
+
   // eslint-disable-next-line max-params -- String.replace passes the match and each group on its own.
   return template.replace(PLACEHOLDER, (match, key: string, nodeId?: string, inputName?: string) => {
     if (key === "input") {
       return input;
     }
+
     if (inputName !== undefined) {
       return outputs.get(inputKey(inputName)) ?? "";
     }
+
     if (key === "item" || key === "index") {
       return variables ? variables[key] : match;
     }
+
     if (key.startsWith("secret.")) {
       return secret(match);
     }
+
     return outputs.get(nodeId ?? "") ?? "";
   });
 }

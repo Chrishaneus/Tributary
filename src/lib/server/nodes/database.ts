@@ -42,8 +42,12 @@ async function queryPostgres({
 
   await assertAllowed(new URL(`https://${host || "localhost"}`), policy);
 
-  const client = new pg.Client({ connectionString, connectionTimeoutMillis: 10_000 });
+  const client = new pg.Client({
+    connectionString,
+    connectionTimeoutMillis: 10_000,
+  });
   const stop = () => client.end().catch(() => {});
+
   signal.addEventListener("abort", stop, { once: true });
 
   try {
@@ -54,11 +58,13 @@ async function queryPostgres({
     // Wrapping keeps at most maxRows + 1 rows from leaving the database (the extra one detects "more").
     const sql = config.query.trim().replace(/;\s*$/, "");
     const result = await client.query(`SELECT * FROM (${sql}) AS result LIMIT ${maxRows + 1}`, params);
+
     return result.rows;
   } catch (error) {
     if (signal.aborted) {
       throw new Error("Run cancelled.", { cause: error });
     }
+
     throw new Error(`The database answered: ${(error as Error).message}`, { cause: error });
   } finally {
     signal.removeEventListener("abort", stop);
@@ -117,11 +123,18 @@ export async function runQuery({
   const maxRows = Math.min(Math.max(1, config.maxRows), MAX_DB_ROWS);
   const rows =
     config.engine === "postgres"
-      ? await queryPostgres({ config, params, maxRows, signal, policy })
+      ? await queryPostgres({
+          config,
+          params,
+          maxRows,
+          signal,
+          policy,
+        })
       : await querySqlite(config, params, maxRows);
   const truncated = rows.length > maxRows;
   const kept = rows.slice(0, maxRows);
   // bigint values (large SQLite integers, Postgres int8) aren't JSON; send them as text.
   const text = JSON.stringify(kept, (_k, value) => (typeof value === "bigint" ? value.toString() : value), 2);
+
   return { text, meta: { rows: kept.length, truncated } };
 }

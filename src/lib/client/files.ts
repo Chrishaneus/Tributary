@@ -5,6 +5,7 @@ export function downloadWorkflow(workflow: Workflow): void {
   const { webhook: _token, updatedAt: _updated, ...rest } = workflow;
   const blob = new Blob([JSON.stringify(rest, null, 2)], { type: "application/json" });
   const link = document.createElement("a");
+
   link.href = URL.createObjectURL(blob);
   link.download = `${workflow.name.replace(/[^\w.-]+/g, "-").replace(/^-|-$/g, "") || "workflow"}.workflow.json`;
   link.click();

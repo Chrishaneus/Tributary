@@ -18,6 +18,7 @@ export function need(
   if (!value.trim()) {
     throw new Error(`Enter ${what}.`);
   }
+
   return value.trim();
 }
 
@@ -27,6 +28,7 @@ export const issueNumber = (number: string) => {
   if (!/^\d+$/.test(value)) {
     throw new Error(`"${value}" isn't an issue or pull request number.`);
   }
+
   return value;
 };
 

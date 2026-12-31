@@ -63,6 +63,7 @@ const aws = (
   });
 
 let queueUrl: string;
+
 beforeAll(async () => {
   try {
     await fetch(`${ENDPOINT}/moto-api/`, { signal: AbortSignal.timeout(3000) });
@@ -85,21 +86,86 @@ beforeAll(async () => {
 describe("AWS node against moto", () => {
   it("writes, reads and lists S3 files", async () => {
     const csv = "name,plan\nAda,pro\n";
-    expect((await aws({ action: "s3-put", bucket }, "reports/2026/june.csv", csv)).text).toBe("the input");
-    await aws({ action: "s3-put", bucket }, "reports/summary.json", '{"customers": 1}');
-    await aws({ action: "s3-put", bucket }, "reports/2026/q2/notes.txt", "Notes with spaces & symbols");
 
-    expect((await aws({ action: "s3-get", bucket }, "reports/2026/june.csv")).text).toBe(csv);
-    const json = await aws({ action: "s3-get", bucket }, "reports/summary.json");
+    expect(
+      (
+        await aws(
+          {
+            action: "s3-put",
+            bucket,
+          },
+          "reports/2026/june.csv",
+          csv,
+        )
+      ).text,
+    ).toBe("the input");
+    await aws(
+      {
+        action: "s3-put",
+        bucket,
+      },
+      "reports/summary.json",
+      '{"customers": 1}',
+    );
+    await aws(
+      {
+        action: "s3-put",
+        bucket,
+      },
+      "reports/2026/q2/notes.txt",
+      "Notes with spaces & symbols",
+    );
+
+    expect(
+      (
+        await aws(
+          {
+            action: "s3-get",
+            bucket,
+          },
+          "reports/2026/june.csv",
+        )
+      ).text,
+    ).toBe(csv);
+    const json = await aws(
+      {
+        action: "s3-get",
+        bucket,
+      },
+      "reports/summary.json",
+    );
+
     expect(json.meta.contentType).toBe("application/json");
 
-    const top = JSON.parse((await aws({ action: "s3-list", bucket }, "reports")).text);
+    const top = JSON.parse(
+      (
+        await aws(
+          {
+            action: "s3-list",
+            bucket,
+          },
+          "reports",
+        )
+      ).text,
+    );
+
     expect(top.map((item: { name: string; type: string }) => `${item.type}:${item.name}`)).toEqual([
       "folder:2026/",
       "file:summary.json",
     ]);
 
-    const year = JSON.parse((await aws({ action: "s3-list", bucket }, "reports/2026/")).text);
+    const year = JSON.parse(
+      (
+        await aws(
+          {
+            action: "s3-list",
+            bucket,
+          },
+          "reports/2026/",
+        )
+      ).text,
+    );
+
     expect(year).toEqual([
       { name: "june.csv", type: "file", size: csv.length, modified: expect.any(String) },
       { name: "q2/", type: "folder", size: null, modified: null },
@@ -107,28 +173,65 @@ describe("AWS node against moto", () => {
   });
 
   it("explains a missing file and a missing bucket", async () => {
-    await expect(aws({ action: "s3-get", bucket }, "nope.txt")).rejects.toThrow(/AWS answered 404: NoSuchKey/);
-    await expect(aws({ action: "s3-get", bucket: `${bucket}-gone` }, "a.txt")).rejects.toThrow(/NoSuchBucket/);
+    await expect(
+      aws(
+        {
+          action: "s3-get",
+          bucket,
+        },
+        "nope.txt",
+      ),
+    ).rejects.toThrow(/AWS answered 404: NoSuchKey/);
+    await expect(
+      aws(
+        {
+          action: "s3-get",
+          bucket: `${bucket}-gone`,
+        },
+        "a.txt",
+      ),
+    ).rejects.toThrow(/NoSuchBucket/);
   });
 
   it("sends an SQS message", async () => {
-    const result = await aws({ action: "sqs-send", queueUrl }, "", '{"order": 42}');
+    const result = await aws(
+      {
+        action: "sqs-send",
+        queueUrl,
+      },
+      "",
+      '{"order": 42}',
+    );
+
     expect(result.meta.messageId).toEqual(expect.any(String));
 
     const received = JSON.parse(
       await direct("sqs", "/", {
         method: "POST",
         target: "AmazonSQS.ReceiveMessage",
-        body: JSON.stringify({ QueueUrl: queueUrl, MaxNumberOfMessages: 1 }),
+        body: JSON.stringify({
+          QueueUrl: queueUrl,
+          MaxNumberOfMessages: 1,
+        }),
       }),
     );
 
-    expect(received.Messages[0]).toMatchObject({ MessageId: result.meta.messageId, Body: '{"order": 42}' });
+    expect(received.Messages[0]).toMatchObject({
+      MessageId: result.meta.messageId,
+      Body: '{"order": 42}',
+    });
   });
 
   it("explains a queue that doesn't exist", async () => {
-    await expect(aws({ action: "sqs-send", queueUrl: `${queueUrl}-gone` }, "", "m")).rejects.toThrow(
-      /AWS answered 400: .*QueueDoesNotExist/,
-    );
+    await expect(
+      aws(
+        {
+          action: "sqs-send",
+          queueUrl: `${queueUrl}-gone`,
+        },
+        "",
+        "m",
+      ),
+    ).rejects.toThrow(/AWS answered 400: .*QueueDoesNotExist/);
   });
 });

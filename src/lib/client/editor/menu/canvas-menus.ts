@@ -174,7 +174,10 @@ function selectionModelEntry(
   const options = commands.modelOptions();
   for (const model of models) {
     if (!options.some((option) => option.value === model)) {
-      options.push({ value: model, label: model });
+      options.push({
+        value: model,
+        label: model,
+      });
     }
   }
 
@@ -198,6 +201,7 @@ export function selectionMenu(
   const ids = new Set(selected.map((node) => node.id));
   const nodeCount = count(selected.length, "node");
   const links = connectionCount(edges, ids);
+
   return groups(
     [
       {
@@ -238,6 +242,7 @@ export function edgeMenu(
 ): MenuEntry[] {
   const target = nodes.find((node) => node.id === edge.target);
   const insertable = target ? hasInput(target) : false;
+
   return groups(
     insertable
       ? [

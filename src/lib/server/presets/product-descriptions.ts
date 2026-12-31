@@ -17,7 +17,14 @@ export const productDescriptions: Preset = {
         sampleInput: "Insulated steel water bottle, 750 ml\nFolding standing desk\nNoise-cancelling wireless earbuds",
       },
     }),
-    node({ id: "split", kind: "split", x: COLUMN_WIDTH, y: 0, label: "One per line", config: { mode: "lines" } }),
+    node({
+      id: "split",
+      kind: "split",
+      x: COLUMN_WIDTH,
+      y: 0,
+      label: "One per line",
+      config: { mode: "lines" },
+    }),
     node({
       id: "describe",
       kind: "claude",

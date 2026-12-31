@@ -19,6 +19,7 @@ if (process.env.REAL_CLAUDE !== "1") {
 if (existsSync(".env")) {
   process.loadEnvFile(".env");
 }
+
 const credentials = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"].filter((name) => process.env[name]);
 if (credentials.length === 0) {
   console.error(
@@ -36,7 +37,11 @@ const run = (
   command,
   args,
   options,
-) => spawnSync(command, args, { stdio: "inherit", ...options });
+) =>
+  spawnSync(command, args, {
+    stdio: "inherit",
+    ...options,
+  });
 
 function stopContainer() {
   spawnSync("docker", ["rm", "-f", CONTAINER], { stdio: "ignore" });
@@ -52,6 +57,7 @@ async function waitForApp() {
     } catch {
       // Not listening yet.
     }
+
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
 
@@ -89,6 +95,7 @@ try {
   const tests = run("npx", ["playwright", "test", "--config", "playwright.real-claude.config.ts"], {
     env: { ...process.env, REAL_CLAUDE_URL: URL },
   });
+
   status = tests.status ?? 1;
   if (status !== 0) {
     run("docker", ["logs", "--tail", "40", CONTAINER]);

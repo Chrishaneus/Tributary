@@ -24,6 +24,7 @@ async function launch() {
 /** Closes the app the way the user would, by closing its window. */
 async function closeWindow() {
   const closed = app.waitForEvent("close");
+
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
   await closed;
 }
@@ -35,13 +36,21 @@ test.beforeEach(async () => {
 
 test.afterEach(async () => {
   await app.close().catch(() => {});
-  await rm(userData, { recursive: true, force: true });
+  await rm(userData, {
+    recursive: true,
+    force: true,
+  });
 });
 
 test("opens the editor signed in, and runs a workflow", async () => {
   expect(await page.title()).toBe("Tributary");
   await page.locator("#run-input").fill("hello from the desktop");
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await expect(page.locator(".result pre")).toContainText("[mock");
 });
@@ -54,9 +63,11 @@ test("saves workflows in the user-data folder", async () => {
 
 test("the server refuses requests that don't come from the window", async () => {
   const url = new URL(page.url()).origin;
+
   expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
   // A request without the window's session cookie, as another program on this machine would send.
   const response = await fetch(`${url}/api/workflows`, { redirect: "manual" });
+
   expect([302, 303, 401]).toContain(response.status);
 });
 
@@ -92,6 +103,7 @@ test("closes a window with unsaved changes", async () => {
 
 test("reopens at the same address and offers the unsaved draft", async () => {
   const address = new URL(page.url()).origin;
+
   await page.locator(".wf-name").fill("Draft in the desktop app");
   await expect
     .poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("awa:draft:")).length))
@@ -102,6 +114,7 @@ test("reopens at the same address and offers the unsaved draft", async () => {
   expect(new URL(page.url()).origin).toBe(address);
 
   const bar = page.getByRole("region", { name: "Unsaved draft" });
+
   await expect(bar).toContainText('Unsaved changes to "Draft in the desktop app"');
   await bar.getByRole("button", { name: "Restore" }).click();
   await expect(page.locator(".wf-name")).toHaveValue("Draft in the desktop app");
@@ -109,15 +122,18 @@ test("reopens at the same address and offers the unsaved draft", async () => {
 
 test("starts on another port when the last one is taken", async () => {
   const previous = Number(await readFile(path.join(userData, "server-port"), "utf8"));
+
   await closeWindow();
 
   // Another program now listens on that port.
   const blocker = createServer();
+
   await new Promise<void>((resolve) => blocker.listen(previous, "127.0.0.1", resolve));
 
   try {
     await launch();
     const port = Number(new URL(page.url()).port);
+
     expect(port).not.toBe(previous);
     expect(Number(await readFile(path.join(userData, "server-port"), "utf8"))).toBe(port);
   } finally {
@@ -135,13 +151,22 @@ test("ignores a port file it can't use", async () => {
 test("serves its workflows to an MCP client over stdio with --mcp-stdio, next to the open window", async () => {
   // The workflow the window saves is offered to MCP clients.
   await page.locator(".wf-name").fill("Desktop stdio");
-  await page.getByRole("button", { name: "MCP", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "MCP",
+      exact: true,
+    })
+    .click();
   await page.getByLabel("Offer to MCP clients").click();
   await page.keyboard.press("Control+s");
   await expect.poll(async () => readdir(path.join(userData, "data", "workflows")).catch(() => [])).toHaveLength(1);
 
   const electronPath = createRequire(import.meta.url)("electron") as string;
-  const client = new Client({ name: "desktop-test", version: "1.0.0" });
+  const client = new Client({
+    name: "desktop-test",
+    version: "1.0.0",
+  });
+
   await client.connect(
     new StdioClientTransport({
       command: electronPath,
@@ -158,9 +183,14 @@ test("serves its workflows to an MCP client over stdio with --mcp-stdio, next to
 
   try {
     const { tools } = await client.listTools();
+
     // Next to the tools for building workflows, which are always there.
     expect(tools.map((tool) => tool.name)).toContain("desktop_stdio");
-    const result = await client.callTool({ name: "desktop_stdio", arguments: { input: "hi" } });
+    const result = await client.callTool({
+      name: "desktop_stdio",
+      arguments: { input: "hi" },
+    });
+
     expect(result.isError).toBe(false);
     expect((result.content as { text: string }[])[0].text).toContain("[mock");
   } finally {

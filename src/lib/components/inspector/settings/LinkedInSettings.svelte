@@ -37,7 +37,11 @@
       { value: "person", label: "The account's member" },
       { value: "organization", label: "A company page" },
     ]}
-    onchange={(value) => set({ author: value, ...(value === "organization" ? { visibility: "PUBLIC" } : {}) })}
+    onchange={(value) =>
+      set({
+        author: value,
+        ...(value === "organization" ? { visibility: "PUBLIC" } : {}),
+      })}
   />
 </div>
 {#if config.author === "organization"}

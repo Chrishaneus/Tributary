@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { edgeRunState } from "#lib/client/editor/run-path.ts";
 import { makeNode } from "#lib/client/workflow-factory.ts";
 
-const data = (kind: Parameters<typeof makeNode>[0]) => makeNode(kind, { x: 0, y: 0 }).data;
+const data = (kind: Parameters<typeof makeNode>[0]) =>
+  makeNode(kind, {
+    x: 0,
+    y: 0,
+  }).data;
 const template = data("template");
 const condition = data("condition");
 
@@ -12,7 +16,13 @@ const stateOf = (
   sourceData: Options["sourceData"],
   source?: Options["source"],
   target?: Options["target"],
-) => edgeRunState({ sourceHandle, sourceData, source, target });
+) =>
+  edgeRunState({
+    sourceHandle,
+    sourceData,
+    source,
+    target,
+  });
 
 describe("edgeRunState", () => {
   it("is idle when there's no run, or the run hasn't got past the node yet", () => {
@@ -32,6 +42,7 @@ describe("edgeRunState", () => {
 
   it("follows only the branch a node took", () => {
     const tookTrue = { status: "success" as const, branch: "true" };
+
     expect(stateOf("true", condition, tookTrue, { status: "success" })).toBe("taken");
     expect(stateOf("false", condition, tookTrue, { status: "skipped" })).toBe("untaken");
   });
@@ -39,6 +50,7 @@ describe("edgeRunState", () => {
   it("leaves a node's error branch out when it succeeds, and follows only it when it fails", () => {
     expect(stateOf("error", template, { status: "success" }, { status: "skipped" })).toBe("untaken");
     const handled = { status: "error" as const, branch: "error" };
+
     expect(stateOf("error", template, handled, { status: "success" })).toBe("taken");
     expect(stateOf(null, template, handled, { status: "skipped" })).toBe("untaken");
   });

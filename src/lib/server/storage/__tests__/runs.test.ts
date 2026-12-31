@@ -14,6 +14,7 @@ import { closeHistoryDb, JSON_BACKUP } from "#lib/server/storage/history-db.ts";
 import { node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
 let temporaryFolder: string;
+
 beforeAll(async () => {
   temporaryFolder = await mkdtemp(path.join(tmpdir(), "runs-"));
   process.env.RUNS_DIR = temporaryFolder;
@@ -21,7 +22,10 @@ beforeAll(async () => {
 afterAll(async () => {
   closeHistoryDb();
   delete process.env.RUNS_DIR;
-  await rm(temporaryFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, {
+    recursive: true,
+    force: true,
+  });
 });
 
 const workflow = { ...makeWorkflow([node("t", "trigger"), node("o", "output")], []), id: "wf-runs" };
@@ -34,10 +38,26 @@ async function recordRun(
   if (startedAt) {
     recorder.record.startedAt = startedAt;
   }
-  recorder.observe({ type: "node-start", nodeId: "t" });
-  recorder.observe({ type: "node-end", nodeId: "t", output: "in" });
-  recorder.observe({ type: "node-skip", nodeId: "o" });
-  recorder.observe({ type: "run-end", ok, outputs: { o: "x".repeat(60_000) }, ...(ok ? {} : { error: "boom" }) });
+
+  recorder.observe({
+    type: "node-start",
+    nodeId: "t",
+  });
+  recorder.observe({
+    type: "node-end",
+    nodeId: "t",
+    output: "in",
+  });
+  recorder.observe({
+    type: "node-skip",
+    nodeId: "o",
+  });
+  recorder.observe({
+    type: "run-end",
+    ok,
+    outputs: { o: "x".repeat(60_000) },
+    ...(ok ? {} : { error: "boom" }),
+  });
   await recorder.save();
 
   return recorder.record;
@@ -47,7 +67,11 @@ describe("run history", () => {
   it("records node results and outputs, and cuts very long outputs", async () => {
     const record = await recordRun(true);
     const stored = await getRun("wf-runs", record.id);
-    expect(stored?.nodes).toEqual({ t: { status: "success", output: "in" }, o: { status: "skipped" } });
+
+    expect(stored?.nodes).toEqual({
+      t: { status: "success", output: "in" },
+      o: { status: "skipped" },
+    });
     expect(stored?.outputs.o.length).toBeLessThan(51_000);
     expect(stored?.outputs.o).toMatch(/\(cut for history\)$/);
     expect(stored?.finishedAt).toBeDefined();
@@ -55,10 +79,29 @@ describe("run history", () => {
 
   it("records the branch each node took, including an error branch", async () => {
     const recorder = createRunRecorder(workflow, "in", "editor");
-    recorder.observe({ type: "node-end", nodeId: "if", output: "x", branch: "false" });
-    recorder.observe({ type: "node-end", nodeId: "plain", output: "x" });
-    recorder.observe({ type: "node-error", nodeId: "c", error: "overloaded", handled: true });
-    recorder.observe({ type: "node-error", nodeId: "d", error: "broken" });
+
+    recorder.observe({
+      type: "node-end",
+      nodeId: "if",
+      output: "x",
+      branch: "false",
+    });
+    recorder.observe({
+      type: "node-end",
+      nodeId: "plain",
+      output: "x",
+    });
+    recorder.observe({
+      type: "node-error",
+      nodeId: "c",
+      error: "overloaded",
+      handled: true,
+    });
+    recorder.observe({
+      type: "node-error",
+      nodeId: "d",
+      error: "broken",
+    });
     expect(recorder.record.nodes.if.branch).toBe("false");
     expect(recorder.record.nodes.plain).not.toHaveProperty("branch");
     expect(recorder.record.nodes.c.branch).toBe("error");
@@ -71,26 +114,67 @@ describe("run history", () => {
       name: string,
       ok: boolean,
     ) => ({ name, ok, input: "{}", result: ok ? "done" : "nope" });
-    recorder.observe({ type: "node-start", nodeId: "agent", input: "task" });
-    recorder.observe({ type: "node-tool-call", nodeId: "agent", call: call("a", true) });
-    recorder.observe({ type: "node-tool-call", nodeId: "agent", call: call("b", false) });
-    recorder.observe({ type: "node-error", nodeId: "agent", error: "gave up" });
-    recorder.observe({ type: "node-start", nodeId: "mcp" });
-    recorder.observe({ type: "node-tool-call", nodeId: "mcp", call: call("c", true) });
-    recorder.observe({ type: "node-end", nodeId: "mcp", output: "done" });
-    recorder.observe({ type: "node-end", nodeId: "plain", output: "x" });
+
+    recorder.observe({
+      type: "node-start",
+      nodeId: "agent",
+      input: "task",
+    });
+    recorder.observe({
+      type: "node-tool-call",
+      nodeId: "agent",
+      call: call("a", true),
+    });
+    recorder.observe({
+      type: "node-tool-call",
+      nodeId: "agent",
+      call: call("b", false),
+    });
+    recorder.observe({
+      type: "node-error",
+      nodeId: "agent",
+      error: "gave up",
+    });
+    recorder.observe({
+      type: "node-start",
+      nodeId: "mcp",
+    });
+    recorder.observe({
+      type: "node-tool-call",
+      nodeId: "mcp",
+      call: call("c", true),
+    });
+    recorder.observe({
+      type: "node-end",
+      nodeId: "mcp",
+      output: "done",
+    });
+    recorder.observe({
+      type: "node-end",
+      nodeId: "plain",
+      output: "x",
+    });
     expect(recorder.record.nodes.agent).toMatchObject({
       status: "error",
       toolCalls: [call("a", true), call("b", false)],
     });
-    expect(recorder.record.nodes.mcp).toMatchObject({ status: "success", toolCalls: [call("c", true)] });
+    expect(recorder.record.nodes.mcp).toMatchObject({
+      status: "success",
+      toolCalls: [call("c", true)],
+    });
     expect(recorder.record.nodes.plain).not.toHaveProperty("toolCalls");
   });
 
   it("lists runs newest first without node details", async () => {
     const older = await recordRun(false, "2026-01-01T00:00:00.000Z");
     const list = await listRuns("wf-runs");
-    expect(list.at(-1)).toMatchObject({ id: older.id, ok: false, error: "boom", trigger: "editor" });
+
+    expect(list.at(-1)).toMatchObject({
+      id: older.id,
+      ok: false,
+      error: "boom",
+      trigger: "editor",
+    });
     expect(list[0]).not.toHaveProperty("nodes");
     expect(list[0]).not.toHaveProperty("input");
   });
@@ -103,10 +187,13 @@ describe("run history", () => {
       for (let i = 0; i < 8; i++) {
         await recordRun(true, new Date(Date.UTC(2026, 5, 1, 0, 0, i)).toISOString());
       }
+
       const list = await listRuns("wf-runs");
+
       expect(list).toHaveLength(5);
 
       const times = list.map((run) => run.startedAt);
+
       expect(times).toContain("2026-06-01T00:00:07.000Z");
       expect(times).not.toContain("2026-06-01T00:00:00.000Z");
     } finally {
@@ -116,6 +203,7 @@ describe("run history", () => {
 
   it("keeps the history when the database is opened again", async () => {
     const before = await listRuns("wf-runs");
+
     closeHistoryDb();
     expect(await listRuns("wf-runs")).toEqual(before);
   });
@@ -134,6 +222,7 @@ describe("history kept the old way", () => {
     closeHistoryDb();
     const folder = await mkdtemp(path.join(tmpdir(), "runs-json-"));
     const saved = process.env.RUNS_DIR;
+
     process.env.RUNS_DIR = folder;
 
     try {
@@ -182,7 +271,10 @@ describe("history kept the old way", () => {
     } finally {
       closeHistoryDb();
       process.env.RUNS_DIR = saved;
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, {
+        recursive: true,
+        force: true,
+      });
     }
   });
 });

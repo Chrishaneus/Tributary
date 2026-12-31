@@ -16,6 +16,7 @@ export function providersPath(): string {
   if (process.env.PROVIDERS_CONFIG) {
     return path.resolve(process.env.PROVIDERS_CONFIG);
   }
+
   return path.join(path.dirname(path.resolve(process.env.WORKFLOWS_DIR || "data/workflows")), "providers.json");
 }
 
@@ -68,6 +69,7 @@ export function checkProvidersFile(raw: unknown): ProvidersFile {
     if (problems.length) {
       throw new ProvidersConfigError(`Provider "${provider.id || "?"}": ${problems[0]}`);
     }
+
     providers.push(provider);
   }
 
@@ -105,6 +107,7 @@ export async function readProviders(): Promise<ProvidersFile> {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return { default: "", providers: [] };
     }
+
     throw new ProvidersConfigError(`Couldn't read ${path.basename(file)}: ${(error as Error).message}`);
   }
 
@@ -116,6 +119,7 @@ export async function readProviders(): Promise<ProvidersFile> {
   }
 
   const value = checkProvidersFile(raw);
+
   cached = { file, value };
 
   return value;
@@ -125,6 +129,7 @@ export async function readProviders(): Promise<ProvidersFile> {
 export async function writeProviders(next: unknown): Promise<ProvidersFile> {
   const value = checkProvidersFile(next);
   const file = providersPath();
+
   await mkdir(path.dirname(file), { recursive: true });
   await writeFileWhole(file, JSON.stringify(value, null, 2) + "\n", { mode: 0o600 });
   cached = { file, value };

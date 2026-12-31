@@ -14,6 +14,7 @@ export const PUT: RequestHandler = async ({
   if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) {
     return refused();
   }
+
   try {
     const saved = await saveServer(await request.json().catch(() => null), params.name);
     if (saved.name !== params.name) {
@@ -35,6 +36,7 @@ export const DELETE: RequestHandler = async ({
   if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) {
     return refused();
   }
+
   try {
     await removeServer(params.name);
     await moveSignIn(params.name, undefined);

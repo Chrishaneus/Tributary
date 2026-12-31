@@ -24,12 +24,22 @@ export async function runHttp({
 }): Promise<TextResult> {
   // Error messages quote the URL with its secrets left as placeholders, so values never show up in run
   // logs or history. Secrets are filled only where the node's settings name them, never from the input.
-  const urlWithoutSecrets = renderTemplate({ template: config.url, input, outputs, variables }).trim();
+  const urlWithoutSecrets = renderTemplate({
+    template: config.url,
+    input,
+    outputs,
+    variables,
+  }).trim();
   if (!/^(https?:\/\/|\{\{\s*secret\.)/i.test(urlWithoutSecrets)) {
     throw new Error(`URL must start with http:// or https:// (got "${urlWithoutSecrets}")`);
   }
 
-  const url = renderTemplateWithSecrets({ template: config.url, input, outputs, variables }).trim();
+  const url = renderTemplateWithSecrets({
+    template: config.url,
+    input,
+    outputs,
+    variables,
+  }).trim();
   try {
     new URL(url);
   } catch {
@@ -58,7 +68,12 @@ export async function runHttp({
   const body =
     config.method === "GET"
       ? undefined
-      : renderTemplateWithSecrets({ template: config.body, input, outputs, variables });
+      : renderTemplateWithSecrets({
+          template: config.body,
+          input,
+          outputs,
+          variables,
+        });
 
   // A node-level timeout, when set, arrives through `signal`; otherwise use the default.
   const timeout = AbortSignal.timeout(
@@ -66,7 +81,12 @@ export async function runHttp({
   );
   const response = await guardedFetch(
     url,
-    { method: config.method, headers, body, signal: AbortSignal.any([signal, timeout]) },
+    {
+      method: config.method,
+      headers,
+      body,
+      signal: AbortSignal.any([signal, timeout]),
+    },
     networkPolicy(),
   );
   let text = await response.text();
@@ -75,6 +95,7 @@ export async function runHttp({
   if (truncated) {
     text = text.slice(0, HTTP_MAX_CHARACTERS);
   }
+
   if (!response.ok) {
     throw new Error(`HTTP ${response.status} ${response.statusText}: ${text.slice(0, 300)}`);
   }

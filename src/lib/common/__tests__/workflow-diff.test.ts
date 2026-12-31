@@ -25,6 +25,7 @@ it("lists the nodes and connections a change adds, removes and changes", () => {
   };
 
   const diff = workflowDiff(before, after);
+
   expect(diff).toEqual({
     renamed: { from: "Feed", to: "Feed digest" },
     describedDifferently: false,

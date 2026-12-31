@@ -57,7 +57,12 @@
 <ProviderField
   id={inputId("provider")}
   value={agent.provider}
-  onchange={(provider) => set({ provider, model: "", fallbackModel: "" })}
+  onchange={(provider) =>
+    set({
+      provider,
+      model: "",
+      fallbackModel: "",
+    })}
 />
 <ModelField id={inputId("model")} provider={agent.provider} value={agent.model} onchange={(model) => set({ model })} />
 <ModelField

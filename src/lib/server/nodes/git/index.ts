@@ -23,6 +23,7 @@ function readToken(request: GitRequest): string {
     if (required) {
       throw new Error("Enter the token secret: this action needs a token.");
     }
+
     return "";
   }
 
@@ -32,6 +33,7 @@ function readToken(request: GitRequest): string {
     if (required) {
       throw error;
     }
+
     return "";
   }
 }
@@ -45,6 +47,7 @@ function apiBase(
   if (!base) {
     throw new Error(`Enter the ${provider.name} server's address, such as https://phabricator.example.com.`);
   }
+
   // People often paste Phabricator's API address; calls add /api/ themselves.
   return request.provider === "phabricator" ? base.replace(/\/api$/, "") : base;
 }
@@ -57,6 +60,7 @@ function failureHint(
   if (status === 401 || status === 403) {
     return " Check the token and its permissions.";
   }
+
   if (status === 404) {
     return " Check the repository, path or number (private repositories need a token).";
   }
@@ -101,7 +105,16 @@ export async function runGit(
       body = JSON.stringify(call.body);
     }
 
-    const response = await guardedFetch(base + call.path, { method: call.method, headers, body, signal }, policy);
+    const response = await guardedFetch(
+      base + call.path,
+      {
+        method: call.method,
+        headers,
+        body,
+        signal,
+      },
+      policy,
+    );
     const text = await response.text();
     if (!response.ok) {
       const hint = failureHint(response.status, request.action);
@@ -111,6 +124,12 @@ export async function runGit(
     return text;
   };
 
-  const text = await provider.run({ request, send, token, base });
+  const text = await provider.run({
+    request,
+    send,
+    token,
+    base,
+  });
+
   return { text, meta: { provider: request.provider, action: request.action } };
 }

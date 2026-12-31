@@ -29,10 +29,16 @@ async function waitUntilChecked(
   send: Send,
 ): Promise<void> {
   for (let tries = 0; tries < PREPARE_TRIES; tries++) {
-    const status = json(await send({ method: "GET", path }));
+    const status = json(
+      await send({
+        method: "GET",
+        path,
+      }),
+    );
     if (!STILL_CHECKING.has(String(status.detailed_merge_status ?? status.merge_status))) {
       break;
     }
+
     await new Promise((resolve) => setTimeout(resolve, PREPARE_WAIT_MS));
   }
 }
@@ -44,14 +50,23 @@ async function getFile(
 ): Promise<string> {
   const path = encodeURIComponent(need(request.path, "the file path"));
   const ref = encodeURIComponent(request.ref.trim() || "HEAD");
-  return send({ method: "GET", path: `${project}/repository/files/${path}/raw?ref=${ref}` });
+
+  return send({
+    method: "GET",
+    path: `${project}/repository/files/${path}/raw?ref=${ref}`,
+  });
 }
 
 async function listIssues(
   project: string,
   send: Send,
 ): Promise<string> {
-  const issues = json(await send({ method: "GET", path: `${project}/issues?state=opened&per_page=30` }));
+  const issues = json(
+    await send({
+      method: "GET",
+      path: `${project}/issues?state=opened&per_page=30`,
+    }),
+  );
   return out(
     (issues as unknown as Record<string, unknown>[]).map((issue) => ({
       number: issue.iid,
@@ -69,12 +84,22 @@ async function getMergeRequest(
   send: Send,
 ): Promise<string> {
   const path = `${project}/merge_requests/${issueNumber(request.number)}/changes`;
-  let data = json(await send({ method: "GET", path }));
+  let data = json(
+    await send({
+      method: "GET",
+      path,
+    }),
+  );
   // GitLab works out a new merge request's diff in the background, and until it has (prepared_at
   // is set) the changes come back empty. Wait for it a little.
   for (let tries = 0; data.prepared_at === null && tries < PREPARE_TRIES; tries++) {
     await new Promise((resolve) => setTimeout(resolve, PREPARE_WAIT_MS));
-    data = json(await send({ method: "GET", path }));
+    data = json(
+      await send({
+        method: "GET",
+        path,
+      }),
+    );
   }
 
   return out({
@@ -101,8 +126,18 @@ async function createIssue(
   send: Send,
 ): Promise<string> {
   const body = { title: need(request.title, "a title"), description: request.body };
-  const data = json(await send({ method: "POST", path: `${project}/issues`, body }));
-  return out({ number: data.iid, url: data.web_url });
+  const data = json(
+    await send({
+      method: "POST",
+      path: `${project}/issues`,
+      body,
+    }),
+  );
+
+  return out({
+    number: data.iid,
+    url: data.web_url,
+  });
 }
 
 async function commentOnIssue(
@@ -112,8 +147,13 @@ async function commentOnIssue(
 ): Promise<string> {
   const body = { body: need(request.body, "the comment") };
   const data = json(
-    await send({ method: "POST", path: `${project}/issues/${issueNumber(request.number)}/notes`, body }),
+    await send({
+      method: "POST",
+      path: `${project}/issues/${issueNumber(request.number)}/notes`,
+      body,
+    }),
   );
+
   return out({ id: data.id });
 }
 
@@ -124,7 +164,14 @@ async function commentOnMergeRequest(
 ): Promise<string> {
   // Merge requests have their own notes, apart from the issues'.
   const path = `${project}/merge_requests/${issueNumber(request.number)}/notes`;
-  const data = json(await send({ method: "POST", path, body: { body: need(request.body, "the comment") } }));
+  const data = json(
+    await send({
+      method: "POST",
+      path,
+      body: { body: need(request.body, "the comment") },
+    }),
+  );
+
   return out({ id: data.id });
 }
 
@@ -143,6 +190,7 @@ async function merge(
   }
 
   const path = `${project}/merge_requests/${number}`;
+
   await waitUntilChecked(path, send);
 
   const squash = request.mergeMethod === "squash";
@@ -151,7 +199,14 @@ async function merge(
     squash,
     ...(message ? { [squash ? "squash_commit_message" : "merge_commit_message"]: message } : {}),
   };
-  const data = json(await send({ method: "PUT", path: `${path}/merge`, body }));
+  const data = json(
+    await send({
+      method: "PUT",
+      path: `${path}/merge`,
+      body,
+    }),
+  );
+
   return out({
     ...mergeRequest(data),
     merged: data.state === "merged",
@@ -167,7 +222,15 @@ async function createMergeRequest(
   const source = need(request.sourceBranch, "the branch with the changes");
   const title = need(request.title, "a title");
   const target =
-    request.targetBranch.trim() || String(json(await send({ method: "GET", path: project })).default_branch ?? "");
+    request.targetBranch.trim() ||
+    String(
+      json(
+        await send({
+          method: "GET",
+          path: project,
+        }),
+      ).default_branch ?? "",
+    );
   const body = {
     source_branch: source,
     target_branch: target,
@@ -176,7 +239,17 @@ async function createMergeRequest(
     description: request.body,
   };
 
-  return out(mergeRequest(json(await send({ method: "POST", path: `${project}/merge_requests`, body }))));
+  return out(
+    mergeRequest(
+      json(
+        await send({
+          method: "POST",
+          path: `${project}/merge_requests`,
+          body,
+        }),
+      ),
+    ),
+  );
 }
 
 async function updateMergeRequest(
@@ -185,6 +258,7 @@ async function updateMergeRequest(
   send: Send,
 ): Promise<string> {
   const number = issueNumber(request.number);
+
   needSomeChange(request);
 
   const body = {
@@ -194,7 +268,17 @@ async function updateMergeRequest(
     ...(request.state ? { state_event: request.state } : {}),
   };
 
-  return out(mergeRequest(json(await send({ method: "PUT", path: `${project}/merge_requests/${number}`, body }))));
+  return out(
+    mergeRequest(
+      json(
+        await send({
+          method: "PUT",
+          path: `${project}/merge_requests/${number}`,
+          body,
+        }),
+      ),
+    ),
+  );
 }
 
 async function run({

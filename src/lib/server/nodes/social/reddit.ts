@@ -44,6 +44,7 @@ function subredditName(config: RedditConfig): string {
   if (!/^\w{2,21}$/.test(subreddit)) {
     throw new Error("Enter the subreddit's name, such as webdev.");
   }
+
   return subreddit;
 }
 
@@ -109,9 +110,13 @@ async function comment({
   checkErrors(data, "Commenting");
   const made =
     (data.json as { data?: { things?: { data: Record<string, unknown> }[] } })?.data?.things?.[0]?.data ?? {};
+
   return {
     text: JSON.stringify(
-      { id: made.name ?? null, permalink: made.permalink ? `https://www.reddit.com${made.permalink}` : null },
+      {
+        id: made.name ?? null,
+        permalink: made.permalink ? `https://www.reddit.com${made.permalink}` : null,
+      },
       null,
       2,
     ),
@@ -159,8 +164,16 @@ async function submitPost({
 
   checkErrors(data, "Posting");
   const made = (data.json as { data?: Record<string, unknown> })?.data ?? {};
+
   return {
-    text: JSON.stringify({ id: made.name ?? null, url: made.url ?? null }, null, 2),
+    text: JSON.stringify(
+      {
+        id: made.name ?? null,
+        url: made.url ?? null,
+      },
+      null,
+      2,
+    ),
     meta: { account: account.name, subreddit, id: made.name },
   };
 }
@@ -182,7 +195,12 @@ export async function runReddit({
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
-  const { account, token } = await accountFor({ key: config.account, provider: "reddit", policy, signal });
+  const { account, token } = await accountFor({
+    key: config.account,
+    provider: "reddit",
+    policy,
+    signal,
+  });
   const headers = { "user-agent": redditAgent(account.name) };
   const run: RedditRun = { config, filled, account, token, headers, signal, policy };
   switch (config.action) {

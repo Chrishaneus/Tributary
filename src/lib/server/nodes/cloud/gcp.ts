@@ -33,16 +33,27 @@ function errorMessage(body: string): string {
     | string
     | undefined;
   const status = typeof error === "object" ? error?.status : undefined;
-  return [status, errorDetail({ text: body, data })].filter(Boolean).join(": ");
+
+  return [
+    status,
+    errorDetail({
+      text: body,
+      data,
+    }),
+  ]
+    .filter(Boolean)
+    .join(": ");
 }
 
 function hint(status: number): string {
   if (status === 401) {
     return " The sign-in was refused; check the service account key.";
   }
+
   if (status === 403) {
     return " Check that the service account has a role allowing this, on this resource.";
   }
+
   return "";
 }
 
@@ -66,7 +77,12 @@ async function send({
 }): Promise<Response> {
   const response = await guardedFetch(
     url,
-    { method: init.method, headers: { ...init.headers, authorization: `Bearer ${token}` }, body: init.body, signal },
+    {
+      method: init.method,
+      headers: { ...init.headers, authorization: `Bearer ${token}` },
+      body: init.body,
+      signal,
+    },
     policy,
   );
   if (!response.ok) {
@@ -89,9 +105,11 @@ function topicPath(
   if (trimmed.startsWith("projects/")) {
     return trimmed;
   }
+
   if (!key.project_id) {
     throw new Error("Give the topic as projects/<project>/topics/<name>: the key names no project.");
   }
+
   return `projects/${key.project_id}/topics/${trimmed}`;
 }
 
@@ -119,13 +137,26 @@ const accessToken = ({
   key,
   signal,
   policy,
-}: GcpRun) => googleToken({ key, want: { scope: CLOUD_PLATFORM_SCOPE }, signal, policy });
+}: GcpRun) =>
+  googleToken({
+    key,
+    want: { scope: CLOUD_PLATFORM_SCOPE },
+    signal,
+    policy,
+  });
 
 async function getObject(run: GcpRun): Promise<TextResult> {
   const { config, object, signal, policy } = run;
   const url = `${base(config, STORAGE)}/storage/v1/b/${bucketName(config)}/o/${encodeURIComponent(object)}?alt=media`;
-  const response = await send({ url, init: { method: "GET" }, token: await accessToken(run), signal, policy });
+  const response = await send({
+    url,
+    init: { method: "GET" },
+    token: await accessToken(run),
+    signal,
+    policy,
+  });
   const text = await readLimited(response, `gs://${config.bucket}/${object}`);
+
   return {
     text,
     meta: {
@@ -140,7 +171,10 @@ async function getObject(run: GcpRun): Promise<TextResult> {
 async function putObject(run: GcpRun): Promise<TextResult> {
   const { config, object, content, input, signal, policy } = run;
   const bytes = checkSize(content);
-  const params = new URLSearchParams({ uploadType: "media", name: object });
+  const params = new URLSearchParams({
+    uploadType: "media",
+    name: object,
+  });
   const response = await send({
     url: `${base(config, STORAGE)}/upload/storage/v1/b/${bucketName(config)}/o?${params}`,
     init: { method: "POST", headers: { "content-type": contentTypeFor(content) }, body: content },
@@ -150,6 +184,7 @@ async function putObject(run: GcpRun): Promise<TextResult> {
   });
 
   const data = (await response.json()) as { generation?: string };
+
   // Like the File node, writing passes the input on.
   return { text: input, meta: { bucket: config.bucket, object, bytes, generation: data.generation } };
 }
@@ -158,7 +193,11 @@ async function putObject(run: GcpRun): Promise<TextResult> {
 async function listObjects(run: GcpRun): Promise<TextResult> {
   const { config, object, signal, policy } = run;
   const prefix = folderPrefix(object);
-  const params = new URLSearchParams({ prefix, delimiter: "/", maxResults: String(MAX_LIST) });
+  const params = new URLSearchParams({
+    prefix,
+    delimiter: "/",
+    maxResults: String(MAX_LIST),
+  });
   const response = await send({
     url: `${base(config, STORAGE)}/storage/v1/b/${bucketName(config)}/o?${params}`,
     init: { method: "GET" },
@@ -194,6 +233,7 @@ async function listObjects(run: GcpRun): Promise<TextResult> {
     .filter((file) => file.name !== "");
 
   const items = sortEntries([...folders, ...files]);
+
   return {
     text: JSON.stringify(items, null, 2),
     meta: { bucket: config.bucket, prefix, entries: items.length, truncated: Boolean(data.nextPageToken) },
@@ -208,7 +248,12 @@ async function callService(run: GcpRun): Promise<TextResult> {
   }
 
   // Cloud Run and Cloud Functions take an ID token whose audience is the service's address.
-  const idToken = await googleToken({ key, want: { audience: url.origin }, signal, policy });
+  const idToken = await googleToken({
+    key,
+    want: { audience: url.origin },
+    signal,
+    policy,
+  });
   const response = await send({
     url: url.toString(),
     init:
@@ -221,6 +266,7 @@ async function callService(run: GcpRun): Promise<TextResult> {
   });
 
   const text = await readLimited(response, "The service's reply");
+
   return {
     text,
     meta: { url: url.toString(), status: response.status, contentType: response.headers.get("content-type") },
@@ -248,6 +294,7 @@ async function publish(run: GcpRun): Promise<TextResult> {
   });
 
   const data = (await response.json()) as { messageIds?: string[] };
+
   // Like the chat nodes, publishing passes the input on.
   return { text: input, meta: { topic, messageId: data.messageIds?.[0] } };
 }

@@ -56,6 +56,7 @@ export async function runFacebook({
   if (!message && !link) {
     throw new Error("The post is empty: give it a message or a link.");
   }
+
   if (link && !/^https?:\/\/\S+$/.test(link)) {
     throw new Error("The link must be an http:// or https:// address.");
   }
@@ -70,8 +71,16 @@ export async function runFacebook({
   });
 
   const id = String(data.id);
+
   return {
-    text: JSON.stringify({ id, url: `https://www.facebook.com/${id}` }, null, 2),
+    text: JSON.stringify(
+      {
+        id,
+        url: `https://www.facebook.com/${id}`,
+      },
+      null,
+      2,
+    ),
     meta: { page: page.name, id },
   };
 }

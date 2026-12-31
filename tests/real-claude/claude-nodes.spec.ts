@@ -26,10 +26,17 @@ async function open(
 
 /** Runs the open workflow and waits for it to end; fails with the run's error if it didn't complete. */
 async function run(page: Page) {
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   const last = page.locator(".log li").last();
+
   await expect(last).toHaveText(/Run complete|Run stopped/, { timeout: 170_000 });
   const text = await last.textContent();
+
   expect(text, (await page.locator(".log").textContent()) ?? "").toMatch(/Run complete/);
 }
 
@@ -123,6 +130,7 @@ test("a Claude node returns JSON matching a schema", async ({ page }) => {
 
   await run(page);
   const place = JSON.parse((await result(page, "Place").textContent()) ?? "");
+
   expect(place.city).toMatch(/Paris/i);
   expect(place.country).toMatch(/France/i);
 });

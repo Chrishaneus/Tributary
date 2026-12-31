@@ -23,6 +23,7 @@ export async function resolveInside(relative: string): Promise<string> {
   }
 
   const root = filesRoot();
+
   await mkdir(root, { recursive: true });
 
   const realRoot = await realpath(root);
@@ -68,9 +69,11 @@ export async function runFile({
       if (!info?.isFile()) {
         throw new Error(`There's no file "${label(target)}".`);
       }
+
       if (info.size > MAX_BYTES) {
         throw new Error(`"${label(target)}" is larger than 5 MB.`);
       }
+
       return { text: await readFile(target, "utf8"), meta: { path: label(target), bytes: info.size } };
     }
     case "write":
@@ -79,6 +82,7 @@ export async function runFile({
       if (bytes > MAX_BYTES) {
         throw new Error("The content is larger than 5 MB.");
       }
+
       if (target === (await realpath(filesRoot()))) {
         throw new Error("Enter a file name.");
       }

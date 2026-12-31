@@ -69,6 +69,7 @@ class WorkflowRun {
       if (this.#running.size === 0) {
         break;
       }
+
       await Promise.race(this.#running.values());
     }
 
@@ -107,7 +108,10 @@ class WorkflowRun {
     const active = incoming.filter((edge) => this.#carriesData(edge));
     if (incoming.length > 0 && active.length === 0) {
       this.#settled.add(node.id);
-      this.emit({ type: "node-skip", nodeId: node.id });
+      this.emit({
+        type: "node-skip",
+        nodeId: node.id,
+      });
       return;
     }
 
@@ -116,6 +120,7 @@ class WorkflowRun {
       label: this.workflow.nodes.find((node) => node.id === edge.source)?.data.label ?? edge.source,
       output: this.#outputs.get(edge.source) ?? "",
     }));
+
     this.#start(node, inputs);
   }
 
@@ -124,8 +129,10 @@ class WorkflowRun {
     if (!this.#finished.has(edge.source)) {
       return false;
     }
+
     // A node that took no branch passes data down every output except its error branch.
     const branch = this.#branchTaken.get(edge.source);
+
     return branch === undefined ? edge.sourceHandle !== ERROR_BRANCH : edge.sourceHandle === branch;
   }
 
@@ -134,13 +141,25 @@ class WorkflowRun {
     inputs: NodeInput[],
   ) {
     const input = inputs.map((item) => item.output).join("\n\n");
-    this.emit({ type: "node-start", nodeId: node.id, input: previewOf(input) });
+
+    this.emit({
+      type: "node-start",
+      nodeId: node.id,
+      input: previewOf(input),
+    });
 
     const execute = runsPerItem(node) ? executeForEach : executeWithRetries;
-    const task = execute({ node, input, inputs, context: this.#context, signal: this.#runSignal }).then(
+    const task = execute({
+      node,
+      input,
+      inputs,
+      context: this.#context,
+      signal: this.#runSignal,
+    }).then(
       (result) => this.#succeed(node, result),
       (error) => this.#fail(node, error),
     );
+
     this.#running.set(
       node.id,
       task.finally(() => this.#running.delete(node.id)),
@@ -157,6 +176,7 @@ class WorkflowRun {
     if (branch) {
       this.#branchTaken.set(node.id, branch);
     }
+
     this.#finished.add(node.id);
     this.#settled.add(node.id);
   }
@@ -170,7 +190,13 @@ class WorkflowRun {
     }: NodeResult,
   ) {
     this.#finish(node, output, branch);
-    this.emit({ type: "node-end", nodeId: node.id, output, meta, ...(branch ? { branch } : {}) });
+    this.emit({
+      type: "node-end",
+      nodeId: node.id,
+      output,
+      meta,
+      ...(branch ? { branch } : {}),
+    });
   }
 
   #fail(
@@ -180,6 +206,7 @@ class WorkflowRun {
     if (this.signal.aborted) {
       return this.#stop(node, "Run cancelled.");
     }
+
     if (this.#failure !== undefined) {
       return this.#stop(node, "Stopped because another node failed.");
     }
@@ -188,7 +215,12 @@ class WorkflowRun {
     if (hasErrorBranch(node.data)) {
       // The failure is handled: its message goes down the error branch and the run goes on.
       this.#finish(node, error, ERROR_BRANCH);
-      this.emit({ type: "node-error", nodeId: node.id, error, handled: true });
+      this.emit({
+        type: "node-error",
+        nodeId: node.id,
+        error,
+        handled: true,
+      });
       return;
     }
 
@@ -201,14 +233,24 @@ class WorkflowRun {
     node: WorkflowNode,
     error: string,
   ) {
-    this.emit({ type: "node-error", nodeId: node.id, error });
+    this.emit({
+      type: "node-error",
+      nodeId: node.id,
+      error,
+    });
     this.#stopRun.abort();
   }
 
   #reportEnd() {
     if (this.#failure || this.signal.aborted) {
       const error = this.#failure ?? "Run cancelled.";
-      this.emit({ type: "run-end", ok: false, outputs: Object.fromEntries(this.#outputs), error });
+
+      this.emit({
+        type: "run-end",
+        ok: false,
+        outputs: Object.fromEntries(this.#outputs),
+        error,
+      });
       return;
     }
 
@@ -220,7 +262,11 @@ class WorkflowRun {
       }
     }
 
-    this.emit({ type: "run-end", ok: true, outputs: results });
+    this.emit({
+      type: "run-end",
+      ok: true,
+      outputs: results,
+    });
   }
 }
 
@@ -253,6 +299,7 @@ export async function runWorkflow({
   const issues = validateWorkflow(workflow);
   if (hasErrors(issues)) {
     const errors = issues.filter((issue) => issue.severity === "error");
+
     emit({
       type: "run-end",
       ok: false,
@@ -263,7 +310,13 @@ export async function runWorkflow({
     return;
   }
 
-  await new WorkflowRun({ workflow, triggerInput, emit, signal, callStack }).run();
+  await new WorkflowRun({
+    workflow,
+    triggerInput,
+    emit,
+    signal,
+    callStack,
+  }).run();
 }
 
 export interface RunSummary {
@@ -288,6 +341,7 @@ export async function runToCompletion({
   callStack?: string[];
 }): Promise<RunSummary> {
   let end: Extract<RunEvent, { type: "run-end" }> | undefined;
+
   await runWorkflow({
     workflow,
     triggerInput: input,
@@ -305,6 +359,7 @@ export async function runToCompletion({
   for (const [nodeId, output] of Object.entries(end?.outputs ?? {})) {
     const node = workflow.nodes.find((node) => node.id === nodeId);
     const label = node?.data.kind === "output" ? (node.data.config as { label: string }).label : "";
+
     results[label && !(label in results) ? label : nodeId] = output;
   }
 

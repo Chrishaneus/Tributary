@@ -148,6 +148,7 @@
         if (file) {
           await onimport(file);
         }
+
         importInput.value = "";
       }}
     />

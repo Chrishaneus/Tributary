@@ -27,6 +27,7 @@ export async function classify({
   if (categories.length === 0) {
     throw new Error("Add at least one category.");
   }
+
   if (!text.trim()) {
     throw new Error("There is no text to classify.");
   }
@@ -87,5 +88,6 @@ export async function classify({
   }
 
   const category = categories.includes(answer.category as string) ? (answer.category as string) : OTHER_CATEGORY;
+
   return { category, reason: typeof answer.reason === "string" ? answer.reason : "", meta: result.meta };
 }

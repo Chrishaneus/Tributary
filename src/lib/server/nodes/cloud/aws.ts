@@ -33,6 +33,7 @@ function serviceUrl(
   if (custom) {
     return custom;
   }
+
   return `https://${service}.${config.region.trim()}.amazonaws.com`;
 }
 
@@ -60,6 +61,7 @@ function bucketUrl(
   if (!config.endpoint.trim() && !bucket.includes(".")) {
     return `https://${bucket}.s3.${config.region.trim()}.amazonaws.com/${path}`;
   }
+
   return `${serviceUrl(config, "s3")}/${encodeURIComponent(bucket)}/${path}`;
 }
 
@@ -75,6 +77,7 @@ function errorMessage(body: string): string {
     .split("#")
     .pop();
   const message = data.message ?? data.Message ?? data.errorMessage;
+
   return [code, message].filter(Boolean).join(": ") || body.slice(0, 200);
 }
 
@@ -120,7 +123,12 @@ async function send({
   const signed = await signer.sign();
   const response = await guardedFetch(
     signed.url.toString(),
-    { method: call.method, headers: Object.fromEntries(signed.headers), body: call.body, signal },
+    {
+      method: call.method,
+      headers: Object.fromEntries(signed.headers),
+      body: call.body,
+      signal,
+    },
     policy,
   );
   if (!response.ok) {
@@ -169,6 +177,7 @@ async function getObject(run: AwsRun): Promise<TextResult> {
     policy,
   });
   const text = await readLimited(response, `s3://${config.bucket}/${key}`);
+
   return {
     text,
     meta: {
@@ -207,7 +216,12 @@ async function putObject(run: AwsRun): Promise<TextResult> {
 async function listObjects(run: AwsRun): Promise<TextResult> {
   const { config, key, signal, policy } = run;
   const prefix = folderPrefix(key);
-  const params = new URLSearchParams({ "list-type": "2", delimiter: "/", "max-keys": String(MAX_LIST), prefix });
+  const params = new URLSearchParams({
+    "list-type": "2",
+    delimiter: "/",
+    "max-keys": String(MAX_LIST),
+    prefix,
+  });
   const response = await send({
     config,
     call: { service: "s3", method: "GET", url: bucketUrl(config, `?${params}`) },
@@ -233,6 +247,7 @@ async function listObjects(run: AwsRun): Promise<TextResult> {
 
   const items = sortEntries([...folders, ...files]);
   const truncated = xmlValues(xml, "IsTruncated")[0] === "true";
+
   return {
     text: JSON.stringify(items, null, 2),
     meta: { bucket: config.bucket, prefix, entries: items.length, truncated },
@@ -284,13 +299,17 @@ async function sendToQueue(run: AwsRun): Promise<TextResult> {
       // With an endpoint set, the call goes there; else to the queue's own host.
       url: config.endpoint.trim() ? `${serviceUrl(config, "sqs")}/` : `${new URL(queueUrl).origin}/`,
       headers: { "content-type": "application/x-amz-json-1.0", "x-amz-target": "AmazonSQS.SendMessage" },
-      body: JSON.stringify({ QueueUrl: queueUrl, MessageBody: content }),
+      body: JSON.stringify({
+        QueueUrl: queueUrl,
+        MessageBody: content,
+      }),
     },
     signal,
     policy,
   });
 
   const data = (await response.json()) as { MessageId?: string };
+
   // Like the chat nodes, sending passes the input on.
   return { text: input, meta: { queueUrl, messageId: data.MessageId } };
 }

@@ -17,6 +17,7 @@ export class NodeClipboard {
     if (ids.size === 0) {
       return 0;
     }
+
     this.#clip = copyNodes(nodes, edges, ids);
     this.#pastes = 0;
     return ids.size;

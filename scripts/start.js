@@ -16,6 +16,7 @@ process.env.SHUTDOWN_TIMEOUT ||= "5";
 // Sent by the app (src/lib/server/shutdown.ts) once its database and MCP connections are closed.
 /** @type {NodeJS.EventEmitter} */
 const events = process;
+
 events.once("tributary:closed", () => process.exit(0));
 
 /**
@@ -40,6 +41,7 @@ if (process.env.ORIGIN) {
     request.headers[protocolHeader] ??= "http";
     handler(request, response);
   });
+
   server.listen(Number(process.env.PORT), process.env.HOST, () => {
     console.log(`Listening on http://${process.env.HOST}:${process.env.PORT}`);
   });
@@ -50,6 +52,7 @@ if (process.env.ORIGIN) {
     server.closeIdleConnections();
     setTimeout(() => server.closeAllConnections(), Number(process.env.SHUTDOWN_TIMEOUT) * 1000);
   };
+
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
 }

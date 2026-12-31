@@ -26,7 +26,10 @@ async function launchBrowser(executablePath?: string): Promise<Browser> {
   }
 
   try {
-    return await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
+    return await chromium.launch({
+      headless: true,
+      ...(executablePath ? { executablePath } : {}),
+    });
   } catch (error) {
     throw new Error(
       `Chromium couldn't start. Run "npx playwright-core install chromium", or set CHROMIUM_PATH to an installed Chromium. (${(error as Error).message.split("\n")[0]})`,
@@ -47,7 +50,11 @@ async function openPage({
   url: URL;
   policy: NetworkPolicy;
 }): Promise<Page> {
-  const context = await browser.newContext({ acceptDownloads: false, serviceWorkers: "block" });
+  const context = await browser.newContext({
+    acceptDownloads: false,
+    serviceWorkers: "block",
+  });
+
   // Pages load scripts, images and API calls of their own; each one must follow the same rules.
   await context.route("**/*", async (route) => {
     try {
@@ -59,6 +66,7 @@ async function openPage({
   });
 
   const page = await context.newPage();
+
   page.setDefaultTimeout(NAVIGATION_TIMEOUT_MS);
 
   const response = await page.goto(url.href, { waitUntil: "load" });
@@ -69,6 +77,7 @@ async function openPage({
   if (request.waitFor.trim()) {
     await page.waitForSelector(request.waitFor.trim());
   }
+
   return page;
 }
 
@@ -129,12 +138,19 @@ export async function runBrowser({
 
   const browser = await launchBrowser(executablePath);
   const close = () => browser.close().catch(() => {});
+
   signal.addEventListener("abort", close, { once: true });
 
   try {
-    const page = await openPage({ browser, request, url, policy });
+    const page = await openPage({
+      browser,
+      request,
+      url,
+      policy,
+    });
     const text = await readPage(page, request);
     const truncated = text.length > MAX_CHARACTERS;
+
     return {
       text: truncated ? text.slice(0, MAX_CHARACTERS) : text,
       meta: {
@@ -149,6 +165,7 @@ export async function runBrowser({
     if (signal.aborted) {
       throw new Error("Run cancelled.", { cause: error });
     }
+
     throw error;
   } finally {
     signal.removeEventListener("abort", close);

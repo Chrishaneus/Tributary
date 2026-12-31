@@ -29,11 +29,20 @@ async function read(): Promise<void> {
       return;
     }
 
-    Object.assign(mcpServers, { list: servers, file, error, serving });
+    Object.assign(mcpServers, {
+      list: servers,
+      file,
+      error,
+      serving,
+    });
     readAt = Date.now();
   } catch (error) {
     if (version === mcpServers.version) {
-      Object.assign(mcpServers, { list: [], error: (error as Error).message, serving: null });
+      Object.assign(mcpServers, {
+        list: [],
+        error: (error as Error).message,
+        serving: null,
+      });
     }
   }
 }
@@ -43,6 +52,7 @@ export function loadMcpServers(): Promise<void> {
   if (reading) {
     return reading;
   }
+
   if (Date.now() - readAt < FRESH_MS) {
     return Promise.resolve();
   }
@@ -52,6 +62,7 @@ export function loadMcpServers(): Promise<void> {
       reading = undefined;
     }
   });
+
   reading = current;
 
   return current;

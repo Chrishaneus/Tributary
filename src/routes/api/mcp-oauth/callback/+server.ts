@@ -18,7 +18,10 @@ function page(
 <style>body{font:15px system-ui,sans-serif;background:#080808;color:#e8e8e8;display:grid;place-items:center;min-height:90vh}
 main{max-width:520px;padding:24px;border:1px solid #262626;border-radius:12px;background:#0f0f0f}</style></head>
 <body><main><h1>${escape(title)}</h1><p>${escape(text)}</p></main></body></html>`;
-  return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } });
+  return new Response(html, {
+    status,
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
 }
 
 /**
@@ -41,6 +44,7 @@ export const GET: RequestHandler = async ({ url }) => {
 
   try {
     const name = await finishSignIn(state, code, policedFetch(networkPolicy()));
+
     await disconnect(name);
     return page("Signed in", `Tributary is signed in to the MCP server "${name}". You can close this page.`);
   } catch (error) {

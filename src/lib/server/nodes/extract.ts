@@ -33,6 +33,7 @@ export function extractMatches(
     if (whole === "") {
       continue;
     }
+
     found.push(group ?? whole);
     if (found.length >= MAX_MATCHES) {
       break;
@@ -40,5 +41,6 @@ export function extractMatches(
   }
 
   const items = config.unique ? [...new Set(found)] : found;
+
   return { output: listOutput(items), meta: { matches: items.length } };
 }

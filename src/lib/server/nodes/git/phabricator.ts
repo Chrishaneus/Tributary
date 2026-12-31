@@ -45,15 +45,25 @@ async function conduit({
   params: Record<string, unknown>;
 }) {
   const form = new URLSearchParams({
-    params: JSON.stringify({ ...params, __conduit__: { token } }),
+    params: JSON.stringify({
+      ...params,
+      __conduit__: { token },
+    }),
     output: "json",
     __conduit__: "1",
   });
-  const reply = json(await send({ method: "POST", path: `/api/${method}`, form }));
+  const reply = json(
+    await send({
+      method: "POST",
+      path: `/api/${method}`,
+      form,
+    }),
+  );
   if (reply.error_code) {
     const hint = /token|auth|session/i.test(String(reply.error_code)) ? " Check the API token." : "";
     // A bad token comes back quoted in error_info.
     const info = hideValue(String(reply.error_info ?? ""), token);
+
     throw new Error(`Phabricator answered ${String(reply.error_code)}: ${info}${hint}`);
   }
 
@@ -118,10 +128,12 @@ async function createRevision(
     if (!request.testPlan.trim() && /test plan/i.test(error.message)) {
       throw new Error(`${error.message} Fill in the node's Test plan: this server requires one.`);
     }
+
     throw error;
   });
 
   const id = (result.object as { id?: number } | undefined)?.id;
+
   return out(
     id
       ? { number: `D${id}`, url: url(`D${id}`), diff: uploaded.id }
@@ -133,7 +145,13 @@ async function listTasks({
   call,
   url,
 }: Phabricator): Promise<string> {
-  const tasks = found(await call("maniphest.search", { queryKey: "open", order: "newest", limit: 30 }));
+  const tasks = found(
+    await call("maniphest.search", {
+      queryKey: "open",
+      order: "newest",
+      limit: 30,
+    }),
+  );
   return out(
     tasks.map((task) => {
       const fields = (task.fields ?? {}) as Record<string, unknown>;
@@ -168,6 +186,7 @@ async function getRevision(
     ? found(await call("differential.diff.search", { constraints: { phids: [fields.diffPHID] } }))
     : [];
   const raw = diff ? await call("differential.getrawdiff", { diffID: diff.id }) : "";
+
   return out({
     number: name,
     title: fields.title,
@@ -191,6 +210,7 @@ async function createTask(
   ];
   const result = await call("maniphest.edit", { transactions });
   const id = (result.object as { id?: number } | undefined)?.id;
+
   return out(id ? { number: `T${id}`, url: url(`T${id}`) } : { phid: (result.object as { phid?: string })?.phid });
 }
 
@@ -203,12 +223,16 @@ async function comment(
 ): Promise<string> {
   const name = objectName(request.number, null, "the task or revision (T12 or D34)");
   const method = name.startsWith("T") ? "maniphest.edit" : "differential.revision.edit";
+
   await call(method, {
     objectIdentifier: name,
     transactions: [{ type: "comment", value: need(request.body, "the comment") }],
   });
 
-  return out({ number: name, url: url(name) });
+  return out({
+    number: name,
+    url: url(name),
+  });
 }
 
 async function updateRevision(
@@ -231,8 +255,14 @@ async function updateRevision(
     ...(request.state ? [{ type: request.state === "close" ? "abandon" : "reclaim", value: true }] : []),
   ];
 
-  await call("differential.revision.edit", { objectIdentifier: name, transactions });
-  return out({ number: name, url: url(name) });
+  await call("differential.revision.edit", {
+    objectIdentifier: name,
+    transactions,
+  });
+  return out({
+    number: name,
+    url: url(name),
+  });
 }
 
 async function run({
@@ -245,7 +275,13 @@ async function run({
     call: (
       method,
       params,
-    ) => conduit({ send, token, method, params }),
+    ) =>
+      conduit({
+        send,
+        token,
+        method,
+        params,
+      }),
     url: (name) => `${base}/${name}`,
   };
 

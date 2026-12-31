@@ -48,6 +48,7 @@ async function runTeamsNode(
   const { input, signal, fill } = run;
   if (config.via === "webhook") {
     const text = fill(config.text);
+
     await postChatMessage({
       service: "teams",
       text,
@@ -72,6 +73,7 @@ async function runTeamsNode(
 
   // Sending passes the input on, as with the webhook; reading and listing output what they found.
   const sends = config.action === "channel" || config.action === "reply" || config.action === "chat";
+
   return { output: sends ? input : result.text, meta: result.meta };
 }
 
@@ -81,6 +83,7 @@ async function runDiscordNode(
 ): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const text = fill(config.text);
+
   await postChatMessage({
     service: "discord",
     text,
@@ -97,6 +100,7 @@ async function runSlackNode(
 ): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const text = fill(config.text);
+
   await postChatMessage({
     service: "slack",
     text,

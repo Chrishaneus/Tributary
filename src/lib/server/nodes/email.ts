@@ -26,6 +26,7 @@ export function parseRecipients(to: string): string[] {
   if (list.length === 0) {
     throw new Error("Enter at least one recipient.");
   }
+
   if (list.length > MAX_RECIPIENTS) {
     throw new Error(`Send to at most ${MAX_RECIPIENTS} recipients at a time.`);
   }
@@ -85,6 +86,7 @@ export async function sendEmail(
   });
 
   const stop = () => transport.close();
+
   signal.addEventListener("abort", stop, { once: true });
 
   try {
@@ -99,6 +101,7 @@ export async function sendEmail(
     if (signal.aborted) {
       throw new Error("Run cancelled.", { cause: error });
     }
+
     // nodemailer's messages name the server and the SMTP reply, never the password.
     throw new Error(`The email wasn't sent: ${(error as Error).message}`, { cause: error });
   } finally {

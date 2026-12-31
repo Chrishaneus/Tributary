@@ -16,6 +16,7 @@ const open = { blockPrivate: false, allowedHosts: [] };
 const bucket = `tributary-live-${Date.now().toString(36)}`;
 
 let tokens: Server;
+
 beforeAll(async () => {
   try {
     await fetch(`${ENDPOINT}/storage/v1/b`, { signal: AbortSignal.timeout(3000) });
@@ -46,6 +47,7 @@ beforeAll(async () => {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ name: bucket }),
   });
+
   expect(made.ok, await made.text()).toBe(true);
 });
 
@@ -70,6 +72,7 @@ const gcp = (
 describe("Google Cloud node against fake-gcs-server", () => {
   it("writes, reads and lists Cloud Storage files", async () => {
     const csv = "name,plan\nAda,pro\n";
+
     expect((await gcp({ action: "gcs-put" }, "reports/2026/june.csv", csv)).text).toBe("the input");
     await gcp({ action: "gcs-put" }, "reports/summary.json", '{"customers": 1}');
     await gcp({ action: "gcs-put" }, "reports/2026/q2/notes & more.txt", "Notes");
@@ -79,12 +82,14 @@ describe("Google Cloud node against fake-gcs-server", () => {
     expect((await gcp({ action: "gcs-get" }, "reports/summary.json")).meta.contentType).toMatch(/application\/json/);
 
     const top = JSON.parse((await gcp({ action: "gcs-list" }, "reports")).text);
+
     expect(top.map((item: { name: string; type: string }) => `${item.type}:${item.name}`)).toEqual([
       "folder:2026/",
       "file:summary.json",
     ]);
 
     const year = JSON.parse((await gcp({ action: "gcs-list" }, "reports/2026/")).text);
+
     expect(year).toEqual([
       { name: "june.csv", type: "file", size: csv.length, modified: expect.any(String) },
       { name: "q2/", type: "folder", size: null, modified: null },

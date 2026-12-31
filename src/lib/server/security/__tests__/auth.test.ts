@@ -4,6 +4,7 @@ import { createSession, isValidSession, passwordMatches, safeNext } from "#lib/s
 describe("sessions", () => {
   it("accepts its own sessions until they expire", () => {
     const { value, expires } = createSession("pw", 0);
+
     expect(isValidSession("pw", value, 1000)).toBe(true);
     expect(isValidSession("pw", value, expires.getTime() + 1)).toBe(false);
   });
@@ -11,6 +12,7 @@ describe("sessions", () => {
   it("rejects forged, tampered, or other-password sessions", () => {
     const { value } = createSession("pw");
     const [expires] = value.split(".");
+
     expect(isValidSession("other", value)).toBe(false);
     expect(isValidSession("pw", `${Number(expires) + 1}.${value.split(".")[1]}`)).toBe(false);
     expect(isValidSession("pw", "9999999999999.forged")).toBe(false);

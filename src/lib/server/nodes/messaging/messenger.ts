@@ -144,7 +144,14 @@ async function sendMessage({
   }).catch(explain);
 
   return {
-    text: JSON.stringify({ messageId: data.message_id, recipient: data.recipient_id }, null, 2),
+    text: JSON.stringify(
+      {
+        messageId: data.message_id,
+        recipient: data.recipient_id,
+      },
+      null,
+      2,
+    ),
     meta: { page: page.name, messageId: data.message_id },
   };
 }
@@ -166,6 +173,17 @@ export async function runMessenger({
 }): Promise<TextResult> {
   const page = await metaPage(config.account, config.page);
   return config.action === "conversations"
-    ? listConversations({ page, config, signal, policy })
-    : sendMessage({ page, config, filled, signal, policy });
+    ? listConversations({
+        page,
+        config,
+        signal,
+        policy,
+      })
+    : sendMessage({
+        page,
+        config,
+        filled,
+        signal,
+        policy,
+      });
 }

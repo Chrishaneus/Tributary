@@ -10,6 +10,7 @@ function resultsAsText(results: Record<string, string>): string {
   if (values.length === 0) {
     return "";
   }
+
   return values.length === 1 ? values[0] : JSON.stringify(results, null, 2);
 }
 
@@ -52,7 +53,13 @@ export async function callWorkflow({
     }
   };
 
-  const summary = await runToCompletion({ workflow, input, signal, observe: report, callStack: stack });
+  const summary = await runToCompletion({
+    workflow,
+    input,
+    signal,
+    observe: report,
+    callStack: stack,
+  });
   if (!summary.ok) {
     throw new Error(`"${workflow.name}" failed: ${summary.error ?? "unknown error"}`);
   }

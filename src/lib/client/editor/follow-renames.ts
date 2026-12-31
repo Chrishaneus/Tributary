@@ -29,6 +29,7 @@ function renameIn(
       if (next !== value) {
         changed = true;
       }
+
       return next;
     }
 
@@ -44,6 +45,7 @@ function renameIn(
   };
 
   const next = visit(config);
+
   return { config: changed ? next : config, changed };
 }
 

@@ -18,6 +18,7 @@ export const accounts = $state<{
 export async function loadAccounts(): Promise<void> {
   try {
     const response = await api.listAccounts();
+
     accounts.list = response.accounts;
     accounts.providers = response.providers;
     accounts.error = "";

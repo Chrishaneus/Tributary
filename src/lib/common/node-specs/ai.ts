@@ -59,6 +59,7 @@ function checkAgent(
     if (!/^https?:\/\//i.test(config.phabricatorUrl.trim())) {
       at("error", "The Phabricator server's address must start with http:// or https://.");
     }
+
     required(config.phabricatorTokenSecret, "Phabricator needs a token secret (a Conduit API token).", at);
   }
 

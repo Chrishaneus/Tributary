@@ -34,7 +34,10 @@ const dependencies: McpServerDependencies = {
     workflow: Workflow,
     input: string,
   ): Promise<RunSummary> => {
-    runs.push({ id: workflow.id, input });
+    runs.push({
+      id: workflow.id,
+      input,
+    });
     return workflow.id === "a"
       ? { ok: false, results: {}, error: "Claude was busy" }
       : { ok: true, results: { Summary: `summary of ${input}` } };
@@ -60,7 +63,17 @@ const signal = new AbortController().signal;
 const call = (
   method: string,
   params?: Record<string, unknown>,
-) => handleMcpMessage({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }, dependencies, signal);
+) =>
+  handleMcpMessage(
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method,
+      ...(params ? { params } : {}),
+    },
+    dependencies,
+    signal,
+  );
 
 describe("MCP server", () => {
   it("names offered workflows as tools, uniquely", () => {
@@ -96,12 +109,22 @@ describe("MCP server", () => {
 
   it("runs a workflow with the input and returns its result, or the failure as an error result", async () => {
     runs.length = 0;
-    expect(await call("tools/call", { name: "summarize_text", arguments: { input: "hi" } })).toEqual({
+    expect(
+      await call("tools/call", {
+        name: "summarize_text",
+        arguments: { input: "hi" },
+      }),
+    ).toEqual({
       jsonrpc: "2.0",
       id: 1,
       result: { content: [{ type: "text", text: "summary of hi" }], isError: false },
     });
-    expect(await call("tools/call", { name: "summarize_text_2", arguments: {} })).toMatchObject({
+    expect(
+      await call("tools/call", {
+        name: "summarize_text_2",
+        arguments: {},
+      }),
+    ).toMatchObject({
       result: { content: [{ type: "text", text: "The workflow failed: Claude was busy" }], isError: true },
     });
     expect(runs).toEqual([
@@ -116,12 +139,24 @@ describe("MCP server", () => {
     expect(await handleMcpMessage([{}], dependencies, signal)).toMatchObject({ error: { code: -32600 } });
     // Notifications get no answer.
     expect(
-      await handleMcpMessage({ jsonrpc: "2.0", method: "notifications/initialized" }, dependencies, signal),
+      await handleMcpMessage(
+        {
+          jsonrpc: "2.0",
+          method: "notifications/initialized",
+        },
+        dependencies,
+        signal,
+      ),
     ).toBeNull();
   });
 
   it("labels several results", () => {
-    expect(resultText({ ok: true, results: { A: "1", B: "2" } })).toBe("## A\n\n1\n\n## B\n\n2");
+    expect(
+      resultText({
+        ok: true,
+        results: { A: "1", B: "2" },
+      }),
+    ).toBe("## A\n\n1\n\n## B\n\n2");
   });
 
   it("offers each offered workflow as a resource with its last run", async () => {
@@ -175,6 +210,7 @@ describe("MCP server", () => {
     const never = (await call("resources/read", { uri: "tributary://workflows/summarize_text_2" })) as {
       result: { contents: { text: string }[] };
     };
+
     expect(never.result.contents[0].text).toMatch(/It hasn't run yet\.$/);
 
     // Workflows that aren't offered aren't resources.
@@ -198,7 +234,12 @@ describe("MCP server", () => {
     expect(list.result.prompts[0].arguments).toEqual([
       { name: "input", description: "The text the workflow starts with.", required: false },
     ]);
-    expect(await call("prompts/get", { name: "summarize_text", arguments: { input: "my notes" } })).toMatchObject({
+    expect(
+      await call("prompts/get", {
+        name: "summarize_text",
+        arguments: { input: "my notes" },
+      }),
+    ).toMatchObject({
       result: {
         messages: [
           {
@@ -234,29 +275,52 @@ describe("building workflows over MCP", () => {
   const callWith = (
     method: string,
     params?: Record<string, unknown>,
-  ) => handleMcpMessage({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }, withBuilder, signal);
+  ) =>
+    handleMcpMessage(
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        method,
+        ...(params ? { params } : {}),
+      },
+      withBuilder,
+      signal,
+    );
 
   it("offers the format and create tools before the workflows", async () => {
     const answer = (await callWith("tools/list")) as { result: { tools: { name: string }[] } };
+
     expect(answer.result.tools.map((tool) => tool.name).slice(0, 2)).toEqual([
       "get_workflow_format",
       "create_workflow",
     ]);
     const without = (await call("tools/list")) as { result: { tools: { name: string }[] } };
+
     expect(without.result.tools.map((tool) => tool.name)).not.toContain("create_workflow");
   });
 
   it("returns the format, saves a good workflow, and returns the problems of a broken one", async () => {
-    expect(await callWith("tools/call", { name: "get_workflow_format", arguments: {} })).toMatchObject({
+    expect(
+      await callWith("tools/call", {
+        name: "get_workflow_format",
+        arguments: {},
+      }),
+    ).toMatchObject({
       result: { content: [{ type: "text", text: "# Tributary workflow format" }] },
     });
     expect(
-      await callWith("tools/call", { name: "create_workflow", arguments: { workflow: { name: "Good" } } }),
+      await callWith("tools/call", {
+        name: "create_workflow",
+        arguments: { workflow: { name: "Good" } },
+      }),
     ).toMatchObject({
       result: { content: [{ text: expect.stringContaining('Saved the workflow "Good" (wf-new)') }], isError: false },
     });
     expect(
-      await callWith("tools/call", { name: "create_workflow", arguments: { workflow: { name: "Bad" } } }),
+      await callWith("tools/call", {
+        name: "create_workflow",
+        arguments: { workflow: { name: "Bad" } },
+      }),
     ).toMatchObject({
       result: { content: [{ text: expect.stringContaining("- Add a trigger node") }], isError: true },
     });

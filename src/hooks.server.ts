@@ -52,6 +52,7 @@ export const handle: Handle = async ({
     if (path.startsWith("/api/")) {
       return json({ message: "Sign in first." }, { status: 401 });
     }
+
     redirect(303, `/login?next=${encodeURIComponent(path + event.url.search)}`);
   }
 

@@ -32,7 +32,10 @@ export const providerOf = (id = "") =>
   providers.list.find((provider) => provider.id === (id.trim() || providers.resolvedDefault));
 
 /** The default provider's models, offered in Claude node settings. Starts with the built-in list. */
-export const modelList: ModelList = $state({ models: BUILTIN_MODELS, source: "builtin" });
+export const modelList: ModelList = $state({
+  models: BUILTIN_MODELS,
+  source: "builtin",
+});
 
 /** Other providers' models, by provider id, once fetched. */
 const otherLists: Record<string, ModelList> = $state({});
@@ -43,7 +46,9 @@ export function modelListFor(providerId = ""): ModelList {
   if (id === providers.resolvedDefault) {
     return modelList;
   }
+
   const provider = providerOf(id);
+
   return otherLists[id] ?? { models: provider?.claude ? BUILTIN_MODELS : [], source: "builtin" };
 }
 
@@ -55,7 +60,10 @@ export const fetchedModelList = (providerId: string): ModelList | undefined =>
  * The defaults a node's empty model falls back to: the open workflow's default model, then the
  * server's (DEFAULT_CLAUDE_MODEL). The editor keeps these up to date.
  */
-export const modelDefaults = $state({ workflow: "", server: DEFAULT_MODEL });
+export const modelDefaults = $state({
+  workflow: "",
+  server: DEFAULT_MODEL,
+});
 
 /**
  * The model a node with `model` runs with. On another model maker's provider, its own default stands in
@@ -69,6 +77,7 @@ export function effectiveModel(
   if (provider && !provider.claude) {
     return model.trim() || provider.defaultModel || "";
   }
+
   return model.trim() || modelDefaults.workflow.trim() || modelDefaults.server;
 }
 
@@ -94,6 +103,7 @@ async function jsonOf<T>(response: Response): Promise<T> {
     const body = (await response.json().catch(() => ({}))) as { message?: string };
     throw new Error(body.message ?? `${response.status} ${response.statusText}`);
   }
+
   return response.json() as Promise<T>;
 }
 
@@ -105,6 +115,7 @@ export function loadProviders(force = false): Promise<void> {
   if (force) {
     loadingProviders = undefined;
   }
+
   loadingProviders ??= fetch("/api/providers")
     .then((response) =>
       jsonOf<{
@@ -115,6 +126,7 @@ export function loadProviders(force = false): Promise<void> {
     )
     .then((data) => {
       const changedDefault = data.resolvedDefault !== providers.resolvedDefault;
+
       Object.assign(providers, {
         loaded: true,
         error: "",
@@ -128,6 +140,7 @@ export function loadProviders(force = false): Promise<void> {
         for (const key of Object.keys(otherLists)) {
           delete otherLists[key];
         }
+
         void loadModels();
       }
     })

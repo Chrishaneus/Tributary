@@ -14,6 +14,7 @@ function fileFor(id: string): string {
   if (!ID_PATTERN.test(id)) {
     throw new InvalidIdError("Invalid workflow id");
   }
+
   return path.join(folder(), `${id}.json`);
 }
 
@@ -27,6 +28,7 @@ export async function listWorkflows(): Promise<Workflow[]> {
         if (typeof workflow?.id !== "string" || !Array.isArray(workflow.nodes)) {
           throw new Error("not a workflow");
         }
+
         return workflow;
       } catch (error) {
         // One damaged file shouldn't hide every other workflow.
@@ -48,6 +50,7 @@ export async function getWorkflow(id: string): Promise<Workflow | null> {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return null;
     }
+
     throw error;
   }
 }
@@ -55,6 +58,7 @@ export async function getWorkflow(id: string): Promise<Workflow | null> {
 export async function saveWorkflow(workflow: Workflow): Promise<Workflow> {
   await mkdir(folder(), { recursive: true });
   const saved = { ...workflow, updatedAt: new Date().toISOString() };
+
   await writeFileWhole(fileFor(workflow.id), JSON.stringify(saved, null, 2));
   return saved;
 }
@@ -68,7 +72,9 @@ export async function setWebhook(
   if (!workflow) {
     return null;
   }
+
   const { webhook: _old, ...rest } = workflow;
+
   return saveWorkflow(enabled ? { ...rest, webhook: { token: randomBytes(24).toString("base64url") } } : rest);
 }
 
@@ -80,8 +86,10 @@ export function webhookTokenMatches(
   if (!workflow.webhook || !presented) {
     return false;
   }
+
   const expected = Buffer.from(workflow.webhook.token);
   const actual = Buffer.from(presented);
+
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 

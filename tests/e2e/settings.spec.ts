@@ -39,6 +39,7 @@ test("MCP servers can be added, tested, changed and removed in the settings", as
   // Add a local server with a key in its environment.
   await page.getByRole("button", { name: "Add a server" }).click();
   const form = page.getByRole("form", { name: "New MCP server" });
+
   await form.getByLabel("Name", { exact: true }).fill("second");
   await form.getByLabel("Command").fill("node");
   await form.getByLabel("Arguments, one per line").fill("tests/fixtures/mcp-test-server.mjs");
@@ -56,6 +57,7 @@ test("MCP servers can be added, tested, changed and removed in the settings", as
   // The key isn't shown, and it's kept when the server is renamed.
   await page.getByRole("button", { name: "Edit second" }).click();
   const edit = page.getByRole("form", { name: "MCP server second" });
+
   await expect(edit.getByLabel("Environment variables, NAME=value per line")).toHaveValue(
     "API_TOKEN=••••••••\nDEBUG=1",
   );
@@ -66,11 +68,15 @@ test("MCP servers can be added, tested, changed and removed in the settings", as
   await edit.getByLabel("Name", { exact: true }).fill("renamed");
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(server(page, "renamed")).toBeVisible();
-  expect((await fileServers()).renamed.env).toEqual({ API_TOKEN: "abc123", DEBUG: "1" });
+  expect((await fileServers()).renamed.env).toEqual({
+    API_TOKEN: "abc123",
+    DEBUG: "1",
+  });
 
   // Mistakes are explained, and nothing is saved.
   await page.getByRole("button", { name: "Add a server" }).click();
   const bad = page.getByRole("form", { name: "New MCP server" });
+
   await bad.getByLabel("Name", { exact: true }).fill("renamed");
   await bad.getByLabel("Command").fill("node");
   await bad.getByRole("button", { name: "Add server" }).click();
@@ -108,6 +114,7 @@ test("a remote server's headers are hidden, and /settings works on its own", asy
   await page.getByRole("button", { name: "Add a server" }).click();
 
   const form = page.getByRole("form", { name: "New MCP server" });
+
   await form.getByLabel("Name", { exact: true }).fill("remote");
   await form.getByLabel("Kind").click();
   await page.getByRole("option", { name: "Remote: an address" }).click();
@@ -129,6 +136,7 @@ test("a remote server's headers are hidden, and /settings works on its own", asy
 
   // The settings API never sends the hidden value.
   const listed = await (await page.request.get("/api/mcp-servers")).text();
+
   expect(listed).not.toContain("Bearer abc");
 
   page.once("dialog", (dialog) => dialog.accept());
@@ -144,6 +152,7 @@ test("servers can't be changed from an address that isn't this machine's", async
     headers: { Host: "rebound.example:4173", "Content-Type": "application/json" },
     data: { name: "evil", type: "stdio", command: "touch", args: ["/tmp/pwned"], env: {} },
   });
+
   expect(response.status()).toBe(403);
 
   // Testing settings runs their command too, so the same goes for that.
@@ -151,6 +160,7 @@ test("servers can't be changed from an address that isn't this machine's", async
     headers: { Host: "rebound.example:4173", "Content-Type": "application/json" },
     data: { server: { name: "evil", type: "stdio", command: "touch", args: ["/tmp/pwned"], env: {} } },
   });
+
   expect(tested.status()).toBe(403);
   expect(Object.keys(await fileServers())).toEqual(["test"]);
 });
@@ -179,6 +189,7 @@ test("servers can be pasted as JSON", async ({ page }) => {
   // One server without a name opens in the form, to check and name first.
   await paste('{ "command": "npx", "args": ["-y", "some-server"], "env": { "DEBUG": "1" } }');
   const form = page.getByRole("form", { name: "New MCP server" });
+
   await expect(form.getByLabel("Command")).toHaveValue("npx");
   await expect(form.getByLabel("Arguments, one per line")).toHaveValue("-y\nsome-server");
   await form.getByLabel("Name", { exact: true }).fill("three");
@@ -205,6 +216,7 @@ test("servers can be pasted as JSON", async ({ page }) => {
 test("connected accounts list each network, and say which secrets a network's app needs", async ({ page }) => {
   await page.goto("/settings");
   const section = page.getByRole("region", { name: "Connected accounts" });
+
   await expect(section.getByText("Facebook and Instagram", { exact: true })).toBeVisible();
   await expect(section.getByText("X", { exact: true })).toBeVisible();
 
@@ -218,6 +230,7 @@ test("the accounts' sign-in return works without the app's own sign-in, and refu
   request,
 }) => {
   const response = await request.get(`http://localhost:${PASSWORD_PORT}/api/accounts/callback?state=made-up&code=c`);
+
   expect(response.status()).toBe(400);
   expect(await response.text()).toContain("expired or was already used");
 });
@@ -231,9 +244,11 @@ test.describe("providers", () => {
   test("a cloud provider's refusal fallback can be another model, or off", async ({ page }) => {
     await page.goto("/settings");
     const section = page.getByRole("region", { name: "Providers" });
+
     await section.getByRole("button", { name: "Add a provider" }).click();
 
     const form = section.getByRole("form", { name: "Provider settings" });
+
     await form.getByLabel("Kind").click();
     await page.getByRole("option", { name: "Claude on Amazon Bedrock" }).click();
     await form.getByLabel("Name", { exact: true }).fill("aws");
@@ -246,6 +261,7 @@ test.describe("providers", () => {
     await form.getByRole("button", { name: "Save" }).click();
 
     const row = section.locator(".provider-list > li").last();
+
     await expect(row).toContainText("declined requests go to claude-sonnet-5-5");
 
     await row.getByRole("button", { name: "Edit aws" }).click();
@@ -259,6 +275,7 @@ test.describe("providers", () => {
   test("a provider can be added, tested, used by a Claude node, and removed", async ({ page }) => {
     await page.goto("/settings");
     const section = page.getByRole("region", { name: "Providers" });
+
     await expect(section.locator(".provider-list > li .mcp-server-title")).toHaveText([
       "Claude API",
       "Claude Code login",
@@ -266,6 +283,7 @@ test.describe("providers", () => {
 
     await section.getByRole("button", { name: "Add a provider" }).click();
     const form = section.getByRole("form", { name: "Provider settings" });
+
     await form.getByLabel("Name", { exact: true }).fill("ollama");
     await form.getByLabel("Shown as (optional)").fill("Ollama");
     await form.getByLabel("Address").fill("http://localhost:11434/v1");
@@ -285,6 +303,7 @@ test.describe("providers", () => {
     await page.locator(".wf-node", { hasText: "Claude" }).first().click();
 
     const inspector = page.locator(".inspector");
+
     await expect(inspector.getByLabel("Effort")).toBeVisible();
     await inspector.getByLabel("Provider").click();
     await page.getByRole("option", { name: "Ollama" }).click();

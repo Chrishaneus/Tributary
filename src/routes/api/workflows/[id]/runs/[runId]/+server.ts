@@ -14,5 +14,6 @@ export const GET: RequestHandler = async ({ params }) => {
   if (!run) {
     error(404, "Run not found");
   }
+
   return json(run);
 };

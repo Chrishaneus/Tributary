@@ -10,6 +10,7 @@ import { saveWorkflow } from "#lib/server/storage/workflows.ts";
 import { edge, makeWorkflow, node } from "#lib/testing/workflow-builders.ts";
 
 let folder: string;
+
 beforeAll(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "record-"));
   process.env.WORKFLOWS_DIR = path.join(folder, "workflows");
@@ -20,7 +21,10 @@ afterAll(async () => {
   historyDb.closeHistoryDb();
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  await rm(folder, { recursive: true, force: true });
+  await rm(folder, {
+    recursive: true,
+    force: true,
+  });
 });
 
 const signal = () => new AbortController().signal;
@@ -39,7 +43,12 @@ const workflow = (
 describe("runAndRecord", () => {
   it("returns the run's results and adds it to the history", async () => {
     const saved = await saveWorkflow(workflow("wf-kept"));
-    const summary = await runAndRecord({ workflow: saved, input: "hi", trigger: "webhook", signal: signal() });
+    const summary = await runAndRecord({
+      workflow: saved,
+      input: "hi",
+      trigger: "webhook",
+      signal: signal(),
+    });
 
     expect(summary.ok).toBe(true);
     expect(await listRuns("wf-kept")).toMatchObject([{ trigger: "webhook", ok: true }]);
@@ -53,7 +62,13 @@ describe("runAndRecord", () => {
     });
 
     try {
-      const summary = await runAndRecord({ workflow: saved, input: "", trigger: "schedule", signal: signal() });
+      const summary = await runAndRecord({
+        workflow: saved,
+        input: "",
+        trigger: "schedule",
+        signal: signal(),
+      });
+
       expect(summary.ok).toBe(true);
       expect(error).toHaveBeenCalledWith(expect.stringContaining("Couldn't save the run"), expect.any(Error));
     } finally {
@@ -67,7 +82,13 @@ describe("closeApp", () => {
   it("waits for a stopped run to reach its history", async () => {
     const saved = await saveWorkflow(workflow("wf-stopped", 30));
     const controller = new AbortController();
-    const run = runAndRecord({ workflow: saved, input: "", trigger: "webhook", signal: controller.signal });
+    const run = runAndRecord({
+      workflow: saved,
+      input: "",
+      trigger: "webhook",
+      signal: controller.signal,
+    });
+
     setTimeout(() => controller.abort(), 50);
 
     await closeApp();

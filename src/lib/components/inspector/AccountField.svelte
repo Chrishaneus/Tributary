@@ -26,8 +26,12 @@
       .map((account) => ({ value: account.key, label: account.name }));
     // A chosen account that's been disconnected still shows, so it's clear what to fix.
     if (value && !list.some((option) => option.value === value)) {
-      list.push({ value, label: `${value} (not connected)` });
+      list.push({
+        value,
+        label: `${value} (not connected)`,
+      });
     }
+
     return [{ value: NONE, label: list.length ? "Choose an account" : "No account connected" }, ...list];
   });
 </script>

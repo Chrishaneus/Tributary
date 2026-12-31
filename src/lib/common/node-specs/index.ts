@@ -55,6 +55,7 @@ export function templatedText({ data }: WorkflowNode): string[] {
   }
 
   const config = data.config as unknown as Record<string, string>;
+
   return templated.map((field) => config[field]);
 }
 

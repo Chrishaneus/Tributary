@@ -35,6 +35,7 @@ const ATOM = `<?xml version="1.0" encoding="utf-8"?>
 describe("parseFeed", () => {
   it("reads RSS items, unwrapping CDATA and turning HTML summaries into text", () => {
     const feed = parseFeed(RSS, 20);
+
     expect(feed.title).toBe("Example & Co blog");
     expect(feed.items[0]).toEqual({
       title: "First <post>",
@@ -44,7 +45,10 @@ describe("parseFeed", () => {
     });
 
     // No <link>: the guid is used; content:encoded is preferred over description.
-    expect(feed.items[1]).toMatchObject({ link: "https://example.com/2", summary: "Full text" });
+    expect(feed.items[1]).toMatchObject({
+      link: "https://example.com/2",
+      summary: "Full text",
+    });
   });
 
   it("reads Atom entries, taking the alternate link", () => {
@@ -84,8 +88,12 @@ describe("readFeed", () => {
         allowedHosts: [],
       },
     });
+
     expect(JSON.parse(result.text)).toHaveLength(1);
-    expect(result.meta).toEqual({ feedTitle: "Example & Co blog", items: 1 });
+    expect(result.meta).toEqual({
+      feedTitle: "Example & Co blog",
+      items: 1,
+    });
   });
 
   it("follows the network rules", async () => {

@@ -16,9 +16,11 @@ function idProblems(
   if (!PROVIDER_ID.test(id)) {
     return ["The name may only contain lowercase letters, digits and dashes."];
   }
+
   if (isBuiltinProvider(id)) {
     return [`"${id}" is a built-in provider.`];
   }
+
   if (others.some((other) => other.id === id)) {
     return [`There's already a provider named "${id}".`];
   }
@@ -43,6 +45,7 @@ function fallbackProblems(refusalFallback: string | undefined): string[] {
   if (fallback && !MODEL_ID.test(fallback)) {
     return [`The fallback model "${fallback}" isn't a model id.`];
   }
+
   return [];
 }
 
@@ -71,6 +74,7 @@ function openaiProblems(provider: ProviderConfig): string[] {
   if (!HTTP_ADDRESS.test(provider.baseUrl?.trim() ?? "")) {
     problems.push("Enter the API's address, such as https://api.openai.com/v1.");
   }
+
   return [...problems, ...missing(provider.defaultModel, "Enter the model nodes use when they don't choose one.")];
 }
 

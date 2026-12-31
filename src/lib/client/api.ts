@@ -42,11 +42,16 @@ async function streamedPost<T>({
   signal?: AbortSignal;
   onEvent: (event: GenerateEvent) => void;
 }): Promise<T> {
-  const response = await request("POST", url, { body, accept: "application/x-ndjson", signal });
+  const response = await request("POST", url, {
+    body,
+    accept: "application/x-ndjson",
+    signal,
+  });
   for await (const event of readNdjson<StreamedAnswer<T>>(response)) {
     if (event.type === "result") {
       return event.result;
     }
+
     if (event.type === "error") {
       throw new Error(event.message);
     }
@@ -62,7 +67,11 @@ export const api = {
   sendTestMessage: (
     kind: string,
     config: unknown,
-  ) => send<{ message: string }>("POST", "/api/test-message", { kind, config }),
+  ) =>
+    send<{ message: string }>("POST", "/api/test-message", {
+      kind,
+      config,
+    }),
   listMcpServers: () =>
     send<{
       file: string;
@@ -100,7 +109,10 @@ export const api = {
         name: string;
         description?: string;
       }[];
-    }>("POST", "/api/mcp-test", { server, previousName }),
+    }>("POST", "/api/mcp-test", {
+      server,
+      previousName,
+    }),
   /** Starts an OAuth sign-in: the sign-in page to open, or signedIn when the stored tokens still work. */
   signInMcpServer: (name: string) =>
     send<{
@@ -141,7 +153,11 @@ export const api = {
     id: string,
     approved: boolean,
     note = "",
-  ) => send<{ ok: true }>("POST", `/api/approvals/${encodeURIComponent(id)}`, { approved, note }),
+  ) =>
+    send<{ ok: true }>("POST", `/api/approvals/${encodeURIComponent(id)}`, {
+      approved,
+      note,
+    }),
   deleteWorkflow: (id: string) => sendOnly("DELETE", `/api/workflows/${encodeURIComponent(id)}`),
   /** Connected social accounts (never their tokens), and which networks have an app set up. */
   listAccounts: () =>
@@ -172,7 +188,13 @@ export const api = {
     body: GenerateRequest,
     signal?: AbortSignal,
     onEvent: (event: GenerateEvent) => void = () => {},
-  ) => streamedPost<GenerateResult>({ url: "/api/generate", body, signal, onEvent }),
+  ) =>
+    streamedPost<GenerateResult>({
+      url: "/api/generate",
+      body,
+      signal,
+      onEvent,
+    }),
   /** A plain-language summary of a workflow, passed on as it's written. */
   explainWorkflow: (
     body: {
@@ -182,7 +204,13 @@ export const api = {
     },
     signal?: AbortSignal,
     onEvent: (event: GenerateEvent) => void = () => {},
-  ) => streamedPost<{ text: string }>({ url: "/api/generate/explain", body, signal, onEvent }),
+  ) =>
+    streamedPost<{ text: string }>({
+      url: "/api/generate/explain",
+      body,
+      signal,
+      onEvent,
+    }),
   /** Instructions for writing a workflow, to paste into any LLM chat. */
   workflowFormat: async () => (await request("GET", "/api/workflow-format")).text(),
   /** A provider's embedding models, for the Embeddings node. */
@@ -202,7 +230,10 @@ export async function runWorkflow({
   onEvent: (event: RunEvent) => void;
   signal: AbortSignal;
 }): Promise<void> {
-  const response = await request("POST", "/api/run", { body: { workflow, input }, signal });
+  const response = await request("POST", "/api/run", {
+    body: { workflow, input },
+    signal,
+  });
   for await (const event of readNdjson<RunEvent>(response)) {
     onEvent(event);
   }

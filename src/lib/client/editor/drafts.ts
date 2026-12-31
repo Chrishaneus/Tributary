@@ -50,6 +50,7 @@ export class DraftStore {
         for (const key of this.#keys()) {
           this.storage?.removeItem(key);
         }
+
         this.storage?.setItem(OFF_KEY, "1");
       }
     }, undefined);
@@ -66,6 +67,7 @@ export class DraftStore {
 
     const { webhook: _token, updatedAt: _updated, ...rest } = workflow;
     const draft: Draft = { workflow: rest, savedAt: this.now(), ...(baseUpdatedAt ? { baseUpdatedAt } : {}) };
+
     return this.#try(() => {
       this.storage!.setItem(PREFIX + workflow.id, JSON.stringify(draft));
       return true;
@@ -211,7 +213,14 @@ export function draftTime(
 ): string {
   const at = new Date(savedAt);
   const sameDay = at.toDateString() === new Date(now).toDateString();
+
   return sameDay
-    ? at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
-    : at.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    ? at.toLocaleTimeString(undefined, {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : at.toLocaleString(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
 }

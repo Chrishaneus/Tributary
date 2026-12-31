@@ -27,6 +27,7 @@ export class JsonMapFile<T> {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
         return {};
       }
+
       throw new Error(`Couldn't read the ${this.what} file (${file}): ${(error as Error).message}`, { cause: error });
     }
 
@@ -44,6 +45,7 @@ export class JsonMapFile<T> {
     }
 
     const aside = `${file}.broken-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+
     await rename(file, aside);
     console.error(`The ${this.what} file wasn't valid JSON, so it was moved to ${aside} and a new one started.`);
 
@@ -69,6 +71,7 @@ export class JsonMapFile<T> {
       }
 
       const file = this.file();
+
       await mkdir(path.dirname(file), { recursive: true });
       await writeFileWhole(file, JSON.stringify(all, null, 2) + "\n", { mode: 0o600 });
     });

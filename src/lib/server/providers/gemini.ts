@@ -70,9 +70,11 @@ function stopReason(
   if (finish === "MAX_TOKENS") {
     return "max_tokens";
   }
+
   if (DECLINED.has(finish)) {
     return "refusal";
   }
+
   return usesTools ? "tool_use" : "end_turn";
 }
 
@@ -149,6 +151,7 @@ async function readReply({
     if (!chunk) {
       return;
     }
+
     if (chunk.error) {
       throw new Error(`${name(provider)}: ${chunk.error.message ?? "the stream failed"}`);
     }
@@ -156,6 +159,7 @@ async function readReply({
     if (chunk.modelVersion) {
       model = chunk.modelVersion;
     }
+
     if (chunk.promptFeedback?.blockReason) {
       blocked = chunk.promptFeedback.blockReason;
     }
@@ -193,6 +197,7 @@ async function readReply({
     }));
 
   const stop = stopReason(finish, toolCalls.length > 0);
+
   return { text, toolCalls, stop, usage, model, raw: { role: "model", parts } };
 }
 
@@ -209,14 +214,24 @@ export async function chatGemini({
 }): Promise<ChatReply> {
   const response = await guardedFetch(
     `${API}/${modelPath(request.model)}:streamGenerateContent?alt=sse`,
-    { method: "POST", headers: headers(provider), body: JSON.stringify(requestBody(request)), signal },
+    {
+      method: "POST",
+      headers: headers(provider),
+      body: JSON.stringify(requestBody(request)),
+      signal,
+    },
     PROVIDER_POLICY,
   );
   if (!response.ok) {
     throw await failure(response, name(provider));
   }
 
-  return readReply({ response, provider, requestedModel: request.model, onText });
+  return readReply({
+    response,
+    provider,
+    requestedModel: request.model,
+    onText,
+  });
 }
 
 interface GeminiModel {
@@ -236,7 +251,11 @@ export async function listGeminiModels(
   do {
     const response = await guardedFetch(
       `${API}/models?pageSize=1000${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`,
-      { method: "GET", headers: headers(provider), signal },
+      {
+        method: "GET",
+        headers: headers(provider),
+        signal,
+      },
       PROVIDER_POLICY,
     );
     if (!response.ok) {
@@ -247,6 +266,7 @@ export async function listGeminiModels(
       models?: GeminiModel[];
       nextPageToken?: string;
     };
+
     models.push(...(data.models ?? []));
     pageToken = data.nextPageToken ?? "";
   } while (pageToken);
@@ -294,6 +314,7 @@ export async function embedGemini({
     }
 
     const data = (await response.json()) as { embeddings?: { values: number[] }[] };
+
     vectors.push(...(data.embeddings ?? []).map((embedding) => embedding.values));
   }
 

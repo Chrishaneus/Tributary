@@ -28,7 +28,11 @@
   id={inputId("account")}
   provider="meta"
   value={config.account}
-  onchange={(account) => set({ account, page: "" })}
+  onchange={(account) =>
+    set({
+      account,
+      page: "",
+    })}
 />
 {#if config.account}
   <PageField

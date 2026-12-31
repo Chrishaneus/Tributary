@@ -21,6 +21,7 @@ function checkRetries(
   if (!wholeNumberInRange(retries, 0, MAX_RETRIES)) {
     at("error", `Retries must be a whole number from 0 to ${MAX_RETRIES}.`);
   }
+
   if (!inRange(timeoutSeconds, 0, MAX_TIMEOUT_SECONDS)) {
     at("error", `Timeout must be from 0 to ${MAX_TIMEOUT_SECONDS} seconds.`);
   }
@@ -109,6 +110,7 @@ function checkReferences({
         at("error", `{{node.${ref}}} refers to a node that doesn't run before this one.`);
       }
     }
+
     for (const name of referencedInputNames(text)) {
       const key = name.toLowerCase();
       if (reported.has(key)) {
@@ -159,5 +161,10 @@ export function checkNodeWiring({
     at("error", "{{secret.…}} only works in HTTP request nodes.");
   }
 
-  checkReferences({ node, workflow, ids, at });
+  checkReferences({
+    node,
+    workflow,
+    ids,
+    at,
+  });
 }

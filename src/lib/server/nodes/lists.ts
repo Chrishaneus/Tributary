@@ -16,10 +16,13 @@ function toNumber(value: unknown): number | null {
   if (typeof value === "number") {
     return Number.isFinite(value) ? value : null;
   }
+
   if (typeof value !== "string" || !value.trim()) {
     return null;
   }
+
   const number = Number(value.replace(/,/g, "").trim());
+
   return Number.isFinite(number) ? number : null;
 }
 
@@ -28,7 +31,9 @@ function toTime(value: unknown): number | null {
   if (typeof value !== "string" && typeof value !== "number") {
     return null;
   }
+
   const time = new Date(value).getTime();
+
   return Number.isFinite(time) ? time : null;
 }
 
@@ -50,34 +55,44 @@ export function sortItems(
     if (value === undefined || value === null) {
       return null;
     }
+
     if (compareAs === "number") {
       return toNumber(value);
     }
+
     if (compareAs === "date") {
       return toTime(value);
     }
+
     return typeof value === "string" ? value : JSON.stringify(value);
   };
 
   const keys = values.map(key);
-  const text = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+  const text = new Intl.Collator(undefined, {
+    numeric: true,
+    sensitivity: "base",
+  });
   const direction = config.order === "desc" ? -1 : 1;
 
   const order = items.map((_, i) => i);
+
   order.sort((first, second) => {
     const [x, y] = [keys[first], keys[second]];
     if (x === null && y === null) {
       return 0;
     }
+
     // Missing values last.
     if (x === null) {
       return 1;
     }
+
     if (y === null) {
       return -1;
     }
 
     const difference = typeof x === "number" && typeof y === "number" ? x - y : text.compare(String(x), String(y));
+
     return difference * direction;
   });
 
@@ -92,6 +107,7 @@ export function limitItems(
   const items = parseList(input, "Limit");
   const ordered = config.from === "end" ? [...items].reverse() : items;
   const kept = ordered.slice(config.skip, config.skip + config.take);
+
   return {
     output: listOutput(config.from === "end" ? kept.reverse() : kept),
     meta: { kept: kept.length, total: items.length },
@@ -114,6 +130,7 @@ function aggregate(
         seen.set(JSON.stringify(value), value);
       }
     }
+
     return [...seen.values()];
   }
 
@@ -155,9 +172,11 @@ export function aggregateItems(
   for (const item of items) {
     const group = valueOf(item, config.groupBy);
     const key = group === undefined || group === null ? "(none)" : valueAsText(group);
+
     groups.set(key, [...(groups.get(key) ?? []), valueOf(item, config.field)]);
   }
 
   const result = Object.fromEntries([...groups].map(([key, values]) => [key, aggregate(config.operation, values)]));
+
   return { output: JSON.stringify(result, null, 2), meta: { groups: groups.size } };
 }

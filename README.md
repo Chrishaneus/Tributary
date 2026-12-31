@@ -647,6 +647,7 @@ src/
   styles/                     Theme, layout, canvas and panel stylesheets (imported by app.css)
   env.ts                      Declares the environment variables the server reads
   hooks.server.ts             Sign-in and cross-site checks; starts the scheduler
+tools/                        The project's own ESLint rules and Prettier plugin
 scripts/start.js              Production start with local-only defaults
 electron/main.js              The desktop app: starts the server inside Electron and opens the window
 forge.config.js               Desktop packaging (Electron Forge)

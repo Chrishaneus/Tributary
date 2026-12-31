@@ -16,6 +16,7 @@ export function sleep(
       signal.removeEventListener("abort", onAbort);
       resolve();
     }, ms);
+
     signal.addEventListener("abort", onAbort, { once: true });
   });
 }

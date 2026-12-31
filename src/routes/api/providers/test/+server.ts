@@ -18,7 +18,12 @@ export const POST: RequestHandler = async ({ request }) => {
   const body = await request.json().catch(() => null);
   const builtin = builtinProviders().find((provider) => provider.id === body?.provider?.id);
   const provider = builtin ?? cleanProvider(body?.provider);
-  const problems = builtin ? [] : providerProblems({ ...provider, id: provider.id || "test" });
+  const problems = builtin
+    ? []
+    : providerProblems({
+        ...provider,
+        id: provider.id || "test",
+      });
   if (problems.length) {
     return json({ message: problems[0] }, { status: 400 });
   }

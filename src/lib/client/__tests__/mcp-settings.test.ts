@@ -20,6 +20,7 @@ describe("MCP server form", () => {
     };
 
     const form = formFrom(server);
+
     expect(form).toMatchObject({
       args: "-y\n@modelcontextprotocol/server-filesystem\n/tmp/my notes",
       env: "DEBUG=1\nTOKEN=a=b",
@@ -50,13 +51,36 @@ describe("MCP server form", () => {
       oauth: { clientId: "app-1", clientSecret: "{{secret.S}}", scope: "read" },
     };
 
-    expect(formFrom(server)).toMatchObject({ clientId: "app-1", clientSecret: "{{secret.S}}", scope: "read" });
+    expect(formFrom(server)).toMatchObject({
+      clientId: "app-1",
+      clientSecret: "{{secret.S}}",
+      scope: "read",
+    });
     expect(serverFrom(formFrom(server))).toEqual(server);
-    expect(serverFrom({ ...formFrom(server), clientSecret: " ", scope: "" })).toMatchObject({
+    expect(
+      serverFrom({
+        ...formFrom(server),
+        clientSecret: " ",
+        scope: "",
+      }),
+    ).toMatchObject({
       oauth: { clientId: "app-1" },
     });
-    expect(serverFrom({ ...formFrom(server), clientSecret: " ", scope: "" })).not.toHaveProperty("oauth.scope");
-    expect(serverFrom({ ...formFrom(server), clientId: " ", clientSecret: "", scope: "" })).not.toHaveProperty("oauth");
+    expect(
+      serverFrom({
+        ...formFrom(server),
+        clientSecret: " ",
+        scope: "",
+      }),
+    ).not.toHaveProperty("oauth.scope");
+    expect(
+      serverFrom({
+        ...formFrom(server),
+        clientId: " ",
+        clientSecret: "",
+        scope: "",
+      }),
+    ).not.toHaveProperty("oauth");
   });
 
   it("skips blank lines, trims what it should and leaves out an empty folder", () => {

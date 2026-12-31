@@ -37,8 +37,10 @@
   ]);
 
   let suggestions = $state<string[]>([]);
+
   $effect(() => {
     const provider = config.provider;
+
     suggestions = [];
     if (!provider || !usable.some((candidate) => candidate.id === provider)) {
       return;
@@ -46,6 +48,7 @@
 
     // Suggestions for a provider that's no longer chosen are ignored.
     let current = true;
+
     api
       .embeddingModels(provider)
       .then((response) => current && (suggestions = response.models))
@@ -63,7 +66,11 @@
     id={inputId("em-provider")}
     value={config.provider || NONE}
     {options}
-    onchange={(value) => set({ provider: value === NONE ? "" : value, model: "" })}
+    onchange={(value) =>
+      set({
+        provider: value === NONE ? "" : value,
+        model: "",
+      })}
   />
 </div>
 {#if providers.loaded && !usable.length}

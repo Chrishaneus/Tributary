@@ -70,7 +70,11 @@ export class OpenWorkflow {
   applyDraft(draft: Workflow) {
     const { webhook } = this.meta;
     const { webhook: _webhook, ...content } = draft;
-    this.#setContent({ ...content, ...(webhook ? { webhook } : {}) });
+
+    this.#setContent({
+      ...content,
+      ...(webhook ? { webhook } : {}),
+    });
     this.record();
   }
 
@@ -124,7 +128,14 @@ export class OpenWorkflow {
     kind: NodeKind,
     fallback: Point,
   ) {
-    this.apply(addFromPalette({ graph: this.#graph, kind, from: this.selected, fallback }));
+    this.apply(
+      addFromPalette({
+        graph: this.#graph,
+        kind,
+        from: this.selected,
+        fallback,
+      }),
+    );
   }
 
   addAt(
@@ -139,7 +150,14 @@ export class OpenWorkflow {
     kind: NodeKind,
     branch?: string,
   ) {
-    this.apply(addNodeAfter({ graph: this.#graph, from, kind, branch }));
+    this.apply(
+      addNodeAfter({
+        graph: this.#graph,
+        from,
+        kind,
+        branch,
+      }),
+    );
   }
 
   /** Puts a new node in the middle of a connection. */
@@ -228,9 +246,11 @@ export class OpenWorkflow {
       if (handle === first) {
         return second;
       }
+
       if (handle === second) {
         return first;
       }
+
       return handle;
     };
     this.edges = this.edges.map((edge) =>
@@ -241,6 +261,7 @@ export class OpenWorkflow {
   /** Updates the {{inputs.<name>}} placeholders that named a node renamed since the last call. */
   followRenames() {
     const next = followRenames(this.nodes, this.edges, this.#lastLabels);
+
     this.#lastLabels = knownLabels(this.nodes, this.#lastLabels);
     if (next) {
       this.nodes = next;
@@ -264,6 +285,7 @@ export class OpenWorkflow {
   recordSoon(): () => void {
     const state = this.#editable();
     const timer = setTimeout(() => this.#history.record(state), RECORD_DELAY_MS);
+
     return () => clearTimeout(timer);
   }
 
@@ -289,6 +311,7 @@ export class OpenWorkflow {
     }
 
     const selected = this.selectedIds;
+
     this.meta.name = state.name;
     this.meta.description = state.description;
     this.meta.defaultModel = state.defaultModel;

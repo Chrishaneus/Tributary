@@ -14,8 +14,10 @@ function tokenMatches(header: string | null): boolean {
   if (!MCP_TOKEN || !header) {
     return false;
   }
+
   const given = Buffer.from(header.replace(/^Bearer\s+/i, ""));
   const expected = Buffer.from(MCP_TOKEN);
+
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
@@ -51,7 +53,11 @@ export const POST: RequestHandler = async ({
     message = await request.json();
   } catch {
     return json(
-      { jsonrpc: "2.0", id: null, error: { code: -32700, message: "The body isn't valid JSON." } },
+      {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32700, message: "The body isn't valid JSON." },
+      },
       { status: 400 },
     );
   }
@@ -64,7 +70,13 @@ export const POST: RequestHandler = async ({
         workflow,
         input,
         signal,
-      ) => runAndRecord({ workflow: workflowOr400(workflow), input, trigger: "mcp", signal }),
+      ) =>
+        runAndRecord({
+          workflow: workflowOr400(workflow),
+          input,
+          trigger: "mcp",
+          signal,
+        }),
       lastRun: async (workflowId) => {
         const [newest] = await listRuns(workflowId);
         return newest ? getRun(workflowId, newest.id) : null;
@@ -83,5 +95,13 @@ export const POST: RequestHandler = async ({
 };
 
 /** No server-sent event stream: every answer comes in the POST's response. */
-export const GET: RequestHandler = () => new Response(null, { status: 405, headers: { Allow: "POST" } });
-export const DELETE: RequestHandler = () => new Response(null, { status: 405, headers: { Allow: "POST" } });
+export const GET: RequestHandler = () =>
+  new Response(null, {
+    status: 405,
+    headers: { Allow: "POST" },
+  });
+export const DELETE: RequestHandler = () =>
+  new Response(null, {
+    status: 405,
+    headers: { Allow: "POST" },
+  });

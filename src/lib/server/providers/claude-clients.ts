@@ -32,6 +32,7 @@ export function platformModelId(
   if (kind !== "bedrock" || id.includes(".")) {
     return id;
   }
+
   return BEDROCK_RUNTIME_ONLY.has(id) ? `global.anthropic.${id}` : `anthropic.${id}`;
 }
 
@@ -70,6 +71,7 @@ export function refusalFallbackModel(
     provider.kind === "bedrock" && !chosen.includes(".")
       ? `${onBedrockRuntime(model) ? "global." : ""}anthropic.${chosen}`
       : chosen;
+
   return id === platformModelId(provider.kind, model) ? null : id;
 }
 
@@ -103,11 +105,18 @@ export async function claudeClient({
       if (id.startsWith("anthropic.")) {
         const common = { awsRegion: provider.region, ...fallbacks };
         if (apiKey) {
-          return new AnthropicBedrockMantle({ ...common, apiKey });
+          return new AnthropicBedrockMantle({
+            ...common,
+            apiKey,
+          });
         }
 
         if (accessKey && secretKey) {
-          return new AnthropicBedrockMantle({ ...common, awsAccessKey: accessKey, awsSecretAccessKey: secretKey });
+          return new AnthropicBedrockMantle({
+            ...common,
+            awsAccessKey: accessKey,
+            awsSecretAccessKey: secretKey,
+          });
         }
 
         return new AnthropicBedrockMantle(common);
@@ -116,11 +125,18 @@ export async function claudeClient({
       // bedrock-runtime, for models the Mantle endpoint doesn't serve.
       const common = { awsRegion: provider.region, ...fallbacks };
       if (apiKey) {
-        return new AnthropicBedrock({ ...common, apiKey });
+        return new AnthropicBedrock({
+          ...common,
+          apiKey,
+        });
       }
 
       if (accessKey && secretKey) {
-        return new AnthropicBedrock({ ...common, awsAccessKey: accessKey, awsSecretKey: secretKey });
+        return new AnthropicBedrock({
+          ...common,
+          awsAccessKey: accessKey,
+          awsSecretKey: secretKey,
+        });
       }
 
       return new AnthropicBedrock(common);
@@ -173,9 +189,17 @@ export function webToolsFor(
   };
   if (webSearch) {
     if (kind === "anthropic") {
-      tools.push({ type: "web_search_20260318", name: "web_search", max_uses: 5 });
+      tools.push({
+        type: "web_search_20260318",
+        name: "web_search",
+        max_uses: 5,
+      });
     } else if (kind === "vertex" || kind === "foundry") {
-      tools.push({ type: "web_search_20250305", name: "web_search", max_uses: 5 });
+      tools.push({
+        type: "web_search_20250305",
+        name: "web_search",
+        max_uses: 5,
+      });
     } else {
       unsupported("Web search");
     }
@@ -183,9 +207,17 @@ export function webToolsFor(
 
   if (webFetch) {
     if (kind === "anthropic") {
-      tools.push({ type: "web_fetch_20260318", name: "web_fetch", max_uses: 5 });
+      tools.push({
+        type: "web_fetch_20260318",
+        name: "web_fetch",
+        max_uses: 5,
+      });
     } else if (kind === "foundry") {
-      tools.push({ type: "web_fetch_20250910", name: "web_fetch", max_uses: 5 });
+      tools.push({
+        type: "web_fetch_20250910",
+        name: "web_fetch",
+        max_uses: 5,
+      });
     } else {
       unsupported("Web fetch");
     }

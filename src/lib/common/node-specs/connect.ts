@@ -28,6 +28,7 @@ function missingNumberMessage(
   if (provider === "phabricator") {
     return issue ? "Enter the task or revision (T12 or D34)." : "Enter the revision (D34).";
   }
+
   return issue ? "Enter the issue number." : "Enter the pull request number.";
 }
 
@@ -263,6 +264,7 @@ function checkBrowser(
   if (!/^https?:\/\/\S+/i.test(url) && !url.startsWith("{{")) {
     at("error", "The URL must start with http:// or https://.");
   }
+
   if (config.action === "selector" && !config.selector.trim()) {
     at("error", "Enter a CSS selector.");
   }

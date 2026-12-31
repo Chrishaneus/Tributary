@@ -151,7 +151,15 @@ async function waitUntilPublished({
     if (state === "PUBLISH_COMPLETE") {
       const ids = (status.publicaly_available_post_id as (string | number)[] | undefined) ?? [];
       return {
-        text: JSON.stringify({ publishId, status: state, postIds: ids.map(String) }, null, 2),
+        text: JSON.stringify(
+          {
+            publishId,
+            status: state,
+            postIds: ids.map(String),
+          },
+          null,
+          2,
+        ),
         meta: { account: accountName, publishId, privacy: config.privacy },
       };
     }
@@ -162,7 +170,15 @@ async function waitUntilPublished({
 
     if (i >= PUBLISHING.tries) {
       return {
-        text: JSON.stringify({ publishId, status: state, postIds: [] }, null, 2),
+        text: JSON.stringify(
+          {
+            publishId,
+            status: state,
+            postIds: [],
+          },
+          null,
+          2,
+        ),
         meta: { account: accountName, publishId, note: "Still processing after 5 minutes; check the account." },
       };
     }
@@ -186,15 +202,33 @@ export async function runTikTok({
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
-  const { account, token } = await accountFor({ key: config.account, provider: "tiktok", policy, signal });
+  const { account, token } = await accountFor({
+    key: config.account,
+    provider: "tiktok",
+    policy,
+    signal,
+  });
   const videoUrl = filled.videoUrl.trim();
   if (!/^https:\/\/\S+$/.test(videoUrl)) {
     throw new Error("Give the video as a public https:// address; TikTok fetches it from there.");
   }
 
   const call = caller(token, signal, policy);
+
   await checkPrivacy(config, account.name, call);
 
-  const publishId = await startPost({ config, title: filled.title, videoUrl, call });
-  return waitUntilPublished({ publishId, config, accountName: account.name, call, signal });
+  const publishId = await startPost({
+    config,
+    title: filled.title,
+    videoUrl,
+    call,
+  });
+
+  return waitUntilPublished({
+    publishId,
+    config,
+    accountName: account.name,
+    call,
+    signal,
+  });
 }

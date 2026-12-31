@@ -27,6 +27,7 @@ describe("secretHider", () => {
       SECRET_SAS: "BlobEndpoint=https://a.blob.core.windows.net;SharedAccessSignature=sv=2021&sig=s1gn%2Bature",
       SECRET_BUS: "Endpoint=sb://ns.servicebus.windows.net/;SharedAccessKeyName=send;SharedAccessKey=bus-key-1=",
     });
+
     expect(hideAzure("bad key c2VjcmV0LWtleQ==")).toBe("bad key [secret STORAGE]");
     expect(hideAzure("signature s1gn+ature expired")).toBe("signature [secret SAS] expired");
     expect(hideAzure("key bus-key-1= refused")).toBe("key [secret BUS] refused");
@@ -36,8 +37,13 @@ describe("secretHider", () => {
   it("hides a service account key's private key alone, and its PEM body", () => {
     const privateKey = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkq\nhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----\n";
     const hideKey = secretHider({
-      SECRET_GCP: JSON.stringify({ type: "service_account", client_email: "a@b.iam", private_key: privateKey }),
+      SECRET_GCP: JSON.stringify({
+        type: "service_account",
+        client_email: "a@b.iam",
+        private_key: privateKey,
+      }),
     });
+
     expect(hideKey(`key: ${privateKey}`)).toBe("key: [secret GCP]");
     expect(hideKey("MIIEvQIBADANBgkqhkiG9w0BAQEFAASC")).toBe("[secret GCP]");
     expect(hideKey("a@b.iam")).toBe("a@b.iam");

@@ -15,6 +15,7 @@ export const POST: RequestHandler = async ({
   if (typeof body.approved !== "boolean") {
     error(400, "approved must be true or false.");
   }
+
   if (body.note !== undefined && typeof body.note !== "string") {
     error(400, "note must be text.");
   }

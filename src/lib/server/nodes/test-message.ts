@@ -55,6 +55,7 @@ export async function sendTestMessage({
     }
 
     const sent = await sendEmail(emailConfig, signal, policy);
+
     return `Sent a test email to ${sent.to.join(", ")}.`;
   }
 
@@ -71,5 +72,6 @@ export async function sendTestMessage({
     policy,
   });
   const names: Record<ChatService, string> = { slack: "Slack", discord: "Discord", teams: "Teams" };
+
   return `Sent a test message to ${names[kind as ChatService]}.`;
 }

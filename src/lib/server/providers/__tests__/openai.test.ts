@@ -3,6 +3,7 @@ import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import type { AgentConfig, ClaudeConfig } from "#lib/common/types.ts";
 
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));
+
 vi.mock("$app/env/private", () => env);
 
 const { runClaude } = await import("#lib/server/claude/client.ts");
@@ -64,6 +65,7 @@ describe("OpenAI-compatible providers", () => {
       onText: (delta) => deltas.push(delta),
       signal: signal(),
     });
+
     expect(deltas).toEqual(["Hel", "lo"]);
     expect(result).toMatchObject({
       text: "Hello",
@@ -93,7 +95,12 @@ describe("OpenAI-compatible providers", () => {
     };
 
     const result = await runClaude({
-      config: claude({ provider: "openai", model: "gpt-5", outputFormat: "json", jsonSchema: JSON.stringify(schema) }),
+      config: claude({
+        provider: "openai",
+        model: "gpt-5",
+        outputFormat: "json",
+        jsonSchema: JSON.stringify(schema),
+      }),
       prompt: "Triage this",
       system: "",
       onText: () => {},
@@ -110,6 +117,7 @@ describe("OpenAI-compatible providers", () => {
 
   it("runs the Agent's tools as function calls, and sends their results back", async () => {
     let turn = 0;
+
     net.routes[CHAT] = () =>
       ++turn === 1
         ? eventStream([
@@ -143,14 +151,21 @@ describe("OpenAI-compatible providers", () => {
 
     expect(result.text).toBe("The data says 42.");
     expect(progress).toEqual(["http_request https://example.com/data"]);
-    expect(result.meta).toMatchObject({ turns: 2, toolCalls: [{ name: "http_request", ok: true }] });
+    expect(result.meta).toMatchObject({
+      turns: 2,
+      toolCalls: [{ name: "http_request", ok: true }],
+    });
 
     const second = net.calls.filter((call) => call.url.endsWith("/chat/completions"))[1].json as {
       messages: unknown[];
       tools: unknown[];
     };
+
     expect(second.tools).toEqual([
-      expect.objectContaining({ type: "function", function: expect.objectContaining({ name: "http_request" }) }),
+      expect.objectContaining({
+        type: "function",
+        function: expect.objectContaining({ name: "http_request" }),
+      }),
     ]);
     expect(second.messages.slice(-2)).toEqual([
       {
@@ -172,6 +187,7 @@ describe("OpenAI-compatible providers", () => {
     net.routes["GET https://api.openai.com/v1/models"] = () =>
       reply({ data: [{ id: "gpt-5" }, { id: "text-embedding-3-small" }, { id: "tts-1" }, { id: "gpt-5-mini" }] });
     const list = await listModelsFor(await resolveProvider("openai"));
+
     expect(list).toEqual({
       models: [
         { id: "gpt-5", label: "gpt-5" },
@@ -190,6 +206,7 @@ describe("OpenAI-compatible providers", () => {
       onText: () => {},
       signal: signal(),
     }).catch((error) => error);
+
     expect(error.message).toBe(
       'ollama refused the request (404): model "nope" not found The model may not exist on this provider.',
     );

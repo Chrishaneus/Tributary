@@ -22,6 +22,7 @@ const signal = () => new AbortController().signal;
 const testServer = path.resolve("tests/fixtures/mcp-test-server.mjs");
 
 let folder: string;
+
 beforeAll(async () => {
   folder = await mkdtemp(path.join(os.tmpdir(), "mcp-test-"));
   process.env.MCP_CONFIG = path.join(folder, "mcp.json");
@@ -41,7 +42,10 @@ afterAll(async () => {
   await closeAll();
   delete process.env.MCP_CONFIG;
   delete process.env.SECRET_MCP_TEST;
-  await rm(folder, { recursive: true, force: true });
+  await rm(folder, {
+    recursive: true,
+    force: true,
+  });
 });
 
 describe("MCP client", () => {
@@ -54,36 +58,77 @@ describe("MCP client", () => {
 
   it("lists a local server's tools", async () => {
     const tools = await listTools("test", open);
+
     expect(tools.map((tool) => tool.name)).toEqual(["echo", "add", "fail", "env"]);
     expect(tools[0].inputSchema.properties).toHaveProperty("text");
   });
 
   it("calls tools, with structured results as JSON, secrets in env, and errors thrown", async () => {
-    expect(await callTool({ server: "test", tool: "echo", args: { text: "hi" }, signal: signal(), policy: open })).toBe(
-      "echo: hi",
-    );
     expect(
-      JSON.parse(await callTool({ server: "test", tool: "add", args: { a: 2, b: 3 }, signal: signal(), policy: open })),
+      await callTool({
+        server: "test",
+        tool: "echo",
+        args: { text: "hi" },
+        signal: signal(),
+        policy: open,
+      }),
+    ).toBe("echo: hi");
+    expect(
+      JSON.parse(
+        await callTool({
+          server: "test",
+          tool: "add",
+          args: { a: 2, b: 3 },
+          signal: signal(),
+          policy: open,
+        }),
+      ),
     ).toEqual({
       sum: 5,
     });
-    expect(await callTool({ server: "test", tool: "env", args: {}, signal: signal(), policy: open })).toBe(
-      "from a secret",
-    );
-    await expect(callTool({ server: "test", tool: "fail", args: {}, signal: signal(), policy: open })).rejects.toThrow(
-      "This tool always fails.",
-    );
+    expect(
+      await callTool({
+        server: "test",
+        tool: "env",
+        args: {},
+        signal: signal(),
+        policy: open,
+      }),
+    ).toBe("from a secret");
+    await expect(
+      callTool({
+        server: "test",
+        tool: "fail",
+        args: {},
+        signal: signal(),
+        policy: open,
+      }),
+    ).rejects.toThrow("This tool always fails.");
   });
 
   it("probes settings that aren't saved, without keeping the connection", async () => {
     const tools = await probeServer(
       "draft",
-      { type: "stdio", command: process.execPath, args: [testServer], env: {} },
+      {
+        type: "stdio",
+        command: process.execPath,
+        args: [testServer],
+        env: {},
+      },
       open,
     );
+
     expect(tools.map((tool) => tool.name)).toEqual(["echo", "add", "fail", "env"]);
     await expect(
-      probeServer("draft", { type: "http", url: "http://169.254.169.254/mcp", headers: {} }, open),
+      probeServer(
+        "draft",
+        {
+          type: "http",
+          url: "http://169.254.169.254/mcp",
+          headers: {},
+        },
+        open,
+      ),
     ).rejects.toThrow('Couldn\'t connect to the MCP server "draft"');
   });
 
@@ -135,7 +180,13 @@ describe("MCP tool node", () => {
         render,
         schema,
       ),
-    ).toEqual({ count: 42, text: "42", tags: ["a", "b"], nested: { a: "n=42" }, n: 1 });
+    ).toEqual({
+      count: 42,
+      text: "42",
+      tags: ["a", "b"],
+      nested: { a: "n=42" },
+      n: 1,
+    });
     // Text that isn't JSON stays text.
     expect(fillArguments('{ "count": "{{input}}" }', () => "many", schema)).toEqual({ count: "many" });
   });
@@ -149,7 +200,10 @@ describe("MCP tool node", () => {
   it("calls the tool with the filled-in arguments", async () => {
     const calls: unknown[] = [];
     const result = await runMcpTool({
-      config: node({ tool: "add", arguments: '{ "a": "{{input}}", "b": 1 }' }),
+      config: node({
+        tool: "add",
+        arguments: '{ "a": "{{input}}", "b": 1 }',
+      }),
       render,
       signal: signal(),
       policy: open,
@@ -158,7 +212,13 @@ describe("MCP tool node", () => {
 
     expect(JSON.parse(result.text)).toEqual({ sum: 43 });
     const call = { name: "test › add", ok: true, input: '{\n  "a": 42,\n  "b": 1\n}', result: result.text };
-    expect(result.meta).toEqual({ server: "test", action: "tool", tool: "add", toolCalls: [call] });
+
+    expect(result.meta).toEqual({
+      server: "test",
+      action: "tool",
+      tool: "add",
+      toolCalls: [call],
+    });
     expect(calls).toEqual([call]);
 
     // A failed call is recorded too, with the error.
@@ -172,9 +232,19 @@ describe("MCP tool node", () => {
         onToolCall: (call) => calls.push(call),
       }),
     ).rejects.toThrow();
-    expect(calls).toEqual([expect.objectContaining({ name: "test › fail", ok: false })]);
+    expect(calls).toEqual([
+      expect.objectContaining({
+        name: "test › fail",
+        ok: false,
+      }),
+    ]);
     await expect(
-      runMcpTool({ config: node({ tool: "nope" }), render, signal: signal(), policy: open }),
+      runMcpTool({
+        config: node({ tool: "nope" }),
+        render,
+        signal: signal(),
+        policy: open,
+      }),
     ).rejects.toThrow(/has no tool called "nope"/);
   });
 
@@ -185,22 +255,32 @@ describe("MCP tool node", () => {
     ]);
 
     const note = await runMcpTool({
-      config: node({ action: "resource", uri: "test://note" }),
+      config: node({
+        action: "resource",
+        uri: "test://note",
+      }),
       render,
       signal: signal(),
       policy: open,
     });
+
     expect(note.text).toBe("A note from the test server.");
 
     const greeting = await runMcpTool({
-      config: node({ action: "resource", uri: "test://greeting/{{input}}" }),
+      config: node({
+        action: "resource",
+        uri: "test://greeting/{{input}}",
+      }),
       render,
       signal: signal(),
       policy: open,
     });
 
     expect(greeting.text).toBe("Hello, 42!");
-    expect(greeting.meta).toMatchObject({ action: "resource", uri: "test://greeting/42" });
+    expect(greeting.meta).toMatchObject({
+      action: "resource",
+      uri: "test://greeting/42",
+    });
   });
 
   it("gets prompts, with text arguments", async () => {
@@ -213,7 +293,11 @@ describe("MCP tool node", () => {
     ]);
 
     const result = await runMcpTool({
-      config: node({ action: "prompt", prompt: "review", arguments: '{ "text": "{{input}}" }' }),
+      config: node({
+        action: "prompt",
+        prompt: "review",
+        arguments: '{ "text": "{{input}}" }',
+      }),
       render,
       signal: signal(),
       policy: open,

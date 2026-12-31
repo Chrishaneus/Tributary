@@ -13,6 +13,7 @@ export function makeNode(
 ): FlowNode {
   const defaults = NODE_DEFAULTS[kind];
   const config = structuredClone(defaults.config);
+
   return {
     id: `${kind}-${shortId()}`,
     type: "workflow",
@@ -39,16 +40,28 @@ export function withDefaultSettings<
     if (!defaults) {
       return node;
     }
+
     const config = { ...structuredClone(defaults.config), ...(node.data.config as object) };
+
     return { ...node, data: { ...node.data, config } };
   });
 }
 
 /** A new workflow starts as: trigger → Claude → output. */
 export function starterWorkflow(): Workflow {
-  const trigger = makeNode("trigger", { x: 0, y: 0 });
-  const claude = makeNode("claude", { x: 280, y: 0 });
-  const output = makeNode("output", { x: 560, y: 0 });
+  const trigger = makeNode("trigger", {
+    x: 0,
+    y: 0,
+  });
+  const claude = makeNode("claude", {
+    x: 280,
+    y: 0,
+  });
+  const output = makeNode("output", {
+    x: 560,
+    y: 0,
+  });
+
   return {
     id: newWorkflowId(),
     name: "Untitled workflow",
@@ -104,6 +117,7 @@ export function freeSpot(
   for (let i = 0; i < 200 && existing.some((node) => overlaps(node.position, spot)); i++) {
     spot.y += NODE_BOX.height + 10;
   }
+
   return spot;
 }
 

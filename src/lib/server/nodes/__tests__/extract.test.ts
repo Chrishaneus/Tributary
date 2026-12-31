@@ -7,7 +7,16 @@ const run = (
   input: string,
 ) =>
   JSON.parse(
-    extractMatches({ pattern: "emails", regex: "", caseSensitive: false, unique: true, ...patch }, input).output,
+    extractMatches(
+      {
+        pattern: "emails",
+        regex: "",
+        caseSensitive: false,
+        unique: true,
+        ...patch,
+      },
+      input,
+    ).output,
   );
 
 describe("Extract node", () => {
@@ -24,20 +33,47 @@ describe("Extract node", () => {
   });
 
   it("finds numbers", () => {
-    expect(run({ pattern: "numbers", unique: false }, "Orders: 12, 3.5 and -7, total 1,234.50")).toEqual([
-      "12",
-      "3.5",
-      "-7",
-      "1,234.50",
-    ]);
+    expect(
+      run(
+        {
+          pattern: "numbers",
+          unique: false,
+        },
+        "Orders: 12, 3.5 and -7, total 1,234.50",
+      ),
+    ).toEqual(["12", "3.5", "-7", "1,234.50"]);
   });
 
   it("uses a custom pattern's first group", () => {
-    expect(run({ pattern: "custom", regex: "#(\\d+)" }, "Fixes #42 and #7, see #42")).toEqual(["42", "7"]);
+    expect(
+      run(
+        {
+          pattern: "custom",
+          regex: "#(\\d+)",
+        },
+        "Fixes #42 and #7, see #42",
+      ),
+    ).toEqual(["42", "7"]);
   });
 
   it("explains an invalid custom pattern and survives empty matches", () => {
-    expect(() => run({ pattern: "custom", regex: "(" }, "x")).toThrow(/not valid/);
-    expect(run({ pattern: "custom", regex: "a*" }, "baab")).toEqual(["aa"]);
+    expect(() =>
+      run(
+        {
+          pattern: "custom",
+          regex: "(",
+        },
+        "x",
+      ),
+    ).toThrow(/not valid/);
+    expect(
+      run(
+        {
+          pattern: "custom",
+          regex: "a*",
+        },
+        "baab",
+      ),
+    ).toEqual(["aa"]);
   });
 });

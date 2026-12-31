@@ -10,6 +10,7 @@ import type { ProviderConfig } from "#lib/common/providers/types.ts";
 /** Points PROVIDERS_CONFIG at a temporary file for the test file; returns a function that writes it. */
 export function temporaryProviders() {
   let temporaryFolder = "";
+
   beforeAll(async () => {
     temporaryFolder = await mkdtemp(path.join(tmpdir(), "providers-"));
     process.env.PROVIDERS_CONFIG = path.join(temporaryFolder, "providers.json");
@@ -22,13 +23,20 @@ export function temporaryProviders() {
   afterAll(async () => {
     delete process.env.PROVIDERS_CONFIG;
     forgetProviders();
-    await rm(temporaryFolder, { recursive: true, force: true });
+    await rm(temporaryFolder, {
+      recursive: true,
+      force: true,
+    });
   });
 
   return (
     providers: Partial<ProviderConfig>[],
     fallback = "",
-  ) => writeProviders({ default: fallback, providers: providers.map((provider) => ({ label: "", ...provider })) });
+  ) =>
+    writeProviders({
+      default: fallback,
+      providers: providers.map((provider) => ({ label: "", ...provider })),
+    });
 }
 
 /** A streamed reply of server-sent events, one per item (objects as JSON). */

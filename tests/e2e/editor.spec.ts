@@ -28,6 +28,7 @@ test("starts with a trigger → Claude → output workflow", async ({ page }) =>
 
 test("draws an arrowhead where each connection ends", async ({ page }) => {
   const paths = page.locator(".svelte-flow__edge path.svelte-flow__edge-path");
+
   await expect(paths).toHaveCount(2);
   for (const path of await paths.all()) {
     await expect(path).toHaveAttribute("marker-end", "url(#wf-arrowhead-idle)");
@@ -35,10 +36,12 @@ test("draws an arrowhead where each connection ends", async ({ page }) => {
 
   const fill = (color: string) =>
     page.locator(`#wf-arrowhead-${color} polyline`).evaluate((element) => getComputedStyle(element).fill);
+
   expect(await fill("idle")).toBe("rgb(102, 102, 102)");
 
   // A selected connection's arrowhead takes its line's color.
   const first = paths.first();
+
   await first.click({ force: true });
   await expect(first).toHaveAttribute("marker-end", "url(#wf-arrowhead-selected)");
   await expect(paths.last()).toHaveAttribute("marker-end", "url(#wf-arrowhead-idle)");
@@ -56,7 +59,12 @@ test("loads a preset, edits a node and runs it to the end", async ({ page }) => 
   await expect(page.locator(".wf-node", { hasText: "Urgent check" })).toHaveCount(1);
 
   // Run with mocked Claude. For JSON output the mock picks the first enum value, "urgent", so the urgent branch runs.
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await expect(page.locator(".wf-node.status-success")).toHaveCount(5);
   await expect(page.locator(".wf-node.status-skipped")).toHaveCount(2);
@@ -67,6 +75,7 @@ test("loads a preset, edits a node and runs it to the end", async ({ page }) => 
 test("a number can be cleared and typed again, and isn't 0 meanwhile", async ({ page }) => {
   await page.locator(".wf-node", { hasText: "Claude" }).click();
   const maxTokens = page.locator(".inspector").getByLabel("Max tokens");
+
   await expect(maxTokens).toHaveValue("16000");
 
   await maxTokens.fill("");
@@ -90,11 +99,20 @@ test("adds a node from the palette", async ({ page }) => {
 
 test("says so when a saved workflow can't be deleted, and keeps it in the list", async ({ page }) => {
   await page.locator(".wf-name").fill("Undeletable");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Save",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".list li")).toHaveText([/Undeletable/]);
   await page.route("**/api/workflows/*", (route) =>
     route.request().method() === "DELETE"
-      ? route.fulfill({ status: 500, contentType: "application/json", body: '{"message":"Disk is read-only."}' })
+      ? route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: '{"message":"Disk is read-only."}',
+        })
       : route.fallback(),
   );
   page.once("dialog", (dialog) => dialog.accept());
@@ -112,7 +130,12 @@ test("says so when a saved workflow can't be deleted, and keeps it in the list",
 
 test("saves, reopens and deletes a workflow", async ({ page }) => {
   await page.locator(".wf-name").fill("E2E workflow");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Save",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".list li")).toHaveText([/E2E workflow/]);
 
   await page.reload();
@@ -146,10 +169,20 @@ test("lists problems, blocks the run, and selects the node when a problem is cli
 test("turns on a webhook and starts the workflow from outside the editor", async ({ page, request }) => {
   await openPreset(page, "Summarize text");
   await page.locator(".wf-name").fill("Webhook test");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Save",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".list li")).toHaveText([/Webhook test/]);
 
-  await page.getByRole("button", { name: "Webhook", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Webhook",
+      exact: true,
+    })
+    .click();
   await page.getByRole("button", { name: "Turn on webhook" }).click();
 
   const command = await page.locator(".webhook pre").innerText();
@@ -160,9 +193,11 @@ test("turns on a webhook and starts the workflow from outside the editor", async
     headers: { authorization: `Bearer ${token}` },
     data: { input: "Notes to summarize" },
   });
+
   expect(response.status()).toBe(200);
 
   const body = await response.json();
+
   expect(body.ok).toBe(true);
   expect(body.results.Summary).toContain("[mock claude-opus-5-5]");
 
@@ -176,13 +211,28 @@ test("turns on a webhook and starts the workflow from outside the editor", async
 test("keeps a history of runs and shows a past run on the canvas", async ({ page }) => {
   await openPreset(page, "Summarize text");
   await page.locator(".wf-name").fill("History test");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Save",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".list li")).toHaveText([/History test/]);
 
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
 
-  await page.getByRole("button", { name: "History", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "History",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".runs li")).toHaveCount(1);
   await expect(page.locator(".runs li")).toContainText("editor");
 
@@ -190,7 +240,12 @@ test("keeps a history of runs and shows a past run on the canvas", async ({ page
   await expect(page.locator(".wf-node.status-success")).toHaveCount(0);
   await showTab(page, "Workflows");
   await page.locator(".list li .saved-name", { hasText: "History test" }).click();
-  await page.getByRole("button", { name: "History", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "History",
+      exact: true,
+    })
+    .click();
   await page.locator(".runs li .run-link").click();
   await expect(page.locator(".wf-node.status-success")).toHaveCount(3);
   await expect(page.locator(".result pre")).toContainText("[mock claude-opus-5-5]");
@@ -203,7 +258,12 @@ test("keeps a history of runs and shows a past run on the canvas", async ({ page
 });
 
 test("checks the schedule pattern as you type", async ({ page }) => {
-  await page.getByRole("button", { name: "Schedule", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Schedule",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".schedule")).toContainText("Next:");
   await page.locator("#schedule-cron").fill("every morning");
   await expect(page.locator(".schedule .error-text")).toContainText("isn't a valid cron pattern");
@@ -213,25 +273,44 @@ test("checks the schedule pattern as you type", async ({ page }) => {
 test("exports a workflow and imports it back as a new workflow", async ({ page }) => {
   await openPreset(page, "Code review");
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Workflow", exact: true }).click();
+
+  await page
+    .getByRole("button", {
+      name: "Workflow",
+      exact: true,
+    })
+    .click();
   await page.getByRole("menuitem", { name: "Export" }).click();
 
   const download = await downloadPromise;
+
   expect(download.suggestedFilename()).toBe("Code-review.workflow.json");
 
   const file = await download.path();
 
-  await page.getByRole("button", { name: "Workflow", exact: true }).click();
-  await page.getByRole("menuitem", { name: "New", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Workflow",
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole("menuitem", {
+      name: "New",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".wf-node")).toHaveCount(3);
   await page.locator('input[type="file"]').setInputFiles(file);
   await expect(page.locator(".wf-name")).toHaveValue("Code review");
   await expect(page.locator(".wf-node")).toHaveCount(5);
   await expect(page.locator(".status-text")).toContainText("Imported");
 
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from('{"nodes": 1}') });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"nodes": 1}'),
+  });
   await expect(page.locator(".status-text")).toContainText("Import failed: nodes must be a list.");
 });
 
@@ -261,7 +340,12 @@ test("marks unsaved changes and asks before discarding them", async ({ page }) =
   await expect(page.locator(".wf-name")).toHaveValue("Changed");
 
   // Saving clears the marker; then switching needs no question.
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Save",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".dirty")).toHaveCount(0);
   await openPreset(page, "Summarize text");
   await expect(page.locator(".wf-name")).toHaveValue("Summarize text");
@@ -290,6 +374,7 @@ test("places a clicked node next to the selected node and connects it", async ({
         second.left < first.right &&
         first.top < second.bottom &&
         second.top < first.bottom;
+
       expect(overlap).toBe(false);
     }
   }
@@ -305,7 +390,12 @@ test("copies and pastes nodes, and duplicates the workflow", async ({ page }) =>
   await page.keyboard.press("Control+v");
   await expect(page.locator(".wf-node")).toHaveCount(5);
 
-  await page.getByRole("button", { name: "Workflow", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Workflow",
+      exact: true,
+    })
+    .click();
   await page.getByRole("menuitem", { name: "Duplicate" }).click();
   await expect(page.locator(".wf-name")).toHaveValue("Untitled workflow (copy)");
   await expect(page.locator(".wf-node")).toHaveCount(5);
@@ -341,7 +431,12 @@ test("tidies up the layout so nothing overlaps", async ({ page }) => {
 
 test("shows what a node received after a run", async ({ page }) => {
   await page.locator(".run-panel textarea").nth(1).fill("my question");
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await page.locator(".wf-node-label", { hasText: /^Claude$/ }).click();
   await page.getByRole("button", { name: /^Input/ }).click();
@@ -382,26 +477,50 @@ test("hides and shows the side columns, and starts with the palette hidden on na
   await page.locator(".wf-node-label", { hasText: /^Output$/ }).click();
   await expect(page.locator(".inspector")).toBeVisible();
 
-  await page.setViewportSize({ width: 900, height: 700 });
+  await page.setViewportSize({
+    width: 900,
+    height: 700,
+  });
   await page.reload();
   await expect(page.locator(".sidebar")).toHaveCount(0);
   await expect(page.locator(".wf-node")).toHaveCount(3);
 });
 
 test("closes the Workflow menu when clicking elsewhere", async ({ page }) => {
-  await page.getByRole("button", { name: "Workflow", exact: true }).click();
-  await expect(page.getByRole("menuitem", { name: "New", exact: true })).toBeVisible();
+  await page
+    .getByRole("button", {
+      name: "Workflow",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole("menuitem", {
+      name: "New",
+      exact: true,
+    }),
+  ).toBeVisible();
 
   // The open menu blocks pointer events on the page behind it, so click by position.
   const pane = (await page.locator(".svelte-flow__pane").boundingBox())!;
+
   await page.mouse.click(pane.x + 20, pane.y + 20);
-  await expect(page.getByRole("menuitem", { name: "New", exact: true })).toBeHidden();
+  await expect(
+    page.getByRole("menuitem", {
+      name: "New",
+      exact: true,
+    }),
+  ).toBeHidden();
 });
 
 test("works when opened at 127.0.0.1 as well as localhost", async ({ page, baseURL }) => {
   await page.goto(baseURL!.replace("localhost", "127.0.0.1"));
   await page.locator(".wf-name").fill("Loopback test");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Save",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".list li")).toHaveText([/Loopback test/]);
   page.once("dialog", (dialog) => dialog.accept());
   await showTab(page, "Workflows");
@@ -446,11 +565,21 @@ test("pauses for approval and continues down the approved branch", async ({ page
   });
   await expect(page.locator(".wf-name")).toHaveValue("Approval test");
 
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".wf-node.status-waiting")).toHaveCount(1);
   await expect(page.locator(".approvals li pre")).toHaveText("Publish draft?");
 
-  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Approve",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await expect(page.locator(".result strong")).toHaveText(["Published"]);
   await expect(page.locator(".approvals li")).toHaveCount(0);
@@ -511,7 +640,12 @@ test("sends a failure down the error branch and finishes the run", async ({ page
   await expect(page.locator(".wf-name")).toHaveValue("Error branch test");
   await expect(page.locator(".wf-handle-label")).toHaveText(["ok", "error"]);
 
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await expect(page.locator(".log")).toContainText("Fails failed, continuing down its error branch");
   await expect(page.locator(".result strong")).toHaveText(["Handled"]);
@@ -525,6 +659,7 @@ test("preset categories collapse, stay collapsed after a reload, and open while 
   await showTab(page, "Workflows");
   const support = page.getByRole("button", { name: /^Support/ }).filter({ has: page.locator(".preset-count") });
   const triage = page.locator(".preset", { hasText: "Support ticket triage" });
+
   await expect(support).toHaveAttribute("aria-expanded", "true");
   await expect(triage).toBeVisible();
 
@@ -539,6 +674,7 @@ test("preset categories collapse, stay collapsed after a reload, and open while 
 
   // A search shows every match, then the category is closed again.
   const search = page.getByRole("searchbox", { name: "Search workflows" });
+
   await search.fill("triage");
   await expect(triage).toBeVisible();
   await search.fill("");
@@ -553,6 +689,7 @@ test("preset categories collapse, stay collapsed after a reload, and open while 
 test("the sidebar has a Nodes tab and a Workflows tab with the saved workflows and presets", async ({ page }) => {
   const nodesTab = page.getByRole("tab", { name: /^Nodes/ });
   const workflowsTab = page.getByRole("tab", { name: /^Workflows/ });
+
   await expect(nodesTab).toHaveAttribute("aria-selected", "true");
   await expect(page.locator(".palette-item").first()).toBeVisible();
   await expect(page.locator(".preset").first()).toBeHidden();
@@ -564,12 +701,18 @@ test("the sidebar has a Nodes tab and a Workflows tab with the saved workflows a
 
   // Saving adds the workflow to the tab and its count.
   await page.locator(".wf-name").fill("Tabs test");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Save",
+      exact: true,
+    })
+    .click();
   await expect(workflowsTab).toHaveText(/Workflows\s*1/);
   await expect(page.locator(".list li.active .saved-name")).toHaveText("Tabs test");
 
   // The search filters both the saved workflows and the presets.
   const search = page.getByRole("searchbox", { name: "Search workflows" });
+
   await search.fill("triage");
   await expect(page.locator(".list li")).toHaveCount(0);
   await expect(page.getByText('No saved workflow matches "triage".')).toBeVisible();
@@ -591,9 +734,16 @@ test("the sidebar has a Nodes tab and a Workflows tab with the saved workflows a
 
 test("menus animate as they open and close, and checked boxes are filled in", async ({ page }) => {
   const animation = (element: Element) => getComputedStyle(element).animationName;
-  await page.getByRole("button", { name: "Workflow", exact: true }).click();
+
+  await page
+    .getByRole("button", {
+      name: "Workflow",
+      exact: true,
+    })
+    .click();
 
   const menu = page.getByRole("menu");
+
   expect(await menu.evaluate(animation)).toBe("enter");
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
@@ -602,6 +752,7 @@ test("menus animate as they open and close, and checked boxes are filled in", as
   const box = page.getByLabel("On failure, continue down an error branch");
   const background = () => box.evaluate((element) => getComputedStyle(element).backgroundColor);
   const unchecked = await background();
+
   await box.click();
   await expect(box).toBeChecked();
 
@@ -616,7 +767,12 @@ test("the Git node's settings follow the action and the provider", async ({ page
     option: string,
   ) => {
     await inspector.getByLabel(label, { exact: true }).click();
-    await page.getByRole("option", { name: option, exact: true }).click();
+    await page
+      .getByRole("option", {
+        name: option,
+        exact: true,
+      })
+      .click();
   };
 
   await page.locator(".palette-item", { hasText: "Git" }).click();
@@ -681,6 +837,7 @@ test("the Git node's settings follow the action and the provider", async ({ page
 test("Claude nodes run on the workflow's default model unless they choose their own", async ({ page }) => {
   // With nothing selected, the panel has the workflow's settings.
   const defaultModel = page.locator("#wf-default-model");
+
   await expect(defaultModel).toHaveText("Server default (Claude Opus 5.5)");
   await defaultModel.click();
   await page.getByRole("option", { name: "Claude Sonnet 5.5" }).click();
@@ -689,19 +846,31 @@ test("Claude nodes run on the workflow's default model unless they choose their 
   // The starter Claude node follows it.
   await page.locator(".wf-node", { hasText: "Claude" }).click();
   const nodeModel = page.locator(".inspector [id$='-model']").first();
+
   await expect(nodeModel).toHaveText("Workflow default (Claude Sonnet 5.5)");
 
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
 
   const reply = page.locator(".wf-node").nth(1).locator(".wf-node-preview");
+
   await expect(reply).toContainText("[mock claude-sonnet-5-5]");
 
   // A node's own choice wins.
   await page.locator(".wf-node").nth(1).click();
   await nodeModel.click();
   await page.getByRole("option", { name: "Claude Haiku 5.5" }).click();
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await expect(reply).toContainText("[mock claude-haiku-5-5]");
 });
@@ -711,19 +880,30 @@ test("a node can take its model from the run input", async ({ page }) => {
   await page.locator(".wf-node").nth(1).click();
 
   const nodeModel = page.locator(".inspector [id$='-model']").first();
+
   await nodeModel.click();
   await page.getByRole("option", { name: "Other model id…" }).click();
   await page.locator(".inspector [id$='-model-id']").first().fill("{{input.model}}");
   await expect(page.getByText("Filled in when the node runs")).toBeVisible();
 
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await expect(page.locator(".wf-node").nth(1).locator(".wf-node-preview")).toContainText("[mock claude-haiku-5-5]");
 
   // A model the list doesn't allow stops the node.
   await page.locator(".svelte-flow__pane").click({ position: { x: 5, y: 5 } });
   await page.locator("#run-input").fill('{"model": "not a model"}');
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/isn't one this account can use/);
 });
 
@@ -731,6 +911,7 @@ test("a social media node asks for a connected account, and is in the Social gro
   const social = page
     .locator(".palette-category", { hasText: /^Social$/ })
     .locator("xpath=following-sibling::div[contains(@class, 'palette')][1]");
+
   await expect(social.locator(".palette-item strong")).toHaveText([
     "Facebook",
     "Instagram",
@@ -746,6 +927,7 @@ test("a social media node asks for a connected account, and is in the Social gro
     .click();
 
   const inspector = page.locator(".inspector");
+
   await expect(inspector.getByLabel("Account")).toHaveText("No account connected");
   await expect(inspector.getByText("Settings › Connected accounts")).toBeVisible();
   await expect(inspector.locator(".issues li.error")).toContainText([
@@ -757,6 +939,7 @@ test("the Messaging group has the chat services, and Teams can send as a connect
   const messaging = page
     .locator(".palette-category", { hasText: /^Messaging$/ })
     .locator("xpath=following-sibling::div[contains(@class, 'palette')][1]");
+
   await expect(messaging.locator(".palette-item strong")).toHaveText([
     "Slack message",
     "Discord message",
@@ -774,6 +957,7 @@ test("the Messaging group has the chat services, and Teams can send as a connect
     .click();
 
   const inspector = page.locator(".inspector");
+
   await expect(inspector.getByLabel("Webhook URL secret")).toHaveValue("TEAMS_WEBHOOK_URL");
   await inspector.getByLabel("Send with").click();
   await page.getByRole("option", { name: "A connected account" }).click();
@@ -788,6 +972,7 @@ test("the Messaging group has the chat services, and Teams can send as a connect
 test("the settings panel follows the selection, and dragging a node doesn't open a hidden panel", async ({ page }) => {
   const claude = page.locator(".wf-node", { hasText: "Claude" });
   const nameField = page.locator(".inspector input").first();
+
   await claude.click();
   await expect(nameField).toHaveValue("Claude");
 
@@ -807,6 +992,7 @@ test("the settings panel follows the selection, and dragging a node doesn't open
   await page.locator(".svelte-flow__pane").click({ position: { x: 40, y: 40 } });
   await page.getByRole("button", { name: "Toggle the right panel" }).click();
   const box = (await claude.boundingBox())!;
+
   await page.mouse.move(box.x + 60, box.y + 20);
   await page.mouse.down();
   await page.mouse.move(box.x + 120, box.y + 90, { steps: 5 });

@@ -23,18 +23,23 @@ export function describeClaudeError(error: unknown): string {
   if (error instanceof Anthropic.PermissionDeniedError) {
     return `Claude permission denied: ${error.message}`;
   }
+
   if (error instanceof Anthropic.NotFoundError) {
     return `Claude model or resource not found: ${error.message}`;
   }
+
   if (error instanceof Anthropic.RateLimitError) {
     return "Claude rate limit reached. Try again shortly.";
   }
+
   if (error instanceof Anthropic.BadRequestError) {
     return `Claude rejected the request: ${error.message}`;
   }
+
   if (error instanceof Anthropic.APIError) {
     return `Claude API error ${error.status ?? ""}: ${error.message}`;
   }
+
   if (error instanceof Error) {
     return error.message;
   }
@@ -67,9 +72,11 @@ export function isModelUnavailable(error: unknown): boolean {
     ) {
       return true;
     }
+
     if (error.status === 400) {
       return API_MODEL_PROBLEM.test(error.message);
     }
+
     return false;
   }
 

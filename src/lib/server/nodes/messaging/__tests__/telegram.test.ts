@@ -32,9 +32,26 @@ const run = (
 describe("Telegram node", () => {
   it("sends a message with the chosen formatting, silently, as a reply", async () => {
     net.routes[`POST ${API}/sendMessage`] = () =>
-      reply({ ok: true, result: { message_id: 42, chat: { id: -1001, type: "supergroup", title: "Team" } } });
-    const result = await run({ parseMode: "HTML", silent: true }, { text: "<b>Hi</b>", replyTo: "7" });
-    expect(JSON.parse(result.text)).toEqual({ messageId: 42, chatId: -1001, chat: "Team" });
+      reply({
+        ok: true,
+        result: { message_id: 42, chat: { id: -1001, type: "supergroup", title: "Team" } },
+      });
+    const result = await run(
+      {
+        parseMode: "HTML",
+        silent: true,
+      },
+      {
+        text: "<b>Hi</b>",
+        replyTo: "7",
+      },
+    );
+
+    expect(JSON.parse(result.text)).toEqual({
+      messageId: 42,
+      chatId: -1001,
+      chat: "Team",
+    });
     expect(net.calls[0].json).toEqual({
       chat_id: -1001,
       text: "<b>Hi</b>",
@@ -46,10 +63,17 @@ describe("Telegram node", () => {
 
   it("sends to a public channel by its @name, as plain text", async () => {
     net.routes[`POST ${API}/sendMessage`] = () =>
-      reply({ ok: true, result: { message_id: 1, chat: { id: -100, type: "channel", username: "acme_news" } } });
+      reply({
+        ok: true,
+        result: { message_id: 1, chat: { id: -100, type: "channel", username: "acme_news" } },
+      });
     const result = await run({}, { chatId: "@acme_news" });
+
     expect(JSON.parse(result.text).chat).toBe("@acme_news");
-    expect(net.calls[0].json).toEqual({ chat_id: "@acme_news", text: "Hello" });
+    expect(net.calls[0].json).toEqual({
+      chat_id: "@acme_news",
+      text: "Hello",
+    });
   });
 
   it("reads recent messages with each chat's id, without marking them read", async () => {
@@ -70,7 +94,11 @@ describe("Telegram node", () => {
           { update_id: 2, edited_message: { message_id: 5 } },
         ],
       });
-    const result = await run({ action: "updates", limit: 10 });
+    const result = await run({
+      action: "updates",
+      limit: 10,
+    });
+
     expect(JSON.parse(result.text)).toEqual([
       {
         chatId: 99,
@@ -83,18 +111,43 @@ describe("Telegram node", () => {
       },
     ]);
 
-    expect(net.calls[0].json).toEqual({ limit: 10, allowed_updates: ["message", "channel_post"] });
+    expect(net.calls[0].json).toEqual({
+      limit: 10,
+      allowed_updates: ["message", "channel_post"],
+    });
   });
 
   it("explains Telegram's refusals", async () => {
     net.routes[`POST ${API}/sendMessage`] = () =>
-      reply({ ok: false, error_code: 400, description: "Bad Request: chat not found" }, 400);
+      reply(
+        {
+          ok: false,
+          error_code: 400,
+          description: "Bad Request: chat not found",
+        },
+        400,
+      );
     await expect(run({})).rejects.toThrow(/chat not found\. Check the chat id/);
     net.routes[`POST ${API}/sendMessage`] = () =>
-      reply({ ok: false, error_code: 429, description: "Too Many Requests", parameters: { retry_after: 12 } }, 429);
+      reply(
+        {
+          ok: false,
+          error_code: 429,
+          description: "Too Many Requests",
+          parameters: { retry_after: 12 },
+        },
+        429,
+      );
     await expect(run({})).rejects.toThrow("Telegram asks to wait 12 seconds");
     net.routes[`POST ${API}/sendMessage`] = () =>
-      reply({ ok: false, error_code: 401, description: "Unauthorized" }, 401);
+      reply(
+        {
+          ok: false,
+          error_code: 401,
+          description: "Unauthorized",
+        },
+        401,
+      );
     await expect(run({})).rejects.toThrow("Check the bot token");
   });
 

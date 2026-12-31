@@ -43,6 +43,7 @@ function checkFields(
       if (rule.required) {
         return { ok: false as const, error: `"${name}" is required.` };
       }
+
       continue;
     }
 
@@ -111,6 +112,7 @@ const httpRequest: AgentTool = {
 
     const text = await response.text();
     const body = /html/i.test(response.headers.get("content-type") ?? "") ? htmlToText(text) : text;
+
     return clip(`HTTP ${response.status} ${response.statusText}\n\n${body}`);
   },
 };
@@ -130,7 +132,11 @@ const readPage: AgentTool = {
       required: ["url"],
     },
   },
-  check: (input) => checkFields(input, { url: { type: "string", required: true }, selector: { type: "string" } }),
+  check: (input) =>
+    checkFields(input, {
+      url: { type: "string", required: true },
+      selector: { type: "string" },
+    }),
   async run(
     input,
     context,
@@ -157,6 +163,7 @@ type GitReadProvider = "github" | "gitlab" | "phabricator";
 function gitRead(config: AgentConfig): AgentTool {
   const phabricatorUrl = config.phabricatorUrl.trim();
   const providers: GitReadProvider[] = phabricatorUrl ? ["github", "gitlab", "phabricator"] : ["github", "gitlab"];
+
   return {
     definition: {
       name: "git_read",
@@ -291,6 +298,7 @@ export async function runToolCall(
     if (context.signal.aborted) {
       throw error;
     }
+
     return fail((error as Error).message);
   }
 }

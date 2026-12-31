@@ -111,6 +111,7 @@ export function sharedKeyAuthorization({
   ].join("\n");
 
   const signature = createHmac("sha256", Buffer.from(account.key, "base64")).update(toSign, "utf8").digest("base64");
+
   return `SharedKey ${account.name}:${signature}`;
 }
 
@@ -130,6 +131,7 @@ function errorMessage(body: string): string {
     };
     message: string;
   }>(body);
+
   return [data.error?.code, data.error?.message ?? data.message].filter(Boolean).join(": ") || body.slice(0, 200);
 }
 
@@ -144,6 +146,7 @@ function hint(
   ) {
     return " Check the connection string or key secret, and that it's allowed to do this.";
   }
+
   return "";
 }
 
@@ -162,6 +165,7 @@ async function check(
       message = message.replaceAll(value, "[the signature]");
     }
   }
+
   throw new Error(
     `Azure answered ${response.status}: ${message}.${hint(response.status, message)}`.replace(/\.\./g, "."),
   );
@@ -197,7 +201,12 @@ async function blobCall(request: BlobRequest): Promise<Response> {
 
   let authorization = "";
   if (account.key) {
-    authorization = sharedKeyAuthorization({ account: { name: account.name, key: account.key }, method, url, headers });
+    authorization = sharedKeyAuthorization({
+      account: { name: account.name, key: account.key },
+      method,
+      url,
+      headers,
+    });
     headers.authorization = authorization;
   } else {
     for (const [name, value] of new URLSearchParams(account.sas)) {
@@ -207,7 +216,17 @@ async function blobCall(request: BlobRequest): Promise<Response> {
 
   // fetch sets Content-Length itself, from the body; it was only needed for the signature.
   const { "content-length": _length, ...sent } = headers;
-  const response = await guardedFetch(url.toString(), { method, headers: sent, body, signal }, policy);
+  const response = await guardedFetch(
+    url.toString(),
+    {
+      method,
+      headers: sent,
+      body,
+      signal,
+    },
+    policy,
+  );
+
   return check(response, [authorization.split(":").pop() ?? "", new URLSearchParams(account.sas).get("sig") ?? ""]);
 }
 
@@ -228,6 +247,7 @@ export function serviceBusToken({
   const encodedResource = encodeURIComponent(resource.toLowerCase());
   const expiry = Math.floor(now / 1000) + SAS_SECONDS;
   const itemSignal = createHmac("sha256", key).update(`${encodedResource}\n${expiry}`, "utf8").digest("base64");
+
   return `SharedAccessSignature sr=${encodedResource}&sig=${encodeURIComponent(itemSignal)}&se=${expiry}&skn=${encodeURIComponent(keyName)}`;
 }
 
@@ -255,6 +275,7 @@ async function getBlob(run: AzureRun): Promise<TextResult> {
   });
 
   const text = await readLimited(response, `${config.container}/${blob}`);
+
   return {
     text,
     meta: {
@@ -326,6 +347,7 @@ async function listBlobs(run: AzureRun): Promise<TextResult> {
 
   const items = sortEntries([...folders, ...files]);
   const truncated = value(xml, "NextMarker") !== "";
+
   return {
     text: JSON.stringify(items, null, 2),
     meta: { container: config.container, prefix, entries: items.length, truncated },
@@ -345,8 +367,18 @@ async function callFunction(run: AzureRun): Promise<TextResult> {
     config.method === "GET"
       ? { method: "GET", headers }
       : { method: "POST", headers: { ...headers, "content-type": contentTypeFor(content) }, body: content };
-  const response = await check(await guardedFetch(url.toString(), { ...init, signal }, policy));
+  const response = await check(
+    await guardedFetch(
+      url.toString(),
+      {
+        ...init,
+        signal,
+      },
+      policy,
+    ),
+  );
   const text = await readLimited(response, "The function's reply");
+
   return {
     text,
     meta: { url: url.toString(), status: response.status, contentType: response.headers.get("content-type") },
@@ -374,7 +406,11 @@ async function sendToServiceBus(run: AzureRun): Promise<TextResult> {
 
   const host = new URL(parts.Endpoint.replace(/^sb:/, "https:")).host;
   const resource = `https://${host}/${config.queue.trim()}`;
-  const token = serviceBusToken({ resource, keyName: parts.SharedAccessKeyName, key: parts.SharedAccessKey });
+  const token = serviceBusToken({
+    resource,
+    keyName: parts.SharedAccessKeyName,
+    key: parts.SharedAccessKey,
+  });
   const response = await guardedFetch(
     `${resource}/messages`,
     {

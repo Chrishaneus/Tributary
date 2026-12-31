@@ -29,6 +29,7 @@ function setup() {
     onopen,
     fitView,
   });
+
   return { workflow, store, messages, onopen, fitView, saved, documents };
 }
 
@@ -47,6 +48,7 @@ describe("Documents", () => {
 
   it("opens a saved workflow without asking when nothing changed", async () => {
     const { workflow, saved, documents, onopen, fitView } = setup();
+
     expect(documents.isSaved).toBe(false);
     await documents.open(saved);
     expect(confirm).not.toHaveBeenCalled();
@@ -60,6 +62,7 @@ describe("Documents", () => {
   it("asks before throwing away changes, and deletes their draft only when they're thrown away", async () => {
     const { workflow, store, saved, documents } = setup();
     const { id } = workflow.meta;
+
     workflow.meta.name = "Changed";
     documents.drafts.write();
     expect(store.get(id)).toBeDefined();
@@ -79,6 +82,7 @@ describe("Documents", () => {
   it("opens a preset as a new workflow", async () => {
     const { workflow, messages, documents } = setup();
     const preset = { ...makeWorkflow("Triage"), category: "Support" } as unknown as Preset;
+
     await documents.openPreset(preset);
     expect(workflow.meta.name).toBe("Triage");
     expect(workflow.meta.id).not.toBe(preset.id);
@@ -94,16 +98,21 @@ describe("Documents", () => {
       mcp: { enabled: true },
       schedule: { enabled: true, cron: "0 9 * * *" },
     } as unknown as Workflow;
+
     await documents.duplicate(source);
     expect(workflow.meta.name).toBe("Saved one (copy)");
     expect(workflow.meta.id).not.toBe(saved.id);
     expect(workflow.meta.webhook).toBeUndefined();
     expect(workflow.meta.mcp).toBeUndefined();
-    expect(workflow.meta.schedule).toMatchObject({ enabled: false, cron: "0 9 * * *" });
+    expect(workflow.meta.schedule).toMatchObject({
+      enabled: false,
+      cron: "0 9 * * *",
+    });
   });
 
   it("copies the open workflow with its unsaved changes, without asking", async () => {
     const { workflow, saved, documents } = setup();
+
     await documents.open(saved);
     workflow.meta.name = "Changed";
     await documents.duplicate(saved);
@@ -113,6 +122,7 @@ describe("Documents", () => {
 
   it("saves the open workflow, puts it first in the list and deletes its draft", async () => {
     const { workflow, store, messages, documents } = setup();
+
     vi.spyOn(api, "saveWorkflow").mockImplementation(async (sent) => ({ ...sent, updatedAt: LATER }));
     workflow.meta.name = "Mine";
     documents.drafts.write();
@@ -125,6 +135,7 @@ describe("Documents", () => {
 
   it("keeps what's typed while saving as unsaved, with a draft", async () => {
     const { workflow, store, documents } = setup();
+
     vi.spyOn(api, "saveWorkflow").mockImplementation(async (sent) => {
       workflow.meta.name = "Typed later";
       return { ...sent, updatedAt: LATER };
@@ -133,12 +144,16 @@ describe("Documents", () => {
     await documents.save();
     expect(documents.saved[0].name).toBe("Mine");
     expect(documents.dirty).toBe(true);
-    expect(store.get(workflow.meta.id)).toMatchObject({ workflow: { name: "Typed later" }, baseUpdatedAt: LATER });
+    expect(store.get(workflow.meta.id)).toMatchObject({
+      workflow: { name: "Typed later" },
+      baseUpdatedAt: LATER,
+    });
   });
 
   it("leaves a workflow opened during a save or a webhook change as it is", async () => {
     const { workflow, saved, documents } = setup();
     const other = makeWorkflow("Other");
+
     vi.spyOn(api, "saveWorkflow").mockImplementation(async (sent) => {
       await documents.open(saved);
       return { ...sent, updatedAt: LATER };
@@ -159,6 +174,7 @@ describe("Documents", () => {
 
   it("keeps the changes unsaved when saving fails", async () => {
     const { workflow, messages, documents } = setup();
+
     vi.spyOn(api, "saveWorkflow").mockRejectedValue(new Error("disk full"));
     workflow.meta.name = "Mine";
     await documents.save();
@@ -169,6 +185,7 @@ describe("Documents", () => {
   it("deletes a workflow after asking, and keeps it in the list when that fails", async () => {
     const { saved, messages, documents } = setup();
     const deleteWorkflow = vi.spyOn(api, "deleteWorkflow").mockRejectedValueOnce(new Error("no access"));
+
     confirm.mockReturnValueOnce(false);
     await documents.remove(saved);
     expect(deleteWorkflow).not.toHaveBeenCalled();
@@ -184,17 +201,31 @@ describe("Documents", () => {
 
   it("turns the webhook on without marking the workflow as changed", async () => {
     const { workflow, saved, documents } = setup();
-    vi.spyOn(api, "setWebhook").mockResolvedValue({ webhook: { token: "t" }, updatedAt: LATER });
+
+    vi.spyOn(api, "setWebhook").mockResolvedValue({
+      webhook: { token: "t" },
+      updatedAt: LATER,
+    });
     await documents.open(saved);
     await documents.setWebhook(true);
     expect(workflow.meta.webhook).toEqual({ token: "t" });
-    expect(documents.find(saved.id)).toMatchObject({ webhook: { token: "t" }, updatedAt: LATER });
+    expect(documents.find(saved.id)).toMatchObject({
+      webhook: { token: "t" },
+      updatedAt: LATER,
+    });
     expect(documents.dirty).toBe(false);
   });
 
   it("restores a draft of a saved workflow as one step on top of the saved copy", async () => {
     const { workflow, store, saved, documents } = setup();
-    store.save({ ...saved, name: "Edited" }, EARLIER);
+
+    store.save(
+      {
+        ...saved,
+        name: "Edited",
+      },
+      EARLIER,
+    );
     await documents.open(saved);
     expect(workflow.meta.name).toBe("Saved one");
 
@@ -211,6 +242,7 @@ describe("Documents", () => {
   it("restores a draft of a workflow that was never saved as unsaved", async () => {
     const { workflow, store, documents } = setup();
     const draft = makeWorkflow("Never saved");
+
     store.save(draft);
     await documents.restoreDraft(store.get(draft.id)!);
     expect(workflow.meta.name).toBe("Never saved");
@@ -220,6 +252,7 @@ describe("Documents", () => {
   it("opens a generated workflow as unsaved, with its notes, which another workflow clears", async () => {
     const { saved, documents } = setup();
     const { id: _id, ...generated } = makeWorkflow("Generated");
+
     await documents.openGenerated(generated, [], ["SLACK_TOKEN"]);
     expect(documents.dirty).toBe(true);
     expect(review.missingSecrets).toEqual(["SLACK_TOKEN"]);
@@ -230,6 +263,7 @@ describe("Documents", () => {
 
   it("says why a file couldn't be imported", async () => {
     const { messages, documents } = setup();
+
     await documents.importFile(new File(["not json"], "a.json"));
     expect(messages).toEqual(["Import failed: the file isn't JSON"]);
   });

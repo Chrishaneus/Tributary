@@ -11,7 +11,12 @@ test.beforeEach(async ({ page }) => {
 const dialog = (page: import("@playwright/test").Page) => page.getByRole("dialog");
 
 test("a workflow can be generated from a description, after answering the model's question", async ({ page }) => {
-  await page.getByRole("button", { name: "Workflow", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Workflow",
+      exact: true,
+    })
+    .click();
   await page.getByRole("menuitem", { name: "New from description…" }).click();
   await expect(dialog(page).getByRole("heading")).toHaveText("New workflow from a description");
   await dialog(page).getByLabel("What should the workflow do?").fill("summarize");
@@ -34,6 +39,7 @@ test("a workflow can be generated from a description, after answering the model'
 
   // What to check stays on the canvas: the node is marked, and the note leads to it.
   const review = page.getByRole("region", { name: "Check before running" });
+
   await expect(review.getByRole("button", { name: /Check before running \(1\)/ })).toBeVisible();
   await expect(page.locator(".wf-node", { hasText: "Do the work" }).getByLabel("1 thing to check")).toBeVisible();
   await review.getByRole("button", { name: "Do the work: Check the prompt." }).click();
@@ -44,12 +50,18 @@ test("a workflow can be generated from a description, after answering the model'
 });
 
 test("a change is shown before it's applied, and undoes in one step", async ({ page }) => {
-  await page.getByRole("button", { name: "Workflow", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Workflow",
+      exact: true,
+    })
+    .click();
   await page.getByRole("menuitem", { name: "Change with a description…" }).click();
   await dialog(page).getByLabel("What should change?").fill("Add another output for the input");
   await dialog(page).getByRole("button", { name: "Make the change" }).click();
 
   const changes = dialog(page).getByRole("list", { name: "Changes" });
+
   await expect(changes.locator("li")).toHaveText([
     "Adds Extra",
     'Changes Claude (changed): name (was "Claude")',
@@ -64,9 +76,19 @@ test("a change is shown before it's applied, and undoes in one step", async ({ p
 });
 
 test("a workflow can be explained, and the explanation used as its description", async ({ page }) => {
-  await page.getByRole("button", { name: "Workflow", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Workflow",
+      exact: true,
+    })
+    .click();
   await page.getByRole("menuitem", { name: "Explain this workflow" }).click();
-  await dialog(page).getByRole("button", { name: "Explain", exact: true }).click();
+  await dialog(page)
+    .getByRole("button", {
+      name: "Explain",
+      exact: true,
+    })
+    .click();
   await expect(dialog(page).getByText("Mock: this workflow runs Claude, then Output.")).toBeVisible();
   await dialog(page).getByRole("button", { name: "Use as the workflow's description" }).click();
   await page.locator(".svelte-flow__pane").click({ position: { x: 5, y: 5 } });
@@ -74,7 +96,10 @@ test("a workflow can be explained, and the explanation used as its description",
 });
 
 test("the empty canvas and the sidebar open the generator, and Escape closes it", async ({ page }) => {
-  await page.locator(".svelte-flow__pane").click({ button: "right", position: { x: 40, y: 40 } });
+  await page.locator(".svelte-flow__pane").click({
+    button: "right",
+    position: { x: 40, y: 40 },
+  });
   await page.getByRole("menuitem", { name: "New workflow from a description…" }).click();
   await expect(dialog(page)).toBeVisible();
   await page.keyboard.press("Escape");
@@ -88,6 +113,7 @@ test("the dialog keeps the focus and the keys to itself, and gives the focus bac
   await page.locator(".wf-node", { hasText: "Claude" }).click();
   await page.getByRole("tab", { name: /^Workflows/ }).click();
   const opener = page.getByRole("button", { name: "New from description…" });
+
   await opener.click();
   await expect(dialog(page).getByLabel("What should the workflow do?")).toBeFocused();
 
@@ -119,6 +145,7 @@ test("the dialog keeps the focus and the keys to itself, and gives the focus bac
 test("the instructions for other LLMs describe every node kind, without secret names", async ({ request }) => {
   const response = await request.get("/api/workflow-format");
   const text = await response.text();
+
   expect(response.headers()["content-type"]).toContain("text/markdown");
   expect(text).toContain("### embeddings (Embeddings)");
   expect(text).toContain("No secrets exist yet");

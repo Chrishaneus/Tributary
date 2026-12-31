@@ -72,10 +72,15 @@ async function branchWithFile(name: string): Promise<{
   const branch = `live-${name}-${runId}`;
   const { default_branch: base } = await api("");
   const { object } = await api(`/git/ref/heads/${encodeURIComponent(base)}`);
-  await api("/git/refs", { method: "POST", body: { ref: `refs/heads/${branch}`, sha: object.sha } });
+
+  await api("/git/refs", {
+    method: "POST",
+    body: { ref: `refs/heads/${branch}`, sha: object.sha },
+  });
   branches.push(branch);
 
   const file = `live-tests/${branch}.txt`;
+
   await api(`/contents/${file}`, {
     method: "PUT",
     body: {
@@ -92,9 +97,14 @@ afterAll(async () => {
   if (!enabled) {
     return;
   }
+
   for (const issue of issues) {
-    await api(`/issues/${issue}`, { method: "PATCH", body: { state: "closed" } }).catch(() => {});
+    await api(`/issues/${issue}`, {
+      method: "PATCH",
+      body: { state: "closed" },
+    }).catch(() => {});
   }
+
   for (const branch of branches) {
     await api(`/git/refs/heads/${branch}`, { method: "DELETE" }).catch(() => {});
   }
@@ -102,53 +112,138 @@ afterAll(async () => {
 
 describe.skipIf(!enabled)("GitHub (Git node)", () => {
   it("makes, lists and comments on issues", async () => {
-    const issue = await git({ action: "create-issue", title: `Issue ${runId}`, body: "From Tributary's live tests" });
+    const issue = await git({
+      action: "create-issue",
+      title: `Issue ${runId}`,
+      body: "From Tributary's live tests",
+    });
+
     issues.push(issue.number);
     expect(issue.url).toMatch(new RegExp(`^https://github.com/${REPO}/issues/\\d+$`));
 
     const list = await git({ action: "list-issues" });
-    expect(list).toContainEqual(expect.objectContaining({ number: issue.number, title: `Issue ${runId}` }));
 
-    const comment = await git({ action: "comment", number: String(issue.number), body: "A comment" });
+    expect(list).toContainEqual(
+      expect.objectContaining({
+        number: issue.number,
+        title: `Issue ${runId}`,
+      }),
+    );
+
+    const comment = await git({
+      action: "comment",
+      number: String(issue.number),
+      body: "A comment",
+    });
+
     expect(comment.url).toContain(`/issues/${issue.number}#issuecomment-`);
   });
 
   it("reads a file from a branch", async () => {
     const { branch, file } = await branchWithFile("file");
-    expect(await git({ action: "get-file", path: file, ref: branch })).toBe(`Added by a live test (${runId})\n`);
-    await expect(git({ action: "get-file", path: `${file}.missing`, ref: branch })).rejects.toThrow(/404/);
+
+    expect(
+      await git({
+        action: "get-file",
+        path: file,
+        ref: branch,
+      }),
+    ).toBe(`Added by a live test (${runId})\n`);
+    await expect(
+      git({
+        action: "get-file",
+        path: `${file}.missing`,
+        ref: branch,
+      }),
+    ).rejects.toThrow(/404/);
   });
 
   it("opens, comments on, updates and squash-merges a pull request", async () => {
     const { branch, file } = await branchWithFile("merge");
-    const pullRequest = await git({ action: "create-pr", sourceBranch: branch, title: `PR ${runId}` });
-    expect(pullRequest).toMatchObject({ title: `PR ${runId}`, draft: false, sourceBranch: branch, state: "open" });
+    const pullRequest = await git({
+      action: "create-pr",
+      sourceBranch: branch,
+      title: `PR ${runId}`,
+    });
+
+    expect(pullRequest).toMatchObject({
+      title: `PR ${runId}`,
+      draft: false,
+      sourceBranch: branch,
+      state: "open",
+    });
 
     const number = String(pullRequest.number);
 
-    expect((await git({ action: "comment-pr", number, body: "Looks good" })).url).toContain("#issuecomment-");
-    const got = await git({ action: "get-pr", number });
+    expect(
+      (
+        await git({
+          action: "comment-pr",
+          number,
+          body: "Looks good",
+        })
+      ).url,
+    ).toContain("#issuecomment-");
+    const got = await git({
+      action: "get-pr",
+      number,
+    });
+
     expect(got.diff).toContain(file);
-    expect(await git({ action: "update-pr", number, title: `PR ${runId} (renamed)` })).toMatchObject({
+    expect(
+      await git({
+        action: "update-pr",
+        number,
+        title: `PR ${runId} (renamed)`,
+      }),
+    ).toMatchObject({
       title: `PR ${runId} (renamed)`,
     });
 
-    const merged = await git({ action: "merge-pr", number, mergeMethod: "squash", title: `Squash ${runId}` });
-    expect(merged).toMatchObject({ merged: true, sha: expect.any(String) });
+    const merged = await git({
+      action: "merge-pr",
+      number,
+      mergeMethod: "squash",
+      title: `Squash ${runId}`,
+    });
+
+    expect(merged).toMatchObject({
+      merged: true,
+      sha: expect.any(String),
+    });
     expect((await api(`/pulls/${number}`)).merged).toBe(true);
   }, 60_000);
 
   it("opens a draft pull request and closes it", async () => {
     const { branch } = await branchWithFile("draft");
-    const pullRequest = await git({ action: "create-pr", sourceBranch: branch, title: `Draft ${runId}`, draft: true });
-    expect(pullRequest).toMatchObject({ draft: true, state: "open" });
-    expect(await git({ action: "update-pr", number: String(pullRequest.number), state: "close" })).toMatchObject({
+    const pullRequest = await git({
+      action: "create-pr",
+      sourceBranch: branch,
+      title: `Draft ${runId}`,
+      draft: true,
+    });
+
+    expect(pullRequest).toMatchObject({
+      draft: true,
+      state: "open",
+    });
+    expect(
+      await git({
+        action: "update-pr",
+        number: String(pullRequest.number),
+        state: "close",
+      }),
+    ).toMatchObject({
       state: "closed",
     });
   }, 60_000);
 
   it("keeps the token out of a failure", async () => {
-    const error = await git({ action: "get-pr", number: "999999999" }).catch((error: Error) => error.message);
+    const error = await git({
+      action: "get-pr",
+      number: "999999999",
+    }).catch((error: Error) => error.message);
+
     expect(error).toMatch(/404/);
     expect(error).not.toContain(process.env[`SECRET_${TOKEN_SECRET}`]);
   });

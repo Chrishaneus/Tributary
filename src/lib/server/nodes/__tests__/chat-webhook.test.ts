@@ -16,6 +16,7 @@ describe("Slack node", () => {
   it("posts the message as JSON to the webhook from the secret", async () => {
     process.env.SECRET_SLACK_WEBHOOK_URL = HOOK;
     const api = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
+
     await postChatMessage({
       service: "slack",
       text: "*Urgent* ticket",
@@ -36,10 +37,20 @@ describe("Slack node", () => {
       [node("t", "trigger"), node("s", "slack", { text: "New: {{input}}" }), node("o", "output")],
       [edge("t", "s"), edge("s", "o")],
     );
-    await runWorkflow({ workflow, triggerInput: "ticket 42", report: recorded.emit, signal: signal() });
+
+    await runWorkflow({
+      workflow,
+      triggerInput: "ticket 42",
+      report: recorded.emit,
+      signal: signal(),
+    });
     expect(recorded.end().outputs.o).toBe("ticket 42");
     expect(recorded.events).toContainEqual(
-      expect.objectContaining({ type: "node-end", nodeId: "s", meta: { sent: "New: ticket 42" } }),
+      expect.objectContaining({
+        type: "node-end",
+        nodeId: "s",
+        meta: { sent: "New: ticket 42" },
+      }),
     );
   });
 
@@ -53,6 +64,7 @@ describe("Slack node", () => {
       signal: signal(),
       policy: open,
     }).catch((error: Error) => error);
+
     expect(String(error)).toMatch(/Slack answered 404\. Check that the webhook URL is still active/);
     expect(String(error)).not.toContain("secretpart");
   });
@@ -86,6 +98,7 @@ describe("Discord node", () => {
   it("posts the message as Discord's `content` field", async () => {
     process.env.SECRET_DISCORD_WEBHOOK_URL = "https://discord.test/api/webhooks/1/abc";
     const api = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 204 }));
+
     await postChatMessage({
       service: "discord",
       text: "**Deploy** done",
@@ -99,6 +112,7 @@ describe("Discord node", () => {
   it("refuses messages over Discord's 2000-character limit before sending", async () => {
     process.env.SECRET_DISCORD_WEBHOOK_URL = "https://discord.test/api/webhooks/1/abc";
     const api = vi.spyOn(globalThis, "fetch");
+
     await expect(
       postChatMessage({
         service: "discord",
@@ -118,6 +132,7 @@ describe("Teams node", () => {
   it("posts the message as an Adaptive Card", async () => {
     process.env.SECRET_TEAMS_WEBHOOK_URL = "https://prod.workflows.test/hooks/1";
     const api = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 202 }));
+
     await postChatMessage({
       service: "teams",
       text: "**Build** failed",
@@ -127,6 +142,7 @@ describe("Teams node", () => {
     });
 
     const body = JSON.parse(api.mock.calls[0][1]!.body as string);
+
     expect(body.type).toBe("message");
     expect(body.attachments[0].contentType).toBe("application/vnd.microsoft.card.adaptive");
     expect(body.attachments[0].content.body).toEqual([{ type: "TextBlock", text: "**Build** failed", wrap: true }]);

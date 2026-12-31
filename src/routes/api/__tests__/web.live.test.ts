@@ -30,6 +30,7 @@ const HOOKS = "https://127.0.0.1:8443";
 const START = "Start it with: docker compose -f compose.test.yaml up -d --wait";
 
 let temporaryFolder: string;
+
 beforeAll(async () => {
   try {
     await fetch(`${SITE}/health`, { signal: AbortSignal.timeout(3000) });
@@ -46,7 +47,10 @@ afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
   if (temporaryFolder) {
-    await rm(temporaryFolder, { recursive: true, force: true });
+    await rm(temporaryFolder, {
+      recursive: true,
+      force: true,
+    });
   }
 });
 
@@ -68,6 +72,7 @@ async function runChain(
 
   const events = await runWorkflow(workflow, input);
   const end = ended(events);
+
   return { events, end, output: (id: string) => outputOf(events, id) };
 }
 
@@ -83,7 +88,14 @@ async function received(name: string): Promise<
 
 describe("HTTP node", () => {
   it("fetches a page as text", async () => {
-    const { end, output } = await runChain(`${SITE}/`, node("get", "http", { url: "{{input}}", extractText: true }));
+    const { end, output } = await runChain(
+      `${SITE}/`,
+      node("get", "http", {
+        url: "{{input}}",
+        extractText: true,
+      }),
+    );
+
     expect(end).toMatchObject({ ok: true });
     expect(output("get")).toContain("A small test site for Tributary's live tests.");
     expect(output("get")).not.toContain("<p");
@@ -91,6 +103,7 @@ describe("HTTP node", () => {
 
   it("reports a server error", async () => {
     const { end } = await runChain(`${SITE}/status/500`, node("get", "http", { url: "{{input}}" }));
+
     expect(end.ok).toBe(false);
     expect(end.error).toMatch(/HTTP 500.*Broken on purpose/);
   });
@@ -109,6 +122,7 @@ describe("HTTP node", () => {
 
     expect(end).toMatchObject({ ok: true });
     const [request] = await received("http");
+
     expect(request.body).toBe("got payload");
     expect(request.headers["x-token"]).toBe(process.env.SECRET_SLACK_WEBHOOK_URL);
   });
@@ -117,18 +131,21 @@ describe("HTTP node", () => {
 describe("RSS node", () => {
   it("reads the feed's items, newest first", async () => {
     const { end, output } = await runChain(`${SITE}/feed.xml`, node("feed", "rss", { limit: 2 }));
+
     expect(end).toMatchObject({ ok: true });
 
     const items = JSON.parse(output("feed")!) as {
       title: string;
       link: string;
     }[];
+
     expect(items.map((item) => item.title)).toEqual(["The Yangtze", "The Nile"]);
     expect(items[0].link).toBe(`${SITE}/rivers.html#yangtze`);
   });
 
   it("refuses a page that isn't a feed", async () => {
     const { end } = await runChain(`${SITE}/index.html`, node("feed", "rss"));
+
     expect(end.ok).toBe(false);
     expect(end.error).toMatch(/didn't return an RSS or Atom feed/);
   });
@@ -138,14 +155,20 @@ describe("Browser node", () => {
   it("reads text that a script adds after the page loads", async () => {
     const { end, output } = await runChain(
       `${SITE}/rivers.html`,
-      node("page", "browser", { action: "selector", selector: "#late", waitFor: "text=Rendered by script" }),
+      node("page", "browser", {
+        action: "selector",
+        selector: "#late",
+        waitFor: "text=Rendered by script",
+      }),
     );
+
     expect(end, end.error).toMatchObject({ ok: true });
     expect(output("page")).toContain("Rendered by script");
   });
 
   it("lists a page's links", async () => {
     const { end, output } = await runChain(`${SITE}/`, node("page", "browser", { action: "links" }));
+
     expect(end, end.error).toMatchObject({ ok: true });
     expect(output("page")).toContain(`${SITE}/rivers.html#nile`);
   });
@@ -163,9 +186,11 @@ describe("chat nodes", () => {
     ["discord", (message: string) => ({ content: message })],
   ] as const)("posts to %s in its format", async (kind, payload) => {
     const { end } = await runChain(`Hello from ${kind}`, node("post", kind, { text: "*{{input}}*" }));
+
     expect(end, end.error).toMatchObject({ ok: true });
 
     const requests = await received(kind);
+
     expect(requests).toHaveLength(1);
     expect(requests[0].headers["content-type"]).toBe("application/json");
     expect(JSON.parse(requests[0].body)).toEqual(payload(`*Hello from ${kind}*`));
@@ -173,16 +198,22 @@ describe("chat nodes", () => {
 
   it("posts an Adaptive Card to Teams", async () => {
     const { end } = await runChain("Hello Teams", node("post", "teams"));
+
     expect(end, end.error).toMatchObject({ ok: true });
 
     const [request] = await received("teams");
     const card = JSON.parse(request.body).attachments[0];
+
     expect(card.contentType).toBe("application/vnd.microsoft.card.adaptive");
-    expect(card.content.body[0]).toMatchObject({ type: "TextBlock", text: "Hello Teams" });
+    expect(card.content.body[0]).toMatchObject({
+      type: "TextBlock",
+      text: "Hello Teams",
+    });
   });
 
   it("explains a webhook that no longer exists, without showing its URL", async () => {
     const { end, events } = await runChain("Hello", node("post", "slack", { webhookSecret: "GONE_WEBHOOK_URL" }));
+
     expect(end.ok).toBe(false);
     expect(end.error).toMatch(/Slack answered 404\. Check that the webhook URL is still active/);
     expect(JSON.stringify(events)).not.toContain(process.env.SECRET_GONE_WEBHOOK_URL);
@@ -202,6 +233,7 @@ describe("a whole workflow", () => {
     expect(end, end.error).toMatchObject({ ok: true });
     const [request] = await received("slack");
     const { text } = JSON.parse(request.body) as { text: string };
+
     expect(text).toMatch(/^New post: \[mock [^\]]+\] Summarise: /);
     expect(text).toContain("The Yangtze");
   });

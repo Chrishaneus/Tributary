@@ -45,7 +45,12 @@ test("a preset with a node's settings open", async ({ page }) => {
 test("the path a finished run took", async ({ page }) => {
   await openEditor(page);
   await openPreset(page, "Support ticket triage", 7);
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("editor-run-path.png", { mask: changing(page) });
@@ -59,7 +64,12 @@ test("the workflows tab with its presets", async ({ page }) => {
 
 test("the Workflow menu", async ({ page }) => {
   await openEditor(page);
-  await page.getByRole("button", { name: "Workflow", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Workflow",
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(page).toHaveScreenshot("menu-workflow.png", { mask: changing(page) });
 });
@@ -74,5 +84,8 @@ test("a node's right-click menu", async ({ page }) => {
 test("the settings page", async ({ page }) => {
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "MCP servers" })).toBeVisible();
-  await expect(page).toHaveScreenshot("settings.png", { fullPage: true, mask: changing(page) });
+  await expect(page).toHaveScreenshot("settings.png", {
+    fullPage: true,
+    mask: changing(page),
+  });
 });

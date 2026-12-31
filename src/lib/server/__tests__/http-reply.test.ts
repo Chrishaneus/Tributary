@@ -1,15 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { errorDetail, hideValue, jsonFields, readReply } from "#lib/server/http-reply.ts";
 
-const detailOf = (text: string) => errorDetail({ text, data: jsonFields(text) });
+const detailOf = (text: string) =>
+  errorDetail({
+    text,
+    data: jsonFields(text),
+  });
 
 describe("readReply", () => {
   it("gives the text and the JSON fields", async () => {
-    expect(await readReply(new Response('{"id":1}'))).toEqual({ text: '{"id":1}', data: { id: 1 } });
+    expect(await readReply(new Response('{"id":1}'))).toEqual({
+      text: '{"id":1}',
+      data: { id: 1 },
+    });
   });
 
   it.each(["", "<html>Bad gateway</html>", "null", "3"])("gives no fields for %j", async (text) => {
-    expect(await readReply(new Response(text))).toEqual({ text, data: {} });
+    expect(await readReply(new Response(text))).toEqual({
+      text,
+      data: {},
+    });
   });
 });
 

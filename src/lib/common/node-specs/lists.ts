@@ -28,6 +28,7 @@ function checkLimit(
   if (!wholeNumberInRange(config.take, 1)) {
     at("error", "Keep at least 1 item.");
   }
+
   if (!wholeNumberInRange(config.skip, 0)) {
     at("error", "Skip must be a whole number, 0 or more.");
   }

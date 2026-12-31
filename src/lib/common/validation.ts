@@ -29,14 +29,22 @@ export function validateWorkflow(
 
   for (const node of workflow.nodes) {
     if (ids.has(node.id)) {
-      issues.push({ nodeId: node.id, severity: "error", message: `Two nodes share the id "${node.id}".` });
+      issues.push({
+        nodeId: node.id,
+        severity: "error",
+        message: `Two nodes share the id "${node.id}".`,
+      });
     }
+
     ids.add(node.id);
   }
 
   for (const edge of workflow.edges) {
     if (!ids.has(edge.source) || !ids.has(edge.target)) {
-      issues.push({ severity: "error", message: "A connection points to a node that no longer exists." });
+      issues.push({
+        severity: "error",
+        message: "A connection points to a node that no longer exists.",
+      });
     }
   }
 
@@ -44,24 +52,46 @@ export function validateWorkflow(
     topologicalOrder(workflow);
   } catch (error) {
     if (error instanceof WorkflowLoopError) {
-      issues.push({ severity: "error", message: error.message });
+      issues.push({
+        severity: "error",
+        message: error.message,
+      });
     } else {
       throw error;
     }
   }
 
   if (!workflow.nodes.some((node) => node.data.kind === "trigger")) {
-    issues.push({ severity: "warning", message: "There is no trigger, so no node receives the run input." });
+    issues.push({
+      severity: "warning",
+      message: "There is no trigger, so no node receives the run input.",
+    });
   }
 
   for (const node of workflow.nodes) {
     const at = (
       severity: Issue["severity"],
       message: string,
-    ) => issues.push({ nodeId: node.id, severity, message });
+    ) =>
+      issues.push({
+        nodeId: node.id,
+        severity,
+        message,
+      });
 
-    checkNodeWiring({ node, workflow, ids, at });
-    checkNodeSettings({ node, workflow }, at);
+    checkNodeWiring({
+      node,
+      workflow,
+      ids,
+      at,
+    });
+    checkNodeSettings(
+      {
+        node,
+        workflow,
+      },
+      at,
+    );
   }
 
   if (models) {

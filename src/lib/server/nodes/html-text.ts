@@ -25,6 +25,7 @@ export function decodeEntities(text: string): string {
         ? String.fromCodePoint(codePoint)
         : match;
     }
+
     return NAMED_ENTITIES[code.toLowerCase()] ?? match;
   });
 }
@@ -54,5 +55,6 @@ export function htmlToText(html: string): string {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   const cleanTitle = title ? decodeEntities(title.replace(/\s+/g, " ").trim()) : "";
+
   return cleanTitle && !text.startsWith(cleanTitle) ? `${cleanTitle}\n\n${text}` : text;
 }

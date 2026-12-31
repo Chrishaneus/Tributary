@@ -83,7 +83,11 @@ export function decide(
   if (!entry) {
     return false;
   }
-  entry.resolve({ approved, note: note.trim() });
+
+  entry.resolve({
+    approved,
+    note: note.trim(),
+  });
   return true;
 }
 

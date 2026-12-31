@@ -19,24 +19,32 @@ export async function testProvider(
   if (MOCK_CLAUDE) {
     return "Mock mode: nothing was sent.";
   }
+
   switch (provider.kind) {
     case "anthropic": {
       const list = await listModels();
       if (list.source !== "api") {
         throw new Error("Couldn't reach the Models API: check ANTHROPIC_API_KEY, or run `ant auth login`.");
       }
+
       return `Connected: ${list.models.length} models on offer.`;
     }
     case "claude-code":
       if (!claudeCodeExecutable()) {
         throw new Error("Claude Code isn't installed on this machine.");
       }
+
       return "Claude Code is installed. Sign in to it by running `claude`, then /login.";
     case "bedrock":
     case "vertex":
     case "foundry": {
       const model = testModel(provider);
-      const client = await claudeClient({ provider, model, signal, policy: networkPolicy });
+      const client = await claudeClient({
+        provider,
+        model,
+        signal,
+        policy: networkPolicy,
+      });
       const reply = await client.beta.messages.create(
         {
           model: platformModelId(provider.kind, model),

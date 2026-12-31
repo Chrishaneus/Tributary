@@ -85,6 +85,7 @@ export async function postChatMessage({
       response.status === 401 || response.status === 403 || response.status === 404
         ? " Check that the webhook URL is still active."
         : "";
+
     throw new Error(`${info.name} answered ${response.status}.${hint} ${reply}`.trim());
   }
 }

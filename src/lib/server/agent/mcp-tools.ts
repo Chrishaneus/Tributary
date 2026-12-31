@@ -54,6 +54,7 @@ export async function mcpAgentTools(
       for (let suffix = 2; taken.has(name); suffix++) {
         name = `${toolName(server, tool.name).slice(0, 60)}_${suffix}`;
       }
+
       taken.add(name);
       result.push({
         definition: {
@@ -72,10 +73,22 @@ export async function mcpAgentTools(
           context,
         ) => {
           if (context.config.mcpAsk.includes(server)) {
-            await approve({ server, tool: tool.name, input, context });
+            await approve({
+              server,
+              tool: tool.name,
+              input,
+              context,
+            });
           }
+
           return clip(
-            await callTool({ server, tool: tool.name, args: input, signal: context.signal, policy: context.policy }),
+            await callTool({
+              server,
+              tool: tool.name,
+              args: input,
+              signal: context.signal,
+              policy: context.policy,
+            }),
           );
         },
       });
@@ -87,8 +100,16 @@ export async function mcpAgentTools(
       for (let suffix = 2; taken.has(name); suffix++) {
         name = `${toolName(server, "read_resource").slice(0, 60)}_${suffix}`;
       }
+
       taken.add(name);
-      result.push(readResourceTool({ name, server, resources, clip }));
+      result.push(
+        readResourceTool({
+          name,
+          server,
+          resources,
+          clip,
+        }),
+      );
     }
   }
 
@@ -119,6 +140,7 @@ function readResourceTool({
     .join("\n");
 
   const more = resources.length > LISTED_RESOURCES ? `\n…and ${resources.length - LISTED_RESOURCES} more.` : "";
+
   return {
     definition: {
       name,
@@ -137,6 +159,12 @@ function readResourceTool({
     run: async (
       input,
       context,
-    ) => clip(await readResource(server, String(input.uri), { signal: context.signal, policy: context.policy })),
+    ) =>
+      clip(
+        await readResource(server, String(input.uri), {
+          signal: context.signal,
+          policy: context.policy,
+        }),
+      ),
   };
 }

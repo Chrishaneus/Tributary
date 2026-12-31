@@ -26,26 +26,56 @@ const run = (
   });
 
 const saved = { ...PROCESSING };
-beforeEach(() => Object.assign(PROCESSING, { intervalMs: 1, tries: 3 }));
+
+beforeEach(() =>
+  Object.assign(PROCESSING, {
+    intervalMs: 1,
+    tries: 3,
+  }),
+);
 afterEach(() => Object.assign(PROCESSING, saved));
 
 describe("Instagram node", () => {
   it("publishes a photo: a container, then publishing it, then its address", async () => {
-    const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
+    const account = await connectAccount({
+      provider: "meta",
+      id: "u1",
+      name: "Ada",
+      extra: { pages: PAGES },
+    });
+
     net.routes["POST https://graph.facebook.com/v27.0/ig1/media"] = () => reply({ id: "cont1" });
     net.routes["GET https://graph.facebook.com/v27.0/cont1"] = () => reply({ status_code: "FINISHED" });
     net.routes["POST https://graph.facebook.com/v27.0/ig1/media_publish"] = () => reply({ id: "m1" });
     net.routes["GET https://graph.facebook.com/v27.0/m1"] = () =>
       reply({ permalink: "https://www.instagram.com/p/abc/" });
-    const result = await run({ account }, { mediaUrl: "https://cdn.example.com/a.jpg", caption: "Hello #tributary" });
-    expect(JSON.parse(result.text)).toEqual({ id: "m1", url: "https://www.instagram.com/p/abc/" });
-    expect(net.calls[0].form).toEqual({ image_url: "https://cdn.example.com/a.jpg", caption: "Hello #tributary" });
+    const result = await run(
+      { account },
+      {
+        mediaUrl: "https://cdn.example.com/a.jpg",
+        caption: "Hello #tributary",
+      },
+    );
+
+    expect(JSON.parse(result.text)).toEqual({
+      id: "m1",
+      url: "https://www.instagram.com/p/abc/",
+    });
+    expect(net.calls[0].form).toEqual({
+      image_url: "https://cdn.example.com/a.jpg",
+      caption: "Hello #tributary",
+    });
     expect(net.calls[2].form).toEqual({ creation_id: "cont1" });
     expect(net.calls.every((call) => call.headers.authorization === "Bearer page-token-1")).toBe(true);
   });
 
   it("waits while a reel is processed, then publishes it", async () => {
-    const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
+    const account = await connectAccount({
+      provider: "meta",
+      id: "u1",
+      name: "Ada",
+      extra: { pages: PAGES },
+    });
     const statuses = ["IN_PROGRESS", "IN_PROGRESS", "FINISHED"];
 
     net.routes["POST https://graph.facebook.com/v27.0/ig1/media"] = () => reply({ id: "cont2" });
@@ -53,7 +83,16 @@ describe("Instagram node", () => {
     net.routes["POST https://graph.facebook.com/v27.0/ig1/media_publish"] = () => reply({ id: "m2" });
     net.routes["GET https://graph.facebook.com/v27.0/m2"] = () =>
       reply({ permalink: "https://www.instagram.com/reel/x/" });
-    await run({ account, action: "reel" }, { mediaUrl: "https://cdn.example.com/v.mp4", caption: "c" });
+    await run(
+      {
+        account,
+        action: "reel",
+      },
+      {
+        mediaUrl: "https://cdn.example.com/v.mp4",
+        caption: "c",
+      },
+    );
     expect(net.calls[0].form).toEqual({
       media_type: "REELS",
       video_url: "https://cdn.example.com/v.mp4",
@@ -63,7 +102,13 @@ describe("Instagram node", () => {
   });
 
   it("doesn't publish when processing fails or takes too long", async () => {
-    const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
+    const account = await connectAccount({
+      provider: "meta",
+      id: "u1",
+      name: "Ada",
+      extra: { pages: PAGES },
+    });
+
     net.routes["POST https://graph.facebook.com/v27.0/ig1/media"] = () => reply({ id: "cont3" });
     net.routes["GET https://graph.facebook.com/v27.0/cont3"] = () => reply({ status_code: "ERROR" });
     await expect(run({ account }, { mediaUrl: "https://cdn.example.com/a.jpg" })).rejects.toThrow(
@@ -75,20 +120,45 @@ describe("Instagram node", () => {
   });
 
   it("reads a post's comments", async () => {
-    const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
+    const account = await connectAccount({
+      provider: "meta",
+      id: "u1",
+      name: "Ada",
+      extra: { pages: PAGES },
+    });
+
     net.routes["GET https://graph.facebook.com/v27.0/m1/comments"] = () =>
       reply({ data: [{ id: "c1", text: "Love it", username: "bo", timestamp: "2026-12-24T10:00:00+0000" }] });
-    const result = await run({ account, action: "comments" }, { mediaId: "m1" });
+    const result = await run(
+      {
+        account,
+        action: "comments",
+      },
+      { mediaId: "m1" },
+    );
+
     expect(JSON.parse(result.text)).toEqual([
       { id: "c1", text: "Love it", username: "bo", createdAt: "2026-12-24T10:00:00+0000" },
     ]);
   });
 
   it("explains a Page without Instagram, and a file that isn't at a public https address", async () => {
-    const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
-    await expect(run({ account, page: "p2" }, { mediaUrl: "https://a/b.jpg" })).rejects.toThrow(
-      "The Page No IG has no linked Instagram",
-    );
+    const account = await connectAccount({
+      provider: "meta",
+      id: "u1",
+      name: "Ada",
+      extra: { pages: PAGES },
+    });
+
+    await expect(
+      run(
+        {
+          account,
+          page: "p2",
+        },
+        { mediaUrl: "https://a/b.jpg" },
+      ),
+    ).rejects.toThrow("The Page No IG has no linked Instagram");
     await expect(run({ account }, { mediaUrl: "file:///etc/passwd" })).rejects.toThrow("public https:// address");
     expect(net.calls).toEqual([]);
   });

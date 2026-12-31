@@ -69,12 +69,14 @@ function checkSwitch(
   if (config.cases.length === 0) {
     at("error", "Add at least one case.");
   }
+
   const seen = new Set<string>();
   for (const value of config.cases) {
     const key = config.caseSensitive ? value.trim() : value.trim().toLowerCase();
     if (seen.has(key)) {
       at("error", `The case "${value}" is listed twice.`);
     }
+
     seen.add(key);
   }
 }

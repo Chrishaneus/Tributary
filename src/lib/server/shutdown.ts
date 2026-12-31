@@ -15,6 +15,7 @@ const CLOSE_LIMIT_MS = 3000;
 async function withinLimit(work: Promise<unknown>): Promise<void> {
   let timer: NodeJS.Timeout | undefined;
   const limit = new Promise<void>((resolve) => (timer = setTimeout(resolve, CLOSE_LIMIT_MS)));
+
   await Promise.race([work.catch(() => {}), limit]);
   clearTimeout(timer);
 }

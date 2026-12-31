@@ -20,9 +20,11 @@ function readString(
   if (value === undefined && fallback !== undefined) {
     return fallback;
   }
+
   if (typeof value !== "string") {
     throw new SchemaError(`${field} must be text.`);
   }
+
   return value;
 }
 
@@ -33,6 +35,7 @@ function readNumber(
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new SchemaError(`${field} must be a number.`);
   }
+
   return value;
 }
 
@@ -80,6 +83,7 @@ function errorBranch(
   if (value !== undefined && typeof value !== "boolean") {
     throw new SchemaError(`${field} must be true or false.`);
   }
+
   return value === true;
 }
 
@@ -138,6 +142,7 @@ function parseEdge(
     value: unknown,
     name: string,
   ) => (value === undefined || value === null ? null : readString(value, `${field}.${name}`));
+
   return {
     id: readString(raw.id, `${field}.id`),
     source: readString(raw.source, `${field}.source`),
@@ -151,6 +156,7 @@ function parseMcp(raw: unknown): NonNullable<Workflow["mcp"]> {
   if (!isObject(raw) || typeof raw.enabled !== "boolean") {
     throw new SchemaError("mcp.enabled must be true or false.");
   }
+
   return { enabled: raw.enabled };
 }
 
@@ -158,6 +164,7 @@ function parseSchedule(raw: unknown): NonNullable<Workflow["schedule"]> {
   if (!isObject(raw)) {
     throw new SchemaError("schedule must be an object.");
   }
+
   if (typeof raw.enabled !== "boolean") {
     throw new SchemaError("schedule.enabled must be true or false.");
   }
@@ -178,12 +185,15 @@ export function parseWorkflow(raw: unknown): Workflow {
   if (!isObject(raw)) {
     throw new SchemaError("The workflow must be an object.");
   }
+
   if (!Array.isArray(raw.nodes)) {
     throw new SchemaError("nodes must be a list.");
   }
+
   if (!Array.isArray(raw.edges)) {
     throw new SchemaError("edges must be a list.");
   }
+
   if (raw.nodes.length > MAX_NODES) {
     throw new SchemaError(`A workflow can have at most ${MAX_NODES} nodes.`);
   }

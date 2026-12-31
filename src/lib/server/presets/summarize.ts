@@ -31,7 +31,14 @@ export const summarize: Preset = {
         effort: "low",
       },
     }),
-    node({ id: "out", kind: "output", x: COLUMN_WIDTH * 2, y: 0, label: "Summary", config: { label: "Summary" } }),
+    node({
+      id: "out",
+      kind: "output",
+      x: COLUMN_WIDTH * 2,
+      y: 0,
+      label: "Summary",
+      config: { label: "Summary" },
+    }),
   ],
   edges: [edge("trigger", "summarize"), edge("summarize", "out")],
 };

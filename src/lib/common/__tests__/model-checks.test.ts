@@ -93,7 +93,12 @@ describe("model checks", () => {
       [node("t", "trigger"), node("c", "claude", { model: "claude-opus-4-8" })],
       [edge("t", "c")],
     );
-    expect(messages(workflow, "c", { ...options, models: { models: MODELS, source: "builtin" } })).toEqual([]);
+    expect(
+      messages(workflow, "c", {
+        ...options,
+        models: { models: MODELS, source: "builtin" },
+      }),
+    ).toEqual([]);
   });
 
   it("leaves a model from a placeholder to the run", () => {
@@ -109,7 +114,12 @@ describe("model checks", () => {
       ...makeWorkflow(
         [
           node("t", "trigger"),
-          node("c", "claude", { model: "", maxTokens: 16_000, showThinking: true, webSearch: true }),
+          node("c", "claude", {
+            model: "",
+            maxTokens: 16_000,
+            showThinking: true,
+            webSearch: true,
+          }),
           node("k", "classify", { model: "claude-tiny-1" }),
         ],
         [edge("t", "c"), edge("c", "k")],
@@ -130,9 +140,18 @@ describe("model checks", () => {
     const workflow = makeWorkflow(
       [
         node("t", "trigger"),
-        node("same", "claude", { model: "", fallbackModel: "claude-opus-5-5" }),
-        node("gone", "claude", { model: "claude-sonnet-5-5", fallbackModel: "claude-gone-2" }),
-        node("ok", "claude", { model: "claude-opus-5-5", fallbackModel: "claude-sonnet-5-5" }),
+        node("same", "claude", {
+          model: "",
+          fallbackModel: "claude-opus-5-5",
+        }),
+        node("gone", "claude", {
+          model: "claude-sonnet-5-5",
+          fallbackModel: "claude-gone-2",
+        }),
+        node("ok", "claude", {
+          model: "claude-opus-5-5",
+          fallbackModel: "claude-sonnet-5-5",
+        }),
       ],
       [edge("t", "same"), edge("t", "gone"), edge("t", "ok")],
     );
@@ -163,6 +182,7 @@ describe("suggestReplacement", () => {
 describe("effortOptions and maxTokensFor", () => {
   it("offers the model's efforts, keeping an unsupported current one visible", () => {
     const tiny = { ...MODELS[3], efforts: ["low", "medium"] as const } as unknown as ModelOption;
+
     expect(effortOptions(tiny, "low").map((option) => option.label)).toEqual(["low", "medium"]);
     expect(effortOptions(tiny, "max").map((option) => option.label)).toEqual(["low", "medium", "max (not supported)"]);
     expect(effortOptions(undefined, "high")).toHaveLength(5);
@@ -232,8 +252,14 @@ describe("models per provider", () => {
       [
         node("t", "trigger"),
         node("local", "claude", { provider: "ollama" }),
-        node("typo", "claude", { provider: "ollama", model: "llama9" }),
-        node("vertex", "claude", { provider: "gcp", webFetch: true }),
+        node("typo", "claude", {
+          provider: "ollama",
+          model: "llama9",
+        }),
+        node("vertex", "claude", {
+          provider: "gcp",
+          webFetch: true,
+        }),
         node("gone", "claude", { provider: "removed" }),
       ],
       ["local", "typo", "vertex", "gone"].map((id) => edge("t", id)),

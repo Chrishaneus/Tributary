@@ -31,6 +31,7 @@ beforeAll(async () => {
       done,
     ) {
       let data = "";
+
       stream.on("data", (chunk: Buffer) => (data += chunk.toString()));
       stream.on("end", () => {
         received.push({
@@ -71,9 +72,13 @@ describe("Email node", () => {
   it("sends through the SMTP server from the secret, logging in", async () => {
     useServer();
     const sent = await sendEmail(request(), new AbortController().signal, open);
+
     expect(sent.to).toEqual(["ann@example.com", "bo@example.com"]);
     expect(received).toHaveLength(1);
-    expect(received[0]).toMatchObject({ from: "robot@example.com", to: ["ann@example.com", "bo@example.com"] });
+    expect(received[0]).toMatchObject({
+      from: "robot@example.com",
+      to: ["ann@example.com", "bo@example.com"],
+    });
     expect(received[0].user).toBe("robot@example.com");
     expect(received[0].data).toContain("Subject: Daily digest");
     expect(received[0].data).toContain("Three new items.");
@@ -81,7 +86,14 @@ describe("Email node", () => {
 
   it("sends HTML with a plain-text copy", async () => {
     useServer();
-    await sendEmail(request({ body: "<p>Hello <b>team</b></p>", html: true }), new AbortController().signal, open);
+    await sendEmail(
+      request({
+        body: "<p>Hello <b>team</b></p>",
+        html: true,
+      }),
+      new AbortController().signal,
+      open,
+    );
     expect(received[0].data).toContain("text/html");
     expect(received[0].data).toContain("Hello team");
   });
@@ -92,7 +104,11 @@ describe("Email node", () => {
     const workflow = makeWorkflow(
       [
         node("t", "trigger"),
-        node("e", "email", { to: "ann@example.com", subject: "Re: {{input}}", body: "About {{input}}" }),
+        node("e", "email", {
+          to: "ann@example.com",
+          subject: "Re: {{input}}",
+          body: "About {{input}}",
+        }),
         node("o", "output"),
       ],
       [edge("t", "e"), edge("e", "o")],
@@ -118,6 +134,7 @@ describe("Email node", () => {
     await expect(sendEmail(request(), new AbortController().signal, open)).rejects.toThrow(/SECRET_SMTP_URL/);
     process.env.SECRET_SMTP_URL = "https://user:hunter2@mail.example.com";
     const error = await sendEmail(request(), new AbortController().signal, open).catch((error: Error) => error);
+
     expect(String(error)).toMatch(/must start with smtp/);
     expect(String(error)).not.toContain("hunter2");
   });

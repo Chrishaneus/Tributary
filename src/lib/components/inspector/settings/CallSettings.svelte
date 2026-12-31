@@ -27,6 +27,7 @@
     }[]
   >([]);
   let loadError = $state("");
+
   api.listWorkflows().then(
     (list) => (saved = list.map((workflow) => ({ id: workflow.id, name: workflow.name }))),
     (error: Error) => (loadError = error.message),

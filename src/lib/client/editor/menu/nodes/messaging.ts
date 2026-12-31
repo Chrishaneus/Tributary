@@ -18,6 +18,7 @@ function testMessage(
       if (!context.confirm(question)) {
         return;
       }
+
       context.flash(await context.sendTestMessage());
     },
   };
@@ -53,17 +54,21 @@ function testEmailDisabled(
   if (!smtpSecret.trim()) {
     return "Enter the secret that holds the SMTP URL first";
   }
+
   if (!to) {
     return "Enter the recipients first";
   }
+
   if (to.includes("{{")) {
     return "The recipients use placeholders, which only a run fills in";
   }
+
   return false;
 }
 
 export const emailItems: NodeMenuItems<"email"> = (context) => {
   const to = context.config.to.trim();
   const disabled = testEmailDisabled(context.config.smtpSecret, to);
+
   return [testMessage(context, disabled, `Send a test email to ${to}? It's really sent.`)];
 };

@@ -13,6 +13,7 @@ const pieces = (...parts: string[]) =>
         for (const part of parts) {
           stream.enqueue(new TextEncoder().encode(part));
         }
+
         stream.close();
       },
     }),
@@ -23,16 +24,22 @@ async function all(response: Response) {
   for await (const value of readNdjson(response)) {
     values.push(value);
   }
+
   return values;
 }
 
 describe("send", () => {
   it("sends JSON and returns the JSON answer", async () => {
     const fetched = answer(Response.json({ id: 1 }));
+
     expect(await send("PUT", "/api/x", { a: 1 })).toEqual({ id: 1 });
     expect(fetched).toHaveBeenCalledWith(
       "/api/x",
-      expect.objectContaining({ method: "PUT", body: '{"a":1}', headers: { "Content-Type": "application/json" } }),
+      expect.objectContaining({
+        method: "PUT",
+        body: '{"a":1}',
+        headers: { "Content-Type": "application/json" },
+      }),
     );
   });
 
@@ -40,7 +47,12 @@ describe("send", () => {
     answer(Response.json({ message: "Missing workflow" }, { status: 400 }));
     await expect(send("POST", "/api/run")).rejects.toThrow("Missing workflow");
 
-    answer(new Response("oops", { status: 502, statusText: "Bad Gateway" }));
+    answer(
+      new Response("oops", {
+        status: 502,
+        statusText: "Bad Gateway",
+      }),
+    );
     await expect(request("GET", "/api/x")).rejects.toThrow("502 Bad Gateway");
   });
 });

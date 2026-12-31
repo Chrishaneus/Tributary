@@ -46,7 +46,12 @@ export function renderWithFields({
       return typeof value === "string" ? value : JSON.stringify(value);
     },
   );
-  return renderTemplate({ template: withFields, input, outputs, variables });
+  return renderTemplate({
+    template: withFields,
+    input,
+    outputs,
+    variables,
+  });
 }
 
 /**
@@ -78,7 +83,12 @@ export async function nodeModel({
     return fallback(model);
   }
 
-  const filled = renderWithFields({ template: model, input, outputs: context.outputs, variables }).trim();
+  const filled = renderWithFields({
+    template: model,
+    input,
+    outputs: context.outputs,
+    variables,
+  }).trim();
   // An empty field falls back to the defaults, like an empty model.
   if (!filled) {
     return fallback("");

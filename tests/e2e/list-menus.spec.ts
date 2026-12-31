@@ -28,12 +28,27 @@ test("a run in History can be run again with its input, and its input copied", a
   await openPreset(page, "Summarize text");
   await page.locator(".wf-name").fill("List menus test");
   await page.getByLabel("Run input").fill("first input");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Save",
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await page.getByLabel("Run input").fill("something else");
 
-  await page.getByRole("button", { name: "History", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "History",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".runs li")).toHaveCount(1);
   await page.locator(".runs li .run-link").click({ button: "right" });
   await expect(menu(page)).toHaveAttribute("aria-label", "Run menu");
@@ -50,6 +65,7 @@ test("a run in History can be run again with its input, and its input copied", a
   // The saved workflow's menu: duplicate opens a copy, delete asks and deletes.
   await showTab(page, "Workflows");
   const saved = page.locator(".list li .saved-name", { hasText: "List menus test" });
+
   await saved.click({ button: "right" });
   await expect(menu(page)).toHaveAttribute("aria-label", "List menus test menu");
   await expect(item(page, "Open")).toBeDisabled();
@@ -77,6 +93,7 @@ test("a never-saved draft's menu opens or discards it", async ({ page }) => {
   await showTab(page, "Workflows");
 
   const draft = page.locator(".draft-name", { hasText: "Menu draft" });
+
   await draft.click({ button: "right" });
   await expect(menu(page)).toHaveAttribute("aria-label", "Menu draft draft menu");
   page.once("dialog", (dialog) => dialog.accept());

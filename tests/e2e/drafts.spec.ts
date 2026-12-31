@@ -23,6 +23,7 @@ test.afterEach(async ({ page }) => {
     );
     expect(status).toBeLessThan(300);
   }
+
   expect(pageErrors).toEqual([]);
 });
 
@@ -45,9 +46,16 @@ async function saveAs(
   const response = page.waitForResponse(
     (response) => response.request().method() === "PUT" && response.url().includes("/api/workflows/"),
   );
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await page
+    .getByRole("button", {
+      name: "Save",
+      exact: true,
+    })
+    .click();
 
   const { id } = (await (await response).json()) as { id: string };
+
   savedIds.push(id);
   await expect(page.locator(".dirty")).toHaveCount(0);
 
@@ -94,8 +102,12 @@ test("discards a draft, then offers the next one", async ({ page }) => {
     ) =>
       localStorage.setItem(
         `awa:draft:${id}`,
-        JSON.stringify({ workflow: { id, name, description: "", nodes: [], edges: [] }, savedAt }),
+        JSON.stringify({
+          workflow: { id, name, description: "", nodes: [], edges: [] },
+          savedAt,
+        }),
       );
+
     draft("wf-older", "Older draft", Date.now() - 60_000);
     draft("wf-newer", "Newer draft", Date.now());
   });
@@ -114,6 +126,7 @@ test("discards a draft, then offers the next one", async ({ page }) => {
 
 test("offers a saved workflow's draft when it's opened, and Undo goes back to the saved copy", async ({ page }) => {
   const id = await saveAs(page, "Saved with a draft");
+
   await page.locator(".wf-name").fill("Saved with a draft, edited");
   await expect.poll(() => draftNames(page)).toEqual(["Saved with a draft, edited"]);
 
@@ -141,6 +154,7 @@ test("offers a saved workflow's draft when it's opened, and Undo goes back to th
   await expect.poll(() => draftNames(page)).toEqual(["Saved with a draft, edited again"]);
 
   const copy = await (await page.request.get(`/api/workflows/${id}`)).json();
+
   await page.request.put(`/api/workflows/${id}`, { data: { ...copy, description: "Changed in another tab" } });
   await page.reload();
   await showTab(page, "Workflows");
@@ -148,7 +162,12 @@ test("offers a saved workflow's draft when it's opened, and Undo goes back to th
   await expect(bar(page)).toContainText("It was saved again after that");
 
   // Saving now keeps what's on screen and drops the draft.
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Save",
+      exact: true,
+    })
+    .click();
   await expect(bar(page)).toHaveCount(0);
   await expect.poll(() => draftNames(page)).toEqual([]);
 });
@@ -169,8 +188,12 @@ test("lists drafts in the sidebar: marks saved workflows that have one, and list
     ) =>
       localStorage.setItem(
         `awa:draft:${id}`,
-        JSON.stringify({ workflow: { id, name, description: "", nodes: [], edges: [] }, savedAt }),
+        JSON.stringify({
+          workflow: { id, name, description: "", nodes: [], edges: [] },
+          savedAt,
+        }),
       );
+
     draft("wf-never-a", "Never saved A", Date.now() - 60_000);
     draft("wf-never-b", "Never saved B", Date.now() - 120_000);
   });
@@ -179,9 +202,11 @@ test("lists drafts in the sidebar: marks saved workflows that have one, and list
   await showTab(page, "Workflows");
 
   const unsavedList = page.getByRole("list", { name: "Unsaved drafts" });
+
   await expect(unsavedList.locator("li .draft-name")).toContainText(["Never saved A", "Never saved B"]);
 
   const savedRow = page.locator(".list li", { has: page.locator(".saved-name", { hasText: "Saved, then edited" }) });
+
   await expect(savedRow.locator(".draft-badge")).toHaveText("draft");
 
   // Clicking a never-saved draft opens it as unsaved changes; the open one leaves the list.
@@ -219,7 +244,12 @@ test("turning drafts off deletes them and keeps no more", async ({ page }) => {
   await page.locator(".wf-name").fill("Not kept");
   await expect.poll(() => draftNames(page)).toEqual(["Not kept"]);
 
-  await page.getByRole("button", { name: "Workflow", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Workflow",
+      exact: true,
+    })
+    .click();
   await page.getByRole("menuitemcheckbox", { name: "Keep unsaved drafts" }).click();
   expect(await draftNames(page)).toEqual([]);
   await page.locator(".wf-name").fill("Still not kept");
@@ -229,7 +259,12 @@ test("turning drafts off deletes them and keeps no more", async ({ page }) => {
   // The choice stays after a reload.
   await page.reload();
   await expect(bar(page)).toHaveCount(0);
-  await page.getByRole("button", { name: "Workflow", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Workflow",
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("menuitemcheckbox", { name: "Keep unsaved drafts" })).toHaveAttribute(
     "aria-checked",
     "false",

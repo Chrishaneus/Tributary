@@ -128,7 +128,11 @@ export async function googleToken({
   }
 
   const lifetime = (data.expires_in ?? 3600) * 1000;
-  cache.set(cacheKey, { token, expires: Date.now() + lifetime - 60_000 });
+
+  cache.set(cacheKey, {
+    token,
+    expires: Date.now() + lifetime - 60_000,
+  });
 
   return token;
 }

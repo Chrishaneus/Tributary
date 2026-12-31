@@ -68,7 +68,13 @@ export async function runAgentWithClaudeLogin({
           };
           const { result, ok } = await runToolCall(tools, call as Anthropic.Beta.BetaToolUseBlock, context);
           const text = String(result.content);
-          const record = toolCallRecord({ name: agentTool.definition.name, ok, input: args, result: text });
+          const record = toolCallRecord({
+            name: agentTool.definition.name,
+            ok,
+            input: args,
+            result: text,
+          });
+
           toolCalls.push(record);
           callbacks.onToolCall?.(record);
 

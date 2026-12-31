@@ -14,6 +14,7 @@ function phabricatorObject(
   if (/^[TD]\d+$/i.test(number)) {
     return number.toUpperCase();
   }
+
   // A bare number is a revision, except for comments, which go to tasks too.
   return /^\d+$/.test(number) && action !== "comment" ? `D${number}` : "";
 }
@@ -32,7 +33,9 @@ export function repositoryUrl(config: GitConfig): string {
     if (!server) {
       return "";
     }
+
     const object = phabricatorObject(config.number.trim(), config.action);
+
     return object && config.action !== "list-issues" && config.action !== "create-issue"
       ? `${server}/${object}`
       : server;
@@ -43,6 +46,7 @@ export function repositoryUrl(config: GitConfig): string {
   }
 
   const web = config.provider === "github" ? "https://github.com" : server || "https://gitlab.com";
+
   return `${web}/${config.repo.trim()}`;
 }
 

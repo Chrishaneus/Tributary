@@ -18,6 +18,7 @@ const json = async (
   if (!response.ok) {
     throw new Error(`${what} failed (${response.status}): ${errorDetail(reply)}`);
   }
+
   return reply.data;
 };
 
@@ -72,6 +73,7 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
         await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token?${params}`),
         "Getting a long-lived token",
       );
+
       return {
         accessToken: String(data.access_token),
         ...(typeof data.expires_in === "number" ? { expiresAt: Date.now() + data.expires_in * 1000 } : {}),
@@ -137,6 +139,7 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
         id: string;
         username: string;
       };
+
       return { id: user.id, name: `@${user.username}` };
     },
     note: "Needs an X developer app (OAuth 2.0, Web App type). Posting and reading may need a paid API plan.",
@@ -225,6 +228,7 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
       )?.user;
 
       const id = String(user?.open_id ?? reply.open_id);
+
       return { id, name: user?.display_name ?? id };
     },
     note: "Needs a TikTok app with Login Kit and the Content Posting API. Until TikTok has reviewed the app, videos can only be posted privately.",

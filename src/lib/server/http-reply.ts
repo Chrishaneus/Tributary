@@ -44,5 +44,6 @@ export function errorDetail(
   const given = [error_description, nested, detail, message].find(
     (candidate) => typeof candidate === "string" && candidate !== "",
   );
+
   return (given as string | undefined) ?? text.slice(0, maxLength);
 }

@@ -45,6 +45,7 @@ export function edgeRunState({
   if (source.status === "skipped") {
     return "untaken";
   }
+
   // A failure only goes on down the error branch, and then the run reports that branch.
   if (source.status === "error" && source.branch !== ERROR_BRANCH) {
     return "untaken";

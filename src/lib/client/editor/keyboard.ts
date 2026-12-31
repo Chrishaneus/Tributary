@@ -40,6 +40,7 @@ export function shortcutHandler(actions: ShortcutActions): (event: KeyboardEvent
     if (withModifier && key === "s") {
       return (handled(), actions.save());
     }
+
     if (withModifier && event.key === "Enter") {
       return (handled(), actions.run());
     }
@@ -52,27 +53,35 @@ export function shortcutHandler(actions: ShortcutActions): (event: KeyboardEvent
     if (event.key === "Escape") {
       return actions.deselect();
     }
+
     if (withModifier && key === "z") {
       return (handled(), event.shiftKey ? actions.redo() : actions.undo());
     }
+
     if (withModifier && key === "y") {
       return (handled(), actions.redo());
     }
+
     if (withModifier && key === "c") {
       return handled(actions.copy());
     }
+
     if (withModifier && key === "v") {
       return handled(actions.paste());
     }
+
     if (withModifier && key === "d") {
       return handled(actions.duplicate());
     }
+
     if (withModifier && key === "a") {
       return (handled(), actions.selectAll());
     }
+
     if (!withModifier && event.key === "F2") {
       return handled(actions.rename());
     }
+
     if (
       event.key === "ContextMenu" ||
       (event.shiftKey && event.key === "F10")

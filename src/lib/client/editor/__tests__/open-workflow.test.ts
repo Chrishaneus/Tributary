@@ -9,6 +9,7 @@ function setup() {
   const source = starterWorkflow();
   const workflow = new OpenWorkflow(source);
   const [trigger, claude, output] = source.nodes.map((node) => node.id);
+
   return { source, workflow, trigger, claude, output };
 }
 
@@ -24,12 +25,14 @@ describe("OpenWorkflow", () => {
 
   it("gives back what it was opened with", () => {
     const { source, workflow } = setup();
+
     expect(workflow.current()).toEqual(source);
     expect(workflow.selected).toBeUndefined();
   });
 
   it("shows a node's settings only when it's the only one selected", () => {
     const { workflow, claude } = setup();
+
     workflow.select(claude);
     expect(workflow.selected?.id).toBe(claude);
 
@@ -43,27 +46,43 @@ describe("OpenWorkflow", () => {
 
   it("follows a selection made by the canvas, which sets `selected` on the nodes", () => {
     const { workflow, output } = setup();
+
     workflow.nodes = workflow.nodes.map((node) => ({ ...node, selected: node.id === output }));
     expect(workflow.selected?.id).toBe(output);
   });
 
   it("selects what it adds, in place of what was selected", () => {
     const { workflow, claude } = setup();
+
     workflow.select(claude);
-    workflow.addFromPalette("http", { x: 0, y: 0 });
+    workflow.addFromPalette("http", {
+      x: 0,
+      y: 0,
+    });
 
     const added = workflow.selected!;
-    expect(added.data.kind).toBe("http");
-    expect(workflow.edges.at(-1)).toMatchObject({ source: claude, target: added.id });
 
-    workflow.addAt("output", { x: 900, y: 900 });
+    expect(added.data.kind).toBe("http");
+    expect(workflow.edges.at(-1)).toMatchObject({
+      source: claude,
+      target: added.id,
+    });
+
+    workflow.addAt("output", {
+      x: 900,
+      y: 900,
+    });
     expect(workflow.selected?.data.kind).toBe("output");
-    expect(workflow.selected?.position).toEqual({ x: 900, y: 900 });
+    expect(workflow.selected?.position).toEqual({
+      x: 900,
+      y: 900,
+    });
   });
 
   it("selects pasted and duplicated nodes", () => {
     const { workflow, trigger, claude } = setup();
     const clipboard = new NodeClipboard();
+
     clipboard.copy(workflow.nodes, workflow.edges, new Set([trigger, claude]));
     workflow.select(trigger);
     workflow.add(clipboard.paste()!);
@@ -78,6 +97,7 @@ describe("OpenWorkflow", () => {
 
   it("removes a node with its connections, and it's no longer selected", () => {
     const { workflow, claude } = setup();
+
     workflow.select(claude);
     workflow.remove(new Set([claude]));
     expect(workflow.edges).toEqual([]);
@@ -86,6 +106,7 @@ describe("OpenWorkflow", () => {
 
   it("undoes and redoes edits, keeping the selection", () => {
     const { workflow, claude } = setup();
+
     workflow.select(claude);
     workflow.record();
     expect(workflow.canUndo).toBe(false);
@@ -104,7 +125,11 @@ describe("OpenWorkflow", () => {
 
   it("deselects a node that undo removes", () => {
     const { workflow } = setup();
-    workflow.addAt("http", { x: 0, y: 300 });
+
+    workflow.addAt("http", {
+      x: 0,
+      y: 300,
+    });
     workflow.undo();
     expect(workflow.nodes).toHaveLength(3);
     expect(workflow.selected).toBeUndefined();
@@ -112,8 +137,10 @@ describe("OpenWorkflow", () => {
 
   it("records an edit after a pause, unless another one follows", () => {
     const { workflow } = setup();
+
     workflow.meta.name = "Fi";
     const cancel = workflow.recordSoon();
+
     vi.advanceTimersByTime(200);
     cancel();
     workflow.meta.name = "First";
@@ -130,7 +157,14 @@ describe("OpenWorkflow", () => {
 
   it("updates the placeholders that named a renamed node, but not when another workflow opens", () => {
     const { workflow, claude, output, source } = setup();
-    const kept = { ...makeNode("claude", { x: 0, y: 0 }), id: output };
+    const kept = {
+      ...makeNode("claude", {
+        x: 0,
+        y: 0,
+      }),
+      id: output,
+    };
+
     kept.data = { ...kept.data, config: { ...kept.data.config, prompt: "{{inputs.Claude}}" } } as WorkflowNodeData;
     const withPlaceholder = { ...source, nodes: [...source.nodes.slice(0, 2), kept as WorkflowNode] };
     const prompt = () => (workflow.find(output)!.data.config as { prompt: string }).prompt;
@@ -151,17 +185,33 @@ describe("OpenWorkflow", () => {
   it("applies a draft as one undo step and keeps the webhook", () => {
     const { source } = setup();
     const webhook = { token: "t" } as Workflow["webhook"];
-    const workflow = new OpenWorkflow({ ...source, webhook });
-    workflow.applyDraft({ ...source, name: "Draft", nodes: source.nodes.slice(0, 1), edges: [] });
-    expect(workflow.meta).toMatchObject({ name: "Draft", webhook });
+    const workflow = new OpenWorkflow({
+      ...source,
+      webhook,
+    });
+
+    workflow.applyDraft({
+      ...source,
+      name: "Draft",
+      nodes: source.nodes.slice(0, 1),
+      edges: [],
+    });
+    expect(workflow.meta).toMatchObject({
+      name: "Draft",
+      webhook,
+    });
 
     workflow.undo();
-    expect(workflow.current()).toEqual({ ...source, webhook });
+    expect(workflow.current()).toEqual({
+      ...source,
+      webhook,
+    });
     expect(workflow.canUndo).toBe(false);
   });
 
   it("forgets the undo steps when another workflow opens", () => {
     const { workflow } = setup();
+
     workflow.meta.name = "Changed";
     workflow.record();
     workflow.open(starterWorkflow());
@@ -171,6 +221,7 @@ describe("OpenWorkflow", () => {
   it("sets the model only on nodes that have one", () => {
     const { workflow, trigger, claude } = setup();
     const before = workflow.find(trigger);
+
     workflow.setModel(new Set([trigger, claude]), "claude-haiku-5-5");
     expect(workflow.find(trigger)).toBe(before);
     expect(workflow.find(claude)!.data.config).toMatchObject({ model: "claude-haiku-5-5" });

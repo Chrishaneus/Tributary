@@ -11,6 +11,7 @@ export function ensureEnvLoaded() {
   if (loaded) {
     return;
   }
+
   loaded = true;
   if (existsSync(".env")) {
     process.loadEnvFile(".env");
@@ -32,11 +33,13 @@ export function fillSecrets(
   if (env === process.env) {
     ensureEnvLoaded();
   }
+
   return text.replace(/\{\{\s*secret\.([A-Za-z0-9_]+)\s*\}\}/g, (_match, name: string) => {
     const value = env[SECRET_PREFIX + name];
     if (value === undefined || value === "") {
       throw new Error(`The secret ${name} isn't set. Add ${SECRET_PREFIX}${name}=… to .env or the environment.`);
     }
+
     return value;
   });
 }

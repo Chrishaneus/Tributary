@@ -16,6 +16,7 @@ export const POST: RequestHandler = async ({ request }) => {
   if (payload.workflow === undefined) {
     error(400, "Missing workflow");
   }
+
   if (payload.input !== undefined && typeof payload.input !== "string") {
     error(400, "input must be text.");
   }
@@ -31,6 +32,7 @@ export const POST: RequestHandler = async ({ request }) => {
   const encoder = new TextEncoder();
   // Stops the run when the browser disconnects or the user presses Stop.
   const controller = new AbortController();
+
   request.signal.addEventListener("abort", () => controller.abort());
 
   /** Runs the workflow, writing each event to the browser and, for a saved workflow, to its history. */
@@ -41,12 +43,26 @@ export const POST: RequestHandler = async ({ request }) => {
         stream.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
       }
     };
-    emit({ type: "run-start", runId: recorder?.record.id ?? crypto.randomUUID() });
+
+    emit({
+      type: "run-start",
+      runId: recorder?.record.id ?? crypto.randomUUID(),
+    });
 
     try {
-      await runWorkflow({ workflow, triggerInput: input, report: emit, signal: controller.signal });
+      await runWorkflow({
+        workflow,
+        triggerInput: input,
+        report: emit,
+        signal: controller.signal,
+      });
     } catch (error) {
-      emit({ type: "run-end", ok: false, outputs: {}, error: (error as Error).message });
+      emit({
+        type: "run-end",
+        ok: false,
+        outputs: {},
+        error: (error as Error).message,
+      });
     }
 
     if (recorder) {

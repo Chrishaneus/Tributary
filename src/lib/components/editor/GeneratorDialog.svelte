@@ -95,11 +95,19 @@
     try {
       if (mode === "explain") {
         explanation = (
-          await api.explainWorkflow({ workflow: current(), provider, model }, controller.signal, (event) => {
-            if (event.type === "text") {
-              explanation += event.text;
-            }
-          })
+          await api.explainWorkflow(
+            {
+              workflow: current(),
+              provider,
+              model,
+            },
+            controller.signal,
+            (event) => {
+              if (event.type === "text") {
+                explanation += event.text;
+              }
+            },
+          )
         ).text;
         phase = "result";
         return;
@@ -107,7 +115,14 @@
 
       before = mode === "change" ? current() : undefined;
       const reply = await api.generateWorkflow(
-        { description, provider, model, ...(before ? { current: before } : {}), answers, compact: shortInstructions },
+        {
+          description,
+          provider,
+          model,
+          ...(before ? { current: before } : {}),
+          answers,
+          compact: shortInstructions,
+        },
         controller.signal,
         (event) => {
           if (event.type === "status") {
@@ -131,6 +146,7 @@
       if (controller.signal.aborted) {
         return;
       }
+
       error = (failure as Error).message;
       phase = "error";
     }

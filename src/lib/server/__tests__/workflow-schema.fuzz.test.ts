@@ -18,6 +18,7 @@ function parse(raw: unknown): Workflow | SchemaError {
     if (error instanceof SchemaError) {
       return error;
     }
+
     throw new Error(`Crashed instead of refusing: ${(error as Error).message}`, { cause: error });
   }
 }
@@ -34,32 +35,70 @@ const anyNode = fc.constantFrom(...KINDS).chain((kind) => {
   const defaults = NODE_DEFAULTS[kind].config as unknown as Record<string, unknown>;
   const setting = (fallback: unknown) =>
     fc.oneof(
-      { weight: 30, arbitrary: fc.constant(fallback) },
-      { weight: 4, arbitrary: typeof fallback === "string" ? fc.string() : fc.constant(fallback) },
-      { weight: 1, arbitrary: anything },
+      {
+        weight: 30,
+        arbitrary: fc.constant(fallback),
+      },
+      {
+        weight: 4,
+        arbitrary: typeof fallback === "string" ? fc.string() : fc.constant(fallback),
+      },
+      {
+        weight: 1,
+        arbitrary: anything,
+      },
     );
 
   const config = fc.record(
     Object.fromEntries(Object.entries(defaults).map(([key, fallback]) => [key, setting(fallback)])),
     { requiredKeys: [] },
   );
+
   return fc.record(
     {
       id: fc.oneof(
-        { weight: 10, arbitrary: fc.constantFrom("a", "b", "node-1") },
-        { weight: 1, arbitrary: fc.string() },
-        { weight: 1, arbitrary: anything },
+        {
+          weight: 10,
+          arbitrary: fc.constantFrom("a", "b", "node-1"),
+        },
+        {
+          weight: 1,
+          arbitrary: fc.string(),
+        },
+        {
+          weight: 1,
+          arbitrary: anything,
+        },
       ),
       position: fc.oneof(
-        { weight: 10, arbitrary: fc.record({ x: fc.double(), y: fc.double() }) },
-        { weight: 1, arbitrary: anything },
+        {
+          weight: 10,
+          arbitrary: fc.record({
+            x: fc.double(),
+            y: fc.double(),
+          }),
+        },
+        {
+          weight: 1,
+          arbitrary: anything,
+        },
       ),
       data: fc.oneof(
         {
           weight: 20,
-          arbitrary: fc.record({ kind: fc.constant(kind), label: fc.string(), config }, { requiredKeys: ["kind"] }),
+          arbitrary: fc.record(
+            {
+              kind: fc.constant(kind),
+              label: fc.string(),
+              config,
+            },
+            { requiredKeys: ["kind"] },
+          ),
         },
-        { weight: 1, arbitrary: anything },
+        {
+          weight: 1,
+          arbitrary: anything,
+        },
       ),
     },
     { requiredKeys: [] },
@@ -77,12 +116,24 @@ const anyEdge = fc.oneof(
       targetHandle: fc.option(fc.string()),
     }),
   },
-  { weight: 1, arbitrary: anything },
+  {
+    weight: 1,
+    arbitrary: anything,
+  },
 );
 
 /** Mostly `valid`, sometimes anything at all. */
 const mostly = <T>(valid: fc.Arbitrary<T>) =>
-  fc.oneof({ weight: 8, arbitrary: valid }, { weight: 1, arbitrary: anything });
+  fc.oneof(
+    {
+      weight: 8,
+      arbitrary: valid,
+    },
+    {
+      weight: 1,
+      arbitrary: anything,
+    },
+  );
 
 const anyWorkflow = fc.record(
   {
@@ -92,7 +143,11 @@ const anyWorkflow = fc.record(
     nodes: mostly(fc.array(anyNode, { maxLength: 5 })),
     edges: mostly(fc.array(anyEdge, { maxLength: 5 })),
     schedule: mostly(
-      fc.record({ enabled: fc.boolean(), cron: fc.oneof(fc.string(), fc.constant("0 9 * * 1")), input: fc.string() }),
+      fc.record({
+        enabled: fc.boolean(),
+        cron: fc.oneof(fc.string(), fc.constant("0 9 * * 1")),
+        input: fc.string(),
+      }),
     ),
     mcp: mostly(fc.record({ enabled: fc.boolean() })),
     webhook: anything,
@@ -115,6 +170,7 @@ function expectWellFormed(workflow: Workflow) {
 
     const defaults = NODE_DEFAULTS[node.data.kind].config as unknown as Record<string, unknown>;
     const config = node.data.config as unknown as Record<string, unknown>;
+
     expect(Object.keys(config).sort()).toEqual(Object.keys(defaults).sort());
 
     for (const [key, fallback] of Object.entries(defaults)) {
@@ -144,12 +200,14 @@ describe("parseWorkflow with random input", () => {
 
   it("refuses or returns a well-formed workflow for near-valid input", () => {
     let accepted = 0;
+
     fc.assert(
       fc.property(anyWorkflow, (raw) => {
         const result = parse(raw);
         if (result instanceof SchemaError) {
           return;
         }
+
         accepted++;
         expectWellFormed(result);
       }),
@@ -167,8 +225,10 @@ describe("parseWorkflow with random input", () => {
         if (result instanceof SchemaError) {
           return;
         }
+
         // Compared after the same trip through JSON, which writes -0 as 0.
         const stored = JSON.parse(JSON.stringify(result));
+
         expect(parseWorkflow(stored)).toEqual(stored);
       }),
       RUNS,
@@ -193,6 +253,7 @@ describe("parseWorkflow with random input", () => {
     fc.assert(
       fc.property(fc.constantFrom(...cases), anything, ({ preset, i, key }, value) => {
         const { category: _category, ...workflow } = structuredClone(preset);
+
         (workflow.nodes[i].data.config as unknown as Record<string, unknown>)[key] = value;
         const result = parse(JSON.parse(JSON.stringify(workflow)));
         if (!(result instanceof SchemaError)) {

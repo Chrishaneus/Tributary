@@ -31,19 +31,47 @@ describe("Date and time node", () => {
   });
 
   it("uses the time zone and language", () => {
-    expect(run({ format: "time", timeZone: "Asia/Tokyo" })).toBe("6:30 PM");
-    expect(run({ format: "date", locale: "de-DE" })).toBe("16. Dezember 2026");
+    expect(
+      run({
+        format: "time",
+        timeZone: "Asia/Tokyo",
+      }),
+    ).toBe("6:30 PM");
+    expect(
+      run({
+        format: "date",
+        locale: "de-DE",
+      }),
+    ).toBe("16. Dezember 2026");
   });
 
   it("shifts forwards and backwards, including by months", () => {
     expect(run({ shiftAmount: -7 })).toBe("2026-12-09T09:30:00.000Z");
-    expect(run({ shiftAmount: 2, shiftUnit: "hours" })).toBe("2026-12-16T11:30:00.000Z");
-    expect(run({ shiftAmount: 1, shiftUnit: "months" })).toBe("2027-01-16T09:30:00.000Z");
+    expect(
+      run({
+        shiftAmount: 2,
+        shiftUnit: "hours",
+      }),
+    ).toBe("2026-12-16T11:30:00.000Z");
+    expect(
+      run({
+        shiftAmount: 1,
+        shiftUnit: "months",
+      }),
+    ).toBe("2027-01-16T09:30:00.000Z");
   });
 
   it("reads dates from the input or a JSON field", () => {
     expect(run({ source: "input" }, "Mon, 14 Dec 2026 09:00:00 GMT")).toBe("2026-12-14T09:00:00.000Z");
-    expect(run({ source: "input", field: "at" }, '{"at": 1797413400}')).toBe("2026-12-16T09:30:00.000Z");
+    expect(
+      run(
+        {
+          source: "input",
+          field: "at",
+        },
+        '{"at": 1797413400}',
+      ),
+    ).toBe("2026-12-16T09:30:00.000Z");
   });
 
   it("explains dates it can't read", () => {

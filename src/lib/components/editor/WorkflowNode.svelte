@@ -23,6 +23,7 @@
     if (renaming.id !== id) {
       return;
     }
+
     renaming.id = null;
     const label = input.value.trim();
     if (
@@ -48,6 +49,7 @@
     if (!hasErrorBranch(data)) {
       return own;
     }
+
     return [...(own ?? [{ id: undefined, label: "ok" }]), { id: ERROR_BRANCH, label: "error" }];
   });
 
@@ -61,6 +63,7 @@
     if (issues.some((issue) => issue.severity === "error")) {
       return "error";
     }
+
     return issues.length ? "warning" : null;
   });
 
@@ -73,6 +76,7 @@
       const chosen = data.config.provider.trim();
       const provider = chosen ? providerOf(chosen) : undefined;
       const where = chosen ? `${provider?.label || chosen} · ` : "";
+
       return where + (own || `${effectiveModel("", chosen) || "no model"} (default)`) + perItem;
     }
 
@@ -110,6 +114,7 @@
             if (event.key === "Enter") {
               finishRename(event.currentTarget, true);
             }
+
             if (event.key === "Escape") {
               finishRename(event.currentTarget, false);
             }

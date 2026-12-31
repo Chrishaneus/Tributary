@@ -62,6 +62,7 @@
     if (showCustom) {
       return CUSTOM;
     }
+
     return value.trim() ? value : DEFAULT;
   });
 </script>

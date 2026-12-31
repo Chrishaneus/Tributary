@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 const order = vi.hoisted(() => [] as string[]);
+
 vi.mock("$app/env/private", () => ({ APP_PASSWORD: "", NO_SCHEDULES: false }));
 vi.mock("$app/env", () => ({ building: false }));
 vi.mock("#lib/server/scheduler.ts", () => ({ startScheduler: vi.fn(async () => order.push("scheduler")) }));

@@ -3,6 +3,7 @@ import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import type { AgentConfig, ClaudeConfig } from "#lib/common/types.ts";
 
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));
+
 vi.mock("$app/env/private", () => env);
 
 // The cloud's client is faked: each stream() call records its request and answers with the next reply.
@@ -14,6 +15,7 @@ const fakeClient = {
       stream: (params: Record<string, unknown>) => {
         requests.push(structuredClone(params));
         const message = replies.shift();
+
         return { on: () => {}, finalMessage: async () => message };
       },
     },
@@ -56,12 +58,22 @@ describe("Claude nodes on a cloud provider", () => {
   it("sends Bedrock's model id, without server-side fallbacks, and records the provider", async () => {
     replies.push(answer("anthropic.claude-opus-5-5"));
     const config: ClaudeConfig = { ...NODE_DEFAULTS.claude.config, provider: "aws", model: "claude-opus-5-5" };
-    const result = await runClaude({ config, prompt: "question", system: "", onText: () => {}, signal: signal() });
+    const result = await runClaude({
+      config,
+      prompt: "question",
+      system: "",
+      onText: () => {},
+      signal: signal(),
+    });
 
     expect(requests[0].model).toBe("anthropic.claude-opus-5-5");
     expect(requests[0]).not.toHaveProperty("fallbacks");
     expect(requests[0]).not.toHaveProperty("betas");
-    expect(result.meta).toMatchObject({ model: "claude-opus-5-5", provider: "aws", providerKind: "bedrock" });
+    expect(result.meta).toMatchObject({
+      model: "claude-opus-5-5",
+      provider: "aws",
+      providerKind: "bedrock",
+    });
   });
 
   it("asks Vertex AI for its basic web search, and refuses web fetch there", async () => {
@@ -73,10 +85,22 @@ describe("Claude nodes on a cloud provider", () => {
       webSearch: true,
     };
 
-    await runClaude({ config, prompt: "question", system: "", onText: () => {}, signal: signal() });
+    await runClaude({
+      config,
+      prompt: "question",
+      system: "",
+      onText: () => {},
+      signal: signal(),
+    });
     expect(requests[0].tools).toEqual([{ type: "web_search_20250305", name: "web_search", max_uses: 5 }]);
     await expect(
-      runClaude({ config: { ...config, webFetch: true }, prompt: "q", system: "", onText: () => {}, signal: signal() }),
+      runClaude({
+        config: { ...config, webFetch: true },
+        prompt: "q",
+        system: "",
+        onText: () => {},
+        signal: signal(),
+      }),
     ).rejects.toThrow("Web fetch isn't available on this provider");
   });
 
@@ -95,13 +119,22 @@ describe("Claude nodes on a cloud provider", () => {
     });
 
     expect(requests[0].model).toBe("anthropic.claude-sonnet-5-5");
-    expect(result).toMatchObject({ text: "done", meta: { provider: "aws", model: "claude-sonnet-5-5" } });
+    expect(result).toMatchObject({
+      text: "done",
+      meta: { provider: "aws", model: "claude-sonnet-5-5" },
+    });
   });
 
   it("says when a node's provider isn't set up any more", async () => {
     const config: ClaudeConfig = { ...NODE_DEFAULTS.claude.config, provider: "gone" };
-    await expect(runClaude({ config, prompt: "q", system: "", onText: () => {}, signal: signal() })).rejects.toThrow(
-      'The provider "gone" isn\'t set up.',
-    );
+    await expect(
+      runClaude({
+        config,
+        prompt: "q",
+        system: "",
+        onText: () => {},
+        signal: signal(),
+      }),
+    ).rejects.toThrow('The provider "gone" isn\'t set up.');
   });
 });

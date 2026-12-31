@@ -4,11 +4,17 @@ import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mc
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
-const server = new McpServer({ name: "test-server", version: "1.0.0" });
+const server = new McpServer({
+  name: "test-server",
+  version: "1.0.0",
+});
 
 server.registerTool(
   "echo",
-  { description: "Repeats the text it's given.", inputSchema: { text: z.string().describe("Text to repeat") } },
+  {
+    description: "Repeats the text it's given.",
+    inputSchema: { text: z.string().describe("Text to repeat") },
+  },
   async ({ text }) => ({ content: [{ type: "text", text: `echo: ${text}` }] }),
 );
 
@@ -38,7 +44,11 @@ server.registerTool("env", { description: "Returns the TEST_VALUE environment va
 server.registerResource(
   "note",
   "test://note",
-  { title: "A note", description: "A short note.", mimeType: "text/plain" },
+  {
+    title: "A note",
+    description: "A short note.",
+    mimeType: "text/plain",
+  },
   async (uri) => ({ contents: [{ uri: uri.href, text: "A note from the test server." }] }),
 );
 
@@ -51,7 +61,10 @@ server.registerResource(
 
 server.registerPrompt(
   "review",
-  { description: "Asks for a review of some text.", argsSchema: { text: z.string().describe("What to review") } },
+  {
+    description: "Asks for a review of some text.",
+    argsSchema: { text: z.string().describe("What to review") },
+  },
   ({ text }) => ({ messages: [{ role: "user", content: { type: "text", text: `Please review this:\n\n${text}` } }] }),
 );
 

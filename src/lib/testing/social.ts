@@ -21,7 +21,11 @@ export const reply = (
   data: unknown,
   status = 200,
   headers: Record<string, string> = {},
-) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", ...headers } });
+) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json", ...headers },
+  });
 
 export const open = { blockPrivate: false, allowedHosts: [] };
 export const signal = () => AbortSignal.timeout(10_000);
@@ -37,13 +41,17 @@ export function fakeNetwork() {
   };
 
   let temporaryFolder = "";
+
   beforeAll(async () => {
     temporaryFolder = await mkdtemp(path.join(tmpdir(), "social-"));
     process.env.ACCOUNTS_FILE = path.join(temporaryFolder, "accounts.json");
   });
   afterAll(async () => {
     delete process.env.ACCOUNTS_FILE;
-    await rm(temporaryFolder, { recursive: true, force: true });
+    await rm(temporaryFolder, {
+      recursive: true,
+      force: true,
+    });
   });
   beforeEach(() => {
     state.calls = [];
@@ -77,6 +85,7 @@ export function fakeNetwork() {
       }
 
       const [, answer] = route;
+
       return answer(call);
     });
   });
@@ -104,6 +113,7 @@ export async function connectAccount({
   token?: string;
 }): Promise<string> {
   const key = accountKey(provider, id);
+
   await updateAccount(key, () => ({
     provider,
     id,

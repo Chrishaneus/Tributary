@@ -4,6 +4,7 @@ import { inRange, wholeNumberInRange, required, secretName, tooLong } from "#lib
 /** The problems a check reports. */
 function problems(check: (at: (severity: string, message: string) => void) => void): string[] {
   const messages: string[] = [];
+
   check((severity, message) => messages.push(`${severity}: ${message}`));
   return messages;
 }
@@ -16,6 +17,7 @@ describe("setting checks", () => {
 
   it("reports a secret name with other characters, or none", () => {
     const message = "error: The webhook secret name may only contain letters, digits and _.";
+
     expect(problems((at) => secretName("webhook", "MY-HOOK", at))).toEqual([message]);
     expect(problems((at) => secretName("webhook", "", at))).toEqual([message]);
     expect(problems((at) => secretName("webhook", "MY_HOOK2", at))).toEqual([]);

@@ -6,6 +6,7 @@ import { runFile } from "#lib/server/nodes/files.ts";
 import type { FileConfig } from "#lib/common/types.ts";
 
 let temporaryFolder: string;
+
 beforeAll(async () => {
   temporaryFolder = await mkdtemp(path.join(tmpdir(), "files-"));
   process.env.FILES_DIR = path.join(temporaryFolder, "files");
@@ -14,14 +15,23 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   delete process.env.FILES_DIR;
-  await rm(temporaryFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, {
+    recursive: true,
+    force: true,
+  });
 });
 
 const run = (
   action: FileConfig["action"],
   filePath: string,
   content = "",
-) => runFile({ config: { action, path: filePath, content }, filePath, content, input: "the input" });
+) =>
+  runFile({
+    config: { action, path: filePath, content },
+    filePath,
+    content,
+    input: "the input",
+  });
 
 describe("File node", () => {
   it("writes, appends and reads files, creating folders, and passes the input on when writing", async () => {
@@ -33,9 +43,23 @@ describe("File node", () => {
 
   it("lists a folder", async () => {
     const list = JSON.parse((await run("list", "")).text);
-    expect(list).toEqual([expect.objectContaining({ name: "reports", type: "folder", size: null })]);
+
+    expect(list).toEqual([
+      expect.objectContaining({
+        name: "reports",
+        type: "folder",
+        size: null,
+      }),
+    ]);
     const inner = JSON.parse((await run("list", "reports")).text);
-    expect(inner).toEqual([expect.objectContaining({ name: "day.txt", type: "file", size: 21 })]);
+
+    expect(inner).toEqual([
+      expect.objectContaining({
+        name: "day.txt",
+        type: "file",
+        size: 21,
+      }),
+    ]);
   });
 
   it("refuses paths that leave the files folder", async () => {

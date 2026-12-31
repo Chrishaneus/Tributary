@@ -23,7 +23,12 @@ export async function runLinkedIn({
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
-  const { account, token } = await accountFor({ key: config.account, provider: "linkedin", policy, signal });
+  const { account, token } = await accountFor({
+    key: config.account,
+    provider: "linkedin",
+    policy,
+    signal,
+  });
   const text = filled.text.trim();
   if (!text) {
     throw new Error("The post is empty.");
@@ -58,8 +63,16 @@ export async function runLinkedIn({
 
   // The new post's URN comes back in a header, not the body.
   const id = response.headers.get("x-restli-id");
+
   return {
-    text: JSON.stringify({ id, url: id ? `https://www.linkedin.com/feed/update/${id}/` : null }, null, 2),
+    text: JSON.stringify(
+      {
+        id,
+        url: id ? `https://www.linkedin.com/feed/update/${id}/` : null,
+      },
+      null,
+      2,
+    ),
     meta: { account: account.name, id },
   };
 }

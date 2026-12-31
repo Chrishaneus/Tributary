@@ -3,6 +3,7 @@ import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import type { AgentConfig, ClaudeConfig } from "#lib/common/types.ts";
 
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));
+
 vi.mock("$app/env/private", () => env);
 
 const { runClaude } = await import("#lib/server/claude/client.ts");
@@ -41,7 +42,11 @@ describe("Gemini", () => {
       eventStream([
         parts([{ text: "planning", thought: true }]),
         parts([{ text: "Bonjour" }]),
-        parts([{ text: "!" }], "STOP", { promptTokenCount: 8, candidatesTokenCount: 2, thoughtsTokenCount: 5 }),
+        parts([{ text: "!" }], "STOP", {
+          promptTokenCount: 8,
+          candidatesTokenCount: 2,
+          thoughtsTokenCount: 5,
+        }),
       ]);
     const config: ClaudeConfig = { ...NODE_DEFAULTS.claude.config, provider: "gemini", model: "" };
     // The node's empty model means the provider's default, which execute-node fills in.
@@ -52,6 +57,7 @@ describe("Gemini", () => {
       onText: () => {},
       signal: signal(),
     });
+
     expect(result).toMatchObject({
       text: "Bonjour!",
       meta: { inputTokens: 8, outputTokens: 7, providerKind: "gemini" },
@@ -75,7 +81,13 @@ describe("Gemini", () => {
       jsonSchema: JSON.stringify(schema),
     };
 
-    await runClaude({ config, prompt: "q", system: "", onText: () => {}, signal: signal() });
+    await runClaude({
+      config,
+      prompt: "q",
+      system: "",
+      onText: () => {},
+      signal: signal(),
+    });
     expect(net.calls[0].json).toMatchObject({
       generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema },
     });
@@ -87,6 +99,7 @@ describe("Gemini", () => {
       functionCall: { id: "fc1", name: "http_request", args: { url: "https://example.com/data" } },
       thoughtSignature: "sig-1",
     };
+
     net.routes[STREAM] = () =>
       ++turn === 1 ? eventStream([parts([call], "STOP")]) : eventStream([parts([{ text: "It says 42." }], "STOP")]);
     net.routes["GET https://example.com/data"] = () => new Response("answer: 42");

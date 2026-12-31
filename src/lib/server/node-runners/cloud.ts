@@ -20,6 +20,7 @@ async function runAwsNode(
     signal,
     policy: networkPolicy(),
   });
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -29,7 +30,14 @@ async function runGcpNode(
 ): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const filled = { object: fill(config.object), content: fill(config.content), url: fill(config.url) };
-  const result = await runGcp({ config, filled, input, signal, policy: networkPolicy() });
+  const result = await runGcp({
+    config,
+    filled,
+    input,
+    signal,
+    policy: networkPolicy(),
+  });
+
   return { output: result.text, meta: result.meta };
 }
 
@@ -39,7 +47,14 @@ async function runAzureNode(
 ): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const filled = { blob: fill(config.blob), content: fill(config.content), url: fill(config.url) };
-  const result = await runAzure({ config, filled, input, signal, policy: networkPolicy() });
+  const result = await runAzure({
+    config,
+    filled,
+    input,
+    signal,
+    policy: networkPolicy(),
+  });
+
   return { output: result.text, meta: result.meta };
 }
 

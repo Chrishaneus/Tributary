@@ -41,6 +41,7 @@ describe("autoLayout", () => {
       { source: "a", target: "b" },
       { source: "b", target: "a" },
     ]);
+
     expect(positions.get("a")).toEqual(nodes[0].position);
   });
 });

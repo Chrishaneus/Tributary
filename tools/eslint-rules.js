@@ -21,6 +21,7 @@ const multilineTypes = {
     const isOnlyParameter = (node) => {
       const parameter = node.parent?.type === "TSTypeAnnotation" ? node.parent.parent : null;
       const parameters = parameter?.parent?.params;
+
       return parameters?.length === 1 && parameters[0] === parameter;
     };
     return {
@@ -36,6 +37,7 @@ const multilineTypes = {
         }
 
         const afterBrace = node.range[0] + 1;
+
         context.report({
           node,
           messageId: "multiline",
@@ -89,8 +91,13 @@ const shortNames = {
             ) {
               continue;
             }
+
             if (definitions[0] && named.has(definitions[0].type)) {
-              context.report({ node: identifiers[0], messageId: "short", data: { name } });
+              context.report({
+                node: identifiers[0],
+                messageId: "short",
+                data: { name },
+              });
             }
           }
         }
@@ -118,11 +125,13 @@ const multilineArguments = {
         if (node.type !== "ObjectExpression" || node.properties.length < 2) {
           continue;
         }
+
         if (node.properties[0].loc.start.line !== node.loc.start.line) {
           continue;
         }
 
         const afterBrace = node.range[0] + 1;
+
         context.report({
           node,
           messageId: "multiline",
@@ -176,9 +185,11 @@ const blankLines = {
       if (BLOCKS.has(previous.type)) {
         return true;
       }
+
       if (previous.type !== "VariableDeclaration" || count < 3) {
         return false;
       }
+
       return ["ExpressionStatement", "ReturnStatement", "ThrowStatement"].includes(next.type);
     };
 
@@ -192,7 +203,11 @@ const blankLines = {
           return;
         }
 
-        const lineEnd = context.sourceCode.getIndexFromLoc({ line, column: lines[line - 1].length });
+        const lineEnd = context.sourceCode.getIndexFromLoc({
+          line,
+          column: lines[line - 1].length,
+        });
+
         context.report({
           node: next,
           messageId: "blank",

@@ -11,6 +11,7 @@ import { deleteWorkflow, saveWorkflow } from "#lib/server/storage/workflows.ts";
 import { edge, node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
 let temporaryFolder: string;
+
 beforeAll(async () => {
   temporaryFolder = await mkdtemp(path.join(tmpdir(), "sched-"));
   process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
@@ -19,7 +20,10 @@ beforeAll(async () => {
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  await rm(temporaryFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, {
+    recursive: true,
+    force: true,
+  });
 });
 
 const scheduled = (
@@ -48,7 +52,11 @@ describe("describeSchedule", () => {
 describe("schedule schema", () => {
   it("rejects an invalid pattern only when the schedule is on", () => {
     expect(() => parseWorkflow(scheduled(true, "nope"))).toThrow(SchemaError);
-    expect(parseWorkflow(scheduled(false, "nope")).schedule).toEqual({ enabled: false, cron: "nope", input: "daily" });
+    expect(parseWorkflow(scheduled(false, "nope")).schedule).toEqual({
+      enabled: false,
+      cron: "nope",
+      input: "daily",
+    });
   });
 });
 
@@ -68,8 +76,12 @@ describe("scheduler", () => {
     await runScheduled("wf-sched");
 
     const runs = await listRuns("wf-sched");
+
     expect(runs).toHaveLength(1);
-    expect(runs[0]).toMatchObject({ trigger: "schedule", ok: true });
+    expect(runs[0]).toMatchObject({
+      trigger: "schedule",
+      ok: true,
+    });
     stopSchedule("wf-sched");
   });
 
@@ -98,13 +110,21 @@ describe("scheduled runs under way", () => {
     syncSchedule(waiting("wf-stop"));
 
     const run = runScheduleNow("wf-stop");
+
     await soon();
 
     const started = Date.now();
-    syncSchedule({ ...waiting("wf-stop"), schedule: { enabled: false, cron: "0 9 * * *", input: "" } });
+
+    syncSchedule({
+      ...waiting("wf-stop"),
+      schedule: { enabled: false, cron: "0 9 * * *", input: "" },
+    });
     await run;
     expect(Date.now() - started).toBeLessThan(5000);
-    expect((await listRuns("wf-stop"))[0]).toMatchObject({ trigger: "schedule", ok: false });
+    expect((await listRuns("wf-stop"))[0]).toMatchObject({
+      trigger: "schedule",
+      ok: false,
+    });
   });
 
   it("stops when the workflow is deleted, and records nothing for it", async () => {
@@ -112,6 +132,7 @@ describe("scheduled runs under way", () => {
     syncSchedule(waiting("wf-gone"));
 
     const run = runScheduleNow("wf-gone");
+
     await soon();
     await deleteWorkflow("wf-gone");
     stopSchedule("wf-gone");
@@ -138,7 +159,10 @@ describe("scheduled runs under way", () => {
       // The saved file is broken: a node kind that doesn't exist.
       await writeFile(
         path.join(process.env.WORKFLOWS_DIR!, "wf-broken.json"),
-        JSON.stringify({ ...waiting("wf-broken"), nodes: [{ id: "x", data: { kind: "nope", config: {} } }] }),
+        JSON.stringify({
+          ...waiting("wf-broken"),
+          nodes: [{ id: "x", data: { kind: "nope", config: {} } }],
+        }),
       );
       await runScheduleNow("wf-broken");
       expect(error).toHaveBeenCalledWith('Scheduled run of "Test" failed:', expect.stringContaining("kind"));

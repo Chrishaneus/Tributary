@@ -23,6 +23,7 @@ export function suggestReplacement(
 ): ModelOption | undefined {
   const current = models.filter((model) => !model.deprecated && model.id !== id);
   const line = models.find((model) => model.id === id)?.line ?? MODEL_LINES.find((line) => id.includes(line));
+
   return (
     current.find((model) => line && (model.line ?? MODEL_LINES.find((line) => model.id.includes(line))) === line) ??
     current[0]
@@ -46,7 +47,10 @@ export function effortOptions(
     label: string;
   }[] = offered.map((level) => ({ value: level, label: level }));
   if (!offered.includes(current)) {
-    options.push({ value: current, label: `${current} (not supported)` });
+    options.push({
+      value: current,
+      label: `${current} (not supported)`,
+    });
   }
 
   return options;

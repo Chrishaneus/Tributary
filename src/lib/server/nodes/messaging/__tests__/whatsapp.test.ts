@@ -40,7 +40,11 @@ describe("WhatsApp node", () => {
   it("sends text to the number in the form the API wants, with link previews for links", async () => {
     net.routes[SEND] = accepted;
     const result = await run({}, { text: "See https://example.com" });
-    expect(JSON.parse(result.text)).toEqual({ messageId: "wamid.1", to: "447700900123" });
+
+    expect(JSON.parse(result.text)).toEqual({
+      messageId: "wamid.1",
+      to: "447700900123",
+    });
     expect(net.calls[0].headers.authorization).toBe("Bearer wa-token");
     expect(net.calls[0].json).toEqual({
       messaging_product: "whatsapp",
@@ -53,7 +57,14 @@ describe("WhatsApp node", () => {
 
   it("sends a template with its body values in order, leaving out trailing empty lines", async () => {
     net.routes[SEND] = accepted;
-    await run({ mode: "template", template: "order_update", language: "en_GB" }, { params: "Ada\n#1234\n\n" });
+    await run(
+      {
+        mode: "template",
+        template: "order_update",
+        language: "en_GB",
+      },
+      { params: "Ada\n#1234\n\n" },
+    );
     expect(net.calls[0].json).toMatchObject({
       type: "template",
       template: {
@@ -74,7 +85,10 @@ describe("WhatsApp node", () => {
 
   it("sends a template without values as just its name", async () => {
     net.routes[SEND] = accepted;
-    await run({ mode: "template", template: "hello_world" });
+    await run({
+      mode: "template",
+      template: "hello_world",
+    });
     expect((net.calls[0].json as { template: unknown }).template).toEqual({
       name: "hello_world",
       language: { code: "en_US" },
@@ -96,7 +110,12 @@ describe("WhatsApp node", () => {
 
     await expect(run({})).rejects.toThrow(/more than 24 hours have passed .*choose Template/);
     net.routes[SEND] = () => reply({ error: { message: "(#132001) Template name does not exist", code: 132001 } }, 404);
-    await expect(run({ mode: "template", template: "nope" })).rejects.toThrow("No approved template has that name");
+    await expect(
+      run({
+        mode: "template",
+        template: "nope",
+      }),
+    ).rejects.toThrow("No approved template has that name");
   });
 
   it("refuses a bad number, a missing phone number id or template, and an empty message", async () => {

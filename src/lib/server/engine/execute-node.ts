@@ -22,9 +22,25 @@ export async function executeNode({
 }): Promise<NodeResult> {
   // Placeholders see the node's connected inputs by name too: {{inputs.<name>}}.
   const outputs = withNamedInputs(context.outputs, inputs);
-  const fill = (text: string) => renderTemplate({ template: text, input, outputs, variables });
+  const fill = (text: string) =>
+    renderTemplate({
+      template: text,
+      input,
+      outputs,
+      variables,
+    });
 
   // The table pairs each kind with its own settings; TypeScript can't follow that through the union.
   const run = NODE_RUNNERS[node.data.kind] as NodeRunner<NodeKind>;
-  return run(node.data.config, { node, input, inputs, outputs, context, signal, variables, fill });
+
+  return run(node.data.config, {
+    node,
+    input,
+    inputs,
+    outputs,
+    context,
+    signal,
+    variables,
+    fill,
+  });
 }

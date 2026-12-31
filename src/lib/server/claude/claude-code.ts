@@ -23,6 +23,7 @@ export function claudeCodeExecutable(): string | undefined {
   if (executable === undefined) {
     executable = findExecutable() ?? null;
   }
+
   return executable ?? undefined;
 }
 
@@ -32,6 +33,7 @@ function findExecutable(): string | undefined {
     try {
       const folder = path.dirname(require.resolve(`@anthropic-ai/claude-agent-sdk-${suffix}/package.json`));
       const binary = path.join(folder, process.platform === "win32" ? "claude.exe" : "claude");
+
       return binary.replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
     } catch {
       // Not installed for this platform; try the next one.
@@ -178,10 +180,12 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
         if (event.type !== "content_block_delta") {
           continue;
         }
+
         // With a schema the answer arrives as structured output; the text around it isn't the answer.
         if (event.delta.type === "text_delta" && !run.schema) {
           run.onText(event.delta.text);
         }
+
         if (event.delta.type === "thinking_delta" && run.showThinking) {
           run.onThinking?.(event.delta.thinking);
         }
@@ -189,10 +193,12 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
         if (message.error) {
           assistantError = message.error;
         }
+
         for (const block of message.message.content) {
           if (block.type === "text") {
             texts.push(block.text);
           }
+
           if (block.type === "tool_use") {
             run.onToolUse?.(block.name, (block.input ?? {}) as Record<string, unknown>);
           }
@@ -211,6 +217,7 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
 
           return { text, model, result: message, meta: resultMeta(message, model) };
         }
+
         throw new Error(describeFailure(message, run.maxTurns, assistantError));
       }
     }
@@ -220,10 +227,12 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
     if (run.signal.aborted) {
       throw error;
     }
+
     const text = (error as Error).message ?? String(error);
     if (text !== NOT_SIGNED_IN && isSignInError(text)) {
       throw new Error(NOT_SIGNED_IN, { cause: error });
     }
+
     throw error;
   } finally {
     run.signal.removeEventListener("abort", abort);
@@ -245,6 +254,7 @@ function describeFailure(
 
   const detail =
     message.subtype === "success" ? message.result : message.errors.join("\n") || assistantError || message.subtype;
+
   return isSignInError(detail) || assistantError === "authentication_failed" ? NOT_SIGNED_IN : detail;
 }
 

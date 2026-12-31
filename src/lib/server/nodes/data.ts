@@ -38,6 +38,7 @@ export function filterItems(
     const passed = evaluateCondition(config, typeof item === "string" ? item : JSON.stringify(item));
     return config.keep === "matching" ? passed : !passed;
   });
+
   return { output: JSON.stringify(kept, null, 2), meta: { kept: kept.length, total: items.length } };
 }
 
@@ -73,6 +74,7 @@ export function mergeInputs(
         for (let suffix = 2; key in merged; suffix++) {
           key = `${input.label} (${suffix})`;
         }
+
         merged[key] = asValue(input.output);
       }
 
@@ -93,6 +95,7 @@ export function splitItems(
     } catch {
       throw new Error("The input is not valid JSON.");
     }
+
     if (!Array.isArray(items)) {
       throw new Error("The input is JSON but not a list.");
     }
@@ -120,6 +123,7 @@ export function pickJson(
   if (value === undefined) {
     throw new Error(`The input has no field "${config.path}".`);
   }
+
   if (typeof value === "string") {
     return { output: value };
   }

@@ -4,6 +4,7 @@ import { AnthropicVertex } from "@anthropic-ai/vertex-sdk";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));
+
 vi.mock("$app/env/private", () => env);
 
 const { anthropicModelId, claudeClient, platformModelId, refusalFallbackModel, webToolsFor } =
@@ -57,17 +58,33 @@ describe("Claude on the clouds", () => {
       apiKeySecret: "TEST_BEDROCK_KEY",
     };
 
-    expect(await claudeClient({ provider: bedrock, model: "claude-opus-5-5", signal, policy })).toBeInstanceOf(
-      AnthropicBedrockMantle,
-    );
-    expect(await claudeClient({ provider: bedrock, model: "claude-opus-5-6", signal, policy })).toBeInstanceOf(
-      AnthropicBedrock,
-    );
+    expect(
+      await claudeClient({
+        provider: bedrock,
+        model: "claude-opus-5-5",
+        signal,
+        policy,
+      }),
+    ).toBeInstanceOf(AnthropicBedrockMantle);
+    expect(
+      await claudeClient({
+        provider: bedrock,
+        model: "claude-opus-5-6",
+        signal,
+        policy,
+      }),
+    ).toBeInstanceOf(AnthropicBedrock);
 
     const vertex = { id: "gcp", kind: "vertex" as const, label: "", region: "global", projectId: "acme" };
-    expect(await claudeClient({ provider: vertex, model: "claude-opus-5-6", signal, policy })).toBeInstanceOf(
-      AnthropicVertex,
-    );
+
+    expect(
+      await claudeClient({
+        provider: vertex,
+        model: "claude-opus-5-6",
+        signal,
+        policy,
+      }),
+    ).toBeInstanceOf(AnthropicVertex);
 
     const foundry = {
       id: "az",
@@ -77,11 +94,21 @@ describe("Claude on the clouds", () => {
       apiKeySecret: "TEST_FOUNDRY_KEY",
     };
 
-    expect(await claudeClient({ provider: foundry, model: "claude-opus-5-5", signal, policy })).toBeInstanceOf(
-      AnthropicFoundry,
-    );
+    expect(
+      await claudeClient({
+        provider: foundry,
+        model: "claude-opus-5-5",
+        signal,
+        policy,
+      }),
+    ).toBeInstanceOf(AnthropicFoundry);
     await expect(
-      claudeClient({ provider: { ...foundry, apiKeySecret: "MISSING" }, model: "m", signal, policy }),
+      claudeClient({
+        provider: { ...foundry, apiKeySecret: "MISSING" },
+        model: "m",
+        signal,
+        policy,
+      }),
     ).rejects.toThrow("The secret MISSING isn't set");
   });
 });
@@ -96,22 +123,57 @@ describe("the refusal fallback on the clouds", () => {
 
     // bedrock-runtime models fall back on bedrock-runtime.
     expect(refusalFallbackModel(bedrock, "claude-opus-5-6")).toBe("global.anthropic.claude-opus-4-8");
-    expect(refusalFallbackModel({ ...bedrock, refusalFallback: "claude-sonnet-5-5" }, "claude-opus-5-5")).toBe(
-      "anthropic.claude-sonnet-5-5",
-    );
     expect(
-      refusalFallbackModel({ ...bedrock, refusalFallback: "us.anthropic.claude-opus-4-7" }, "claude-opus-5-6"),
+      refusalFallbackModel(
+        {
+          ...bedrock,
+          refusalFallback: "claude-sonnet-5-5",
+        },
+        "claude-opus-5-5",
+      ),
+    ).toBe("anthropic.claude-sonnet-5-5");
+    expect(
+      refusalFallbackModel(
+        {
+          ...bedrock,
+          refusalFallback: "us.anthropic.claude-opus-4-7",
+        },
+        "claude-opus-5-6",
+      ),
     ).toBe("us.anthropic.claude-opus-4-7");
     expect(refusalFallbackModel(vertex, "claude-opus-5-6")).toBe("claude-opus-4-8");
-    expect(refusalFallbackModel({ ...foundry, refusalFallback: "my-opus-deployment" }, "claude-opus-5-5")).toBe(
-      "my-opus-deployment",
-    );
+    expect(
+      refusalFallbackModel(
+        {
+          ...foundry,
+          refusalFallback: "my-opus-deployment",
+        },
+        "claude-opus-5-5",
+      ),
+    ).toBe("my-opus-deployment");
   });
 
   it("is none when turned off, when it's the request's own model, and off the clouds", () => {
-    expect(refusalFallbackModel({ ...vertex, refusalFallback: "off" }, "claude-opus-5-6")).toBeNull();
+    expect(
+      refusalFallbackModel(
+        {
+          ...vertex,
+          refusalFallback: "off",
+        },
+        "claude-opus-5-6",
+      ),
+    ).toBeNull();
     expect(refusalFallbackModel(vertex, "claude-opus-4-8")).toBeNull();
     expect(refusalFallbackModel(bedrock, "claude-opus-4-8")).toBeNull();
-    expect(refusalFallbackModel({ id: "anthropic", kind: "anthropic", label: "" }, "claude-opus-5-5")).toBeNull();
+    expect(
+      refusalFallbackModel(
+        {
+          id: "anthropic",
+          kind: "anthropic",
+          label: "",
+        },
+        "claude-opus-5-5",
+      ),
+    ).toBeNull();
   });
 });

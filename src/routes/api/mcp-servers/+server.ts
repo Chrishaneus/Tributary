@@ -24,9 +24,16 @@ export const GET: RequestHandler = async ({ request }) => {
         server.type === "http" ? { ...server, signedIn: await isSignedIn(server.name, server) } : server,
       ),
     );
-    return json({ ...about, servers });
+    return json({
+      ...about,
+      servers,
+    });
   } catch (error) {
-    return json({ ...about, servers: [], error: hideSecrets((error as Error).message) });
+    return json({
+      ...about,
+      servers: [],
+      error: hideSecrets((error as Error).message),
+    });
   }
 };
 
@@ -35,6 +42,7 @@ export const POST: RequestHandler = async ({ request }) => {
   if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) {
     return refused();
   }
+
   try {
     return json(await saveServer(await request.json().catch(() => null)), { status: 201 });
   } catch (error) {

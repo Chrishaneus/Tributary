@@ -12,11 +12,13 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
   query: (params: { prompt: string; options: Record<string, unknown> }) => {
     queries.push(params);
     const replay = messages;
+
     return (async function* () {
       for (const message of replay) {
         if (message.type === "throw") {
           throw new Error(String(message.text));
         }
+
         yield message;
       }
     })();
@@ -82,6 +84,7 @@ describe("runClaudeCode", () => {
     messages = [init, delta("Hel"), delta("lo"), assistant([{ type: "text", text: "Hello" }]), success()];
     const { result, streamed } = run();
     const { text, meta } = await result;
+
     expect(text).toBe("Hello");
     expect(streamed).toEqual(["Hel", "lo"]);
     expect(meta).toMatchObject({
@@ -95,6 +98,7 @@ describe("runClaudeCode", () => {
     });
 
     const options = queries[0].options;
+
     expect(options).toMatchObject({
       model: "claude-opus-5-5",
       systemPrompt: "be brief",
@@ -114,13 +118,18 @@ describe("runClaudeCode", () => {
     messages = [init, delta("Let me answer."), success({ structured_output: { city: "Paris" } })];
     const schema = { type: "object", properties: { city: { type: "string" } } };
     const { result, streamed } = run({ schema });
+
     expect((await result).text).toBe('{"city":"Paris"}');
     expect(streamed).toEqual(['{"city":"Paris"}']);
-    expect(queries[0].options.outputFormat).toEqual({ type: "json_schema", schema });
+    expect(queries[0].options.outputFormat).toEqual({
+      type: "json_schema",
+      schema,
+    });
   });
 
   it("reports tool calls", async () => {
     const calls: string[] = [];
+
     messages = [init, assistant([{ type: "tool_use", id: "t", name: "WebSearch", input: { query: "q" } }]), success()];
     await run({
       onToolUse: (
@@ -135,7 +144,10 @@ describe("runClaudeCode", () => {
     messages = [
       init,
       assistant([{ type: "text", text: "Not logged in · Please run /login" }], { error: "authentication_failed" }),
-      success({ is_error: true, result: "Not logged in · Please run /login" }),
+      success({
+        is_error: true,
+        result: "Not logged in · Please run /login",
+      }),
     ];
     await expect(run().result).rejects.toThrow(NOT_SIGNED_IN);
   });
@@ -167,7 +179,11 @@ describe("claudeCodeEnv", () => {
       APP_PASSWORD: "p",
     });
 
-    expect(env).toMatchObject({ HOME: "/home/me", PATH: "/bin", CLAUDE_CODE_MAX_OUTPUT_TOKENS: "500" });
+    expect(env).toMatchObject({
+      HOME: "/home/me",
+      PATH: "/bin",
+      CLAUDE_CODE_MAX_OUTPUT_TOKENS: "500",
+    });
     expect(Object.keys(env)).not.toContain("SECRET_GITHUB_TOKEN");
     expect(Object.keys(env)).not.toContain("ANTHROPIC_API_KEY");
     expect(Object.keys(env)).not.toContain("ANTHROPIC_AUTH_TOKEN");

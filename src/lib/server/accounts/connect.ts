@@ -102,7 +102,13 @@ export function startConnect(
 
   const state = randomBytes(24).toString("base64url");
   const verifier = spec.pkce ? randomBytes(48).toString("base64url") : undefined;
-  pending.set(state, { provider, verifier, redirectUri, startedAt: Date.now() });
+
+  pending.set(state, {
+    provider,
+    verifier,
+    redirectUri,
+    startedAt: Date.now(),
+  });
 
   const params = new URLSearchParams({
     [spec.clientIdParam]: clientId,
@@ -131,7 +137,11 @@ async function tokenRequest(
   const { clientId, clientSecret } = appCredentials(spec);
   let response: Response;
   if (spec.clientAuth === "query") {
-    const params = new URLSearchParams({ ...form, client_id: clientId, client_secret: clientSecret });
+    const params = new URLSearchParams({
+      ...form,
+      client_id: clientId,
+      client_secret: clientSecret,
+    });
     response = await fetch(`${spec.tokenUrl}?${params}`);
   } else {
     const body = new URLSearchParams(
@@ -145,7 +155,11 @@ async function tokenRequest(
       headers.authorization = `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`;
     }
 
-    response = await fetch(spec.tokenUrl, { method: "POST", headers, body: body.toString() });
+    response = await fetch(spec.tokenUrl, {
+      method: "POST",
+      headers,
+      body: body.toString(),
+    });
   }
 
   const answer = await readReply(response);
@@ -175,6 +189,7 @@ export async function finishConnect(
   name: string;
 }> {
   const started = pending.get(state);
+
   pending.delete(state);
 
   if (!started || Date.now() - started.startedAt > SIGN_IN_MS) {
@@ -194,8 +209,14 @@ export async function finishConnect(
     fetch,
   );
 
-  const tokens = spec.finishTokens ? await spec.finishTokens(first, { fetch, ...appCredentials(spec) }) : first;
+  const tokens = spec.finishTokens
+    ? await spec.finishTokens(first, {
+        fetch,
+        ...appCredentials(spec),
+      })
+    : first;
   const identity = await spec.identify(tokens, fetch, reply);
+
   await updateAccount(accountKey(spec.id, identity.id), () => ({
     ...identity,
     provider: spec.id,
@@ -282,7 +303,10 @@ async function refresh(
   try {
     ({ tokens: refreshed } = await tokenRequest(
       spec,
-      { grant_type: "refresh_token", refresh_token: tokens.refreshToken },
+      {
+        grant_type: "refresh_token",
+        refresh_token: tokens.refreshToken,
+      },
       policed(policy),
     ));
   } catch (error) {
@@ -294,6 +318,7 @@ async function refresh(
 
   // Some networks (TikTok, X) send a new refresh token each time, and the old one stops working.
   const next: TokenSet = { ...refreshed, refreshToken: refreshed.refreshToken ?? tokens.refreshToken };
+
   await updateAccount(key, (current) => (current ? { ...current, tokens: next } : current));
 
   return { account: { ...account, tokens: next }, token: next.accessToken };
@@ -352,13 +377,23 @@ export async function accountCall({
     body = new URLSearchParams(init.form).toString();
   }
 
-  const response = await guardedFetch(url, { method: init.method ?? "GET", headers, body, signal }, policy);
+  const response = await guardedFetch(
+    url,
+    {
+      method: init.method ?? "GET",
+      headers,
+      body,
+      signal,
+    },
+    policy,
+  );
   const reply = await readReply(response);
   const { data } = reply;
   if (!response.ok) {
     const detail = hideValue(errorDetail(reply), token);
     const hint =
       response.status === 401 ? " The sign-in may have been revoked; reconnect the account under Settings." : "";
+
     throw new AccountCallError(
       `${what} failed (${response.status}): ${detail}.${hint}`.replace(/\.\./g, "."),
       response.status,

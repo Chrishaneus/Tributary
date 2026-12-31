@@ -68,6 +68,7 @@ export function totalUsage(metas: (Record<string, unknown> | undefined)[]): RunT
       cacheReadTokens: Number(meta.cacheReadTokens ?? 0),
       cacheWriteTokens: Number(meta.cacheWriteTokens ?? 0),
     };
+
     totals.calls += 1;
     totals.inputTokens += usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens;
     totals.outputTokens += usage.outputTokens;
@@ -88,8 +89,10 @@ export function formatDollars(amount: number): string {
   if (amount === 0) {
     return "$0";
   }
+
   if (amount < 0.01) {
     return "under $0.01";
   }
+
   return `$${amount.toFixed(2)}`;
 }

@@ -28,6 +28,7 @@ export const POST: RequestHandler = async ({ request }) => {
   if (!description.trim()) {
     return json({ message: "Describe what the workflow should do." }, { status: 400 });
   }
+
   if (description.length > 20_000) {
     return json({ message: "The description is too long." }, { status: 400 });
   }

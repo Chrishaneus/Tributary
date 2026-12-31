@@ -10,6 +10,7 @@ export async function findSavedWorkflow(id: string): Promise<Workflow | null> {
     if (error instanceof InvalidIdError) {
       return null;
     }
+
     throw error;
   }
 }
@@ -27,6 +28,7 @@ export async function loadSavedWorkflow(id: string): Promise<Workflow> {
     if (error instanceof SchemaError) {
       throw new Error(`The workflow "${saved.name}" can't be loaded: ${error.message}`, { cause: error });
     }
+
     throw error;
   }
 }

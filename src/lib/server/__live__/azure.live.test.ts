@@ -54,6 +54,7 @@ beforeAll(async () => {
 describe("Azure node against Azurite", () => {
   it("writes, reads and lists Blob Storage files", async () => {
     const csv = "name,plan\nAda,pro\n";
+
     expect((await azure({ action: "blob-put" }, "reports/2026/june.csv", csv)).text).toBe("the input");
     await azure({ action: "blob-put" }, "reports/summary.json", '{"customers": 1}');
     await azure({ action: "blob-put" }, "reports/2026/q2/notes & more.txt", "Notes, with ünïcödé");
@@ -63,12 +64,14 @@ describe("Azure node against Azurite", () => {
     expect((await azure({ action: "blob-get" }, "reports/summary.json")).meta.contentType).toBe("application/json");
 
     const top = JSON.parse((await azure({ action: "blob-list" }, "reports")).text);
+
     expect(top.map((item: { name: string; type: string }) => `${item.type}:${item.name}`)).toEqual([
       "folder:2026/",
       "file:summary.json",
     ]);
 
     const year = JSON.parse((await azure({ action: "blob-list" }, "reports/2026/")).text);
+
     expect(year).toEqual([
       { name: "june.csv", type: "file", size: csv.length, modified: expect.any(String) },
       { name: "q2/", type: "folder", size: null, modified: null },
@@ -81,10 +84,17 @@ describe("Azure node against Azurite", () => {
 
   it("is refused with the wrong key, so the signatures above were really checked", async () => {
     const wrongKey = Buffer.from("not the account key at all, really").toString("base64");
+
     process.env.SECRET_AZURE_WRONG = `AccountName=${storage.AccountName};AccountKey=${wrongKey};BlobEndpoint=${storage.BlobEndpoint}`;
-    await expect(azure({ action: "blob-get", storageSecret: "AZURE_WRONG" }, "reports/summary.json")).rejects.toThrow(
-      /Azure answered 403: AuthorizationFailure|AuthenticationFailed/,
-    );
+    await expect(
+      azure(
+        {
+          action: "blob-get",
+          storageSecret: "AZURE_WRONG",
+        },
+        "reports/summary.json",
+      ),
+    ).rejects.toThrow(/Azure answered 403: AuthorizationFailure|AuthenticationFailed/);
     delete process.env.SECRET_AZURE_WRONG;
   });
 });

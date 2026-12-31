@@ -5,6 +5,7 @@ import { runViber } from "#lib/server/nodes/messaging/viber.ts";
 import { fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";
 
 const net = fakeNetwork();
+
 beforeAll(() => {
   process.env.SECRET_VIBER_TOKEN = "viber-token";
 });
@@ -29,9 +30,17 @@ const run = (
 describe("Viber node", () => {
   it("sends to one subscriber with the bot's token and sender name", async () => {
     net.routes["POST https://chatapi.viber.com/pa/send_message"] = () =>
-      reply({ status: 0, status_message: "ok", message_token: 5741311803571721000 });
+      reply({
+        status: 0,
+        status_message: "ok",
+        message_token: 5741311803571721000,
+      });
     const result = await run({ senderName: "Acme" });
-    expect(JSON.parse(result.text)).toMatchObject({ sent: 1, failed: [] });
+
+    expect(JSON.parse(result.text)).toMatchObject({
+      sent: 1,
+      failed: [],
+    });
     expect(net.calls[0].headers["x-viber-auth-token"]).toBe("viber-token");
     expect(net.calls[0].json).toEqual({
       receiver: "01234567890A=",
@@ -50,6 +59,7 @@ describe("Viber node", () => {
         failed_list: [{ receiver: "b", status: 6, status_message: "Not subscribed" }],
       });
     const result = await run({}, { receivers: "a\nb, c" });
+
     expect(JSON.parse(result.text)).toEqual({
       messageToken: "40808912438712",
       sent: 2,
@@ -66,7 +76,10 @@ describe("Viber node", () => {
 
   it("fails when Viber refuses with a 200, or nobody could be reached", async () => {
     net.routes["POST https://chatapi.viber.com/pa/send_message"] = () =>
-      reply({ status: 6, status_message: "notSubscribed" });
+      reply({
+        status: 6,
+        status_message: "notSubscribed",
+      });
     await expect(run({})).rejects.toThrow("isn't subscribed to the bot");
     net.routes["POST https://chatapi.viber.com/pa/broadcast_message"] = () =>
       reply({

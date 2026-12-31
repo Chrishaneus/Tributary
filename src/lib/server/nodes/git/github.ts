@@ -23,11 +23,21 @@ async function run({
     case "get-file": {
       const path = need(request.path, "the file path").split("/").map(encodeURIComponent).join("/");
       const ref = request.ref.trim() ? `?ref=${encodeURIComponent(request.ref.trim())}` : "";
+
       // The file text, as it is.
-      return send({ method: "GET", path: `${repo}/contents/${path}${ref}`, accept: "application/vnd.github.raw+json" });
+      return send({
+        method: "GET",
+        path: `${repo}/contents/${path}${ref}`,
+        accept: "application/vnd.github.raw+json",
+      });
     }
     case "list-issues": {
-      const issues = json(await send({ method: "GET", path: `${repo}/issues?state=open&per_page=30` }));
+      const issues = json(
+        await send({
+          method: "GET",
+          path: `${repo}/issues?state=open&per_page=30`,
+        }),
+      );
       return out(
         (issues as unknown as Record<string, unknown>[]).map((issue) => ({
           number: issue.number,
@@ -41,12 +51,18 @@ async function run({
     }
     case "get-pr": {
       const number = issueNumber(request.number);
-      const data = json(await send({ method: "GET", path: `${repo}/pulls/${number}` }));
+      const data = json(
+        await send({
+          method: "GET",
+          path: `${repo}/pulls/${number}`,
+        }),
+      );
       const diff = await send({
         method: "GET",
         path: `${repo}/pulls/${number}`,
         accept: "application/vnd.github.diff",
       });
+
       return out({
         number: data.number,
         title: data.title,
@@ -59,16 +75,31 @@ async function run({
     }
     case "create-issue": {
       const body = { title: need(request.title, "a title"), body: request.body };
-      const data = json(await send({ method: "POST", path: `${repo}/issues`, body }));
-      return out({ number: data.number, url: data.html_url });
+      const data = json(
+        await send({
+          method: "POST",
+          path: `${repo}/issues`,
+          body,
+        }),
+      );
+
+      return out({
+        number: data.number,
+        url: data.html_url,
+      });
     }
     case "comment":
     case "comment-pr": {
       // A pull request is an issue too, so both comment through the issue's comments.
       const body = { body: need(request.body, "the comment") };
       const data = json(
-        await send({ method: "POST", path: `${repo}/issues/${issueNumber(request.number)}/comments`, body }),
+        await send({
+          method: "POST",
+          path: `${repo}/issues/${issueNumber(request.number)}/comments`,
+          body,
+        }),
       );
+
       return out({ url: data.html_url });
     }
     case "merge-pr": {
@@ -77,8 +108,20 @@ async function run({
         merge_method: request.mergeMethod,
         ...(request.title.trim() ? { commit_title: request.title.trim() } : {}),
       };
-      const data = json(await send({ method: "PUT", path: `${repo}/pulls/${number}/merge`, body }));
-      return out({ number: Number(number), merged: data.merged, sha: data.sha, message: data.message });
+      const data = json(
+        await send({
+          method: "PUT",
+          path: `${repo}/pulls/${number}/merge`,
+          body,
+        }),
+      );
+
+      return out({
+        number: Number(number),
+        merged: data.merged,
+        sha: data.sha,
+        message: data.message,
+      });
     }
     case "create-pr": {
       const head = need(request.sourceBranch, "the branch with the changes");
@@ -86,12 +129,32 @@ async function run({
 
       // GitHub needs the target branch, so look up the default branch when none is given.
       const base =
-        request.targetBranch.trim() || String(json(await send({ method: "GET", path: repo })).default_branch ?? "");
+        request.targetBranch.trim() ||
+        String(
+          json(
+            await send({
+              method: "GET",
+              path: repo,
+            }),
+          ).default_branch ?? "",
+        );
       const body = { title, head, base, body: request.body, draft: request.draft };
-      return out(pullRequest(json(await send({ method: "POST", path: `${repo}/pulls`, body }))));
+
+      return out(
+        pullRequest(
+          json(
+            await send({
+              method: "POST",
+              path: `${repo}/pulls`,
+              body,
+            }),
+          ),
+        ),
+      );
     }
     case "update-pr": {
       const number = issueNumber(request.number);
+
       needSomeChange(request);
 
       // Only what was filled in changes.
@@ -102,7 +165,17 @@ async function run({
         ...(request.state ? { state: request.state === "close" ? "closed" : "open" } : {}),
       };
 
-      return out(pullRequest(json(await send({ method: "PATCH", path: `${repo}/pulls/${number}`, body }))));
+      return out(
+        pullRequest(
+          json(
+            await send({
+              method: "PATCH",
+              path: `${repo}/pulls/${number}`,
+              body,
+            }),
+          ),
+        ),
+      );
     }
   }
 }

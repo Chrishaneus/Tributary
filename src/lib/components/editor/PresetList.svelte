@@ -22,6 +22,7 @@
   // after the first render, so the server-rendered page and the browser agree.
   const CLOSED_KEY = "awa:closed-preset-categories";
   let closed = $state<string[]>([]);
+
   onMount(() => {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? "[]");

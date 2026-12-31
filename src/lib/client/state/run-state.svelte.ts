@@ -22,6 +22,7 @@ export function resetRunState(nodeIds: string[] = []): void {
   for (const key of Object.keys(runState)) {
     delete runState[key];
   }
+
   for (const id of nodeIds) {
     runState[id] = { status: "pending", output: "" };
   }

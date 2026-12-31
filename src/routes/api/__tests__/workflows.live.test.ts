@@ -41,6 +41,7 @@ async function reachable(url: string) {
 }
 
 let temporaryFolder: string;
+
 beforeAll(async () => {
   temporaryFolder = await mkdtemp(path.join(tmpdir(), "live-workflows-"));
   process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
@@ -49,7 +50,10 @@ beforeAll(async () => {
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  await rm(temporaryFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, {
+    recursive: true,
+    force: true,
+  });
 });
 
 describe("Postgres → CSV → Email", () => {
@@ -95,6 +99,7 @@ describe("Postgres → CSV → Email", () => {
     };
 
     const events = await runWorkflow(workflow, "pro");
+
     expect(ended(events), JSON.stringify(events.filter((event) => event.type.endsWith("error")))).toMatchObject({
       ok: true,
     });
@@ -105,15 +110,18 @@ describe("Postgres → CSV → Email", () => {
     const found = await (
       await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`subject:"${subject}"`)}`)
     ).json();
+
     expect(found.messages).toHaveLength(1);
 
     const message = await (await fetch(`${MAILPIT}/api/v1/message/${found.messages[0].ID}`)).json();
+
     expect(message.To).toEqual([{ Name: "", Address: "team@example.com" }]);
     expect(message.Text).toContain("Ada Byron,ada@example.com");
     expect(message.Text).toContain("Katherine Johnson,katherine@example.com");
 
     // The run is in the workflow's history.
     const [summary] = await listRuns(workflow.id);
+
     expect(summary).toMatchObject({ ok: true });
     expect((await getRun(workflow.id, summary.id))?.input).toBe("pro");
   });
@@ -146,8 +154,13 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab merge reque
     expect(commit.status).toBe(201);
     const mergeRequest = await api("/merge_requests", {
       method: "POST",
-      body: JSON.stringify({ source_branch: branch, target_branch: "main", title: `Review ${name} ${runId}` }),
+      body: JSON.stringify({
+        source_branch: branch,
+        target_branch: "main",
+        title: `Review ${name} ${runId}`,
+      }),
     });
+
     expect(mergeRequest.status).toBe(201);
 
     return (await mergeRequest.json()).iid;
@@ -168,11 +181,45 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab merge reque
     description: "",
     nodes: [
       node("trigger", "trigger"),
-      node("get", "git", git({ action: "get-pr", number: "{{input}}" }), 200),
+      node(
+        "get",
+        "git",
+        git({
+          action: "get-pr",
+          number: "{{input}}",
+        }),
+        200,
+      ),
       node("review", "claude", { prompt: "Review this merge request:\n{{input}}" }, 400),
-      node("comment", "git", git({ action: "comment-pr", number: "{{node.trigger}}", body: "{{input}}" }), 600),
-      node("ask", "approval", { message: "Merge !{{node.trigger}}?", timeoutMinutes: 5 }, 800),
-      node("merge", "git", git({ action: "merge-pr", number: "{{node.trigger}}", mergeMethod: "squash" }), 1000),
+      node(
+        "comment",
+        "git",
+        git({
+          action: "comment-pr",
+          number: "{{node.trigger}}",
+          body: "{{input}}",
+        }),
+        600,
+      ),
+      node(
+        "ask",
+        "approval",
+        {
+          message: "Merge !{{node.trigger}}?",
+          timeoutMinutes: 5,
+        },
+        800,
+      ),
+      node(
+        "merge",
+        "git",
+        git({
+          action: "merge-pr",
+          number: "{{node.trigger}}",
+          mergeMethod: "squash",
+        }),
+        1000,
+      ),
       node("out", "output", {}, 1200),
     ],
     edges: chain("trigger>get", "get>review", "review>comment", "comment>ask", "ask>merge:approved", "merge>out"),
@@ -187,11 +234,13 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab merge reque
   it("reviews, comments, and merges once a person approves", async () => {
     const number = await openMergeRequest("approved");
     const events = await runWorkflow(reviewWorkflow(`review-yes-${runId}`), String(number), true);
+
     expect(ended(events), JSON.stringify(events.filter((event) => event.type.endsWith("error")))).toMatchObject({
       ok: true,
     });
 
     const waiting = events.find((event) => event.type === "node-waiting") as { message: string };
+
     expect(waiting.message).toBe(`Merge !${number}?`);
     expect(ranNodes(events)).toEqual(["trigger", "get", "review", "comment", "ask", "merge", "out"]);
 
@@ -204,9 +253,13 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab merge reque
   it("doesn't merge when the person rejects", async () => {
     const number = await openMergeRequest("rejected");
     const events = await runWorkflow(reviewWorkflow(`review-no-${runId}`), String(number), false);
+
     expect(ended(events)).toMatchObject({ ok: true });
     expect(ranNodes(events)).not.toContain("merge");
-    expect(events).toContainEqual({ type: "node-skip", nodeId: "merge" });
+    expect(events).toContainEqual({
+      type: "node-skip",
+      nodeId: "merge",
+    });
     expect((await (await api(`/merge_requests/${number}`)).json()).state).toBe("opened");
   }, 60_000);
 });

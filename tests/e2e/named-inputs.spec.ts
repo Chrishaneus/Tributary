@@ -52,7 +52,12 @@ test("a node with several inputs uses each by name, and the names follow renames
   await expect(inspector.getByLabel("Template")).toHaveValue("{{inputs.Greeting}}, {{inputs.Person}}!");
   await expect(page.locator(".issues li.error")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await expect(page.locator(".result pre")).toHaveText("Hello, Ada!");
 

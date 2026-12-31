@@ -26,6 +26,8 @@ export default ts.config(
     plugins: { local: { rules: localRules } },
     rules: {
       "local/multiline-types": "error",
+      "local/multiline-arguments": "error",
+      "local/blank-lines": "error",
       "local/short-names": "error",
       // Names starting with _ mark values left out on purpose, as in `const { webhook: _token, ...rest } = workflow`.
       "@typescript-eslint/no-unused-vars": [

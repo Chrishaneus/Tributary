@@ -73,6 +73,7 @@ export class DraftKeeper {
     this.#offerNext();
     const flush = () => this.write();
     const flushIfHidden = () => document.visibilityState === "hidden" && this.write();
+
     window.addEventListener("pagehide", flush);
     document.addEventListener("visibilitychange", flushIfHidden);
 
@@ -104,6 +105,7 @@ export class DraftKeeper {
     this.#workflow.current();
     void [this.#dirty(), this.#on, this.#offered];
     const timer = setTimeout(() => this.write(), WRITE_DELAY_MS);
+
     return () => clearTimeout(timer);
   }
 
@@ -190,6 +192,7 @@ export class DraftKeeper {
     if (this.#isOffered(id)) {
       this.#offerNext();
     }
+
     this.#version++;
   }
 

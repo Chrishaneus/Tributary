@@ -29,9 +29,14 @@ let routes: [string, (call: Call) => Response][] = [];
 const reply = (
   data: unknown,
   status = 200,
-) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
 
 let temporaryFolder: string;
+
 beforeAll(async () => {
   temporaryFolder = await mkdtemp(path.join(tmpdir(), "accounts-"));
   process.env.ACCOUNTS_FILE = path.join(temporaryFolder, "accounts.json");
@@ -50,7 +55,10 @@ afterAll(async () => {
     delete process.env[`SECRET_${id}_CLIENT_SECRET`];
   }
 
-  await rm(temporaryFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, {
+    recursive: true,
+    force: true,
+  });
 });
 
 beforeEach(() => {
@@ -85,6 +93,7 @@ const form = (call: Call) => Object.fromEntries(new URLSearchParams(call.body ??
 describe("starting a connection", () => {
   it("asks X for a sign-in with PKCE and its scopes", () => {
     const url = new URL(startConnect("x", REDIRECT));
+
     expect(url.origin + url.pathname).toBe("https://x.com/i/oauth2/authorize");
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
       client_id: "x-client-id",
@@ -98,6 +107,7 @@ describe("starting a connection", () => {
 
   it("uses each network's own form: TikTok's client_key, Reddit's permanent duration", () => {
     const tiktok = new URL(startConnect("tiktok", REDIRECT)).searchParams;
+
     expect(tiktok.get("client_key")).toBe("tiktok-client-id");
     expect(tiktok.get("scope")).toBe("user.info.basic,video.publish");
     expect(tiktok.has("code_challenge")).toBe(false);
@@ -120,6 +130,7 @@ describe("starting a connection", () => {
   it("asks Meta for Messenger permissions only when connecting with Messenger", () => {
     const scopes = (withOptional: boolean) =>
       new URL(startConnect("meta", REDIRECT, withOptional)).searchParams.get("scope")!.split(",");
+
     expect(scopes(false)).not.toContain("pages_messaging");
     expect(scopes(true)).toEqual(
       expect.arrayContaining(["pages_show_list", "pages_messaging", "pages_manage_metadata"]),
@@ -128,6 +139,7 @@ describe("starting a connection", () => {
 
   it("says which secrets to set when a network's app isn't set up", () => {
     const saved = process.env.SECRET_LINKEDIN_CLIENT_SECRET;
+
     delete process.env.SECRET_LINKEDIN_CLIENT_SECRET;
     expect(() => startConnect("linkedin", REDIRECT)).toThrow(
       "To connect LinkedIn, set SECRET_LINKEDIN_CLIENT_ID and SECRET_LINKEDIN_CLIENT_SECRET in .env",
@@ -140,10 +152,16 @@ describe("starting a connection", () => {
 describe("finishing a connection", () => {
   it("swaps X's code for tokens with Basic auth and the PKCE verifier, and keeps the account", async () => {
     const authorize = new URL(startConnect("x", REDIRECT));
+
     routes = [
       [
         "https://api.x.com/2/oauth2/token",
-        () => reply({ access_token: "x-access-1", refresh_token: "x-refresh-1", expires_in: 7200 }),
+        () =>
+          reply({
+            access_token: "x-access-1",
+            refresh_token: "x-refresh-1",
+            expires_in: 7200,
+          }),
       ],
       ["https://api.x.com/2/users/me", () => reply({ data: { id: "42", username: "tributary" } })],
     ];
@@ -153,12 +171,18 @@ describe("finishing a connection", () => {
     });
 
     const token = calls[0];
+
     expect(token.headers.authorization).toBe(
       `Basic ${Buffer.from("x-client-id:x-client-secret-value").toString("base64")}`,
     );
 
     const body = form(token);
-    expect(body).toMatchObject({ grant_type: "authorization_code", code: "the-code", redirect_uri: REDIRECT });
+
+    expect(body).toMatchObject({
+      grant_type: "authorization_code",
+      code: "the-code",
+      redirect_uri: REDIRECT,
+    });
 
     // The verifier matches the challenge sent with the sign-in.
     expect(createHash("sha256").update(body.code_verifier).digest("base64url")).toBe(
@@ -172,21 +196,36 @@ describe("finishing a connection", () => {
     ]);
 
     const file = await readFile(process.env.ACCOUNTS_FILE!, "utf8");
+
     expect(file).toContain("x-refresh-1");
     expect((await stat(process.env.ACCOUNTS_FILE!)).mode & 0o777).toBe(0o600);
   });
 
   it("gets Meta's long-lived token and the Pages with their Instagram accounts", async () => {
     const state = stateOf(startConnect("meta", REDIRECT));
+
     routes = [
       [
         "https://graph.facebook.com/v27.0/oauth/access_token",
         (call) =>
           new URL(call.url).searchParams.get("grant_type") === "fb_exchange_token"
-            ? reply({ access_token: "meta-long", expires_in: 5_184_000 })
-            : reply({ access_token: "meta-short", expires_in: 3600 }),
+            ? reply({
+                access_token: "meta-long",
+                expires_in: 5_184_000,
+              })
+            : reply({
+                access_token: "meta-short",
+                expires_in: 3600,
+              }),
       ],
-      ["https://graph.facebook.com/v27.0/me", () => reply({ id: "u1", name: "Ada" })],
+      [
+        "https://graph.facebook.com/v27.0/me",
+        () =>
+          reply({
+            id: "u1",
+            name: "Ada",
+          }),
+      ],
       [
         "https://graph.facebook.com/v27.0/u1/accounts",
         () =>
@@ -212,6 +251,7 @@ describe("finishing a connection", () => {
     expect(new URL(calls[1].url).searchParams.get("fb_exchange_token")).toBe("meta-short");
 
     const [account] = await listAccounts();
+
     expect(account).toMatchObject({
       key: "meta:u1",
       name: "Ada",
@@ -229,9 +269,20 @@ describe("finishing a connection", () => {
     routes = [
       [
         "https://www.linkedin.com/oauth/v2/accessToken",
-        () => reply({ access_token: "li-token", expires_in: 5_184_000 }),
+        () =>
+          reply({
+            access_token: "li-token",
+            expires_in: 5_184_000,
+          }),
       ],
-      ["https://api.linkedin.com/v2/userinfo", () => reply({ sub: "abc", name: "Ada L" })],
+      [
+        "https://api.linkedin.com/v2/userinfo",
+        () =>
+          reply({
+            sub: "abc",
+            name: "Ada L",
+          }),
+      ],
     ];
     await finishConnect(stateOf(startConnect("linkedin", REDIRECT)), "c", open);
     expect(form(calls[0])).toMatchObject({
@@ -243,7 +294,13 @@ describe("finishing a connection", () => {
     routes = [
       [
         "https://open.tiktokapis.com/v2/oauth/token/",
-        () => reply({ access_token: "tt-a", refresh_token: "tt-r", expires_in: 86400, open_id: "oid" }),
+        () =>
+          reply({
+            access_token: "tt-a",
+            refresh_token: "tt-r",
+            expires_in: 86400,
+            open_id: "oid",
+          }),
       ],
       [
         "https://open.tiktokapis.com/v2/user/info/",
@@ -263,6 +320,7 @@ describe("finishing a connection", () => {
   it("refuses an unknown or used state, and never shows the app secret", async () => {
     await expect(finishConnect("made-up", "c", open)).rejects.toThrow("expired or was already used");
     const state = stateOf(startConnect("reddit", REDIRECT));
+
     routes = [
       [
         "https://www.reddit.com/api/v1/access_token",
@@ -270,6 +328,7 @@ describe("finishing a connection", () => {
       ],
     ];
     const error = await finishConnect(state, "c", open).catch((error: Error) => error.message);
+
     expect(error).toMatch(/^Reddit refused the sign-in \(401\)/);
     expect(error).not.toContain("reddit-client-secret-value");
     await expect(finishConnect(state, "c", open)).rejects.toThrow("already used");
@@ -300,11 +359,19 @@ describe("tokens when a node runs", () => {
     routes = [
       [
         "https://api.x.com/2/oauth2/token",
-        () => reply({ access_token: "new-access", refresh_token: "r2", expires_in: 7200 }),
+        () =>
+          reply({
+            access_token: "new-access",
+            refresh_token: "r2",
+            expires_in: 7200,
+          }),
       ],
     ];
     expect((await accessToken("x:42", open)).token).toBe("new-access");
-    expect(form(calls[0])).toEqual({ grant_type: "refresh_token", refresh_token: "r1" });
+    expect(form(calls[0])).toEqual({
+      grant_type: "refresh_token",
+      refresh_token: "r1",
+    });
     expect(await readFile(process.env.ACCOUNTS_FILE!, "utf8")).toContain('"refreshToken": "r2"');
   });
 
@@ -313,6 +380,7 @@ describe("tokens when a node runs", () => {
 
     // X refuses a refresh token once it's been used, as the second of two refreshes would find.
     let used = false;
+
     routes = [
       [
         "https://api.x.com/2/oauth2/token",
@@ -320,12 +388,18 @@ describe("tokens when a node runs", () => {
           if (used) {
             return reply({ error: "invalid_grant" }, 400);
           }
+
           used = true;
-          return reply({ access_token: "new-access", refresh_token: "r2", expires_in: 7200 });
+          return reply({
+            access_token: "new-access",
+            refresh_token: "r2",
+            expires_in: 7200,
+          });
         },
       ],
     ];
     const tokens = await Promise.all([1, 2, 3].map(() => accessToken("x:42", open)));
+
     expect(tokens.map((token) => token.token)).toEqual(["new-access", "new-access", "new-access"]);
     expect(calls.filter((call) => call.url.includes("oauth2/token"))).toHaveLength(1);
 
@@ -375,6 +449,7 @@ describe("Microsoft Teams accounts", () => {
 
   it("signs in to work accounts, or to the directory in MICROSOFT_TENANT, with PKCE", () => {
     const url = new URL(startConnect("microsoft", REDIRECT));
+
     expect(url.origin + url.pathname).toBe("https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize");
     expect(url.searchParams.get("scope")).toBe(
       "offline_access User.Read Team.ReadBasic.All Channel.ReadBasic.All ChannelMessage.Send ChatMessage.Send Chat.Read",
@@ -395,15 +470,29 @@ describe("Microsoft Teams accounts", () => {
         "https://login.microsoftonline.com/organizations/oauth2/v2.0/token",
         (call) =>
           form(call).grant_type === "refresh_token"
-            ? reply({ access_token: "ms-a2", refresh_token: "ms-r2", expires_in: 3600 })
-            : reply({ access_token: "ms-a1", refresh_token: "ms-r1", expires_in: 3600 }),
+            ? reply({
+                access_token: "ms-a2",
+                refresh_token: "ms-r2",
+                expires_in: 3600,
+              })
+            : reply({
+                access_token: "ms-a1",
+                refresh_token: "ms-r1",
+                expires_in: 3600,
+              }),
       ],
       [
         "https://graph.microsoft.com/v1.0/me",
-        () => reply({ id: "guid-1", displayName: "Ada Lovelace", userPrincipalName: "ada@contoso.com" }),
+        () =>
+          reply({
+            id: "guid-1",
+            displayName: "Ada Lovelace",
+            userPrincipalName: "ada@contoso.com",
+          }),
       ],
     ];
     const started = startConnect("microsoft", REDIRECT);
+
     await expect(finishConnect(stateOf(started), "code-1", open)).resolves.toEqual({
       provider: "Microsoft Teams",
       name: "Ada Lovelace (ada@contoso.com)",
@@ -422,7 +511,10 @@ describe("Microsoft Teams accounts", () => {
     );
     calls = [];
     expect((await accessToken("microsoft:guid-1", open)).token).toBe("ms-a2");
-    expect(form(calls[0])).toMatchObject({ grant_type: "refresh_token", refresh_token: "ms-r1" });
+    expect(form(calls[0])).toMatchObject({
+      grant_type: "refresh_token",
+      refresh_token: "ms-r1",
+    });
     expect(await readFile(process.env.ACCOUNTS_FILE!, "utf8")).toContain("ms-r2");
   });
 });

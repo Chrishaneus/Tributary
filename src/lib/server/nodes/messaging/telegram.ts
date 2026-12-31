@@ -113,6 +113,7 @@ export async function runTelegram({
       .map((message) => {
         const chat = message.chat as Record<string, unknown>;
         const from = message.from as Record<string, unknown> | undefined;
+
         return {
           chatId: chat.id,
           chat: chatName(chat),
@@ -165,8 +166,17 @@ export async function runTelegram({
   })) as Record<string, unknown>;
 
   const chat = sent.chat as Record<string, unknown>;
+
   return {
-    text: JSON.stringify({ messageId: sent.message_id, chatId: chat.id, chat: chatName(chat) }, null, 2),
+    text: JSON.stringify(
+      {
+        messageId: sent.message_id,
+        chatId: chat.id,
+        chat: chatName(chat),
+      },
+      null,
+      2,
+    ),
     meta: { chat: chatName(chat), messageId: sent.message_id },
   };
 }

@@ -38,6 +38,7 @@ beforeAll(async () => {
     for await (const chunk of request) {
       chunks.push(chunk as Buffer);
     }
+
     seen.push({
       method: request.method!,
       url: request.url!,
@@ -96,9 +97,15 @@ describe("connection strings", () => {
 
   it("explains one that isn't a storage connection string", async () => {
     process.env.SECRET_AZURE_BAD = "just-some-value";
-    await expect(run({ storageSecret: "AZURE_BAD", container: "c" }, { blob: "b" })).rejects.toThrow(
-      "SECRET_AZURE_BAD isn't a storage connection string",
-    );
+    await expect(
+      run(
+        {
+          storageSecret: "AZURE_BAD",
+          container: "c",
+        },
+        { blob: "b" },
+      ),
+    ).rejects.toThrow("SECRET_AZURE_BAD isn't a storage connection string");
     delete process.env.SECRET_AZURE_BAD;
   });
 });
@@ -113,16 +120,29 @@ describe("SharedKey signing", () => {
       "x-ms-date:Wed, 23 Dec 2026 10:00:00 GMT\nx-ms-version:2021-12-02\n/acct/reports/a.csv\ncomp:list\nprefix:x\nrestype:container",
     ].join("\n");
     const signature = createHmac("sha256", Buffer.from(KEY, "base64")).update(expected).digest("base64");
-    expect(sharedKeyAuthorization({ account: { name: "acct", key: KEY }, method: "GET", url, headers })).toBe(
-      `SharedKey acct:${signature}`,
-    );
+
+    expect(
+      sharedKeyAuthorization({
+        account: { name: "acct", key: KEY },
+        method: "GET",
+        url,
+        headers,
+      }),
+    ).toBe(`SharedKey acct:${signature}`);
   });
 });
 
 describe("Azure node, Blob Storage", () => {
   it("reads a blob with a signed request", async () => {
     reply = { status: 200, headers: { "content-type": "text/csv" }, body: "a,b\n" };
-    const result = await run({ action: "blob-get", container: "reports" }, { blob: "2026/day one.csv" });
+    const result = await run(
+      {
+        action: "blob-get",
+        container: "reports",
+      },
+      { blob: "2026/day one.csv" },
+    );
+
     expect(result).toEqual({
       text: "a,b\n",
       meta: { container: "reports", blob: "2026/day one.csv", bytes: 4, contentType: "text/csv" },
@@ -134,12 +154,25 @@ describe("Azure node, Blob Storage", () => {
 
   it("writes a block blob and passes the input on", async () => {
     reply = { status: 201, headers: { etag: '"0x8D"' }, body: "" };
-    const result = await run({ action: "blob-put", container: "reports" }, { blob: "a.json", content: '{"n":1}' });
+    const result = await run(
+      {
+        action: "blob-put",
+        container: "reports",
+      },
+      {
+        blob: "a.json",
+        content: '{"n":1}',
+      },
+    );
+
     expect(result).toEqual({
       text: "the input",
       meta: { container: "reports", blob: "a.json", bytes: 7, etag: "0x8D" },
     });
-    expect(seen[0]).toMatchObject({ method: "PUT", body: '{"n":1}' });
+    expect(seen[0]).toMatchObject({
+      method: "PUT",
+      body: '{"n":1}',
+    });
     expect(seen[0].headers["x-ms-blob-type"]).toBe("BlockBlob");
     expect(seen[0].headers["content-type"]).toBe("application/json");
     expect(seen[0].headers["content-length"]).toBe("7");
@@ -147,10 +180,18 @@ describe("Azure node, Blob Storage", () => {
 
   it("uses a SAS token instead of a key", async () => {
     reply = { status: 200, body: "x" };
-    await run({ action: "blob-get", container: "reports", storageSecret: "AZURE_SAS" }, { blob: "a.txt" });
+    await run(
+      {
+        action: "blob-get",
+        container: "reports",
+        storageSecret: "AZURE_SAS",
+      },
+      { blob: "a.txt" },
+    );
     expect(seen[0].headers.authorization).toBeUndefined();
 
     const url = new URL(seen[0].url, base);
+
     expect(url.searchParams.get("sig")).toBe("c2lnbmF0dXJl");
     expect(url.searchParams.get("sv")).toBe("2021-12-02");
   });
@@ -163,17 +204,33 @@ describe("Azure node, Blob Storage", () => {
 <Blob><Name>2026/a.csv</Name><Properties><Last-Modified>Mon, 01 Jun 2026 10:00:00 GMT</Last-Modified><Content-Length>8</Content-Length></Properties></Blob>
 <BlobPrefix><Name>2026/june/</Name></BlobPrefix></Blobs><NextMarker /></EnumerationResults>`,
     };
-    const result = await run({ action: "blob-list", container: "reports" }, { blob: "2026" });
+    const result = await run(
+      {
+        action: "blob-list",
+        container: "reports",
+      },
+      { blob: "2026" },
+    );
+
     expect(JSON.parse(result.text)).toEqual([
       { name: "a.csv", type: "file", size: 8, modified: "2026-06-01T10:00:00.000Z" },
       { name: "b & c.csv", type: "file", size: 12, modified: "2026-06-02T10:00:00.000Z" },
       { name: "june/", type: "folder", size: null, modified: null },
     ]);
-    expect(result.meta).toMatchObject({ prefix: "2026/", entries: 3, truncated: false });
+    expect(result.meta).toMatchObject({
+      prefix: "2026/",
+      entries: 3,
+      truncated: false,
+    });
 
     const url = new URL(seen[0].url, base);
+
     expect(url.pathname).toBe("/acct/reports");
-    expect(Object.fromEntries(url.searchParams)).toMatchObject({ restype: "container", comp: "list", prefix: "2026/" });
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      restype: "container",
+      comp: "list",
+      prefix: "2026/",
+    });
   });
 
   it("shows Azure's error, never the signature", async () => {
@@ -187,9 +244,14 @@ describe("Azure node, Blob Storage", () => {
         );
     });
 
-    const error = await run({ action: "blob-get", container: "c" }, { blob: "b" }).catch(
-      (error: Error) => error.message,
-    );
+    const error = await run(
+      {
+        action: "blob-get",
+        container: "c",
+      },
+      { blob: "b" },
+    ).catch((error: Error) => error.message);
+
     expect(error).toMatch(
       /^Azure answered 403: AuthenticationFailed: Signature did not match: SharedKey acct:\[the signature\]/,
     );
@@ -201,12 +263,20 @@ describe("Azure node, Functions and Service Bus", () => {
   it("calls a function with its key", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response('{"ok":true}'));
     const result = await run(
-      { action: "function-call", functionKeySecret: "FN_KEY" },
-      { url: "https://app.azurewebsites.net/api/report", content: '{"day":1}' },
+      {
+        action: "function-call",
+        functionKeySecret: "FN_KEY",
+      },
+      {
+        url: "https://app.azurewebsites.net/api/report",
+        content: '{"day":1}',
+      },
     );
+
     expect(result.text).toBe('{"ok":true}');
 
     const [url, init] = fetchMock.mock.calls[0];
+
     expect(String(url)).toBe("https://app.azurewebsites.net/api/report");
     expect((init!.headers as Record<string, string>)["x-functions-key"]).toBe("function-key-value");
     expect(init!.body).toBe('{"day":1}');
@@ -220,10 +290,21 @@ describe("Azure node, Functions and Service Bus", () => {
 
   it("sends a Service Bus message with a SAS token", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("", { status: 201 }));
-    const result = await run({ action: "servicebus-send", queue: "orders" }, { content: "order 42" });
-    expect(result).toEqual({ text: "the input", meta: { queue: "orders", namespace: "shop.servicebus.windows.net" } });
+    const result = await run(
+      {
+        action: "servicebus-send",
+        queue: "orders",
+      },
+      { content: "order 42" },
+    );
+
+    expect(result).toEqual({
+      text: "the input",
+      meta: { queue: "orders", namespace: "shop.servicebus.windows.net" },
+    });
 
     const [url, init] = fetchMock.mock.calls[0];
+
     expect(String(url)).toBe("https://shop.servicebus.windows.net/orders/messages");
     expect((init!.headers as Record<string, string>).authorization).toMatch(
       /^SharedAccessSignature sr=https%3A%2F%2Fshop\.servicebus\.windows\.net%2Forders&sig=[^&]+&se=\d+&skn=send-only$/,
@@ -235,8 +316,14 @@ describe("Azure node, Functions and Service Bus", () => {
     const expiry = now / 1000 + 600;
     const encodedResource = encodeURIComponent("https://shop.servicebus.windows.net/orders");
     const itemSignal = createHmac("sha256", "the-key").update(`${encodedResource}\n${expiry}`).digest("base64");
+
     expect(
-      serviceBusToken({ resource: "https://shop.servicebus.windows.net/orders", keyName: "send", key: "the-key", now }),
+      serviceBusToken({
+        resource: "https://shop.servicebus.windows.net/orders",
+        keyName: "send",
+        key: "the-key",
+        now,
+      }),
     ).toBe(`SharedAccessSignature sr=${encodedResource}&sig=${encodeURIComponent(itemSignal)}&se=${expiry}&skn=send`);
   });
 });

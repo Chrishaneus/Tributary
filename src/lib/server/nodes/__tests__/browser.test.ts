@@ -30,6 +30,7 @@ beforeAll(async () => {
     if (request.url === "/missing") {
       return void response.writeHead(404).end("nope");
     }
+
     response
       .writeHead(200, { "content-type": "text/html" })
       .end(PAGE.replace("PORT", String((server.address() as AddressInfo).port)));
@@ -39,6 +40,7 @@ beforeAll(async () => {
 
   try {
     const { chromium } = await import("playwright-core");
+
     await (await chromium.launch({ executablePath })).close();
     chromiumAvailable = true;
   } catch {
@@ -66,26 +68,50 @@ describe("Browser node", { timeout: 20_000 }, () => {
     if (!chromiumAvailable) {
       skip();
     }
+
     const result = await run({});
+
     expect(result.text).toContain("Static heading");
     expect(result.text).toContain("Added by JavaScript");
-    expect(result.meta).toMatchObject({ title: "Test page", truncated: false });
+    expect(result.meta).toMatchObject({
+      title: "Test page",
+      truncated: false,
+    });
   });
 
   it("returns the text of matching elements, waiting for late content", async ({ skip }) => {
     if (!chromiumAvailable) {
       skip();
     }
-    expect(JSON.parse((await run({ action: "selector", selector: ".item" })).text)).toEqual(["One", "Two"]);
-    expect(JSON.parse((await run({ action: "selector", selector: ".ready", waitFor: ".ready" })).text)).toEqual([
-      "Ready",
-    ]);
+
+    expect(
+      JSON.parse(
+        (
+          await run({
+            action: "selector",
+            selector: ".item",
+          })
+        ).text,
+      ),
+    ).toEqual(["One", "Two"]);
+    expect(
+      JSON.parse(
+        (
+          await run({
+            action: "selector",
+            selector: ".ready",
+            waitFor: ".ready",
+          })
+        ).text,
+      ),
+    ).toEqual(["Ready"]);
   });
 
   it("lists http links and returns HTML", async ({ skip }) => {
     if (!chromiumAvailable) {
       skip();
     }
+
     expect(JSON.parse((await run({ action: "links" })).text)).toEqual([{ text: "Next page", href: `${base}/next` }]);
     expect((await run({ action: "html" })).text).toContain("<h1>Static heading</h1>");
   });
@@ -94,14 +120,29 @@ describe("Browser node", { timeout: 20_000 }, () => {
     if (!chromiumAvailable) {
       skip();
     }
+
     hits.length = 0;
-    await run({}, { blockPrivate: false, allowedHosts: ["127.0.0.1"] });
+    await run(
+      {},
+      {
+        blockPrivate: false,
+        allowedHosts: ["127.0.0.1"],
+      },
+    );
     // The page itself loaded from 127.0.0.1; its image from "localhost" was not allowed.
     expect(hits).toEqual(["/"]);
   });
 
   it("refuses page URLs outside the rules before starting a browser", async () => {
-    await expect(run({}, { blockPrivate: true, allowedHosts: [] })).rejects.toThrow(/private or local/);
+    await expect(
+      run(
+        {},
+        {
+          blockPrivate: true,
+          allowedHosts: [],
+        },
+      ),
+    ).rejects.toThrow(/private or local/);
     await expect(run({ url: "file:///etc/passwd" })).rejects.toThrow(/Only http and https/);
   });
 
@@ -109,6 +150,7 @@ describe("Browser node", { timeout: 20_000 }, () => {
     if (!chromiumAvailable) {
       skip();
     }
+
     await expect(run({ url: `${base}/missing` })).rejects.toThrow(/answered 404/);
   });
 });

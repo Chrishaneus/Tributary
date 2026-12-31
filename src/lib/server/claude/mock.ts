@@ -53,11 +53,13 @@ export async function runMock({
   if (config.showThinking) {
     onThinking("Mock thinking: reading the prompt and planning a short reply.");
   }
+
   const text = schema ? JSON.stringify(sampleFor(schema)) : `[mock ${config.model}] ${prompt.slice(0, 200)}`;
   for (const word of text.split(/(?<= )/)) {
     if (signal.aborted) {
       throw new Error("Run cancelled.");
     }
+
     onText(word);
     await new Promise((resolve) => setTimeout(resolve, 5));
   }

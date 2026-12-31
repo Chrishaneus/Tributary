@@ -27,6 +27,7 @@ async function states(page: Page): Promise<Record<string, string | undefined>> {
   for (const edge of await page.locator(".svelte-flow__edge").all()) {
     const id = (await edge.getAttribute("data-id"))!;
     const classes = (await edge.locator("path.svelte-flow__edge-path").getAttribute("class")) ?? "";
+
     result[id] = /wf-edge-(\w+)/.exec(classes)?.[1];
   }
 
@@ -49,7 +50,12 @@ test("shows the path a run took, and the same path for that run from history", a
   await expect(page.locator(".wf-node")).toHaveCount(7);
   expect(Object.values(await states(page))).toEqual(Array(6).fill("idle"));
 
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
   await expect.poll(() => states(page)).toEqual(URGENT_PATH);
   await expect(line(page, "is-urgent-true-escalate")).toHaveClass(/wf-edge-taken/);
@@ -61,7 +67,11 @@ test("shows the path a run took, and the same path for that run from history", a
       const style = getComputedStyle(element);
       return { stroke: style.stroke, opacity: style.opacity };
     });
-  expect(await drawn("is-urgent-true-escalate")).toEqual({ stroke: "rgb(34, 197, 94)", opacity: "1" });
+
+  expect(await drawn("is-urgent-true-escalate")).toEqual({
+    stroke: "rgb(34, 197, 94)",
+    opacity: "1",
+  });
   expect((await drawn("is-urgent-false-reply")).opacity).toBe("0.25");
 
   // Their arrowheads too: the taken one green, the dimmed one in the usual color, dimmed with its line.
@@ -83,17 +93,33 @@ test("shows the path a run took, and the same path for that run from history", a
   const saved = page.waitForResponse(
     (response) => response.request().method() === "PUT" && response.url().includes("/api/workflows/"),
   );
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await page
+    .getByRole("button", {
+      name: "Save",
+      exact: true,
+    })
+    .click();
 
   const { id } = (await (await saved).json()) as { id: string };
   try {
-    await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: "▶ Run",
+        exact: true,
+      })
+      .click();
     await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
     await page.reload();
     await showTab(page, "Workflows");
     await page.locator(".list li .saved-name", { hasText: "Run path test" }).click();
     await expect.poll(async () => Object.values(await states(page))).toEqual(Array(6).fill("idle"));
-    await page.getByRole("button", { name: "History", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: "History",
+        exact: true,
+      })
+      .click();
     await page.locator(".runs li .run-link").click();
     await expect(page.locator(".log li").first()).toContainText("Showing a past run");
     await expect.poll(() => states(page)).toEqual(URGENT_PATH);
@@ -104,22 +130,37 @@ test("shows the path a run took, and the same path for that run from history", a
 
 test("marks the connection whose data a node is working on", async ({ page }) => {
   // trigger → Wait (5 seconds) → Claude → output
-  await page.locator(".svelte-flow__edge").first().click({ button: "right", force: true });
+  await page.locator(".svelte-flow__edge").first().click({
+    button: "right",
+    force: true,
+  });
   await page.getByRole("menuitem", { name: "Insert node" }).click();
-  await page.getByRole("menuitem", { name: "Wait", exact: true }).click();
+  await page
+    .getByRole("menuitem", {
+      name: "Wait",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".wf-node")).toHaveCount(4);
 
   // Deselect the new node, so the side panel shows the run input again.
   await page.keyboard.press("Escape");
   await page.locator("#run-input").fill("hello");
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".wf-node.status-running")).toHaveCount(1);
 
   const running = await states(page);
+
   expect(Object.values(running).filter((state) => state === "flowing")).toHaveLength(1);
   expect(Object.values(running).filter((state) => state === "idle")).toHaveLength(2);
 
   const flowing = Object.keys(running).find((id) => running[id] === "flowing")!;
+
   await expect(line(page, flowing)).toHaveClass(/wf-edge-flowing/);
 
   // Only that connection moves; the others no longer animate while a run is going.
@@ -145,6 +186,7 @@ test("shows a failure going down its error branch", async ({ page }) => {
   await page.locator(".inspector").getByLabel("URL").fill("http://169.254.169.254/latest");
 
   const http = page.locator(".wf-node", { hasText: "HTTP request" });
+
   await http.click({ button: "right" });
   await page.getByRole("menuitemcheckbox", { name: "Error branch" }).click();
 
@@ -152,12 +194,22 @@ test("shows a failure going down its error branch", async ({ page }) => {
     await http.click({ button: "right" });
     await page.getByRole("menuitem", { name: "Add node after" }).click();
     await page.getByRole("menuitem", { name: `From "${output}"` }).click();
-    await page.getByRole("menuitem", { name: "Output", exact: true }).click();
+    await page
+      .getByRole("menuitem", {
+        name: "Output",
+        exact: true,
+      })
+      .click();
   }
 
   await expect(page.locator(".svelte-flow__edge")).toHaveCount(3);
 
-  await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
 
   const after = await states(page);
@@ -171,6 +223,7 @@ test("shows a failure going down its error branch", async ({ page }) => {
     .locator(".svelte-flow__node", { has: page.locator(".wf-node", { hasText: "HTTP request" }) })
     .getAttribute("data-id");
   const outgoing = fromHttp.filter((edge) => edge.label.startsWith(`Edge from ${httpId} `));
+
   expect(outgoing).toHaveLength(2);
   expect(outgoing.map((edge) => after[edge.id]).sort()).toEqual(["taken", "untaken"]);
   expect(Object.values(after).sort()).toEqual(["taken", "taken", "untaken"]);

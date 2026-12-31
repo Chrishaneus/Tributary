@@ -22,7 +22,11 @@ const run = async (
   patch: Partial<TeamsConfig>,
   filled: Partial<Filled> = {},
 ) => {
-  const account = await connectAccount({ provider: "microsoft", id: "guid-1", name: "Ada (ada@contoso.com)" });
+  const account = await connectAccount({
+    provider: "microsoft",
+    id: "guid-1",
+    name: "Ada (ada@contoso.com)",
+  });
   return runTeams({
     config: { ...NODE_DEFAULTS.teams.config, via: "account", account, ...patch },
     filled: { text: "Hello team", channel: CHANNEL_LINK, chat: "", message: "", ...filled },
@@ -34,9 +38,19 @@ const run = async (
 describe("Teams node, as a connected account", () => {
   it("posts to a channel given by its link", async () => {
     net.routes[`POST ${BASE}/messages`] = () =>
-      reply({ id: "1616990032035", webUrl: "https://teams.microsoft.com/l/message/x" }, 201);
+      reply(
+        {
+          id: "1616990032035",
+          webUrl: "https://teams.microsoft.com/l/message/x",
+        },
+        201,
+      );
     const result = await run({ format: "html" }, { text: "<b>Hi</b>" });
-    expect(JSON.parse(result.text)).toEqual({ id: "1616990032035", url: "https://teams.microsoft.com/l/message/x" });
+
+    expect(JSON.parse(result.text)).toEqual({
+      id: "1616990032035",
+      url: "https://teams.microsoft.com/l/message/x",
+    });
     expect(net.calls[0].headers.authorization).toBe("Bearer account-token-1");
     expect(net.calls[0].json).toEqual({ body: { contentType: "html", content: "<b>Hi</b>" } });
   });
@@ -44,16 +58,36 @@ describe("Teams node, as a connected account", () => {
   it("replies to the thread a message link points at, taking the channel from the link", async () => {
     net.routes[`POST ${BASE}/messages/1616989510408/replies`] = () => reply({ id: "1616990171266" }, 201);
     const link = `https://teams.microsoft.com/l/message/${CHANNEL}/1616990171266?tenantId=t1&groupId=${TEAM}&parentMessageId=1616989510408&teamName=Eng&channelName=General`;
-    await run({ action: "reply" }, { message: link, channel: "" });
+
+    await run(
+      { action: "reply" },
+      {
+        message: link,
+        channel: "",
+      },
+    );
     expect(net.calls).toHaveLength(1);
   });
 
   it("replies to a message id in the channel field's channel, and sends to a chat", async () => {
     net.routes[`POST ${BASE}/messages/42/replies`] = () => reply({ id: "43" }, 201);
-    await run({ action: "reply" }, { message: "42", channel: `${TEAM}/${CHANNEL}` });
+    await run(
+      { action: "reply" },
+      {
+        message: "42",
+        channel: `${TEAM}/${CHANNEL}`,
+      },
+    );
     net.routes[`POST https://graph.microsoft.com/v1.0/chats/${encodeURIComponent(CHAT)}/messages`] = () =>
-      reply({ id: "7", webUrl: null }, 201);
+      reply(
+        {
+          id: "7",
+          webUrl: null,
+        },
+        201,
+      );
     const result = await run({ action: "chat" }, { chat: `https://teams.microsoft.com/l/chat/${CHAT}/conversations` });
+
     expect(JSON.parse(result.text)).toEqual({ id: "7" });
   });
 
@@ -71,12 +105,20 @@ describe("Teams node, as a connected account", () => {
           { id: "1", messageType: "systemEventMessage", body: { content: "<systemEventMessage/>" } },
         ],
       });
-    const result = await run({ action: "read-chat", limit: 5 }, { chat: CHAT });
+    const result = await run(
+      {
+        action: "read-chat",
+        limit: 5,
+      },
+      { chat: CHAT },
+    );
+
     expect(JSON.parse(result.text)).toEqual([
       { id: "2", from: "Bo", text: "Ship it & go", createdAt: "2026-12-24T10:00:00Z" },
     ]);
 
     const params = new URL(net.calls[0].url).searchParams;
+
     expect(params.get("$top")).toBe("5");
     expect(params.get("$orderby")).toBe("createdDateTime desc");
   });
@@ -93,6 +135,7 @@ describe("Teams node, as a connected account", () => {
         ],
       });
     const result = await run({ action: "list" });
+
     expect(JSON.parse(result.text)).toEqual({
       teams: [{ name: "Eng", channels: [{ name: "General", channel: `${TEAM}/${CHANNEL}` }] }],
       chats: [{ chat: CHAT, name: "Ada, Bo", type: "oneOnOne" }],

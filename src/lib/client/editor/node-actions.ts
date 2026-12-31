@@ -23,7 +23,9 @@ export function outputsOf(node: FlowNode): {
   if (!hasOutput(node)) {
     return [];
   }
+
   const own = branchesOf(node.data) ?? [{ id: undefined, label: "output" }];
+
   return hasErrorBranch(node.data) ? [...own, { id: ERROR_BRANCH, label: "error" }] : own;
 }
 
@@ -44,7 +46,14 @@ export function duplicateNodes(
   if (clip.nodes.length === 1) {
     const [copy] = clip.nodes;
     const original = graph.nodes.find((node) => ids.has(node.id))!;
-    copy.position = freeSpot({ x: original.position.x, y: original.position.y + 110 }, graph.nodes);
+
+    copy.position = freeSpot(
+      {
+        x: original.position.x,
+        y: original.position.y + 110,
+      },
+      graph.nodes,
+    );
   }
 
   return {
@@ -94,7 +103,13 @@ export function addNodeAfter({
   kind: NodeKind;
   branch?: string;
 }): Graph & { added: FlowNode } {
-  const position = freeSpot({ x: from.position.x + COLUMN_GAP, y: from.position.y }, graph.nodes);
+  const position = freeSpot(
+    {
+      x: from.position.x + COLUMN_GAP,
+      y: from.position.y,
+    },
+    graph.nodes,
+  );
   const node = { ...makeNode(kind, position), selected: true };
   const edge: Edge = {
     id: `e-${shortId()}`,
@@ -133,9 +148,15 @@ export function addFromPalette({
     !branchesOf(from.data) &&
     kind !== "trigger"
   ) {
-    return addNodeAfter({ graph, from, kind });
+    return addNodeAfter({
+      graph,
+      from,
+      kind,
+    });
   }
+
   const preferred = from ? { x: from.position.x + COLUMN_GAP, y: from.position.y } : fallback;
+
   return addNodeAt(graph, kind, freeSpot(preferred, graph.nodes));
 }
 
@@ -176,6 +197,7 @@ export function insertOnEdge(
     y: (source.position.y + target.position.y) / 2 + 60,
   };
   const node = { ...makeNode(kind, middle), selected: true };
+
   return {
     nodes: [...deselected(graph.nodes), node],
     edges: [
@@ -203,22 +225,28 @@ export function alignNodes(
     if (how === "left") {
       return Math.min(...chosen.map((node) => node.position.x));
     }
+
     if (how === "top") {
       return Math.min(...chosen.map((node) => node.position.y));
     }
+
     return chosen.reduce((sum, node) => sum + node.position.y + height(node) / 2, 0) / chosen.length;
   };
   const target = targetPosition();
+
   return nodes.map((node) => {
     if (!ids.has(node.id)) {
       return node;
     }
+
     if (how === "left") {
       return { ...node, position: { ...node.position, x: target } };
     }
+
     if (how === "top") {
       return { ...node, position: { ...node.position, y: target } };
     }
+
     return { ...node, position: { ...node.position, y: target - height(node) / 2 } };
   });
 }

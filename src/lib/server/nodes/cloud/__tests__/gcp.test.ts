@@ -56,19 +56,38 @@ beforeAll(async () => {
       const form = new URLSearchParams(body);
       try {
         const claims = verifiedClaims(form.get("assertion")!);
-        tokenRequests.push({ grant: form.get("grant_type"), ...claims });
+
+        tokenRequests.push({
+          grant: form.get("grant_type"),
+          ...claims,
+        });
         const token = claims.scope ? { access_token: "access-token-1", expires_in: 3599 } : { id_token: "id-token-1" };
+
         response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(token));
       } catch {
-        response
-          .writeHead(400)
-          .end(JSON.stringify({ error: "invalid_grant", error_description: "Invalid JWT Signature." }));
+        response.writeHead(400).end(
+          JSON.stringify({
+            error: "invalid_grant",
+            error_description: "Invalid JWT Signature.",
+          }),
+        );
       }
+
       return;
     }
 
-    seen.push({ method: request.method!, url: request.url!, headers: request.headers, body });
-    response.writeHead(reply.status, { "content-type": "application/json", ...reply.headers }).end(reply.body);
+    seen.push({
+      method: request.method!,
+      url: request.url!,
+      headers: request.headers,
+      body,
+    });
+    response
+      .writeHead(reply.status, {
+        "content-type": "application/json",
+        ...reply.headers,
+      })
+      .end(reply.body);
   });
 
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -77,7 +96,10 @@ beforeAll(async () => {
     type: "service_account",
     project_id: "tributary-test",
     private_key_id: "key-1",
-    private_key: privateKey.export({ type: "pkcs8", format: "pem" }),
+    private_key: privateKey.export({
+      type: "pkcs8",
+      format: "pem",
+    }),
     client_email: "runner@tributary-test.iam.gserviceaccount.com",
     token_uri: `${base}/token`,
   });
@@ -114,8 +136,20 @@ const run = (
 describe("Google Cloud sign-in", () => {
   it("signs a JWT with the key, for the cloud-platform scope, and reuses the token", async () => {
     reply = { status: 200, body: "a,b\n" };
-    await run({ action: "gcs-get", bucket: "reports" }, { object: "a.csv" });
-    await run({ action: "gcs-get", bucket: "reports" }, { object: "b.csv" });
+    await run(
+      {
+        action: "gcs-get",
+        bucket: "reports",
+      },
+      { object: "a.csv" },
+    );
+    await run(
+      {
+        action: "gcs-get",
+        bucket: "reports",
+      },
+      { object: "b.csv" },
+    );
     expect(tokenRequests).toHaveLength(1);
     expect(tokenRequests[0]).toMatchObject({
       grant: "urn:ietf:params:oauth:grant-type:jwt-bearer",
@@ -131,6 +165,7 @@ describe("Google Cloud sign-in", () => {
 
   it("accepts the key in base64, and explains a value that isn't a key", () => {
     const json = process.env.SECRET_GCP_SERVICE_ACCOUNT!;
+
     expect(parseServiceAccountKey(Buffer.from(json).toString("base64"), "K").client_email).toContain("runner@");
     expect(() => parseServiceAccountKey('{"type": "authorized_user"}', "K")).toThrow(
       "SECRET_K isn't a service account key",
@@ -154,10 +189,21 @@ describe("Google Cloud sign-in", () => {
     });
 
     const key = JSON.parse(process.env.SECRET_GCP_SERVICE_ACCOUNT!);
-    process.env.SECRET_GCP_OTHER = JSON.stringify({ ...key, private_key: other });
-    await expect(run({ action: "gcs-get", bucket: "b", keySecret: "GCP_OTHER" }, { object: "a" })).rejects.toThrow(
-      "Google refused the service account's sign-in (400): Invalid JWT Signature.",
-    );
+
+    process.env.SECRET_GCP_OTHER = JSON.stringify({
+      ...key,
+      private_key: other,
+    });
+    await expect(
+      run(
+        {
+          action: "gcs-get",
+          bucket: "b",
+          keySecret: "GCP_OTHER",
+        },
+        { object: "a" },
+      ),
+    ).rejects.toThrow("Google refused the service account's sign-in (400): Invalid JWT Signature.");
     delete process.env.SECRET_GCP_OTHER;
   });
 });
@@ -165,7 +211,14 @@ describe("Google Cloud sign-in", () => {
 describe("Google Cloud node, Cloud Storage", () => {
   it("reads an object as text", async () => {
     reply = { status: 200, headers: { "content-type": "text/csv" }, body: "a,b\n1,2\n" };
-    const result = await run({ action: "gcs-get", bucket: "reports" }, { object: "2026/day one.csv" });
+    const result = await run(
+      {
+        action: "gcs-get",
+        bucket: "reports",
+      },
+      { object: "2026/day one.csv" },
+    );
+
     expect(result).toEqual({
       text: "a,b\n1,2\n",
       meta: { bucket: "reports", object: "2026/day one.csv", bytes: 8, contentType: "text/csv" },
@@ -175,7 +228,17 @@ describe("Google Cloud node, Cloud Storage", () => {
 
   it("writes an object, marks JSON as JSON, and passes the input on", async () => {
     reply = { status: 200, body: '{"generation": "17"}' };
-    const result = await run({ action: "gcs-put", bucket: "reports" }, { object: "out/a.json", content: '{"n":1}' });
+    const result = await run(
+      {
+        action: "gcs-put",
+        bucket: "reports",
+      },
+      {
+        object: "out/a.json",
+        content: '{"n":1}',
+      },
+    );
+
     expect(result).toEqual({
       text: "the input",
       meta: { bucket: "reports", object: "out/a.json", bytes: 7, generation: "17" },
@@ -200,13 +263,24 @@ describe("Google Cloud node, Cloud Storage", () => {
         ],
       }),
     };
-    const result = await run({ action: "gcs-list", bucket: "reports" }, { object: "2026" });
+    const result = await run(
+      {
+        action: "gcs-list",
+        bucket: "reports",
+      },
+      { object: "2026" },
+    );
+
     expect(JSON.parse(result.text)).toEqual([
       { name: "a.csv", type: "file", size: 8, modified: "2026-06-01T10:00:00Z" },
       { name: "b.csv", type: "file", size: 12, modified: "2026-06-02T10:00:00Z" },
       { name: "june/", type: "folder", size: null, modified: null },
     ]);
-    expect(result.meta).toMatchObject({ prefix: "2026/", entries: 3, truncated: false });
+    expect(result.meta).toMatchObject({
+      prefix: "2026/",
+      entries: 3,
+      truncated: false,
+    });
     expect(seen[0].url).toBe("/storage/v1/b/reports/o?prefix=2026%2F&delimiter=%2F&maxResults=1000");
   });
 
@@ -217,7 +291,15 @@ describe("Google Cloud node, Cloud Storage", () => {
         error: { code: 403, status: "PERMISSION_DENIED", message: "Bearer access-token-1 may not read reports" },
       }),
     };
-    await expect(run({ action: "gcs-get", bucket: "reports" }, { object: "a" })).rejects.toThrow(
+    await expect(
+      run(
+        {
+          action: "gcs-get",
+          bucket: "reports",
+        },
+        { object: "a" },
+      ),
+    ).rejects.toThrow(
       "Google Cloud answered 403: PERMISSION_DENIED: Bearer [the token] may not read reports. Check that the service account has a role allowing this, on this resource.",
     );
   });
@@ -226,11 +308,22 @@ describe("Google Cloud node, Cloud Storage", () => {
 describe("Google Cloud node, Cloud Run and Pub/Sub", () => {
   it("calls a service with an ID token for its address", async () => {
     reply = { status: 200, headers: { "content-type": "application/json" }, body: '{"done": true}' };
-    const result = await run({ action: "run-call" }, { url: `${base}/reports?day=1`, content: '{"day": 1}' });
+    const result = await run(
+      { action: "run-call" },
+      {
+        url: `${base}/reports?day=1`,
+        content: '{"day": 1}',
+      },
+    );
+
     expect(result.text).toBe('{"done": true}');
     expect(tokenRequests[0]).toMatchObject({ target_audience: base });
     expect(tokenRequests[0]).not.toHaveProperty("scope");
-    expect(seen[0]).toMatchObject({ method: "POST", url: "/reports?day=1", body: '{"day": 1}' });
+    expect(seen[0]).toMatchObject({
+      method: "POST",
+      url: "/reports?day=1",
+      body: '{"day": 1}',
+    });
     expect(seen[0].headers.authorization).toBe("Bearer id-token-1");
   });
 
@@ -248,7 +341,14 @@ describe("Google Cloud node, Cloud Run and Pub/Sub", () => {
 
   it("publishes to a topic in the key's project, as base64", async () => {
     reply = { status: 200, body: '{"messageIds": ["m-1"]}' };
-    const result = await run({ action: "pubsub-publish", topic: "orders" }, { content: "order 42" });
+    const result = await run(
+      {
+        action: "pubsub-publish",
+        topic: "orders",
+      },
+      { content: "order 42" },
+    );
+
     expect(result).toEqual({
       text: "the input",
       meta: { topic: "projects/tributary-test/topics/orders", messageId: "m-1" },
@@ -259,7 +359,13 @@ describe("Google Cloud node, Cloud Run and Pub/Sub", () => {
 
   it("takes a full topic path as it is", async () => {
     reply = { status: 200, body: '{"messageIds": ["m-2"]}' };
-    await run({ action: "pubsub-publish", topic: "projects/other-project/topics/t" }, { content: "x" });
+    await run(
+      {
+        action: "pubsub-publish",
+        topic: "projects/other-project/topics/t",
+      },
+      { content: "x" },
+    );
     expect(seen[0].url).toBe("/v1/projects/other-project/topics/t:publish");
   });
 });

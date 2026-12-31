@@ -21,11 +21,16 @@ export const POST: RequestHandler = async ({
     if (!workflow) {
       error(404, "Save the workflow before turning on its webhook.");
     }
-    return json({ webhook: workflow.webhook ?? null, updatedAt: workflow.updatedAt });
+
+    return json({
+      webhook: workflow.webhook ?? null,
+      updatedAt: workflow.updatedAt,
+    });
   } catch (failure) {
     if (failure instanceof InvalidIdError) {
       error(400, failure.message);
     }
+
     throw failure;
   }
 };

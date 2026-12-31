@@ -42,9 +42,11 @@ export function workflowDiff(
     if (previous.data.kind !== node.data.kind) {
       what.push(`kind (${previous.data.kind} → ${node.data.kind})`);
     }
+
     if (previous.data.label !== node.data.label) {
       what.push(`name (was "${previous.data.label}")`);
     }
+
     if (Boolean(previous.data.errorBranch) !== Boolean(node.data.errorBranch)) {
       what.push("error branch");
     }
@@ -58,12 +60,16 @@ export function workflowDiff(
     }
 
     if (what.length) {
-      changed.push({ label: node.data.label, what });
+      changed.push({
+        label: node.data.label,
+        what,
+      });
     }
   }
 
   const oldEdges = new Set(before.edges.map(edgeKey));
   const newEdges = new Set(after.edges.map(edgeKey));
+
   return {
     ...(before.name !== after.name ? { renamed: { from: before.name, to: after.name } } : {}),
     describedDifferently: before.description.trim() !== after.description.trim(),

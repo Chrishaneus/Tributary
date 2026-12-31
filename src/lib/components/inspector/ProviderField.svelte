@@ -30,7 +30,10 @@
       providers.loaded &&
       !providers.list.some((provider) => provider.id === value)
     ) {
-      list.push({ value, label: `${value} (not set up)` });
+      list.push({
+        value,
+        label: `${value} (not set up)`,
+      });
     }
 
     return list;

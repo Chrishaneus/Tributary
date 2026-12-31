@@ -65,9 +65,11 @@ function failureHint(status: number): string {
   if (status === 401 || status === 403) {
     return " Check the provider's API key under Settings › Providers.";
   }
+
   if (status === 404) {
     return " The model may not exist on this provider.";
   }
+
   return "";
 }
 
@@ -78,6 +80,7 @@ export async function failure(
 ): Promise<ProviderError> {
   const reply = await readReply(response).catch(() => ({ text: "", data: {} }));
   const message = errorDetail(reply, 300);
+
   return new ProviderError(
     `${name} refused the request (${response.status}): ${message}${failureHint(response.status)}`,
     response.status,
@@ -102,12 +105,22 @@ export async function runChatModel({
 
   if (provider.kind === "openai") {
     const { chatOpenAI } = await import("#lib/server/providers/openai.ts");
-    return chatOpenAI({ provider, request, onText, signal });
+    return chatOpenAI({
+      provider,
+      request,
+      onText,
+      signal,
+    });
   }
 
   if (provider.kind === "gemini") {
     const { chatGemini } = await import("#lib/server/providers/gemini.ts");
-    return chatGemini({ provider, request, onText, signal });
+    return chatGemini({
+      provider,
+      request,
+      onText,
+      signal,
+    });
   }
 
   throw new Error(`${provider.kind} isn't a chat provider.`);

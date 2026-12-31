@@ -36,6 +36,7 @@ describe("validateWorkflow", () => {
       [node("t", "trigger"), node("tpl", "template"), node("o", "output"), node("if", "condition", { value: "x" })],
       [],
     );
+
     expect(messages(workflow, "tpl")).toEqual([expect.stringMatching(/^warning: Nothing is connected/)]);
     expect(messages(workflow, "o")).toEqual([expect.stringMatching(/^error: Nothing is connected/)]);
     expect(messages(workflow, "if")[0]).toMatch(/^error: Nothing is connected/);
@@ -58,7 +59,14 @@ describe("validateWorkflow", () => {
 
   it("checks Claude settings", () => {
     const workflow = makeWorkflow(
-      [node("t", "trigger"), node("c", "claude", { prompt: " ", model: "", maxTokens: 0 })],
+      [
+        node("t", "trigger"),
+        node("c", "claude", {
+          prompt: " ",
+          model: "",
+          maxTokens: 0,
+        }),
+      ],
       [edge("t", "c")],
     );
     // An empty model is the workflow's default, so it's fine.
@@ -72,8 +80,14 @@ describe("validateWorkflow", () => {
     const workflow = makeWorkflow(
       [
         node("t", "trigger"),
-        node("bad", "http", { url: "ftp://x", headers: "[1]" }),
-        node("ok", "http", { url: "{{input}}", headers: '{"A": "{{input}}"}' }),
+        node("bad", "http", {
+          url: "ftp://x",
+          headers: "[1]",
+        }),
+        node("ok", "http", {
+          url: "{{input}}",
+          headers: '{"A": "{{input}}"}',
+        }),
       ],
       [edge("t", "bad"), edge("t", "ok")],
     );
@@ -87,7 +101,13 @@ describe("validateWorkflow", () => {
 
   it("checks If nodes", () => {
     const workflow = makeWorkflow(
-      [node("t", "trigger"), node("if", "condition", { mode: "regex", value: "(" })],
+      [
+        node("t", "trigger"),
+        node("if", "condition", {
+          mode: "regex",
+          value: "(",
+        }),
+      ],
       [edge("t", "if")],
     );
     expect(messages(workflow, "if")).toEqual([
@@ -104,7 +124,13 @@ describe("validateWorkflow", () => {
 describe("Git node placeholders", () => {
   it.each(["sourceBranch", "targetBranch", "diff", "testPlan"])("checks the ones in %s", (field) => {
     const workflow = makeWorkflow(
-      [node("t", "trigger"), node("g", "git", { repo: "a/b", [field]: "{{node.missing}}" })],
+      [
+        node("t", "trigger"),
+        node("g", "git", {
+          repo: "a/b",
+          [field]: "{{node.missing}}",
+        }),
+      ],
       [edge("t", "g")],
     );
     expect(messages(workflow, "g")).toContain("error: {{node.missing}} refers to a node that doesn't exist.");
@@ -123,7 +149,13 @@ describe("JSON output checks", () => {
     const check = (jsonSchema: string) =>
       messages(
         makeWorkflow(
-          [node("t", "trigger"), node("c", "claude", { outputFormat: "json", jsonSchema })],
+          [
+            node("t", "trigger"),
+            node("c", "claude", {
+              outputFormat: "json",
+              jsonSchema,
+            }),
+          ],
           [edge("t", "c")],
         ),
         "c",
@@ -137,7 +169,14 @@ describe("JSON output checks", () => {
 
   it("requires a field name for JSON field conditions", () => {
     const workflow = makeWorkflow(
-      [node("t", "trigger"), node("if", "condition", { mode: "field", value: "x" }), node("o", "output")],
+      [
+        node("t", "trigger"),
+        node("if", "condition", {
+          mode: "field",
+          value: "x",
+        }),
+        node("o", "output"),
+      ],
       [edge("t", "if"), edge("if", "o", "true")],
     );
     expect(messages(workflow, "if")).toEqual(["error: Enter the JSON field to compare, for example urgency."]);
@@ -146,7 +185,14 @@ describe("JSON output checks", () => {
 
 it("checks retry and timeout settings", () => {
   const workflow = makeWorkflow(
-    [node("t", "trigger"), node("h", "http", { url: "https://x.test", retries: 9, timeoutSeconds: -1 })],
+    [
+      node("t", "trigger"),
+      node("h", "http", {
+        url: "https://x.test",
+        retries: 9,
+        timeoutSeconds: -1,
+      }),
+    ],
     [edge("t", "h")],
   );
   expect(messages(workflow, "h")).toEqual([
@@ -159,7 +205,10 @@ it("warns when {{item}} and per-item mode don't go together", () => {
   const workflow = makeWorkflow(
     [
       node("t", "trigger"),
-      node("a", "template", { forEach: true, template: "same" }),
+      node("a", "template", {
+        forEach: true,
+        template: "same",
+      }),
       node("b", "template", { template: "{{item}}" }),
     ],
     [edge("t", "a"), edge("t", "b")],
@@ -187,7 +236,14 @@ it("only allows secrets in HTTP request nodes", () => {
 
 it("checks Git node settings", () => {
   const workflow = makeWorkflow(
-    [node("t", "trigger"), node("g", "git", { repo: "", action: "comment", tokenSecret: "" })],
+    [
+      node("t", "trigger"),
+      node("g", "git", {
+        repo: "",
+        action: "comment",
+        tokenSecret: "",
+      }),
+    ],
     [edge("t", "g")],
   );
   expect(messages(workflow, "g")).toEqual([
@@ -200,31 +256,82 @@ it("checks Git node settings", () => {
 
 it("checks the Git node's pull request actions", () => {
   const check = (config: Record<string, unknown>) =>
-    messages(makeWorkflow([node("t", "trigger"), node("g", "git", { repo: "o/r", ...config })], [edge("t", "g")]), "g");
+    messages(
+      makeWorkflow(
+        [
+          node("t", "trigger"),
+          node("g", "git", {
+            repo: "o/r",
+            ...config,
+          }),
+        ],
+        [edge("t", "g")],
+      ),
+      "g",
+    );
+
   expect(check({ action: "create-pr" })).toEqual([
     "error: Enter the branch with the changes.",
     "error: Enter the pull request title.",
   ]);
-  expect(check({ action: "create-pr", sourceBranch: "main", targetBranch: "main", title: "T" })).toEqual([
-    "error: The branch with the changes and the target branch must differ.",
-  ]);
-  expect(check({ action: "create-pr", sourceBranch: "fix", title: "T" })).toEqual([]);
+  expect(
+    check({
+      action: "create-pr",
+      sourceBranch: "main",
+      targetBranch: "main",
+      title: "T",
+    }),
+  ).toEqual(["error: The branch with the changes and the target branch must differ."]);
+  expect(
+    check({
+      action: "create-pr",
+      sourceBranch: "fix",
+      title: "T",
+    }),
+  ).toEqual([]);
   expect(check({ action: "update-pr" })).toEqual([
     "error: Enter the pull request number.",
     "error: Enter at least one change: a new title, description, target branch, or close or reopen.",
   ]);
-  expect(check({ action: "update-pr", number: "4", state: "close" })).toEqual([]);
+  expect(
+    check({
+      action: "update-pr",
+      number: "4",
+      state: "close",
+    }),
+  ).toEqual([]);
   expect(check({ action: "comment-pr" })).toEqual([
     "error: Enter the pull request number.",
     "error: Enter the comment.",
   ]);
-  expect(check({ action: "comment-pr", number: "4", body: "hi" })).toEqual([]);
-  expect(check({ action: "merge-pr", tokenSecret: "" })).toEqual([
-    "error: Enter the pull request number.",
-    "error: Changing things on the server needs a token secret.",
-  ]);
-  expect(check({ action: "merge-pr", number: "4", mergeMethod: "rebase" })).toEqual([]);
-  expect(check({ provider: "gitlab", action: "merge-pr", number: "4", mergeMethod: "rebase" })).toEqual([
+  expect(
+    check({
+      action: "comment-pr",
+      number: "4",
+      body: "hi",
+    }),
+  ).toEqual([]);
+  expect(
+    check({
+      action: "merge-pr",
+      tokenSecret: "",
+    }),
+  ).toEqual(["error: Enter the pull request number.", "error: Changing things on the server needs a token secret."]);
+  expect(
+    check({
+      action: "merge-pr",
+      number: "4",
+      mergeMethod: "rebase",
+    }),
+  ).toEqual([]);
+  expect(
+    check({
+      provider: "gitlab",
+      action: "merge-pr",
+      number: "4",
+      mergeMethod: "rebase",
+    }),
+  ).toEqual([
     "error: GitLab can't rebase while merging; the project's merge method decides that. Pick merge or squash.",
   ]);
 });
@@ -233,68 +340,169 @@ it("checks Phabricator settings", () => {
   const check = (config: Record<string, unknown>) =>
     messages(
       makeWorkflow(
-        [node("t", "trigger"), node("g", "git", { provider: "phabricator", repo: "", tokenSecret: "PHAB", ...config })],
+        [
+          node("t", "trigger"),
+          node("g", "git", {
+            provider: "phabricator",
+            repo: "",
+            tokenSecret: "PHAB",
+            ...config,
+          }),
+        ],
         [edge("t", "g")],
       ),
       "g",
     );
 
   // No repository needed, but the server's address and a token are.
-  expect(check({ baseUrl: "", tokenSecret: "" })).toEqual([
+  expect(
+    check({
+      baseUrl: "",
+      tokenSecret: "",
+    }),
+  ).toEqual([
     "error: Enter the Phabricator server's address.",
     "error: Phabricator needs a token secret (a Conduit API token).",
   ]);
 
   const server = { baseUrl: "https://phab.example.com" };
-  expect(check({ ...server, action: "create-pr", repo: "rP" })).toEqual([
+
+  expect(
+    check({
+      ...server,
+      action: "create-pr",
+      repo: "rP",
+    }),
+  ).toEqual([
     "error: Enter the diff to make the revision from, such as {{input}}.",
     "error: Enter the revision title.",
     "warning: Most Phabricator servers require a test plan.",
     "error: The repository must be a PHID (PHID-REPO-…), or empty.",
   ]);
-  expect(check({ ...server, action: "create-pr", diff: "{{input}}", title: "T" })).toEqual([
-    "warning: Most Phabricator servers require a test plan.",
-  ]);
-  expect(check({ ...server, action: "create-pr", diff: "{{input}}", title: "T", testPlan: "Ran it" })).toEqual([]);
-  expect(check({ ...server, action: "comment", number: "12", body: "hi" })).toEqual([
-    "error: Enter the task or revision as T12 or D34.",
-  ]);
-  expect(check({ ...server, action: "comment", number: "T12", body: "hi" })).toEqual([]);
-  expect(check({ ...server, action: "get-pr", number: "D34" })).toEqual([]);
-  expect(check({ ...server, action: "update-pr", number: "D34", targetBranch: "main" })).toEqual([
-    "error: Phabricator revisions have no target branch to change.",
-  ]);
-  expect(check({ ...server, action: "merge-pr", number: "D34" })).toEqual([
-    "error: Phabricator revisions are landed from a working copy (arc land), not through its API.",
-  ]);
+  expect(
+    check({
+      ...server,
+      action: "create-pr",
+      diff: "{{input}}",
+      title: "T",
+    }),
+  ).toEqual(["warning: Most Phabricator servers require a test plan."]);
+  expect(
+    check({
+      ...server,
+      action: "create-pr",
+      diff: "{{input}}",
+      title: "T",
+      testPlan: "Ran it",
+    }),
+  ).toEqual([]);
+  expect(
+    check({
+      ...server,
+      action: "comment",
+      number: "12",
+      body: "hi",
+    }),
+  ).toEqual(["error: Enter the task or revision as T12 or D34."]);
+  expect(
+    check({
+      ...server,
+      action: "comment",
+      number: "T12",
+      body: "hi",
+    }),
+  ).toEqual([]);
+  expect(
+    check({
+      ...server,
+      action: "get-pr",
+      number: "D34",
+    }),
+  ).toEqual([]);
+  expect(
+    check({
+      ...server,
+      action: "update-pr",
+      number: "D34",
+      targetBranch: "main",
+    }),
+  ).toEqual(["error: Phabricator revisions have no target branch to change."]);
+  expect(
+    check({
+      ...server,
+      action: "merge-pr",
+      number: "D34",
+    }),
+  ).toEqual(["error: Phabricator revisions are landed from a working copy (arc land), not through its API."]);
 });
 
 it("checks MCP tool node settings", () => {
   const check = (config: Record<string, unknown>) =>
     messages(makeWorkflow([node("t", "trigger"), node("m", "mcp", config)], [edge("t", "m")]), "m");
+
   expect(check({ arguments: "{ text: {{input}} }" })).toEqual([
     "error: Pick an MCP server.",
     'error: The arguments aren\'t valid JSON. Put placeholders inside quotes: "{{input}}".',
   ]);
-  expect(check({ server: "files", arguments: "[]", timeoutSeconds: -1 })).toEqual([
+  expect(
+    check({
+      server: "files",
+      arguments: "[]",
+      timeoutSeconds: -1,
+    }),
+  ).toEqual([
     "error: Pick a tool.",
     "error: The arguments must be a JSON object, such as {}.",
     "error: Set a time limit between 0 and 3600 seconds (0 for the default).",
   ]);
-  expect(check({ server: "files", tool: "read", arguments: '{ "path": "{{input}}" }' })).toEqual([]);
+  expect(
+    check({
+      server: "files",
+      tool: "read",
+      arguments: '{ "path": "{{input}}" }',
+    }),
+  ).toEqual([]);
 
   // Resources need a URI and take no arguments; prompts need a prompt.
-  expect(check({ server: "files", action: "resource", arguments: "not json" })).toEqual([
-    "error: Pick a resource or enter its URI.",
-  ]);
-  expect(check({ server: "files", action: "resource", uri: "file:///{{input}}" })).toEqual([]);
-  expect(check({ server: "files", action: "prompt" })).toEqual(["error: Pick a prompt."]);
-  expect(check({ server: "files", action: "prompt", prompt: "review" })).toEqual([]);
+  expect(
+    check({
+      server: "files",
+      action: "resource",
+      arguments: "not json",
+    }),
+  ).toEqual(["error: Pick a resource or enter its URI."]);
+  expect(
+    check({
+      server: "files",
+      action: "resource",
+      uri: "file:///{{input}}",
+    }),
+  ).toEqual([]);
+  expect(
+    check({
+      server: "files",
+      action: "prompt",
+    }),
+  ).toEqual(["error: Pick a prompt."]);
+  expect(
+    check({
+      server: "files",
+      action: "prompt",
+      prompt: "review",
+    }),
+  ).toEqual([]);
 });
 
 it("checks Browser node settings", () => {
   const workflow = makeWorkflow(
-    [node("t", "trigger"), node("b", "browser", { url: "example.com", action: "selector", selector: "" })],
+    [
+      node("t", "trigger"),
+      node("b", "browser", {
+        url: "example.com",
+        action: "selector",
+        selector: "",
+      }),
+    ],
     [edge("t", "b")],
   );
   expect(messages(workflow, "b")).toEqual([
@@ -310,7 +518,13 @@ it("checks Wait node settings", () => {
 
 it("checks Filter node settings like an If node's", () => {
   const workflow = makeWorkflow(
-    [node("t", "trigger"), node("f", "filter", { mode: "regex", value: "(" })],
+    [
+      node("t", "trigger"),
+      node("f", "filter", {
+        mode: "regex",
+        value: "(",
+      }),
+    ],
     [edge("t", "f")],
   );
   expect(messages(workflow, "f")).toEqual([
@@ -321,7 +535,13 @@ it("checks Filter node settings like an If node's", () => {
 
 it("checks Slack node settings", () => {
   const workflow = makeWorkflow(
-    [node("t", "trigger"), node("s", "slack", { text: " ", webhookSecret: "bad name" })],
+    [
+      node("t", "trigger"),
+      node("s", "slack", {
+        text: " ",
+        webhookSecret: "bad name",
+      }),
+    ],
     [edge("t", "s")],
   );
   expect(messages(workflow, "s")).toEqual([
@@ -332,7 +552,13 @@ it("checks Slack node settings", () => {
 
 it("checks RSS feed node settings", () => {
   const workflow = makeWorkflow(
-    [node("t", "trigger"), node("r", "rss", { url: "feed.xml", limit: 500 })],
+    [
+      node("t", "trigger"),
+      node("r", "rss", {
+        url: "feed.xml",
+        limit: 500,
+      }),
+    ],
     [edge("t", "r")],
   );
   expect(messages(workflow, "r")).toEqual([
@@ -344,12 +570,14 @@ it("checks RSS feed node settings", () => {
 describe("Switch node checks", () => {
   it("needs cases, without repeats", () => {
     const workflow = makeWorkflow([node("t", "trigger"), node("s", "switch", { cases: ["a", "A"] })], [edge("t", "s")]);
+
     expect(messages(workflow, "s")).toEqual([
       "warning: None of the branches is connected.",
       'error: The case "A" is listed twice.',
     ]);
 
     const empty = makeWorkflow([node("t", "trigger"), node("s", "switch", { cases: [] })], [edge("t", "s")]);
+
     expect(messages(empty, "s")).toContain("error: Add at least one case.");
   });
 
@@ -366,7 +594,13 @@ describe("Switch node checks", () => {
 
 it("checks Approval node settings", () => {
   const workflow = makeWorkflow(
-    [node("t", "trigger"), node("a", "approval", { message: "", timeoutMinutes: 0 })],
+    [
+      node("t", "trigger"),
+      node("a", "approval", {
+        message: "",
+        timeoutMinutes: 0,
+      }),
+    ],
     [edge("t", "a")],
   );
   expect(messages(workflow, "a")).toEqual([
@@ -378,7 +612,13 @@ it("checks Approval node settings", () => {
 
 it("checks Code node settings", () => {
   const workflow = makeWorkflow(
-    [node("t", "trigger"), node("c", "code", { code: " ", timeoutSeconds: 99 })],
+    [
+      node("t", "trigger"),
+      node("c", "code", {
+        code: " ",
+        timeoutSeconds: 99,
+      }),
+    ],
     [edge("t", "c")],
   );
   expect(messages(workflow, "c")).toEqual([
@@ -389,7 +629,14 @@ it("checks Code node settings", () => {
 
 it("checks Email node settings", () => {
   const workflow = makeWorkflow(
-    [node("t", "trigger"), node("e", "email", { to: "", subject: "", body: " " })],
+    [
+      node("t", "trigger"),
+      node("e", "email", {
+        to: "",
+        subject: "",
+        body: " ",
+      }),
+    ],
     [edge("t", "e")],
   );
   expect(messages(workflow, "e")).toEqual([
@@ -401,7 +648,13 @@ it("checks Email node settings", () => {
 
 it("checks Extract node settings", () => {
   const workflow = makeWorkflow(
-    [node("t", "trigger"), node("x", "extract", { pattern: "custom", regex: "(" })],
+    [
+      node("t", "trigger"),
+      node("x", "extract", {
+        pattern: "custom",
+        regex: "(",
+      }),
+    ],
     [edge("t", "x")],
   );
   expect(messages(workflow, "x")).toEqual(["error: The regular expression is not valid."]);
@@ -409,7 +662,13 @@ it("checks Extract node settings", () => {
 
 it("checks Date and time node settings", () => {
   const workflow = makeWorkflow(
-    [node("t", "trigger"), node("d", "datetime", { timeZone: "Mars/Olympus", locale: "not a locale!" })],
+    [
+      node("t", "trigger"),
+      node("d", "datetime", {
+        timeZone: "Mars/Olympus",
+        locale: "not a locale!",
+      }),
+    ],
     [edge("t", "d")],
   );
   expect(messages(workflow, "d")).toEqual([
@@ -448,7 +707,10 @@ it("checks Agent node settings", () => {
   const workflow = makeWorkflow(
     [
       node("t", "trigger"),
-      node("a", "agent", { task: " ", maxTurns: 0 }),
+      node("a", "agent", {
+        task: " ",
+        maxTurns: 0,
+      }),
       node("b", "agent", { httpTool: false }),
       node("c", "agent", { system: "Token: {{secret.KEY}}" }),
     ],
@@ -463,20 +725,44 @@ it("checks Agent node settings", () => {
 it("checks the Agent's Phabricator server", () => {
   const check = (config: Record<string, unknown>) =>
     messages(
-      makeWorkflow([node("t", "trigger"), node("a", "agent", { gitTool: true, ...config })], [edge("t", "a")]),
+      makeWorkflow(
+        [
+          node("t", "trigger"),
+          node("a", "agent", {
+            gitTool: true,
+            ...config,
+          }),
+        ],
+        [edge("t", "a")],
+      ),
       "a",
     );
-  expect(check({ phabricatorUrl: "phab.example.com", phabricatorTokenSecret: "" })).toEqual([
+
+  expect(
+    check({
+      phabricatorUrl: "phab.example.com",
+      phabricatorTokenSecret: "",
+    }),
+  ).toEqual([
     "error: The Phabricator server's address must start with http:// or https://.",
     "error: Phabricator needs a token secret (a Conduit API token).",
   ]);
-  expect(check({ phabricatorUrl: "https://phab.example.com", phabricatorTokenSecret: "PHAB-TOKEN" })).toEqual([
-    "error: The token secret name may only contain letters, digits and _.",
-  ]);
+  expect(
+    check({
+      phabricatorUrl: "https://phab.example.com",
+      phabricatorTokenSecret: "PHAB-TOKEN",
+    }),
+  ).toEqual(["error: The token secret name may only contain letters, digits and _."]);
   expect(check({ phabricatorUrl: "https://phab.example.com" })).toEqual([]);
 
   // Not checked while the Git tool is off.
-  expect(check({ gitTool: false, phabricatorUrl: "x", phabricatorTokenSecret: "" })).toEqual([]);
+  expect(
+    check({
+      gitTool: false,
+      phabricatorUrl: "x",
+      phabricatorTokenSecret: "",
+    }),
+  ).toEqual([]);
 });
 
 it("checks Classify node settings", () => {
@@ -530,10 +816,26 @@ it("checks AWS node settings", () => {
   const workflow = makeWorkflow(
     [
       node("t", "trigger"),
-      node("ok", "aws", { bucket: "reports", key: "{{input}}.csv" }),
-      node("s3", "aws", { action: "s3-put", bucket: "Bad_Bucket", key: "", region: "europe" }),
-      node("fn", "aws", { action: "lambda-invoke", accessKeySecret: "MY-KEY", endpoint: "localhost:4566" }),
-      node("q", "aws", { action: "sqs-send", queueUrl: "orders", content: " " }),
+      node("ok", "aws", {
+        bucket: "reports",
+        key: "{{input}}.csv",
+      }),
+      node("s3", "aws", {
+        action: "s3-put",
+        bucket: "Bad_Bucket",
+        key: "",
+        region: "europe",
+      }),
+      node("fn", "aws", {
+        action: "lambda-invoke",
+        accessKeySecret: "MY-KEY",
+        endpoint: "localhost:4566",
+      }),
+      node("q", "aws", {
+        action: "sqs-send",
+        queueUrl: "orders",
+        content: " ",
+      }),
     ],
     [edge("t", "ok"), edge("t", "s3"), edge("t", "fn"), edge("t", "q")],
   );
@@ -559,11 +861,30 @@ it("checks Google Cloud node settings", () => {
   const workflow = makeWorkflow(
     [
       node("t", "trigger"),
-      node("ok", "gcp", { bucket: "reports", object: "{{input}}.csv" }),
-      node("gcs", "gcp", { action: "gcs-put", bucket: "B", object: " ", keySecret: "my key" }),
-      node("run", "gcp", { action: "run-call", url: "http://report.run.app/", endpoint: "nope" }),
-      node("pub", "gcp", { action: "pubsub-publish", topic: "projects/x/topics/", content: "" }),
-      node("pub2", "gcp", { action: "pubsub-publish", topic: "projects/my-project/topics/orders" }),
+      node("ok", "gcp", {
+        bucket: "reports",
+        object: "{{input}}.csv",
+      }),
+      node("gcs", "gcp", {
+        action: "gcs-put",
+        bucket: "B",
+        object: " ",
+        keySecret: "my key",
+      }),
+      node("run", "gcp", {
+        action: "run-call",
+        url: "http://report.run.app/",
+        endpoint: "nope",
+      }),
+      node("pub", "gcp", {
+        action: "pubsub-publish",
+        topic: "projects/x/topics/",
+        content: "",
+      }),
+      node("pub2", "gcp", {
+        action: "pubsub-publish",
+        topic: "projects/my-project/topics/orders",
+      }),
     ],
     [edge("t", "ok"), edge("t", "gcs"), edge("t", "run"), edge("t", "pub"), edge("t", "pub2")],
   );
@@ -589,11 +910,29 @@ it("checks Azure node settings", () => {
   const workflow = makeWorkflow(
     [
       node("t", "trigger"),
-      node("ok", "azure", { container: "reports", blob: "{{input}}.csv" }),
-      node("blob", "azure", { action: "blob-put", container: "Reports", blob: "", storageSecret: "my-secret" }),
-      node("fn", "azure", { action: "function-call", url: "http://app.azurewebsites.net/api/x" }),
-      node("local", "azure", { action: "function-call", url: "http://localhost:7071/api/x" }),
-      node("bus", "azure", { action: "servicebus-send", queue: "", content: "" }),
+      node("ok", "azure", {
+        container: "reports",
+        blob: "{{input}}.csv",
+      }),
+      node("blob", "azure", {
+        action: "blob-put",
+        container: "Reports",
+        blob: "",
+        storageSecret: "my-secret",
+      }),
+      node("fn", "azure", {
+        action: "function-call",
+        url: "http://app.azurewebsites.net/api/x",
+      }),
+      node("local", "azure", {
+        action: "function-call",
+        url: "http://localhost:7071/api/x",
+      }),
+      node("bus", "azure", {
+        action: "servicebus-send",
+        queue: "",
+        content: "",
+      }),
     ],
     [edge("t", "ok"), edge("t", "blob"), edge("t", "fn"), edge("t", "local"), edge("t", "bus")],
   );
@@ -632,11 +971,28 @@ it("checks X node settings", () => {
   const workflow = makeWorkflow(
     [
       node("t", "trigger"),
-      node("ok", "x", { account: "x:1", text: "{{input}}" }),
-      node("bad", "x", { account: "", text: " " }),
-      node("long", "x", { account: "x:1", text: "a".repeat(281) }),
-      node("reply", "x", { account: "x:1", action: "reply", replyTo: "" }),
-      node("mentions", "x", { account: "x:1", action: "mentions", maxResults: 500 }),
+      node("ok", "x", {
+        account: "x:1",
+        text: "{{input}}",
+      }),
+      node("bad", "x", {
+        account: "",
+        text: " ",
+      }),
+      node("long", "x", {
+        account: "x:1",
+        text: "a".repeat(281),
+      }),
+      node("reply", "x", {
+        account: "x:1",
+        action: "reply",
+        replyTo: "",
+      }),
+      node("mentions", "x", {
+        account: "x:1",
+        action: "mentions",
+        maxResults: 500,
+      }),
     ],
     ["ok", "bad", "long", "reply", "mentions"].map((id) => edge("t", id)),
   );
@@ -655,9 +1011,23 @@ it("checks Facebook node settings", () => {
   const workflow = makeWorkflow(
     [
       node("t", "trigger"),
-      node("ok", "facebook", { account: "meta:1", page: "p1" }),
-      node("nopage", "facebook", { account: "meta:1", page: "", message: "", link: "" }),
-      node("comments", "facebook", { account: "meta:1", page: "p1", action: "comments", postId: "", limit: 0 }),
+      node("ok", "facebook", {
+        account: "meta:1",
+        page: "p1",
+      }),
+      node("nopage", "facebook", {
+        account: "meta:1",
+        page: "",
+        message: "",
+        link: "",
+      }),
+      node("comments", "facebook", {
+        account: "meta:1",
+        page: "p1",
+        action: "comments",
+        postId: "",
+        limit: 0,
+      }),
     ],
     ["ok", "nopage", "comments"].map((id) => edge("t", id)),
   );
@@ -677,9 +1047,22 @@ it("checks Instagram node settings", () => {
   const workflow = makeWorkflow(
     [
       node("t", "trigger"),
-      node("ok", "instagram", { account: "meta:1", page: "p1", mediaUrl: "{{input}}" }),
-      node("http", "instagram", { account: "meta:1", page: "p1", mediaUrl: "http://example.com/a.jpg" }),
-      node("long", "instagram", { account: "meta:1", page: "", mediaUrl: "", caption: "a".repeat(2201) }),
+      node("ok", "instagram", {
+        account: "meta:1",
+        page: "p1",
+        mediaUrl: "{{input}}",
+      }),
+      node("http", "instagram", {
+        account: "meta:1",
+        page: "p1",
+        mediaUrl: "http://example.com/a.jpg",
+      }),
+      node("long", "instagram", {
+        account: "meta:1",
+        page: "",
+        mediaUrl: "",
+        caption: "a".repeat(2201),
+      }),
     ],
     ["ok", "http", "long"].map((id) => edge("t", id)),
   );
@@ -699,9 +1082,24 @@ it("checks Reddit node settings", () => {
   const workflow = makeWorkflow(
     [
       node("t", "trigger"),
-      node("ok", "reddit", { account: "reddit:1", subreddit: "webdev", title: "{{input}}" }),
-      node("post", "reddit", { account: "", subreddit: "a b", title: "", kind: "link", url: "" }),
-      node("comment", "reddit", { account: "reddit:1", action: "comment", thingId: "", text: "" }),
+      node("ok", "reddit", {
+        account: "reddit:1",
+        subreddit: "webdev",
+        title: "{{input}}",
+      }),
+      node("post", "reddit", {
+        account: "",
+        subreddit: "a b",
+        title: "",
+        kind: "link",
+        url: "",
+      }),
+      node("comment", "reddit", {
+        account: "reddit:1",
+        action: "comment",
+        thingId: "",
+        text: "",
+      }),
     ],
     ["ok", "post", "comment"].map((id) => edge("t", id)),
   );
@@ -745,8 +1143,15 @@ it("checks TikTok node settings", () => {
   const workflow = makeWorkflow(
     [
       node("t", "trigger"),
-      node("ok", "tiktok", { account: "tiktok:1", videoUrl: "{{input}}" }),
-      node("public", "tiktok", { account: "tiktok:1", videoUrl: "ftp://x/v.mp4", privacy: "PUBLIC_TO_EVERYONE" }),
+      node("ok", "tiktok", {
+        account: "tiktok:1",
+        videoUrl: "{{input}}",
+      }),
+      node("public", "tiktok", {
+        account: "tiktok:1",
+        videoUrl: "ftp://x/v.mp4",
+        privacy: "PUBLIC_TO_EVERYONE",
+      }),
     ],
     ["ok", "public"].map((id) => edge("t", id)),
   );
@@ -763,9 +1168,21 @@ it("checks Telegram node settings", () => {
     [
       node("t", "trigger"),
       node("ok", "telegram", { chatId: "{{input}}" }),
-      node("channel", "telegram", { chatId: "@acme_news", text: "x".repeat(5000), parseMode: "HTML" }),
-      node("bad", "telegram", { chatId: "my group", text: "", replyTo: "last", tokenSecret: "BOT TOKEN" }),
-      node("read", "telegram", { action: "updates", limit: 0 }),
+      node("channel", "telegram", {
+        chatId: "@acme_news",
+        text: "x".repeat(5000),
+        parseMode: "HTML",
+      }),
+      node("bad", "telegram", {
+        chatId: "my group",
+        text: "",
+        replyTo: "last",
+        tokenSecret: "BOT TOKEN",
+      }),
+      node("read", "telegram", {
+        action: "updates",
+        limit: 0,
+      }),
     ],
     ["ok", "channel", "bad", "read"].map((id) => edge("t", id)),
   );
@@ -785,9 +1202,22 @@ it("checks WhatsApp node settings", () => {
   const workflow = makeWorkflow(
     [
       node("t", "trigger"),
-      node("ok", "whatsapp", { phoneNumberId: "1065", to: "+1 (415) 555-0100" }),
-      node("tpl", "whatsapp", { phoneNumberId: "1065", to: "{{input}}", mode: "template", template: "" }),
-      node("bad", "whatsapp", { phoneNumberId: "+1 415", to: "555", text: "", language: "English" }),
+      node("ok", "whatsapp", {
+        phoneNumberId: "1065",
+        to: "+1 (415) 555-0100",
+      }),
+      node("tpl", "whatsapp", {
+        phoneNumberId: "1065",
+        to: "{{input}}",
+        mode: "template",
+        template: "",
+      }),
+      node("bad", "whatsapp", {
+        phoneNumberId: "+1 415",
+        to: "555",
+        text: "",
+        language: "English",
+      }),
     ],
     ["ok", "tpl", "bad"].map((id) => edge("t", id)),
   );
@@ -803,6 +1233,7 @@ it("checks WhatsApp node settings", () => {
 
 it("reads WhatsApp numbers the way people write them", async () => {
   const { whatsappNumber } = await import("#lib/common/messaging.ts");
+
   expect(whatsappNumber("+44 7700 900123")).toBe("447700900123");
   expect(whatsappNumber("0044-7700-900123")).toBe("447700900123");
   expect(whatsappNumber("(415) 555 0100")).toBe("4155550100");
@@ -836,9 +1267,20 @@ it("checks Messenger node settings", () => {
   const workflow = makeWorkflow(
     [
       node("t", "trigger"),
-      node("ok", "messenger", { account: "meta:1", page: "p1", recipient: "{{input}}" }),
-      node("bad", "messenger", { account: "meta:1", recipient: "Bo", text: "" }),
-      node("list", "messenger", { action: "conversations", limit: 500 }),
+      node("ok", "messenger", {
+        account: "meta:1",
+        page: "p1",
+        recipient: "{{input}}",
+      }),
+      node("bad", "messenger", {
+        account: "meta:1",
+        recipient: "Bo",
+        text: "",
+      }),
+      node("list", "messenger", {
+        action: "conversations",
+        limit: 500,
+      }),
     ],
     ["ok", "bad", "list"].map((id) => edge("t", id)),
   );
@@ -862,14 +1304,23 @@ it("checks Teams node settings when it sends as an account", () => {
     [
       node("t", "trigger"),
       node("hook", "teams", {}),
-      node("ok", "teams", { via: "account", account: "microsoft:1", channel }),
+      node("ok", "teams", {
+        via: "account",
+        account: "microsoft:1",
+        channel,
+      }),
       node("reply", "teams", {
         via: "account",
         account: "microsoft:1",
         action: "reply",
         message: `https://teams.microsoft.com/l/message/19:abc@thread.tacv2/123?groupId=${team}`,
       }),
-      node("bad", "teams", { via: "account", action: "chat", chat: "Bo", text: "" }),
+      node("bad", "teams", {
+        via: "account",
+        action: "chat",
+        chat: "Bo",
+        text: "",
+      }),
       node("read", "teams", {
         via: "account",
         account: "microsoft:1",
@@ -899,8 +1350,14 @@ it("checks Embeddings node settings", () => {
   const workflow = makeWorkflow(
     [
       node("t", "trigger"),
-      node("ok", "embeddings", { provider: "ollama", items: "{{input}}" }),
-      node("bad", "embeddings", { query: "", topK: 0 }),
+      node("ok", "embeddings", {
+        provider: "ollama",
+        items: "{{input}}",
+      }),
+      node("bad", "embeddings", {
+        query: "",
+        topK: 0,
+      }),
     ],
     ["ok", "bad"].map((id) => edge("t", id)),
   );

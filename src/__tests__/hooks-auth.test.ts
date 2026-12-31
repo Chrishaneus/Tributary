@@ -20,18 +20,25 @@ async function request(
     cookies: { get: (name: string) => (name === SESSION_COOKIE ? cookie : undefined) },
   };
   try {
-    return await (handle as (input: unknown) => Promise<Response>)({ event, resolve });
+    return await (handle as (input: unknown) => Promise<Response>)({
+      event,
+      resolve,
+    });
   } catch (error) {
     if (isRedirect(error)) {
       return { status: error.status, location: error.location };
     }
+
     throw error;
   }
 }
 
 describe("sign-in", () => {
   it("sends pages to the sign-in page, keeping where you were going", async () => {
-    expect(await request("/?a=1")).toEqual({ status: 303, location: "/login?next=%2F%3Fa%3D1" });
+    expect(await request("/?a=1")).toEqual({
+      status: 303,
+      location: "/login?next=%2F%3Fa%3D1",
+    });
   });
 
   it("answers 401 for API calls without a session", async () => {

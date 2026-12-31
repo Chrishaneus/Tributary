@@ -28,6 +28,7 @@ export class UndoHistory<T> {
     if (this.#past.length > this.limit) {
       this.#past.shift();
     }
+
     this.#current = json;
     this.#future = [];
     this.#sync();

@@ -17,6 +17,7 @@ export function evaluateCondition(
     }
 
     const actual = valueAsText(getPath(parsed, config.field));
+
     return config.caseSensitive ? actual === config.value : actual.toLowerCase() === config.value.toLowerCase();
   }
 

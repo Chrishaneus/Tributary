@@ -5,4 +5,13 @@ export const apiError = (
   status: number,
   type: string,
   message: string,
-) => Anthropic.APIError.generate(status, { type: "error", error: { type, message } }, message, new Headers());
+) =>
+  Anthropic.APIError.generate(
+    status,
+    {
+      type: "error",
+      error: { type, message },
+    },
+    message,
+    new Headers(),
+  );
