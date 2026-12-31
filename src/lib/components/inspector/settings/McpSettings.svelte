@@ -6,7 +6,8 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
-  import { api, type McpPromptInfo, type McpResourceInfo, type McpToolInfo } from "#lib/client/api.ts";
+  import { api } from "#lib/client/api.ts";
+  import type { McpPromptInfo, McpResourceInfo, McpToolInfo } from "#lib/client/api/types.ts";
   import { loadMcpServers, mcpServers } from "#lib/client/state/mcp-servers.svelte.ts";
   import type { McpConfig } from "#lib/common/types.ts";
 

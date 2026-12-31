@@ -1,3 +1,4 @@
+import type { McpServerInfo, McpToolInfo, McpResourceInfo, McpPromptInfo } from "#lib/client/api/types.ts";
 import { readNdjson, request, send, sendOnly } from "#lib/client/api/request.ts";
 import type { AccountProvider, AccountSummary, ProviderStatus } from "#lib/common/accounts.ts";
 import type { ProviderConfig, ProvidersFile, ProviderSummary } from "#lib/common/providers.ts";
@@ -48,51 +49,6 @@ async function streamedPost<T>({
   }
 
   throw new Error("The connection closed before the model finished.");
-}
-
-/** An MCP server from the MCP servers file. */
-export interface McpServerInfo {
-  name: string;
-  type: "stdio" | "http";
-}
-
-/** A tool an MCP server offers. */
-export interface McpToolInfo {
-  name: string;
-  description?: string;
-  inputSchema: {
-    type: "object";
-    properties?: Record<
-      string,
-      {
-        type?: string;
-        description?: string;
-      }
-    >;
-    required?: string[];
-  };
-}
-
-/** A resource an MCP server offers, or a URI template (template: true). */
-export interface McpResourceInfo {
-  uri: string;
-  name: string;
-  title?: string;
-  description?: string;
-  mimeType?: string;
-  template?: boolean;
-}
-
-/** A prompt an MCP server offers. */
-export interface McpPromptInfo {
-  name: string;
-  title?: string;
-  description?: string;
-  arguments: {
-    name: string;
-    description?: string;
-    required?: boolean;
-  }[];
 }
 
 export const api = {
