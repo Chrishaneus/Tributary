@@ -33,6 +33,15 @@ import {
 /** Instagram's caption length limit. */
 const IG_CAPTION_LIMIT = 2200;
 
+/** TikTok's limit on a video's title, which it shows as the caption. */
+const TIKTOK_CAPTION_LIMIT = 2200;
+
+/** Reddit's limit on a post's title. */
+const REDDIT_TITLE_LIMIT = 300;
+
+/** LinkedIn's limit on a post's text. */
+const LINKEDIN_POST_LIMIT = 3000;
+
 /** X's post length limit without Premium. */
 const X_POST_LIMIT = 280;
 
@@ -591,8 +600,8 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       if (c.action === "post") {
         if (!c.title.trim()) {
           at("error", "Enter the post's title.");
-        } else if (!c.title.includes("{{") && [...c.title].length > 300) {
-          at("error", "Titles can be at most 300 characters.");
+        } else if (!c.title.includes("{{") && [...c.title].length > REDDIT_TITLE_LIMIT) {
+          at("error", `Titles can be at most ${REDDIT_TITLE_LIMIT} characters.`);
         }
         if (c.kind === "link" && !c.url.trim()) at("error", "Enter the link's address.");
       }
@@ -610,8 +619,8 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       if (!c.account) at("error", "Choose the LinkedIn account to use (connect one under Settings).");
       if (!c.text.trim()) {
         at("error", "Enter the post's text.");
-      } else if (!c.text.includes("{{") && [...c.text].length > 3000) {
-        at("error", "LinkedIn posts can be at most 3000 characters.");
+      } else if (!c.text.includes("{{") && [...c.text].length > LINKEDIN_POST_LIMIT) {
+        at("error", `LinkedIn posts can be at most ${LINKEDIN_POST_LIMIT} characters.`);
       }
       if (c.author === "organization") {
         if (!/^(urn:li:organization:)?\d+$/.test(c.organizationId.trim())) {
@@ -630,8 +639,8 @@ export function checkNodeSettings(node: WorkflowNode, workflow: Pick<Workflow, "
       } else if (!url.includes("{{") && !/^https:\/\/\S+$/.test(url)) {
         at("error", "TikTok fetches the video itself, so give a public https:// address.");
       }
-      if (!c.title.includes("{{") && [...c.title].length > 2200) {
-        at("error", "Captions can be at most 2200 characters.");
+      if (!c.title.includes("{{") && [...c.title].length > TIKTOK_CAPTION_LIMIT) {
+        at("error", `Captions can be at most ${TIKTOK_CAPTION_LIMIT} characters.`);
       }
       if (c.privacy !== "SELF_ONLY") {
         at("warning", 'Until TikTok has reviewed the app, only "Only me" works; other choices are refused.');
