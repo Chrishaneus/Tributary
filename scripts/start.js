@@ -7,6 +7,14 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 
 process.env.HOST ||= "127.0.0.1"; // HTTP nodes can reach anything this machine can: stay local.
 process.env.PORT ||= "3000";
+// Seconds that requests under way (such as a streaming run) get to finish when the server stops. Docker ends the
+// process 10 seconds after asking.
+process.env.SHUTDOWN_TIMEOUT ||= "5";
+
+// Sent by the app (src/lib/server/shutdown.ts) once its database and MCP connections are closed.
+/** @type {NodeJS.EventEmitter} */
+const events = process;
+events.once("tributary:closed", () => process.exit(0));
 
 /**
  * The address of a file of the built app. Imported by address, so type checks don't read the build.
@@ -34,7 +42,12 @@ if (process.env.ORIGIN) {
     console.log(`Listening on http://${process.env.HOST}:${process.env.PORT}`);
   });
 
-  const stop = () => server.close(() => process.exit(0));
-  process.on("SIGINT", stop);
-  process.on("SIGTERM", stop);
+  // As adapter-node's server does. A second Ctrl+C ends the process at once.
+  const stop = () => {
+    server.close(() => events.emit("sveltekit:shutdown"));
+    server.closeIdleConnections();
+    setTimeout(() => server.closeAllConnections(), Number(process.env.SHUTDOWN_TIMEOUT) * 1000);
+  };
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
 }

@@ -582,6 +582,9 @@ Changing or turning off a schedule, or deleting the workflow, stops its run unde
 `SCHEDULED_RUN_TIMEOUT_MINUTES` to stop scheduled runs that take longer (none by default, since a run can
 wait days at an Approval step).
 
+When the server stops, scheduled runs under way are stopped and recorded; other runs get `SHUTDOWN_TIMEOUT`
+seconds (5 by default) to finish first.
+
 ## Presets
 
 | Preset                 | What it does                                                       |
@@ -634,6 +637,7 @@ src/
       storage/                Saved workflows (JSON files) and run history (SQLite)
       presets/                One file per preset workflow
       scheduler.ts            Cron schedules
+      shutdown.ts             Closes connections and the database when the server stops
       workflow-schema.ts      Checks request bodies
     testing/                  Builders for workflows in tests
   styles/                     Theme, layout, canvas and panel stylesheets (imported by app.css)

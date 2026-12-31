@@ -74,6 +74,11 @@ export function stopSchedule(workflowId: string): void {
   endJob(workflowId);
 }
 
+/** Stops every schedule and its run under way (when the server stops). */
+export function stopAllSchedules(): void {
+  for (const workflowId of [...jobs.keys()]) endJob(workflowId);
+}
+
 /**
  * Runs the saved version of a workflow and records the run in its history. `signal` stops it (the
  * schedule changing, or the workflow being deleted); SCHEDULED_RUN_TIMEOUT_MINUTES limits how long it may

@@ -55,7 +55,10 @@ interface Connection {
   tools?: Promise<McpTool[]>;
 }
 
-const connections = new Map<string, Connection>();
+/** The open connections, by server name. Kept on globalThis so a dev-server reload doesn't leave their programs running. */
+const connections: Map<string, Connection> = ((
+  globalThis as { __mcpConnections?: Map<string, Connection> }
+).__mcpConnections ??= new Map());
 
 /** How to reach a server: start its command, or call its address (with its OAuth sign-in, if it has one). */
 async function transportFor(name: string, server: McpServerConfig, policy: NetPolicy) {

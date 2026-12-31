@@ -1,5 +1,5 @@
 import { error } from "@sveltejs/kit";
-import { keepRun } from "#lib/server/engine/run-and-record.ts";
+import { keepRun, trackRun } from "#lib/server/engine/run-and-record.ts";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { readJson, workflowOr400 } from "#lib/server/request-body.ts";
 import { createRunRecorder } from "#lib/server/storage/runs.ts";
@@ -29,27 +29,32 @@ export const POST: RequestHandler = async ({ request }) => {
   const controller = new AbortController();
   request.signal.addEventListener("abort", () => controller.abort());
 
+  /** Runs the workflow, writing each event to the browser and, for a saved workflow, to its history. */
+  const streamRun = async (stream: ReadableStreamDefaultController<Uint8Array>) => {
+    const emit = (event: RunEvent) => {
+      recorder?.observe(event);
+      if (!controller.signal.aborted) stream.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+    };
+    emit({ type: "run-start", runId: recorder?.record.id ?? crypto.randomUUID() });
+
+    try {
+      await runWorkflow({ workflow, triggerInput: input, report: emit, signal: controller.signal });
+    } catch (err) {
+      emit({ type: "run-end", ok: false, outputs: {}, error: (err as Error).message });
+    }
+
+    if (recorder) await keepRun(recorder);
+
+    try {
+      stream.close();
+    } catch {
+      // The client already went away.
+    }
+  };
+
   const body = new ReadableStream<Uint8Array>({
-    async start(stream) {
-      const emit = (event: RunEvent) => {
-        recorder?.observe(event);
-        if (!controller.signal.aborted) stream.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
-      };
-      emit({ type: "run-start", runId: recorder?.record.id ?? crypto.randomUUID() });
-
-      try {
-        await runWorkflow({ workflow, triggerInput: input, report: emit, signal: controller.signal });
-      } catch (err) {
-        emit({ type: "run-end", ok: false, outputs: {}, error: (err as Error).message });
-      }
-
-      if (recorder) await keepRun(recorder);
-
-      try {
-        stream.close();
-      } catch {
-        // The client already went away.
-      }
+    start(stream) {
+      return trackRun(streamRun(stream));
     },
     cancel() {
       controller.abort();

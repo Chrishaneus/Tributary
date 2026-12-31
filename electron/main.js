@@ -297,6 +297,17 @@ if (stdioMode) {
     }
   });
 
+  // Before the app ends: let its server close the history database and the MCP servers it started.
+  app.once("will-quit", (event) => {
+    if (!appUrl) return;
+    event.preventDefault();
+
+    /** @type {NodeJS.EventEmitter} */
+    const events = process;
+    events.once("tributary:closed", () => app.exit(0));
+    events.emit("sveltekit:shutdown");
+  });
+
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();
   });
