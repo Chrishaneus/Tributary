@@ -20,10 +20,12 @@ const asked: {
 
 const replies: string[] = [];
 vi.mock("#lib/server/claude/client.ts", () => ({
-  runClaude: vi.fn(async (config: { model: string }, prompt: string, system: string) => {
-    asked.push({ prompt, system, model: config.model });
-    return { text: replies.shift() ?? "", meta: { inputTokens: 100, outputTokens: 50 } };
-  }),
+  runClaude: vi.fn(
+    async ({ config, prompt, system }: { config: { model: string }; prompt: string; system: string }) => {
+      asked.push({ prompt, system, model: config.model });
+      return { text: replies.shift() ?? "", meta: { inputTokens: 100, outputTokens: 50 } };
+    },
+  ),
 }));
 
 const { extractJson, generateWorkflow, explainWorkflow } = await import("#lib/server/generator/generate.ts");

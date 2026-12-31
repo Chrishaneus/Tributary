@@ -33,7 +33,8 @@ const { runClaude } = await import("#lib/server/claude/client.ts");
 
 const usage = { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
 const config = (patch: Partial<ClaudeConfig> = {}): ClaudeConfig => ({ ...NODE_DEFAULTS.claude.config, ...patch });
-const run = (config: ClaudeConfig) => runClaude(config, "question", "", () => {}, new AbortController().signal);
+const run = (config: ClaudeConfig) =>
+  runClaude({ config, prompt: "question", system: "", onText: () => {}, signal: new AbortController().signal });
 
 beforeEach(() => {
   requests.length = 0;

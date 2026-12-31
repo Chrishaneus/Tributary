@@ -54,13 +54,13 @@ describe("OpenAI-compatible providers", () => {
         "[DONE]",
       ]);
     const deltas: string[] = [];
-    const result = await runClaude(
-      claude({ model: "llama3.3" }),
-      "Say hello",
-      "Be brief.",
-      (d) => deltas.push(d),
-      signal(),
-    );
+    const result = await runClaude({
+      config: claude({ model: "llama3.3" }),
+      prompt: "Say hello",
+      system: "Be brief.",
+      onText: (d) => deltas.push(d),
+      signal: signal(),
+    });
     expect(deltas).toEqual(["Hel", "lo"]);
     expect(result).toMatchObject({
       text: "Hello",
@@ -89,13 +89,13 @@ describe("OpenAI-compatible providers", () => {
       additionalProperties: false,
     };
 
-    const result = await runClaude(
-      claude({ provider: "openai", model: "gpt-5", outputFormat: "json", jsonSchema: JSON.stringify(schema) }),
-      "Triage this",
-      "",
-      () => {},
-      signal(),
-    );
+    const result = await runClaude({
+      config: claude({ provider: "openai", model: "gpt-5", outputFormat: "json", jsonSchema: JSON.stringify(schema) }),
+      prompt: "Triage this",
+      system: "",
+      onText: () => {},
+      signal: signal(),
+    });
 
     expect(JSON.parse(result.text)).toEqual({ urgency: "urgent" });
     expect(net.calls[0].headers.authorization).toBe("Bearer sk-test");
@@ -180,7 +180,13 @@ describe("OpenAI-compatible providers", () => {
 
   it("explains a refused request, and treats an unknown model as unavailable for the fallback", async () => {
     net.routes[CHAT] = () => reply({ error: { message: 'model "nope" not found' } }, 404);
-    const err = await runClaude(claude({ model: "nope" }), "q", "", () => {}, signal()).catch((e) => e);
+    const err = await runClaude({
+      config: claude({ model: "nope" }),
+      prompt: "q",
+      system: "",
+      onText: () => {},
+      signal: signal(),
+    }).catch((e) => e);
     expect(err.message).toBe(
       'ollama refused the request (404): model "nope" not found The model may not exist on this provider.',
     );

@@ -41,7 +41,13 @@ describe("Gemini", () => {
       ]);
     const config: ClaudeConfig = { ...NODE_DEFAULTS.claude.config, provider: "gemini", model: "" };
     // The node's empty model means the provider's default, which execute-node fills in.
-    const result = await runClaude({ ...config, model: "gemini-2.5-flash" }, "Greet", "In French.", () => {}, signal());
+    const result = await runClaude({
+      config: { ...config, model: "gemini-2.5-flash" },
+      prompt: "Greet",
+      system: "In French.",
+      onText: () => {},
+      signal: signal(),
+    });
     expect(result).toMatchObject({
       text: "Bonjour!",
       meta: { inputTokens: 8, outputTokens: 7, providerKind: "gemini" },
@@ -65,7 +71,7 @@ describe("Gemini", () => {
       jsonSchema: JSON.stringify(schema),
     };
 
-    await runClaude(config, "q", "", () => {}, signal());
+    await runClaude({ config, prompt: "q", system: "", onText: () => {}, signal: signal() });
     expect(net.calls[0].json).toMatchObject({
       generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema },
     });

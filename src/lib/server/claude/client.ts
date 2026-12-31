@@ -43,20 +43,27 @@ const providerMeta = (provider: ProviderConfig) => ({ provider: provider.id, pro
  * Adaptive thinking is on; how much the model thinks is set by `effort`. Other model makers' providers
  * get the prompt, system prompt, max tokens and JSON schema only.
  */
-export async function runClaude(
-  config: ClaudeConfig,
-  prompt: string,
-  system: string,
-  onText: (delta: string) => void,
-  signal: AbortSignal,
-  onThinking: (delta: string) => void = () => {},
-): Promise<ClaudeResult> {
+export async function runClaude({
+  config,
+  prompt,
+  system,
+  onText,
+  signal,
+  onThinking = () => {},
+}: {
+  config: ClaudeConfig;
+  prompt: string;
+  system: string;
+  onText: (delta: string) => void;
+  signal: AbortSignal;
+  onThinking?: (delta: string) => void;
+}): Promise<ClaudeResult> {
   const schema = config.outputFormat === "json" ? parseSchemaOrThrow(config.jsonSchema) : undefined;
   const provider = await resolveProvider(config.provider);
   const step: ClaudeStep = { config, prompt, system, schema, onText, onThinking, signal };
 
   if (MOCK_CLAUDE) {
-    const result = await runMock(config, prompt, schema, onText, onThinking, signal);
+    const result = await runMock({ config, prompt, schema, onText, onThinking, signal });
     return provider.kind === "anthropic" ? result : { ...result, meta: { ...result.meta, ...providerMeta(provider) } };
   }
 

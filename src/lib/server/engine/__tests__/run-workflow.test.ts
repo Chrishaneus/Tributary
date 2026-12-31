@@ -7,9 +7,11 @@ import { apiError } from "#lib/testing/claude-errors.ts";
 const runClaude = vi.hoisted(() => vi.fn());
 vi.mock("#lib/server/claude/client.ts", () => ({ runClaude }));
 
+type ClaudeCall = Parameters<typeof import("#lib/server/claude/client.ts").runClaude>[0];
+
 beforeEach(() => {
   runClaude.mockReset();
-  runClaude.mockImplementation(async (_cfg, prompt: string, _system, onText: (t: string) => void) => {
+  runClaude.mockImplementation(async ({ prompt, onText }: ClaudeCall) => {
     onText(`echo:${prompt}`);
     return { text: `echo:${prompt}`, meta: { outputTokens: 1 } };
   });
@@ -211,8 +213,8 @@ describe("runWorkflow", () => {
 
     await runWorkflow(workflow, "hi", r.emit, signal());
     expect(runClaude).toHaveBeenCalledOnce();
-    expect(runClaude.mock.calls[0][1]).toBe("Say hi");
-    expect(runClaude.mock.calls[0][2]).toBe("Be hi");
+    expect(runClaude.mock.calls[0][0].prompt).toBe("Say hi");
+    expect(runClaude.mock.calls[0][0].system).toBe("Be hi");
     expect(r.events).toContainEqual({ type: "node-delta", nodeId: "c", text: "echo:Say hi" });
     expect(r.end().outputs.o).toBe("echo:Say hi");
   });
@@ -302,8 +304,8 @@ describe("JSON output and JSON field conditions", () => {
 });
 
 it("streams Claude's thinking summary as node-thinking events", async () => {
-  runClaude.mockImplementationOnce(async (_c, _p, _s, onText, _signal, onThinking) => {
-    onThinking("pondering");
+  runClaude.mockImplementationOnce(async ({ onText, onThinking }: ClaudeCall) => {
+    onThinking?.("pondering");
     onText("answer");
     return { text: "answer", meta: {} };
   });
@@ -327,7 +329,7 @@ describe("parallel branches", () => {
 
   it("runs independent branches at the same time and waits for both before joining", async () => {
     const order: string[] = [];
-    runClaude.mockImplementation(async (config, prompt: string) => {
+    runClaude.mockImplementation(async ({ prompt }: ClaudeCall) => {
       order.push(`start ${prompt}`);
       await new Promise((r) => setTimeout(r, 20));
       order.push(`end ${prompt}`);
@@ -344,7 +346,7 @@ describe("parallel branches", () => {
   });
 
   it("cancels the other branch when one fails", async () => {
-    runClaude.mockImplementation(async (config, prompt: string, _s, _t, sig: AbortSignal) => {
+    runClaude.mockImplementation(async ({ prompt, signal: sig }: ClaudeCall) => {
       if (prompt === "fail") throw new Error("branch failed");
       await new Promise((_, reject) => sig.addEventListener("abort", () => reject(new Error("aborted"))));
     });
@@ -398,7 +400,7 @@ describe("retries and timeouts", () => {
   it("stops an attempt that runs past the timeout", async () => {
     vi.useFakeTimers();
     runClaude.mockImplementation(
-      (_c, _p, _s, _t, sig: AbortSignal) =>
+      ({ signal: sig }: ClaudeCall) =>
         new Promise((_, reject) => sig.addEventListener("abort", () => reject(new Error("aborted")))),
     );
 
@@ -415,7 +417,7 @@ describe("retries and timeouts", () => {
 
 describe("run once per item", () => {
   it("runs a node for each list item, keeps their order, and outputs a JSON list", async () => {
-    runClaude.mockImplementation(async (_c, prompt: string) => {
+    runClaude.mockImplementation(async ({ prompt }: ClaudeCall) => {
       await new Promise((r) => setTimeout(r, prompt.includes("a") ? 15 : 1));
       return { text: prompt.toUpperCase(), meta: { model: "claude-opus-5-5", inputTokens: 2, outputTokens: 3 } };
     });
@@ -439,7 +441,7 @@ describe("run once per item", () => {
   });
 
   it("puts JSON replies into the list as objects", async () => {
-    runClaude.mockImplementation(async (_c, prompt: string) => ({ text: JSON.stringify({ p: prompt }), meta: {} }));
+    runClaude.mockImplementation(async ({ prompt }: ClaudeCall) => ({ text: JSON.stringify({ p: prompt }), meta: {} }));
     const r = recorder();
     const workflow = makeWorkflow(
       [
@@ -462,7 +464,7 @@ describe("run once per item", () => {
   it("stops the other items when one fails, also when the node has an error branch", async () => {
     const started: string[] = [];
     const stopped: string[] = [];
-    runClaude.mockImplementation(async (_c, prompt: string, _s, _t, signal: AbortSignal) => {
+    runClaude.mockImplementation(async ({ prompt, signal }: ClaudeCall) => {
       started.push(prompt);
       if (prompt === "bad") throw new Error("item failed");
 
@@ -519,7 +521,7 @@ it("reports each node's input when it starts", async () => {
 });
 
 describe("model choice", () => {
-  const modelsUsed = () => runClaude.mock.calls.map(([config]) => (config as { model: string }).model);
+  const modelsUsed = () => runClaude.mock.calls.map(([call]) => call.config.model);
 
   it("uses a node's own model, else the workflow's default, else the server's", async () => {
     const nodes = [
@@ -548,7 +550,7 @@ describe("fallback model", () => {
   const overloaded = () => apiError(529, "overloaded_error", "Overloaded");
 
   it("runs the node on its fallback model when its model is overloaded", async () => {
-    runClaude.mockImplementation(async (config: { model: string }, prompt: string) => {
+    runClaude.mockImplementation(async ({ config, prompt }: ClaudeCall) => {
       if (config.model === "claude-opus-5-5") throw overloaded();
       return { text: `${config.model}:${prompt}`, meta: { model: config.model } };
     });
@@ -578,7 +580,7 @@ describe("fallback model", () => {
   });
 
   it("uses the fallback only after the node's own retries", async () => {
-    runClaude.mockImplementation(async (config: { model: string }) => {
+    runClaude.mockImplementation(async ({ config }: ClaudeCall) => {
       if (config.model === "claude-opus-5-5") throw overloaded();
       return { text: "ok", meta: {} };
     });
@@ -597,7 +599,7 @@ describe("fallback model", () => {
     await vi.runAllTimersAsync();
     await done;
     vi.useRealTimers();
-    expect(runClaude.mock.calls.map(([config]) => (config as { model: string }).model)).toEqual([
+    expect(runClaude.mock.calls.map(([call]) => call.config.model)).toEqual([
       "claude-opus-5-5",
       "claude-opus-5-5",
       "claude-haiku-5-5",
@@ -618,7 +620,7 @@ describe("fallback model", () => {
   });
 
   it("works for a node on the workflow's default model", async () => {
-    runClaude.mockImplementation(async (config: { model: string }) => {
+    runClaude.mockImplementation(async ({ config }: ClaudeCall) => {
       if (config.model === "claude-gone-1") throw apiError(404, "not_found_error", "model: claude-gone-1");
       return { text: config.model, meta: {} };
     });

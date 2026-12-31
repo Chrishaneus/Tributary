@@ -374,7 +374,7 @@ async function ask(
     maxTokens: 32_000,
   };
 
-  return runClaude(config, prompt, system, onText, signal);
+  return runClaude({ config, prompt, system, onText, signal });
 }
 
 const addUsage = (a: Record<string, unknown>, b: Record<string, unknown>) => ({

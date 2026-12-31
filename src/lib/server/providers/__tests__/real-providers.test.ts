@@ -26,13 +26,13 @@ describe.skipIf(!optedIn || !chosen.length)("real providers", () => {
     "%s answers a Claude node",
     async (_id, p) => {
       const model = p.kind === "openai" || p.kind === "gemini" ? (p.defaultModel ?? "") : "claude-haiku-5-5";
-      const result = await runClaude(
-        { ...NODE_DEFAULTS.claude.config, provider: p.id, model, effort: "low", maxTokens: 1024 },
-        "Reply with the single word PONG.",
-        "",
-        () => {},
-        AbortSignal.timeout(120_000),
-      );
+      const result = await runClaude({
+        config: { ...NODE_DEFAULTS.claude.config, provider: p.id, model, effort: "low", maxTokens: 1024 },
+        prompt: "Reply with the single word PONG.",
+        system: "",
+        onText: () => {},
+        signal: AbortSignal.timeout(120_000),
+      });
 
       expect(result.text).toMatch(/pong/i);
       expect(result.meta.provider).toBe(p.id);

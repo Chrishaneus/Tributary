@@ -53,7 +53,7 @@ describe("Claude nodes on a cloud provider", () => {
   it("sends Bedrock's model id, without server-side fallbacks, and records the provider", async () => {
     replies.push(answer("anthropic.claude-opus-5-5"));
     const config: ClaudeConfig = { ...NODE_DEFAULTS.claude.config, provider: "aws", model: "claude-opus-5-5" };
-    const result = await runClaude(config, "question", "", () => {}, signal());
+    const result = await runClaude({ config, prompt: "question", system: "", onText: () => {}, signal: signal() });
 
     expect(requests[0].model).toBe("anthropic.claude-opus-5-5");
     expect(requests[0]).not.toHaveProperty("fallbacks");
@@ -70,11 +70,11 @@ describe("Claude nodes on a cloud provider", () => {
       webSearch: true,
     };
 
-    await runClaude(config, "question", "", () => {}, signal());
+    await runClaude({ config, prompt: "question", system: "", onText: () => {}, signal: signal() });
     expect(requests[0].tools).toEqual([{ type: "web_search_20250305", name: "web_search", max_uses: 5 }]);
-    await expect(runClaude({ ...config, webFetch: true }, "q", "", () => {}, signal())).rejects.toThrow(
-      "Web fetch isn't available on this provider",
-    );
+    await expect(
+      runClaude({ config: { ...config, webFetch: true }, prompt: "q", system: "", onText: () => {}, signal: signal() }),
+    ).rejects.toThrow("Web fetch isn't available on this provider");
   });
 
   it("runs an Agent on the cloud too", async () => {
@@ -97,6 +97,8 @@ describe("Claude nodes on a cloud provider", () => {
 
   it("says when a node's provider isn't set up any more", async () => {
     const config: ClaudeConfig = { ...NODE_DEFAULTS.claude.config, provider: "gone" };
-    await expect(runClaude(config, "q", "", () => {}, signal())).rejects.toThrow('The provider "gone" isn\'t set up.');
+    await expect(runClaude({ config, prompt: "q", system: "", onText: () => {}, signal: signal() })).rejects.toThrow(
+      'The provider "gone" isn\'t set up.',
+    );
   });
 });

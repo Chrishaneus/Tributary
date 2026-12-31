@@ -43,8 +43,8 @@ export async function classify(
   ].join("\n");
 
   const system = instructions.trim() ? `${SYSTEM}\n\n${instructions.trim()}` : SYSTEM;
-  const result = await runClaude(
-    {
+  const result = await runClaude({
+    config: {
       provider: config.provider,
       model: config.model,
       fallbackModel: "",
@@ -63,9 +63,9 @@ export async function classify(
     },
     prompt,
     system,
-    () => {},
+    onText: () => {},
     signal,
-  );
+  });
 
   let answer: {
     category?: unknown;

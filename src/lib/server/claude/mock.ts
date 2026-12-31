@@ -28,14 +28,21 @@ function sampleFor(schema: unknown): unknown {
 }
 
 /** Fake Claude for demos and tests: streams a short reply that quotes the prompt, or sample JSON. */
-export async function runMock(
-  config: ClaudeConfig,
-  prompt: string,
-  schema: Record<string, unknown> | undefined,
-  onText: (delta: string) => void,
-  onThinking: (delta: string) => void,
-  signal: AbortSignal,
-): Promise<ClaudeResult> {
+export async function runMock({
+  config,
+  prompt,
+  schema,
+  onText,
+  onThinking,
+  signal,
+}: {
+  config: ClaudeConfig;
+  prompt: string;
+  schema?: Record<string, unknown>;
+  onText: (delta: string) => void;
+  onThinking: (delta: string) => void;
+  signal: AbortSignal;
+}): Promise<ClaudeResult> {
   if (config.showThinking) onThinking("Mock thinking: reading the prompt and planning a short reply.");
   const text = schema ? JSON.stringify(sampleFor(schema)) : `[mock ${config.model}] ${prompt.slice(0, 200)}`;
   for (const word of text.split(/(?<= )/)) {

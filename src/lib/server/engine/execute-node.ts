@@ -178,14 +178,14 @@ async function runClaudeNode(config: ClaudeConfig, run: NodeRun): Promise<NodeRe
   const prompt = fill(config.prompt);
   if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
 
-  const result = await runClaude(
-    settings,
+  const result = await runClaude({
+    config: settings,
     prompt,
-    fill(config.system),
-    onDelta("node-delta"),
+    system: fill(config.system),
+    onText: onDelta("node-delta"),
     signal,
-    onDelta("node-thinking"),
-  );
+    onThinking: onDelta("node-thinking"),
+  });
 
   return { output: result.text, meta: result.meta };
 }
