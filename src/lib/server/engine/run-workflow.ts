@@ -4,7 +4,8 @@ import { executeForEach, runsPerItem } from "#lib/server/engine/for-each.ts";
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
 import type { Emit, NodeInput, NodeResult, RunContext } from "#lib/server/engine/types.ts";
 import { topologicalOrder } from "#lib/common/graph.ts";
-import { previewOf, type RunEvent, type Workflow, type WorkflowEdge, type WorkflowNode } from "#lib/common/types.ts";
+import type { RunEvent, Workflow, WorkflowEdge, WorkflowNode } from "#lib/common/types.ts";
+import { previewOf } from "#lib/common/run-records.ts";
 import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
 import { hideSecretsIn, secretHider } from "#lib/server/security/hide-secrets.ts";
 

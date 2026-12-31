@@ -3,7 +3,7 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { api } from "#lib/client/api.ts";
   import type { RunSummary } from "#lib/common/types.ts";
-  import { MAX_RUNS_PER_WORKFLOW } from "#lib/common/types/runs.ts";
+  import { MAX_RUNS_PER_WORKFLOW } from "#lib/common/run-records.ts";
 
   interface Props {
     workflowId: string;

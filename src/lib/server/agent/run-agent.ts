@@ -1,7 +1,8 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import Anthropic from "@anthropic-ai/sdk";
 import { MOCK_CLAUDE } from "$app/env/private";
-import { toolCallRecord, type AgentConfig, type ToolCallRecord } from "#lib/common/types.ts";
+import type { AgentConfig, ToolCallRecord } from "#lib/common/types.ts";
+import { toolCallRecord } from "#lib/common/run-records.ts";
 import { runAgentWithClaudeLogin } from "#lib/server/agent/run-agent-login.ts";
 import { runToolCall, toolsFor, type AgentTool, type ToolContext } from "#lib/server/agent/tools.ts";
 import { CREDENTIALS_HINT } from "#lib/server/claude/errors.ts";

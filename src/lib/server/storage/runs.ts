@@ -1,5 +1,5 @@
 import { ERROR_BRANCH } from "#lib/common/branches.ts";
-import { MAX_RUNS_PER_WORKFLOW } from "#lib/common/types/runs.ts";
+import { MAX_RUNS_PER_WORKFLOW } from "#lib/common/run-records.ts";
 import type { RunEvent, RunRecord, RunSummary, RunTrigger, Workflow } from "#lib/common/types.ts";
 import { historyDb, insertRun } from "#lib/server/storage/history-db.ts";
 
