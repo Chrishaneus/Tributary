@@ -45,6 +45,10 @@ export default ts.config(
           selector: "IfStatement > :not(BlockStatement, IfStatement).alternate",
           message: "Put braces around both sides of an if with an else.",
         },
+        {
+          selector: "MemberExpression[computed=true][object.name=/^(m|match)$/][property.type='Literal']",
+          message: "Name a regex's groups: destructure the match, as in `const [, kind, id] = match`.",
+        },
       ],
     },
   },

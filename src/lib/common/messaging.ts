@@ -48,9 +48,10 @@ function teamsLink(raw: string): { kind: string; id: string; rest: string[]; par
   } catch {
     return null;
   }
-  const match = url.pathname.match(/^\/l\/(channel|chat|message)\/([^/]+)\/?(.*)$/);
+  const match = /^\/l\/(channel|chat|message)\/([^/]+)\/?(.*)$/.exec(url.pathname);
   if (!match) return null;
-  return { kind: match[1], id: decodeURIComponent(match[2]), rest: match[3].split("/"), params: url.searchParams };
+  const [, kind, id, rest] = match;
+  return { kind, id: decodeURIComponent(id), rest: rest.split("/"), params: url.searchParams };
 }
 
 /** A Teams channel from its link ("Get link to channel"), a message's link in it, or "<team id>/<channel id>". */

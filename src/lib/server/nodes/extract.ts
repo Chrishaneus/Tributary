@@ -25,10 +25,10 @@ export function extractMatches(config: ExtractConfig, input: string): NodeResult
   }
 
   const found: string[] = [];
-  for (const match of input.matchAll(pattern)) {
+  for (const [whole, group] of input.matchAll(pattern)) {
     // An empty match would otherwise repeat forever at the same spot.
-    if (match[0] === "") continue;
-    found.push(match[1] ?? match[0]);
+    if (whole === "") continue;
+    found.push(group ?? whole);
     if (found.length >= MAX_MATCHES) break;
   }
   const items = config.unique ? [...new Set(found)] : found;

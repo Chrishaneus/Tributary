@@ -60,14 +60,15 @@ export function fakeNetwork() {
         }
       }
       state.calls.push(call);
-      const match = Object.entries(state.routes)
+      const route = Object.entries(state.routes)
         .filter(([pattern]) => {
           const [method, prefix] = pattern.includes(" ") ? pattern.split(" ") : [undefined, pattern];
           return (!method || method === call.method) && call.url.startsWith(prefix);
         })
         .sort(([a], [b]) => b.length - a.length)[0];
-      if (!match) throw new Error(`No fake answer for ${call.method} ${call.url}`);
-      return match[1](call);
+      if (!route) throw new Error(`No fake answer for ${call.method} ${call.url}`);
+      const [, answer] = route;
+      return answer(call);
     });
   });
   afterEach(async () => {

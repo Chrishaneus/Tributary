@@ -106,7 +106,7 @@ async function send(c: AwsConfig, call: Call, signal: AbortSignal, policy: NetPo
 
 /** The text of every <tag> in a block of XML, with entities decoded. */
 function xmlValues(xml: string, tag: string): string[] {
-  return [...xml.matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, "g"))].map((m) => decodeXml(m[1]));
+  return [...xml.matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, "g"))].map(([, value]) => decodeXml(value));
 }
 const decodeXml = (text: string) =>
   text
@@ -158,18 +158,20 @@ export async function runAws(
       const params = new URLSearchParams({ "list-type": "2", delimiter: "/", "max-keys": String(MAX_LIST), prefix });
       const res = await send(c, { service: "s3", method: "GET", url: bucketUrl(c, `?${params}`) }, signal, policy);
       const xml = await res.text();
-      const folders = [...xml.matchAll(/<CommonPrefixes>([\s\S]*?)<\/CommonPrefixes>/g)].map((m): ListEntry => ({
-        name: xmlValues(m[1], "Prefix")[0].slice(prefix.length),
-        type: "folder",
-        size: null,
-        modified: null,
-      }));
+      const folders = [...xml.matchAll(/<CommonPrefixes>([\s\S]*?)<\/CommonPrefixes>/g)].map(
+        ([, block]): ListEntry => ({
+          name: xmlValues(block, "Prefix")[0].slice(prefix.length),
+          type: "folder",
+          size: null,
+          modified: null,
+        }),
+      );
       const files = [...xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)]
-        .map((m): ListEntry => ({
-          name: xmlValues(m[1], "Key")[0].slice(prefix.length),
+        .map(([, block]): ListEntry => ({
+          name: xmlValues(block, "Key")[0].slice(prefix.length),
           type: "file",
-          size: Number(xmlValues(m[1], "Size")[0]),
-          modified: xmlValues(m[1], "LastModified")[0],
+          size: Number(xmlValues(block, "Size")[0]),
+          modified: xmlValues(block, "LastModified")[0],
         }))
         .filter((f) => f.name !== "");
       const items = sortEntries([...folders, ...files]);

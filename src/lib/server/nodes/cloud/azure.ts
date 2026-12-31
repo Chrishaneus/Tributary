@@ -224,18 +224,18 @@ export async function runAzure(
       const xml = await res.text();
       const value = (block: string, tag: string) =>
         decodeXml(block.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1] ?? "");
-      const folders = [...xml.matchAll(/<BlobPrefix>([\s\S]*?)<\/BlobPrefix>/g)].map((m): ListEntry => ({
-        name: value(m[1], "Name").slice(prefix.length),
+      const folders = [...xml.matchAll(/<BlobPrefix>([\s\S]*?)<\/BlobPrefix>/g)].map(([, block]): ListEntry => ({
+        name: value(block, "Name").slice(prefix.length),
         type: "folder",
         size: null,
         modified: null,
       }));
       const files = [...xml.matchAll(/<Blob>([\s\S]*?)<\/Blob>/g)]
-        .map((m): ListEntry => ({
-          name: value(m[1], "Name").slice(prefix.length),
+        .map(([, block]): ListEntry => ({
+          name: value(block, "Name").slice(prefix.length),
           type: "file",
-          size: Number(value(m[1], "Content-Length")),
-          modified: new Date(value(m[1], "Last-Modified")).toISOString(),
+          size: Number(value(block, "Content-Length")),
+          modified: new Date(value(block, "Last-Modified")).toISOString(),
         }))
         .filter((f) => f.name !== "");
       const items = sortEntries([...folders, ...files]);

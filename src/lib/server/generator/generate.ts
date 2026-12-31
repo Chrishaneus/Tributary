@@ -165,7 +165,7 @@ function secretsUsed(workflow: Workflow): string[] {
     for (const [key, value] of Object.entries(node.data.config as unknown as Record<string, unknown>)) {
       if (typeof value !== "string") continue;
       if (/Secret$/.test(key) && value.trim()) names.add(value.trim());
-      for (const m of value.matchAll(/\{\{\s*secret\.([A-Za-z0-9_]+)\s*\}\}/g)) names.add(m[1]);
+      for (const [, name] of value.matchAll(/\{\{\s*secret\.([A-Za-z0-9_]+)\s*\}\}/g)) names.add(name);
     }
   }
   return [...names].sort();

@@ -26,10 +26,10 @@ function formsOf(value: string): string[] {
   } catch {
     // Not a URL.
   }
-  for (const match of value.matchAll(CONNECTION_STRING_KEYS)) {
-    add(match[1].trim());
+  for (const [, key] of value.matchAll(CONNECTION_STRING_KEYS)) {
+    add(key.trim());
     // A SAS token's signature, which is what a server would quote.
-    const sig = new URLSearchParams(match[1].trim().replace(/^\?/, "")).get("sig");
+    const sig = new URLSearchParams(key.trim().replace(/^\?/, "")).get("sig");
     if (sig) add(sig);
   }
   if (value.trim().startsWith("{")) {

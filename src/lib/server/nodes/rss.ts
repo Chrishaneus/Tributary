@@ -27,7 +27,7 @@ function textOf(raw: string): string {
 
 /** Atom links: prefer rel="alternate" (the page), else the first link. */
 function atomLink(entry: string): string {
-  const links = [...entry.matchAll(/<link\b([^>]*?)\/?>/gi)].map((m) => m[1]);
+  const links = [...entry.matchAll(/<link\b([^>]*?)\/?>/gi)].map(([, attributes]) => attributes);
   const pick = links.find((l) => /rel=["']alternate["']/i.test(l)) ?? links.find((l) => !/rel=/i.test(l)) ?? links[0];
   return decodeEntities(pick?.match(/href=["']([^"']+)["']/i)?.[1] ?? "");
 }
@@ -36,7 +36,7 @@ function atomLink(entry: string): string {
 export function parseFeed(xml: string, limit: number): { title: string; items: FeedItem[] } {
   const isAtom = /<feed[\s>]/i.test(xml) && !/<rss[\s>]/i.test(xml);
   const pattern = isAtom ? /<entry\b[\s\S]*?<\/entry>/gi : /<item\b[\s\S]*?<\/item>/gi;
-  const blocks = [...xml.matchAll(pattern)].map((m) => m[0]);
+  const blocks = [...xml.matchAll(pattern)].map(([block]) => block);
   if (blocks.length === 0 && !/<(rss|feed|rdf:RDF)[\s>]/i.test(xml)) {
     throw new Error("That address didn't return an RSS or Atom feed.");
   }

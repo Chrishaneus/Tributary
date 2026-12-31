@@ -15,9 +15,9 @@ import {
 /** A task or revision as T12 / D34. A bare number counts as `defaultPrefix`. */
 export function objectName(value: string, defaultPrefix: "T" | "D" | null, what: string): string {
   const v = need(value, what);
-  const match = /^([TD])?(\d+)$/i.exec(v);
-  const prefix = match?.[1]?.toUpperCase() ?? defaultPrefix;
-  if (!match || !prefix) {
+  const [, letter, number] = /^([TD])?(\d+)$/i.exec(v) ?? [];
+  const prefix = letter?.toUpperCase() ?? defaultPrefix;
+  if (!number || !prefix) {
     throw new Error(
       defaultPrefix
         ? `"${v}" isn't a ${defaultPrefix === "D" ? "revision (D34)" : "task (T12)"}.`
@@ -25,7 +25,7 @@ export function objectName(value: string, defaultPrefix: "T" | "D" | null, what:
     );
   }
   if (defaultPrefix && prefix !== defaultPrefix) throw new Error(`"${v}" isn't a revision (D34).`);
-  return `${prefix}${match[2]}`;
+  return `${prefix}${number}`;
 }
 
 /**
