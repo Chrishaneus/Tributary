@@ -129,7 +129,7 @@ export async function writeProviders(next: unknown): Promise<ProvidersFile> {
   const file = providersPath();
 
   await mkdir(path.dirname(file), { recursive: true });
-  await writeFileWhole(file, JSON.stringify(value, null, 2) + "\n", { mode: 0o600 });
+  await writeFileWhole(file, JSON.stringify(value, null, 2) + "\n");
   cached = { file, value };
 
   return value;

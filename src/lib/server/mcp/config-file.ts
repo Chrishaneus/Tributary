@@ -70,7 +70,7 @@ async function writeRaw(
   raw: Json,
 ): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
-  await writeFileWhole(file, JSON.stringify(raw, null, 2) + "\n", { mode: 0o600 });
+  await writeFileWhole(file, JSON.stringify(raw, null, 2) + "\n");
   forgetLoadedServers();
 }
 

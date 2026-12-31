@@ -73,7 +73,7 @@ export class JsonMapFile<T> {
       const file = this.file();
 
       await mkdir(path.dirname(file), { recursive: true });
-      await writeFileWhole(file, JSON.stringify(all, null, 2) + "\n", { mode: 0o600 });
+      await writeFileWhole(file, JSON.stringify(all, null, 2) + "\n");
     });
 
     this.queue = next.catch(() => {});
