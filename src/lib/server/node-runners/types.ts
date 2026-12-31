@@ -1,0 +1,26 @@
+import type { ItemVars } from "#lib/server/engine/template.ts";
+import type { NodeInput, NodeResult, RunContext } from "#lib/server/engine/types.ts";
+import type { NodeConfigMap, NodeKind, WorkflowNode } from "#lib/common/types.ts";
+
+/** One node's run: what it works on, and what its run shares. */
+export interface NodeRun {
+  node: WorkflowNode;
+  input: string;
+  /** What each connected node gave, for the kinds that keep them apart. */
+  inputs: NodeInput[];
+  /** The outputs placeholders can name, with the connected inputs under their own names. */
+  outputs: Map<string, string>;
+  context: RunContext;
+  signal: AbortSignal;
+  vars?: ItemVars;
+  /** Fills in a setting's placeholders. */
+  fill: (text: string) => string;
+}
+
+/** Does the work of one node kind. */
+export type NodeRunner<K extends NodeKind> = (
+  config: NodeConfigMap[K],
+  run: NodeRun,
+) => NodeResult | Promise<NodeResult>;
+
+export type RunnersOf<Kinds extends NodeKind> = { [K in Kinds]: NodeRunner<K> };

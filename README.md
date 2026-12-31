@@ -611,7 +611,8 @@ src/
   lib/
     common/                   Used by the browser and the server
       types/                  Node, workflow and run types (import them from common/types.ts)
-      validation/             Checks a workflow before it runs (limits, node checks)
+      validation/             Checks a workflow before it runs (limits, checks every node gets)
+      node-specs/             Each node kind's placeholders, choices, abilities and checks
       node-catalog.ts         Each node kind's defaults, title, color and icon
       graph.ts, layout.ts     Run order, Tidy up layout
     client/                   Browser only
@@ -628,7 +629,8 @@ src/
       controls/               Small shared controls (Choice, Section)
       ui/                     shadcn-svelte components (generated; not linted or reformatted)
     server/                   Server only
-      engine/                 Runs workflows: scheduler, node dispatch, retries, per-item runs, templates
+      engine/                 Runs workflows: scheduler, retries, per-item runs, templates
+      node-runners/           Calls the code of each node kind with its settings filled in
       nodes/                  The work each node kind does (HTTP, Git, Browser, data, conditions)
       claude/                 Anthropic SDK client, mock mode, model list, error messages
       mcp/                    MCP servers file (and the settings page's changes to it), MCP client

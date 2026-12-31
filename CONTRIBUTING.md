@@ -133,14 +133,14 @@ These are up to you and the reviewer:
 
 ## Adding a node kind
 
-1. Add its settings type and kind name in `src/lib/common/types/nodes.ts`.
+1. Add its settings type to `src/lib/common/types/nodes.ts`, and list it in `NodeConfigMap` there. The type
+   checks then point at every table below that still misses the kind.
 2. Add its defaults, title, color and icon in `src/lib/common/node-catalog.ts`, and add it to a category in
    `PALETTE` in the same file (a test fails if a kind is missing).
-3. Put the work it does in `src/lib/server/nodes/`, and call it from `executeNode` in
-   `src/lib/server/engine/execute-node.ts`.
-4. Check its settings in `checkNodeSettings` in `src/lib/common/validation/node-checks.ts`, list text
-   fields that take placeholders in `src/lib/common/validation/templated-text.ts`, and list any
-   fixed-choice settings in `ALLOWED` in `src/lib/server/workflow-schema.ts`.
+3. Describe it in `src/lib/common/node-specs/`, in its category's file: the settings that take placeholders,
+   the ones with fixed choices, and the function that checks the settings.
+4. Put the work it does in `src/lib/server/nodes/`, and call it from its category's file in
+   `src/lib/server/node-runners/`.
 5. Add a settings component in `src/lib/components/inspector/settings/` and register it in `SETTINGS`
    in `src/lib/components/inspector/Inspector.svelte`.
 6. Add tests in `src/lib/server/nodes/__tests__/`.

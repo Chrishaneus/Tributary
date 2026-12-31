@@ -1,0 +1,112 @@
+// Runs the kinds that ask a model.
+import type { AgentConfig, ClassifyConfig, ClaudeConfig, EmbeddingsConfig } from "#lib/common/types.ts";
+import type { NodeResult } from "#lib/server/engine/types.ts";
+import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
+import { CHROMIUM_PATH } from "$app/env/private";
+import { OTHER_CATEGORY, categoryHandle } from "#lib/common/branches.ts";
+import { askPerson } from "#lib/server/node-runners/ask-person.ts";
+import { classify } from "#lib/server/nodes/classify.ts";
+import { netPolicy } from "#lib/server/security/network-policy.ts";
+import { nodeModel } from "#lib/server/claude/node-model.ts";
+import { runAgent } from "#lib/server/agent/run-agent.ts";
+import { runClaude } from "#lib/server/claude/client.ts";
+import { runEmbeddings } from "#lib/server/nodes/embeddings.ts";
+
+/** How long an Agent waits for a person to approve one of its MCP tool calls. */
+const AGENT_APPROVAL_MINUTES = 60;
+
+/** An AI node's settings with the model it runs on, which may come from the input or the defaults. */
+async function withModel<
+  Config extends {
+    model: string;
+    provider: string;
+  },
+>(config: Config, run: NodeRun) {
+  const { input, context, vars } = run;
+  return {
+    ...config,
+    model: await nodeModel({ model: config.model, context, input, vars, providerId: config.provider }),
+  };
+}
+
+async function runClassifyNode(config: ClassifyConfig, run: NodeRun): Promise<NodeResult> {
+  const { input, signal, fill } = run;
+  const settings = await withModel(config, run);
+  const { category, reason, meta } = await classify({
+    config: settings,
+    text: fill(config.text),
+    instructions: fill(config.instructions),
+    signal,
+  });
+  const branch = category === OTHER_CATEGORY ? OTHER_CATEGORY : categoryHandle(category);
+  return { output: input, meta: { ...meta, category, reason, branch }, branch };
+}
+
+async function runAgentNode(config: AgentConfig, run: NodeRun): Promise<NodeResult> {
+  const { node, context, signal, vars, fill } = run;
+  const settings = await withModel(config, run);
+  const result = await runAgent({
+    config: settings,
+    task: fill(config.task),
+    system: fill(config.system),
+    context: {
+      signal,
+      policy: netPolicy(),
+      chromiumPath: CHROMIUM_PATH,
+      askApproval: async (message) => {
+        const decision = await askPerson(run, message, AGENT_APPROVAL_MINUTES);
+        context.emit({ type: "node-progress", nodeId: node.id, text: decision.approved ? "approved" : "rejected" });
+        return decision;
+      },
+    },
+    callbacks: {
+      onText: (text) => (vars ? undefined : context.emit({ type: "node-delta", nodeId: node.id, text })),
+      onProgress: (text) => context.emit({ type: "node-progress", nodeId: node.id, text }),
+      onToolCall: (call) => context.emit({ type: "node-tool-call", nodeId: node.id, call }),
+    },
+  });
+
+  return { output: result.text, meta: result.meta };
+}
+
+async function runClaudeNode(config: ClaudeConfig, run: NodeRun): Promise<NodeResult> {
+  const { node, context, signal, vars, fill } = run;
+  // In "once per item" mode, partial text from several items would interleave, so it isn't streamed.
+  const onDelta = (type: "node-delta" | "node-thinking") => (text: string) =>
+    vars ? undefined : context.emit({ type, nodeId: node.id, text });
+  const settings = await withModel(config, run);
+  const prompt = fill(config.prompt);
+  if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");
+
+  const result = await runClaude({
+    config: settings,
+    prompt,
+    system: fill(config.system),
+    onText: onDelta("node-delta"),
+    signal,
+    onThinking: onDelta("node-thinking"),
+  });
+
+  return { output: result.text, meta: result.meta };
+}
+
+async function runEmbeddingsNode(config: EmbeddingsConfig, run: NodeRun): Promise<NodeResult> {
+  const { signal, fill } = run;
+  const result = await runEmbeddings(
+    config,
+    {
+      query: fill(config.query),
+      items: fill(config.items),
+    },
+    signal,
+  );
+
+  return { output: result.text, meta: result.meta };
+}
+
+export const aiRunners: RunnersOf<"claude" | "agent" | "classify" | "embeddings"> = {
+  claude: runClaudeNode,
+  agent: runAgentNode,
+  classify: runClassifyNode,
+  embeddings: runEmbeddingsNode,
+};
