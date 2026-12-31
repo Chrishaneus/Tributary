@@ -6,23 +6,9 @@ import {
   sameContent,
   savedSinceDraft,
 } from "#lib/client/editor/drafts.ts";
+import { memoryStorage } from "#lib/client/editor/__tests__/memory-storage.ts";
 import { starterWorkflow } from "#lib/client/workflow-factory.ts";
 import type { Workflow } from "#lib/common/types.ts";
-
-/** A Storage backed by a Map, since tests run in Node. */
-function memoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    key: (i) => [...map.keys()][i] ?? null,
-    getItem: (k) => map.get(k) ?? null,
-    setItem: (k, v) => void map.set(k, String(v)),
-    removeItem: (k) => void map.delete(k),
-    clear: () => map.clear(),
-  };
-}
 
 function setup(start = 1_000_000) {
   let time = start;
