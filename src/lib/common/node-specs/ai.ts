@@ -1,0 +1,117 @@
+// The kinds that ask a model.
+import type { AgentConfig, ClassifyConfig, ClaudeConfig, EmbeddingsConfig } from "#lib/common/types.ts";
+import type { SpecsOf } from "#lib/common/node-specs/types.ts";
+import { MAX_AGENT_TURNS, MAX_TOKENS_LIMIT } from "#lib/common/validation/limits.ts";
+import { OTHER_CATEGORY } from "#lib/common/branches.ts";
+import { checkJsonSchema } from "#lib/common/json.ts";
+import { intInRange, required, secretName, type Report } from "#lib/common/validation/setting-checks.ts";
+
+function checkClassify(config: ClassifyConfig, at: Report): void {
+  required(config.text, "Enter what to classify.", at);
+  if (config.categories.length === 0) at("error", "Add at least one category.");
+
+  const seen = new Set<string>();
+  for (const name of config.categories) {
+    const key = name.trim().toLowerCase();
+    if (!key) {
+      at("error", "A category is empty.");
+    } else if (key === OTHER_CATEGORY) {
+      at("error", `"${OTHER_CATEGORY}" is added for you; remove it from the list.`);
+    } else if (seen.has(key)) {
+      at("error", `The category "${name}" is listed twice.`);
+    }
+
+    seen.add(key);
+  }
+}
+
+function checkAgent(config: AgentConfig, at: Report): void {
+  required(config.task, "Enter the task.", at);
+
+  if (!intInRange(config.maxTurns, 1, MAX_AGENT_TURNS)) {
+    at("error", `Allow between 1 and ${MAX_AGENT_TURNS} turns.`);
+  }
+
+  if (!intInRange(config.maxTokens, 1, MAX_TOKENS_LIMIT)) {
+    at("error", `Max tokens must be a whole number from 1 to ${MAX_TOKENS_LIMIT.toLocaleString("en")}.`);
+  }
+
+  if (
+    !config.httpTool &&
+    !config.pageTool &&
+    !config.gitTool &&
+    !config.webSearch &&
+    !config.webFetch &&
+    !config.mcpServers.length
+  ) {
+    at("warning", "No tools are switched on, so a Claude node would do the same.");
+  }
+
+  if (config.gitTool && config.phabricatorUrl.trim()) {
+    if (!/^https?:\/\//i.test(config.phabricatorUrl.trim())) {
+      at("error", "The Phabricator server's address must start with http:// or https://.");
+    }
+    required(config.phabricatorTokenSecret, "Phabricator needs a token secret (a Conduit API token).", at);
+  }
+
+  for (const secret of [config.gitTokenSecret, config.phabricatorTokenSecret]) {
+    if (secret) secretName("token", secret, at);
+  }
+}
+
+function checkClaude(config: ClaudeConfig, at: Report): void {
+  required(config.prompt, "The prompt is empty.", at);
+
+  if (!intInRange(config.maxTokens, 1, MAX_TOKENS_LIMIT)) {
+    at("error", `Max tokens must be a whole number from 1 to ${MAX_TOKENS_LIMIT.toLocaleString("en")}.`);
+  }
+
+  if (config.outputFormat === "json") {
+    if (!config.jsonSchema.trim()) {
+      at("error", "JSON output needs a JSON schema.");
+    } else {
+      for (const problem of checkJsonSchema(config.jsonSchema).problems) at("error", problem);
+    }
+  }
+}
+
+function checkEmbeddings(config: EmbeddingsConfig, at: Report): void {
+  if (!config.provider.trim()) {
+    at("error", "Choose a provider that makes embeddings: an OpenAI-compatible API or Gemini (Settings › Providers).");
+  }
+
+  required(config.query, "Enter the query to compare the items with.", at);
+  required(config.items, "Enter the items: a JSON list, or one per line.", at);
+
+  if (!intInRange(config.topK, 1, 100)) {
+    at("error", "Output between 1 and 100 items.");
+  }
+}
+
+export const aiSpecs: SpecsOf<"claude" | "agent" | "classify" | "embeddings"> = {
+  claude: {
+    hasModel: true,
+    canRetry: true,
+    canRunPerItem: true,
+    templated: ["prompt", "system", "model"],
+    choices: { effort: ["low", "medium", "high", "xhigh", "max"], outputFormat: ["text", "json"] },
+    check: checkClaude,
+  },
+  agent: {
+    hasModel: true,
+    templated: ["task", "system", "model"],
+    choices: { effort: ["low", "medium", "high", "xhigh", "max"] },
+    check: checkAgent,
+  },
+  classify: {
+    hasModel: true,
+    needsInput: true,
+    templated: ["text", "instructions", "model"],
+    choices: { effort: ["low", "medium", "high", "xhigh", "max"] },
+    check: checkClassify,
+  },
+  embeddings: {
+    templated: ["query", "items"],
+    check: checkEmbeddings,
+  },
+};

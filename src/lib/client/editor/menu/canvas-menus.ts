@@ -3,6 +3,7 @@ import { connectionCount, hasInput, outputsOf, type Alignment } from "#lib/clien
 import { count, groups, shortcut, type MenuEntry } from "#lib/client/editor/menu/types.ts";
 import type { FlowNode } from "#lib/client/flow.ts";
 import { NODE_META, PALETTE } from "#lib/common/node-catalog.ts";
+import { hasModel } from "#lib/common/node-specs/index.ts";
 import type { NodeKind, Point } from "#lib/common/types.ts";
 
 /** What the canvas menus can ask the editor to do. Each call is one undo step. */
@@ -35,9 +36,6 @@ export interface EditorCommands {
     label: string;
   }[];
 }
-
-/** Node kinds that have a model. */
-export const MODEL_KINDS: NodeKind[] = ["claude", "classify", "agent"];
 
 /** The palette as menu entries, grouped as in the sidebar, leaving out kinds `skip` rejects. */
 export function paletteEntries(pick: (kind: NodeKind) => void, skip: (kind: NodeKind) => boolean = () => false) {
@@ -150,7 +148,7 @@ export function nodeMenu({
  * shared model is marked when they all have the same one.
  */
 function selectionModelEntry(selected: FlowNode[], commands: EditorCommands): MenuEntry[] {
-  const withModel = selected.filter((n) => MODEL_KINDS.includes(n.data.kind));
+  const withModel = selected.filter((n) => hasModel(n.data));
   if (withModel.length === 0) return [];
 
   const ids = new Set(withModel.map((n) => n.id));

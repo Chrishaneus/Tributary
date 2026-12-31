@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { canRunPerItem } from "#lib/common/node-specs/index.ts";
   import { Handle, Position, useSvelteFlow, type NodeProps } from "@xyflow/svelte";
   import { branchesOf, ERROR_BRANCH, hasErrorBranch } from "#lib/common/branches.ts";
   import { NODE_META } from "#lib/common/node-catalog.ts";
@@ -48,7 +49,7 @@
   });
 
   const subtitle = $derived.by(() => {
-    const perItem = (data.config as { forEach?: boolean }).forEach ? " · per item" : "";
+    const perItem = canRunPerItem(data) && data.config.forEach ? " · per item" : "";
     // A node on the workflow's default model shows that model, marked as the default; a node on another
     // provider than the default names it.
     if (data.kind === "claude") {

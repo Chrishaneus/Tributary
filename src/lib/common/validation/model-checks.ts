@@ -2,6 +2,7 @@
 // models that aren't offered (retired, mistyped, or from an imported workflow) or are being retired,
 // and settings the chosen model doesn't support.
 import { resolveModel, suggestReplacement, type ModelList, type ModelOption } from "#lib/common/models.ts";
+import { hasModel } from "#lib/common/node-specs/index.ts";
 import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
 import type { Issue } from "#lib/common/validation.ts";
 import type { ProviderSummary } from "#lib/common/providers.ts";
@@ -21,9 +22,6 @@ export interface ModelCheckOptions {
 }
 
 type At = (severity: Issue["severity"], message: string) => void;
-
-/** Node kinds that have a model. */
-const MODEL_KINDS = new Set(["claude", "classify", "agent"]);
 
 const hasPlaceholder = (model: string) => model.includes("{{");
 
@@ -69,7 +67,7 @@ function checkProviderSettings(node: WorkflowNode, provider: ProviderSummary, at
 /** Settings the model the node runs with doesn't support. */
 function checkSettings(node: WorkflowNode, info: ModelOption, at: At) {
   const { data } = node;
-  if (data.kind !== "claude" && data.kind !== "classify" && data.kind !== "agent") return;
+  if (!hasModel(data)) return;
 
   const c = data.config;
   if (info.efforts && !info.efforts.includes(c.effort)) {
@@ -118,15 +116,12 @@ export function checkModels(
   }
 
   for (const node of workflow.nodes) {
-    if (!MODEL_KINDS.has(node.data.kind)) continue;
+    if (!hasModel(node.data)) continue;
 
     const at: At = (severity, message) => issues.push({ nodeId: node.id, severity, message });
-    const config = node.data.config as {
-      model: string;
-      provider?: string;
-      fallbackModel?: string;
-    };
-    const providerId = config.provider?.trim() ?? "";
+    const { config } = node.data;
+    // Workflows saved by older versions may lack some settings.
+    const providerId = (config.provider ?? "").trim();
     let provider = defaultProvider;
     let list: ModelList | undefined = options.models;
     if (providerId && options.providers) {

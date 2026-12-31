@@ -4,6 +4,7 @@ import { executeNode } from "#lib/server/engine/execute-node.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import type { ItemVars } from "#lib/server/engine/template.ts";
 import type { RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
+import { canRetry, hasModel } from "#lib/common/node-specs/index.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** Wait before retry n is 1 s, 2 s, 4 s, … */
@@ -35,7 +36,7 @@ export async function executeWithRetries({
     return await withRetries({ node, input, inputs, context, signal, vars });
   } catch (err) {
     const { data } = node;
-    if (data.kind !== "claude" && data.kind !== "classify" && data.kind !== "agent") throw err;
+    if (!hasModel(data)) throw err;
 
     const fallback = data.config.fallbackModel.trim();
     if (!fallback || signal.aborted || !isModelUnavailable(err)) throw err;
@@ -75,7 +76,7 @@ async function withRetries({
   vars?: ItemVars;
 }): Promise<NodeResult> {
   const { data } = node;
-  const settings = data.kind === "claude" || data.kind === "http" || data.kind === "browser" ? data.config : undefined;
+  const settings = canRetry(data) ? data.config : undefined;
   const retries = settings?.retries ?? 0;
   const timeoutMs = (settings?.timeoutSeconds ?? 0) * 1000;
 

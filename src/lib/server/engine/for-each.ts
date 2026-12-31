@@ -1,17 +1,13 @@
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
 import type { RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
+import { canRunPerItem } from "#lib/common/node-specs/index.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
 
 /** How many list items a "once per item" node processes at the same time. */
 export const ITEM_CONCURRENCY = 3;
 
 /** Whether a node is set to run once per item of a JSON list input. */
-export function runsPerItem(node: WorkflowNode): boolean {
-  const { kind, config } = node.data;
-  return (
-    (kind === "claude" || kind === "http" || kind === "template") && Boolean((config as { forEach?: boolean }).forEach)
-  );
-}
+export const runsPerItem = ({ data }: WorkflowNode): boolean => canRunPerItem(data) && Boolean(data.config.forEach);
 
 /**
  * Runs a node once per item of its JSON list input and outputs a JSON list of the results, in order.

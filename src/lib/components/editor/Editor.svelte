@@ -21,7 +21,6 @@
     nodeMenu,
     paneMenu,
     selectionMenu,
-    MODEL_KINDS,
     type EditorCommands,
   } from "#lib/client/editor/menu/canvas-menus.ts";
   import type { NodeMenuContext } from "#lib/client/editor/menu/node-context.ts";
@@ -69,6 +68,7 @@
   import { inputNodes } from "#lib/common/graph.ts";
   import { followRenames } from "#lib/client/editor/follow-renames.ts";
   import { clearReview, setReview } from "#lib/client/state/review-notes.svelte.ts";
+  import { hasModel } from "#lib/common/node-specs/index.ts";
   import type { ReviewNote } from "#lib/common/types.ts";
   import SidePanel from "#lib/components/editor/SidePanel.svelte";
   import TopBar from "#lib/components/editor/TopBar.svelte";
@@ -482,7 +482,7 @@
     // One change to the nodes, so it's one undo step.
     setModel: (ids, model) => {
       nodes = nodes.map((n) =>
-        ids.has(n.id) && MODEL_KINDS.includes(n.data.kind)
+        ids.has(n.id) && hasModel(n.data)
           ? ({ ...n, data: { ...n.data, config: { ...n.data.config, model } } } as FlowNode)
           : n,
       );

@@ -3,7 +3,7 @@
 // so they can't drift apart. The settings and their defaults come from the node catalog; the allowed
 // values from the import checks.
 import { NODE_DEFAULTS, NODE_META, PALETTE } from "#lib/common/node-catalog.ts";
-import { ALLOWED } from "#lib/server/workflow-schema.ts";
+import { choicesOf } from "#lib/common/node-specs/index.ts";
 import { supportTriage } from "#lib/server/presets/support-triage.ts";
 import { webDigest } from "#lib/server/presets/web-digest.ts";
 import type { NodeKind, Preset, Workflow } from "#lib/common/types.ts";
@@ -174,7 +174,7 @@ function examples(short: boolean): Preset[] {
 /** One kind's entry: what it is, its settings with their defaults, and the values some settings allow. */
 function kindEntry(kind: NodeKind): string {
   const meta = NODE_META[kind];
-  const allowed = Object.entries(ALLOWED[kind] ?? {})
+  const allowed = Object.entries(choicesOf(kind))
     .map(([key, values]) => `${key}: ${values.map((v) => JSON.stringify(v)).join(" | ")}`)
     .join("; ");
   return [

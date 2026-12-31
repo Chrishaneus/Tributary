@@ -1,72 +1,10 @@
 import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import { choicesOf } from "#lib/common/node-specs/index.ts";
 import { describeSchedule } from "#lib/common/schedule.ts";
 import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/common/types.ts";
 
 /** A request body that isn't a valid workflow. The message says which field is wrong. */
 export class SchemaError extends Error {}
-
-/** Settings that only accept a fixed set of values, per node kind. */
-export const ALLOWED: Partial<Record<NodeKind, Record<string, readonly string[]>>> = {
-  claude: { effort: ["low", "medium", "high", "xhigh", "max"], outputFormat: ["text", "json"] },
-  agent: { effort: ["low", "medium", "high", "xhigh", "max"] },
-  mcp: { action: ["tool", "resource", "prompt"] },
-  http: { method: ["GET", "POST", "PUT", "DELETE"] },
-  browser: { action: ["text", "html", "selector", "links"] },
-  git: {
-    provider: ["github", "gitlab", "phabricator"],
-    action: [
-      "get-file",
-      "list-issues",
-      "get-pr",
-      "create-issue",
-      "comment",
-      "comment-pr",
-      "create-pr",
-      "update-pr",
-      "merge-pr",
-    ],
-    state: ["", "close", "reopen"],
-    mergeMethod: ["merge", "squash", "rebase"],
-  },
-  condition: { mode: ["contains", "equals", "regex", "field"] },
-  split: { mode: ["lines", "separator", "json"] },
-  merge: { mode: ["object", "list", "text"] },
-  filter: { mode: ["contains", "equals", "regex", "field"], keep: ["matching", "non-matching"] },
-  switch: { mode: ["equals", "contains"] },
-  extract: { pattern: ["emails", "urls", "numbers", "custom"] },
-  sort: { order: ["asc", "desc"], compareAs: ["auto", "text", "number", "date"] },
-  limit: { from: ["start", "end"] },
-  aggregate: { operation: ["count", "sum", "average", "min", "max", "distinct"] },
-  csv: { direction: ["parse", "format"] },
-  datetime: {
-    source: ["now", "input"],
-    shiftUnit: ["minutes", "hours", "days", "weeks", "months"],
-    format: ["iso", "date", "time", "datetime", "weekday", "unix"],
-  },
-  file: { action: ["read", "write", "append", "list"] },
-  database: { engine: ["postgres", "sqlite"] },
-  aws: { action: ["s3-get", "s3-put", "s3-list", "lambda-invoke", "sqs-send"] },
-  gcp: { action: ["gcs-get", "gcs-put", "gcs-list", "run-call", "pubsub-publish"], method: ["POST", "GET"] },
-  x: { action: ["post", "reply", "mentions"] },
-  facebook: { action: ["post", "comments"] },
-  instagram: { action: ["image", "reel", "comments"] },
-  reddit: { action: ["post", "comment", "new"], kind: ["self", "link"] },
-  linkedin: { author: ["person", "organization"], visibility: ["PUBLIC", "CONNECTIONS"] },
-  teams: {
-    via: ["webhook", "account"],
-    action: ["channel", "reply", "chat", "read-channel", "read-chat", "list"],
-    format: ["text", "html"],
-  },
-  messenger: {
-    action: ["send", "conversations"],
-    tag: ["none", "HUMAN_AGENT", "ACCOUNT_UPDATE", "CONFIRMED_EVENT_UPDATE", "POST_PURCHASE_UPDATE"],
-  },
-  whatsapp: { mode: ["text", "template"] },
-  telegram: { action: ["send", "updates"], parseMode: ["none", "MarkdownV2", "HTML"] },
-  tiktok: { privacy: ["SELF_ONLY", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "PUBLIC_TO_EVERYONE"] },
-  azure: { action: ["blob-get", "blob-put", "blob-list", "function-call", "servicebus-send"], method: ["POST", "GET"] },
-  classify: { effort: ["low", "medium", "high", "xhigh", "max"] },
-};
 
 const NODE_ID = /^[\w-]{1,80}$/;
 export const MAX_NODES = 500;
@@ -104,7 +42,7 @@ function parseConfig(kind: NodeKind, raw: unknown, field: string): WorkflowNodeD
       throw new SchemaError(`${field}.${key} must be a ${typeof fallback}.`);
     }
 
-    const allowed = ALLOWED[kind]?.[key];
+    const allowed = choicesOf(kind)[key];
     if (allowed && !allowed.includes(value as string)) {
       throw new SchemaError(`${field}.${key} must be one of: ${allowed.join(", ")}.`);
     }

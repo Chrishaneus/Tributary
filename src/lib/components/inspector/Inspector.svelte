@@ -61,6 +61,7 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { NODE_META } from "#lib/common/node-catalog.ts";
+  import { canRetry, canRunPerItem } from "#lib/common/node-specs/index.ts";
   import type { NodeConfigMap, NodeKind, WorkflowNodeData } from "#lib/common/types.ts";
 
   interface Props {
@@ -189,11 +190,11 @@
 
   <Settings {nodeId} config={data.config} {set} />
 
-  {#if data.kind === "claude" || data.kind === "http" || data.kind === "template"}
+  {#if canRunPerItem(data)}
     <PerItemSetting {nodeId} forEach={data.config.forEach ?? false} {set} />
   {/if}
 
-  {#if data.kind === "claude" || data.kind === "http" || data.kind === "browser"}
+  {#if canRetry(data)}
     <ReliabilitySettings
       {nodeId}
       retries={data.config.retries ?? 0}

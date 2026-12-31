@@ -1,54 +1,5 @@
 // Node kinds and the settings of each.
 
-export type NodeKind =
-  | "trigger"
-  | "claude"
-  | "agent"
-  | "classify"
-  | "embeddings"
-  | "http"
-  | "git"
-  | "slack"
-  | "discord"
-  | "teams"
-  | "email"
-  | "aws"
-  | "gcp"
-  | "azure"
-  | "x"
-  | "facebook"
-  | "instagram"
-  | "reddit"
-  | "linkedin"
-  | "tiktok"
-  | "telegram"
-  | "whatsapp"
-  | "viber"
-  | "messenger"
-  | "browser"
-  | "rss"
-  | "mcp"
-  | "template"
-  | "code"
-  | "condition"
-  | "switch"
-  | "approval"
-  | "call"
-  | "split"
-  | "filter"
-  | "sort"
-  | "limit"
-  | "aggregate"
-  | "csv"
-  | "datetime"
-  | "file"
-  | "database"
-  | "json"
-  | "extract"
-  | "wait"
-  | "merge"
-  | "output";
-
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
 export interface TriggerConfig {
@@ -751,6 +702,8 @@ export interface NodeConfigMap {
   filter: FilterConfig;
   output: OutputConfig;
 }
+
+export type NodeKind = keyof NodeConfigMap;
 
 /** Data of one node kind. */
 export interface NodeDataOf<K extends NodeKind> {
