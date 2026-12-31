@@ -9,7 +9,7 @@ import { getClient } from "#lib/server/claude/client-instance.ts";
 import { CLOUD_PLATFORM_SCOPE, googleToken, parseServiceAccountKey } from "#lib/server/nodes/cloud/google-auth.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
-import { DEFAULT_REFUSAL_FALLBACK, REFUSAL_FALLBACK_OFF } from "#lib/common/providers/catalog.ts";
+import { DEFAULT_REFUSAL_FALLBACK, REFUSAL_FALLBACK_OFF } from "#lib/common/constants/providers.ts";
 import type { ProviderConfig, ProviderKind } from "#lib/common/providers/types.ts";
 
 /** What this app calls on a client: the beta Messages API. */

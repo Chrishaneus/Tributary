@@ -59,7 +59,7 @@
   import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
   import MenuEntries from "#lib/components/editor/MenuEntries.svelte";
   import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
-  import { NODE_META } from "#lib/common/node-catalog.ts";
+  import { NODE_META } from "#lib/common/constants/node-catalog.ts";
   import { canRetry, canRunPerItem } from "#lib/common/node-specs/index.ts";
   import type { NodeConfigMap, NodeKind, WorkflowNodeData } from "#lib/common/types.ts";
 

@@ -5,7 +5,7 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts/connect.ts";
 import { GRAPH, metaPage } from "#lib/server/nodes/social/meta.ts";
 import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
-import { MESSENGER_TEXT_LIMIT } from "#lib/common/messaging.ts";
+import { MESSENGER_TEXT_LIMIT } from "#lib/common/constants/messaging.ts";
 import type { MessengerConfig } from "#lib/common/types.ts";
 
 /** Says what a Send API refusal means, by Graph error code and subcode. */

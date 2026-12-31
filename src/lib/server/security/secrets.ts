@@ -1,4 +1,4 @@
-import { SECRET_NAME } from "#lib/common/secret-name.ts";
+import { SECRET_NAME } from "#lib/common/constants/secrets.ts";
 import { existsSync } from "node:fs";
 
 /** Environment variables holding secrets start with this prefix: {{secret.GITHUB_TOKEN}} reads SECRET_GITHUB_TOKEN. */

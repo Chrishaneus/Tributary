@@ -1,4 +1,4 @@
-import { MAX_CALL_DEPTH } from "#lib/common/validation/limits.ts";
+import { MAX_CALL_DEPTH } from "#lib/common/constants/limits.ts";
 import { runToCompletion } from "#lib/server/engine/run-workflow.ts";
 import type { NodeResult, RunContext } from "#lib/server/engine/types.ts";
 import { loadSavedWorkflow } from "#lib/server/storage/load-workflow.ts";

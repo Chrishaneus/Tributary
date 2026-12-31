@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { HIDDEN_VALUE } from "#lib/common/mcp.ts";
+import { HIDDEN_VALUE } from "#lib/common/constants/mcp.ts";
 import {
   draftServer,
   mayChangeServers,

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import type { Workflow } from "#lib/common/types.ts";
 
 const env = vi.hoisted(() => ({

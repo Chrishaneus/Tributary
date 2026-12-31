@@ -1,8 +1,5 @@
 import type { NodeConfigMap, NodeKind } from "#lib/common/types.ts";
 
-/** The server's default model, when neither a node nor its workflow chooses one (DEFAULT_CLAUDE_MODEL overrides it). */
-export const DEFAULT_MODEL = "claude-opus-5-5";
-
 export const NODE_DEFAULTS: {
   [K in NodeKind]: {
     label: string;

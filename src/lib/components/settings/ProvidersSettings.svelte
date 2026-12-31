@@ -7,12 +7,8 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { providerProblems } from "#lib/common/providers/validation.ts";
-  import {
-    DEFAULT_REFUSAL_FALLBACK,
-    REFUSAL_FALLBACK_OFF,
-    kindName,
-    PROVIDER_KINDS,
-  } from "#lib/common/providers/catalog.ts";
+  import { kindName } from "#lib/common/providers/catalog.ts";
+  import { DEFAULT_REFUSAL_FALLBACK, REFUSAL_FALLBACK_OFF, PROVIDER_KINDS } from "#lib/common/constants/providers.ts";
   import type { ProviderConfig, ProviderKind, ProviderSummary } from "#lib/common/providers/types.ts";
 
   /**

@@ -9,7 +9,7 @@
 import type { OAuthApp, McpServerConfig } from "#lib/server/mcp/types.ts";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { MCP_SERVER_NAME } from "#lib/common/mcp.ts";
+import { MCP_SERVER_NAME } from "#lib/common/constants/mcp.ts";
 
 /** A server's name: also the first part of its tools' names in an Agent node. */
 export const SERVER_NAME = MCP_SERVER_NAME;

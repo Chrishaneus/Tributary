@@ -1,6 +1,7 @@
 import type { Graph, Alignment } from "#lib/client/editor/types.ts";
 import type { Edge } from "@xyflow/svelte";
-import { branchesOf, ERROR_BRANCH, hasErrorBranch } from "#lib/common/branches.ts";
+import { branchesOf, hasErrorBranch } from "#lib/common/branches.ts";
+import { ERROR_BRANCH } from "#lib/common/constants/branches.ts";
 import type { FlowNode } from "#lib/client/types.ts";
 import type { NodeKind, Point } from "#lib/common/types.ts";
 import { COLUMN_GAP, copyNodes, freeSpot, makeNode, pasteClip, shortId } from "#lib/client/workflow-factory.ts";

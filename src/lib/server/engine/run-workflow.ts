@@ -1,4 +1,5 @@
-import { ERROR_BRANCH, hasErrorBranch } from "#lib/common/branches.ts";
+import { hasErrorBranch } from "#lib/common/branches.ts";
+import { ERROR_BRANCH } from "#lib/common/constants/branches.ts";
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { executeForEach, runsPerItem } from "#lib/server/engine/for-each.ts";
 import { executeWithRetries } from "#lib/server/engine/retries.ts";

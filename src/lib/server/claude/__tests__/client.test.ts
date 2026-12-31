@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import type { ClaudeConfig } from "#lib/common/types.ts";
 
 // API sign-in, so these tests use the fake client below and never the Claude Code login on the machine.

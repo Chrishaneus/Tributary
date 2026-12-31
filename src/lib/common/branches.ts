@@ -1,3 +1,4 @@
+import { DEFAULT_BRANCH, OTHER_CATEGORY } from "#lib/common/constants/branches.ts";
 import type { WorkflowNodeData } from "#lib/common/types.ts";
 
 /** One output of a branching node: the handle id connections attach to, and its label on the canvas. */
@@ -8,14 +9,9 @@ export interface Branch {
 
 /** Handle id of a Switch case. Cases are identified by their value, so reordering keeps connections. */
 export const caseHandle = (value: string) => `case:${value}`;
-export const DEFAULT_BRANCH = "default";
 
-/** Handle id of a Classify category, and the branch taken when no category fits. */
+/** Handle id of a Classify category. */
 export const categoryHandle = (name: string) => `category:${name}`;
-export const OTHER_CATEGORY = "other";
-
-/** Handle id of the output a node's failure goes down when its error branch is on. */
-export const ERROR_BRANCH = "error";
 
 /** Every node but the trigger and Output can have an error branch. */
 export const hasErrorBranch = (data: WorkflowNodeData) =>

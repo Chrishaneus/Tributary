@@ -1,20 +1,7 @@
-import { isBuiltinProvider, PROVIDER_KINDS } from "#lib/common/providers/catalog.ts";
+import { PROVIDER_ID, MODEL_ID, HTTP_ADDRESS, SECRET_FIELDS, PROVIDER_KINDS } from "#lib/common/constants/providers.ts";
+import { isBuiltinProvider } from "#lib/common/providers/catalog.ts";
 import type { ProviderConfig, ProviderKind } from "#lib/common/providers/types.ts";
-import { SECRET_NAME } from "#lib/common/secret-name.ts";
-
-export const PROVIDER_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
-
-/** A model's id: Anthropic's, or a cloud's, such as "us.anthropic.claude-opus-4-8-v1:0". */
-const MODEL_ID = /^[A-Za-z0-9][\w.:@/-]*$/;
-const HTTP_ADDRESS = /^https?:\/\/\S+$/;
-
-/** The fields that name a secret, as messages call them. */
-const SECRET_FIELDS = [
-  ["apiKeySecret", "API key"],
-  ["awsAccessKeySecret", "AWS access key"],
-  ["awsSecretKeySecret", "AWS secret key"],
-  ["keySecret", "service account key"],
-] as const;
+import { SECRET_NAME } from "#lib/common/constants/secrets.ts";
 
 /** A problem list with `sentence` in it when `value` is missing, or an empty one. */
 const missing = (value: string | undefined, sentence: string): string[] => (value?.trim() ? [] : [sentence]);

@@ -1,8 +1,6 @@
+import { COLUMN_WIDTH, ROW_HEIGHT } from "#lib/common/constants/layout.ts";
 import { topologicalOrder } from "#lib/common/graph.ts";
 import type { WorkflowEdge, WorkflowNode, Point } from "#lib/common/types.ts";
-
-const COLUMN_WIDTH = 280;
-const ROW_HEIGHT = 130;
 
 /**
  * Arranges nodes left to right: each node goes one column after its furthest input, and the nodes in a

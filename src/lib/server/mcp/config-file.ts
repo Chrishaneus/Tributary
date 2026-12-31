@@ -5,7 +5,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
-import { HIDDEN_VALUE, MCP_SERVER_NAME } from "#lib/common/mcp.ts";
+import { HIDDEN_VALUE, MCP_SERVER_NAME } from "#lib/common/constants/mcp.ts";
 import type { McpOAuthApp, McpServerSettings } from "#lib/common/types.ts";
 import { configPath, forgetLoadedServers, McpConfigError, parseConfig } from "#lib/server/mcp/config.ts";
 import type { McpServerConfig } from "#lib/server/mcp/types.ts";

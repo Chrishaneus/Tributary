@@ -1,4 +1,14 @@
 // The kinds that send messages.
+import {
+  TEMPLATE_LANGUAGE,
+  MESSENGER_TEXT_LIMIT,
+  TELEGRAM_CHAT,
+  TELEGRAM_TEXT_LIMIT,
+  VIBER_BROADCAST_LIMIT,
+  VIBER_SENDER_LIMIT,
+  VIBER_TEXT_LIMIT,
+  WHATSAPP_TEXT_LIMIT,
+} from "#lib/common/constants/messaging.ts";
 import type {
   DiscordConfig,
   EmailConfig,
@@ -10,20 +20,7 @@ import type {
   WhatsAppConfig,
 } from "#lib/common/types.ts";
 import type { SpecsOf } from "#lib/common/node-specs/types.ts";
-import {
-  MESSENGER_TEXT_LIMIT,
-  TELEGRAM_CHAT,
-  TELEGRAM_TEXT_LIMIT,
-  VIBER_BROADCAST_LIMIT,
-  VIBER_SENDER_LIMIT,
-  VIBER_TEXT_LIMIT,
-  WHATSAPP_TEXT_LIMIT,
-  teamsChannel,
-  teamsChat,
-  teamsMessage,
-  viberReceivers,
-  whatsappNumber,
-} from "#lib/common/messaging.ts";
+import { teamsChannel, teamsChat, teamsMessage, viberReceivers, whatsappNumber } from "#lib/common/messaging.ts";
 import {
   wholeNumberInRange,
   required,
@@ -32,9 +29,6 @@ import {
   tooLong,
   type Report,
 } from "#lib/common/validation/setting-checks.ts";
-
-/** A WhatsApp template's language, such as en or en_US. */
-const TEMPLATE_LANGUAGE = /^[a-z]{2,3}(_[A-Z]{2})?$/;
 
 function checkEmail(config: EmailConfig, at: Report): void {
   required(config.to, "Enter at least one recipient.", at);

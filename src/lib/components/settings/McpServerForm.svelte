@@ -6,7 +6,7 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { McpServerForm } from "#lib/client/mcp-settings.ts";
-  import { HIDDEN_VALUE } from "#lib/common/mcp.ts";
+  import { HIDDEN_VALUE } from "#lib/common/constants/mcp.ts";
 
   /** Adds or changes one MCP server. */
   let {

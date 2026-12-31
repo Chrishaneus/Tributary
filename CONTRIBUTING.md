@@ -104,6 +104,8 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
 - **Browser-only code** goes in `src/lib/client/`, and reactive stores in `src/lib/client/state/`.
 - **Code used by both sides** (types, validation, the graph helpers) goes in `src/lib/common/`. It must
   not import from `src/lib/server/` or `src/lib/client/`.
+- **Constants** shared by both sides (limits, formats, lists of choices) go in `src/lib/common/constants/`, one file
+  per topic, and are imported from there.
 - **The editor's state** is in `src/lib/client/editor/`: `open-workflow.svelte.ts` holds the workflow on the
   canvas, its selection and its undo steps, and `documents.svelte.ts` opens, saves and deletes workflows.
   `Editor.svelte` connects them to the page.
@@ -143,7 +145,7 @@ These are up to you and the reviewer:
 
 1. Add its settings type to `src/lib/common/types/nodes.ts`, and list it in `NodeConfigMap` there. The type
    checks then point at every table below that still misses the kind.
-2. Add its defaults, title, color and icon in `src/lib/common/node-catalog.ts`, and add it to a category in
+2. Add its defaults, title, color and icon in `src/lib/common/constants/node-catalog.ts`, and add it to a category in
    `PALETTE` in the same file (a test fails if a kind is missing).
 3. Describe it in `src/lib/common/node-specs/`, in its category's file: the settings that take placeholders,
    the ones with fixed choices, and the function that checks the settings.

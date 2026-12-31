@@ -1,4 +1,13 @@
 // The social networks.
+import {
+  INSTAGRAM_CAPTION_LIMIT,
+  TIKTOK_CAPTION_LIMIT,
+  REDDIT_TITLE_LIMIT,
+  LINKEDIN_POST_LIMIT,
+  X_POST_LIMIT,
+  SUBREDDIT,
+  LINKEDIN_ORGANIZATION,
+} from "#lib/common/constants/social.ts";
 import type {
   FacebookConfig,
   InstagramConfig,
@@ -15,26 +24,6 @@ import {
   tooLong,
   type Report,
 } from "#lib/common/validation/setting-checks.ts";
-
-/** Instagram's caption length limit. */
-const INSTAGRAM_CAPTION_LIMIT = 2200;
-
-/** TikTok's limit on a video's title, which it shows as the caption. */
-const TIKTOK_CAPTION_LIMIT = 2200;
-
-/** Reddit's limit on a post's title. */
-const REDDIT_TITLE_LIMIT = 300;
-
-/** LinkedIn's limit on a post's text. */
-const LINKEDIN_POST_LIMIT = 3000;
-
-/** X's post length limit without Premium. */
-const X_POST_LIMIT = 280;
-
-const SUBREDDIT = /^\w{2,21}$/;
-
-/** A company page's id: the number, or its full urn:li:organization:… form. */
-const LINKEDIN_ORGANIZATION = /^(urn:li:organization:)?\d+$/;
 
 function checkFacebook(config: FacebookConfig, at: Report): void {
   if (!config.account) {

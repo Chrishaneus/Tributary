@@ -8,7 +8,7 @@ import type {
   WaitConfig,
 } from "#lib/common/types.ts";
 import type { CheckedNode, SpecsOf } from "#lib/common/node-specs/types.ts";
-import { MAX_APPROVAL_MINUTES, MAX_CODE_SECONDS, MAX_WAIT_SECONDS } from "#lib/common/validation/limits.ts";
+import { MAX_APPROVAL_MINUTES, MAX_CODE_SECONDS, MAX_WAIT_SECONDS } from "#lib/common/constants/limits.ts";
 import { checkCondition } from "#lib/common/node-specs/condition.ts";
 import { inRange, required, type Report } from "#lib/common/validation/setting-checks.ts";
 

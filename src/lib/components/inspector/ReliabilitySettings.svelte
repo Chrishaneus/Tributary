@@ -1,7 +1,7 @@
 <script lang="ts">
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
-  import { MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/common/validation/limits.ts";
+  import { MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/common/constants/limits.ts";
 
   interface Props {
     nodeId: string;

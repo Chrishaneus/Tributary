@@ -1,6 +1,6 @@
 <script lang="ts">
   import NumberField from "#lib/components/controls/NumberField.svelte";
-  import { MAX_WAIT_SECONDS } from "#lib/common/validation/limits.ts";
+  import { MAX_WAIT_SECONDS } from "#lib/common/constants/limits.ts";
   import type { WaitConfig } from "#lib/common/types.ts";
   import { fieldId } from "#lib/components/inspector/fields.ts";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import { canRetry, canRunPerItem, choicesOf, hasModel, NODE_SPECS } from "#lib/common/node-specs/index.ts";
 import type { NodeKind, WorkflowNodeData } from "#lib/common/types.ts";
 

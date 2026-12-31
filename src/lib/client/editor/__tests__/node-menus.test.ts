@@ -5,7 +5,7 @@ import { commonEntries, NODE_MENUS, ownEntries } from "#lib/client/editor/menu/n
 import { repositoryUrl } from "#lib/client/editor/menu/nodes/web.ts";
 import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
 import { makeNode } from "#lib/client/workflow-factory.ts";
-import { NODE_META, NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import { NODE_META, NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import type { NodeKind } from "#lib/common/types.ts";
 
 /** A fake context for a node of `kind`, recording what the items ask for. */

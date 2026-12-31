@@ -6,7 +6,8 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { GRAPH_VERSION } from "#lib/server/accounts/providers.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
-import { WHATSAPP_TEXT_LIMIT, whatsappNumber } from "#lib/common/messaging.ts";
+import { whatsappNumber } from "#lib/common/messaging.ts";
+import { WHATSAPP_TEXT_LIMIT } from "#lib/common/constants/messaging.ts";
 import type { WhatsAppConfig } from "#lib/common/types.ts";
 
 /** What some of WhatsApp's error codes mean for the person, by code. */

@@ -1,5 +1,5 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { MAX_FEED_ITEMS } from "#lib/common/validation/limits.ts";
+import { MAX_FEED_ITEMS } from "#lib/common/constants/limits.ts";
 import { decodeEntities, htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import type { ViberConfig } from "#lib/common/types.ts";
 import { runViber } from "#lib/server/nodes/messaging/viber.ts";
 import { fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";

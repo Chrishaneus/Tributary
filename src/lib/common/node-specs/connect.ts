@@ -9,7 +9,7 @@ import type {
   RssConfig,
 } from "#lib/common/types.ts";
 import type { SpecsOf } from "#lib/common/node-specs/types.ts";
-import { MAX_DB_ROWS, MAX_FEED_ITEMS } from "#lib/common/validation/limits.ts";
+import { MAX_DB_ROWS, MAX_FEED_ITEMS } from "#lib/common/constants/limits.ts";
 import {
   filled,
   wholeNumberInRange,

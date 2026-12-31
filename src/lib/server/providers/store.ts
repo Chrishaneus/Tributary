@@ -6,7 +6,8 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 import { providerProblems } from "#lib/common/providers/validation.ts";
-import { BUILTIN_PROVIDERS, isBuiltinProvider, PROVIDER_KINDS } from "#lib/common/providers/catalog.ts";
+import { isBuiltinProvider } from "#lib/common/providers/catalog.ts";
+import { BUILTIN_PROVIDERS, PROVIDER_KINDS } from "#lib/common/constants/providers.ts";
 import type { ProviderConfig, ProvidersFile } from "#lib/common/providers/types.ts";
 
 export class ProvidersConfigError extends Error {}

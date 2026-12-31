@@ -1,13 +1,4 @@
-// Limits and formats of the messaging services, shared by the node checks and the nodes.
-
-/** Telegram refuses longer messages (counted after formatting is parsed). */
-export const TELEGRAM_TEXT_LIMIT = 4096;
-
-/** A Telegram chat id is a number (negative for groups and channels), or a public channel's @username. */
-export const TELEGRAM_CHAT = /^(-?\d+|@[A-Za-z][A-Za-z0-9_]{3,})$/;
-
-/** WhatsApp refuses longer text messages. */
-export const WHATSAPP_TEXT_LIMIT = 4096;
+import { TEAMS_ID, TEAMS_THREAD } from "#lib/common/constants/messaging.ts";
 
 /**
  * A WhatsApp recipient as the Cloud API wants it: digits only, country code first. Spaces, dashes,
@@ -21,24 +12,12 @@ export function whatsappNumber(raw: string): string {
   return /^[1-9]\d{6,14}$/.test(digits) ? digits : "";
 }
 
-/** Viber's limits: message text, sender name, and receivers of one broadcast. */
-export const VIBER_TEXT_LIMIT = 7000;
-export const VIBER_SENDER_LIMIT = 28;
-export const VIBER_BROADCAST_LIMIT = 300;
-
 /** The receiver ids in a list written one per line (or separated by commas). */
 export const viberReceivers = (raw: string): string[] =>
   raw
     .split(/[\n,]/)
     .map((recipient) => recipient.trim())
     .filter(Boolean);
-
-/** Messenger refuses longer text messages. */
-export const MESSENGER_TEXT_LIMIT = 2000;
-
-const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** Teams thread ids: channels end in @thread.tacv2 (or the older @thread.skype), chats in @thread.v2 and others. */
-const THREAD = /^19:[^\s/?#]+@[^\s/?#]+$/;
 
 /** The parts of a link Teams copies ("Copy link"), such as /l/channel/<id>/<name>?groupId=<team>. */
 type TeamsLink = {
@@ -79,20 +58,22 @@ export function teamsChannel(raw: string): TeamsChannel | null {
   const link = teamsLink(raw);
   if (link) {
     const teamId = link.params.get("groupId") ?? "";
-    return (link.kind === "channel" || link.kind === "message") && GUID.test(teamId) && THREAD.test(link.id)
+    return (link.kind === "channel" || link.kind === "message") && TEAMS_ID.test(teamId) && TEAMS_THREAD.test(link.id)
       ? { teamId, channelId: link.id }
       : null;
   }
 
   const [teamId, channelId, ...more] = raw.trim().split("/");
-  return !more.length && GUID.test(teamId ?? "") && THREAD.test(channelId ?? "") ? { teamId, channelId } : null;
+  return !more.length && TEAMS_ID.test(teamId ?? "") && TEAMS_THREAD.test(channelId ?? "")
+    ? { teamId, channelId }
+    : null;
 }
 
 /** A Teams chat's id, from its link or as the id itself (19:…@thread.v2). */
 export function teamsChat(raw: string): string | null {
   const link = teamsLink(raw);
-  if (link) return link.kind === "chat" && THREAD.test(link.id) ? link.id : null;
-  return THREAD.test(raw.trim()) ? raw.trim() : null;
+  if (link) return link.kind === "chat" && TEAMS_THREAD.test(link.id) ? link.id : null;
+  return TEAMS_THREAD.test(raw.trim()) ? raw.trim() : null;
 }
 
 /**

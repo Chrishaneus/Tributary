@@ -613,7 +613,8 @@ src/
       types/                  Node, workflow and run types (import them from common/types.ts)
       validation/             Checks a workflow before it runs (limits, checks every node gets)
       node-specs/             Each node kind's placeholders, choices, abilities and checks
-      node-catalog.ts         Each node kind's defaults, title, color and icon
+      constants/              Limits, formats, models, prices, and each node kind's defaults, title,
+                              color and icon (node-catalog.ts), one file per topic
       graph.ts, layout.ts     Run order, Tidy up layout
     client/                   Browser only
       api.ts, files.ts        Calls to the API, import and export

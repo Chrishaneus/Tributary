@@ -3,7 +3,7 @@
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import type { CodeConfig } from "#lib/common/types.ts";
-  import { MAX_CODE_SECONDS } from "#lib/common/validation/limits.ts";
+  import { MAX_CODE_SECONDS } from "#lib/common/constants/limits.ts";
 
   /** Settings fields of Code nodes. */
   let {

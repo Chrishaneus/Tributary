@@ -4,7 +4,8 @@ import { readReply } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
-import { VIBER_BROADCAST_LIMIT, VIBER_SENDER_LIMIT, VIBER_TEXT_LIMIT, viberReceivers } from "#lib/common/messaging.ts";
+import { viberReceivers } from "#lib/common/messaging.ts";
+import { VIBER_BROADCAST_LIMIT, VIBER_SENDER_LIMIT, VIBER_TEXT_LIMIT } from "#lib/common/constants/messaging.ts";
 import type { ViberConfig } from "#lib/common/types.ts";
 
 const API = "https://chatapi.viber.com/pa";

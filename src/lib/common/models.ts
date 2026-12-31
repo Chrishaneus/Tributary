@@ -1,56 +1,5 @@
+import { ALL_EFFORTS, MODEL_LINES } from "#lib/common/constants/models.ts";
 import type { ModelOption, Effort } from "#lib/common/types.ts";
-
-const ALL_EFFORTS: Effort[] = ["low", "medium", "high", "xhigh", "max"];
-
-/** Shown when the Models API can't be reached (no credentials, mock mode, offline). */
-export const BUILTIN_MODELS: ModelOption[] = [
-  {
-    id: "claude-opus-5-6",
-    label: "Claude Opus 5.6",
-    line: "opus",
-    maxTokens: 128_000,
-    efforts: ALL_EFFORTS,
-    thinking: true,
-    webTools: true,
-  },
-  {
-    id: "claude-sonnet-5-6",
-    label: "Claude Sonnet 5.6",
-    line: "sonnet",
-    maxTokens: 128_000,
-    efforts: ALL_EFFORTS,
-    thinking: true,
-    webTools: true,
-  },
-  {
-    id: "claude-opus-5-5",
-    label: "Claude Opus 5.5",
-    line: "opus",
-    maxTokens: 128_000,
-    efforts: ALL_EFFORTS,
-    thinking: true,
-    webTools: true,
-  },
-  {
-    id: "claude-sonnet-5-5",
-    label: "Claude Sonnet 5.5",
-    line: "sonnet",
-    maxTokens: 128_000,
-    efforts: ALL_EFFORTS,
-    thinking: true,
-    webTools: true,
-  },
-  { id: "claude-haiku-5-5", label: "Claude Haiku 5.5", line: "haiku", efforts: ALL_EFFORTS, thinking: true },
-  {
-    id: "claude-fable-5-2",
-    label: "Claude Fable 5.2",
-    line: "fable",
-    maxTokens: 128_000,
-    efforts: ALL_EFFORTS,
-    thinking: true,
-    webTools: true,
-  },
-];
 
 /**
  * The model a node runs with: its own, else its workflow's default, else the server's
@@ -60,17 +9,15 @@ export function resolveModel(nodeModel: string, workflowDefault: string | undefi
   return nodeModel.trim() || workflowDefault?.trim() || serverDefault;
 }
 
-const LINES = ["opus", "sonnet", "haiku", "fable", "mythos"];
-
 /**
  * A model to use instead of `id`: the newest one on offer from the same line (the list is newest
  * first), else the first model on offer that isn't being retired.
  */
 export function suggestReplacement(id: string, models: ModelOption[]): ModelOption | undefined {
   const current = models.filter((model) => !model.deprecated && model.id !== id);
-  const line = models.find((model) => model.id === id)?.line ?? LINES.find((line) => id.includes(line));
+  const line = models.find((model) => model.id === id)?.line ?? MODEL_LINES.find((line) => id.includes(line));
   return (
-    current.find((model) => line && (model.line ?? LINES.find((line) => model.id.includes(line))) === line) ??
+    current.find((model) => line && (model.line ?? MODEL_LINES.find((line) => model.id.includes(line))) === line) ??
     current[0]
   );
 }

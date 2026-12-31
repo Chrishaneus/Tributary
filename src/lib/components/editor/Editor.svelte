@@ -62,7 +62,7 @@
   import EdgeArrowheads from "#lib/components/editor/EdgeArrowheads.svelte";
   import WorkflowEdgeView from "#lib/components/editor/WorkflowEdge.svelte";
   import WorkflowNodeView from "#lib/components/editor/WorkflowNode.svelte";
-  import { NODE_META } from "#lib/common/node-catalog.ts";
+  import { NODE_META } from "#lib/common/constants/node-catalog.ts";
   import { DRAG_TYPE } from "#lib/client/editor/drag.ts";
   import type { FlowNode } from "#lib/client/types.ts";
   import { setNodeIssues } from "#lib/client/state/issues.svelte.ts";

@@ -1,0 +1,28 @@
+// Limits and formats of the messaging services, shared by the node checks and the nodes.
+
+/** Telegram refuses longer messages (counted after formatting is parsed). */
+export const TELEGRAM_TEXT_LIMIT = 4096;
+
+/** A Telegram chat id is a number (negative for groups and channels), or a public channel's @username. */
+export const TELEGRAM_CHAT = /^(-?\d+|@[A-Za-z][A-Za-z0-9_]{3,})$/;
+
+/** WhatsApp refuses longer text messages. */
+export const WHATSAPP_TEXT_LIMIT = 4096;
+
+/** Viber's limits: message text, sender name, and receivers of one broadcast. */
+export const VIBER_TEXT_LIMIT = 7000;
+
+export const VIBER_SENDER_LIMIT = 28;
+
+export const VIBER_BROADCAST_LIMIT = 300;
+
+/** Messenger refuses longer text messages. */
+export const MESSENGER_TEXT_LIMIT = 2000;
+
+export const TEAMS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Teams thread ids: channels end in @thread.tacv2 (or the older @thread.skype), chats in @thread.v2 and others. */
+export const TEAMS_THREAD = /^19:[^\s/?#]+@[^\s/?#]+$/;
+
+/** A WhatsApp template's language, such as en or en_US. */
+export const TEMPLATE_LANGUAGE = /^[a-z]{2,3}(_[A-Z]{2})?$/;

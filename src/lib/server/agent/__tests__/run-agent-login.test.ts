@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import type { AgentConfig } from "#lib/common/types.ts";
 
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: undefined, CLAUDE_SIGN_IN: "claude-login" }));

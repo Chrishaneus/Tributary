@@ -3,7 +3,7 @@
 //   npm run test:live
 // GitLab's tests are skipped when it isn't running; the other services must be up.
 import { describe, expect, it } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import { toolsFor } from "#lib/server/agent/tools.ts";
 import { runQuery } from "#lib/server/nodes/database.ts";
 import { sendEmail } from "#lib/server/nodes/email.ts";

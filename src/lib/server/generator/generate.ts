@@ -20,7 +20,7 @@ import { resolveProvider } from "#lib/server/providers/resolve.ts";
 import { ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security/secrets.ts";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 import { autoLayout } from "#lib/common/layout.ts";
-import { NODE_DEFAULTS } from "#lib/common/node-catalog.ts";
+import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import { isClaudeKind } from "#lib/common/providers/catalog.ts";
 import { validateWorkflow } from "#lib/common/validation.ts";
 

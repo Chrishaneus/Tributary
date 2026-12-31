@@ -12,7 +12,7 @@
   import { Label } from "#lib/components/ui/label/index.js";
   import { loadMcpServers, mcpServers } from "#lib/client/state/mcp-servers.svelte.ts";
   import type { AgentConfig } from "#lib/common/types.ts";
-  import { MAX_AGENT_TURNS } from "#lib/common/validation/limits.ts";
+  import { MAX_AGENT_TURNS } from "#lib/common/constants/limits.ts";
   import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Agent nodes. */

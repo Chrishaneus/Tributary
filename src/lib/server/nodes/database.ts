@@ -2,7 +2,7 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { DatabaseSync } from "node:sqlite";
 import pg from "pg";
 import type { DatabaseConfig } from "#lib/common/types.ts";
-import { MAX_DB_ROWS } from "#lib/common/validation/limits.ts";
+import { MAX_DB_ROWS } from "#lib/common/constants/limits.ts";
 import { resolveInside } from "#lib/server/nodes/files.ts";
 import { assertAllowed, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";

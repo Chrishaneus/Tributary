@@ -1,30 +1,17 @@
 // AWS, Google Cloud and Azure.
+import {
+  AWS_REGION,
+  S3_BUCKET,
+  SQS_QUEUE_URL,
+  CLOUD_ENDPOINT,
+  GCS_BUCKET,
+  PUBSUB_TOPIC,
+  AZURE_CONTAINER,
+  SERVICE_BUS_QUEUE,
+} from "#lib/common/constants/cloud.ts";
 import type { AwsConfig, AzureConfig, GcpConfig } from "#lib/common/types.ts";
 import type { SpecsOf } from "#lib/common/node-specs/types.ts";
 import { required, secretName, type Report } from "#lib/common/validation/setting-checks.ts";
-
-// The names cloud services and networks accept.
-
-/** An AWS region, such as us-east-1 or us-gov-west-1. */
-const AWS_REGION = /^[a-z]{2}(-[a-z]+)+-\d$/;
-
-const S3_BUCKET = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
-
-/** An SQS queue's URL: any host, then the account's number and the queue's name. */
-const SQS_QUEUE_URL = /^https?:\/\/\S+\/\d+\/[\w.-]+$/;
-
-/** An address to use instead of the cloud's own, such as a local test server's. */
-const CLOUD_ENDPOINT = /^https?:\/\/[^\s/]+(\/\S*)?$/;
-
-const GCS_BUCKET = /^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/;
-
-/** A Pub/Sub topic's name, alone or as projects/<project>/topics/<name>. */
-const PUBSUB_TOPIC = /^(projects\/[a-z][a-z0-9-]{4,28}[a-z0-9]\/topics\/)?[A-Za-z][\w.~+%-]{2,254}$/;
-
-/** A blob container's name (no double dashes), or $root. */
-const AZURE_CONTAINER = /^(\$root|[a-z0-9](?!.*--)[a-z0-9-]{1,61}[a-z0-9])$/;
-
-const SERVICE_BUS_QUEUE = /^[A-Za-z0-9][\w./-]{0,259}$/;
 
 function checkAws(config: AwsConfig, at: Report): void {
   if (!AWS_REGION.test(config.region.trim())) at("error", "Enter the region, such as us-east-1.");
