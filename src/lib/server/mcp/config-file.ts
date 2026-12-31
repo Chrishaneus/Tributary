@@ -6,13 +6,8 @@ import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 import { HIDDEN_VALUE, MCP_SERVER_NAME, type McpOAuthApp, type McpServerSettings } from "#lib/common/mcp.ts";
-import {
-  configPath,
-  forgetLoadedServers,
-  McpConfigError,
-  parseConfig,
-  type McpServerConfig,
-} from "#lib/server/mcp/config.ts";
+import { configPath, forgetLoadedServers, McpConfigError, parseConfig } from "#lib/server/mcp/config.ts";
+import type { McpServerConfig } from "#lib/server/mcp/types.ts";
 
 type Json = Record<string, unknown>;
 

@@ -1,6 +1,7 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { toolCallRecord, type McpConfig, type ToolCallRecord } from "#lib/common/types.ts";
-import { callTool, getPrompt, listTools, readResource, type McpTool } from "#lib/server/mcp/client.ts";
+import { callTool, getPrompt, listTools, readResource } from "#lib/server/mcp/client.ts";
+import type { McpTool } from "#lib/server/mcp/types.ts";
 import type { NetPolicy } from "#lib/server/security/network-guard.ts";
 
 const ONE_PLACEHOLDER = /^\{\{\s*[\w.-]+\s*\}\}$/;

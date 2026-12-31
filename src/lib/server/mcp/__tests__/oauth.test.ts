@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { HttpServer } from "#lib/server/mcp/config.ts";
+import type { HttpServer } from "#lib/server/mcp/types.ts";
 import { finishSignIn, isSignedIn, moveSignIn, oauthFile, signInFor, signOut } from "#lib/server/mcp/oauth.ts";
 
 let dir: string;

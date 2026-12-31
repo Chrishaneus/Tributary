@@ -1,24 +1,14 @@
 // Connects to the configured MCP servers, lists their tools and calls them. One connection per server is
 // kept open and reused; it's replaced when the server's settings change or the connection fails.
+import type { McpTool, McpResource, McpPrompt } from "#lib/server/mcp/types.ts";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { loadServers, type McpServerConfig } from "#lib/server/mcp/config.ts";
+import { loadServers } from "#lib/server/mcp/config.ts";
+import type { McpServerConfig } from "#lib/server/mcp/types.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
 import { signInFor } from "#lib/server/mcp/oauth.ts";
 import { fillSecrets } from "#lib/server/security/secrets.ts";
-
-/** A tool as a server describes it. */
-export interface McpTool {
-  name: string;
-  description?: string;
-  inputSchema: {
-    type: "object";
-    properties?: Record<string, unknown>;
-    required?: string[];
-    [k: string]: unknown;
-  };
-}
 
 const CONNECT_TIMEOUT_MS = 30_000;
 /** How long one tool call may take, unless the node says otherwise. */
@@ -226,29 +216,6 @@ export async function callTool({
   const text = resultText(result);
   if (result.isError) throw new Error(text || `The tool "${tool}" failed.`);
   return text;
-}
-
-/** A resource a server offers, or a URI template for a family of them. */
-export interface McpResource {
-  uri: string;
-  name: string;
-  title?: string;
-  description?: string;
-  mimeType?: string;
-  /** The uri is a URI template, such as file:///{path}, to fill in. */
-  template?: boolean;
-}
-
-/** A prompt a server offers, with the arguments it takes. */
-export interface McpPrompt {
-  name: string;
-  title?: string;
-  description?: string;
-  arguments: {
-    name: string;
-    description?: string;
-    required?: boolean;
-  }[];
 }
 
 interface CallOptions {

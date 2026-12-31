@@ -6,35 +6,10 @@
 // A remote server whose sign-in needs an app registered by hand gives it as
 //   "oauth": { "clientId": "…", "clientSecret": "{{secret.NAME}}", "scope": "read write" }
 // (only clientId is required; Claude Code's .mcp.json uses the same clientId key).
+import type { OAuthApp, McpServerConfig } from "#lib/server/mcp/types.ts";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { MCP_SERVER_NAME } from "#lib/common/mcp.ts";
-
-export interface StdioServer {
-  type: "stdio";
-  command: string;
-  args: string[];
-  env: Record<string, string>;
-  cwd?: string;
-}
-
-/** An OAuth app registered by hand with the server's sign-in service. */
-export interface OAuthApp {
-  clientId: string;
-  /** May use {{secret.NAME}}. */
-  clientSecret?: string;
-  /** Space-separated scopes to ask for, instead of the ones the server suggests. */
-  scope?: string;
-}
-
-export interface HttpServer {
-  type: "http";
-  url: string;
-  headers: Record<string, string>;
-  oauth?: OAuthApp;
-}
-
-export type McpServerConfig = StdioServer | HttpServer;
 
 /** A server's name: also the first part of its tools' names in an Agent node. */
 export const SERVER_NAME = MCP_SERVER_NAME;

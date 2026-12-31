@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { AgentTool, ToolContext } from "#lib/server/agent/tools.ts";
-import { callTool, listResources, listTools, readResource, type McpResource } from "#lib/server/mcp/client.ts";
+import { callTool, listResources, listTools, readResource } from "#lib/server/mcp/client.ts";
+import type { McpResource } from "#lib/server/mcp/types.ts";
 import type { NetPolicy } from "#lib/server/security/network-guard.ts";
 
 /** Claude's tool names: letters, digits, _ and -, at most 64 characters. */
