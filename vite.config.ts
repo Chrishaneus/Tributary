@@ -9,12 +9,7 @@ if (process.env.VITEST) {
   process.env.CLAUDE_SIGN_IN = "api";
 }
 
-// The live tests' webhook catcher uses a certificate from this test-only authority. Node reads
-// NODE_EXTRA_CA_CERTS when a process starts, so it's set here, before Vitest starts its workers.
-const live = process.env.npm_lifecycle_event === "test:live";
-if (live) {
-  process.env.NODE_EXTRA_CA_CERTS ??= "docker/test-services/web/certs/ca.crt";
-}
+const REAL_PROVIDERS = "src/lib/server/providers/__tests__/real-providers.test.ts";
 
 export default defineConfig({
   plugins: [
@@ -42,12 +37,42 @@ export default defineConfig({
     }),
   ],
   test: {
-    // *.live.test.ts files call the services in compose.test.yaml, so only npm run test:live runs them.
-    include: [live ? "src/**/*.live.test.ts" : "src/**/*.test.ts"],
-    exclude: live ? [] : ["**/node_modules/**", "**/*.live.test.ts"],
-    // Live test files share the servers (GitLab's main branch, for one), so they take turns.
-    fileParallelism: !live,
     environment: "node",
-    setupFiles: ["src/lib/testing/setup.ts"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          include: ["src/**/*.test.ts"],
+          exclude: ["**/node_modules/**", "**/*.live.test.ts", REAL_PROVIDERS],
+          setupFiles: ["src/lib/testing/setup.ts"],
+        },
+      },
+      {
+        // Calls the services in compose.test.yaml.
+        extends: true,
+        test: {
+          name: "live",
+          include: ["src/**/*.live.test.ts"],
+          setupFiles: ["src/lib/testing/setup.ts"],
+          // The test files share the servers (GitLab's main branch, for one), so they take turns.
+          fileParallelism: false,
+          // The webhook catcher's certificate is from this test-only authority.
+          env: {
+            NODE_EXTRA_CA_CERTS: process.env.NODE_EXTRA_CA_CERTS || "docker/test-services/web/certs/ca.crt",
+          },
+        },
+      },
+      {
+        // Calls the providers set up in this checkout's own providers.json, so it doesn't get the
+        // temporary folders of the other tests. Skipped without REAL_PROVIDERS=1.
+        extends: true,
+        test: {
+          name: "real-providers",
+          include: [REAL_PROVIDERS],
+          env: { PROVIDERS_CONFIG: process.env.PROVIDERS_CONFIG || "data/providers.json" },
+        },
+      },
+    ],
   },
 });
