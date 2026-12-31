@@ -448,7 +448,7 @@
     paste: (at) => paste(at),
     canPaste: () => clipboard.hasClip,
     addAfter: (from, kind, branch) => {
-      const result = addNodeAfter({ nodes, edges }, from, kind, branch);
+      const result = addNodeAfter({ graph: { nodes, edges }, from, kind, branch });
       apply(result);
       selectedId = result.added.id;
     },
@@ -535,7 +535,17 @@
    * Opens a menu at the pointer. A menu opened from the keyboard has no pointer position, so it opens
    * below the element it's for.
    */
-  function openMenu(event: MouseEvent | null, element: Element | null, label: string, entries: MenuEntry[]) {
+  function openMenu({
+    event,
+    element,
+    label,
+    entries,
+  }: {
+    event: MouseEvent | null;
+    element?: Element | null;
+    label: string;
+    entries: MenuEntry[];
+  }) {
     event?.preventDefault();
     let { x, y } = event ?? { x: 0, y: 0 };
     if ((x === 0 && y === 0) || !event) {
@@ -613,19 +623,25 @@
     const selectedNodes = nodes.filter((n) => n.selected);
     // Right-clicking inside a selection of several keeps it; anywhere else selects just that node.
     if (node.selected && selectedNodes.length > 1) {
-      openMenu(event, element, "Selection menu", selectionMenu(selectedNodes, edges, commands));
+      openMenu({ event, element, label: "Selection menu", entries: selectionMenu(selectedNodes, edges, commands) });
       return;
     }
 
     selectNode(node.id);
     const current = nodes.find((n) => n.id === node.id) ?? node;
     const context = menuContext(current);
-    openMenu(
+    openMenu({
       event,
       element,
-      `${current.data.label} menu`,
-      nodeMenu(current, edges, commands, ownEntries(context), commonEntries(context)),
-    );
+      label: `${current.data.label} menu`,
+      entries: nodeMenu({
+        node: current,
+        edges,
+        commands,
+        own: ownEntries(context),
+        copyExtras: commonEntries(context),
+      }),
+    });
   }
 
   /** The Menu key or Shift+F10: the menu for the selected nodes. */
@@ -725,12 +741,12 @@
   function addNode(kind: NodeKind, position?: Point) {
     const result = position
       ? addNodeAt({ nodes, edges }, kind, position)
-      : addFromPalette(
-          { nodes, edges },
+      : addFromPalette({
+          graph: { nodes, edges },
           kind,
-          selected,
-          flow.screenToFlowPosition({ x: window.innerWidth / 2 - 110, y: window.innerHeight / 2 - 35 }),
-        );
+          from: selected,
+          fallback: flow.screenToFlowPosition({ x: window.innerWidth / 2 - 110, y: window.innerHeight / 2 - 35 }),
+        });
 
     apply(result);
     selectedId = result.added.id;
@@ -860,7 +876,7 @@
 
   /** Opens a list menu at the pointer, or under the item when it's opened from the keyboard. */
   function openListMenu(event: MouseEvent, label: string, entries: MenuEntry[]) {
-    openMenu(event, event.currentTarget as Element | null, label, entries);
+    openMenu({ event, element: event.currentTarget as Element | null, label, entries });
   }
 
   async function showRun(runId: string) {
@@ -960,14 +976,14 @@
       onpaneclick={() => (selectedId = null)}
       onnodecontextmenu={({ event, node }) => openNodeMenu(event, node)}
       onselectioncontextmenu={({ event, nodes: chosen }) =>
-        openMenu(event, null, "Selection menu", selectionMenu(chosen, edges, commands))}
+        openMenu({ event, label: "Selection menu", entries: selectionMenu(chosen, edges, commands) })}
       onedgecontextmenu={({ event, edge }) => {
         edges = edges.map((e) => ({ ...e, selected: e.id === edge.id }));
-        openMenu(event, null, "Connection menu", edgeMenu(edge, nodes, commands));
+        openMenu({ event, label: "Connection menu", entries: edgeMenu(edge, nodes, commands) });
       }}
       onpanecontextmenu={({ event }) => {
         const at = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
-        openMenu(event, null, "Canvas menu", paneMenu(at, nodes.length > 0, commands));
+        openMenu({ event, label: "Canvas menu", entries: paneMenu(at, nodes.length > 0, commands) });
       }}
       ondelete={({ nodes: deleted }) => {
         if (deleted.some((n) => n.id === selectedId)) selectedId = null;

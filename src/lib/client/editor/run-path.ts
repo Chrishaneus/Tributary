@@ -21,12 +21,17 @@ export interface NodeRun {
  * Works out a connection's state from the run states of the nodes at its ends. Mirrors how the engine
  * picks the connections that pass data on (see runWorkflow).
  */
-export function edgeRunState(
-  sourceHandle: string | null | undefined,
-  sourceData: WorkflowNodeData | undefined,
-  source: NodeRun | undefined,
-  target: NodeRun | undefined,
-): EdgeRunState {
+export function edgeRunState({
+  sourceHandle,
+  sourceData,
+  source,
+  target,
+}: {
+  sourceHandle?: string | null;
+  sourceData?: WorkflowNodeData;
+  source?: NodeRun;
+  target?: NodeRun;
+}): EdgeRunState {
   if (!source || source.status === "pending" || source.status === "running" || source.status === "waiting") {
     return "idle";
   }

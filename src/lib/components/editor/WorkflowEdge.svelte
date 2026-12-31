@@ -29,12 +29,12 @@
   );
   const sourceNode = useNodesData(() => ({ nodeIds: source }));
   const state = $derived(
-    edgeRunState(
-      sourceHandleId,
-      sourceNode.current?.data as WorkflowNodeData | undefined,
-      runState[source],
-      runState[target],
-    ),
+    edgeRunState({
+      sourceHandle: sourceHandleId,
+      sourceData: sourceNode.current?.data as WorkflowNodeData | undefined,
+      source: runState[source],
+      target: runState[target],
+    }),
   );
 
   const arrowhead = $derived.by(() => {

@@ -70,12 +70,17 @@ export const connectionCount = (edges: Edge[], ids: Set<string>) =>
  * Adds a node of `kind` to the right of `from`, connected from one of its outputs (`branch`, the handle
  * id), selected, and moved down until it overlaps nothing.
  */
-export function addNodeAfter(
-  graph: Graph,
-  from: FlowNode,
-  kind: NodeKind,
-  branch?: string,
-): Graph & { added: FlowNode } {
+export function addNodeAfter({
+  graph,
+  from,
+  kind,
+  branch,
+}: {
+  graph: Graph;
+  from: FlowNode;
+  kind: NodeKind;
+  branch?: string;
+}): Graph & { added: FlowNode } {
   const position = freeSpot({ x: from.position.x + COLUMN_GAP, y: from.position.y }, graph.nodes);
   const node = { ...makeNode(kind, position), selected: true };
   const edge: Edge = {
@@ -98,14 +103,19 @@ export function addNodeAfter(
  * A node with branches (If, Switch, Classify, Approval) isn't connected, since which branch is the user's
  * choice; nor is an Output, which has no output, or a new trigger, which takes no input.
  */
-export function addFromPalette(
-  graph: Graph,
-  kind: NodeKind,
-  from: FlowNode | undefined,
-  fallback: Point,
-): Graph & { added: FlowNode } {
+export function addFromPalette({
+  graph,
+  kind,
+  from,
+  fallback,
+}: {
+  graph: Graph;
+  kind: NodeKind;
+  from?: FlowNode;
+  fallback: Point;
+}): Graph & { added: FlowNode } {
   if (from && hasOutput(from) && !branchesOf(from.data) && kind !== "trigger") {
-    return addNodeAfter(graph, from, kind);
+    return addNodeAfter({ graph, from, kind });
   }
   const preferred = from ? { x: from.position.x + COLUMN_GAP, y: from.position.y } : fallback;
   return addNodeAt(graph, kind, freeSpot(preferred, graph.nodes));
