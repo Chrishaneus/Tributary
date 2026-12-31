@@ -34,16 +34,20 @@ export async function runViber(
   const token = requireSecret(c.tokenSecret, "bot token");
   const receivers = viberReceivers(filled.receivers);
   if (!receivers.length) throw new Error("Give at least one receiver id.");
+
   if (receivers.length > VIBER_BROADCAST_LIMIT) {
     throw new Error(
       `Viber broadcasts reach at most ${VIBER_BROADCAST_LIMIT} people; this list has ${receivers.length}.`,
     );
   }
+
   const text = filled.text.trim();
   if (!text) throw new Error("The message is empty.");
+
   if ([...text].length > VIBER_TEXT_LIMIT) {
     throw new Error(`Viber messages can be at most ${VIBER_TEXT_LIMIT} characters; this one has ${[...text].length}.`);
   }
+
   const sender = c.senderName.trim();
   if (!sender || [...sender].length > VIBER_SENDER_LIMIT) {
     throw new Error(`Give the sender a name of 1 to ${VIBER_SENDER_LIMIT} characters.`);
@@ -65,6 +69,7 @@ export async function runViber(
     },
     policy,
   );
+
   const raw = await response.text();
   let data: {
     status?: number;
@@ -72,17 +77,20 @@ export async function runViber(
     message_token?: number | string;
     failed_list?: unknown[];
   };
+
   try {
     data = JSON.parse(raw);
   } catch {
     throw new Error(`Viber answered ${response.status}: ${raw.slice(0, 200)}`);
   }
+
   // Viber answers 200 even when it refuses; the status says what happened.
   if (!response.ok || data.status !== 0) {
     throw new Error(
       `Viber refused the message: ${reason(data.status ?? response.status, data.status_message ?? "no reason given")}`,
     );
   }
+
   const failed = (
     (data.failed_list ?? []) as {
       receiver: string;
@@ -93,6 +101,7 @@ export async function runViber(
   if (failed.length && failed.length === receivers.length) {
     throw new Error(`Viber couldn't deliver to anyone. The first: ${failed[0].reason}`);
   }
+
   const result = { messageToken: String(data.message_token), sent: receivers.length - failed.length, failed };
   return { text: JSON.stringify(result, null, 2), meta: { sent: result.sent, failed: failed.length } };
 }

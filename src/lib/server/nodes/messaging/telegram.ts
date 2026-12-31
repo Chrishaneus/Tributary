@@ -36,6 +36,7 @@ async function botCall(
     },
     policy,
   );
+
   const text = await response.text();
   let data: BotReply;
   try {
@@ -43,7 +44,9 @@ async function botCall(
   } catch {
     data = { ok: false, error_code: response.status, description: text.slice(0, 200) };
   }
+
   if (data.ok) return data.result;
+
   const code = data.error_code ?? response.status;
   const description = data.description ?? "no reason given";
   let hint = "";
@@ -61,6 +64,7 @@ async function botCall(
   } else if (/can't parse entities/i.test(description)) {
     hint = " The formatting is broken: check the marks, or send it as plain text.";
   }
+
   throw new Error(`${what} failed (${code}): ${description}.${hint}`.replace(/\.\./g, "."));
 }
 
@@ -94,6 +98,7 @@ export async function runTelegram(
       signal,
       "Reading messages",
     )) as Record<string, unknown>[];
+
     const messages = updates
       .map((u) => (u.message ?? u.channel_post) as Record<string, unknown> | undefined)
       .filter((m): m is Record<string, unknown> => Boolean(m))
@@ -110,6 +115,7 @@ export async function runTelegram(
           date: new Date(Number(m.date) * 1000).toISOString(),
         };
       });
+
     return { text: JSON.stringify(messages, null, 2), meta: { messages: messages.length } };
   }
 
@@ -117,15 +123,19 @@ export async function runTelegram(
   if (!TELEGRAM_CHAT.test(chatId)) {
     throw new Error("Give the chat as its id (a number, such as -1001234567890) or a public channel's @name.");
   }
+
   const text = filled.text.trim();
   if (!text) throw new Error("The message is empty.");
+
   if (c.parseMode === "none" && [...text].length > TELEGRAM_TEXT_LIMIT) {
     throw new Error(
       `Telegram messages can be at most ${TELEGRAM_TEXT_LIMIT} characters; this one has ${[...text].length}.`,
     );
   }
+
   const replyTo = filled.replyTo.trim();
   if (replyTo && !/^\d+$/.test(replyTo)) throw new Error("The message to reply to must be its id, a number.");
+
   const sent = (await botCall(
     token,
     "sendMessage",
@@ -141,6 +151,7 @@ export async function runTelegram(
     signal,
     "Sending the message",
   )) as Record<string, unknown>;
+
   const chat = sent.chat as Record<string, unknown>;
   return {
     text: JSON.stringify({ messageId: sent.message_id, chatId: chat.id, chat: chatName(chat) }, null, 2),

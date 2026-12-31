@@ -19,6 +19,7 @@ type Call = (url: string, init: Parameters<typeof accountCall>[2], what: string)
 /** Adds what a refusal usually means for Teams. */
 function explain(err: unknown, action: TeamsConfig["action"]): never {
   if (!(err instanceof AccountCallError)) throw err;
+
   let hint = "";
   if (err.status === 403 && action === "read-channel") {
     hint =
@@ -28,6 +29,7 @@ function explain(err: unknown, action: TeamsConfig["action"]): never {
   } else if (err.status === 404) {
     hint = " Check the link: the team, channel, chat or message wasn't found, or the account isn't in it.";
   }
+
   throw new AccountCallError(`${err.message}${hint}`, err.status, err.data);
 }
 
@@ -97,6 +99,7 @@ async function listPlaces({ account, call }: TeamsRun): Promise<TextResult> {
     chatType: string;
     members?: { displayName?: string }[];
   }[];
+
   const result = {
     teams: withChannels,
     chats: chats.map((chat) => ({
@@ -110,6 +113,7 @@ async function listPlaces({ account, call }: TeamsRun): Promise<TextResult> {
       type: chat.chatType,
     })),
   };
+
   return {
     text: JSON.stringify(result, null, 2),
     meta: { account: account.name, teams: teams.length, chats: chats.length },
@@ -149,6 +153,7 @@ function sendUrl({ c, filled }: TeamsRun): string {
 
   const target = teamsMessage(filled.message);
   if (!target) throw new Error("Paste the link of the message to reply to (its ⋯ menu › Copy link), or its id.");
+
   const channel = target.channel ? `${target.channel.teamId}/${target.channel.channelId}` : filled.channel;
   return `${channelUrl(channel)}/messages/${target.messageId}/replies`;
 }
@@ -157,6 +162,7 @@ async function sendMessage(run: TeamsRun): Promise<TextResult> {
   const { c, filled, account, call } = run;
   const content = filled.text.trim();
   if (!content) throw new Error("The message is empty.");
+
   const sent = (await call(
     sendUrl(run),
     { method: "POST", json: { body: { contentType: c.format, content } } },

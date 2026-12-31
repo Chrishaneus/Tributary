@@ -35,6 +35,7 @@ export async function runWhatsApp(
   const token = requireSecret(c.tokenSecret, "access token");
   const from = c.phoneNumberId.trim();
   if (!/^\d+$/.test(from)) throw new Error("Enter the phone number id (a number, from the app's WhatsApp settings).");
+
   const to = whatsappNumber(filled.to);
   if (!to) throw new Error("Give the recipient's number with its country code, such as +44 7700 900123.");
 
@@ -42,6 +43,7 @@ export async function runWhatsApp(
   if (c.mode === "template") {
     const name = c.template.trim();
     if (!name) throw new Error("Enter the template's name.");
+
     const values = filled.params.split("\n").map((v) => v.trim());
     while (values.length && !values[values.length - 1]) values.pop();
     message = {
@@ -57,11 +59,13 @@ export async function runWhatsApp(
   } else {
     const body = filled.text.trim();
     if (!body) throw new Error("The message is empty.");
+
     if ([...body].length > WHATSAPP_TEXT_LIMIT) {
       throw new Error(
         `WhatsApp messages can be at most ${WHATSAPP_TEXT_LIMIT} characters; this one has ${[...body].length}.`,
       );
     }
+
     message = { type: "text", text: { body, preview_url: /https?:\/\//.test(body) } };
   }
 
@@ -75,6 +79,7 @@ export async function runWhatsApp(
     },
     policy,
   );
+
   const text = await response.text();
   let data: Record<string, unknown> = {};
   try {
@@ -82,6 +87,7 @@ export async function runWhatsApp(
   } catch {
     // Not JSON.
   }
+
   if (!response.ok) {
     const error = data.error as
       | {
@@ -90,10 +96,12 @@ export async function runWhatsApp(
           error_data?: { details?: string };
         }
       | undefined;
+
     const detail = error?.error_data?.details ?? error?.message ?? text.slice(0, 200);
     const hint = error?.code !== undefined ? HINTS[error.code] : undefined;
     throw new Error(`WhatsApp refused the message (${response.status}): ${detail}${hint ? ` ${hint}` : ""}`);
   }
+
   const id = (data.messages as { id: string }[] | undefined)?.[0]?.id;
   const waId = (data.contacts as { wa_id: string }[] | undefined)?.[0]?.wa_id ?? to;
   return { text: JSON.stringify({ messageId: id, to: waId }, null, 2), meta: { to: waId, messageId: id } };
