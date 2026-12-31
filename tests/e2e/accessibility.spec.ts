@@ -9,6 +9,7 @@ import { openPreset } from "./sidebar";
 async function expectNoViolations(page: Page, include?: string) {
   let builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]);
   if (include) builder = builder.include(include);
+
   const { violations } = await builder.analyze();
   const report = violations.map((v) => ({
     rule: v.id,
@@ -16,6 +17,7 @@ async function expectNoViolations(page: Page, include?: string) {
     help: v.help,
     nodes: v.nodes.slice(0, 5).map((n) => ({ target: n.target.join(" "), summary: n.failureSummary })),
   }));
+
   expect(report, JSON.stringify(report, null, 2)).toEqual([]);
 }
 
@@ -76,6 +78,7 @@ test("the sign-in page", async ({ page }) => {
   await page.goto(`http://localhost:${PASSWORD_PORT}/login`);
   await expect(page.locator('input[name="password"]')).toBeVisible();
   await expectNoViolations(page);
+
   // With the error showing too.
   await page.locator('input[name="password"]').fill("wrong");
   await page.getByRole("button", { name: "Sign in" }).click();

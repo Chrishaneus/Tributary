@@ -7,6 +7,7 @@ let pageErrors: string[] = [];
 test.beforeEach(async ({ page }) => {
   pageErrors = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
+
   // Anything the Content Security Policy blocks shows up as a console error.
   page.on("console", (message) => {
     if (message.type() === "error" && /Content Security Policy/i.test(message.text())) pageErrors.push(message.text());
@@ -27,6 +28,7 @@ test("draws an arrowhead where each connection ends", async ({ page }) => {
   const paths = page.locator(".svelte-flow__edge path.svelte-flow__edge-path");
   await expect(paths).toHaveCount(2);
   for (const path of await paths.all()) await expect(path).toHaveAttribute("marker-end", "url(#wf-arrowhead-idle)");
+
   const fill = (color: string) =>
     page.locator(`#wf-arrowhead-${color} polyline`).evaluate((element) => getComputedStyle(element).fill);
   expect(await fill("idle")).toBe("rgb(102, 102, 102)");
@@ -78,6 +80,7 @@ test("says so when a saved workflow can't be deleted, and keeps it in the list",
   await page.locator(".list li .delete-saved").click();
   await expect(page.locator(".status-text")).toHaveText('Couldn\'t delete "Undeletable": Disk is read-only.');
   await expect(page.locator(".list li")).toHaveText([/Undeletable/]);
+
   // Delete it for real, so it doesn't stay for other tests.
   await page.unroute("**/api/workflows/*");
   page.once("dialog", (dialog) => dialog.accept());
@@ -104,6 +107,7 @@ test("saves, reopens and deletes a workflow", async ({ page }) => {
 test("lists problems, blocks the run, and selects the node when a problem is clicked", async ({ page }) => {
   await expect(page.locator(".issues li")).toHaveCount(0);
   await page.locator(".palette-item", { hasText: "Output" }).click();
+
   // Back to the run panel.
   await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
 
@@ -125,6 +129,7 @@ test("turns on a webhook and starts the workflow from outside the editor", async
 
   await page.getByRole("button", { name: "Webhook", exact: true }).click();
   await page.getByRole("button", { name: "Turn on webhook" }).click();
+
   const command = await page.locator(".webhook pre").innerText();
   const url = command.match(/curl -X POST (\S+)/)![1];
   const token = command.match(/Bearer ([\w-]+)/)![1];
@@ -134,6 +139,7 @@ test("turns on a webhook and starts the workflow from outside the editor", async
     data: { input: "Notes to summarize" },
   });
   expect(response.status()).toBe(200);
+
   const body = await response.json();
   expect(body.ok).toBe(true);
   expect(body.results.Summary).toContain("[mock claude-opus-5-5]");
@@ -187,8 +193,10 @@ test("exports a workflow and imports it back as a new workflow", async ({ page }
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Workflow", exact: true }).click();
   await page.getByRole("menuitem", { name: "Export" }).click();
+
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("Code-review.workflow.json");
+
   const file = await download.path();
 
   await page.getByRole("button", { name: "Workflow", exact: true }).click();
@@ -283,8 +291,10 @@ test("tidies up the layout so nothing overlaps", async ({ page }) => {
       .locator(".palette-item", { hasText: kind })
       .dragTo(page.locator(".svelte-flow__pane"), { targetPosition: { x: 300, y: 300 } });
   }
+
   await page.getByRole("button", { name: "Tidy up" }).click();
   await page.waitForTimeout(400);
+
   const boxes = await page.locator(".wf-node").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
   for (let i = 0; i < boxes.length; i++) {
     for (let j = i + 1; j < boxes.length; j++) {
@@ -332,6 +342,7 @@ test("hides and shows the side columns, and starts with the palette hidden on na
   await expect(page.locator(".sidebar")).toHaveCount(0);
   await page.getByRole("button", { name: "Toggle the right panel" }).click();
   await expect(page.locator(".panel")).toHaveCount(0);
+
   // Selecting a node brings its settings back.
   await page.locator(".wf-node-label", { hasText: /^Output$/ }).click();
   await expect(page.locator(".inspector")).toBeVisible();
@@ -345,6 +356,7 @@ test("hides and shows the side columns, and starts with the palette hidden on na
 test("closes the Workflow menu when clicking elsewhere", async ({ page }) => {
   await page.getByRole("button", { name: "Workflow", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "New", exact: true })).toBeVisible();
+
   // The open menu blocks pointer events on the page behind it, so click by position.
   const pane = (await page.locator(".svelte-flow__pane").boundingBox())!;
   await page.mouse.click(pane.x + 20, pane.y + 20);
@@ -391,6 +403,7 @@ test("pauses for approval and continues down the approved branch", async ({ page
       { id: "e3", source: "a", target: "no", sourceHandle: "rejected" },
     ],
   };
+
   await page.locator('input[type="file"]').setInputFiles({
     name: "approval.json",
     mimeType: "application/json",
@@ -419,6 +432,7 @@ test("groups the palette and filters it by search", async ({ page }) => {
     "Lists and data",
     "Finish",
   ]);
+
   await page.getByRole("searchbox", { name: "Search nodes" }).fill("csv");
   await expect(page.locator(".palette-item strong")).toHaveText(["CSV"]);
   await expect(page.locator(".palette-category")).toHaveText(["Lists and data"]);
@@ -450,6 +464,7 @@ test("sends a failure down the error branch and finishes the run", async ({ page
       { id: "e3", source: "c", target: "Handled", sourceHandle: "error" },
     ],
   };
+
   await page.locator('input[type="file"]').setInputFiles({
     name: "error-branch.json",
     mimeType: "application/json",
@@ -539,6 +554,7 @@ test("the sidebar has a Nodes tab and a Workflows tab with the saved workflows a
 test("menus animate as they open and close, and checked boxes are filled in", async ({ page }) => {
   const animation = (element: Element) => getComputedStyle(element).animationName;
   await page.getByRole("button", { name: "Workflow", exact: true }).click();
+
   const menu = page.getByRole("menu");
   expect(await menu.evaluate(animation)).toBe("enter");
   await page.keyboard.press("Escape");
@@ -550,6 +566,7 @@ test("menus animate as they open and close, and checked boxes are filled in", as
   const unchecked = await background();
   await box.click();
   await expect(box).toBeChecked();
+
   // The color fades in, so wait for it to change.
   await expect.poll(background).not.toBe(unchecked);
 });
@@ -560,6 +577,7 @@ test("the Git node's settings follow the action and the provider", async ({ page
     await inspector.getByLabel(label, { exact: true }).click();
     await page.getByRole("option", { name: option, exact: true }).click();
   };
+
   await page.locator(".palette-item", { hasText: "Git" }).click();
 
   await choose("Action", "Create a pull request");
@@ -615,6 +633,7 @@ test("the Git node's settings follow the action and the provider", async ({ page
     "Create a revision",
     "Update a revision",
   ]);
+
   await page.keyboard.press("Escape");
 });
 
@@ -633,6 +652,7 @@ test("Claude nodes run on the workflow's default model unless they choose their 
 
   await page.getByRole("button", { name: "▶ Run", exact: true }).click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+
   const reply = page.locator(".wf-node").nth(1).locator(".wf-node-preview");
   await expect(reply).toContainText("[mock claude-sonnet-5-5]");
 
@@ -648,6 +668,7 @@ test("Claude nodes run on the workflow's default model unless they choose their 
 test("a node can take its model from the run input", async ({ page }) => {
   await page.locator("#run-input").fill('{"model": "claude-haiku-5-5", "text": "Hello"}');
   await page.locator(".wf-node").nth(1).click();
+
   const nodeModel = page.locator(".inspector [id$='-model']").first();
   await nodeModel.click();
   await page.getByRole("option", { name: "Other model id…" }).click();
@@ -677,10 +698,12 @@ test("a social media node asks for a connected account, and is in the Social gro
     "LinkedIn",
     "TikTok",
   ]);
+
   await page
     .locator(".palette-item")
     .filter({ has: page.locator("strong", { hasText: /^X$/ }) })
     .click();
+
   const inspector = page.locator(".inspector");
   await expect(inspector.getByLabel("Account")).toHaveText("No account connected");
   await expect(inspector.getByText("Settings › Connected accounts")).toBeVisible();
@@ -703,10 +726,12 @@ test("the Messaging group has the chat services, and Teams can send as a connect
     "Viber",
     "Email",
   ]);
+
   await page
     .locator(".palette-item")
     .filter({ has: page.locator("strong", { hasText: /^Teams message$/ }) })
     .click();
+
   const inspector = page.locator(".inspector");
   await expect(inspector.getByLabel("Webhook URL secret")).toHaveValue("TEAMS_WEBHOOK_URL");
   await inspector.getByLabel("Send with").click();

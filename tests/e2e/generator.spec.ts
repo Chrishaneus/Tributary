@@ -48,6 +48,7 @@ test("a change is shown before it's applied, and undoes in one step", async ({ p
   await page.getByRole("menuitem", { name: "Change with a description…" }).click();
   await dialog(page).getByLabel("What should change?").fill("Add another output for the input");
   await dialog(page).getByRole("button", { name: "Make the change" }).click();
+
   const changes = dialog(page).getByRole("list", { name: "Changes" });
   await expect(changes.locator("li")).toHaveText([
     "Adds Extra",

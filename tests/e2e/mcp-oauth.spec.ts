@@ -19,6 +19,7 @@ const freePort = () =>
 
 test.beforeAll(async () => {
   port = await freePort();
+
   // The redirect URL the app registered by hand allows.
   const callback = `http://localhost:${PORT}/api/mcp-oauth/callback`;
   server = spawn(process.execPath, ["tests/fixtures/mcp-oauth-server.mjs", String(port), callback], {
@@ -37,6 +38,7 @@ test("signs in to a remote MCP server with OAuth, uses it, and signs out", async
     data: { name: "secure", type: "http", url, headers: {} },
   });
   expect(added.status()).toBe(201);
+
   try {
     // Without a sign-in, the server refuses, and the error says what to do.
     const refused = await page.request.post("/api/mcp-servers/secure/test", {
@@ -49,6 +51,7 @@ test("signs in to a remote MCP server with OAuth, uses it, and signs out", async
     const row = page.locator(".mcp-servers > li", { hasText: "secure" });
     const popup = page.waitForEvent("popup");
     await row.getByRole("button", { name: "Sign in to secure" }).click();
+
     // The server's sign-in page approves at once and sends the browser back to the app.
     const signInPage = await popup;
     await expect(signInPage.getByRole("heading")).toHaveText("Signed in");
@@ -88,11 +91,13 @@ test("signs in to a remote MCP server with OAuth, uses it, and signs out", async
 test("signs in with an OAuth app registered by hand, entered in the server's form", async ({ page }) => {
   await page.goto("/settings");
   await page.getByRole("button", { name: "Add a server" }).click();
+
   const form = page.getByRole("form", { name: "New MCP server" });
   await form.getByLabel("Name", { exact: true }).fill("handmade");
   await form.getByLabel("Kind").click();
   await page.getByRole("option", { name: "Remote: an address" }).click();
   await form.getByLabel("Address").fill(`http://127.0.0.1:${port}/mcp`);
+
   // The form says which redirect URL to register.
   await expect(form.locator(".mcp-oauth-app")).toContainText(`${new URL(page.url()).origin}/api/mcp-oauth/callback`);
   await form.getByLabel("Client ID").fill("hand-made");
@@ -103,12 +108,14 @@ test("signs in with an OAuth app registered by hand, entered in the server's for
     // The secret is kept in the file but not shown again. The save finishes after the click returns.
     const saved = async () => JSON.parse(await readFile(MCP_FILE, "utf8")).mcpServers.handmade?.oauth;
     await expect.poll(saved).toEqual({ clientId: "hand-made", clientSecret: "hand-made-secret" });
+
     const listed = await (await page.request.get("/api/mcp-servers")).text();
     expect(listed).not.toContain("hand-made-secret");
 
     const row = page.locator(".mcp-servers > li", { hasText: "handmade" });
     const popup = page.waitForEvent("popup");
     await row.getByRole("button", { name: "Sign in to handmade" }).click();
+
     const signInPage = await popup;
     await expect(signInPage.getByRole("heading")).toHaveText("Signed in");
     await signInPage.close();
@@ -117,6 +124,7 @@ test("signs in with an OAuth app registered by hand, entered in the server's for
     // The sign-in went through only because the server's token endpoint took this app's ID and secret.
     await row.getByRole("button", { name: "Test handmade" }).click();
     await expect(row.getByRole("status")).toHaveText("Connected: 1 tool (whoami).");
+
     const signIns = JSON.parse(await readFile(path.join(path.dirname(MCP_FILE), "mcp-oauth.json"), "utf8"));
     expect(signIns.handmade.client).toMatchObject({ client_id: "hand-made" });
     expect(JSON.stringify(signIns)).not.toContain("hand-made-secret");

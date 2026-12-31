@@ -34,6 +34,7 @@ test("signs in, runs a preset and saves it", async ({ page }) => {
   await page.locator(".wf-name").fill(NAME);
   await page.getByRole("button", { name: "▶ Run", exact: true }).click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+
   // Claude is mocked: its answer quotes the prompt.
   await expect(page.getByText(/\[mock claude-/).first()).toBeVisible();
   const saved = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().includes("/api/workflows/"));

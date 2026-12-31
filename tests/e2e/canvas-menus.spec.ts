@@ -27,6 +27,7 @@ test("a node's menu duplicates it, and the copy can be undone", async ({ page })
   await item(page, /^Duplicate/).click();
   await expect(menu(page)).toHaveCount(0);
   await expect(page.locator(".wf-node")).toHaveCount(4);
+
   // The copy is unconnected: the three original connections remain.
   await expect(page.locator(".svelte-flow__edge")).toHaveCount(2);
 
@@ -51,6 +52,7 @@ test("a node's menu deletes it with its connections, and disconnects", async ({ 
 test("a node's menu renames it on the canvas", async ({ page }) => {
   await node(page, "Claude").click({ button: "right" });
   await item(page, /^Rename/).click();
+
   const field = page.getByRole("textbox", { name: "Node name" });
   await expect(field).toBeFocused();
   await field.fill("Summarise");
@@ -109,6 +111,7 @@ test("a selection's menu acts on every selected node", async ({ page }) => {
   await expect(menu(page)).toHaveAttribute("aria-label", "Selection menu");
   await item(page, "Duplicate 2 nodes").click();
   await expect(page.locator(".wf-node")).toHaveCount(5);
+
   // The connection between the two copies comes along.
   await expect(page.locator(".svelte-flow__edge")).toHaveCount(3);
 
@@ -150,6 +153,7 @@ test("the canvas menu adds a node where it was opened, pastes there, and selects
   await page.getByRole("menuitem", { name: "Add node here" }).click();
   await item(page, "Wait").click();
   await expect(page.locator(".wf-node")).toHaveCount(4);
+
   const added = await node(page, "Wait").boundingBox();
   const canvas = await pane.boundingBox();
   expect(Math.abs(added!.x - (canvas!.x + 100))).toBeLessThan(30);
@@ -160,6 +164,7 @@ test("the canvas menu adds a node where it was opened, pastes there, and selects
   await pane.click({ button: "right", position: { x: 450, y: 120 } });
   await item(page, /^Paste here/).click();
   await expect(page.locator(".wf-node")).toHaveCount(5);
+
   const pasted = await node(page, "Wait").last().boundingBox();
   expect(Math.abs(pasted!.x - (canvas!.x + 450))).toBeLessThan(30);
 
@@ -195,15 +200,18 @@ const paletteItem = (page: Page, title: string) =>
 test("every kind of node has a menu, with a section of its own items where it has some", async ({ page }) => {
   const titles = await page.locator(".palette-item strong").allTextContents();
   expect(titles.length).toBeGreaterThan(25);
+
   for (const title of titles) {
     await paletteItem(page, title).click();
     const added = page.locator(".svelte-flow__node.selected .wf-node");
     await added.click({ button: "right" });
     await expect(menu(page)).toBeVisible();
+
     const heading = menu(page)
       .locator(".menu-heading")
       .filter({ hasText: new RegExp(`^${title}$`) });
     await expect(heading, title).toHaveCount(WITH_OWN_ITEMS.includes(title) ? 1 : 0);
+
     // Delete it again, so the canvas doesn't fill up.
     await item(page, /^Delete/).click();
     await expect(page.locator(".wf-node")).toHaveCount(3);
@@ -245,6 +253,7 @@ test("a messaging node sends a test message after asking where it goes", async (
   await paletteItem(page, "Slack message").click();
   await page.getByLabel("Webhook URL secret").fill("E2E_UNSET_HOOK");
   await node(page, "Slack").click({ button: "right" });
+
   // The secret isn't set, so nothing is sent: the server says which secret is missing.
   const asked = page.waitForEvent("dialog").then(async (dialog) => {
     const text = dialog.message();
@@ -278,7 +287,9 @@ test("a selection's Model submenu changes every Claude node at once, as one undo
   await node(page, "Claude").click({ button: "right" });
   await item(page, /^Duplicate/).click();
   await expect(node(page, "Claude")).toHaveCount(2);
+
   const subtitles = page.locator(".wf-node .wf-node-sub");
+
   // Edits within 300 ms of each other are one undo step; keep the duplicate a step of its own.
   await page.waitForTimeout(400);
 
@@ -291,6 +302,7 @@ test("a selection's Model submenu changes every Claude node at once, as one undo
 
   // One undo puts both back.
   await page.locator(".svelte-flow__pane").click({ position: { x: 5, y: 5 } });
+
   // Straight away: an undo right after an edit undoes that edit.
   await page.keyboard.press("Control+z");
   await expect(subtitles.filter({ hasText: "claude-opus-5-5 (default)" })).toHaveCount(2);

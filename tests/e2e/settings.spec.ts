@@ -10,6 +10,7 @@ const fileServers = async () => JSON.parse(await readFile(MCP_FILE, "utf8")).mcp
 test("MCP servers can be added, tested, changed and removed in the settings", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".wf-node")).toHaveCount(3);
+
   // An unsaved change, which opening the settings mustn't lose.
   await page.getByLabel("Workflow name").fill("Kept while in settings");
 
@@ -30,6 +31,7 @@ test("MCP servers can be added, tested, changed and removed in the settings", as
   await form.getByLabel("Command").fill("node");
   await form.getByLabel("Arguments, one per line").fill("tests/fixtures/mcp-test-server.mjs");
   await form.getByLabel("Environment variables, NAME=value per line").fill("API_TOKEN=abc123\nDEBUG=1");
+
   // Tested before it's saved.
   await form.getByRole("button", { name: "Test" }).click();
   await expect(form.getByRole("status")).toHaveText("Connected: 4 tools (echo, add, fail, env).");
@@ -45,6 +47,7 @@ test("MCP servers can be added, tested, changed and removed in the settings", as
   await expect(edit.getByLabel("Environment variables, NAME=value per line")).toHaveValue(
     "API_TOKEN=••••••••\nDEBUG=1",
   );
+
   // A test of the changed settings uses the hidden value that's saved.
   await edit.getByRole("button", { name: "Test" }).click();
   await expect(edit.getByRole("status")).toHaveText(/^Connected/);
@@ -80,6 +83,7 @@ test("MCP servers can be added, tested, changed and removed in the settings", as
   expect(Object.keys(await fileServers())).toEqual(["test"]);
   await page.goBack();
   await expect(page.getByRole("heading", { name: "MCP servers" })).toHaveCount(0);
+
   // (Escape above also cleared the selection.)
   await page.locator(".wf-node", { hasText: "MCP tool" }).click();
   await page.locator(".inspector").getByLabel("Server", { exact: true }).click();
@@ -90,6 +94,7 @@ test("MCP servers can be added, tested, changed and removed in the settings", as
 test("a remote server's headers are hidden, and /settings works on its own", async ({ page }) => {
   await page.goto("/settings");
   await page.getByRole("button", { name: "Add a server" }).click();
+
   const form = page.getByRole("form", { name: "New MCP server" });
   await form.getByLabel("Name", { exact: true }).fill("remote");
   await form.getByLabel("Kind").click();
@@ -109,6 +114,7 @@ test("a remote server's headers are hidden, and /settings works on its own", asy
     url: "https://mcp.example.invalid/mcp",
     headers: { Authorization: "Bearer abc", "X-Team": "{{secret.TEAM}}" },
   });
+
   // The settings API never sends the hidden value.
   const listed = await (await page.request.get("/api/mcp-servers")).text();
   expect(listed).not.toContain("Bearer abc");
@@ -127,6 +133,7 @@ test("servers can't be changed from an address that isn't this machine's", async
     data: { name: "evil", type: "stdio", command: "touch", args: ["/tmp/pwned"], env: {} },
   });
   expect(response.status()).toBe(403);
+
   // Testing settings runs their command too, so the same goes for that.
   const tested = await request.post("/api/mcp-test", {
     headers: { Host: "rebound.example:4173", "Content-Type": "application/json" },
@@ -153,6 +160,7 @@ test("servers can be pasted as JSON", async ({ page }) => {
       },
     }),
   );
+
   await expect(servers(page)).toHaveCount(3);
   await expect(server(page, "two")).toContainText("https://two.example.invalid/mcp");
 
@@ -178,6 +186,7 @@ test("servers can be pasted as JSON", async ({ page }) => {
     await page.getByRole("button", { name: `Remove ${name}` }).click();
     await expect(server(page, name)).toHaveCount(0);
   }
+
   expect(Object.keys(await fileServers())).toEqual(["test"]);
 });
 
@@ -186,6 +195,7 @@ test("connected accounts list each network, and say which secrets a network's ap
   const section = page.getByRole("region", { name: "Connected accounts" });
   await expect(section.getByText("Facebook and Instagram", { exact: true })).toBeVisible();
   await expect(section.getByText("X", { exact: true })).toBeVisible();
+
   // The test server has no apps set up, so nothing can be connected yet.
   await expect(section.getByRole("button", { name: "Connect an account on X" })).toBeDisabled();
   await expect(section.getByText("SECRET_X_CLIENT_ID")).toBeVisible();
@@ -210,6 +220,7 @@ test.describe("providers", () => {
     await page.goto("/settings");
     const section = page.getByRole("region", { name: "Providers" });
     await section.getByRole("button", { name: "Add a provider" }).click();
+
     const form = section.getByRole("form", { name: "Provider settings" });
     await form.getByLabel("Kind").click();
     await page.getByRole("option", { name: "Claude on Amazon Bedrock" }).click();
@@ -221,6 +232,7 @@ test.describe("providers", () => {
     await page.getByRole("option", { name: "Send it to another model" }).click();
     await form.getByLabel("Fallback model").fill("claude-sonnet-5-5");
     await form.getByRole("button", { name: "Save" }).click();
+
     const row = section.locator(".provider-list > li").last();
     await expect(row).toContainText("declined requests go to claude-sonnet-5-5");
 
@@ -259,6 +271,7 @@ test.describe("providers", () => {
     // A Claude node on the new provider offers its models, and hides Claude's own settings.
     await page.goto("/");
     await page.locator(".wf-node", { hasText: "Claude" }).first().click();
+
     const inspector = page.locator(".inspector");
     await expect(inspector.getByLabel("Effort")).toBeVisible();
     await inspector.getByLabel("Provider").click();

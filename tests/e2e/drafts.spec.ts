@@ -41,9 +41,11 @@ async function saveAs(page: Page, name: string): Promise<string> {
   await page.locator(".wf-name").fill(name);
   const response = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().includes("/api/workflows/"));
   await page.getByRole("button", { name: "Save", exact: true }).click();
+
   const { id } = (await (await response).json()) as { id: string };
   savedIds.push(id);
   await expect(page.locator(".dirty")).toHaveCount(0);
+
   return id;
 }
 
@@ -63,6 +65,7 @@ test("keeps unsaved changes as a draft and restores them after a reload", async 
   await expect(bar(page)).toHaveCount(0);
   await expect(page.locator(".wf-name")).toHaveValue("Draft of a new workflow");
   await expect(page.locator(".wf-node")).toHaveCount(2);
+
   // A workflow that was never saved stays unsaved, so its draft is still kept.
   await expect(page.locator(".dirty")).toBeVisible();
 
@@ -87,6 +90,7 @@ test("discards a draft, then offers the next one", async ({ page }) => {
     draft("wf-older", "Older draft", Date.now() - 60_000);
     draft("wf-newer", "Newer draft", Date.now());
   });
+
   await page.reload();
   await expect(bar(page)).toContainText("Newer draft");
   await bar(page).getByRole("button", { name: "Discard" }).click();
@@ -110,6 +114,7 @@ test("offers a saved workflow's draft when it's opened, and Undo goes back to th
   await expect(page.locator(".wf-name")).toHaveValue("Saved with a draft");
   await expect(bar(page)).toContainText("This workflow has unsaved changes from");
   await expect(bar(page)).not.toContainText("saved again");
+
   // While the offer is open, the draft on offer isn't overwritten.
   await page.waitForTimeout(1500);
   expect(await draftNames(page)).toEqual(["Saved with a draft, edited"]);
@@ -125,12 +130,14 @@ test("offers a saved workflow's draft when it's opened, and Undo goes back to th
   // Saved again elsewhere after the draft was made: the bar says so.
   await page.locator(".wf-name").fill("Saved with a draft, edited again");
   await expect.poll(() => draftNames(page)).toEqual(["Saved with a draft, edited again"]);
+
   const copy = await (await page.request.get(`/api/workflows/${id}`)).json();
   await page.request.put(`/api/workflows/${id}`, { data: { ...copy, description: "Changed in another tab" } });
   await page.reload();
   await showTab(page, "Workflows");
   await page.locator(".list li .saved-name", { hasText: "Saved with a draft" }).click();
   await expect(bar(page)).toContainText("It was saved again after that");
+
   // Saving now keeps what's on screen and drops the draft.
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(bar(page)).toHaveCount(0);
@@ -143,6 +150,7 @@ test("lists drafts in the sidebar: marks saved workflows that have one, and list
   await saveAs(page, "Saved, then edited");
   await page.locator(".wf-name").fill("Saved, then edited, more");
   await expect.poll(() => draftNames(page)).toEqual(["Saved, then edited, more"]);
+
   // Two drafts of workflows that were never saved, as if from tabs closed without saving.
   await page.evaluate(() => {
     const draft = (id: string, name: string, savedAt: number) =>
@@ -153,11 +161,13 @@ test("lists drafts in the sidebar: marks saved workflows that have one, and list
     draft("wf-never-a", "Never saved A", Date.now() - 60_000);
     draft("wf-never-b", "Never saved B", Date.now() - 120_000);
   });
+
   await page.reload();
   await showTab(page, "Workflows");
 
   const unsavedList = page.getByRole("list", { name: "Unsaved drafts" });
   await expect(unsavedList.locator("li .draft-name")).toContainText(["Never saved A", "Never saved B"]);
+
   const savedRow = page.locator(".list li", { has: page.locator(".saved-name", { hasText: "Saved, then edited" }) });
   await expect(savedRow.locator(".draft-badge")).toHaveText("draft");
 

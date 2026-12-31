@@ -34,6 +34,7 @@ app.post(
     server.registerTool("whoami", { description: "Says which client is signed in." }, async (_args, extra) => ({
       content: [{ type: "text", text: `signed in as ${extra.authInfo?.clientId ?? "nobody"}` }],
     }));
+
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     response.on("close", () => {
       transport.close();
@@ -43,4 +44,5 @@ app.post(
     await transport.handleRequest(request, response, request.body);
   },
 );
+
 app.listen(port, "127.0.0.1", () => console.log("ready"));

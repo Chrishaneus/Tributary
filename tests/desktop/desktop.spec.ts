@@ -78,6 +78,7 @@ test("File → Settings opens the settings over the editor, which can add MCP se
       .click(),
   );
   await expect(page.getByRole("heading", { name: "MCP servers" })).toBeVisible();
+
   // The window is signed in with the launch password, so changes are allowed.
   await expect(page.getByRole("button", { name: "Add a server" })).toBeVisible();
   await page.getByRole("button", { name: "Back to the editor" }).click();
@@ -99,6 +100,7 @@ test("reopens at the same address and offers the unsaved draft", async () => {
 
   await launch();
   expect(new URL(page.url()).origin).toBe(address);
+
   const bar = page.getByRole("region", { name: "Unsaved draft" });
   await expect(bar).toContainText('Unsaved changes to "Draft in the desktop app"');
   await bar.getByRole("button", { name: "Restore" }).click();
@@ -108,9 +110,11 @@ test("reopens at the same address and offers the unsaved draft", async () => {
 test("starts on another port when the last one is taken", async () => {
   const previous = Number(await readFile(path.join(userData, "server-port"), "utf8"));
   await closeWindow();
+
   // Another program now listens on that port.
   const blocker = createServer();
   await new Promise<void>((resolve) => blocker.listen(previous, "127.0.0.1", resolve));
+
   try {
     await launch();
     const port = Number(new URL(page.url()).port);
@@ -151,6 +155,7 @@ test("serves its workflows to an MCP client over stdio with --mcp-stdio, next to
       stderr: "ignore",
     }),
   );
+
   try {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(["desktop_stdio"]);
@@ -160,6 +165,7 @@ test("serves its workflows to an MCP client over stdio with --mcp-stdio, next to
   } finally {
     await client.close();
   }
+
   // The window's app is still running.
   await expect(page.locator(".wf-node")).toHaveCount(3);
 });

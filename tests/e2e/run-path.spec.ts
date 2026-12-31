@@ -27,6 +27,7 @@ async function states(page: Page): Promise<Record<string, string | undefined>> {
     const classes = (await edge.locator("path.svelte-flow__edge-path").getAttribute("class")) ?? "";
     result[id] = /wf-edge-(\w+)/.exec(classes)?.[1];
   }
+
   return result;
 }
 
@@ -51,6 +52,7 @@ test("shows the path a run took, and the same path for that run from history", a
   await expect.poll(() => states(page)).toEqual(URGENT_PATH);
   await expect(line(page, "is-urgent-true-escalate")).toHaveClass(/wf-edge-taken/);
   await expect(line(page, "is-urgent-false-reply")).toHaveClass(/wf-edge-untaken/);
+
   // Drawn that way too, not only marked: green and dimmed (Svelte Flow's own styles mustn't win).
   const drawn = (edgeId: string) =>
     line(page, edgeId).evaluate((element) => {
@@ -59,6 +61,7 @@ test("shows the path a run took, and the same path for that run from history", a
     });
   expect(await drawn("is-urgent-true-escalate")).toEqual({ stroke: "rgb(34, 197, 94)", opacity: "1" });
   expect((await drawn("is-urgent-false-reply")).opacity).toBe("0.25");
+
   // Their arrowheads too: the taken one green, the dimmed one in the usual color, dimmed with its line.
   await expect(line(page, "is-urgent-true-escalate")).toHaveAttribute("marker-end", "url(#wf-arrowhead-taken)");
   await expect(line(page, "is-urgent-false-reply")).toHaveAttribute("marker-end", "url(#wf-arrowhead-idle)");
@@ -74,8 +77,10 @@ test("shows the path a run took, and the same path for that run from history", a
   // A saved run shows the same path when it's opened from History.
   await openPreset(page, "Support ticket triage");
   await page.locator(".wf-name").fill("Run path test");
+
   const saved = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().includes("/api/workflows/"));
   await page.getByRole("button", { name: "Save", exact: true }).click();
+
   const { id } = (await (await saved).json()) as { id: string };
   try {
     await page.getByRole("button", { name: "▶ Run", exact: true }).click();
@@ -105,11 +110,14 @@ test("marks the connection whose data a node is working on", async ({ page }) =>
   await page.locator("#run-input").fill("hello");
   await page.getByRole("button", { name: "▶ Run", exact: true }).click();
   await expect(page.locator(".wf-node.status-running")).toHaveCount(1);
+
   const running = await states(page);
   expect(Object.values(running).filter((s) => s === "flowing")).toHaveLength(1);
   expect(Object.values(running).filter((s) => s === "idle")).toHaveLength(2);
+
   const flowing = Object.keys(running).find((id) => running[id] === "flowing")!;
   await expect(line(page, flowing)).toHaveClass(/wf-edge-flowing/);
+
   // Only that connection moves; the others no longer animate while a run is going.
   await expect(page.locator(".svelte-flow__edge.animated")).toHaveCount(0);
 
@@ -135,22 +143,26 @@ test("shows a failure going down its error branch", async ({ page }) => {
   const http = page.locator(".wf-node", { hasText: "HTTP request" });
   await http.click({ button: "right" });
   await page.getByRole("menuitemcheckbox", { name: "Error branch" }).click();
+
   for (const output of ["output", "error"]) {
     await http.click({ button: "right" });
     await page.getByRole("menuitem", { name: "Add node after" }).click();
     await page.getByRole("menuitem", { name: `From "${output}"` }).click();
     await page.getByRole("menuitem", { name: "Output", exact: true }).click();
   }
+
   await expect(page.locator(".svelte-flow__edge")).toHaveCount(3);
 
   await page.getByRole("button", { name: "▶ Run", exact: true }).click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+
   const after = await states(page);
   const fromHttp = await page
     .locator(".svelte-flow__edge")
     .evaluateAll((edges) =>
       edges.map((e) => ({ id: e.getAttribute("data-id")!, label: e.getAttribute("aria-label") ?? "" })),
     );
+
   const httpId = await page
     .locator(".svelte-flow__node", { has: page.locator(".wf-node", { hasText: "HTTP request" }) })
     .getAttribute("data-id");

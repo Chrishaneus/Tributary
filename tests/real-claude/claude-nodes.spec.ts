@@ -37,6 +37,7 @@ const trigger = (sampleInput: string) => ({
   position: { x: 0, y: 0 },
   data: { kind: "trigger", label: "Start", config: { sampleInput } },
 });
+
 const output = (id: string, y = 0) => ({
   id,
   position: { x: 600, y },
@@ -69,6 +70,7 @@ test("a Claude node answers, and the run shows its token use and cost", async ({
       { id: "e2", source: "c", target: "Answer" },
     ],
   });
+
   await run(page);
   await expect(result(page, "Answer")).toHaveText(/PONG/);
   await expect(page.locator(".usage")).toContainText("1 Claude call");
@@ -81,6 +83,7 @@ test("a Claude node returns JSON matching a schema", async ({ page }) => {
     required: ["city", "country"],
     additionalProperties: false,
   };
+
   await open(page, {
     name: "Real Claude JSON",
     nodes: [
@@ -108,6 +111,7 @@ test("a Claude node returns JSON matching a schema", async ({ page }) => {
       { id: "e2", source: "c", target: "Place" },
     ],
   });
+
   await run(page);
   const place = JSON.parse((await result(page, "Place").textContent()) ?? "");
   expect(place.city).toMatch(/Paris/i);
@@ -141,6 +145,7 @@ test("a Classify node takes the branch of the right category", async ({ page }) 
       { id: "e5", source: "c", target: "Other", sourceHandle: "other" },
     ],
   });
+
   await run(page);
   await expect(page.locator(".result strong")).toHaveText(["Billing"]);
   await expect(result(page, "Billing")).toContainText("charged twice");
@@ -173,6 +178,7 @@ test("an Agent node calls its HTTP tool and answers from the result", async ({ p
       { id: "e2", source: "a", target: "Heading" },
     ],
   });
+
   await run(page);
   await expect(page.locator(".log")).toContainText("Reader: http_request");
   await expect(result(page, "Heading")).toHaveText(/Example Domain/);

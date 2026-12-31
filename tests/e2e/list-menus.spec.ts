@@ -69,8 +69,10 @@ test("a never-saved draft's menu opens or discards it", async ({ page }) => {
       }),
     ),
   );
+
   await page.reload();
   await showTab(page, "Workflows");
+
   const draft = page.locator(".draft-name", { hasText: "Menu draft" });
   await draft.click({ button: "right" });
   await expect(menu(page)).toHaveAttribute("aria-label", "Menu draft draft menu");

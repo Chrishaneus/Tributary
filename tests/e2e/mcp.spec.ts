@@ -20,6 +20,7 @@ test("an MCP tool node lists the server's tools and calls one in a run", async (
     await page.locator(".wf-node", { hasText: name }).click();
     await page.keyboard.press("Delete");
   }
+
   await page.locator(".wf-node", { hasText: "Manual trigger" }).click();
   await page.locator(".palette-item", { hasText: "MCP tool" }).click();
   await expect(inspector.locator(".issues li.error")).toHaveText(["Pick an MCP server."]);
@@ -51,6 +52,7 @@ test("an MCP tool node lists the server's tools and calls one in a run", async (
   await page.locator(".wf-name").fill("MCP history test");
   const saved = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().includes("/api/workflows/"));
   await page.getByRole("button", { name: "Save", exact: true }).click();
+
   const { id } = (await (await saved).json()) as { id: string };
   try {
     await page.getByRole("button", { name: "▶ Run", exact: true }).click();
@@ -70,6 +72,7 @@ test("an MCP tool node reads resources and gets prompts", async ({ page }) => {
     await inspector.getByLabel(label, { exact: true }).click();
     await page.getByRole("option", { name: option, exact: true }).click();
   };
+
   const run = async (input: string) => {
     await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
     await page.locator(".run-panel textarea").nth(1).fill(input);
@@ -81,6 +84,7 @@ test("an MCP tool node reads resources and gets prompts", async ({ page }) => {
     await page.locator(".wf-node", { hasText: name }).click();
     await page.keyboard.press("Delete");
   }
+
   await page.locator(".wf-node", { hasText: "Manual trigger" }).click();
   await page.locator(".palette-item", { hasText: "MCP tool" }).click();
   await choose("Server", "test (local)");
@@ -117,11 +121,14 @@ test("an Agent node can use an MCP server's tools", async ({ page }) => {
     await page.locator(".wf-node", { hasText: name }).click();
     await page.keyboard.press("Delete");
   }
+
   await page.locator(".wf-node", { hasText: "Manual trigger" }).click();
   await page.locator(".palette-item", { hasText: "Agent" }).click();
+
   const ask = page.locator(".inspector").getByLabel('Ask a person before each call to "test"');
   await expect(ask).toHaveCount(0);
   await page.locator(".inspector").getByLabel('Tools of the MCP server "test"').click();
+
   // Each ticked server can be set to wait for approval before each call.
   await ask.click();
   await expect(ask).toBeChecked();
@@ -134,6 +141,7 @@ test("an Agent node can use an MCP server's tools", async ({ page }) => {
   await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
   await page.locator(".run-panel textarea").nth(1).fill("say hi");
   await page.getByRole("button", { name: "▶ Run", exact: true }).click();
+
   // Claude is mocked in these tests: the mock agent lists the tools it was given.
   await expect(page.locator(".log")).toContainText(
     "mock agent: would use test__echo, test__add, test__fail, test__env, test__read_resource",
@@ -159,8 +167,10 @@ test("offers a saved workflow to MCP clients, which can run it", async ({ page, 
         requestInit: { headers: { Authorization: "Bearer e2e-mcp-token" } },
       }),
     );
+
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(["get_workflow_format", "create_workflow", "summarize_text"]);
+
     const result = await client.callTool({ name: "summarize_text", arguments: { input: "a long text" } });
     expect(result.isError).toBe(false);
     expect((result.content as { text: string }[])[0].text).toContain("[mock claude-opus-5-5]");
@@ -168,12 +178,15 @@ test("offers a saved workflow to MCP clients, which can run it", async ({ page, 
     // The workflow is a resource too, with the run that just finished, and a prompt.
     const { resources } = await client.listResources();
     expect(resources.map((r) => r.uri)).toEqual(["tributary://workflows/summarize_text"]);
+
     const read = await client.readResource({ uri: "tributary://workflows/summarize_text" });
     const text = (read.contents[0] as { text: string }).text;
     expect(text).toMatch(/^# Summarize text/);
     expect(text).toMatch(/Finished at .* \(started from mcp\)\.\n\nInput:\n\na long text/);
+
     const { prompts } = await client.listPrompts();
     expect(prompts.map((p) => p.name)).toEqual(["summarize_text"]);
+
     const prompt = await client.getPrompt({ name: "summarize_text", arguments: { input: "notes" } });
     expect((prompt.messages[0].content as { text: string }).text).toContain("with the tool `summarize_text`");
     await client.close();

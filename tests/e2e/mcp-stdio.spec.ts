@@ -37,6 +37,7 @@ test("serves offered workflows over stdio, as an MCP client starts it", async ()
   const workflows = path.join(data, "workflows");
   await mkdir(workflows);
   await writeFile(path.join(workflows, "greet.json"), JSON.stringify(workflow));
+
   const client = new Client({ name: "e2e", version: "1.0.0" });
   try {
     // Started from another folder, as Claude Desktop would.
@@ -54,10 +55,13 @@ test("serves offered workflows over stdio, as an MCP client starts it", async ()
         stderr: "ignore",
       }),
     );
+
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(["get_workflow_format", "create_workflow", "greet"]);
+
     const result = await client.callTool({ name: "greet", arguments: { input: "Ada" } });
     expect(result).toMatchObject({ isError: false, content: [{ type: "text", text: "Hello, Ada!" }] });
+
     const read = await client.readResource({ uri: "tributary://workflows/greet" });
     expect((read.contents[0] as { text: string }).text).toContain("Hello, Ada!");
     await client.ping();

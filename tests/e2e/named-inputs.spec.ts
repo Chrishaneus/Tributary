@@ -32,6 +32,7 @@ test("a node with several inputs uses each by name, and the names follow renames
     buffer: Buffer.from(JSON.stringify(workflow)),
   });
   await expect(page.locator(".wf-node")).toHaveCount(5);
+
   const inspector = page.locator(".inspector");
 
   // The settings list the node's inputs by name.
