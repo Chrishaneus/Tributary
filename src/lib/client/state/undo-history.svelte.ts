@@ -21,29 +21,35 @@ export class UndoHistory<T> {
   record(state: T): boolean {
     const json = JSON.stringify(state);
     if (json === this.#current) return false;
+
     this.#past.push(this.#current);
     if (this.#past.length > this.limit) this.#past.shift();
     this.#current = json;
     this.#future = [];
     this.#sync();
+
     return true;
   }
 
   undo(): T | undefined {
     const previous = this.#past.pop();
     if (previous === undefined) return undefined;
+
     this.#future.push(this.#current);
     this.#current = previous;
     this.#sync();
+
     return JSON.parse(previous) as T;
   }
 
   redo(): T | undefined {
     const next = this.#future.pop();
     if (next === undefined) return undefined;
+
     this.#past.push(this.#current);
     this.#current = next;
     this.#sync();
+
     return JSON.parse(next) as T;
   }
 

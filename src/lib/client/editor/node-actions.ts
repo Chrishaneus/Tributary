@@ -41,6 +41,7 @@ export function duplicateNodes(graph: Graph, ids: Set<string>): Graph & { added:
     const original = graph.nodes.find((n) => ids.has(n.id))!;
     copy.position = freeSpot({ x: original.position.x, y: original.position.y + 110 }, graph.nodes);
   }
+
   return {
     nodes: [...deselected(graph.nodes), ...clip.nodes],
     edges: [...graph.edges, ...clip.edges],
@@ -83,6 +84,7 @@ export function addNodeAfter(
     target: node.id,
     ...(branch ? { sourceHandle: branch } : {}),
   };
+
   return {
     nodes: [...deselected(graph.nodes), node],
     edges: kind === "trigger" ? graph.edges : [...graph.edges, edge],
@@ -124,6 +126,7 @@ export function insertOnEdge(graph: Graph, edgeId: string, kind: NodeKind): (Gra
   const source = graph.nodes.find((n) => n.id === edge?.source);
   const target = graph.nodes.find((n) => n.id === edge?.target);
   if (!edge || !source || !target || kind === "trigger" || kind === "output") return null;
+
   const middle = {
     x: (source.position.x + target.position.x) / 2,
     y: (source.position.y + target.position.y) / 2 + 60,
@@ -146,6 +149,7 @@ export type Alignment = "left" | "middle" | "top";
 export function alignNodes(nodes: FlowNode[], ids: Set<string>, how: Alignment): FlowNode[] {
   const chosen = nodes.filter((n) => ids.has(n.id));
   if (chosen.length < 2) return nodes;
+
   const height = (n: FlowNode) => n.measured?.height ?? n.height ?? 70;
   const targetPosition = () => {
     if (how === "left") return Math.min(...chosen.map((n) => n.position.x));

@@ -103,6 +103,7 @@ export function loadProviders(force = false): Promise<void> {
         resolvedDefault: data.resolvedDefault,
         list: data.providers,
       });
+
       if (changedDefault || force) {
         loading = {};
         for (const key of Object.keys(otherLists)) delete otherLists[key];
@@ -113,6 +114,7 @@ export function loadProviders(force = false): Promise<void> {
       providers.error = `Couldn't load the providers: ${err.message}`;
       loadingProviders = undefined;
     });
+
   return loadingProviders;
 }
 
@@ -141,5 +143,6 @@ export function loadModels(providerId = ""): Promise<void> {
       });
     loading[key] = pending;
   }
+
   return pending;
 }

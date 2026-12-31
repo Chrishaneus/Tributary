@@ -54,6 +54,7 @@ export class RunSession {
     resetRunState(workflow.nodes.map((n) => n.id));
     this.outputs = {};
     this.log = [{ time: now(), text: "Run started", kind: "info" }];
+
     try {
       await runWorkflow(workflow, input, (event) => this.#handle(event), controller.signal);
     } catch (err) {
@@ -72,6 +73,7 @@ export class RunSession {
   /** Shows a past run's node statuses and outputs. `currentNodeIds` are the nodes now on the canvas. */
   show(record: RunRecord, currentNodeIds: string[]) {
     resetRunState();
+
     for (const [id, n] of Object.entries(record.nodes)) {
       runState[id] = {
         status: n.status,
@@ -83,6 +85,7 @@ export class RunSession {
         toolCalls: n.toolCalls,
       };
     }
+
     this.outputs = record.outputs;
     const missing = Object.keys(record.nodes).filter((id) => !currentNodeIds.includes(id)).length;
     this.log = [

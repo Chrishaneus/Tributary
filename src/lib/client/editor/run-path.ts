@@ -30,6 +30,7 @@ export function edgeRunState(
   if (!source || source.status === "pending" || source.status === "running" || source.status === "waiting") {
     return "idle";
   }
+
   if (source.status === "skipped") return "untaken";
   // A failure only goes on down the error branch, and then the run reports that branch.
   if (source.status === "error" && source.branch !== ERROR_BRANCH) return "untaken";
@@ -46,5 +47,6 @@ export function edgeRunState(
   }
 
   if (!taken) return "untaken";
+
   return target?.status === "running" || target?.status === "waiting" ? "flowing" : "taken";
 }

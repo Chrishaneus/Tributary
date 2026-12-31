@@ -22,18 +22,23 @@ function renameIn(
 } {
   const pattern = new RegExp(`\\{\\{\\s*inputs\\.\\s*${escapeRegex(from.trim())}\\s*\\}\\}`, "gi");
   let changed = false;
+
   const visit = (value: unknown): unknown => {
     if (typeof value === "string") {
       const next = value.replace(pattern, `{{inputs.${to.trim()}}}`);
       if (next !== value) changed = true;
       return next;
     }
+
     if (Array.isArray(value)) return value.map(visit);
+
     if (value && typeof value === "object") {
       return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, visit(v)]));
     }
+
     return value;
   };
+
   const next = visit(config);
   return { config: changed ? next : config, changed };
 }
@@ -63,15 +68,19 @@ export function followRenames<N extends RenamableNode>(
     ) {
       continue;
     }
+
     const targets = new Set(edges.filter((e) => e.source === node.id).map((e) => e.target));
     for (const target of targets) {
       const list: N[] = result ?? nodes;
       const index = list.findIndex((n) => n.id === target);
       if (index === -1) continue;
+
       const { config, changed } = renameIn(list[index].data.config, before, after);
       if (!changed) continue;
+
       result = list.map((n, i) => (i === index ? ({ ...n, data: { ...n.data, config } } as N) : n));
     }
   }
+
   return result;
 }

@@ -30,7 +30,9 @@ export function repositoryUrl(config: GitConfig): string {
       ? `${server}/${object}`
       : server;
   }
+
   if (!config.repo.trim()) return "";
+
   const web = config.provider === "github" ? "https://github.com" : server || "https://gitlab.com";
   return `${web}/${config.repo.trim()}`;
 }

@@ -39,16 +39,19 @@ async function streamedPost<T>(
     signal,
   });
   if (!response.ok || !response.body) return json<T>(response);
+
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   for (;;) {
     const { done, value } = await reader.read();
     if (value) buffer += value;
+
     let newline: number;
     while ((newline = buffer.indexOf("\n")) !== -1) {
       const line = buffer.slice(0, newline).trim();
       buffer = buffer.slice(newline + 1);
       if (!line) continue;
+
       const event = JSON.parse(line) as
         | GenerateEvent
         | {
@@ -61,8 +64,10 @@ async function streamedPost<T>(
           };
       if (event.type === "result") return event.result;
       if (event.type === "error") throw new Error(event.message);
+
       onEvent(event);
     }
+
     if (done) throw new Error("The connection closed before the model finished.");
   }
 }
@@ -349,6 +354,7 @@ export async function runWorkflow(
   for (;;) {
     const { value, done } = await reader.read();
     if (done) break;
+
     buffer += value;
     let newline: number;
     while ((newline = buffer.indexOf("\n")) >= 0) {

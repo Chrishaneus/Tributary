@@ -56,6 +56,7 @@ export class DraftStore {
   /** Keeps a draft of the workflow. Returns false when drafts are off or the browser refused (storage full). */
   save(workflow: Workflow, baseUpdatedAt?: string): boolean {
     if (!this.storage || !this.enabled) return false;
+
     const { webhook: _token, updatedAt: _updated, ...rest } = workflow;
     const draft: Draft = { workflow: rest, savedAt: this.now(), ...(baseUpdatedAt ? { baseUpdatedAt } : {}) };
     return this.#try(() => {
@@ -67,6 +68,7 @@ export class DraftStore {
   get(id: string): Draft | undefined {
     const raw = this.#try(() => this.storage?.getItem(PREFIX + id) ?? null, null);
     if (raw === null) return undefined;
+
     try {
       const draft = JSON.parse(raw) as Draft;
       if (draft?.workflow?.id === id && Array.isArray(draft.workflow.nodes) && typeof draft.savedAt === "number") {
@@ -75,6 +77,7 @@ export class DraftStore {
     } catch {
       // Not a draft this version can read; drop it below.
     }
+
     this.remove(id);
     return undefined;
   }
@@ -104,6 +107,7 @@ export class DraftStore {
         const key = this.storage!.key(i);
         if (key?.startsWith(PREFIX)) keys.push(key);
       }
+
       return keys;
     }, []);
   }
@@ -142,11 +146,13 @@ export function sameContent(a: Workflow, b: Workflow): boolean {
 export function pendingDrafts(store: DraftStore, saved: Workflow[], skipId?: string): Draft[] {
   return store.list().filter((draft) => {
     if (draft.workflow.id === skipId) return false;
+
     const copy = saved.find((w) => w.id === draft.workflow.id);
     if (copy && sameContent(copy, draft.workflow)) {
       store.remove(draft.workflow.id);
       return false;
     }
+
     return true;
   });
 }

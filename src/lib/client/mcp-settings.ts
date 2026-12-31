@@ -76,6 +76,7 @@ export function parsePairs(text: string, sep: "=" | ":", what: string): Record<s
     // Header values lose surrounding spaces, as in HTTP; env values are kept as typed.
     out[name] = sep === ":" ? line.slice(at + 1).trim() : line.slice(at + 1);
   }
+
   return out;
 }
 
@@ -166,17 +167,21 @@ export function parseServerSnippet(text: string): McpServerSettings[] {
       throw new Error("That isn't JSON. Paste the server's settings as its README shows them.");
     }
   }
+
   if (isObject(raw) && isObject(raw.mcpServers)) {
     raw = raw.mcpServers;
   } else if (isObject(raw) && isObject(raw.servers)) {
     raw = raw.servers;
   }
+
   if (isServer(raw)) return [fromJson("", raw as Record<string, unknown>)];
+
   const servers = isObject(raw)
     ? Object.entries(raw)
         .filter(([, v]) => isServer(v))
         .map(([name, v]) => fromJson(name, v as Record<string, unknown>))
     : [];
   if (!servers.length) throw new Error('No servers in that JSON: each needs a "command" or a "url".');
+
   return servers;
 }

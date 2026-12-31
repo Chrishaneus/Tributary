@@ -44,6 +44,7 @@ export function paletteEntries(pick: (kind: NodeKind) => void, skip: (kind: Node
   return PALETTE.flatMap((group): MenuEntry[] => {
     const kinds = group.kinds.filter((kind) => !skip(kind));
     if (kinds.length === 0) return [];
+
     return [
       { type: "heading", label: group.title },
       ...kinds.map((kind): MenuEntry => ({ type: "action", label: NODE_META[kind].title, run: () => pick(kind) })),
@@ -55,6 +56,7 @@ export function paletteEntries(pick: (kind: NodeKind) => void, skip: (kind: Node
 function addAfterEntry(node: FlowNode, commands: EditorCommands): MenuEntry[] {
   const outputs = outputsOf(node);
   if (outputs.length === 0) return [];
+
   const notTrigger = (kind: NodeKind) => kind === "trigger";
   if (outputs.length === 1) {
     const branch = outputs[0].id;
@@ -66,6 +68,7 @@ function addAfterEntry(node: FlowNode, commands: EditorCommands): MenuEntry[] {
       },
     ];
   }
+
   return [
     {
       type: "submenu",
@@ -103,6 +106,7 @@ export function nodeMenu(
             toggle: (on) => commands.setErrorBranch(node.id, on),
           },
         ];
+
   return groups(
     [
       { type: "action", label: "Open settings", run: () => commands.openSettings(node.id) },
@@ -142,11 +146,13 @@ export function nodeMenu(
 function selectionModelEntry(selected: FlowNode[], commands: EditorCommands): MenuEntry[] {
   const withModel = selected.filter((n) => MODEL_KINDS.includes(n.data.kind));
   if (withModel.length === 0) return [];
+
   const ids = new Set(withModel.map((n) => n.id));
   const models = new Set(withModel.map((n) => String((n.data.config as { model: string }).model).trim()));
   const shared = models.size === 1 ? [...models][0] : "\u0000mixed";
   const options = commands.modelOptions();
   for (const model of models) if (!options.some((o) => o.value === model)) options.push({ value: model, label: model });
+
   return [
     {
       type: "submenu",

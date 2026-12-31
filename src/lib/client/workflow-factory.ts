@@ -129,6 +129,7 @@ export function pasteClip(clip: Clip, offset: number): Clip {
         newIds.has(id) ? `{{node.${newIds.get(id)}}}` : match,
       ),
     ) as FlowNode["data"];
+
   return {
     nodes: clip.nodes.map((n) => ({
       ...n,

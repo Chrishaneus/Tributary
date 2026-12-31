@@ -27,14 +27,17 @@ export class NodeClipboard {
    */
   paste(at?: Point): Clip | null {
     if (!this.#clip) return null;
+
     if (!at) {
       this.#pastes++;
       return pasteClip(this.#clip, 40 * this.#pastes);
     }
+
     const clip = pasteClip(this.#clip, 0);
     const left = Math.min(...clip.nodes.map((n) => n.position.x));
     const top = Math.min(...clip.nodes.map((n) => n.position.y));
     for (const n of clip.nodes) n.position = { x: n.position.x - left + at.x, y: n.position.y - top + at.y };
+
     return clip;
   }
 }
