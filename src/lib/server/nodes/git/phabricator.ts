@@ -57,9 +57,122 @@ const text = (value: unknown) =>
 
 const status = (fields: Record<string, unknown>) => (fields.status as { value?: string } | undefined)?.value;
 
+/** The server a node works on. */
+interface Phabricator {
+  /** Calls a Conduit method. */
+  call: (method: string, params: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  /** The web address of a task or revision, by its name. */
+  url: (name: string) => string;
+}
+
+async function createRevision(r: GitRequest, { call, url }: Phabricator): Promise<string> {
+  // Upload the diff, then make a revision from it.
+  const diff = r.diff.trim() ? r.diff : "";
+  if (!diff) throw new Error("Enter the diff to make the revision from, such as {{input}}.");
+  const title = need(r.title, "a title");
+  const repository = r.repo.trim();
+  if (repository && !repository.startsWith("PHID-REPO-")) {
+    throw new Error(`"${repository}" isn't a repository PHID (PHID-REPO-…). Leave it empty if you don't know it.`);
+  }
+  const uploaded = await call("differential.createrawdiff", {
+    diff,
+    ...(repository ? { repositoryPHID: repository } : {}),
+  });
+  const diffPHID = uploaded.phid;
+  if (typeof diffPHID !== "string") throw new Error("Phabricator didn't say which diff it made.");
+  const transactions = [
+    { type: "update", value: diffPHID },
+    { type: "title", value: title },
+    ...(r.body.trim() ? [{ type: "summary", value: r.body }] : []),
+    // Servers require a test plan unless differential.require-test-plan-field is off.
+    ...(r.testPlan.trim() ? [{ type: "testPlan", value: r.testPlan }] : []),
+    ...(repository ? [{ type: "repositoryPHID", value: repository }] : []),
+  ];
+  const result = await call("differential.revision.edit", { transactions }).catch((err: Error) => {
+    if (!r.testPlan.trim() && /test plan/i.test(err.message)) {
+      throw new Error(`${err.message} Fill in the node's Test plan: this server requires one.`);
+    }
+    throw err;
+  });
+  const id = (result.object as { id?: number } | undefined)?.id;
+  return out(
+    id
+      ? { number: `D${id}`, url: url(`D${id}`), diff: uploaded.id }
+      : { phid: (result.object as { phid?: string } | undefined)?.phid, diff: uploaded.id },
+  );
+}
+
+async function listTasks({ call, url }: Phabricator): Promise<string> {
+  const tasks = found(await call("maniphest.search", { queryKey: "open", order: "newest", limit: 30 }));
+  return out(
+    tasks.map((t) => {
+      const f = (t.fields ?? {}) as Record<string, unknown>;
+      return { number: `T${t.id}`, title: f.title ?? f.name, url: url(`T${t.id}`), status: status(f) };
+    }),
+  );
+}
+
+async function getRevision(r: GitRequest, { call, url }: Phabricator): Promise<string> {
+  const name = objectName(r.number, "D", "the revision (D34)");
+  const [revision] = found(
+    await call("differential.revision.search", { constraints: { ids: [Number(name.slice(1))] } }),
+  );
+  if (!revision) throw new Error(`Phabricator has no revision ${name}, or the token can't see it.`);
+  const f = (revision.fields ?? {}) as Record<string, unknown>;
+  // The latest diff's id, for its raw text.
+  const [diff] = f.diffPHID
+    ? found(await call("differential.diff.search", { constraints: { phids: [f.diffPHID] } }))
+    : [];
+  const raw = diff ? await call("differential.getrawdiff", { diffID: diff.id }) : "";
+  return out({
+    number: name,
+    title: f.title,
+    body: text(f.summary),
+    url: (f.uri as string | undefined) ?? url(name),
+    state: status(f),
+    diff: raw,
+  });
+}
+
+async function createTask(r: GitRequest, { call, url }: Phabricator): Promise<string> {
+  const transactions = [
+    { type: "title", value: need(r.title, "a title") },
+    ...(r.body.trim() ? [{ type: "description", value: r.body }] : []),
+  ];
+  const result = await call("maniphest.edit", { transactions });
+  const id = (result.object as { id?: number } | undefined)?.id;
+  return out(id ? { number: `T${id}`, url: url(`T${id}`) } : { phid: (result.object as { phid?: string })?.phid });
+}
+
+async function comment(r: GitRequest, { call, url }: Phabricator): Promise<string> {
+  const name = objectName(r.number, null, "the task or revision (T12 or D34)");
+  const method = name.startsWith("T") ? "maniphest.edit" : "differential.revision.edit";
+  await call(method, {
+    objectIdentifier: name,
+    transactions: [{ type: "comment", value: need(r.body, "the comment") }],
+  });
+  return out({ number: name, url: url(name) });
+}
+
+async function updateRevision(r: GitRequest, { call, url }: Phabricator): Promise<string> {
+  const name = objectName(r.number, "D", "the revision (D34)");
+  if (r.targetBranch.trim()) throw new Error("Phabricator revisions have no target branch to change.");
+  needSomeChange(r);
+  const transactions = [
+    ...(r.title.trim() ? [{ type: "title", value: r.title.trim() }] : []),
+    ...(r.body.trim() ? [{ type: "summary", value: r.body }] : []),
+    // Closing a revision without landing it is "abandon" in Phabricator; reopening is "reclaim".
+    ...(r.state ? [{ type: r.state === "close" ? "abandon" : "reclaim", value: true }] : []),
+  ];
+  await call("differential.revision.edit", { objectIdentifier: name, transactions });
+  return out({ number: name, url: url(name) });
+}
+
 async function run(r: GitRequest, send: Send, token: string, base: string): Promise<string> {
-  const call = (method: string, params: Record<string, unknown>) => conduit(send, token, method, params);
-  const url = (name: string) => `${base}/${name}`;
+  const server: Phabricator = {
+    call: (method, params) => conduit(send, token, method, params),
+    url: (name) => `${base}/${name}`,
+  };
 
   switch (r.action) {
     case "get-file":
@@ -68,103 +181,18 @@ async function run(r: GitRequest, send: Send, token: string, base: string): Prom
       throw new Error('On Phabricator, use "Comment on a task or revision" with the revision (D34).');
     case "merge-pr":
       throw new Error("Phabricator revisions are landed from a working copy (arc land), not through its API.");
-    case "create-pr": {
-      // Upload the diff, then make a revision from it.
-      const diff = r.diff.trim() ? r.diff : "";
-      if (!diff) throw new Error("Enter the diff to make the revision from, such as {{input}}.");
-      const title = need(r.title, "a title");
-      const repository = r.repo.trim();
-      if (repository && !repository.startsWith("PHID-REPO-")) {
-        throw new Error(`"${repository}" isn't a repository PHID (PHID-REPO-…). Leave it empty if you don't know it.`);
-      }
-      const uploaded = await call("differential.createrawdiff", {
-        diff,
-        ...(repository ? { repositoryPHID: repository } : {}),
-      });
-      const diffPHID = uploaded.phid;
-      if (typeof diffPHID !== "string") throw new Error("Phabricator didn't say which diff it made.");
-      const transactions = [
-        { type: "update", value: diffPHID },
-        { type: "title", value: title },
-        ...(r.body.trim() ? [{ type: "summary", value: r.body }] : []),
-        // Servers require a test plan unless differential.require-test-plan-field is off.
-        ...(r.testPlan.trim() ? [{ type: "testPlan", value: r.testPlan }] : []),
-        ...(repository ? [{ type: "repositoryPHID", value: repository }] : []),
-      ];
-      const result = await call("differential.revision.edit", { transactions }).catch((err: Error) => {
-        if (!r.testPlan.trim() && /test plan/i.test(err.message)) {
-          throw new Error(`${err.message} Fill in the node's Test plan: this server requires one.`);
-        }
-        throw err;
-      });
-      const id = (result.object as { id?: number } | undefined)?.id;
-      return out(
-        id
-          ? { number: `D${id}`, url: url(`D${id}`), diff: uploaded.id }
-          : { phid: (result.object as { phid?: string } | undefined)?.phid, diff: uploaded.id },
-      );
-    }
-    case "list-issues": {
-      const tasks = found(await call("maniphest.search", { queryKey: "open", order: "newest", limit: 30 }));
-      return out(
-        tasks.map((t) => {
-          const f = (t.fields ?? {}) as Record<string, unknown>;
-          return { number: `T${t.id}`, title: f.title ?? f.name, url: url(`T${t.id}`), status: status(f) };
-        }),
-      );
-    }
-    case "get-pr": {
-      const name = objectName(r.number, "D", "the revision (D34)");
-      const [revision] = found(
-        await call("differential.revision.search", { constraints: { ids: [Number(name.slice(1))] } }),
-      );
-      if (!revision) throw new Error(`Phabricator has no revision ${name}, or the token can't see it.`);
-      const f = (revision.fields ?? {}) as Record<string, unknown>;
-      // The latest diff's id, for its raw text.
-      const [diff] = f.diffPHID
-        ? found(await call("differential.diff.search", { constraints: { phids: [f.diffPHID] } }))
-        : [];
-      const raw = diff ? await call("differential.getrawdiff", { diffID: diff.id }) : "";
-      return out({
-        number: name,
-        title: f.title,
-        body: text(f.summary),
-        url: (f.uri as string | undefined) ?? url(name),
-        state: status(f),
-        diff: raw,
-      });
-    }
-    case "create-issue": {
-      const transactions = [
-        { type: "title", value: need(r.title, "a title") },
-        ...(r.body.trim() ? [{ type: "description", value: r.body }] : []),
-      ];
-      const result = await call("maniphest.edit", { transactions });
-      const id = (result.object as { id?: number } | undefined)?.id;
-      return out(id ? { number: `T${id}`, url: url(`T${id}`) } : { phid: (result.object as { phid?: string })?.phid });
-    }
-    case "comment": {
-      const name = objectName(r.number, null, "the task or revision (T12 or D34)");
-      const method = name.startsWith("T") ? "maniphest.edit" : "differential.revision.edit";
-      await call(method, {
-        objectIdentifier: name,
-        transactions: [{ type: "comment", value: need(r.body, "the comment") }],
-      });
-      return out({ number: name, url: url(name) });
-    }
-    case "update-pr": {
-      const name = objectName(r.number, "D", "the revision (D34)");
-      if (r.targetBranch.trim()) throw new Error("Phabricator revisions have no target branch to change.");
-      needSomeChange(r);
-      const transactions = [
-        ...(r.title.trim() ? [{ type: "title", value: r.title.trim() }] : []),
-        ...(r.body.trim() ? [{ type: "summary", value: r.body }] : []),
-        // Closing a revision without landing it is "abandon" in Phabricator; reopening is "reclaim".
-        ...(r.state ? [{ type: r.state === "close" ? "abandon" : "reclaim", value: true }] : []),
-      ];
-      await call("differential.revision.edit", { objectIdentifier: name, transactions });
-      return out({ number: name, url: url(name) });
-    }
+    case "create-pr":
+      return createRevision(r, server);
+    case "list-issues":
+      return listTasks(server);
+    case "get-pr":
+      return getRevision(r, server);
+    case "create-issue":
+      return createTask(r, server);
+    case "comment":
+      return comment(r, server);
+    case "update-pr":
+      return updateRevision(r, server);
   }
 }
 
