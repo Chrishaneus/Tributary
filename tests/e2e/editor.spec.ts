@@ -64,6 +64,27 @@ test("adds a node from the palette", async ({ page }) => {
   await expect(page.locator(".inspector-kind")).toHaveText("HTTP request");
 });
 
+test("says so when a saved workflow can't be deleted, and keeps it in the list", async ({ page }) => {
+  await page.locator(".wf-name").fill("Undeletable");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".list li")).toHaveText([/Undeletable/]);
+  await page.route("**/api/workflows/*", (route) =>
+    route.request().method() === "DELETE"
+      ? route.fulfill({ status: 500, contentType: "application/json", body: '{"message":"Disk is read-only."}' })
+      : route.fallback(),
+  );
+  page.once("dialog", (dialog) => dialog.accept());
+  await showTab(page, "Workflows");
+  await page.locator(".list li .delete-saved").click();
+  await expect(page.locator(".status-text")).toHaveText('Couldn\'t delete "Undeletable": Disk is read-only.');
+  await expect(page.locator(".list li")).toHaveText([/Undeletable/]);
+  // Delete it for real, so it doesn't stay for other tests.
+  await page.unroute("**/api/workflows/*");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator(".list li .delete-saved").click();
+  await expect(page.locator(".list li")).toHaveCount(0);
+});
+
 test("saves, reopens and deletes a workflow", async ({ page }) => {
   await page.locator(".wf-name").fill("E2E workflow");
   await page.getByRole("button", { name: "Save", exact: true }).click();

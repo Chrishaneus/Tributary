@@ -713,7 +713,12 @@
 
   async function removeSaved(wf: Workflow) {
     if (!confirm(`Delete "${wf.name}"? This can't be undone.`)) return;
-    await api.deleteWorkflow(wf.id);
+    try {
+      await api.deleteWorkflow(wf.id);
+    } catch (err) {
+      flash(`Couldn't delete "${wf.name}": ${(err as Error).message}`);
+      return;
+    }
     saved = saved.filter((w) => w.id !== wf.id);
     drafts.remove(wf.id);
     if (offered?.workflow.id === wf.id) offered = nextOffer();
@@ -757,8 +762,13 @@
 
   /** Copies text and says what was copied. */
   async function copyText(text: string, what: string) {
-    await navigator.clipboard.writeText(text);
-    flash(`Copied ${what}`);
+    try {
+      await navigator.clipboard.writeText(text);
+      flash(`Copied ${what}`);
+    } catch (err) {
+      // The browser can refuse the clipboard, such as on a page that isn't https or localhost.
+      flash(`Couldn't copy ${what}: ${(err as Error).message}`);
+    }
   }
 
   /** What the menus in the sidebar's workflow list and in History can do; see list-menus.ts. */

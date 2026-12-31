@@ -199,7 +199,10 @@ export const api = {
     }).then((r) => json<{ ok: true }>(r)),
   deleteWorkflow: async (id: string) => {
     const res = await fetch(`/api/workflows/${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { message?: string };
+      throw new Error(body.message ?? `${res.status} ${res.statusText}`);
+    }
   },
   /** Connected social accounts (never their tokens), and which networks have an app set up. */
   listAccounts: () =>
