@@ -31,7 +31,7 @@ app.post(
   requireBearerAuth({ verifier: provider, resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(mcpUrl) }),
   async (request, response) => {
     const server = new McpServer({ name: "oauth-test-server", version: "1.0.0" });
-    server.registerTool("whoami", { description: "Says which client is signed in." }, async (_args, extra) => ({
+    server.registerTool("whoami", { description: "Says which client is signed in." }, async (extra) => ({
       content: [{ type: "text", text: `signed in as ${extra.authInfo?.clientId ?? "nobody"}` }],
     }));
 

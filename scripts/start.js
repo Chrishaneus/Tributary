@@ -8,9 +8,15 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 process.env.HOST ||= "127.0.0.1"; // HTTP nodes can reach anything this machine can: stay local.
 process.env.PORT ||= "3000";
 
+/**
+ * The address of a file of the built app. Imported by address, so type checks don't read the build.
+ * @param {string} file
+ */
+const built = (file) => new URL(`../build/${file}`, import.meta.url).href;
+
 if (process.env.ORIGIN) {
   // A fixed public address (for example behind a reverse proxy): use adapter-node's own server.
-  await import("../build/index.js");
+  await import(built("index.js"));
 } else {
   // Without ORIGIN, take the origin from the address the browser used, so http://localhost:3000 and
   // http://127.0.0.1:3000 both pass SvelteKit's same-origin checks. adapter-node assumes https when no
@@ -18,7 +24,7 @@ if (process.env.ORIGIN) {
   process.env.PROTOCOL_HEADER ||= "x-forwarded-proto";
   process.env.HOST_HEADER ||= "host";
 
-  const { handler } = await import("../build/handler.js");
+  const { handler } = await import(built("handler.js"));
   const protocolHeader = process.env.PROTOCOL_HEADER.toLowerCase();
   const server = createServer((request, response) => {
     request.headers[protocolHeader] ??= "http";

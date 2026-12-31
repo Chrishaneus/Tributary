@@ -13,5 +13,7 @@ if (!existsSync("build/handler.js")) {
   process.exit(1);
 }
 
-await serveMcpOverStdio(() => import("../build/handler.js"));
+// Imported by address, so type checks don't read the build.
+const handler = new URL("../build/handler.js", import.meta.url).href;
+await serveMcpOverStdio(() => import(handler));
 process.exit(0);

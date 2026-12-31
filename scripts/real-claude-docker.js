@@ -25,7 +25,12 @@ if (credentials.length === 0) {
   process.exit(1);
 }
 
-const sh = (cmd, args, options = {}) => spawnSync(cmd, args, { stdio: "inherit", ...options });
+/**
+ * @param {string} cmd
+ * @param {string[]} args
+ * @param {import("node:child_process").SpawnSyncOptions} [options]
+ */
+const sh = (cmd, args, options) => spawnSync(cmd, args, { stdio: "inherit", ...options });
 
 function stopContainer() {
   spawnSync("docker", ["rm", "-f", CONTAINER], { stdio: "ignore" });
@@ -74,7 +79,7 @@ try {
   status = tests.status ?? 1;
   if (status !== 0) sh("docker", ["logs", "--tail", "40", CONTAINER]);
 } catch (err) {
-  console.error(err.message);
+  console.error(err instanceof Error ? err.message : err);
 } finally {
   stopContainer();
 }

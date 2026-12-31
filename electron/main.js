@@ -59,13 +59,17 @@ function lastPort() {
   }
 }
 
-/** Listens on 127.0.0.1 at `port` (0 for any free port). */
+/**
+ * Listens on 127.0.0.1 at `port` (0 for any free port).
+ * @param {import("node:http").Server} server
+ * @param {number} port
+ * @returns {Promise<void>}
+ */
 function listen(server, port) {
   return new Promise((resolve, reject) => {
-    const onError = (err) => reject(err);
-    server.once("error", onError);
+    server.once("error", reject);
     server.listen(port, "127.0.0.1", () => {
-      server.off("error", onError);
+      server.off("error", reject);
       resolve();
     });
   });
@@ -118,7 +122,11 @@ async function startServer() {
   return { server, url: `http://127.0.0.1:${port}`, password };
 }
 
-/** Signs in with the launch password and gives the session cookie to the window's browser session. */
+/**
+ * Signs in with the launch password and gives the session cookie to the window's browser session.
+ * @param {string} url
+ * @param {string} password
+ */
 async function signIn(url, password) {
   const response = await fetch(`${url}/login`, {
     method: "POST",
@@ -134,19 +142,27 @@ async function signIn(url, password) {
   await session.defaultSession.cookies.set({ url, name: "workflow_session", value, httpOnly: true });
 }
 
-/** Links to other sites, recorded instead of opened while hidden (tests read them from here). */
-globalThis.openedLinks = [];
+/**
+ * Links to other sites, recorded instead of opened while hidden (tests read them from here).
+ * @type {string[]}
+ */
+const openedLinks = [];
+Object.assign(globalThis, { openedLinks });
 
-/** Opens a link in the default browser; while hidden, only records it, so tests never open a browser. */
+/**
+ * Opens a link in the default browser; while hidden, only records it, so tests never open a browser.
+ * @param {string} target
+ */
 function openLink(target) {
   if (!/^https?:\/\//.test(target)) return;
   if (hidden) {
-    globalThis.openedLinks.push(target);
+    openedLinks.push(target);
   } else {
     shell.openExternal(target);
   }
 }
 
+/** @param {string} url */
 function createWindow(url) {
   const win = new BrowserWindow({
     width: 1440,
@@ -198,7 +214,10 @@ function openSettingsFile() {
   shell.openPath(envFile);
 }
 
-/** Opens the settings page over the editor (the editor listens for this event), keeping the open workflow. */
+/**
+ * Opens the settings page over the editor (the editor listens for this event), keeping the open workflow.
+ * @param {BrowserWindow | undefined} win
+ */
 function openSettingsPage(win) {
   win?.webContents.executeJavaScript('window.dispatchEvent(new Event("tributary:open-settings"))').catch(() => {});
 }
@@ -207,8 +226,10 @@ function openSettingsPage(win) {
 function buildMenu(currentWindow) {
   const isMac = process.platform === "darwin";
   /** @type {Electron.MenuItemConstructorOptions[]} */
+  const appMenu = isMac ? [{ role: "appMenu" }] : [];
+  /** @type {Electron.MenuItemConstructorOptions[]} */
   const template = [
-    ...(isMac ? [{ role: "appMenu" }] : []),
+    ...appMenu,
     {
       label: "File",
       submenu: [
@@ -244,7 +265,9 @@ if (stdioMode) {
   // One window, one server: a second launch focuses the running app instead.
   app.quit();
 } else {
+  /** @type {BrowserWindow | undefined} */
   let mainWindow;
+  /** @type {string | undefined} */
   let appUrl;
   app.on("second-instance", () => {
     if (!mainWindow) return;
@@ -261,7 +284,7 @@ if (stdioMode) {
       mainWindow = createWindow(url);
       mainWindow.on("closed", () => (mainWindow = undefined));
     } catch (err) {
-      dialog.showErrorBox(`${APP_NAME} couldn't start`, String(err?.stack ?? err));
+      dialog.showErrorBox(`${APP_NAME} couldn't start`, String((err instanceof Error && err.stack) || err));
       app.exit(1);
     }
   });

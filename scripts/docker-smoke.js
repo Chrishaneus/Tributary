@@ -11,7 +11,16 @@ const PORT = process.env.DOCKER_SMOKE_PORT || "4177";
 const PASSWORD = "smoke-test-password";
 const URL = `http://127.0.0.1:${PORT}`;
 
-const sh = (cmd, args, options = {}) => spawnSync(cmd, args, { stdio: "inherit", ...options });
+/**
+ * @param {string} cmd
+ * @param {string[]} args
+ * @param {import("node:child_process").SpawnSyncOptions} [options]
+ */
+const sh = (cmd, args, options) => spawnSync(cmd, args, { stdio: "inherit", ...options });
+/**
+ * @param {string} cmd
+ * @param {string[]} args
+ */
 const quiet = (cmd, args) => spawnSync(cmd, args, { stdio: "ignore" });
 
 function cleanUp() {
@@ -66,7 +75,7 @@ try {
       },
     }).status ?? 1;
 } catch (err) {
-  console.error(err.message);
+  console.error(err instanceof Error ? err.message : err);
 } finally {
   if (status !== 0) sh("docker", ["logs", "--tail", "50", CONTAINER]);
   cleanUp();

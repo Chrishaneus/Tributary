@@ -13,13 +13,18 @@ import path from "node:path";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const site = path.join(here, "site");
+/** @type {Record<string, string>} */
 const TYPES = { ".html": "text/html; charset=utf-8", ".xml": "application/rss+xml", ".json": "application/json" };
 
 /** Recorded webhook requests, per hook name. */
 const received = new Map();
 
+/**
+ * @param {import("node:http").IncomingMessage} request
+ * @param {import("node:http").ServerResponse} response
+ */
 async function serveSite(request, response) {
-  const url = new URL(request.url, "http://localhost");
+  const url = new URL(request.url ?? "/", "http://localhost");
   if (url.pathname === "/health") return response.writeHead(200).end("ok");
 
   if (url.pathname === "/status/500") {
@@ -37,8 +42,12 @@ async function serveSite(request, response) {
   }
 }
 
+/**
+ * @param {import("node:http").IncomingMessage} request
+ * @param {import("node:http").ServerResponse} response
+ */
 async function serveHooks(request, response) {
-  const url = new URL(request.url, "https://localhost");
+  const url = new URL(request.url ?? "/", "https://localhost");
   const [, area, name] = url.pathname.split("/");
   if (area === "hooks" && name && request.method === "POST") {
     let body = "";
