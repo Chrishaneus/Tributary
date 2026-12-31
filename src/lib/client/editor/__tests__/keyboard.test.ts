@@ -41,6 +41,14 @@ function press(
 }
 
 describe("shortcutHandler", () => {
+  it("leaves keys that something else already used, such as an Escape that closed a menu", () => {
+    const { actions, handle } = setup();
+    handle({ ...press("Escape"), defaultPrevented: true });
+    expect(actions.deselect).not.toHaveBeenCalled();
+    handle(press("Escape"));
+    expect(actions.deselect).toHaveBeenCalledOnce();
+  });
+
   it("saves and runs, even from a text field", () => {
     const { actions, handle } = setup();
     const save = press("s", { ctrl: true }, true);

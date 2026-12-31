@@ -24,6 +24,9 @@ export interface ShortcutActions {
  */
 export function shortcutHandler(actions: ShortcutActions): (e: KeyboardEvent) => void {
   return (e) => {
+    // Already used, such as an Escape that closed a menu or a dialog.
+    if (e.defaultPrevented) return;
+
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
     const handled = (done = true) => {

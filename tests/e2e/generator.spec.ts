@@ -84,6 +84,38 @@ test("the empty canvas and the sidebar open the generator, and Escape closes it"
   await expect(dialog(page)).toBeVisible();
 });
 
+test("the dialog keeps the focus and the keys to itself, and gives the focus back", async ({ page }) => {
+  await page.locator(".wf-node", { hasText: "Claude" }).click();
+  await page.getByRole("tab", { name: /^Workflows/ }).click();
+  const opener = page.getByRole("button", { name: "New from description…" });
+  await opener.click();
+  await expect(dialog(page).getByLabel("What should the workflow do?")).toBeFocused();
+
+  // Tab goes round inside the dialog.
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Tab");
+    expect(await dialog(page).evaluate((element) => element.contains(document.activeElement))).toBe(true);
+  }
+
+  // Keys pressed on a button in the dialog don't reach the canvas: Delete, undo and run do nothing there.
+  await dialog(page).getByRole("button", { name: "Cancel" }).focus();
+  await page.keyboard.press("Delete");
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Control+Enter");
+  await expect(page.locator(".wf-node")).toHaveCount(3);
+  await expect(page.locator(".wf-node.status-success")).toHaveCount(0);
+
+  // Escape closes only the open list, then the dialog.
+  await dialog(page).getByLabel("Provider").click();
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  await expect(page.locator(".wf-node.selected")).toHaveCount(1);
+});
+
 test("the instructions for other LLMs describe every node kind, without secret names", async ({ request }) => {
   const response = await request.get("/api/workflow-format");
   const text = await response.text();

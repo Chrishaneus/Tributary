@@ -7,6 +7,16 @@ const server = (page: Page, name: string) =>
   servers(page).filter({ has: page.locator(".mcp-server-title").getByText(name, { exact: true }) });
 const fileServers = async () => JSON.parse(await readFile(MCP_FILE, "utf8")).mcpServers;
 
+test("Delete pressed in the settings leaves the selected node on the canvas", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".wf-node", { hasText: "Claude" }).click();
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Add a server" }).focus();
+  await page.keyboard.press("Delete");
+  await page.goBack();
+  await expect(page.locator(".wf-node")).toHaveCount(3);
+});
+
 test("MCP servers can be added, tested, changed and removed in the settings", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".wf-node")).toHaveCount(3);

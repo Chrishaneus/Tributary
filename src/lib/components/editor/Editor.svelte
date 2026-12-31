@@ -494,6 +494,9 @@
   // The workflow generator: a description becomes a new workflow, or a change to the open one.
   let generator = $state<GeneratorMode | null>(null);
 
+  /** Whether the settings or a dialog cover the canvas, so keys pressed there aren't meant for it. */
+  const covered = $derived(Boolean(page.state.settings || generator));
+
   /** Opens a generated workflow as a new, unsaved one, with what to check before running it. */
   async function openGenerated(workflow: Omit<Workflow, "id">, notes: ReviewNote[], missingSecrets: string[]) {
     if (!confirmDiscard()) return;
@@ -891,8 +894,7 @@
   }
 </script>
 
-<!-- Shortcuts act on the canvas, so not while the settings cover it. -->
-<svelte:window onkeydown={(e) => !page.state.settings && onKeydown(e)} />
+<svelte:window onkeydown={(e) => !covered && onKeydown(e)} />
 
 <div class="app" class:no-sidebar={!showSidebar} class:no-panel={!showPanel}>
   <TopBar
@@ -988,7 +990,7 @@
       ondelete={({ nodes: deleted }) => {
         if (deleted.some((n) => n.id === selectedId)) selectedId = null;
       }}
-      deleteKey={["Backspace", "Delete"]}
+      deleteKey={covered ? null : ["Backspace", "Delete"]}
       forceColorMode="dark"
       fitView
       fitViewOptions={{ padding: 0.2 }}
