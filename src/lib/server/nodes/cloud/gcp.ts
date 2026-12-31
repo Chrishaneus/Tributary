@@ -85,6 +85,145 @@ function topicPath(topic: string, key: ServiceAccountKey): string {
   return `projects/${key.project_id}/topics/${t}`;
 }
 
+/** One Google Cloud node's run: its settings, with `object`, `content` and `url` filled in, and its key. */
+interface GcpRun {
+  c: GcpConfig;
+  key: ServiceAccountKey;
+  object: string;
+  content: string;
+  url: string;
+  input: string;
+  signal: AbortSignal;
+  policy: NetPolicy;
+}
+
+/** Where a service's calls go: the node's own endpoint if it has one, else Google's address. */
+const base = (c: GcpConfig, google: string) => c.endpoint.trim().replace(/\/+$/, "") || google;
+
+const bucketName = (c: GcpConfig) => encodeURIComponent(c.bucket.trim());
+
+const accessToken = ({ key, signal, policy }: GcpRun) =>
+  googleToken(key, { scope: CLOUD_PLATFORM_SCOPE }, signal, policy);
+
+async function getObject(run: GcpRun): Promise<TextResult> {
+  const { c, object, signal, policy } = run;
+  const url = `${base(c, STORAGE)}/storage/v1/b/${bucketName(c)}/o/${encodeURIComponent(object)}?alt=media`;
+  const response = await send(url, { method: "GET" }, await accessToken(run), signal, policy);
+  const text = await readLimited(response, `gs://${c.bucket}/${object}`);
+  return {
+    text,
+    meta: {
+      bucket: c.bucket,
+      object,
+      bytes: Buffer.byteLength(text),
+      contentType: response.headers.get("content-type"),
+    },
+  };
+}
+
+async function putObject(run: GcpRun): Promise<TextResult> {
+  const { c, object, content, input, signal, policy } = run;
+  const bytes = checkSize(content);
+  const params = new URLSearchParams({ uploadType: "media", name: object });
+  const response = await send(
+    `${base(c, STORAGE)}/upload/storage/v1/b/${bucketName(c)}/o?${params}`,
+    { method: "POST", headers: { "content-type": contentTypeFor(content) }, body: content },
+    await accessToken(run),
+    signal,
+    policy,
+  );
+  const data = (await response.json()) as { generation?: string };
+  // Like the File node, writing passes the input on.
+  return { text: input, meta: { bucket: c.bucket, object, bytes, generation: data.generation } };
+}
+
+/** Lists one "folder": objects directly under the prefix, and the folders below it. */
+async function listObjects(run: GcpRun): Promise<TextResult> {
+  const { c, object, signal, policy } = run;
+  const prefix = folderPrefix(object);
+  const params = new URLSearchParams({ prefix, delimiter: "/", maxResults: String(MAX_LIST) });
+  const response = await send(
+    `${base(c, STORAGE)}/storage/v1/b/${bucketName(c)}/o?${params}`,
+    { method: "GET" },
+    await accessToken(run),
+    signal,
+    policy,
+  );
+  const data = (await response.json()) as {
+    items?: {
+      name: string;
+      size: string;
+      updated: string;
+    }[];
+    prefixes?: string[];
+    nextPageToken?: string;
+  };
+  const folders = (data.prefixes ?? []).map((p): ListEntry => ({
+    name: p.slice(prefix.length),
+    type: "folder",
+    size: null,
+    modified: null,
+  }));
+  const files = (data.items ?? [])
+    .map((i): ListEntry => ({
+      name: i.name.slice(prefix.length),
+      type: "file",
+      size: Number(i.size),
+      modified: i.updated,
+    }))
+    .filter((f) => f.name !== "");
+  const items = sortEntries([...folders, ...files]);
+  return {
+    text: JSON.stringify(items, null, 2),
+    meta: { bucket: c.bucket, prefix, entries: items.length, truncated: Boolean(data.nextPageToken) },
+  };
+}
+
+async function callService(run: GcpRun): Promise<TextResult> {
+  const { c, key, content, signal, policy } = run;
+  const url = new URL(run.url.trim());
+  if (url.protocol !== "https:" && !c.endpoint.trim()) {
+    throw new Error("The service's URL must start with https://.");
+  }
+  // Cloud Run and Cloud Functions take an ID token whose audience is the service's address.
+  const idToken = await googleToken(key, { audience: url.origin }, signal, policy);
+  const response = await send(
+    url.toString(),
+    c.method === "GET"
+      ? { method: "GET" }
+      : { method: "POST", headers: { "content-type": contentTypeFor(content) }, body: content },
+    idToken,
+    signal,
+    policy,
+  );
+  const text = await readLimited(response, "The service's reply");
+  return {
+    text,
+    meta: { url: url.toString(), status: response.status, contentType: response.headers.get("content-type") },
+  };
+}
+
+async function publish(run: GcpRun): Promise<TextResult> {
+  const { c, key, content, input, signal, policy } = run;
+  if (!content) throw new Error("The message is empty.");
+  checkSize(content);
+  const topic = topicPath(c.topic, key);
+  const response = await send(
+    `${base(c, PUBSUB)}/v1/${topic}:publish`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [{ data: Buffer.from(content).toString("base64") }] }),
+    },
+    await accessToken(run),
+    signal,
+    policy,
+  );
+  const data = (await response.json()) as { messageIds?: string[] };
+  // Like the chat nodes, publishing passes the input on.
+  return { text: input, meta: { topic, messageId: data.messageIds?.[0] } };
+}
+
 /** Runs a Google Cloud node. `object`, `content` and `url` arrive with their placeholders filled in. */
 export async function runGcp(
   c: GcpConfig,
@@ -98,120 +237,17 @@ export async function runGcp(
   policy: NetPolicy,
 ): Promise<TextResult> {
   const key = parseServiceAccountKey(secretValue(c.keySecret), c.keySecret.trim());
-  const base = (google: string) => c.endpoint.trim().replace(/\/+$/, "") || google;
-  const accessToken = () => googleToken(key, { scope: CLOUD_PLATFORM_SCOPE }, signal, policy);
-  const bucket = encodeURIComponent(c.bucket.trim());
-  const { object, content } = filled;
-
+  const run: GcpRun = { c, key, ...filled, input, signal, policy };
   switch (c.action) {
-    case "gcs-get": {
-      const url = `${base(STORAGE)}/storage/v1/b/${bucket}/o/${encodeURIComponent(object)}?alt=media`;
-      const response = await send(url, { method: "GET" }, await accessToken(), signal, policy);
-      const text = await readLimited(response, `gs://${c.bucket}/${object}`);
-      return {
-        text,
-        meta: {
-          bucket: c.bucket,
-          object,
-          bytes: Buffer.byteLength(text),
-          contentType: response.headers.get("content-type"),
-        },
-      };
-    }
-    case "gcs-put": {
-      const bytes = checkSize(content);
-      const params = new URLSearchParams({ uploadType: "media", name: object });
-      const response = await send(
-        `${base(STORAGE)}/upload/storage/v1/b/${bucket}/o?${params}`,
-        { method: "POST", headers: { "content-type": contentTypeFor(content) }, body: content },
-        await accessToken(),
-        signal,
-        policy,
-      );
-      const data = (await response.json()) as { generation?: string };
-      // Like the File node, writing passes the input on.
-      return { text: input, meta: { bucket: c.bucket, object, bytes, generation: data.generation } };
-    }
-    case "gcs-list": {
-      // Lists one "folder": objects directly under the prefix, and the folders below it.
-      const prefix = folderPrefix(object);
-      const params = new URLSearchParams({ prefix, delimiter: "/", maxResults: String(MAX_LIST) });
-      const response = await send(
-        `${base(STORAGE)}/storage/v1/b/${bucket}/o?${params}`,
-        { method: "GET" },
-        await accessToken(),
-        signal,
-        policy,
-      );
-      const data = (await response.json()) as {
-        items?: {
-          name: string;
-          size: string;
-          updated: string;
-        }[];
-        prefixes?: string[];
-        nextPageToken?: string;
-      };
-      const folders = (data.prefixes ?? []).map((p): ListEntry => ({
-        name: p.slice(prefix.length),
-        type: "folder",
-        size: null,
-        modified: null,
-      }));
-      const files = (data.items ?? [])
-        .map((i): ListEntry => ({
-          name: i.name.slice(prefix.length),
-          type: "file",
-          size: Number(i.size),
-          modified: i.updated,
-        }))
-        .filter((f) => f.name !== "");
-      const items = sortEntries([...folders, ...files]);
-      return {
-        text: JSON.stringify(items, null, 2),
-        meta: { bucket: c.bucket, prefix, entries: items.length, truncated: Boolean(data.nextPageToken) },
-      };
-    }
-    case "run-call": {
-      const url = new URL(filled.url.trim());
-      if (url.protocol !== "https:" && !c.endpoint.trim()) {
-        throw new Error("The service's URL must start with https://.");
-      }
-      // Cloud Run and Cloud Functions take an ID token whose audience is the service's address.
-      const idToken = await googleToken(key, { audience: url.origin }, signal, policy);
-      const response = await send(
-        url.toString(),
-        c.method === "GET"
-          ? { method: "GET" }
-          : { method: "POST", headers: { "content-type": contentTypeFor(content) }, body: content },
-        idToken,
-        signal,
-        policy,
-      );
-      const text = await readLimited(response, "The service's reply");
-      return {
-        text,
-        meta: { url: url.toString(), status: response.status, contentType: response.headers.get("content-type") },
-      };
-    }
-    case "pubsub-publish": {
-      if (!content) throw new Error("The message is empty.");
-      checkSize(content);
-      const topic = topicPath(c.topic, key);
-      const response = await send(
-        `${base(PUBSUB)}/v1/${topic}:publish`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ messages: [{ data: Buffer.from(content).toString("base64") }] }),
-        },
-        await accessToken(),
-        signal,
-        policy,
-      );
-      const data = (await response.json()) as { messageIds?: string[] };
-      // Like the chat nodes, publishing passes the input on.
-      return { text: input, meta: { topic, messageId: data.messageIds?.[0] } };
-    }
+    case "gcs-get":
+      return getObject(run);
+    case "gcs-put":
+      return putObject(run);
+    case "gcs-list":
+      return listObjects(run);
+    case "run-call":
+      return callService(run);
+    case "pubsub-publish":
+      return publish(run);
   }
 }
