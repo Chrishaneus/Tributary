@@ -25,9 +25,14 @@ export class UnsavedChanges {
     });
   }
 
-  /** Marks the current state as saved (after loading or saving). */
-  markSaved() {
-    this.#baseline = this.#snapshot();
+  /** What Save would store now, to pass to `markSaved` once that is stored. */
+  snapshot(): string {
+    return this.#snapshot();
+  }
+
+  /** Marks a state as saved: the current one, or the one that was sent when saving took a while. */
+  markSaved(snapshot = this.#snapshot()) {
+    this.#baseline = snapshot;
     this.#forced = false;
   }
 

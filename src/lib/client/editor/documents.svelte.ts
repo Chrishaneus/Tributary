@@ -147,11 +147,17 @@ export class Documents {
   }
 
   async save() {
+    const sent = this.#unsaved.snapshot();
     try {
       const result = await api.saveWorkflow(this.#workflow.current());
       this.#saved = [result, ...this.#saved.filter((w) => w.id !== result.id)];
-      this.#unsaved.markSaved();
-      this.drafts.workflowSaved(result);
+      // Another workflow may have been opened, or this one edited, while it was being saved.
+      if (this.#isOpen(result)) {
+        this.#unsaved.markSaved(sent);
+        this.drafts.workflowSaved(result);
+        this.drafts.write();
+      }
+
       this.#flash("Saved");
     } catch (err) {
       this.#flash(`Save failed: ${(err as Error).message}`);
@@ -176,12 +182,16 @@ export class Documents {
   /** Turns the open workflow's webhook on or off, which the server saves right away. */
   async setWebhook(enabled: boolean) {
     try {
-      const { meta } = this.#workflow;
-      const { webhook, updatedAt } = await api.setWebhook(meta.id, enabled);
-      meta.webhook = webhook ?? undefined;
-      // The file was saved again, but that isn't a change made elsewhere.
-      this.drafts.fileTouched(updatedAt);
-      this.#saved = this.#saved.map((w) => (w.id === meta.id ? { ...w, webhook: webhook ?? undefined, updatedAt } : w));
+      const { id } = this.#workflow.meta;
+      const { webhook, updatedAt } = await api.setWebhook(id, enabled);
+      // Another workflow may have been opened meanwhile.
+      if (this.#workflow.meta.id === id) {
+        this.#workflow.meta.webhook = webhook ?? undefined;
+        // The file was saved again, but that isn't a change made elsewhere.
+        this.drafts.fileTouched(updatedAt);
+      }
+
+      this.#saved = this.#saved.map((w) => (w.id === id ? { ...w, webhook: webhook ?? undefined, updatedAt } : w));
       this.#flash(enabled ? "Webhook on. Anyone with the URL and token can run this workflow." : "Webhook off");
     } catch (err) {
       this.#flash(`Couldn't change the webhook: ${(err as Error).message}`);

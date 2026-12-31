@@ -123,6 +123,40 @@ describe("Documents", () => {
     expect(messages).toEqual(["Saved"]);
   });
 
+  it("keeps what's typed while saving as unsaved, with a draft", async () => {
+    const { workflow, store, documents } = setup();
+    vi.spyOn(api, "saveWorkflow").mockImplementation(async (w) => {
+      workflow.meta.name = "Typed later";
+      return { ...w, updatedAt: T2 };
+    });
+    workflow.meta.name = "Mine";
+    await documents.save();
+    expect(documents.saved[0].name).toBe("Mine");
+    expect(documents.dirty).toBe(true);
+    expect(store.get(workflow.meta.id)).toMatchObject({ workflow: { name: "Typed later" }, baseUpdatedAt: T2 });
+  });
+
+  it("leaves a workflow opened during a save or a webhook change as it is", async () => {
+    const { workflow, saved, documents } = setup();
+    const other = makeWorkflow("Other");
+    vi.spyOn(api, "saveWorkflow").mockImplementation(async (w) => {
+      await documents.open(saved);
+      return { ...w, updatedAt: T2 };
+    });
+    await documents.save();
+    expect(documents.saved).toHaveLength(2);
+    expect(documents.dirty).toBe(false);
+
+    vi.spyOn(api, "setWebhook").mockImplementation(async () => {
+      await documents.open(other);
+      return { webhook: { token: "t" }, updatedAt: T2 };
+    });
+    await documents.setWebhook(true);
+    expect(workflow.meta.name).toBe("Other");
+    expect(workflow.meta.webhook).toBeUndefined();
+    expect(documents.find(saved.id)?.webhook).toEqual({ token: "t" });
+  });
+
   it("keeps the changes unsaved when saving fails", async () => {
     const { workflow, messages, documents } = setup();
     vi.spyOn(api, "saveWorkflow").mockRejectedValue(new Error("disk full"));
