@@ -116,7 +116,7 @@ describe("pasted server JSON", () => {
 
   it("reads several servers and skips entries that aren't servers", () => {
     const text = JSON.stringify({ mcpServers: { a: { command: "a" }, b: { url: "https://b" }, c: { note: 1 } } });
-    expect(parseServerSnippet(text).map((s) => s.name)).toEqual(["a", "b"]);
+    expect(parseServerSnippet(text).map((server) => server.name)).toEqual(["a", "b"]);
   });
 
   it("explains what's wrong", () => {

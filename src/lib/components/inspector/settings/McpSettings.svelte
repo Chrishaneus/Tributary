@@ -50,7 +50,7 @@
     if (!server) return;
 
     const current = () => mcp.server === server && mcp.action === action;
-    const fail = (err: Error) => current() && (listError = err.message);
+    const fail = (error: Error) => current() && (listError = error.message);
     if (action === "resource") {
       api.listMcpResources(server).then((list) => current() && (resources = list), fail);
     } else if (action === "prompt") {
@@ -60,9 +60,9 @@
     }
   });
 
-  const tool = $derived(tools?.find((t) => t.name === mcp.tool));
-  const prompt = $derived(prompts?.find((p) => p.name === mcp.prompt));
-  const resource = $derived(resources?.find((r) => r.uri === mcp.uri));
+  const tool = $derived(tools?.find((tool) => tool.name === mcp.tool));
+  const prompt = $derived(prompts?.find((prompt) => prompt.name === mcp.prompt));
+  const resource = $derived(resources?.find((resource) => resource.uri === mcp.uri));
 
   /** The picked tool's or prompt's parameters. */
   const params = $derived(
@@ -99,19 +99,19 @@
   function starterArguments(): string {
     let inputUsed = false;
     const args = Object.fromEntries(
-      params.map((param) => {
-        if (param.type === "string") {
+      params.map((parameter) => {
+        if (parameter.type === "string") {
           const value = inputUsed ? "" : "{{input}}";
           inputUsed = true;
-          return [param.name, value];
+          return [parameter.name, value];
         }
 
-        if (param.type === "number" || param.type === "integer") return [param.name, 0];
-        if (param.type === "boolean") return [param.name, false];
-        if (param.type === "array") return [param.name, []];
-        if (param.type === "object") return [param.name, {}];
+        if (parameter.type === "number" || parameter.type === "integer") return [parameter.name, 0];
+        if (parameter.type === "boolean") return [parameter.name, false];
+        if (parameter.type === "array") return [parameter.name, []];
+        if (parameter.type === "object") return [parameter.name, {}];
 
-        return [param.name, null];
+        return [parameter.name, null];
       }),
     );
 
@@ -160,7 +160,7 @@
         id={inputId("mcp-tool")}
         value={mcp.tool}
         placeholder={listPlaceholder(tools, "tool")}
-        options={(tools ?? []).map((t) => ({ value: t.name, label: t.name }))}
+        options={(tools ?? []).map((tool) => ({ value: tool.name, label: tool.name }))}
         onchange={(name) => set({ tool: name })}
       />
     </div>
@@ -171,7 +171,7 @@
         id={inputId("mcp-prompt")}
         value={mcp.prompt}
         placeholder={listPlaceholder(prompts, "prompt")}
-        options={(prompts ?? []).map((p) => ({ value: p.name, label: p.title ?? p.name }))}
+        options={(prompts ?? []).map((prompt) => ({ value: prompt.name, label: prompt.title ?? prompt.name }))}
         onchange={(name) => set({ prompt: name })}
       />
     </div>
@@ -199,7 +199,7 @@
       class="mono"
       placeholder={"file:///notes/{{input}}.md"}
       value={mcp.uri}
-      onchange={(v) => set({ uri: v })}
+      onchange={(value) => set({ uri: value })}
     />
     {#if resource?.template}
       <p class="hint">Replace the parts in braces, such as <code>{"{name}"}</code>, with text or a placeholder.</p>
@@ -211,10 +211,12 @@
     {#if picked.description}<p class="hint mcp-tool-description">{picked.description}</p>{/if}
     {#if params.length}
       <ul class="hint mcp-params">
-        {#each params as param (param.name)}
+        {#each params as parameter (parameter.name)}
           <li>
-            <code>{param.name}</code>
-            {param.type}{param.required ? ", required" : ""}{param.description ? `: ${param.description}` : ""}
+            <code>{parameter.name}</code>
+            {parameter.type}{parameter.required ? ", required" : ""}{parameter.description
+              ? `: ${parameter.description}`
+              : ""}
           </li>
         {/each}
       </ul>
@@ -241,7 +243,7 @@
       class="mono"
       rows={5}
       value={mcp.arguments}
-      oninput={(e) => set({ arguments: value(e) })}
+      oninput={(event) => set({ arguments: value(event) })}
       placeholder={'{ "text": "{{input}}" }'}
     />
   </div>
@@ -252,7 +254,7 @@
   min="0"
   max="3600"
   value={mcp.timeoutSeconds}
-  onchange={(v) => set({ timeoutSeconds: v || 0 })}
+  onchange={(value) => set({ timeoutSeconds: value || 0 })}
 />
 <p class="hint">
   {#if mcp.action === "tool"}

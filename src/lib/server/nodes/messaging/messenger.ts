@@ -4,15 +4,15 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts/connect.ts";
 import { GRAPH, metaPage } from "#lib/server/nodes/social/meta.ts";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { MESSENGER_TEXT_LIMIT } from "#lib/common/messaging.ts";
 import type { MessengerConfig } from "#lib/common/types.ts";
 
 /** Says what a Send API refusal means, by Graph error code and subcode. */
-function explain(err: unknown): never {
-  if (!(err instanceof AccountCallError)) throw err;
+function explain(failure: unknown): never {
+  if (!(failure instanceof AccountCallError)) throw failure;
 
-  const error = (err.data.error ?? {}) as {
+  const error = (failure.data.error ?? {}) as {
     code?: number;
     error_subcode?: number;
   };
@@ -29,7 +29,7 @@ function explain(err: unknown): never {
     hint = ' The account may lack Messenger permission: reconnect it with "Connect with Messenger" under Settings.';
   }
 
-  throw new AccountCallError(`${err.message}${hint}`, err.status, err.data);
+  throw new AccountCallError(`${failure.message}${hint}`, failure.status, failure.data);
 }
 
 type Page = Awaited<ReturnType<typeof metaPage>>;
@@ -56,7 +56,7 @@ async function listConversations({
   page: Page;
   config: MessengerConfig;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const params = new URLSearchParams({
     platform: "messenger",
@@ -102,7 +102,7 @@ async function sendMessage({
     text: string;
   };
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const recipient = filled.recipient.trim();
   if (!/^\d+$/.test(recipient)) {
@@ -154,7 +154,7 @@ export async function runMessenger({
     text: string;
   };
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const page = await metaPage(config.account, config.page);
   return config.action === "conversations"

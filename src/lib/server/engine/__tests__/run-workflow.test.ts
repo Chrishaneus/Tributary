@@ -28,7 +28,9 @@ describe("runWorkflow", () => {
     );
     await runWorkflow({ workflow, triggerInput: "hello", report: recorded.emit, signal: signal() });
 
-    const starts = recorded.events.filter((e) => e.type === "node-start").map((e) => ("nodeId" in e ? e.nodeId : ""));
+    const starts = recorded.events
+      .filter((event) => event.type === "node-start")
+      .map((event) => ("nodeId" in event ? event.nodeId : ""));
     expect(starts).toEqual(["t", "tpl", "out"]);
     expect(recorded.end()).toMatchObject({ ok: true, outputs: { out: "<hello>" } });
   });
@@ -56,7 +58,10 @@ describe("runWorkflow", () => {
 
   it("lets a node with several inputs use each by its node's name", async () => {
     const recorded = recorder();
-    const named = (n: ReturnType<typeof node>, label: string) => ({ ...n, data: { ...n.data, label } });
+    const named = (original: ReturnType<typeof node>, label: string) => ({
+      ...original,
+      data: { ...original.data, label },
+    });
     const workflow = makeWorkflow(
       [
         named(node("a", "trigger", { sampleInput: "A" }), "First source"),
@@ -89,7 +94,9 @@ describe("runWorkflow", () => {
 
     // The branch is reported, so the editor can show which way the run went.
     expect(recorded.events).toContainEqual(expect.objectContaining({ type: "node-end", nodeId: "if", branch: "true" }));
-    expect(recorded.events.find((e) => e.type === "node-end" && e.nodeId === "t")).not.toHaveProperty("branch");
+    expect(recorded.events.find((event) => event.type === "node-end" && event.nodeId === "t")).not.toHaveProperty(
+      "branch",
+    );
   });
 
   it("takes the branch of the category a Classify node picks, passing the input through", async () => {
@@ -124,9 +131,9 @@ describe("runWorkflow", () => {
         failing,
         node("ok", "output"),
         node("tpl", "template", { template: "Failed: {{input}}" }),
-        node("err", "output"),
+        node("failure", "output"),
       ],
-      [edge("t", "c"), edge("c", "ok"), edge("c", "tpl", "error"), edge("tpl", "err")],
+      [edge("t", "c"), edge("c", "ok"), edge("c", "tpl", "error"), edge("tpl", "failure")],
     );
 
     const recorded = recorder();
@@ -139,15 +146,15 @@ describe("runWorkflow", () => {
       handled: true,
     });
     expect(recorded.statusOf("ok")).toBe("node-skip");
-    expect(recorded.end()).toMatchObject({ ok: true, outputs: { err: "Failed: model overloaded" } });
+    expect(recorded.end()).toMatchObject({ ok: true, outputs: { failure: "Failed: model overloaded" } });
   });
 
   it("skips the error branch when the node succeeds", async () => {
-    const tpl = node("a", "template", { template: "fine" });
+    const templateNode = node("a", "template", { template: "fine" });
     const workflow = makeWorkflow(
       [
         node("t", "trigger"),
-        { ...tpl, data: { ...tpl.data, errorBranch: true } },
+        { ...templateNode, data: { ...templateNode.data, errorBranch: true } },
         node("ok", "output"),
         node("err", "output"),
       ],
@@ -202,7 +209,7 @@ describe("runWorkflow", () => {
     await runWorkflow({ workflow, triggerInput: "x", report: recorded.emit, signal: signal() });
     expect(recorded.end()).toMatchObject({ ok: false });
     expect(recorded.end().error).toMatch(/loop/);
-    expect(recorded.events.some((e) => e.type === "node-start")).toBe(false);
+    expect(recorded.events.some((event) => event.type === "node-start")).toBe(false);
   });
 
   it("sends the rendered prompt and system prompt to Claude and streams its text", async () => {
@@ -271,7 +278,7 @@ describe("runWorkflow validation", () => {
     const recorded = recorder();
     const workflow = makeWorkflow([node("t", "trigger"), node("o", "output")], []);
     await runWorkflow({ workflow, triggerInput: "x", report: recorded.emit, signal: signal() });
-    expect(recorded.events.some((e) => e.type === "node-start")).toBe(false);
+    expect(recorded.events.some((event) => event.type === "node-start")).toBe(false);
     expect(recorded.end().ok).toBe(false);
     expect(recorded.end().issues).toContainEqual(expect.objectContaining({ nodeId: "o", severity: "error" }));
   });
@@ -336,7 +343,7 @@ describe("parallel branches", () => {
     const order: string[] = [];
     runClaude.mockImplementation(async ({ prompt }: ClaudeCall) => {
       order.push(`start ${prompt}`);
-      await new Promise((r) => setTimeout(r, 20));
+      await new Promise((resolve) => setTimeout(resolve, 20));
       order.push(`end ${prompt}`);
       return { text: prompt.toUpperCase(), meta: {} };
     });
@@ -351,9 +358,9 @@ describe("parallel branches", () => {
   });
 
   it("cancels the other branch when one fails", async () => {
-    runClaude.mockImplementation(async ({ prompt, signal: sig }: ClaudeCall) => {
+    runClaude.mockImplementation(async ({ prompt, signal: itemSignal }: ClaudeCall) => {
       if (prompt === "fail") throw new Error("branch failed");
-      await new Promise((_, reject) => sig.addEventListener("abort", () => reject(new Error("aborted"))));
+      await new Promise((_, reject) => itemSignal.addEventListener("abort", () => reject(new Error("aborted"))));
     });
 
     const recorded = recorder();
@@ -409,8 +416,8 @@ describe("retries and timeouts", () => {
   it("stops an attempt that runs past the timeout", async () => {
     vi.useFakeTimers();
     runClaude.mockImplementation(
-      ({ signal: sig }: ClaudeCall) =>
-        new Promise((_, reject) => sig.addEventListener("abort", () => reject(new Error("aborted")))),
+      ({ signal: itemSignal }: ClaudeCall) =>
+        new Promise((_, reject) => itemSignal.addEventListener("abort", () => reject(new Error("aborted")))),
     );
 
     const recorded = recorder();
@@ -427,7 +434,7 @@ describe("retries and timeouts", () => {
 describe("run once per item", () => {
   it("runs a node for each list item, keeps their order, and outputs a JSON list", async () => {
     runClaude.mockImplementation(async ({ prompt }: ClaudeCall) => {
-      await new Promise((r) => setTimeout(r, prompt.includes("a") ? 15 : 1));
+      await new Promise((resolve) => setTimeout(resolve, prompt.includes("a") ? 15 : 1));
       return { text: prompt.toUpperCase(), meta: { model: "claude-opus-5-5", inputTokens: 2, outputTokens: 3 } };
     });
 
@@ -445,7 +452,7 @@ describe("run once per item", () => {
     await runWorkflow({ workflow, triggerInput: "a\nb\nc", report: recorded.emit, signal: signal() });
     expect(JSON.parse(recorded.end().outputs.o)).toEqual(["0:A", "1:B", "2:C"]);
 
-    const end = recorded.events.find((e) => e.type === "node-end" && e.nodeId === "c");
+    const end = recorded.events.find((event) => event.type === "node-end" && event.nodeId === "c");
     expect(end && "meta" in end && end.meta).toMatchObject({ items: 3, inputTokens: 6, outputTokens: 9 });
   });
 
@@ -529,7 +536,9 @@ it("reports each node's input when it starts", async () => {
   );
   await runWorkflow({ workflow, triggerInput: "x".repeat(25_000), report: recorded.emit, signal: signal() });
 
-  const start = recorded.events.find((e) => e.type === "node-start" && e.nodeId === "o") as { input: string };
+  const start = recorded.events.find((event) => event.type === "node-start" && event.nodeId === "o") as {
+    input: string;
+  };
   expect(start.input.startsWith("<xxx")).toBe(true);
   expect(start.input).toMatch(/… \(5002 more characters\)$/);
 });
@@ -594,7 +603,7 @@ describe("fallback model", () => {
       ),
     });
 
-    const end = recorded.events.find((e) => e.type === "node-end" && e.nodeId === "c") as {
+    const end = recorded.events.find((event) => event.type === "node-end" && event.nodeId === "c") as {
       meta: Record<string, unknown>;
     };
     expect(end.meta).toMatchObject({ model: "claude-sonnet-5-5", fallbackFrom: "claude-opus-5-5" });

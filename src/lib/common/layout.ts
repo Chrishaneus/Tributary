@@ -17,12 +17,12 @@ export function autoLayout(
   try {
     order = topologicalOrder({ nodes: nodes as WorkflowNode[], edges: edges as WorkflowEdge[] });
   } catch {
-    return new Map(nodes.map((n) => [n.id, n.position]));
+    return new Map(nodes.map((node) => [node.id, node.position]));
   }
 
   const column = new Map<string, number>();
   for (const { id } of order) {
-    const inputs = edges.filter((e) => e.target === id).map((e) => column.get(e.source) ?? 0);
+    const inputs = edges.filter((edge) => edge.target === id).map((edge) => column.get(edge.source) ?? 0);
     column.set(id, inputs.length ? Math.max(...inputs) + 1 : 0);
   }
 
@@ -30,23 +30,30 @@ export function autoLayout(
   for (const { id } of order) (columns[column.get(id)!] ??= []).push(id);
 
   const row = new Map<string, number>();
-  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const byId = new Map(nodes.map((node) => [node.id, node]));
   for (const ids of columns) {
     const weight = (id: string) => {
-      const parents = edges.filter((e) => e.target === id && row.has(e.source)).map((e) => row.get(e.source)!);
+      const parents = edges
+        .filter((edge) => edge.target === id && row.has(edge.source))
+        .map((edge) => row.get(edge.source)!);
       // Nodes without placed inputs keep their current top-to-bottom order.
       return parents.length
-        ? parents.reduce((a, b) => a + b, 0) / parents.length
+        ? parents.reduce((first, second) => first + second, 0) / parents.length
         : byId.get(id)!.position.y / ROW_HEIGHT;
     };
 
     // Ties (for example both branches of an If) keep their current top-to-bottom order.
-    const sorted = [...ids].sort((a, b) => weight(a) - weight(b) || byId.get(a)!.position.y - byId.get(b)!.position.y);
+    const sorted = [...ids].sort(
+      (first, second) => weight(first) - weight(second) || byId.get(first)!.position.y - byId.get(second)!.position.y,
+    );
     // Center each column on the same line.
     sorted.forEach((id, i) => row.set(id, i - (sorted.length - 1) / 2));
   }
 
   return new Map(
-    nodes.map((n) => [n.id, { x: column.get(n.id)! * COLUMN_WIDTH, y: Math.round(row.get(n.id)! * ROW_HEIGHT) }]),
+    nodes.map((node) => [
+      node.id,
+      { x: column.get(node.id)! * COLUMN_WIDTH, y: Math.round(row.get(node.id)! * ROW_HEIGHT) },
+    ]),
   );
 }

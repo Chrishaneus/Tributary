@@ -26,7 +26,7 @@
   class="mono"
   rows={5}
   value={approval.message}
-  onchange={(v) => set({ message: v })}
+  onchange={(value) => set({ message: value })}
 />
 <PlaceholderHelp />
 <NumberField
@@ -35,7 +35,7 @@
   min="1"
   max={MAX_APPROVAL_MINUTES}
   value={approval.timeoutMinutes}
-  onchange={(v) => set({ timeoutMinutes: v })}
+  onchange={(value) => set({ timeoutMinutes: value })}
 />
 <p class="hint">
   The run pauses here and the question appears under <strong>Approvals</strong> in the side panel, also for runs started

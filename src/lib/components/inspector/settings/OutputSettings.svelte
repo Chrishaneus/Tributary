@@ -17,4 +17,9 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<TextField id={inputId("result-label")} label="Result label" value={output.label} onchange={(v) => set({ label: v })} />
+<TextField
+  id={inputId("result-label")}
+  label="Result label"
+  value={output.label}
+  onchange={(value) => set({ label: value })}
+/>

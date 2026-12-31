@@ -48,6 +48,6 @@ describe("pricing", () => {
 
 describe("prices", () => {
   it("knows the price of every model in the built-in list", () => {
-    expect(BUILTIN_MODELS.filter((m) => !hasPrice(m.id)).map((m) => m.id)).toEqual([]);
+    expect(BUILTIN_MODELS.filter((model) => !hasPrice(model.id)).map((model) => model.id)).toEqual([]);
   });
 });

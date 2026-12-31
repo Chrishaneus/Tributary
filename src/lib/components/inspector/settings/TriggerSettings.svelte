@@ -24,5 +24,5 @@
   rows={6}
   placeholder="Used when you run without typing an input"
   value={trigger.sampleInput}
-  onchange={(v) => set({ sampleInput: v })}
+  onchange={(value) => set({ sampleInput: value })}
 />

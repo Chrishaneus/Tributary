@@ -10,10 +10,10 @@ const { runAgent } = await import("#lib/server/agent/run-agent.ts");
 const { listModelsFor } = await import("#lib/server/providers/models.ts");
 const { resolveProvider } = await import("#lib/server/providers/resolve.ts");
 const { fakeNetwork, reply } = await import("#lib/testing/social.ts");
-const { sse, tempProviders } = await import("#lib/testing/providers.ts");
+const { eventStream, temporaryProviders } = await import("#lib/testing/providers.ts");
 
 const net = fakeNetwork();
-const save = tempProviders();
+const save = temporaryProviders();
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const STREAM = `POST ${API}/models/gemini-2.5-flash:streamGenerateContent?alt=sse`;
 const signal = () => new AbortController().signal;
@@ -34,7 +34,7 @@ const parts = (content: unknown[], finishReason?: string, usage?: Record<string,
 describe("Gemini", () => {
   it("streams a Claude node's answer, leaving out thought parts, on the provider's default model", async () => {
     net.routes[STREAM] = () =>
-      sse([
+      eventStream([
         parts([{ text: "planning", thought: true }]),
         parts([{ text: "Bonjour" }]),
         parts([{ text: "!" }], "STOP", { promptTokenCount: 8, candidatesTokenCount: 2, thoughtsTokenCount: 5 }),
@@ -61,7 +61,7 @@ describe("Gemini", () => {
   });
 
   it("asks for JSON with the schema, and reports a declined answer", async () => {
-    net.routes[STREAM] = () => sse([parts([{ text: '{"ok":true}' }], "STOP")]);
+    net.routes[STREAM] = () => eventStream([parts([{ text: '{"ok":true}' }], "STOP")]);
     const schema = { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] };
     const config: ClaudeConfig = {
       ...NODE_DEFAULTS.claude.config,
@@ -84,7 +84,7 @@ describe("Gemini", () => {
       thoughtSignature: "sig-1",
     };
     net.routes[STREAM] = () =>
-      ++turn === 1 ? sse([parts([call], "STOP")]) : sse([parts([{ text: "It says 42." }], "STOP")]);
+      ++turn === 1 ? eventStream([parts([call], "STOP")]) : eventStream([parts([{ text: "It says 42." }], "STOP")]);
     net.routes["GET https://example.com/data"] = () => new Response("answer: 42");
     const config: AgentConfig = {
       ...NODE_DEFAULTS.agent.config,
@@ -105,7 +105,7 @@ describe("Gemini", () => {
     });
 
     expect(result.text).toBe("It says 42.");
-    const second = net.calls.filter((c) => c.url.includes(":streamGenerateContent"))[1].json as {
+    const second = net.calls.filter((call) => call.url.includes(":streamGenerateContent"))[1].json as {
       contents: unknown[];
       tools: {
         functionDeclarations: {

@@ -51,10 +51,10 @@
 
   /** Tracks "Other model id…" separately so an empty custom id doesn't snap back to the default. */
   let custom = $state(false);
-  const showCustom = $derived(custom || (value.trim() !== "" && !list.models.some((m) => m.id === value)));
+  const showCustom = $derived(custom || (value.trim() !== "" && !list.models.some((model) => model.id === value)));
   const options = $derived([
     { value: DEFAULT, label: first },
-    ...list.models.map((m) => ({ value: m.id, label: m.label })),
+    ...list.models.map((model) => ({ value: model.id, label: model.label })),
     { value: CUSTOM, label: "Other model id…" },
   ]);
 

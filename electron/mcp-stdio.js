@@ -68,8 +68,8 @@ export async function serveMcpOverStdio(loadHandler, { input = process.stdin, ou
       if (id !== null) {
         write({ jsonrpc: "2.0", id, error: { code: -32603, message: body?.message ?? `HTTP ${response.status}` } });
       }
-    } catch (err) {
-      if (id !== null) write({ jsonrpc: "2.0", id, error: { code: -32603, message: String(err) } });
+    } catch (error) {
+      if (id !== null) write({ jsonrpc: "2.0", id, error: { code: -32603, message: String(error) } });
     }
   }
 

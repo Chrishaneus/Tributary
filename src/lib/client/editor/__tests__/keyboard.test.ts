@@ -22,7 +22,7 @@ function setup(overrides: Partial<ShortcutActions> = {}) {
 /** A key event on a plain element, or on a text field when `inField` is true. */
 function press(
   key: string,
-  mods: {
+  modifiers: {
     ctrl?: boolean;
     meta?: boolean;
     shift?: boolean;
@@ -32,9 +32,9 @@ function press(
   const target = { closest: (selector: string) => (inField && selector.includes("input") ? {} : null) };
   return {
     key,
-    ctrlKey: mods.ctrl ?? false,
-    metaKey: mods.meta ?? false,
-    shiftKey: mods.shift ?? false,
+    ctrlKey: modifiers.ctrl ?? false,
+    metaKey: modifiers.meta ?? false,
+    shiftKey: modifiers.shift ?? false,
     target,
     preventDefault: vi.fn(),
   } as unknown as KeyboardEvent & { preventDefault: ReturnType<typeof vi.fn> };

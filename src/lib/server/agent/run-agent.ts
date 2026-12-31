@@ -21,7 +21,7 @@ const MAX_TURN_RETRIES = 2;
 /** A short description of a tool call for the run log, such as `http_request GET https://…`. */
 function describeCall(name: string, input: Record<string, unknown>): string {
   const detail = [input.method, input.url, input.action, input.repo, input.path, input.number, input.selector]
-    .filter((v) => typeof v === "string" && v)
+    .filter((text) => typeof text === "string" && text)
     .join(" ");
   return `${name}${detail ? ` ${detail}` : ""}`.slice(0, 160);
 }
@@ -76,7 +76,7 @@ export async function runAgent({
 }
 
 function runMockAgent({ config, task, tools, callbacks }: AgentRun): TextResult {
-  const names = [...tools.map((t) => t.definition.name), ...(config.webSearch ? ["web_search"] : [])];
+  const names = [...tools.map((tool) => tool.definition.name), ...(config.webSearch ? ["web_search"] : [])];
   callbacks.onProgress(`mock agent: would use ${names.join(", ") || "no tools"}`);
   const text = `[mock agent ${config.model}] ${task.slice(0, 200)}`;
   callbacks.onText(text);
@@ -126,7 +126,9 @@ async function runClaudeAgent(run: AgentRun, provider: ProviderConfig): Promise<
 
     if (message.stop_reason === "pause_turn") continue; // a web tool's turn paused; the server resumes it
 
-    const calls = message.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
+    const calls = message.content.filter(
+      (block): block is Anthropic.Beta.BetaToolUseBlock => block.type === "tool_use",
+    );
     if (message.stop_reason === "max_tokens" && calls.length > 0) throw new Error(CUT_OFF_TOOL_CALL);
 
     if (message.stop_reason !== "tool_use" || calls.length === 0) {
@@ -146,7 +148,7 @@ async function runClaudeAgent(run: AgentRun, provider: ProviderConfig): Promise<
 
     // The results go back together in one message.
     const results = await runToolCalls(run, calls);
-    const content: Anthropic.Beta.BetaContentBlockParam[] = results.map((r) => r.result);
+    const content: Anthropic.Beta.BetaContentBlockParam[] = results.map((result) => result.result);
     if (turns + 1 >= config.maxTurns) content.push({ type: "text", text: LAST_TOOL_TURN });
     messages.push({ role: "user", content });
   }
@@ -154,8 +156,8 @@ async function runClaudeAgent(run: AgentRun, provider: ProviderConfig): Promise<
 
 const textOf = (message: Anthropic.Beta.BetaMessage) =>
   message.content
-    .filter((b) => b.type === "text")
-    .map((b) => b.text)
+    .filter((block) => block.type === "text")
+    .map((block) => block.text)
     .join("");
 
 /** The request for one turn: the conversation so far, with the node's tools and Claude's web tools. */
@@ -169,7 +171,7 @@ function claudeRequest(
   },
 ) {
   const definitions: Anthropic.Beta.BetaToolUnion[] = [
-    ...tools.map((t) => t.definition),
+    ...tools.map((tool) => tool.definition),
     ...webToolsFor(provider.kind, config.webSearch, config.webFetch),
   ];
   return {
@@ -197,10 +199,10 @@ async function sendTurn(
 
     try {
       return await stream.finalMessage();
-    } catch (err) {
-      if (err instanceof Anthropic.APIError || signal.aborted) throw err;
+    } catch (error) {
+      if (error instanceof Anthropic.APIError || signal.aborted) throw error;
       if (retries >= MAX_TURN_RETRIES) {
-        throw new Error(`${(err as Error).message}\n\n${CREDENTIALS_HINT}`, { cause: err });
+        throw new Error(`${(error as Error).message}\n\n${CREDENTIALS_HINT}`, { cause: error });
       }
     }
   }

@@ -41,8 +41,8 @@
     {id}
     type="number"
     {value}
-    oninput={(e) => change(e.currentTarget)}
-    onblur={(e) => restore(e.currentTarget)}
+    oninput={(event) => change(event.currentTarget)}
+    onblur={(event) => restore(event.currentTarget)}
     {...rest}
   />
 </div>

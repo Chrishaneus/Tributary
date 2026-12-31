@@ -79,7 +79,8 @@ const NODE_BOX = { width: 240, height: 100 };
 /** Horizontal step between a node and the one placed after it. */
 export const COLUMN_GAP = 280;
 
-const overlaps = (a: Point, b: Point) => Math.abs(a.x - b.x) < NODE_BOX.width && Math.abs(a.y - b.y) < NODE_BOX.height;
+const overlaps = (first: Point, second: Point) =>
+  Math.abs(first.x - second.x) < NODE_BOX.width && Math.abs(first.y - second.y) < NODE_BOX.height;
 
 /** Moves a position down until it doesn't overlap any existing node. */
 export function freeSpot(
@@ -89,16 +90,20 @@ export function freeSpot(
   }[],
 ) {
   const spot = { ...preferred };
-  for (let i = 0; i < 200 && existing.some((n) => overlaps(n.position, spot)); i++) spot.y += NODE_BOX.height + 10;
+  for (let i = 0; i < 200 && existing.some((node) => overlaps(node.position, spot)); i++) {
+    spot.y += NODE_BOX.height + 10;
+  }
   return spot;
 }
 
 /** Copies the given nodes and every connection that runs between two of them. */
 export function copyNodes(nodes: FlowNode[], edges: Edge[], ids: Set<string>): Clip {
   return structuredClone({
-    nodes: nodes.filter((n) => ids.has(n.id)).map(({ id, type, position, data }) => ({ id, type, position, data })),
+    nodes: nodes
+      .filter((node) => ids.has(node.id))
+      .map(({ id, type, position, data }) => ({ id, type, position, data })),
     edges: edges
-      .filter((e) => ids.has(e.source) && ids.has(e.target))
+      .filter((edge) => ids.has(edge.source) && ids.has(edge.target))
       .map(({ id, source, target, sourceHandle, targetHandle }) => ({
         id,
         source,
@@ -114,8 +119,8 @@ export function copyNodes(nodes: FlowNode[], edges: Edge[], ids: Set<string>): C
  * between the copied nodes pointed at the new copies.
  */
 export function pasteClip(clip: Clip, offset: number): Clip {
-  const newIds = new Map(clip.nodes.map((n) => [n.id, `${n.data.kind}-${shortId()}`]));
-  const renameRefs = (data: FlowNode["data"]) =>
+  const newIds = new Map(clip.nodes.map((node) => [node.id, `${node.data.kind}-${shortId()}`]));
+  const renameReferences = (data: FlowNode["data"]) =>
     JSON.parse(
       JSON.stringify(data).replace(/\{\{\s*node\.([\w-]+)\s*\}\}/g, (match, id: string) =>
         newIds.has(id) ? `{{node.${newIds.get(id)}}}` : match,
@@ -127,7 +132,7 @@ export function pasteClip(clip: Clip, offset: number): Clip {
       ...node,
       id: newIds.get(node.id)!,
       position: { x: node.position.x + offset, y: node.position.y + offset },
-      data: renameRefs(node.data),
+      data: renameReferences(node.data),
       selected: true,
     })),
     edges: clip.edges.map((edge) => ({

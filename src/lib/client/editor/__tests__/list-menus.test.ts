@@ -18,7 +18,7 @@ const commands = (running = false): ListCommands => ({
 });
 
 const action = (entries: MenuEntry[], label: string) => {
-  const entry = entries.find((e) => e.type === "action" && e.label === label);
+  const entry = entries.find((entry) => entry.type === "action" && entry.label === label);
   if (entry?.type !== "action") throw new Error(`no "${label}"`);
   return entry;
 };

@@ -185,7 +185,9 @@ describe("Azure node, Blob Storage", () => {
         );
     });
 
-    const error = await run({ action: "blob-get", container: "c" }, { blob: "b" }).catch((e: Error) => e.message);
+    const error = await run({ action: "blob-get", container: "c" }, { blob: "b" }).catch(
+      (error: Error) => error.message,
+    );
     expect(error).toMatch(
       /^Azure answered 403: AuthenticationFailed: Signature did not match: SharedKey acct:\[the signature\]/,
     );
@@ -230,9 +232,9 @@ describe("Azure node, Functions and Service Bus", () => {
     const now = Date.UTC(2026, 11, 23);
     const expiry = now / 1000 + 600;
     const encodedResource = encodeURIComponent("https://shop.servicebus.windows.net/orders");
-    const sig = createHmac("sha256", "the-key").update(`${encodedResource}\n${expiry}`).digest("base64");
+    const itemSignal = createHmac("sha256", "the-key").update(`${encodedResource}\n${expiry}`).digest("base64");
     expect(
       serviceBusToken({ resource: "https://shop.servicebus.windows.net/orders", keyName: "send", key: "the-key", now }),
-    ).toBe(`SharedAccessSignature sr=${encodedResource}&sig=${encodeURIComponent(sig)}&se=${expiry}&skn=send`);
+    ).toBe(`SharedAccessSignature sr=${encodedResource}&sig=${encodeURIComponent(itemSignal)}&se=${expiry}&skn=send`);
   });
 });

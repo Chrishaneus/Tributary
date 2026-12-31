@@ -2,7 +2,7 @@
 import type { CsvConfig, DateTimeConfig, ExtractConfig, LimitConfig, SplitConfig } from "#lib/common/types.ts";
 import type { SpecsOf } from "#lib/common/node-specs/types.ts";
 import { checkCondition } from "#lib/common/node-specs/condition.ts";
-import { intInRange, type Report } from "#lib/common/validation/setting-checks.ts";
+import { wholeNumberInRange, type Report } from "#lib/common/validation/setting-checks.ts";
 
 function checkExtract(config: ExtractConfig, at: Report): void {
   if (config.pattern === "custom") {
@@ -19,8 +19,8 @@ function checkExtract(config: ExtractConfig, at: Report): void {
 }
 
 function checkLimit(config: LimitConfig, at: Report): void {
-  if (!intInRange(config.take, 1)) at("error", "Keep at least 1 item.");
-  if (!intInRange(config.skip, 0)) at("error", "Skip must be a whole number, 0 or more.");
+  if (!wholeNumberInRange(config.take, 1)) at("error", "Keep at least 1 item.");
+  if (!wholeNumberInRange(config.skip, 0)) at("error", "Skip must be a whole number, 0 or more.");
 }
 
 function checkDateTime(config: DateTimeConfig, at: Report): void {

@@ -45,7 +45,7 @@ class WorkflowRun {
     this.signal = signal;
 
     this.#order = topologicalOrder(workflow);
-    this.#pending = new Set(this.#order.map((n) => n.id));
+    this.#pending = new Set(this.#order.map((node) => node.id));
     this.#runSignal = AbortSignal.any([signal, this.#stopRun.signal]);
     this.#context = {
       outputs: this.#outputs,
@@ -77,8 +77,8 @@ class WorkflowRun {
       for (const node of this.#order) {
         if (!this.#pending.has(node.id)) continue;
 
-        const incoming = this.workflow.edges.filter((e) => e.target === node.id);
-        if (!incoming.every((e) => this.#settled.has(e.source))) continue;
+        const incoming = this.workflow.edges.filter((edge) => edge.target === node.id);
+        if (!incoming.every((edge) => this.#settled.has(edge.source))) continue;
 
         this.#pending.delete(node.id);
         progressed = true;
@@ -88,7 +88,7 @@ class WorkflowRun {
   }
 
   #startOrSkip(node: WorkflowNode, incoming: WorkflowEdge[]) {
-    const active = incoming.filter((e) => this.#carriesData(e));
+    const active = incoming.filter((edge) => this.#carriesData(edge));
     if (incoming.length > 0 && active.length === 0) {
       this.#settled.add(node.id);
       this.emit({ type: "node-skip", nodeId: node.id });
@@ -97,7 +97,7 @@ class WorkflowRun {
 
     const inputs = active.map((edge) => ({
       nodeId: edge.source,
-      label: this.workflow.nodes.find((n) => n.id === edge.source)?.data.label ?? edge.source,
+      label: this.workflow.nodes.find((node) => node.id === edge.source)?.data.label ?? edge.source,
       output: this.#outputs.get(edge.source) ?? "",
     }));
     this.#start(node, inputs);
@@ -112,13 +112,13 @@ class WorkflowRun {
   }
 
   #start(node: WorkflowNode, inputs: NodeInput[]) {
-    const input = inputs.map((i) => i.output).join("\n\n");
+    const input = inputs.map((item) => item.output).join("\n\n");
     this.emit({ type: "node-start", nodeId: node.id, input: previewOf(input) });
 
     const execute = runsPerItem(node) ? executeForEach : executeWithRetries;
     const task = execute({ node, input, inputs, context: this.#context, signal: this.#runSignal }).then(
       (result) => this.#succeed(node, result),
-      (err) => this.#fail(node, err),
+      (error) => this.#fail(node, error),
     );
     this.#running.set(
       node.id,
@@ -139,11 +139,11 @@ class WorkflowRun {
     this.emit({ type: "node-end", nodeId: node.id, output, meta, ...(branch ? { branch } : {}) });
   }
 
-  #fail(node: WorkflowNode, err: unknown) {
+  #fail(node: WorkflowNode, failure: unknown) {
     if (this.signal.aborted) return this.#stop(node, "Run cancelled.");
     if (this.#failure !== undefined) return this.#stop(node, "Stopped because another node failed.");
 
-    const error = describeClaudeError(err);
+    const error = describeClaudeError(failure);
     if (hasErrorBranch(node.data)) {
       // The failure is handled: its message goes down the error branch and the run goes on.
       this.#finish(node, error, ERROR_BRANCH);
@@ -206,7 +206,7 @@ export async function runWorkflow({
 
   const issues = validateWorkflow(workflow);
   if (hasErrors(issues)) {
-    const errors = issues.filter((i) => i.severity === "error");
+    const errors = issues.filter((issue) => issue.severity === "error");
     emit({
       type: "run-end",
       ok: false,
@@ -255,7 +255,7 @@ export async function runToCompletion({
 
   const results: Record<string, string> = {};
   for (const [nodeId, output] of Object.entries(end?.outputs ?? {})) {
-    const node = workflow.nodes.find((n) => n.id === nodeId);
+    const node = workflow.nodes.find((node) => node.id === nodeId);
     const label = node?.data.kind === "output" ? (node.data.config as { label: string }).label : "";
     results[label && !(label in results) ? label : nodeId] = output;
   }

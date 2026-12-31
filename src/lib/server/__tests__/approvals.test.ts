@@ -14,7 +14,7 @@ describe("waitForApproval", () => {
       details,
       timeoutMinutes: 60,
       signal: new AbortController().signal,
-      onWaiting: (i) => (id = i),
+      onWaiting: (waitingId) => (id = waitingId),
     });
     expect(listApprovals()).toEqual([expect.objectContaining({ id, message: "OK?", workflowName: "Flow" })]);
     expect(decide(id, true, "  looks good ")).toBe(true);
@@ -69,9 +69,9 @@ describe("Approval node", () => {
       report: recorded.emit,
       signal: new AbortController().signal,
     });
-    await vi.waitFor(() => expect(recorded.events.some((e) => e.type === "node-waiting")).toBe(true));
+    await vi.waitFor(() => expect(recorded.events.some((event) => event.type === "node-waiting")).toBe(true));
 
-    const waiting = recorded.events.find((e) => e.type === "node-waiting") as {
+    const waiting = recorded.events.find((event) => event.type === "node-waiting") as {
       approvalId: string;
       message: string;
     };

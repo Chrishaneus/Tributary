@@ -8,7 +8,7 @@ import { AnthropicVertex } from "@anthropic-ai/vertex-sdk";
 import { getClient } from "#lib/server/claude/client-instance.ts";
 import { CLOUD_PLATFORM_SCOPE, googleToken, parseServiceAccountKey } from "#lib/server/nodes/cloud/google-auth.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { DEFAULT_REFUSAL_FALLBACK, REFUSAL_FALLBACK_OFF } from "#lib/common/providers/catalog.ts";
 import type { ProviderConfig, ProviderKind } from "#lib/common/providers/types.ts";
 
@@ -72,7 +72,7 @@ export async function claudeClient({
   model: string;
   signal: AbortSignal;
   /** The app's network rules, for Vertex AI's sign-in with a service account key. */
-  policy: () => NetPolicy;
+  policy: () => NetworkPolicy;
 }): Promise<ClaudeClient> {
   const fallback = refusalFallbackModel(provider, model);
   const fallbacks = fallback ? { middleware: [betaRefusalFallbackMiddleware([{ model: fallback }])] } : {};

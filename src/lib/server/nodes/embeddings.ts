@@ -150,7 +150,7 @@ export async function runEmbeddings(
 
   const ranked = items
     .map((item, i) => ({ score: Math.round(cosine(queryVector, vectors[i]) * 10_000) / 10_000, item }))
-    .sort((a, b) => b.score - a.score)
+    .sort((first, second) => second.score - first.score)
     .slice(0, config.topK);
   return {
     text: JSON.stringify(ranked, null, 2),

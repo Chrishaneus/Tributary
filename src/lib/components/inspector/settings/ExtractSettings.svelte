@@ -31,7 +31,7 @@
       { value: "numbers", label: "Numbers" },
       { value: "custom", label: "My own regular expression" },
     ]}
-    onchange={(v) => set({ pattern: v })}
+    onchange={(value) => set({ pattern: value })}
   />
 </div>
 {#if extract.pattern === "custom"}
@@ -41,16 +41,21 @@
     class="mono"
     placeholder="#(\d+)"
     value={extract.regex}
-    onchange={(v) => set({ regex: v })}
+    onchange={(value) => set({ regex: value })}
   />
   <CheckField
     id={inputId("extract-case")}
     label="Case sensitive"
     checked={extract.caseSensitive}
-    onchange={(v) => set({ caseSensitive: v })}
+    onchange={(value) => set({ caseSensitive: value })}
   />
 {/if}
-<CheckField id={inputId("unique")} label="Drop repeats" checked={extract.unique} onchange={(v) => set({ unique: v })} />
+<CheckField
+  id={inputId("unique")}
+  label="Drop repeats"
+  checked={extract.unique}
+  onchange={(value) => set({ unique: value })}
+/>
 <p class="hint">
   Outputs a JSON list of everything found, in order. With your own expression, the first group in parentheses is used if
   there is one: <code>#(\d+)</code> finds <code>42</code> in "see #42".

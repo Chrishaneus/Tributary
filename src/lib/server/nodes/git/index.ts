@@ -5,7 +5,7 @@ import { gitlab } from "#lib/server/nodes/git/gitlab.ts";
 import { phabricator } from "#lib/server/nodes/git/phabricator.ts";
 import { WRITES } from "#lib/server/nodes/git/common.ts";
 import type { Call, GitProvider, GitRequest } from "#lib/server/nodes/git/types.ts";
-import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 
 export type { GitRequest } from "#lib/server/nodes/git/types.ts";
@@ -26,8 +26,8 @@ function readToken(request: GitRequest): string {
 
   try {
     return requireSecret(name, "token");
-  } catch (err) {
-    if (required) throw err;
+  } catch (error) {
+    if (required) throw error;
     return "";
   }
 }
@@ -55,7 +55,7 @@ function failureHint(status: number, action: GitRequest["action"]): string {
 }
 
 /** Runs a Git node: calls the GitHub, GitLab or Phabricator API and returns compact results. */
-export async function runGit(request: GitRequest, signal: AbortSignal, policy: NetPolicy): Promise<TextResult> {
+export async function runGit(request: GitRequest, signal: AbortSignal, policy: NetworkPolicy): Promise<TextResult> {
   const provider = PROVIDERS[request.provider];
   const base = apiBase(request, provider);
   const token = readToken(request);

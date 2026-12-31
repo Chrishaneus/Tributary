@@ -34,7 +34,7 @@
       { value: "reply", label: "Reply to a post" },
       { value: "mentions", label: "Read recent mentions" },
     ]}
-    onchange={(v) => set({ action: v })}
+    onchange={(value) => set({ action: value })}
   />
 </div>
 {#if x.action === "reply"}
@@ -43,7 +43,7 @@
     label="Post to reply to (id or address)"
     class="mono"
     value={x.replyTo}
-    onchange={(v) => set({ replyTo: v })}
+    onchange={(value) => set({ replyTo: value })}
   />
 {/if}
 {#if x.action === "mentions"}
@@ -53,11 +53,17 @@
     min="5"
     max="100"
     value={x.maxResults}
-    onchange={(v) => set({ maxResults: v })}
+    onchange={(value) => set({ maxResults: value })}
   />
   <p class="hint">Outputs a JSON list of posts (id, text, author, time and address), newest first.</p>
 {:else}
-  <TextareaField id={inputId("x-text")} label="Text" rows={4} value={x.text} onchange={(v) => set({ text: v })} />
+  <TextareaField
+    id={inputId("x-text")}
+    label="Text"
+    rows={4}
+    value={x.text}
+    onchange={(value) => set({ text: value })}
+  />
   <PlaceholderHelp />
   <p class="hint">
     Posts publicly as the account straight away; put an <strong>Ask a person</strong> step before this node to check each

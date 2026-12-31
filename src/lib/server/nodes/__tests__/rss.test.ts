@@ -62,7 +62,7 @@ describe("parseFeed", () => {
   });
 
   it("keeps only the newest items", () => {
-    expect(parseFeed(RSS, 2).items.map((i) => i.title)).toEqual(["First <post>", "Second post"]);
+    expect(parseFeed(RSS, 2).items.map((item) => item.title)).toEqual(["First <post>", "Second post"]);
   });
 
   it("says when a page isn't a feed", () => {

@@ -12,7 +12,8 @@ import type { McpServerConfig } from "#lib/server/mcp/types.ts";
 
 type Json = Record<string, unknown>;
 
-const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
+const isObject = (value: unknown): value is Json =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Env names that usually hold a key or a password. */
 const SECRET_NAME = /token|key|secret|pass|auth|cred|cookie|session/i;
@@ -22,7 +23,9 @@ const hideHeader = (_name: string, value: string) => !usesSecret(value);
 const hideEnv = (name: string, value: string) => SECRET_NAME.test(name) && !usesSecret(value);
 
 function hide(values: Record<string, string>, shouldHide: (name: string, value: string) => boolean) {
-  return Object.fromEntries(Object.entries(values).map(([k, v]) => [k, shouldHide(k, v) ? HIDDEN_VALUE : v]));
+  return Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [key, shouldHide(key, value) ? HIDDEN_VALUE : value]),
+  );
 }
 
 /** The file's contents. No file is an empty one; a file that isn't a JSON object throws. */
@@ -30,16 +33,16 @@ async function readRaw(file: string): Promise<Json> {
   let text: string;
   try {
     text = await readFile(file, "utf8");
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return {};
-    throw new McpConfigError(`Couldn't read ${path.basename(file)}: ${(err as Error).message}`);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw new McpConfigError(`Couldn't read ${path.basename(file)}: ${(error as Error).message}`);
   }
 
   let raw: unknown;
   try {
     raw = JSON.parse(text);
-  } catch (err) {
-    throw new McpConfigError(`${path.basename(file)} isn't valid JSON: ${(err as Error).message}`);
+  } catch (error) {
+    throw new McpConfigError(`${path.basename(file)} isn't valid JSON: ${(error as Error).message}`);
   }
 
   if (!isObject(raw)) throw new McpConfigError(`${path.basename(file)} must hold a JSON object.`);
@@ -99,7 +102,7 @@ function restoreHidden(values: Record<string, string>, before: unknown, what: st
 }
 
 const textMap = (value: unknown): value is Record<string, string> =>
-  isObject(value) && Object.values(value).every((x) => typeof x === "string");
+  isObject(value) && Object.values(value).every((text) => typeof text === "string");
 
 /** The OAuth app the page sent; none when it has no client ID. */
 function checkOAuthApp(app: unknown): McpOAuthApp | undefined {
@@ -107,7 +110,7 @@ function checkOAuthApp(app: unknown): McpOAuthApp | undefined {
 
   if (
     !isObject(app) ||
-    !["clientId", "clientSecret", "scope"].every((k) => app[k] === undefined || typeof app[k] === "string")
+    !["clientId", "clientSecret", "scope"].every((key) => app[key] === undefined || typeof app[key] === "string")
   ) {
     throw new McpConfigError("The OAuth client ID, secret and scopes must be text.");
   }
@@ -138,7 +141,7 @@ function checkSettings(settings: unknown): McpServerSettings {
       throw new McpConfigError("Enter the command to run.");
     }
 
-    if (!Array.isArray(settings.args) || !settings.args.every((a) => typeof a === "string")) {
+    if (!Array.isArray(settings.args) || !settings.args.every((argument) => typeof argument === "string")) {
       throw new McpConfigError("The arguments must be text.");
     }
 
@@ -184,7 +187,7 @@ const MANAGED = ["type", "command", "args", "env", "cwd", "url", "headers", "oau
 function oauthEntry(app: McpOAuthApp | undefined, before: unknown): Json | undefined {
   const old = isObject(before) ? before : {};
   const kept = Object.fromEntries(
-    Object.entries(old).filter(([k]) => !["clientId", "clientSecret", "scope"].includes(k)),
+    Object.entries(old).filter(([key]) => !["clientId", "clientSecret", "scope"].includes(key)),
   );
   if (!app) return Object.keys(kept).length ? kept : undefined;
 
@@ -223,7 +226,7 @@ function entryFor(settings: McpServerSettings, servers: Json, previousName?: str
   }
 
   const before = previousName !== undefined && isObject(servers[previousName]) ? servers[previousName] : {};
-  const kept = Object.fromEntries(Object.entries(before).filter(([k]) => !MANAGED.includes(k)));
+  const kept = Object.fromEntries(Object.entries(before).filter(([key]) => !MANAGED.includes(key)));
   const oauth = settings.type === "http" ? oauthEntry(settings.oauth, before.oauth) : undefined;
   return settings.type === "stdio"
     ? {
@@ -286,7 +289,7 @@ export async function saveServer(input: unknown, previousName?: string): Promise
   parseConfig({ ...raw, mcpServers: next });
   await writeRaw(file, { ...raw, mcpServers: next });
 
-  return (await readServerSettings()).find((s) => s.name === settings.name)!;
+  return (await readServerSettings()).find((server) => server.name === settings.name)!;
 }
 
 /** Removes a server from the file. */

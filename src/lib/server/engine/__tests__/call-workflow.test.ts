@@ -7,14 +7,14 @@ import { saveWorkflow } from "#lib/server/storage/workflows.ts";
 import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 import type { Workflow } from "#lib/common/types.ts";
 
-let tempFolder: string;
+let temporaryFolder: string;
 beforeAll(async () => {
-  tempFolder = await mkdtemp(path.join(tmpdir(), "call-"));
-  process.env.WORKFLOWS_DIR = tempFolder;
+  temporaryFolder = await mkdtemp(path.join(tmpdir(), "call-"));
+  process.env.WORKFLOWS_DIR = temporaryFolder;
 });
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
-  await rm(tempFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, { recursive: true, force: true });
 });
 
 const signal = () => new AbortController().signal;

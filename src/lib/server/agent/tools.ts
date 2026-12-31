@@ -5,15 +5,15 @@ import { runBrowser } from "#lib/server/nodes/browser.ts";
 import { mcpAgentTools } from "#lib/server/agent/mcp-tools.ts";
 import { runGit } from "#lib/server/nodes/git/index.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
-import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 
 /** Longer tool results are cut, so one big page doesn't fill Claude's context. */
-const MAX_RESULT_CHARS = 30_000;
+const MAX_RESULT_CHARACTERS = 30_000;
 const HTTP_TIMEOUT_MS = 30_000;
 
 export const clip = (text: string) =>
-  text.length > MAX_RESULT_CHARS
-    ? `${text.slice(0, MAX_RESULT_CHARS)}\n… (cut at ${MAX_RESULT_CHARS} of ${text.length} characters)`
+  text.length > MAX_RESULT_CHARACTERS
+    ? `${text.slice(0, MAX_RESULT_CHARACTERS)}\n… (cut at ${MAX_RESULT_CHARACTERS} of ${text.length} characters)`
     : text;
 
 /** Checks that `input` is an object whose fields have the expected types; optional fields may be missing. */
@@ -82,7 +82,7 @@ const httpRequest: AgentTool = {
     if (!/^https?:\/\//i.test(url)) throw new Error("The URL must start with http:// or https://.");
 
     const headers = Object.fromEntries(
-      Object.entries((input.headers as Record<string, unknown>) ?? {}).map(([k, v]) => [k, String(v)]),
+      Object.entries((input.headers as Record<string, unknown>) ?? {}).map(([key, value]) => [key, String(value)]),
     );
     const method = (input.method as string) ?? "GET";
     const response = await guardedFetch(
@@ -182,10 +182,10 @@ function gitRead(config: AgentConfig): AgentTool {
       });
       if (!checked.ok) return checked;
 
-      const phab = checked.value.provider === "phabricator";
-      if (!phab && !String(checked.value.repo ?? "").trim()) return { ok: false, error: '"repo" is required.' };
+      const phabricator = checked.value.provider === "phabricator";
+      if (!phabricator && !String(checked.value.repo ?? "").trim()) return { ok: false, error: '"repo" is required.' };
 
-      if (phab && checked.value.action === "get-file") {
+      if (phabricator && checked.value.action === "get-file") {
         return { ok: false, error: "get-file isn't available for Phabricator." };
       }
 
@@ -193,13 +193,13 @@ function gitRead(config: AgentConfig): AgentTool {
     },
     async run(input, context) {
       const provider = (input.provider as GitReadProvider | undefined) ?? "github";
-      const phab = provider === "phabricator";
+      const phabricator = provider === "phabricator";
       const result = await runGit(
         {
           provider,
           action: input.action as (typeof GIT_ACTIONS)[number],
-          baseUrl: phab ? phabricatorUrl : "",
-          repo: phab ? "" : String(input.repo),
+          baseUrl: phabricator ? phabricatorUrl : "",
+          repo: phabricator ? "" : String(input.repo),
           path: (input.path as string) ?? "",
           ref: (input.ref as string) ?? "",
           number: (input.number as string) ?? "",
@@ -212,7 +212,7 @@ function gitRead(config: AgentConfig): AgentTool {
           draft: false,
           state: "",
           mergeMethod: "merge",
-          tokenSecret: phab ? context.config.phabricatorTokenSecret : context.config.gitTokenSecret,
+          tokenSecret: phabricator ? context.config.phabricatorTokenSecret : context.config.gitTokenSecret,
         },
         context.signal,
         context.policy,
@@ -224,7 +224,7 @@ function gitRead(config: AgentConfig): AgentTool {
 }
 
 /** The tools switched on in an Agent node's settings, including the tools of its MCP servers. */
-export async function toolsFor(config: AgentConfig, policy: NetPolicy): Promise<AgentTool[]> {
+export async function toolsFor(config: AgentConfig, policy: NetworkPolicy): Promise<AgentTool[]> {
   return [
     ...(config.httpTool ? [httpRequest] : []),
     ...(config.pageTool ? [readPage] : []),
@@ -242,7 +242,7 @@ export async function runToolCall(
   result: Anthropic.Beta.BetaToolResultBlockParam;
   ok: boolean;
 }> {
-  const tool = tools.find((t) => t.definition.name === call.name);
+  const tool = tools.find((tool) => tool.definition.name === call.name);
   const fail = (message: string) => ({
     result: { type: "tool_result" as const, tool_use_id: call.id, is_error: true, content: message },
     ok: false,
@@ -257,8 +257,8 @@ export async function runToolCall(
       result: { type: "tool_result", tool_use_id: call.id, content: await tool.run(checked.value, context) },
       ok: true,
     };
-  } catch (err) {
-    if (context.signal.aborted) throw err;
-    return fail((err as Error).message);
+  } catch (error) {
+    if (context.signal.aborted) throw error;
+    return fail((error as Error).message);
   }
 }

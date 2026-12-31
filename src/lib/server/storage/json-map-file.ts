@@ -23,9 +23,9 @@ export class JsonMapFile<T> {
     let text: string;
     try {
       text = await readFile(file, "utf8");
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === "ENOENT") return {};
-      throw new Error(`Couldn't read the ${this.what} file (${file}): ${(err as Error).message}`, { cause: err });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+      throw new Error(`Couldn't read the ${this.what} file (${file}): ${(error as Error).message}`, { cause: error });
     }
 
     try {

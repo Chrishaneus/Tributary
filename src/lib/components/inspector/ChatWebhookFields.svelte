@@ -27,7 +27,7 @@
   class="mono"
   rows={5}
   value={config.text}
-  onchange={(v) => set({ text: v })}
+  onchange={(value) => set({ text: value })}
 />
 <PlaceholderHelp />
 <TextField
@@ -35,7 +35,7 @@
   label="Webhook URL secret"
   class="mono"
   value={config.webhookSecret}
-  onchange={(v) => set({ webhookSecret: v })}
+  onchange={(value) => set({ webhookSecret: value })}
 />
 <p class="hint">
   {@render help()} Put its URL in <code>.env</code> as <SecretName name={config.webhookSecret} />. The node passes its

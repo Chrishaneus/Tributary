@@ -83,7 +83,7 @@ describe("DraftKeeper", () => {
 
     keeper.start();
     expect(keeper.offered?.workflow.name).toBe("Newer");
-    expect(keeper.others.map((d) => d.workflow.name)).toEqual(["Newer", "Older"]);
+    expect(keeper.others.map((draft) => draft.workflow.name)).toEqual(["Newer", "Older"]);
 
     keeper.discard(newer.id);
     expect(keeper.offered?.workflow.name).toBe("Older");

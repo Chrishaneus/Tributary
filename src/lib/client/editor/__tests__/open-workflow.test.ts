@@ -8,7 +8,7 @@ import type { Workflow, WorkflowNode, WorkflowNodeData } from "#lib/common/types
 function setup() {
   const source = starterWorkflow();
   const workflow = new OpenWorkflow(source);
-  const [trigger, claude, output] = source.nodes.map((n) => n.id);
+  const [trigger, claude, output] = source.nodes.map((node) => node.id);
   return { source, workflow, trigger, claude, output };
 }
 
@@ -40,7 +40,7 @@ describe("OpenWorkflow", () => {
 
   it("follows a selection made by the canvas, which sets `selected` on the nodes", () => {
     const { workflow, output } = setup();
-    workflow.nodes = workflow.nodes.map((n) => ({ ...n, selected: n.id === output }));
+    workflow.nodes = workflow.nodes.map((node) => ({ ...node, selected: node.id === output }));
     expect(workflow.selected?.id).toBe(output);
   });
 

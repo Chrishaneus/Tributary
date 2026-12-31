@@ -32,9 +32,11 @@ export function recorder() {
   return {
     events,
     emit: (event: RunEvent) => events.push(event),
-    end: () => events.find((e) => e.type === "run-end") as Extract<RunEvent, { type: "run-end" }>,
+    end: () => events.find((event) => event.type === "run-end") as Extract<RunEvent, { type: "run-end" }>,
     statusOf: (id: string) => {
-      const last = [...events].reverse().find((e) => "nodeId" in e && e.nodeId === id && e.type !== "node-delta");
+      const last = [...events]
+        .reverse()
+        .find((event) => "nodeId" in event && event.nodeId === id && event.type !== "node-delta");
       return last?.type;
     },
   };

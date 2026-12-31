@@ -6,7 +6,7 @@ import { CHROMIUM_PATH } from "$app/env/private";
 import { OTHER_CATEGORY, categoryHandle } from "#lib/common/branches.ts";
 import { askPerson } from "#lib/server/node-runners/ask-person.ts";
 import { classify } from "#lib/server/nodes/classify.ts";
-import { netPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security/network-policy.ts";
 import { nodeModel } from "#lib/server/claude/node-model.ts";
 import { runAgent } from "#lib/server/agent/run-agent.ts";
 import { runClaude } from "#lib/server/claude/client.ts";
@@ -22,10 +22,10 @@ async function withModel<
     provider: string;
   },
 >(config: Config, run: NodeRun) {
-  const { input, context, vars } = run;
+  const { input, context, variables } = run;
   return {
     ...config,
-    model: await nodeModel({ model: config.model, context, input, vars, providerId: config.provider }),
+    model: await nodeModel({ model: config.model, context, input, variables, providerId: config.provider }),
   };
 }
 
@@ -43,7 +43,7 @@ async function runClassifyNode(config: ClassifyConfig, run: NodeRun): Promise<No
 }
 
 async function runAgentNode(config: AgentConfig, run: NodeRun): Promise<NodeResult> {
-  const { node, context, signal, vars, fill } = run;
+  const { node, context, signal, variables, fill } = run;
   const settings = await withModel(config, run);
   const result = await runAgent({
     config: settings,
@@ -51,7 +51,7 @@ async function runAgentNode(config: AgentConfig, run: NodeRun): Promise<NodeResu
     system: fill(config.system),
     context: {
       signal,
-      policy: netPolicy(),
+      policy: networkPolicy(),
       chromiumPath: CHROMIUM_PATH,
       askApproval: async (message) => {
         const decision = await askPerson(run, message, AGENT_APPROVAL_MINUTES);
@@ -60,7 +60,7 @@ async function runAgentNode(config: AgentConfig, run: NodeRun): Promise<NodeResu
       },
     },
     callbacks: {
-      onText: (text) => (vars ? undefined : context.emit({ type: "node-delta", nodeId: node.id, text })),
+      onText: (text) => (variables ? undefined : context.emit({ type: "node-delta", nodeId: node.id, text })),
       onProgress: (text) => context.emit({ type: "node-progress", nodeId: node.id, text }),
       onToolCall: (call) => context.emit({ type: "node-tool-call", nodeId: node.id, call }),
     },
@@ -70,10 +70,10 @@ async function runAgentNode(config: AgentConfig, run: NodeRun): Promise<NodeResu
 }
 
 async function runClaudeNode(config: ClaudeConfig, run: NodeRun): Promise<NodeResult> {
-  const { node, context, signal, vars, fill } = run;
+  const { node, context, signal, variables, fill } = run;
   // In "once per item" mode, partial text from several items would interleave, so it isn't streamed.
   const onDelta = (type: "node-delta" | "node-thinking") => (text: string) =>
-    vars ? undefined : context.emit({ type, nodeId: node.id, text });
+    variables ? undefined : context.emit({ type, nodeId: node.id, text });
   const settings = await withModel(config, run);
   const prompt = fill(config.prompt);
   if (!prompt.trim()) throw new Error("The prompt is empty. Connect an input or write a prompt.");

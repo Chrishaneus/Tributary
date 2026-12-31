@@ -15,19 +15,19 @@ export function fallbacksIn(content: Anthropic.Beta.BetaContentBlock[]): {
 }
 
 /** Turns SDK errors into short messages for the UI. */
-export function describeClaudeError(err: unknown): string {
-  if (err instanceof Anthropic.AuthenticationError) {
+export function describeClaudeError(error: unknown): string {
+  if (error instanceof Anthropic.AuthenticationError) {
     return `Claude authentication failed. ${CREDENTIALS_HINT}`;
   }
 
-  if (err instanceof Anthropic.PermissionDeniedError) return `Claude permission denied: ${err.message}`;
-  if (err instanceof Anthropic.NotFoundError) return `Claude model or resource not found: ${err.message}`;
-  if (err instanceof Anthropic.RateLimitError) return "Claude rate limit reached. Try again shortly.";
-  if (err instanceof Anthropic.BadRequestError) return `Claude rejected the request: ${err.message}`;
-  if (err instanceof Anthropic.APIError) return `Claude API error ${err.status ?? ""}: ${err.message}`;
-  if (err instanceof Error) return err.message;
+  if (error instanceof Anthropic.PermissionDeniedError) return `Claude permission denied: ${error.message}`;
+  if (error instanceof Anthropic.NotFoundError) return `Claude model or resource not found: ${error.message}`;
+  if (error instanceof Anthropic.RateLimitError) return "Claude rate limit reached. Try again shortly.";
+  if (error instanceof Anthropic.BadRequestError) return `Claude rejected the request: ${error.message}`;
+  if (error instanceof Anthropic.APIError) return `Claude API error ${error.status ?? ""}: ${error.message}`;
+  if (error instanceof Error) return error.message;
 
-  return String(err);
+  return String(error);
 }
 
 /** How the API words a request for a model it doesn't have, in a 400 answer. */
@@ -41,18 +41,18 @@ const LOGIN_MODEL_PROBLEM = /overloaded|\bmodel\b.*\b(not found|not available|un
  * retired or not offered. Those are worth trying on another model; other errors (a bad prompt, a
  * missing key, a rate limit) would fail there too.
  */
-export function isModelUnavailable(err: unknown): boolean {
+export function isModelUnavailable(error: unknown): boolean {
   // Other model makers' providers: an unknown model, or one that's overloaded.
-  if (err instanceof ProviderError) return err.status === 404 || err.status === 503 || err.status === 529;
+  if (error instanceof ProviderError) return error.status === 404 || error.status === 503 || error.status === 529;
 
-  if (err instanceof Anthropic.APIError) {
-    if (err.status === 529 || err.status === 503 || err.status === 404) return true;
-    if (err.status === 400) {
-      return API_MODEL_PROBLEM.test(err.message);
+  if (error instanceof Anthropic.APIError) {
+    if (error.status === 529 || error.status === 503 || error.status === 404) return true;
+    if (error.status === 400) {
+      return API_MODEL_PROBLEM.test(error.message);
     }
     return false;
   }
 
   // The Claude Code login path reports these as plain errors.
-  return err instanceof Error && LOGIN_MODEL_PROBLEM.test(err.message);
+  return error instanceof Error && LOGIN_MODEL_PROBLEM.test(error.message);
 }

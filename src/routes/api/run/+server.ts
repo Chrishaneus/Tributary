@@ -39,8 +39,8 @@ export const POST: RequestHandler = async ({ request }) => {
 
     try {
       await runWorkflow({ workflow, triggerInput: input, report: emit, signal: controller.signal });
-    } catch (err) {
-      emit({ type: "run-end", ok: false, outputs: {}, error: (err as Error).message });
+    } catch (error) {
+      emit({ type: "run-end", ok: false, outputs: {}, error: (error as Error).message });
     }
 
     if (recorder) await keepRun(recorder);

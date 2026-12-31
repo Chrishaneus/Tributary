@@ -35,6 +35,6 @@
 <!-- A one-line text setting with its label. -->
 <div class="field" style={fieldStyle}>
   <Label for={id}>{label}</Label>
-  <Input {id} {type} {value} oninput={(e) => change(e.currentTarget.value)} {...rest} />
+  <Input {id} {type} {value} oninput={(event) => change(event.currentTarget.value)} {...rest} />
   {@render children?.()}
 </div>

@@ -2,7 +2,7 @@ import { describeClaudeError, isModelUnavailable } from "#lib/server/claude/erro
 import { nodeModel } from "#lib/server/claude/node-model.ts";
 import { executeNode } from "#lib/server/engine/execute-node.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
-import type { ItemVars } from "#lib/server/engine/template.ts";
+import type { ItemVariables } from "#lib/server/engine/template.ts";
 import type { RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
 import { canRetry, hasModel } from "#lib/common/node-specs/index.ts";
 import type { WorkflowNode } from "#lib/common/types.ts";
@@ -23,38 +23,44 @@ export async function executeWithRetries({
   inputs,
   context,
   signal,
-  vars,
+  variables,
 }: {
   node: WorkflowNode;
   input: string;
   inputs: NodeInput[];
   context: RunContext;
   signal: AbortSignal;
-  vars?: ItemVars;
+  variables?: ItemVariables;
 }): Promise<NodeResult> {
   try {
-    return await withRetries({ node, input, inputs, context, signal, vars });
-  } catch (err) {
+    return await withRetries({ node, input, inputs, context, signal, variables });
+  } catch (error) {
     const { data } = node;
-    if (!hasModel(data)) throw err;
+    if (!hasModel(data)) throw error;
 
     const fallback = data.config.fallbackModel.trim();
-    if (!fallback || signal.aborted || !isModelUnavailable(err)) throw err;
+    if (!fallback || signal.aborted || !isModelUnavailable(error)) throw error;
 
-    const from = await nodeModel({ model: data.config.model, context, input, vars, providerId: data.config.provider });
-    if (fallback === from) throw err;
+    const from = await nodeModel({
+      model: data.config.model,
+      context,
+      input,
+      variables,
+      providerId: data.config.provider,
+    });
+    if (fallback === from) throw error;
 
     context.emit({
       type: "node-progress",
       nodeId: node.id,
-      text: `${from} is unavailable (${describeClaudeError(err)}); trying the fallback model, ${fallback}.`,
+      text: `${from} is unavailable (${describeClaudeError(error)}); trying the fallback model, ${fallback}.`,
     });
 
     const onFallback = {
       ...node,
       data: { ...data, config: { ...data.config, model: fallback, fallbackModel: "" } },
     } as WorkflowNode;
-    const result = await withRetries({ node: onFallback, input, inputs, context, signal, vars });
+    const result = await withRetries({ node: onFallback, input, inputs, context, signal, variables });
     // Recorded with the run, so History says which model answered.
     return { ...result, meta: { ...result.meta, model: fallback, fallbackFrom: from } };
   }
@@ -66,14 +72,14 @@ async function withRetries({
   inputs,
   context,
   signal,
-  vars,
+  variables,
 }: {
   node: WorkflowNode;
   input: string;
   inputs: NodeInput[];
   context: RunContext;
   signal: AbortSignal;
-  vars?: ItemVars;
+  variables?: ItemVariables;
 }): Promise<NodeResult> {
   const { data } = node;
   const settings = canRetry(data) ? data.config : undefined;
@@ -84,10 +90,10 @@ async function withRetries({
     const timeout = timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined;
     const attemptSignal = timeout ? AbortSignal.any([signal, timeout]) : signal;
     try {
-      return await executeNode({ node, input, inputs, context, signal: attemptSignal, vars });
-    } catch (err) {
-      if (signal.aborted) throw err;
-      const error = timeout?.aborted ? new NodeTimeoutError(`Timed out after ${timeoutMs / 1000} seconds.`) : err;
+      return await executeNode({ node, input, inputs, context, signal: attemptSignal, variables });
+    } catch (failure) {
+      if (signal.aborted) throw failure;
+      const error = timeout?.aborted ? new NodeTimeoutError(`Timed out after ${timeoutMs / 1000} seconds.`) : failure;
       if (attempt >= retries) throw error;
       context.emit({ type: "node-retry", nodeId: node.id, attempt: attempt + 1, error: describeClaudeError(error) });
       await sleep(RETRY_BASE_DELAY_MS * 2 ** attempt, signal);

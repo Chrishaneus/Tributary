@@ -103,7 +103,7 @@ const example = (preset: Preset): Workflow => ({
   id: "",
   name: preset.name,
   description: preset.description,
-  nodes: preset.nodes.map((n) => ({ ...n, position: { x: 0, y: 0 } })),
+  nodes: preset.nodes.map((node) => ({ ...node, position: { x: 0, y: 0 } })),
   edges: preset.edges,
 });
 
@@ -159,7 +159,7 @@ export function likelyKinds(description: string, current: NodeKind[] = []): Node
   const text = ` ${description.toLowerCase()} `;
   const named = (Object.keys(NODE_GUIDE) as NodeKind[]).filter((kind) => {
     const words = [kind, NODE_META[kind].title.toLowerCase(), ...(KIND_WORDS[kind] ?? [])];
-    return words.some((w) => (w.length <= 3 ? new RegExp(`\\b${w}\\b`).test(text) : text.includes(w)));
+    return words.some((word) => (word.length <= 3 ? new RegExp(`\\b${word}\\b`).test(text) : text.includes(word)));
   });
   return [...new Set([...CORE_KINDS, ...named, ...current])];
 }
@@ -168,14 +168,18 @@ export function likelyKinds(description: string, current: NodeKind[] = []): Node
 function examples(short: boolean): Preset[] {
   const both = [supportTriage, webDigest];
   if (!short) return both;
-  return [both.reduce((a, b) => (JSON.stringify(example(a)).length <= JSON.stringify(example(b)).length ? a : b))];
+  return [
+    both.reduce((first, second) =>
+      JSON.stringify(example(first)).length <= JSON.stringify(example(second)).length ? first : second,
+    ),
+  ];
 }
 
 /** One kind's entry: what it is, its settings with their defaults, and the values some settings allow. */
 function kindEntry(kind: NodeKind): string {
   const meta = NODE_META[kind];
   const allowed = Object.entries(choicesOf(kind))
-    .map(([key, values]) => `${key}: ${values.map((v) => JSON.stringify(v)).join(" | ")}`)
+    .map(([key, values]) => `${key}: ${values.map((value) => JSON.stringify(value)).join(" | ")}`)
     .join("; ");
   return [
     `### ${kind} (${meta.title})`,
@@ -190,10 +194,10 @@ function kindEntry(kind: NodeKind): string {
  * node kind and two examples. `secrets` names the secrets that exist (never their values).
  */
 export function workflowFormat(secrets: string[] = [], options: { only?: NodeKind[] } = {}): string {
-  const all = PALETTE.flatMap((g) => g.kinds);
+  const all = PALETTE.flatMap((group) => group.kinds);
   // The short form, for models with a small context: full entries for some kinds, a line for the rest.
-  const kinds = options.only ? all.filter((k) => options.only!.includes(k)) : all;
-  const others = all.filter((k) => !kinds.includes(k));
+  const kinds = options.only ? all.filter((kind) => options.only!.includes(kind)) : all;
+  const others = all.filter((kind) => !kinds.includes(kind));
   return `# Tributary workflow format
 
 A workflow is a JSON object. Nodes do the work; edges connect one node's output to the next node's input.
@@ -241,13 +245,13 @@ are joined; a Merge node combines them deliberately).
 ${kinds.map(kindEntry).join("\n\n")}
 ${
   others.length
-    ? `\n### Other kinds\n\nThese exist too. Use one only when nothing above does the job; give it an empty config (its settings keep their defaults) and list it in review for the person to set up.\n\n${others.map((k) => `- ${k} (${NODE_META[k].title}): ${NODE_META[k].description}`).join("\n")}\n`
+    ? `\n### Other kinds\n\nThese exist too. Use one only when nothing above does the job; give it an empty config (its settings keep their defaults) and list it in review for the person to set up.\n\n${others.map((kind) => `- ${kind} (${NODE_META[kind].title}): ${NODE_META[kind].description}`).join("\n")}\n`
     : ""
 }
 ## Examples
 
 ${examples(Boolean(options.only))
-  .map((p) => `### ${p.name}\n\n${JSON.stringify(example(p))}`)
+  .map((preset) => `### ${preset.name}\n\n${JSON.stringify(example(preset))}`)
   .join("\n\n")}
 `;
 }

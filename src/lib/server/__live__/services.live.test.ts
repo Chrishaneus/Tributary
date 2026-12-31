@@ -62,8 +62,8 @@ describe("Postgres (Database node)", () => {
     });
 
   it("reads the sample data with parameters", async () => {
-    const result = await query("SELECT name FROM customers WHERE plan = $1 ORDER BY id", "pro").catch((err) => {
-      throw new Error(`${(err as Error).message} ${START}`);
+    const result = await query("SELECT name FROM customers WHERE plan = $1 ORDER BY id", "pro").catch((error) => {
+      throw new Error(`${(error as Error).message} ${START}`);
     });
     expect(JSON.parse(result.text)).toEqual([{ name: "Ada Byron" }, { name: "Katherine Johnson" }]);
   });
@@ -89,8 +89,8 @@ describe("Mailpit (Email node)", () => {
       },
       signal(),
       open,
-    ).catch((err) => {
-      throw new Error(`${(err as Error).message} ${START}`);
+    ).catch((error) => {
+      throw new Error(`${(error as Error).message} ${START}`);
     });
 
     const found = await (
@@ -102,7 +102,7 @@ describe("Mailpit (Email node)", () => {
 });
 
 describe("Phorge (Git node, Phabricator)", () => {
-  const phab = (patch: Partial<GitRequest>) =>
+  const phabricator = (patch: Partial<GitRequest>) =>
     git({ provider: "phabricator", baseUrl: PHORGE, tokenSecret: "PHABRICATOR_TOKEN", ...patch });
   const DIFF = [
     "diff --git a/hello.txt b/hello.txt",
@@ -117,19 +117,19 @@ describe("Phorge (Git node, Phabricator)", () => {
   it("makes, lists and comments on tasks", async () => {
     if (!(await reachable(PHORGE))) throw new Error(`Phorge isn't running. ${START}`);
 
-    const task = await phab({ action: "create-issue", title: `Task ${runId}`, body: "From the live tests" });
+    const task = await phabricator({ action: "create-issue", title: `Task ${runId}`, body: "From the live tests" });
     expect(task.number).toMatch(/^T\d+$/);
 
-    const tasks = await phab({ action: "list-issues" });
+    const tasks = await phabricator({ action: "list-issues" });
     expect(tasks).toContainEqual(expect.objectContaining({ number: task.number, title: `Task ${runId}` }));
-    expect(await phab({ action: "comment", number: task.number, body: "A comment" })).toMatchObject({
+    expect(await phabricator({ action: "comment", number: task.number, body: "A comment" })).toMatchObject({
       number: task.number,
     });
   });
 
   it("makes a revision from a diff, reads, comments on, abandons and reclaims it", async () => {
-    await expect(phab({ action: "create-pr", diff: DIFF, title: "No test plan" })).rejects.toThrow(/Test plan/);
-    const rev = await phab({
+    await expect(phabricator({ action: "create-pr", diff: DIFF, title: "No test plan" })).rejects.toThrow(/Test plan/);
+    const revision = await phabricator({
       action: "create-pr",
       diff: DIFF,
       title: `Revision ${runId}`,
@@ -137,17 +137,17 @@ describe("Phorge (Git node, Phabricator)", () => {
       testPlan: "Ran it",
     });
 
-    expect(rev.number).toMatch(/^D\d+$/);
+    expect(revision.number).toMatch(/^D\d+$/);
 
-    const got = await phab({ action: "get-pr", number: rev.number });
-    expect(got).toMatchObject({ number: rev.number, title: `Revision ${runId}`, body: "Why" });
+    const got = await phabricator({ action: "get-pr", number: revision.number });
+    expect(got).toMatchObject({ number: revision.number, title: `Revision ${runId}`, body: "Why" });
     expect(got.diff).toContain(`+hello, ${runId}`);
 
-    await phab({ action: "comment", number: rev.number, body: "Looks good" });
-    await phab({ action: "update-pr", number: rev.number, title: `Renamed ${runId}`, state: "close" });
-    expect((await phab({ action: "get-pr", number: rev.number })).state).toBe("abandoned");
-    await phab({ action: "update-pr", number: rev.number, state: "reopen" });
-    expect(await phab({ action: "get-pr", number: rev.number })).toMatchObject({
+    await phabricator({ action: "comment", number: revision.number, body: "Looks good" });
+    await phabricator({ action: "update-pr", number: revision.number, title: `Renamed ${runId}`, state: "close" });
+    expect((await phabricator({ action: "get-pr", number: revision.number })).state).toBe("abandoned");
+    await phabricator({ action: "update-pr", number: revision.number, state: "reopen" });
+    expect(await phabricator({ action: "get-pr", number: revision.number })).toMatchObject({
       title: `Renamed ${runId}`,
       state: "needs-review",
     });
@@ -163,7 +163,7 @@ describe("Phorge (Git node, Phabricator)", () => {
 
     const [tool] = await toolsFor(config, open);
     const read = await tool.run(
-      { provider: "phabricator", action: "get-pr", number: rev.number },
+      { provider: "phabricator", action: "get-pr", number: revision.number },
       { signal: signal(), policy: open, config },
     );
     expect(read).toContain(`+hello, ${runId}`);
@@ -171,7 +171,7 @@ describe("Phorge (Git node, Phabricator)", () => {
 
   it("keeps a bad token out of the error", async () => {
     process.env.SECRET_LIVE_BAD_TOKEN = "api-badbadbadbadbadbadbadbadbadbad";
-    const error = await phab({ tokenSecret: "LIVE_BAD_TOKEN" }).catch((e: Error) => e.message);
+    const error = await phabricator({ tokenSecret: "LIVE_BAD_TOKEN" }).catch((error: Error) => error.message);
     expect(error).toMatch(/ERR-INVALID-AUTH/);
     expect(error).not.toContain("api-badbad");
   });

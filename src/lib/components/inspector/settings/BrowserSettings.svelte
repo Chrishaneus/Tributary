@@ -20,7 +20,7 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<TextField id={inputId("page-url")} label="Page URL" value={browser.url} onchange={(v) => set({ url: v })} />
+<TextField id={inputId("page-url")} label="Page URL" value={browser.url} onchange={(value) => set({ url: value })} />
 <div class="field">
   <Label for={inputId("browser-action")}>Read</Label>
   <Choice
@@ -32,7 +32,7 @@
       { value: "selector", label: "Text of matching elements" },
       { value: "links", label: "The page's links" },
     ]}
-    onchange={(v) => set({ action: v })}
+    onchange={(value) => set({ action: value })}
   />
 </div>
 {#if browser.action === "selector"}
@@ -42,7 +42,7 @@
     class="mono"
     placeholder="article h2"
     value={browser.selector}
-    onchange={(v) => set({ selector: v })}
+    onchange={(value) => set({ selector: value })}
   />
 {/if}
 <TextField
@@ -51,7 +51,7 @@
   class="mono"
   placeholder=".results"
   value={browser.waitFor}
-  onchange={(v) => set({ waitFor: v })}
+  onchange={(value) => set({ waitFor: value })}
 />
 <p class="hint">
   Opens the page in headless Chromium, so pages that build their content with JavaScript work too. "Wait for" waits

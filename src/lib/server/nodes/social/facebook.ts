@@ -1,7 +1,7 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall } from "#lib/server/accounts/connect.ts";
 import { GRAPH, metaPage } from "#lib/server/nodes/social/meta.ts";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import type { FacebookConfig } from "#lib/common/types.ts";
 
 /** Posts to a Facebook Page, or reads a post's comments. */
@@ -18,7 +18,7 @@ export async function runFacebook({
     postId: string;
   };
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const page = await metaPage(config.account, config.page);
   if (config.action === "comments") {

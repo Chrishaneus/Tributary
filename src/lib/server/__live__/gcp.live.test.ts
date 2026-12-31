@@ -25,7 +25,7 @@ beforeAll(async () => {
     );
   }
 
-  tokens = createServer((_req, response) =>
+  tokens = createServer((_request, response) =>
     response
       .writeHead(200, { "content-type": "application/json" })
       .end('{"access_token": "live-token", "expires_in": 3600}'),
@@ -75,7 +75,7 @@ describe("Google Cloud node against fake-gcs-server", () => {
     expect((await gcp({ action: "gcs-get" }, "reports/summary.json")).meta.contentType).toMatch(/application\/json/);
 
     const top = JSON.parse((await gcp({ action: "gcs-list" }, "reports")).text);
-    expect(top.map((i: { name: string; type: string }) => `${i.type}:${i.name}`)).toEqual([
+    expect(top.map((item: { name: string; type: string }) => `${item.type}:${item.name}`)).toEqual([
       "folder:2026/",
       "file:summary.json",
     ]);

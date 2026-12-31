@@ -12,7 +12,7 @@ import type { SpecsOf } from "#lib/common/node-specs/types.ts";
 import { MAX_DB_ROWS, MAX_FEED_ITEMS } from "#lib/common/validation/limits.ts";
 import {
   filled,
-  intInRange,
+  wholeNumberInRange,
   required,
   secretName,
   templated,
@@ -98,8 +98,8 @@ function checkNewPullRequest(config: GitConfig, at: Report): void {
 }
 
 function checkGit(config: GitConfig, at: Report): void {
-  const phab = config.provider === "phabricator";
-  if (phab) {
+  const phabricator = config.provider === "phabricator";
+  if (phabricator) {
     checkPhabricator(config, at);
   } else if (!filled(config.repo)) {
     at(
@@ -108,7 +108,7 @@ function checkGit(config: GitConfig, at: Report): void {
     );
   }
 
-  if (config.action === "get-file" && !phab && !filled(config.path)) at("error", "Enter the file path.");
+  if (config.action === "get-file" && !phabricator && !filled(config.path)) at("error", "Enter the file path.");
 
   if (["get-pr", "comment", "comment-pr", "update-pr", "merge-pr"].includes(config.action) && !filled(config.number)) {
     at("error", missingNumberMessage(config.provider, config.action));
@@ -124,7 +124,7 @@ function checkGit(config: GitConfig, at: Report): void {
     at("error", "GitLab can't rebase while merging; the project's merge method decides that. Pick merge or squash.");
   }
 
-  if (config.action === "create-pr" && !phab) checkNewPullRequest(config, at);
+  if (config.action === "create-pr" && !phabricator) checkNewPullRequest(config, at);
 
   if (
     config.action === "update-pr" &&
@@ -137,7 +137,7 @@ function checkGit(config: GitConfig, at: Report): void {
   }
 
   const writes = ["create-issue", "comment", "comment-pr", "create-pr", "update-pr", "merge-pr"];
-  if (writes.includes(config.action) && !phab && !filled(config.tokenSecret)) {
+  if (writes.includes(config.action) && !phabricator && !filled(config.tokenSecret)) {
     at("error", "Changing things on the server needs a token secret.");
   }
 
@@ -174,7 +174,7 @@ function checkMcp(config: McpConfig, at: Report): void {
     }
   }
 
-  if (!intInRange(config.timeoutSeconds, 0, 3600)) {
+  if (!wholeNumberInRange(config.timeoutSeconds, 0, 3600)) {
     at("error", "Set a time limit between 0 and 3600 seconds (0 for the default).");
   }
 }
@@ -185,7 +185,7 @@ function checkRss(config: RssConfig, at: Report): void {
     at("error", "The feed URL must start with http:// or https://.");
   }
 
-  if (!intInRange(config.limit, 1, MAX_FEED_ITEMS)) {
+  if (!wholeNumberInRange(config.limit, 1, MAX_FEED_ITEMS)) {
     at("error", `Keep between 1 and ${MAX_FEED_ITEMS} items.`);
   }
 }
@@ -208,7 +208,7 @@ function checkDatabase(config: DatabaseConfig, at: Report): void {
     );
   }
 
-  if (!intInRange(config.maxRows, 1, MAX_DB_ROWS)) {
+  if (!wholeNumberInRange(config.maxRows, 1, MAX_DB_ROWS)) {
     at("error", `Return between 1 and ${MAX_DB_ROWS} rows.`);
   }
 

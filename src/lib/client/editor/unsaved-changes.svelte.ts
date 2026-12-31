@@ -19,7 +19,7 @@ export class UnsavedChanges {
 
     $effect(() => {
       if (!this.dirty) return;
-      const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+      const warn = (event: BeforeUnloadEvent) => event.preventDefault();
       window.addEventListener("beforeunload", warn);
       return () => window.removeEventListener("beforeunload", warn);
     });

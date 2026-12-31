@@ -9,7 +9,7 @@ let savedIds: string[] = [];
 test.beforeEach(async ({ page }) => {
   pageErrors = [];
   savedIds = [];
-  page.on("pageerror", (err) => pageErrors.push(err.message));
+  page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.goto("/");
   await expect(page.locator(".wf-node")).toHaveCount(3);
 });
@@ -30,8 +30,8 @@ test.afterEach(async ({ page }) => {
 const draftNames = (page: Page) =>
   page.evaluate(() =>
     Object.keys(localStorage)
-      .filter((k) => k.startsWith("awa:draft:"))
-      .map((k) => (JSON.parse(localStorage.getItem(k)!) as { workflow: { name: string } }).workflow.name)
+      .filter((key) => key.startsWith("awa:draft:"))
+      .map((key) => (JSON.parse(localStorage.getItem(key)!) as { workflow: { name: string } }).workflow.name)
       .sort(),
   );
 
@@ -39,7 +39,9 @@ const bar = (page: Page) => page.getByRole("region", { name: "Unsaved draft" });
 
 async function saveAs(page: Page, name: string): Promise<string> {
   await page.locator(".wf-name").fill(name);
-  const response = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().includes("/api/workflows/"));
+  const response = page.waitForResponse(
+    (response) => response.request().method() === "PUT" && response.url().includes("/api/workflows/"),
+  );
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
   const { id } = (await (await response).json()) as { id: string };

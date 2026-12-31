@@ -6,7 +6,7 @@ let pageErrors: string[] = [];
 
 test.beforeEach(async ({ page }) => {
   pageErrors = [];
-  page.on("pageerror", (err) => pageErrors.push(err.message));
+  page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.goto("/");
   await expect(page.locator(".wf-node")).toHaveCount(3);
 });
@@ -268,7 +268,7 @@ test("a messaging node sends a test message after asking where it goes", async (
 
   // Saying no sends nothing.
   let requests = 0;
-  page.on("request", (r) => r.url().includes("/api/test-message") && requests++);
+  page.on("request", (request) => request.url().includes("/api/test-message") && requests++);
   page.once("dialog", (dialog) => dialog.dismiss());
   await node(page, "Slack").click({ button: "right" });
   await item(page, "Send a test message…").click();

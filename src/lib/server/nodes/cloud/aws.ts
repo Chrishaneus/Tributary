@@ -1,7 +1,7 @@
 import { jsonFields } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { AwsV4Signer } from "aws4fetch";
-import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import {
   checkSize,
   contentTypeFor,
@@ -89,7 +89,7 @@ async function send({
   config: AwsConfig;
   call: Call;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<Response> {
   const sessionToken = config.sessionTokenSecret.trim() ? secret(config.sessionTokenSecret) : undefined;
   const signer = new AwsV4Signer({
@@ -131,7 +131,7 @@ const decodeXml = (text: string) =>
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_m, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/&#(\d+);/g, (_m, code: string) => String.fromCodePoint(Number(code)))
     .replace(/&amp;/g, "&");
 
 /** One AWS node's run: its settings, with `key` and `content` filled in. */
@@ -141,7 +141,7 @@ interface AwsRun {
   content: string;
   input: string;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }
 
 async function getObject(run: AwsRun): Promise<TextResult> {
@@ -213,7 +213,7 @@ async function listObjects(run: AwsRun): Promise<TextResult> {
       size: Number(xmlValues(block, "Size")[0]),
       modified: xmlValues(block, "LastModified")[0],
     }))
-    .filter((f) => f.name !== "");
+    .filter((file) => file.name !== "");
 
   const items = sortEntries([...folders, ...files]);
   const truncated = xmlValues(xml, "IsTruncated")[0] === "true";
@@ -291,7 +291,7 @@ export async function runAws({
   content: string;
   input: string;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const run: AwsRun = { config, key, content, input, signal, policy };
   switch (config.action) {

@@ -14,7 +14,7 @@ export function refused() {
 }
 
 /** A problem with what was sent or with the file is the user's to fix; anything else is the server's. */
-export function failed(err: unknown) {
-  const status = err instanceof McpConfigError ? 400 : 500;
-  return json({ message: (err as Error).message }, { status });
+export function failed(error: unknown) {
+  const status = error instanceof McpConfigError ? 400 : 500;
+  return json({ message: (error as Error).message }, { status });
 }

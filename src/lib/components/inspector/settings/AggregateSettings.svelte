@@ -8,7 +8,7 @@
   /** Settings fields of Aggregate nodes. */
   let {
     nodeId,
-    config: agg,
+    config,
     set,
   }: {
     nodeId: string;
@@ -23,7 +23,7 @@
   <Label for={inputId("operation")}>Calculate</Label>
   <Choice
     id={inputId("operation")}
-    value={agg.operation}
+    value={config.operation}
     options={[
       { value: "count", label: "Count of items" },
       { value: "sum", label: "Sum" },
@@ -32,25 +32,25 @@
       { value: "max", label: "Largest" },
       { value: "distinct", label: "Distinct values" },
     ]}
-    onchange={(v) => set({ operation: v })}
+    onchange={(value) => set({ operation: value })}
   />
 </div>
 <div class="row">
-  {#if agg.operation !== "count"}
+  {#if config.operation !== "count"}
     <TextField
       id={inputId("agg-field")}
       label="Of field"
       placeholder="items"
-      value={agg.field}
-      onchange={(v) => set({ field: v })}
+      value={config.field}
+      onchange={(value) => set({ field: value })}
     />
   {/if}
   <TextField
     id={inputId("group-by")}
     label="Group by (optional)"
     placeholder="author"
-    value={agg.groupBy}
-    onchange={(v) => set({ groupBy: v })}
+    value={config.groupBy}
+    onchange={(value) => set({ groupBy: value })}
   />
 </div>
 <p class="hint">

@@ -67,9 +67,9 @@
       : "",
   );
 
-  const labelOf = (id: string) => nodes.find((n) => n.id === id)?.data.label ?? id;
-  const errorCount = $derived(issues.filter((i) => i.severity === "error").length);
-  const usage = $derived(totalUsage(Object.values(runState).map((r) => r.meta)));
+  const labelOf = (id: string) => nodes.find((node) => node.id === id)?.data.label ?? id;
+  const errorCount = $derived(issues.filter((issue) => issue.severity === "error").length);
+  const usage = $derived(totalUsage(Object.values(runState).map((state) => state.meta)));
 
   const outputNodes = $derived(
     nodes.filter(

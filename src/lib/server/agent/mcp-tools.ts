@@ -2,7 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { AgentTool, ToolContext } from "#lib/server/agent/types.ts";
 import { callTool, listResources, listTools, readResource } from "#lib/server/mcp/client.ts";
 import type { McpResource } from "#lib/server/mcp/types.ts";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 
 /** Claude's tool names: letters, digits, _ and -, at most 64 characters. */
 const toolName = (server: string, tool: string) => `${server}__${tool}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64);
@@ -40,7 +40,7 @@ async function approve({
  */
 export async function mcpAgentTools(
   servers: string[],
-  policy: NetPolicy,
+  policy: NetworkPolicy,
   clip: (text: string) => string,
 ): Promise<AgentTool[]> {
   const result: AgentTool[] = [];

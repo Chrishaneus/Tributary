@@ -14,14 +14,14 @@ export const POST: RequestHandler = async ({ request }) => {
   if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) return refused();
 
   const body = await request.json().catch(() => null);
-  const builtin = builtinProviders().find((p) => p.id === body?.provider?.id);
+  const builtin = builtinProviders().find((provider) => provider.id === body?.provider?.id);
   const provider = builtin ?? cleanProvider(body?.provider);
   const problems = builtin ? [] : providerProblems({ ...provider, id: provider.id || "test" });
   if (problems.length) return json({ message: problems[0] }, { status: 400 });
 
   try {
     return json({ message: await testProvider(provider) });
-  } catch (err) {
-    return json({ message: hideSecrets(describeClaudeError(err)) }, { status: 502 });
+  } catch (error) {
+    return json({ message: hideSecrets(describeClaudeError(error)) }, { status: 502 });
   }
 };

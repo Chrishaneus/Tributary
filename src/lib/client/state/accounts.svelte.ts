@@ -21,8 +21,8 @@ export async function loadAccounts(): Promise<void> {
     accounts.list = response.accounts;
     accounts.providers = response.providers;
     accounts.error = "";
-  } catch (err) {
-    accounts.error = (err as Error).message;
+  } catch (error) {
+    accounts.error = (error as Error).message;
   } finally {
     accounts.loaded = true;
   }

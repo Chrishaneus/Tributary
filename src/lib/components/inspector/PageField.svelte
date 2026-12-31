@@ -20,11 +20,14 @@
 
   const NONE = "__none";
   const options = $derived.by(() => {
-    const pages = accounts.list.find((a) => a.key === account)?.pages ?? [];
+    const pages = accounts.list.find((connected) => connected.key === account)?.pages ?? [];
     const list = pages
-      .filter((p) => !instagram || p.instagram)
-      .map((p) => ({ value: p.id, label: instagram && p.instagram ? `@${p.instagram.username} (${p.name})` : p.name }));
-    if (value && !list.some((o) => o.value === value)) list.push({ value, label: `${value} (not found)` });
+      .filter((page) => !instagram || page.instagram)
+      .map((page) => ({
+        value: page.id,
+        label: instagram && page.instagram ? `@${page.instagram.username} (${page.name})` : page.name,
+      }));
+    if (value && !list.some((option) => option.value === value)) list.push({ value, label: `${value} (not found)` });
 
     const nothingToChoose = instagram ? "No linked Instagram account" : "No Pages";
     return [{ value: NONE, label: list.length ? "Choose" : nothingToChoose }, ...list];
@@ -33,5 +36,5 @@
 
 <div class="field">
   <Label for={id}>{instagram ? "Instagram account" : "Page"}</Label>
-  <Choice {id} value={value || NONE} {options} onchange={(v) => onchange(v === NONE ? "" : v)} />
+  <Choice {id} value={value || NONE} {options} onchange={(value) => onchange(value === NONE ? "" : value)} />
 </div>

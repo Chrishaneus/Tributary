@@ -46,7 +46,9 @@ test("signs in, runs a preset and saves it", async ({ page }) => {
 
   // Claude is mocked: its answer quotes the prompt.
   await expect(page.getByText(/\[mock claude-/).first()).toBeVisible();
-  const saved = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().includes("/api/workflows/"));
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === "PUT" && response.url().includes("/api/workflows/"),
+  );
   await page.getByRole("button", { name: "Save", exact: true }).click();
   expect((await saved).ok()).toBe(true);
   await page.getByRole("button", { name: "▶ Run", exact: true }).click();
@@ -65,7 +67,7 @@ test("serves MCP over stdio", async () => {
 
   try {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toContain("create_workflow");
+    expect(tools.map((tool) => tool.name)).toContain("create_workflow");
   } finally {
     await client.close();
   }

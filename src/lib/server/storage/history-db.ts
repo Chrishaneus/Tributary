@@ -8,8 +8,8 @@ import { DatabaseSync } from "node:sqlite";
 import type { RunRecord } from "#lib/common/types.ts";
 
 /** The folder for run history. */
-export const runsDir = () => path.resolve(process.env.RUNS_DIR || "data/runs");
-const dbFile = () => path.resolve(process.env.RUNS_DB || path.join(runsDir(), "history.sqlite"));
+export const runsFolder = () => path.resolve(process.env.RUNS_DIR || "data/runs");
+const dbFile = () => path.resolve(process.env.RUNS_DB || path.join(runsFolder(), "history.sqlite"));
 
 /** Where the old JSON history goes once it's imported. */
 export const JSON_BACKUP = "before-sqlite";
@@ -54,7 +54,7 @@ export function historyDb(): DatabaseSync {
   // Readers don't wait for writers; another process (the MCP stdio server) writing waits a moment.
   db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;");
   migrate(db);
-  importJsonHistory(db, runsDir());
+  importJsonHistory(db, runsFolder());
   opened = { file, db };
 
   return db;
@@ -74,9 +74,9 @@ function migrate(db: DatabaseSync) {
       db.exec(MIGRATIONS[i]);
       db.exec(`PRAGMA user_version = ${i + 1}`);
       db.exec("COMMIT");
-    } catch (err) {
+    } catch (error) {
       db.exec("ROLLBACK");
-      throw err;
+      throw error;
     }
   }
 }
@@ -113,19 +113,21 @@ export function insertRun(db: DatabaseSync, record: RunRecord, ignoreExisting = 
  * workflow's folder is imported in one transaction, then moved to before-sqlite/ untouched, so nothing is
  * lost if something goes wrong. Files that can't be read stay in the moved folder.
  */
-function importJsonHistory(db: DatabaseSync, dir: string) {
+function importJsonHistory(db: DatabaseSync, runsPath: string) {
   let entries: import("node:fs").Dirent[];
   try {
-    entries = readdirSync(dir, { withFileTypes: true });
+    entries = readdirSync(runsPath, { withFileTypes: true });
   } catch {
     return;
   }
 
-  const folders = entries.filter((e) => e.isDirectory() && e.name !== JSON_BACKUP && VALID_ID.test(e.name));
+  const folders = entries.filter(
+    (entry) => entry.isDirectory() && entry.name !== JSON_BACKUP && VALID_ID.test(entry.name),
+  );
   let imported = 0;
   for (const folder of folders) {
-    const from = path.join(dir, folder.name);
-    const files = readdirSync(from).filter((f) => f.endsWith(".json"));
+    const from = path.join(runsPath, folder.name);
+    const files = readdirSync(from).filter((file) => file.endsWith(".json"));
 
     db.exec("BEGIN");
 
@@ -153,18 +155,18 @@ function importJsonHistory(db: DatabaseSync, dir: string) {
         }
       }
       db.exec("COMMIT");
-    } catch (err) {
+    } catch (error) {
       db.exec("ROLLBACK");
-      throw err;
+      throw error;
     }
 
-    mkdirSync(path.join(dir, JSON_BACKUP), { recursive: true });
-    renameSync(from, path.join(dir, JSON_BACKUP, folder.name));
+    mkdirSync(path.join(runsPath, JSON_BACKUP), { recursive: true });
+    renameSync(from, path.join(runsPath, JSON_BACKUP, folder.name));
   }
 
   if (imported) {
     console.info(
-      `Moved ${imported} runs of history into ${dbFile()}; the old files are in ${path.join(dir, JSON_BACKUP)}.`,
+      `Moved ${imported} runs of history into ${dbFile()}; the old files are in ${path.join(runsPath, JSON_BACKUP)}.`,
     );
   }
 }

@@ -7,12 +7,12 @@ import { rename, rm, writeFile } from "node:fs/promises";
  * one. Each write has its own temporary name, so writes at the same time don't mix either.
  */
 export async function writeFileWhole(file: string, text: string, options: { mode?: number } = {}): Promise<void> {
-  const temp = `${file}.${randomUUID()}.tmp`;
+  const temporaryFile = `${file}.${randomUUID()}.tmp`;
   try {
-    await writeFile(temp, text, options);
-    await rename(temp, file);
-  } catch (err) {
-    await rm(temp, { force: true });
-    throw err;
+    await writeFile(temporaryFile, text, options);
+    await rename(temporaryFile, file);
+  } catch (error) {
+    await rm(temporaryFile, { force: true });
+    throw error;
   }
 }

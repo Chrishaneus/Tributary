@@ -12,32 +12,33 @@ vi.mock("#lib/server/claude/client.ts", () => ({ runClaude: vi.fn() }));
 vi.mock("#lib/server/claude/models.ts", () => ({ listModels: vi.fn() }));
 
 const BASE = "http://localhost:3000";
-let tempFolder: string;
+let temporaryFolder: string;
 
 beforeAll(async () => {
-  tempFolder = await mkdtemp(path.join(tmpdir(), "workflows-"));
-  process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
-  process.env.RUNS_DIR = path.join(tempFolder, "runs");
+  temporaryFolder = await mkdtemp(path.join(tmpdir(), "workflows-"));
+  process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
+  process.env.RUNS_DIR = path.join(temporaryFolder, "runs");
 });
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  await rm(tempFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, { recursive: true, force: true });
 });
 
 const json = (method: string, body: unknown, contentType = "application/json") =>
   new Request(`${BASE}/api/x`, { method, headers: { "content-type": contentType }, body: JSON.stringify(body) });
 
 // Endpoints are called directly with the parts of the SvelteKit event they use.
-const call = <T>(handler: unknown, event: Record<string, unknown>) => (handler as (e: unknown) => Promise<T>)(event);
+const call = <T>(handler: unknown, event: Record<string, unknown>) =>
+  (handler as (event: unknown) => Promise<T>)(event);
 
 /** Returns the HTTP status an endpoint answers with, whether it returns or throws. */
 async function statusOf(call: () => Promise<Response>): Promise<number> {
   try {
     return (await call()).status;
-  } catch (err) {
-    if (isHttpError(err)) return err.status;
-    throw err;
+  } catch (error) {
+    if (isHttpError(error)) return error.status;
+    throw error;
   }
 }
 
@@ -63,7 +64,7 @@ describe("/api/workflows", () => {
     expect(await saved.json()).toMatchObject({ id: "wf-1", name: "Saved" });
 
     const listed = await (await call<Response>(list.GET, {})).json();
-    expect(listed.map((w: { id: string }) => w.id)).toEqual(["wf-1"]);
+    expect(listed.map((workflow: { id: string }) => workflow.id)).toEqual(["wf-1"]);
 
     const read = await call<Response>(one.GET, { params: { id: "wf-1" } });
     expect((await read.json()).name).toBe("Saved");
@@ -112,7 +113,8 @@ describe("hooks.server handle", () => {
     url: new URL(pathname, BASE),
     request: new Request(BASE + pathname, { method, headers: origin ? { origin } : {} }),
   });
-  const handleRequest = (e: ReturnType<typeof event>) => call<Response>(handle, { event: e, resolve });
+  const handleRequest = (requestEvent: ReturnType<typeof event>) =>
+    call<Response>(handle, { event: requestEvent, resolve });
 
   it("blocks API writes from another site", async () => {
     expect((await handleRequest(event("DELETE", "/api/workflows/x", "https://evil.example"))).status).toBe(403);
@@ -132,9 +134,9 @@ describe("request bodies", () => {
     try {
       await call(one.PUT, { params: { id: "x" }, request: json("PUT", bad) });
       expect.unreachable();
-    } catch (err) {
-      expect(isHttpError(err) && err.status).toBe(400);
-      expect(isHttpError(err) && err.body.message).toMatch(/sampleInput must be a string/);
+    } catch (error) {
+      expect(isHttpError(error) && error.status).toBe(400);
+      expect(isHttpError(error) && error.body.message).toMatch(/sampleInput must be a string/);
     }
 
     expect(await statusOf(() => call(run.POST, { request: json("POST", { workflow: bad }) }))).toBe(400);
@@ -282,7 +284,7 @@ describe("/api/approvals", async () => {
       details: { workflowId: "w", workflowName: "W", nodeId: "a", nodeLabel: "A", message: "Go?" },
       timeoutMinutes: 60,
       signal: new AbortController().signal,
-      onWaiting: (i) => (id = i),
+      onWaiting: (waitingId) => (id = waitingId),
     });
 
     const listed = await (await call<Response>(listRoute.GET, {})).json();

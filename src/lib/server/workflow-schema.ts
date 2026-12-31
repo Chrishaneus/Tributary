@@ -9,7 +9,8 @@ export class SchemaError extends Error {}
 const NODE_ID = /^[\w-]{1,80}$/;
 export const MAX_NODES = 500;
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 function readString(value: unknown, field: string, fallback?: string): string {
   if (value === undefined && fallback !== undefined) return fallback;
@@ -35,7 +36,7 @@ function parseConfig(kind: NodeKind, raw: unknown, field: string): WorkflowNodeD
     const value = raw[key] ?? fallback;
     if (Array.isArray(fallback)) {
       // List settings (a Switch's cases) hold text.
-      if (!Array.isArray(value) || !value.every((v) => typeof v === "string")) {
+      if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) {
         throw new SchemaError(`${field}.${key} must be a list of text.`);
       }
     } else if (typeof value !== typeof fallback) {

@@ -16,7 +16,7 @@
     onopen: (preset: Preset) => void;
   } = $props();
 
-  const categories = $derived([...new Set(presets.map((p) => p.category))]);
+  const categories = $derived([...new Set(presets.map((preset) => preset.category))]);
 
   // Categories are open unless closed; the closed ones are remembered in this browser. They're read
   // after the first render, so the server-rendered page and the browser agree.
@@ -25,7 +25,7 @@
   onMount(() => {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? "[]");
-      if (Array.isArray(saved)) closed = saved.filter((c): c is string => typeof c === "string");
+      if (Array.isArray(saved)) closed = saved.filter((category): category is string => typeof category === "string");
     } catch {
       // Storage can be blocked or hold something else; every category open is a fine default.
     }
@@ -35,7 +35,7 @@
     // Opening or closing during a search doesn't change what's remembered.
     if (searching) return;
 
-    closed = open ? closed.filter((c) => c !== category) : [...closed, category];
+    closed = open ? closed.filter((name) => name !== category) : [...closed, category];
 
     try {
       localStorage.setItem(CLOSED_KEY, JSON.stringify(closed));
@@ -49,7 +49,7 @@
   <div class="section-title">Presets</div>
   <div class="presets">
     {#each categories as category (category)}
-      {@const inCategory = presets.filter((p) => p.category === category)}
+      {@const inCategory = presets.filter((preset) => preset.category === category)}
       <Collapsible.Root bind:open={() => searching || !closed.includes(category), (open) => setOpen(category, open)}>
         <Collapsible.Trigger class="collapsible-trigger preset-category">
           <ChevronRight class="chevron size-3.5" />{category}

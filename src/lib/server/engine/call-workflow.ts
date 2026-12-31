@@ -36,7 +36,7 @@ export async function callWorkflow({
   if (stack.length > MAX_CALL_DEPTH) throw new Error(`Calls can nest at most ${MAX_CALL_DEPTH} deep.`);
 
   const workflow = await loadSavedWorkflow(id);
-  const labelOf = (nodeId: string) => workflow.nodes.find((n) => n.id === nodeId)?.data.label ?? nodeId;
+  const labelOf = (nodeId: string) => workflow.nodes.find((node) => node.id === nodeId)?.data.label ?? nodeId;
 
   const report = (event: RunEvent) => {
     if (event.type === "node-end") {

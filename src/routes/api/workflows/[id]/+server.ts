@@ -9,9 +9,9 @@ import type { RequestHandler } from "./$types";
 async function withValidId<T>(action: () => Promise<T>): Promise<T> {
   try {
     return await action();
-  } catch (err) {
-    if (err instanceof InvalidIdError) error(400, err.message);
-    throw err;
+  } catch (failure) {
+    if (failure instanceof InvalidIdError) error(400, failure.message);
+    throw failure;
   }
 }
 

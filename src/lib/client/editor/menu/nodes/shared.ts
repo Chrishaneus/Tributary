@@ -31,8 +31,11 @@ export function modelOptions(
   value: string;
   label: string;
 }[] {
-  const options = [{ value: "", label: defaultLabel }, ...models.map((m) => ({ value: m.id, label: m.label }))];
-  if (current && !options.some((o) => o.value === current)) options.push({ value: current, label: current });
+  const options = [
+    { value: "", label: defaultLabel },
+    ...models.map((model) => ({ value: model.id, label: model.label })),
+  ];
+  if (current && !options.some((option) => option.value === current)) options.push({ value: current, label: current });
   return options;
 }
 
@@ -48,7 +51,9 @@ export function effortSubmenu(effort: Effort, set: (effort: Effort) => void): Me
   return {
     type: "submenu",
     label: "Effort",
-    entries: [{ type: "radio", label: "Effort", value: effort, options: EFFORTS, set: (v) => set(v as Effort) }],
+    entries: [
+      { type: "radio", label: "Effort", value: effort, options: EFFORTS, set: (chosen) => set(chosen as Effort) },
+    ],
   };
 }
 

@@ -18,9 +18,9 @@ async function request(pathname: string, cookie?: string) {
   };
   try {
     return await (handle as (input: unknown) => Promise<Response>)({ event, resolve });
-  } catch (err) {
-    if (isRedirect(err)) return { status: err.status, location: err.location };
-    throw err;
+  } catch (error) {
+    if (isRedirect(error)) return { status: error.status, location: error.location };
+    throw error;
   }
 }
 

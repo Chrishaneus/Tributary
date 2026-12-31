@@ -15,7 +15,7 @@ export const actions: Actions = {
     const attempt = String(form.get("password") ?? "");
     if (!passwordMatches(APP_PASSWORD, attempt)) {
       // Slows down guessing.
-      await new Promise((r) => setTimeout(r, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       return fail(400, { wrong: true });
     }
 

@@ -12,10 +12,10 @@ export async function defaultProviderId(): Promise<string> {
 /** A node's provider by its id; empty means the default. Throws when it isn't set up. */
 export async function resolveProvider(id: string): Promise<ProviderConfig> {
   const wanted = id.trim() || (await defaultProviderId());
-  const builtin = builtinProviders().find((p) => p.id === wanted);
+  const builtin = builtinProviders().find((provider) => provider.id === wanted);
   if (builtin) return builtin;
 
-  const found = (await readProviders()).providers.find((p) => p.id === wanted);
+  const found = (await readProviders()).providers.find((provider) => provider.id === wanted);
   if (!found) {
     throw new Error(
       `The provider "${wanted}" isn't set up. Add it under Settings › Providers, or choose another in the node.`,

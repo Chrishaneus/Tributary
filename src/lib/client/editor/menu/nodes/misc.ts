@@ -9,7 +9,7 @@ export const codeItems: NodeMenuItems<"code"> = (context) => [
 ];
 
 export const callItems: NodeMenuItems<"call"> = (context) => {
-  const target = context.savedWorkflows.find((w) => w.id === context.config.workflowId);
+  const target = context.savedWorkflows.find((workflow) => workflow.id === context.config.workflowId);
   return [
     {
       type: "action",
@@ -30,7 +30,7 @@ const DURATIONS = [
 
 export const waitItems: NodeMenuItems<"wait"> = (context) => {
   const value = String(context.config.seconds);
-  const options = DURATIONS.some((d) => d.value === value)
+  const options = DURATIONS.some((duration) => duration.value === value)
     ? DURATIONS
     : [...DURATIONS, { value, label: `${value} seconds` }];
   return [
@@ -38,7 +38,13 @@ export const waitItems: NodeMenuItems<"wait"> = (context) => {
       type: "submenu",
       label: "Wait for",
       entries: [
-        { type: "radio", label: "Wait for", value, options, set: (v) => context.updateConfig({ seconds: Number(v) }) },
+        {
+          type: "radio",
+          label: "Wait for",
+          value,
+          options,
+          set: (seconds) => context.updateConfig({ seconds: Number(seconds) }),
+        },
       ],
     },
   ];

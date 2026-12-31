@@ -46,7 +46,7 @@ test.afterEach(async () => {
 test("a workflow saved by an earlier version opens, with newer settings at their defaults", async ({ page }) => {
   await writeFile(file, JSON.stringify(workflow));
   const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
+  page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   await page.getByRole("tab", { name: /^Workflows/ }).click();
   await page

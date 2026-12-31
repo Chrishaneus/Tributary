@@ -30,7 +30,7 @@
         { value: "parse", label: "CSV text → JSON list" },
         { value: "format", label: "JSON list → CSV text" },
       ]}
-      onchange={(v) => set({ direction: v })}
+      onchange={(value) => set({ direction: value })}
     />
   </div>
   <TextField
@@ -39,14 +39,14 @@
     class="mono"
     fieldStyle="flex: 0 0 100px"
     value={csv.delimiter}
-    onchange={(v) => set({ delimiter: v })}
+    onchange={(value) => set({ delimiter: value })}
   />
 </div>
 <CheckField
   id={inputId("header")}
   label={csv.direction === "parse" ? "The first row has column names" : "Start with a row of column names"}
   checked={csv.header}
-  onchange={(v) => set({ header: v })}
+  onchange={(value) => set({ header: value })}
 />
 <p class="hint">
   With column names, each row becomes an object such as <code>{'{"name": "Ann", "city": "Oslo"}'}</code>; without, a

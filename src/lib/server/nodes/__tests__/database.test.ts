@@ -41,13 +41,13 @@ const config = (patch: Partial<DatabaseConfig>): DatabaseConfig => ({
 const query = (patch: Partial<DatabaseConfig>, params: string[] = []) =>
   runQuery({ config: config(patch), params, signal: new AbortController().signal, policy: open });
 
-let tempFolder: string;
+let temporaryFolder: string;
 beforeAll(async () => {
-  tempFolder = await mkdtemp(path.join(tmpdir(), "db-"));
-  process.env.FILES_DIR = tempFolder;
-  await mkdir(tempFolder, { recursive: true });
+  temporaryFolder = await mkdtemp(path.join(tmpdir(), "db-"));
+  process.env.FILES_DIR = temporaryFolder;
+  await mkdir(temporaryFolder, { recursive: true });
 
-  const db = new DatabaseSync(path.join(tempFolder, "shop.db"));
+  const db = new DatabaseSync(path.join(temporaryFolder, "shop.db"));
   db.exec(`CREATE TABLE orders (id INTEGER, customer TEXT, total REAL);
     INSERT INTO orders VALUES (1, 'ann', 10.5), (2, 'bo', 3), (3, 'ann', 7);`);
   db.close();
@@ -56,7 +56,7 @@ beforeAll(async () => {
 afterAll(async () => {
   delete process.env.FILES_DIR;
   delete process.env.SECRET_DATABASE_URL;
-  await rm(tempFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, { recursive: true, force: true });
 });
 beforeEach(() => {
   sent.length = 0;
@@ -97,7 +97,7 @@ describe("Database node with Postgres", () => {
       { engine: "postgres", query: "SELECT id FROM orders WHERE customer = $1;", maxRows: 5 },
       ["ann"],
     );
-    expect(sent.map((s) => s.sql)).toEqual([
+    expect(sent.map((query) => query.sql)).toEqual([
       "BEGIN READ ONLY",
       "SET LOCAL statement_timeout = 30000",
       "SELECT * FROM (SELECT id FROM orders WHERE customer = $1) AS result LIMIT 6",

@@ -5,7 +5,7 @@ import type { ModelList, ModelOption } from "#lib/common/types.ts";
 import { featuresOf } from "#lib/common/providers/catalog.ts";
 import type { ProviderConfig } from "#lib/common/providers/types.ts";
 
-const LIST_TTL_MS = 60 * 60 * 1000;
+const LIST_MAX_AGE_MS = 60 * 60 * 1000;
 const cache = new Map<
   string,
   {
@@ -21,7 +21,7 @@ export function forgetModelLists() {
 
 const extra = (provider: ProviderConfig, known: ModelOption[]): ModelOption[] =>
   [provider.defaultModel, ...(provider.extraModels ?? [])]
-    .filter((id): id is string => Boolean(id) && !known.some((m) => m.id === id))
+    .filter((id): id is string => Boolean(id) && !known.some((model) => model.id === id))
     .filter((id, i, all) => all.indexOf(id) === i)
     .map((id) => ({ id, label: id }));
 
@@ -44,7 +44,10 @@ export async function listModelsFor(
     case "vertex":
     case "foundry": {
       const { webSearch, webFetch } = featuresOf(provider.kind);
-      const models = BUILTIN_MODELS.map((m) => ({ ...m, ...(m.webTools ? { webTools: webSearch || webFetch } : {}) }));
+      const models = BUILTIN_MODELS.map((model) => ({
+        ...model,
+        ...(model.webTools ? { webTools: webSearch || webFetch } : {}),
+      }));
       return { models: [...models, ...extra(provider, models)], source: "builtin" };
     }
     case "openai":
@@ -54,7 +57,7 @@ export async function listModelsFor(
 
       const key = JSON.stringify(provider);
       const cached = cache.get(key);
-      if (cached && Date.now() - cached.at < LIST_TTL_MS) return cached.list;
+      if (cached && Date.now() - cached.at < LIST_MAX_AGE_MS) return cached.list;
 
       try {
         const models =
@@ -80,7 +83,7 @@ async function openAIOptions(provider: ProviderConfig, signal: AbortSignal): Pro
 async function geminiOptions(provider: ProviderConfig, signal: AbortSignal): Promise<ModelOption[]> {
   const { listGeminiModels } = await import("#lib/server/providers/gemini.ts");
   return (await listGeminiModels(provider, signal))
-    .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
+    .filter((model) => model.supportedGenerationMethods?.includes("generateContent"))
     .map((model) => ({
       id: model.name.replace(/^models\//, ""),
       label: model.displayName ?? model.name,
@@ -103,8 +106,8 @@ export async function listEmbeddingModels(
     if (provider.kind === "gemini") {
       const { listGeminiModels } = await import("#lib/server/providers/gemini.ts");
       return (await listGeminiModels(provider, signal))
-        .filter((m) => m.supportedGenerationMethods?.some((x) => /embed/i.test(x)))
-        .map((m) => m.name.replace(/^models\//, ""));
+        .filter((method) => method.supportedGenerationMethods?.some((method) => /embed/i.test(method)))
+        .map((model) => model.name.replace(/^models\//, ""));
     }
   } catch {
     // Not listed; the node's field takes any model id.

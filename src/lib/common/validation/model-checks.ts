@@ -34,7 +34,7 @@ function tryInstead(id: string, models: ModelOption[]): string {
 /** Problems with a model someone chose (a node's own, or the workflow's default). */
 function checkChoice({ id, list, at, what }: { id: string; list: ModelList; at: At; what: string }) {
   const { models, source } = list;
-  const info = models.find((m) => m.id === id);
+  const info = models.find((model) => model.id === id);
   // The built-in list is short; only the Models API's list is complete enough to call a model unknown.
   if (!info && source === "api") {
     at(
@@ -103,7 +103,9 @@ export function checkModels(
   issues: Issue[],
 ) {
   const workflowDefault = workflow.defaultModel?.trim() ?? "";
-  const defaultProvider = options.providers?.list.find((p) => p.id === options.providers?.resolvedDefault);
+  const defaultProvider = options.providers?.list.find(
+    (provider) => provider.id === options.providers?.resolvedDefault,
+  );
   // The workflow's default model is a Claude model; it's checked against the default provider's list only
   // when that provider runs Claude.
   if (workflowDefault && (!defaultProvider || defaultProvider.claude)) {
@@ -125,7 +127,7 @@ export function checkModels(
     let provider = defaultProvider;
     let list: ModelList | undefined = options.models;
     if (providerId && options.providers) {
-      provider = options.providers.list.find((p) => p.id === providerId);
+      provider = options.providers.list.find((provider) => provider.id === providerId);
       if (!provider) {
         at("error", `The provider "${providerId}" isn't set up. Add it under Settings › Providers, or choose another.`);
         continue;
@@ -150,7 +152,7 @@ export function checkModels(
 
     // A node on the default model is covered by the default's own check.
     if (list && (own || !claude)) checkChoice({ id: effective, list, at, what: "The model" });
-    const info = list?.models.find((m) => m.id === effective);
+    const info = list?.models.find((model) => model.id === effective);
     if (info) checkSettings(node, info, at);
 
     const fallback = String(config.fallbackModel ?? "").trim();

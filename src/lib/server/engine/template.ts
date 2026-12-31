@@ -1,7 +1,7 @@
 import { fillSecrets } from "#lib/server/security/secrets.ts";
 
 /** Values for `{{item}}` and `{{index}}` while a node runs once per list item. */
-export type ItemVars = {
+export type ItemVariables = {
   item: string;
   index: string;
 };
@@ -21,14 +21,14 @@ export function renderTemplate({
   template,
   input,
   outputs,
-  vars,
+  variables,
 }: {
   template: string;
   input: string;
   outputs: Map<string, string>;
-  vars?: ItemVars;
+  variables?: ItemVariables;
 }): string {
-  return render({ template, input, outputs, vars, secret: (match) => match });
+  return render({ template, input, outputs, variables, secret: (match) => match });
 }
 
 /**
@@ -41,29 +41,29 @@ export function renderTemplateWithSecrets({
   template,
   input,
   outputs,
-  vars,
+  variables,
   escape = (value) => value,
 }: {
   template: string;
   input: string;
   outputs: Map<string, string>;
-  vars?: ItemVars;
+  variables?: ItemVariables;
   escape?: (value: string) => string;
 }): string {
-  return render({ template, input, outputs, vars, secret: (match) => escape(fillSecrets(match)) });
+  return render({ template, input, outputs, variables, secret: (match) => escape(fillSecrets(match)) });
 }
 
 function render({
   template,
   input,
   outputs,
-  vars,
+  variables,
   secret,
 }: {
   template: string;
   input: string;
   outputs: Map<string, string>;
-  vars?: ItemVars;
+  variables?: ItemVariables;
   secret: (match: string) => string;
 }): string {
   if (!template.includes("{{")) return template;
@@ -71,7 +71,7 @@ function render({
   return template.replace(PLACEHOLDER, (match, key: string, nodeId?: string, inputName?: string) => {
     if (key === "input") return input;
     if (inputName !== undefined) return outputs.get(inputKey(inputName)) ?? "";
-    if (key === "item" || key === "index") return vars ? vars[key] : match;
+    if (key === "item" || key === "index") return variables ? variables[key] : match;
     if (key.startsWith("secret.")) return secret(match);
     return outputs.get(nodeId ?? "") ?? "";
   });

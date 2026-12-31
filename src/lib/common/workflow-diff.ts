@@ -22,12 +22,12 @@ export interface WorkflowDiff {
   };
 }
 
-const edgeKey = (e: Workflow["edges"][number]) => `${e.source}|${e.sourceHandle ?? ""}|${e.target}`;
+const edgeKey = (edge: Workflow["edges"][number]) => `${edge.source}|${edge.sourceHandle ?? ""}|${edge.target}`;
 
 /** What a change to a workflow adds, removes and changes, for showing before it's applied. Nodes match by id. */
 export function workflowDiff(before: Shape, after: Shape): WorkflowDiff {
-  const old = new Map(before.nodes.map((n) => [n.id, n]));
-  const next = new Map(after.nodes.map((n) => [n.id, n]));
+  const old = new Map(before.nodes.map((node) => [node.id, node]));
+  const next = new Map(after.nodes.map((node) => [node.id, node]));
   const changed: WorkflowDiff["changed"] = [];
   for (const [id, node] of next) {
     const previous = old.get(id);
@@ -52,12 +52,12 @@ export function workflowDiff(before: Shape, after: Shape): WorkflowDiff {
   return {
     ...(before.name !== after.name ? { renamed: { from: before.name, to: after.name } } : {}),
     describedDifferently: before.description.trim() !== after.description.trim(),
-    added: after.nodes.filter((n) => !old.has(n.id)).map((n) => n.data.label),
-    removed: before.nodes.filter((n) => !next.has(n.id)).map((n) => n.data.label),
+    added: after.nodes.filter((node) => !old.has(node.id)).map((node) => node.data.label),
+    removed: before.nodes.filter((node) => !next.has(node.id)).map((node) => node.data.label),
     changed,
     connections: {
-      added: [...newEdges].filter((k) => !oldEdges.has(k)).length,
-      removed: [...oldEdges].filter((k) => !newEdges.has(k)).length,
+      added: [...newEdges].filter((key) => !oldEdges.has(key)).length,
+      removed: [...oldEdges].filter((key) => !newEdges.has(key)).length,
     },
   };
 }

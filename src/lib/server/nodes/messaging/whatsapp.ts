@@ -4,7 +4,7 @@
 import { errorDetail, readReply } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { GRAPH_VERSION } from "#lib/server/accounts/providers.ts";
-import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 import { WHATSAPP_TEXT_LIMIT, whatsappNumber } from "#lib/common/messaging.ts";
 import type { WhatsAppConfig } from "#lib/common/types.ts";
@@ -36,7 +36,7 @@ export async function runWhatsApp({
     params: string;
   };
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const token = requireSecret(config.tokenSecret, "access token");
   const from = config.phoneNumberId.trim();
@@ -50,7 +50,7 @@ export async function runWhatsApp({
     const name = config.template.trim();
     if (!name) throw new Error("Enter the template's name.");
 
-    const values = filled.params.split("\n").map((v) => v.trim());
+    const values = filled.params.split("\n").map((value) => value.trim());
     while (values.length && !values[values.length - 1]) values.pop();
     message = {
       type: "template",
@@ -103,6 +103,6 @@ export async function runWhatsApp({
   }
 
   const id = (data.messages as { id: string }[] | undefined)?.[0]?.id;
-  const waId = (data.contacts as { wa_id: string }[] | undefined)?.[0]?.wa_id ?? to;
-  return { text: JSON.stringify({ messageId: id, to: waId }, null, 2), meta: { to: waId, messageId: id } };
+  const whatsAppId = (data.contacts as { wa_id: string }[] | undefined)?.[0]?.wa_id ?? to;
+  return { text: JSON.stringify({ messageId: id, to: whatsAppId }, null, 2), meta: { to: whatsAppId, messageId: id } };
 }

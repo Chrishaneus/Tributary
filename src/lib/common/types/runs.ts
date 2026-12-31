@@ -22,7 +22,7 @@ export type RunEvent =
       type: "run-start";
       runId: string;
     }
-  /** `input` is what the node received, shortened to INPUT_PREVIEW_CHARS. */
+  /** `input` is what the node received, shortened to INPUT_PREVIEW_CHARACTERS. */
   | {
       type: "node-start";
       nodeId: string;

@@ -5,7 +5,7 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts/connect.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { teamsChannel, teamsChat, teamsMessage } from "#lib/common/messaging.ts";
 import type { StoredAccount } from "#lib/server/accounts/store.ts";
 import type { TeamsConfig } from "#lib/common/types.ts";
@@ -21,20 +21,20 @@ type Call = (
 ) => Promise<Record<string, unknown>>;
 
 /** Adds what a refusal usually means for Teams. */
-function explain(err: unknown, action: TeamsConfig["action"]): never {
-  if (!(err instanceof AccountCallError)) throw err;
+function explain(error: unknown, action: TeamsConfig["action"]): never {
+  if (!(error instanceof AccountCallError)) throw error;
 
   let hint = "";
-  if (err.status === 403 && action === "read-channel") {
+  if (error.status === 403 && action === "read-channel") {
     hint =
       ' Reading channel messages needs an administrator\'s consent: reconnect with "Connect with reading channel messages" under Settings.';
-  } else if (err.status === 403) {
+  } else if (error.status === 403) {
     hint = " The account may not be a member there, or the app lacks a permission; try reconnecting it under Settings.";
-  } else if (err.status === 404) {
+  } else if (error.status === 404) {
     hint = " Check the link: the team, channel, chat or message wasn't found, or the account isn't in it.";
   }
 
-  throw new AccountCallError(`${err.message}${hint}`, err.status, err.data);
+  throw new AccountCallError(`${error.message}${hint}`, error.status, error.data);
 }
 
 interface GraphMessage {
@@ -115,7 +115,7 @@ async function listPlaces({ account, call }: TeamsRun): Promise<TextResult> {
       name:
         chat.topic ||
         (chat.members ?? [])
-          .map((m) => m.displayName)
+          .map((member) => member.displayName)
           .filter(Boolean)
           .join(", "),
       type: chat.chatType,
@@ -150,7 +150,7 @@ async function readMessages({ config, filled, account, call }: TeamsRun): Promis
   const data = await call(`${base}/messages${query}`, {}, "Reading messages");
   // Leave out system events, such as someone joining.
   const messages = ((data.value ?? []) as GraphMessage[])
-    .filter((m) => !m.messageType || m.messageType === "message")
+    .filter((message) => !message.messageType || message.messageType === "message")
     .map(readable);
   return { text: JSON.stringify(messages, null, 2), meta: { account: account.name, messages: messages.length } };
 }
@@ -198,13 +198,13 @@ export async function runTeams({
     message: string;
   };
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const { account, token } = await accountFor({ key: config.account, provider: "microsoft", policy, signal });
   const call: Call = (url, init, what) =>
     accountCall({ token, url, init, policy, signal, what }).then(
-      (r) => r.data,
-      (err) => explain(err, config.action),
+      (reply) => reply.data,
+      (error) => explain(error, config.action),
     );
 
   const run: TeamsRun = { config, filled, account, call };

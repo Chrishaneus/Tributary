@@ -26,7 +26,7 @@
   rows={12}
   spellcheck={false}
   value={code.code}
-  onchange={(v) => set({ code: v })}
+  onchange={(value) => set({ code: value })}
 />
 <p class="hint">
   <code>input</code> is the text from the connected nodes and <code>data</code> is the same parsed as JSON (or
@@ -40,5 +40,5 @@
   min="1"
   max={MAX_CODE_SECONDS}
   value={code.timeoutSeconds}
-  onchange={(v) => set({ timeoutSeconds: v })}
+  onchange={(value) => set({ timeoutSeconds: value })}
 />

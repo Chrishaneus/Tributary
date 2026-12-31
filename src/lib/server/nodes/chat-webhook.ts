@@ -1,4 +1,4 @@
-import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 
 /** Chat services that take messages through a webhook URL. */
@@ -53,7 +53,7 @@ export async function postChatMessage({
   text: string;
   webhookSecret: string;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<void> {
   const info = SERVICES[service];
   if (!text.trim()) throw new Error("The message is empty.");

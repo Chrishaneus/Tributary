@@ -2,11 +2,11 @@ import { MOCK_CLAUDE } from "$app/env/private";
 import { claudeCodeExecutable } from "#lib/server/claude/claude-code.ts";
 import { listModels } from "#lib/server/claude/models.ts";
 import { claudeClient, platformModelId } from "#lib/server/providers/claude-clients.ts";
-import { netPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security/network-policy.ts";
 import type { ProviderConfig } from "#lib/common/providers/types.ts";
 
 /** The model a cloud's test asks: the provider's first added model, else Claude Haiku 5.5 (the cheapest). */
-const testModel = (p: ProviderConfig) => p.extraModels?.[0] ?? "claude-haiku-5-5";
+const testModel = (provider: ProviderConfig) => provider.extraModels?.[0] ?? "claude-haiku-5-5";
 
 /**
  * Tries a provider: lists its models where it has such a list (free), or else sends Claude a tiny request
@@ -29,7 +29,7 @@ export async function testProvider(provider: ProviderConfig, signal = AbortSigna
     case "vertex":
     case "foundry": {
       const model = testModel(provider);
-      const client = await claudeClient({ provider, model, signal, policy: netPolicy });
+      const client = await claudeClient({ provider, model, signal, policy: networkPolicy });
       const reply = await client.beta.messages.create(
         {
           model: platformModelId(provider.kind, model),

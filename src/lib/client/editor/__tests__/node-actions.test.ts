@@ -31,12 +31,12 @@ const graph = () => ({
 describe("node actions", () => {
   it("lists a node's outputs, with the error branch when it's on", () => {
     const { nodes } = graph();
-    expect(outputsOf(nodes[0]).map((o) => o.label)).toEqual(["output"]);
-    expect(outputsOf(nodes[1]).map((o) => o.id)).toEqual(["true", "false"]);
+    expect(outputsOf(nodes[0]).map((output) => output.label)).toEqual(["output"]);
+    expect(outputsOf(nodes[1]).map((output) => output.id)).toEqual(["true", "false"]);
     expect(outputsOf(nodes[3])).toEqual([]);
 
     const withErrors = { ...nodes[2], data: { ...nodes[2].data, errorBranch: true } } as FlowNode;
-    expect(outputsOf(withErrors).map((o) => o.id)).toEqual([undefined, "error"]);
+    expect(outputsOf(withErrors).map((output) => output.id)).toEqual([undefined, "error"]);
   });
 
   it("duplicates one node beside the original, unconnected and selected", () => {
@@ -59,7 +59,7 @@ describe("node actions", () => {
 
     const copied = result.edges.at(-1)!;
     expect(copied.sourceHandle).toBe("true");
-    expect(result.added.map((n) => n.id)).toEqual(expect.arrayContaining([copied.source, copied.target]));
+    expect(result.added.map((node) => node.id)).toEqual(expect.arrayContaining([copied.source, copied.target]));
   });
 
   it("deletes nodes with their connections, and disconnects without deleting", () => {
@@ -83,7 +83,7 @@ describe("node actions", () => {
   it("inserts a node into a connection, keeping the branch it came from", () => {
     const result = insertOnEdge(graph(), "if-a", "wait")!;
     const id = result.added.id;
-    expect(result.edges.find((e) => e.id === "if-a")).toBeUndefined();
+    expect(result.edges.find((edge) => edge.id === "if-a")).toBeUndefined();
     expect(result.edges).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ source: "if", target: id, sourceHandle: "true" }),
@@ -96,9 +96,9 @@ describe("node actions", () => {
   it("aligns nodes on their left edges, tops or middles", () => {
     const nodes = [at("template", "a", 100, 50), at("template", "b", 40, 200), at("template", "c", 500, 0)];
     const ids = new Set(["a", "b"]);
-    expect(alignNodes(nodes, ids, "left").map((n) => n.position.x)).toEqual([40, 40, 500]);
-    expect(alignNodes(nodes, ids, "top").map((n) => n.position.y)).toEqual([50, 50, 0]);
-    expect(alignNodes(nodes, ids, "middle").map((n) => n.position.y)).toEqual([125, 125, 0]);
+    expect(alignNodes(nodes, ids, "left").map((node) => node.position.x)).toEqual([40, 40, 500]);
+    expect(alignNodes(nodes, ids, "top").map((node) => node.position.y)).toEqual([50, 50, 0]);
+    expect(alignNodes(nodes, ids, "middle").map((node) => node.position.y)).toEqual([125, 125, 0]);
     expect(alignNodes(nodes, new Set(["a"]), "left")).toBe(nodes);
   });
 });

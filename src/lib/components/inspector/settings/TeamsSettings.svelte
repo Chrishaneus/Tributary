@@ -34,7 +34,7 @@
       { value: "webhook", label: "A channel's webhook" },
       { value: "account", label: "A connected account" },
     ]}
-    onchange={(v) => set({ via: v })}
+    onchange={(value) => set({ via: value })}
   />
 </div>
 {#if config.via === "webhook"}
@@ -65,7 +65,7 @@
         { value: "read-chat", label: "Read a chat's messages" },
         { value: "list", label: "List teams, channels and chats" },
       ]}
-      onchange={(v) => set({ action: v })}
+      onchange={(value) => set({ action: value })}
     />
   </div>
   {#if config.action === "reply"}
@@ -74,7 +74,7 @@
       label="Message to reply to"
       class="mono"
       value={config.message}
-      onchange={(v) => set({ message: v })}
+      onchange={(value) => set({ message: value })}
     />
   {/if}
   {#if config.action === "channel" || config.action === "read-channel" || config.action === "reply"}
@@ -83,7 +83,7 @@
       label={`Channel${config.action === "reply" ? " (if the message is an id)" : ""}`}
       class="mono"
       value={config.channel}
-      onchange={(v) => set({ channel: v })}
+      onchange={(value) => set({ channel: value })}
     />
   {/if}
   {#if config.action === "chat" || config.action === "read-chat"}
@@ -92,7 +92,7 @@
       label="Chat"
       class="mono"
       value={config.chat}
-      onchange={(v) => set({ chat: v })}
+      onchange={(value) => set({ chat: value })}
     />
   {/if}
   {#if sends}
@@ -101,7 +101,7 @@
       label="Message"
       rows={5}
       value={config.text}
-      onchange={(v) => set({ text: v })}
+      onchange={(value) => set({ text: value })}
     />
     <div class="field">
       <Label for={inputId("teams-format")}>Format</Label>
@@ -112,7 +112,7 @@
           { value: "text", label: "Plain text" },
           { value: "html", label: "HTML" },
         ]}
-        onchange={(v) => set({ format: v })}
+        onchange={(value) => set({ format: value })}
       />
     </div>
     <PlaceholderHelp />
@@ -124,7 +124,7 @@
       max="50"
       fieldStyle="max-width: 120px"
       value={config.limit}
-      onchange={(v) => set({ limit: v })}
+      onchange={(value) => set({ limit: value })}
     />
   {/if}
   <p class="hint">

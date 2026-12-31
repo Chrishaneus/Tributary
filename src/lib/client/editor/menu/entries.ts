@@ -8,7 +8,7 @@ export function groups(...parts: MenuEntry[][]): MenuEntry[] {
 }
 
 /** "1 node", "3 nodes". */
-export const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+export const count = (number: number, word: string) => `${number} ${word}${number === 1 ? "" : "s"}`;
 
 /** The shortcut text for this platform: Cmd on a Mac, Ctrl elsewhere. */
 export function shortcut(keys: string): string {

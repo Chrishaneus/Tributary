@@ -27,7 +27,7 @@ beforeAll(async () => {
       stream.on("end", () => {
         received.push({
           from: session.envelope.mailFrom ? session.envelope.mailFrom.address : "",
-          to: session.envelope.rcptTo.map((r) => r.address),
+          to: session.envelope.rcptTo.map((recipient) => recipient.address),
           data,
           user: session.user as string | undefined,
         });
@@ -109,7 +109,7 @@ describe("Email node", () => {
   it("explains a missing or wrong SMTP secret without showing it", async () => {
     await expect(sendEmail(request(), new AbortController().signal, open)).rejects.toThrow(/SECRET_SMTP_URL/);
     process.env.SECRET_SMTP_URL = "https://user:hunter2@mail.example.com";
-    const error = await sendEmail(request(), new AbortController().signal, open).catch((e: Error) => e);
+    const error = await sendEmail(request(), new AbortController().signal, open).catch((error: Error) => error);
     expect(String(error)).toMatch(/must start with smtp/);
     expect(String(error)).not.toContain("hunter2");
   });

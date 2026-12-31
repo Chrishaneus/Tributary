@@ -2,7 +2,7 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall } from "#lib/server/accounts/connect.ts";
 import { LINKEDIN_VERSION } from "#lib/server/accounts/providers.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import type { LinkedInConfig } from "#lib/common/types.ts";
 
 /**
@@ -21,7 +21,7 @@ export async function runLinkedIn({
   config: LinkedInConfig;
   filled: { text: string };
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const { account, token } = await accountFor({ key: config.account, provider: "linkedin", policy, signal });
   const text = filled.text.trim();

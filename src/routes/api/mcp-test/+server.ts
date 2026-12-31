@@ -4,7 +4,7 @@ import { probeServer } from "#lib/server/mcp/client.ts";
 import { draftServer, mayChangeServers } from "#lib/server/mcp/config-file.ts";
 import { McpConfigError } from "#lib/server/mcp/config.ts";
 import { refused } from "#lib/server/mcp/settings-responses.ts";
-import { netPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security/network-policy.ts";
 import type { RequestHandler } from "./$types";
 import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
 
@@ -22,10 +22,10 @@ export const POST: RequestHandler = async ({ request }) => {
       body?.server,
       typeof body?.previousName === "string" ? body.previousName : undefined,
     );
-    const tools = await probeServer(body.server.name, server, netPolicy());
+    const tools = await probeServer(body.server.name, server, networkPolicy());
     return json({ tools: tools.map(({ name, description }) => ({ name, description })) });
-  } catch (err) {
-    const status = err instanceof McpConfigError ? 400 : 502;
-    return json({ message: hideSecrets((err as Error).message) }, { status });
+  } catch (error) {
+    const status = error instanceof McpConfigError ? 400 : 502;
+    return json({ message: hideSecrets((error as Error).message) }, { status });
   }
 };

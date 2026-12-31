@@ -61,8 +61,7 @@ const SHORT_NAMES = new Set([
 ]);
 
 /**
- * Refuses names of one or two letters for variables, functions and parameters. A callback on one line may
- * use them, as in `nodes.map((n) => n.id)`, where the whole of its use is in view.
+ * Refuses names of one or two letters for variables, functions and parameters, also in short callbacks.
  * @type {import("eslint").Rule.RuleModule}
  */
 const shortNames = {
@@ -72,19 +71,13 @@ const shortNames = {
     messages: { short: "Write the name out: `{{name}}` is too short to tell what it is." },
   },
   create(context) {
-    /** @param {import("eslint").Scope.Definition} definition */
-    const isNamedHere = ({ type, node }) => {
-      if (type === "Variable" || type === "FunctionName" || type === "CatchClause") return true;
-      if (type !== "Parameter" || node.type.startsWith("TS")) return false;
-      return node.type !== "ArrowFunctionExpression" || node.loc?.start.line !== node.loc?.end.line;
-    };
-
+    const named = new Set(["Variable", "FunctionName", "CatchClause", "Parameter"]);
     return {
       "Program:exit"() {
         for (const scope of context.sourceCode.scopeManager.scopes) {
-          for (const { name, defs, identifiers } of scope.variables) {
+          for (const { name, defs: definitions, identifiers } of scope.variables) {
             if (name.length > 2 || /^[_$]/.test(name) || SHORT_NAMES.has(name)) continue;
-            if (defs[0] && isNamedHere(defs[0])) {
+            if (definitions[0] && named.has(definitions[0].type)) {
               context.report({ node: identifiers[0], messageId: "short", data: { name } });
             }
           }
@@ -130,7 +123,42 @@ export default ts.config(
       // Names are written out, except for very common abbreviations (id, url, min, max...).
       "id-denylist": [
         "error",
-        ...["cb", "cfg", "ch", "ctx", "desc", "el", "fid", "msg", "num", "prev", "req", "res", "str", "tmp", "wf"],
+        ...[
+          "agg",
+          "arr",
+          "cb",
+          "cfg",
+          "ch",
+          "cls",
+          "cmd",
+          "conn",
+          "ctx",
+          "def",
+          "defs",
+          "deps",
+          "desc",
+          "dir",
+          "el",
+          "els",
+        ],
+        ...[
+          "elem",
+          "err",
+          "evt",
+          "fid",
+          "idx",
+          "len",
+          "msg",
+          "num",
+          "obj",
+          "opts",
+          "param",
+          "pos",
+          "prev",
+          "req",
+          "res",
+        ],
+        ...["ret", "sep", "sig", "src", "str", "temp", "tmp", "tpl", "val", "vars", "wf"],
       ],
       "no-restricted-syntax": [
         "error",

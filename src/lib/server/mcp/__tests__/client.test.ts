@@ -21,10 +21,10 @@ const open = { blockPrivate: false, allowedHosts: [] };
 const signal = () => new AbortController().signal;
 const testServer = path.resolve("tests/fixtures/mcp-test-server.mjs");
 
-let dir: string;
+let folder: string;
 beforeAll(async () => {
-  dir = await mkdtemp(path.join(os.tmpdir(), "mcp-test-"));
-  process.env.MCP_CONFIG = path.join(dir, "mcp.json");
+  folder = await mkdtemp(path.join(os.tmpdir(), "mcp-test-"));
+  process.env.MCP_CONFIG = path.join(folder, "mcp.json");
   process.env.SECRET_MCP_TEST = "from a secret";
   await writeFile(
     process.env.MCP_CONFIG,
@@ -41,7 +41,7 @@ afterAll(async () => {
   await closeAll();
   delete process.env.MCP_CONFIG;
   delete process.env.SECRET_MCP_TEST;
-  await rm(dir, { recursive: true, force: true });
+  await rm(folder, { recursive: true, force: true });
 });
 
 describe("MCP client", () => {
@@ -54,7 +54,7 @@ describe("MCP client", () => {
 
   it("lists a local server's tools", async () => {
     const tools = await listTools("test", open);
-    expect(tools.map((t) => t.name)).toEqual(["echo", "add", "fail", "env"]);
+    expect(tools.map((tool) => tool.name)).toEqual(["echo", "add", "fail", "env"]);
     expect(tools[0].inputSchema.properties).toHaveProperty("text");
   });
 
@@ -81,7 +81,7 @@ describe("MCP client", () => {
       { type: "stdio", command: process.execPath, args: [testServer], env: {} },
       open,
     );
-    expect(tools.map((t) => t.name)).toEqual(["echo", "add", "fail", "env"]);
+    expect(tools.map((tool) => tool.name)).toEqual(["echo", "add", "fail", "env"]);
     await expect(
       probeServer("draft", { type: "http", url: "http://169.254.169.254/mcp", headers: {} }, open),
     ).rejects.toThrow('Couldn\'t connect to the MCP server "draft"');
@@ -169,7 +169,7 @@ describe("MCP tool node", () => {
         render,
         signal: signal(),
         policy: open,
-        onToolCall: (c) => calls.push(c),
+        onToolCall: (call) => calls.push(call),
       }),
     ).rejects.toThrow();
     expect(calls).toEqual([expect.objectContaining({ name: "test › fail", ok: false })]);

@@ -24,7 +24,7 @@
   class="mono"
   rows={8}
   value={template.template}
-  onchange={(v) => set({ template: v })}
+  onchange={(value) => set({ template: value })}
 >
   <PlaceholderHelp />
 </TextareaField>

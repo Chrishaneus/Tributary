@@ -113,11 +113,11 @@ describe("Documents", () => {
 
   it("saves the open workflow, puts it first in the list and deletes its draft", async () => {
     const { workflow, store, messages, documents } = setup();
-    vi.spyOn(api, "saveWorkflow").mockImplementation(async (w) => ({ ...w, updatedAt: LATER }));
+    vi.spyOn(api, "saveWorkflow").mockImplementation(async (sent) => ({ ...sent, updatedAt: LATER }));
     workflow.meta.name = "Mine";
     documents.drafts.write();
     await documents.save();
-    expect(documents.saved.map((w) => w.name)).toEqual(["Mine", "Saved one"]);
+    expect(documents.saved.map((workflow) => workflow.name)).toEqual(["Mine", "Saved one"]);
     expect(documents.dirty).toBe(false);
     expect(store.list()).toEqual([]);
     expect(messages).toEqual(["Saved"]);

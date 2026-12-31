@@ -19,8 +19,8 @@
     try {
       approvals = await api.listApprovals();
       error = "";
-    } catch (err) {
-      error = (err as Error).message;
+    } catch (failure) {
+      error = (failure as Error).message;
     }
   }
 
@@ -35,8 +35,8 @@
     busy = approval.id;
     try {
       await api.decideApproval(approval.id, approved, notes[approval.id] ?? "");
-    } catch (err) {
-      error = (err as Error).message;
+    } catch (failure) {
+      error = (failure as Error).message;
     } finally {
       busy = null;
       await load();
@@ -60,7 +60,7 @@
           aria-label="Note (optional)"
           placeholder="Note (optional)"
           value={notes[approval.id] ?? ""}
-          oninput={(e) => (notes[approval.id] = (e.currentTarget as HTMLInputElement).value)}
+          oninput={(event) => (notes[approval.id] = (event.currentTarget as HTMLInputElement).value)}
         />
         <div class="flex gap-2">
           <Button size="sm" disabled={busy === approval.id} onclick={() => answer(approval, true)}>Approve</Button>

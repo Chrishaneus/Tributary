@@ -61,7 +61,7 @@ describe("X node", () => {
     const account = await connectAccount({ provider: "x", id: "42", name: "@tributary", token: "very-secret-token" });
     net.routes["POST https://api.x.com/2/tweets"] = (call) =>
       reply({ title: "Forbidden", detail: `Token ${call.headers.authorization} may not post duplicates` }, 403);
-    const error = await run({ account }, "dup").catch((e: Error) => e.message);
+    const error = await run({ account }, "dup").catch((error: Error) => error.message);
     expect(error).toBe("Posting failed (403): Token Bearer [the token] may not post duplicates.");
   });
 });

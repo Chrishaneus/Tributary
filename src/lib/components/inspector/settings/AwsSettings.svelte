@@ -41,7 +41,7 @@
       { value: "lambda-invoke", label: "Lambda: call a function" },
       { value: "sqs-send", label: "SQS: send a message" },
     ]}
-    onchange={(v) => set({ action: v })}
+    onchange={(value) => set({ action: value })}
   />
 </div>
 <TextField
@@ -50,7 +50,7 @@
   class="mono"
   placeholder="us-east-1"
   value={aws.region}
-  onchange={(v) => set({ region: v })}
+  onchange={(value) => set({ region: value })}
 />
 {#if usesS3}
   <TextField
@@ -58,7 +58,7 @@
     label="Bucket"
     class="mono"
     value={aws.bucket}
-    onchange={(v) => set({ bucket: v })}
+    onchange={(value) => set({ bucket: value })}
   />
   <TextField
     id={inputId("aws-key")}
@@ -66,7 +66,7 @@
     class="mono"
     placeholder={aws.action === "s3-list" ? "reports" : "reports/today.csv"}
     value={aws.key}
-    onchange={(v) => set({ key: v })}
+    onchange={(value) => set({ key: value })}
   />
 {:else if aws.action === "lambda-invoke"}
   <TextField
@@ -74,7 +74,7 @@
     label="Function name or ARN"
     class="mono"
     value={aws.functionName}
-    onchange={(v) => set({ functionName: v })}
+    onchange={(value) => set({ functionName: value })}
   />
 {:else}
   <TextField
@@ -83,7 +83,7 @@
     class="mono"
     placeholder="https://sqs.us-east-1.amazonaws.com/123456789012/orders"
     value={aws.queueUrl}
-    onchange={(v) => set({ queueUrl: v })}
+    onchange={(value) => set({ queueUrl: value })}
   />
 {/if}
 {#if aws.action === "s3-put" || aws.action === "lambda-invoke" || aws.action === "sqs-send"}
@@ -93,7 +93,7 @@
     class="mono"
     rows={5}
     value={aws.content}
-    onchange={(v) => set({ content: v })}
+    onchange={(value) => set({ content: value })}
   />
 {/if}
 <PlaceholderHelp />
@@ -104,14 +104,14 @@
     label="Access key secret"
     class="mono"
     value={aws.accessKeySecret}
-    onchange={(v) => set({ accessKeySecret: v })}
+    onchange={(value) => set({ accessKeySecret: value })}
   />
   <TextField
     id={inputId("aws-secret-key")}
     label="Secret key secret"
     class="mono"
     value={aws.secretKeySecret}
-    onchange={(v) => set({ secretKeySecret: v })}
+    onchange={(value) => set({ secretKeySecret: value })}
   />
 </div>
 <TextField
@@ -120,7 +120,7 @@
   class="mono"
   placeholder="For temporary credentials"
   value={aws.sessionTokenSecret}
-  onchange={(v) => set({ sessionTokenSecret: v })}
+  onchange={(value) => set({ sessionTokenSecret: value })}
 />
 <TextField
   id={inputId("aws-endpoint")}
@@ -128,7 +128,7 @@
   class="mono"
   placeholder="Empty for AWS; or an S3-compatible service"
   value={aws.endpoint}
-  onchange={(v) => set({ endpoint: v })}
+  onchange={(value) => set({ endpoint: value })}
 />
 <p class="hint">
   The keys are read from <code>SECRET_AWS_ACCESS_KEY_ID</code> and <code>SECRET_AWS_SECRET_ACCESS_KEY</code> (or the

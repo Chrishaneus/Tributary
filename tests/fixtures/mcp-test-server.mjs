@@ -19,7 +19,10 @@ server.registerTool(
     inputSchema: { a: z.number(), b: z.number() },
     outputSchema: { sum: z.number() },
   },
-  async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }], structuredContent: { sum: a + b } }),
+  async ({ a: first, b: second }) => ({
+    content: [{ type: "text", text: String(first + second) }],
+    structuredContent: { sum: first + second },
+  }),
 );
 
 server.registerTool("fail", { description: "Always fails." }, async () => ({

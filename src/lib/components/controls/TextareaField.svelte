@@ -33,6 +33,6 @@
 <!-- A text setting of several lines with its label. -->
 <div class="field" style={fieldStyle}>
   <Label for={id}>{label}</Label>
-  <Textarea {id} {value} oninput={(e) => change(e.currentTarget.value)} {...rest} />
+  <Textarea {id} {value} oninput={(event) => change(event.currentTarget.value)} {...rest} />
   {@render children?.()}
 </div>

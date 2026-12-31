@@ -17,15 +17,15 @@
   loadProviders();
 
   const DEFAULT = "__default";
-  const name = (p: { label: string; id: string }) => p.label || p.id;
+  const name = (provider: { label: string; id: string }) => provider.label || provider.id;
   const options = $derived.by(() => {
     const fallback = providerOf("");
     const list = [
       { value: DEFAULT, label: `Default (${fallback ? name(fallback) : "automatic"})` },
-      ...providers.list.map((p) => ({ value: p.id, label: name(p) })),
+      ...providers.list.map((provider) => ({ value: provider.id, label: name(provider) })),
     ];
     // A provider that's been removed still shows, so it's clear what to fix.
-    if (value && providers.loaded && !providers.list.some((p) => p.id === value)) {
+    if (value && providers.loaded && !providers.list.some((provider) => provider.id === value)) {
       list.push({ value, label: `${value} (not set up)` });
     }
 
@@ -35,6 +35,6 @@
 
 <div class="field">
   <Label for={id}>Provider</Label>
-  <Choice {id} value={value || DEFAULT} {options} onchange={(v) => onchange(v === DEFAULT ? "" : v)} />
+  <Choice {id} value={value || DEFAULT} {options} onchange={(value) => onchange(value === DEFAULT ? "" : value)} />
 </div>
 {#if providers.error}<p class="error-text">{providers.error}</p>{/if}

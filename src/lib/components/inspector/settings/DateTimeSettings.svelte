@@ -30,7 +30,7 @@
         { value: "now", label: "The current time" },
         { value: "input", label: "A date in the input" },
       ]}
-      onchange={(v) => set({ source: v })}
+      onchange={(value) => set({ source: value })}
     />
   </div>
   {#if config.source === "input"}
@@ -39,7 +39,7 @@
       label="JSON field (optional)"
       placeholder="published"
       value={config.field}
-      onchange={(v) => set({ field: v })}
+      onchange={(value) => set({ field: value })}
     />
   {/if}
 </div>
@@ -49,15 +49,15 @@
     label="Shift by"
     fieldStyle="flex: 0 0 90px"
     value={config.shiftAmount}
-    onchange={(v) => set({ shiftAmount: v })}
+    onchange={(value) => set({ shiftAmount: value })}
   />
   <div class="field">
     <Label for={inputId("unit")}>Unit</Label>
     <Choice
       id={inputId("unit")}
       value={config.shiftUnit}
-      options={(["minutes", "hours", "days", "weeks", "months"] as const).map((u) => ({ value: u, label: u }))}
-      onchange={(v) => set({ shiftUnit: v })}
+      options={(["minutes", "hours", "days", "weeks", "months"] as const).map((unit) => ({ value: unit, label: unit }))}
+      onchange={(value) => set({ shiftUnit: value })}
     />
   </div>
 </div>
@@ -74,7 +74,7 @@
       { value: "iso", label: "ISO (2026-12-16T09:30:00.000Z)" },
       { value: "unix", label: "Unix seconds (1797413400)" },
     ]}
-    onchange={(v) => set({ format: v })}
+    onchange={(value) => set({ format: value })}
   />
 </div>
 <div class="row">
@@ -83,14 +83,14 @@
     label="Time zone"
     placeholder="server's (e.g. Europe/Oslo)"
     value={config.timeZone}
-    onchange={(v) => set({ timeZone: v })}
+    onchange={(value) => set({ timeZone: value })}
   />
   <TextField
     id={inputId("locale")}
     label="Language"
     fieldStyle="flex: 0 0 100px"
     value={config.locale}
-    onchange={(v) => set({ locale: v })}
+    onchange={(value) => set({ locale: value })}
   />
 </div>
 <p class="hint">

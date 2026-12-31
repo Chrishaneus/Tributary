@@ -31,9 +31,9 @@
       canEdit = response.canEdit;
       serving = response.serving;
       loadError = response.error ?? "";
-    } catch (err) {
+    } catch (error) {
       servers = [];
-      loadError = (err as Error).message;
+      loadError = (error as Error).message;
     }
   }
 
@@ -68,8 +68,8 @@
       if (previousName) delete tests[previousName];
       await load();
       mcpServersChanged();
-    } catch (err) {
-      formError = (err as Error).message;
+    } catch (error) {
+      formError = (error as Error).message;
     } finally {
       saving = false;
     }
@@ -82,8 +82,8 @@
       delete tests[name];
       await load();
       mcpServersChanged();
-    } catch (err) {
-      loadError = (err as Error).message;
+    } catch (error) {
+      loadError = (error as Error).message;
     }
   }
 
@@ -107,8 +107,8 @@
     let found: McpServerSettings[];
     try {
       found = parseServerSnippet(pasting.text);
-    } catch (err) {
-      pasting.error = (err as Error).message;
+    } catch (error) {
+      pasting.error = (error as Error).message;
       return;
     }
 
@@ -123,7 +123,7 @@
     pasting.busy = true;
     const failed: string[] = [];
     for (const server of found) {
-      await api.saveMcpServer(server).catch((err: Error) => failed.push(`${server.name}: ${err.message}`));
+      await api.saveMcpServer(server).catch((error: Error) => failed.push(`${server.name}: ${error.message}`));
     }
 
     await load();
@@ -146,11 +146,11 @@
   async function outcome(listing: Promise<{ tools: { name: string }[] }>): Promise<TestResult> {
     try {
       const { tools } = await listing;
-      const names = tools.map((t) => t.name).join(", ");
+      const names = tools.map((tool) => tool.name).join(", ");
       const count = `${tools.length} ${tools.length === 1 ? "tool" : "tools"}`;
       return { busy: false, ok: true, text: `Connected: ${count}${names ? ` (${names})` : ""}.` };
-    } catch (err) {
-      return { busy: false, ok: false, text: (err as Error).message };
+    } catch (error) {
+      return { busy: false, ok: false, text: (error as Error).message };
     }
   }
 
@@ -195,9 +195,9 @@
       signingIn[name] = true;
 
       for (let i = 0; i < 150 && !destroyed && signingIn[name]; i++) {
-        await new Promise((r) => setTimeout(r, 2000));
+        await new Promise((resolve) => setTimeout(resolve, 2000));
         const response = await api.getMcpServerSettings().catch(() => null);
-        const server = response?.servers.find((s) => s.name === name);
+        const server = response?.servers.find((server) => server.name === name);
         if (server?.type === "http" && server.signedIn) {
           servers = response!.servers;
           tests[name] = { busy: false, ok: true, text: "Signed in." };
@@ -205,9 +205,9 @@
           break;
         }
       }
-    } catch (err) {
+    } catch (error) {
       tab?.close();
-      tests[name] = { busy: false, ok: false, text: (err as Error).message };
+      tests[name] = { busy: false, ok: false, text: (error as Error).message };
     } finally {
       delete signingIn[name];
     }
@@ -218,8 +218,8 @@
       await api.signOutMcpServer(name);
       tests[name] = { busy: false, ok: true, text: "Signed out." };
       await load();
-    } catch (err) {
-      tests[name] = { busy: false, ok: false, text: (err as Error).message };
+    } catch (error) {
+      tests[name] = { busy: false, ok: false, text: (error as Error).message };
     }
   }
 
@@ -232,8 +232,8 @@
     let settings;
     try {
       settings = serverFrom(editing.form);
-    } catch (err) {
-      draftTest = { busy: false, ok: false, text: (err as Error).message };
+    } catch (error) {
+      draftTest = { busy: false, ok: false, text: (error as Error).message };
       return;
     }
 

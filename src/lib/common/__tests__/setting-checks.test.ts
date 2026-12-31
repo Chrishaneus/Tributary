@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inRange, intInRange, required, secretName, tooLong } from "#lib/common/validation/setting-checks.ts";
+import { inRange, wholeNumberInRange, required, secretName, tooLong } from "#lib/common/validation/setting-checks.ts";
 
 /** The problems a check reports. */
 function problems(check: (at: (severity: string, message: string) => void) => void): string[] {
@@ -22,8 +22,15 @@ describe("setting checks", () => {
   });
 
   it("includes both ends of a range, and refuses what isn't a number", () => {
-    expect([0, 1, 5, 6, 2.5, NaN].map((n) => intInRange(n, 1, 5))).toEqual([false, true, true, false, false, false]);
-    expect([0.5, 1, 2.5, 5, Infinity, NaN].map((n) => inRange(n, 1, 5))).toEqual([
+    expect([0, 1, 5, 6, 2.5, NaN].map((node) => wholeNumberInRange(node, 1, 5))).toEqual([
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
+    expect([0.5, 1, 2.5, 5, Infinity, NaN].map((node) => inRange(node, 1, 5))).toEqual([
       false,
       true,
       true,
@@ -31,7 +38,7 @@ describe("setting checks", () => {
       false,
       false,
     ]);
-    expect(intInRange(1_000_000, 1)).toBe(true);
+    expect(wholeNumberInRange(1_000_000, 1)).toBe(true);
   });
 
   it("measures length in characters, and not at all with placeholders", () => {

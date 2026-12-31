@@ -15,7 +15,7 @@ export const POST: RequestHandler = async ({ params, url }) => {
   try {
     const withOptional = url.searchParams.has("with");
     return json({ url: startConnect(provider, `${url.origin}/api/accounts/callback`, withOptional) });
-  } catch (err) {
-    error(400, (err as Error).message);
+  } catch (failure) {
+    error(400, (failure as Error).message);
   }
 };

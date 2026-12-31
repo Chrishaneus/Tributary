@@ -52,7 +52,7 @@ describe("Slack node", () => {
       webhookSecret: "SLACK_WEBHOOK_URL",
       signal: signal(),
       policy: open,
-    }).catch((e: Error) => e);
+    }).catch((error: Error) => error);
     expect(String(error)).toMatch(/Slack answered 404\. Check that the webhook URL is still active/);
     expect(String(error)).not.toContain("secretpart");
   });

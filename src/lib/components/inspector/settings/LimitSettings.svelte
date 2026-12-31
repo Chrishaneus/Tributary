@@ -20,7 +20,13 @@
 </script>
 
 <div class="row">
-  <NumberField id={inputId("take")} label="Keep" min="1" value={limit.take} onchange={(v) => set({ take: v })} />
+  <NumberField
+    id={inputId("take")}
+    label="Keep"
+    min="1"
+    value={limit.take}
+    onchange={(value) => set({ take: value })}
+  />
   <div class="field">
     <Label for={inputId("from")}>Items from the</Label>
     <Choice
@@ -30,7 +36,7 @@
         { value: "start", label: "start" },
         { value: "end", label: "end" },
       ]}
-      onchange={(v) => set({ from: v })}
+      onchange={(value) => set({ from: value })}
     />
   </div>
   <NumberField
@@ -38,7 +44,7 @@
     label="After skipping"
     min="0"
     value={limit.skip}
-    onchange={(v) => set({ skip: v })}
+    onchange={(value) => set({ skip: value })}
   />
 </div>
 <p class="hint">

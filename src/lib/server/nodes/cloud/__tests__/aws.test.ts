@@ -148,7 +148,7 @@ describe("AWS node, S3", () => {
       status: 403,
       body: "<Error><Code>InvalidAccessKeyId</Code><Message>The key does not exist.</Message><AWSAccessKeyId>AKIDEXAMPLE</AWSAccessKeyId><StringToSign>…</StringToSign></Error>",
     };
-    const error = await run({ action: "s3-get", bucket: "b" }, "k").catch((e: Error) => e.message);
+    const error = await run({ action: "s3-get", bucket: "b" }, "k").catch((error: Error) => error.message);
     expect(error).toBe(
       "AWS answered 403: InvalidAccessKeyId: The key does not exist. Check the access key secrets, and that the key is allowed to do this.",
     );

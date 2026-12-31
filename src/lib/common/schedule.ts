@@ -8,7 +8,7 @@ export function describeSchedule(cron: string, count = 3): { next: Date[] } | { 
     job.stop();
     if (next.length === 0) return { error: "This schedule never runs." };
     return { next };
-  } catch (err) {
-    return { error: `The schedule isn't a valid cron pattern: ${(err as Error).message}` };
+  } catch (error) {
+    return { error: `The schedule isn't a valid cron pattern: ${(error as Error).message}` };
   }
 }

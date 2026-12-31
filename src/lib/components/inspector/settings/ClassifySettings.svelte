@@ -14,7 +14,7 @@
   /** Settings fields of Classify nodes. */
   let {
     nodeId,
-    config: cls,
+    config,
     set,
   }: {
     nodeId: string;
@@ -25,22 +25,27 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 
   // What the model the node runs with supports.
-  const info = $derived(modelInfo(effectiveModel(cls.model, cls.provider), cls.provider));
+  const info = $derived(modelInfo(effectiveModel(config.model, config.provider), config.provider));
   // What the node's provider offers; Claude's own settings are hidden where it doesn't.
-  const features = $derived(providerOf(cls.provider)?.features);
+  const features = $derived(providerOf(config.provider)?.features);
 </script>
 
 <ProviderField
   id={inputId("provider")}
-  value={cls.provider}
+  value={config.provider}
   onchange={(provider) => set({ provider, model: "", fallbackModel: "" })}
 />
-<ModelField id={inputId("model")} provider={cls.provider} value={cls.model} onchange={(model) => set({ model })} />
+<ModelField
+  id={inputId("model")}
+  provider={config.provider}
+  value={config.model}
+  onchange={(model) => set({ model })}
+/>
 <ModelField
   id={inputId("fallback-model")}
-  provider={cls.provider}
+  provider={config.provider}
   label="Fallback model"
-  value={cls.fallbackModel}
+  value={config.fallbackModel}
   emptyLabel="None"
   onchange={(fallbackModel) => set({ fallbackModel })}
 />
@@ -50,8 +55,8 @@
   label="Text to classify"
   class="mono"
   rows={3}
-  value={cls.text}
-  onchange={(v) => set({ text: v })}
+  value={config.text}
+  onchange={(value) => set({ text: value })}
 >
   <PlaceholderHelp />
 </TextareaField>
@@ -60,8 +65,8 @@
   <Textarea
     id={inputId("categories")}
     class="mono"
-    rows={Math.max(3, cls.categories.length + 1)}
-    value={cls.categories.join("\n")}
+    rows={Math.max(3, config.categories.length + 1)}
+    value={config.categories.join("\n")}
     oninput={(event) =>
       set({
         categories: value(event)
@@ -76,17 +81,17 @@
   class="mono"
   rows={3}
   placeholder="Optional: what each category means, or how to decide between them"
-  value={cls.instructions}
-  onchange={(v) => set({ instructions: v })}
+  value={config.instructions}
+  onchange={(value) => set({ instructions: value })}
 />
 {#if features?.effort !== false}
   <div class="field">
     <Label for={inputId("effort")}>Effort</Label>
     <Choice
       id={inputId("effort")}
-      value={cls.effort}
-      options={effortOptions(info, cls.effort)}
-      onchange={(v) => set({ effort: v })}
+      value={config.effort}
+      options={effortOptions(info, config.effort)}
+      onchange={(value) => set({ effort: value })}
     />
   </div>
 {/if}

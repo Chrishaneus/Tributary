@@ -125,9 +125,9 @@
         result = reply;
         phase = "result";
       }
-    } catch (err) {
+    } catch (failure) {
       if (controller.signal.aborted) return;
-      error = (err as Error).message;
+      error = (failure as Error).message;
       phase = "error";
     }
   }
@@ -143,7 +143,7 @@
     answers = [];
   }
 
-  const noteLine = (n: ReviewNote) => `${n.label}: ${n.note}`;
+  const noteLine = (note: ReviewNote) => `${note.label}: ${note.note}`;
 </script>
 
 <Dialog title={TITLES[mode]} onclose={close}>
@@ -160,15 +160,19 @@
       />
     {/if}
     <div class="row">
-      <ProviderField id="generator-provider" value={provider} onchange={(p) => ((provider = p), (model = ""))} />
-      <ModelField id="generator-model" {provider} value={model} onchange={(m) => (model = m)} />
+      <ProviderField
+        id="generator-provider"
+        value={provider}
+        onchange={(chosen) => ((provider = chosen), (model = ""))}
+      />
+      <ModelField id="generator-model" {provider} value={model} onchange={(chosen) => (model = chosen)} />
     </div>
     {#if mode !== "explain"}
       <CheckField
         id="generator-compact"
         label="Short instructions, for models with a small context"
         checked={shortInstructions}
-        onchange={(v) => (compactChoice = v)}
+        onchange={(value) => (compactChoice = value)}
       />
     {/if}
     {#if error}<p class="error-text" role="alert">{error}</p>{/if}
@@ -206,7 +210,7 @@
     {/each}
     <div class="dialog-actions">
       <Button variant="outline" onclick={startOver}>Back</Button>
-      <Button onclick={answerQuestions} disabled={replies.every((r) => !r.trim())}>Continue</Button>
+      <Button onclick={answerQuestions} disabled={replies.every((reply) => !reply.trim())}>Continue</Button>
     </div>
   {:else if phase === "result" && mode === "explain"}
     <p class="generator-explanation">{explanation}</p>

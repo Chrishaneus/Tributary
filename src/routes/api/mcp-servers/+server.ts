@@ -25,8 +25,8 @@ export const GET: RequestHandler = async ({ request }) => {
       ),
     );
     return json({ ...about, servers });
-  } catch (err) {
-    return json({ ...about, servers: [], error: hideSecrets((err as Error).message) });
+  } catch (error) {
+    return json({ ...about, servers: [], error: hideSecrets((error as Error).message) });
   }
 };
 
@@ -35,7 +35,7 @@ export const POST: RequestHandler = async ({ request }) => {
   if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) return refused();
   try {
     return json(await saveServer(await request.json().catch(() => null)), { status: 201 });
-  } catch (err) {
-    return failed(err);
+  } catch (error) {
+    return failed(error);
   }
 };

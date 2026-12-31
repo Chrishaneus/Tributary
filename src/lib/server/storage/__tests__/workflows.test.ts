@@ -5,27 +5,27 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { listWorkflows, saveWorkflow } from "#lib/server/storage/workflows.ts";
 import { node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
-let tempFolder: string;
+let temporaryFolder: string;
 beforeAll(async () => {
-  tempFolder = await mkdtemp(path.join(tmpdir(), "storage-"));
-  process.env.WORKFLOWS_DIR = tempFolder;
+  temporaryFolder = await mkdtemp(path.join(tmpdir(), "storage-"));
+  process.env.WORKFLOWS_DIR = temporaryFolder;
 });
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
-  await rm(tempFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, { recursive: true, force: true });
 });
 
 it("skips damaged files instead of failing the whole list", async () => {
   await saveWorkflow({ ...makeWorkflow([node("t", "trigger")], []), id: "good" });
-  await mkdir(tempFolder, { recursive: true });
-  await writeFile(path.join(tempFolder, "broken.json"), "{ not json");
-  await writeFile(path.join(tempFolder, "wrong-shape.json"), '{"hello": "world"}');
+  await mkdir(temporaryFolder, { recursive: true });
+  await writeFile(path.join(temporaryFolder, "broken.json"), "{ not json");
+  await writeFile(path.join(temporaryFolder, "wrong-shape.json"), '{"hello": "world"}');
 
   const errors = vi.spyOn(console, "error").mockImplementation(() => {});
 
   const list = await listWorkflows();
 
-  expect(list.map((w) => w.id)).toEqual(["good"]);
+  expect(list.map((workflow) => workflow.id)).toEqual(["good"]);
   expect(errors).toHaveBeenCalledTimes(2);
   errors.mockRestore();
 });

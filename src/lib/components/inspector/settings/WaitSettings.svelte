@@ -24,6 +24,6 @@
   min="0"
   max={MAX_WAIT_SECONDS}
   value={wait.seconds}
-  onchange={(v) => set({ seconds: v })}
+  onchange={(value) => set({ seconds: value })}
 />
 <p class="hint">Passes its input on unchanged after the wait, for example to respect an API's rate limit.</p>

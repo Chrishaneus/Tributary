@@ -58,7 +58,7 @@ describe("Facebook node", () => {
     const account = await connectAccount({ provider: "meta", id: "u1", name: "Ada", extra: { pages: PAGES } });
     await updateAccount(
       account,
-      (a) => a && { ...a, tokens: { accessToken: "expired", expiresAt: Date.now() - 1000 } },
+      (account) => account && { ...account, tokens: { accessToken: "expired", expiresAt: Date.now() - 1000 } },
     );
     net.routes["POST https://graph.facebook.com/v27.0/p1/feed"] = () => reply({ id: "p1_100" });
     await expect(run({ account }, { message: "Still works" })).resolves.toBeDefined();

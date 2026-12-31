@@ -10,14 +10,14 @@ describe("freeSpot", () => {
     const existing = [{ position: { x: 0, y: 0 } }, { position: { x: 20, y: 110 } }];
     const spot = freeSpot({ x: 10, y: 5 }, existing);
     expect(spot.x).toBe(10);
-    expect(existing.every((n) => Math.abs(n.position.y - spot.y) >= 100)).toBe(true);
+    expect(existing.every((node) => Math.abs(node.position.y - spot.y) >= 100)).toBe(true);
   });
 });
 
 describe("workflow factory", () => {
   it("starts new workflows as trigger → Claude → output, on the workflow's default model", () => {
     const workflow = starterWorkflow();
-    expect(workflow.nodes.map((n) => n.data.kind)).toEqual(["trigger", "claude", "output"]);
+    expect(workflow.nodes.map((node) => node.data.kind)).toEqual(["trigger", "claude", "output"]);
     expect(workflow.nodes[1].data.config).toMatchObject({ model: "" });
     expect(workflow).not.toHaveProperty("defaultModel");
     expect(workflow.edges).toHaveLength(2);
@@ -47,8 +47,8 @@ describe("copy and paste", async () => {
 
   it("copies only connections between copied nodes", () => {
     const clip = copyNodes([trigger, template, output], edges, new Set(["a", "b"]));
-    expect(clip.nodes.map((n) => n.id)).toEqual(["a", "b"]);
-    expect(clip.edges.map((e) => e.id)).toEqual(["ab"]);
+    expect(clip.nodes.map((node) => node.id)).toEqual(["a", "b"]);
+    expect(clip.edges.map((edge) => edge.id)).toEqual(["ab"]);
   });
 
   it("pastes with new ids, an offset, rewired connections and updated references", () => {

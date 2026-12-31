@@ -5,16 +5,16 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runFile } from "#lib/server/nodes/files.ts";
 import type { FileConfig } from "#lib/common/types.ts";
 
-let tempFolder: string;
+let temporaryFolder: string;
 beforeAll(async () => {
-  tempFolder = await mkdtemp(path.join(tmpdir(), "files-"));
-  process.env.FILES_DIR = path.join(tempFolder, "files");
-  await mkdir(path.join(tempFolder, "outside"), { recursive: true });
-  await writeFile(path.join(tempFolder, "outside", "secret.txt"), "top secret");
+  temporaryFolder = await mkdtemp(path.join(tmpdir(), "files-"));
+  process.env.FILES_DIR = path.join(temporaryFolder, "files");
+  await mkdir(path.join(temporaryFolder, "outside"), { recursive: true });
+  await writeFile(path.join(temporaryFolder, "outside", "secret.txt"), "top secret");
 });
 afterAll(async () => {
   delete process.env.FILES_DIR;
-  await rm(tempFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, { recursive: true, force: true });
 });
 
 const run = (action: FileConfig["action"], filePath: string, content = "") =>
@@ -37,8 +37,10 @@ describe("File node", () => {
 
   it("refuses paths that leave the files folder", async () => {
     await expect(run("read", "../outside/secret.txt")).rejects.toThrow(/may not contain/);
-    await expect(run("read", path.join(tempFolder, "outside", "secret.txt"))).rejects.toThrow(/not an absolute path/);
-    await symlink(path.join(tempFolder, "outside"), path.join(tempFolder, "files", "escape"));
+    await expect(run("read", path.join(temporaryFolder, "outside", "secret.txt"))).rejects.toThrow(
+      /not an absolute path/,
+    );
+    await symlink(path.join(temporaryFolder, "outside"), path.join(temporaryFolder, "files", "escape"));
     await expect(run("read", "escape/secret.txt")).rejects.toThrow(/leads outside the files folder/);
     await expect(run("write", "escape/new.txt", "x")).rejects.toThrow(/leads outside/);
   });

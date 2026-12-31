@@ -34,7 +34,7 @@ export async function getAccount(key: string): Promise<StoredAccount | undefined
 /** Every connected account, without tokens, in the order they were connected. */
 export async function listAccounts(): Promise<AccountSummary[]> {
   return Object.entries(await readAll())
-    .sort(([, a], [, b]) => a.connectedAt.localeCompare(b.connectedAt))
+    .sort(([, first], [, second]) => first.connectedAt.localeCompare(second.connectedAt))
     .map(([key, account]) => ({
       key,
       provider: account.provider,

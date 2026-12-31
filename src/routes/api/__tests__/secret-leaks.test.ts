@@ -25,7 +25,7 @@ vi.mock("#lib/server/claude/client.ts", () => ({ runClaude: vi.fn() }));
 const SENTINEL = "leak-sentinel";
 const secret = (name: string) => `${SENTINEL}-${name.toLowerCase()}-7f3a9c`;
 
-let tempFolder: string;
+let temporaryFolder: string;
 let echo: Server;
 let smtp: SMTPServer;
 let postgres: TcpServer;
@@ -106,9 +106,9 @@ function fakePostgres() {
 }
 
 beforeAll(async () => {
-  tempFolder = await mkdtemp(path.join(tmpdir(), "secret-leaks-"));
-  process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
-  process.env.RUNS_DIR = path.join(tempFolder, "runs");
+  temporaryFolder = await mkdtemp(path.join(tmpdir(), "secret-leaks-"));
+  process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
+  process.env.RUNS_DIR = path.join(temporaryFolder, "runs");
 
   echo = await listen(createServer((request, response) => void quoteBack(request, response)));
   echoUrl = `http://127.0.0.1:${port(echo)}`;
@@ -170,7 +170,7 @@ beforeAll(async () => {
   });
 
   // Providers whose keys are secrets, at the quoting server.
-  process.env.PROVIDERS_CONFIG = path.join(tempFolder, "providers.json");
+  process.env.PROVIDERS_CONFIG = path.join(temporaryFolder, "providers.json");
   await writeProviders({
     default: "",
     providers: [
@@ -187,7 +187,7 @@ beforeAll(async () => {
     ],
   });
 
-  process.env.MCP_CONFIG = path.join(tempFolder, "mcp.json");
+  process.env.MCP_CONFIG = path.join(temporaryFolder, "mcp.json");
   await writeFile(
     process.env.MCP_CONFIG,
     JSON.stringify({
@@ -197,7 +197,11 @@ beforeAll(async () => {
 
   for (const method of ["log", "info", "warn", "error", "debug"] as const) {
     vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
-      logged.push(args.map((a) => (a instanceof Error ? `${a.message} ${a.stack}` : String(a))).join(" "));
+      logged.push(
+        args
+          .map((argument) => (argument instanceof Error ? `${argument.message} ${argument.stack}` : String(argument)))
+          .join(" "),
+      );
     });
   }
 });
@@ -212,7 +216,7 @@ afterAll(async () => {
   delete process.env.RUNS_DIR;
   delete process.env.MCP_CONFIG;
   delete process.env.PROVIDERS_CONFIG;
-  await rm(tempFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, { recursive: true, force: true });
 });
 
 /** Hosts of services that can't be pointed elsewhere, whose requests go to the quoting server. */
@@ -362,10 +366,10 @@ const withEcho = (config: Record<string, unknown>) =>
   JSON.parse(JSON.stringify(config).replaceAll("{{echo}}", echoUrl)) as Record<string, unknown>;
 
 /** Every file under `dir`, as text. */
-async function filesUnder(dir: string): Promise<string> {
-  const entries = await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => []);
+async function filesUnder(folder: string): Promise<string> {
+  const entries = await readdir(folder, { recursive: true, withFileTypes: true }).catch(() => []);
   const texts = await Promise.all(
-    entries.filter((e) => e.isFile()).map((e) => readFile(path.join(e.parentPath, e.name), "utf8")),
+    entries.filter((entry) => entry.isFile()).map((entry) => readFile(path.join(entry.parentPath, entry.name), "utf8")),
   );
   return texts.join("\n");
 }
@@ -377,7 +381,8 @@ const post = (body: unknown) =>
     body: JSON.stringify(body),
   });
 
-const call = <T>(handler: unknown, event: Record<string, unknown>) => (handler as (e: unknown) => Promise<T>)(event);
+const call = <T>(handler: unknown, event: Record<string, unknown>) =>
+  (handler as (event: unknown) => Promise<T>)(event);
 
 describe("secrets never leave a run", () => {
   it.each(CASES)("$name", async ({ kind, config, quoted }) => {
@@ -414,10 +419,10 @@ describe("secrets never leave a run", () => {
       .map((line) => JSON.parse(line) as RunEvent);
 
     // The node really failed against the server, so the test proves something.
-    const end = events.find((e) => e.type === "run-end") as Extract<RunEvent, { type: "run-end" }>;
+    const end = events.find((event) => event.type === "run-end") as Extract<RunEvent, { type: "run-end" }>;
     expect(end.ok, streamed).toBe(false);
 
-    const nodeError = events.find((e) => e.type === "node-error") as Extract<RunEvent, { type: "node-error" }>;
+    const nodeError = events.find((event) => event.type === "node-error") as Extract<RunEvent, { type: "node-error" }>;
     expect(nodeError, streamed).toBeDefined();
 
     // Where the server quoted the secret back, it shows as its name instead.
@@ -435,7 +440,7 @@ describe("secrets never leave a run", () => {
 
     // The run as history keeps it, and the history database's files as they are on disk.
     const runs = await listRuns(id);
-    const saved = JSON.stringify(await Promise.all(runs.map((r) => getRun(id, r.id))));
+    const saved = JSON.stringify(await Promise.all(runs.map((run) => getRun(id, run.id))));
     expect(saved).toContain(id);
     expect(saved).not.toContain(SENTINEL);
     expect(await filesUnder(process.env.RUNS_DIR!)).not.toContain(SENTINEL);
@@ -443,7 +448,7 @@ describe("secrets never leave a run", () => {
   });
 
   it("covers every node kind that reads a secret", () => {
-    const kinds = new Set(CASES.map((c) => c.kind));
+    const kinds = new Set(CASES.map((testCase) => testCase.kind));
 
     // A secret-reading setting: a *Secret field, or the HTTP and MCP nodes' {{secret.…}} placeholders.
     const reading = (Object.keys(NODE_DEFAULTS) as NodeKind[]).filter(
@@ -481,7 +486,7 @@ describe("secrets never come back from routes that report errors", () => {
   it("a provider's test", async () => {
     for (const id of ["leak-openai", "leak-foundry"]) {
       const { readProviders } = await import("#lib/server/providers/store.ts");
-      const provider = (await readProviders()).providers.find((p) => p.id === id);
+      const provider = (await readProviders()).providers.find((provider) => provider.id === id);
       const response = await call<Response>(testProvider.POST, {
         request: new Request("http://localhost:3000/api/providers/test", {
           method: "POST",

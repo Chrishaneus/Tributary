@@ -5,7 +5,7 @@
 
   /** A connected node's placeholder; a name with braces can't be written in one, so those show no chip. */
   const placeholder = (name: string) => `{{inputs.${name}}}`;
-  const names = $derived(selectedInputs.names.filter((n) => n.trim() && !/[{}]/.test(n)));
+  const names = $derived(selectedInputs.names.filter((name) => name.trim() && !/[{}]/.test(name)));
 
   async function copy(text: string) {
     try {

@@ -30,8 +30,8 @@ export function sortItems(config: SortConfig, input: string): NodeResult {
 
   let compareAs = config.compareAs;
   if (compareAs === "auto") {
-    const present = values.filter((v) => v !== undefined && v !== null);
-    compareAs = present.every((v) => toNumber(v) !== null) ? "number" : "text";
+    const present = values.filter((value) => value !== undefined && value !== null);
+    compareAs = present.every((value) => toNumber(value) !== null) ? "number" : "text";
   }
 
   const key = (value: unknown): number | string | null => {
@@ -57,7 +57,7 @@ export function sortItems(config: SortConfig, input: string): NodeResult {
     return difference * direction;
   });
 
-  return { output: listOutput(order.map((i) => items[i])), meta: { items: items.length, comparedAs: compareAs } };
+  return { output: listOutput(order.map((id) => items[id])), meta: { items: items.length, comparedAs: compareAs } };
 }
 
 /** Keeps `take` items from the start or end of a list, after skipping `skip` from that same end. */
@@ -81,14 +81,14 @@ function aggregate(operation: AggregateConfig["operation"], values: unknown[]): 
     return [...seen.values()];
   }
 
-  const numbers = values.map(toNumber).filter((n): n is number => n !== null);
+  const numbers = values.map(toNumber).filter((number): number is number => number !== null);
   if (numbers.length === 0) return null;
 
   switch (operation) {
     case "sum":
-      return numbers.reduce((a, b) => a + b, 0);
+      return numbers.reduce((first, second) => first + second, 0);
     case "average":
-      return numbers.reduce((a, b) => a + b, 0) / numbers.length;
+      return numbers.reduce((first, second) => first + second, 0) / numbers.length;
     case "min":
       return Math.min(...numbers);
     case "max":

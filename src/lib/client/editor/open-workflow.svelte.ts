@@ -41,7 +41,7 @@ export class OpenWorkflow {
   readonly selectedIds: Set<string> = $derived(selectedIn(this.nodes));
   /** The selected node, when exactly one is: the one the side panel shows. */
   readonly selected: FlowNode | undefined = $derived(
-    this.selectedIds.size === 1 ? this.nodes.find((n) => n.selected) : undefined,
+    this.selectedIds.size === 1 ? this.nodes.find((node) => node.selected) : undefined,
   );
 
   #history: UndoHistory<Editable>;
@@ -81,7 +81,7 @@ export class OpenWorkflow {
   }
 
   find(id: string): FlowNode | undefined {
-    return this.nodes.find((n) => n.id === id);
+    return this.nodes.find((node) => node.id === id);
   }
 
   labelOf(id: string): string {
@@ -90,15 +90,15 @@ export class OpenWorkflow {
 
   /** Selects one node, or none. */
   select(id: string | null) {
-    this.nodes = this.nodes.map((n) => ({ ...n, selected: n.id === id }));
+    this.nodes = this.nodes.map((node) => ({ ...node, selected: node.id === id }));
   }
 
   selectAll() {
-    this.nodes = this.nodes.map((n) => ({ ...n, selected: true }));
+    this.nodes = this.nodes.map((node) => ({ ...node, selected: true }));
   }
 
   selectEdge(id: string) {
-    this.edges = this.edges.map((e) => ({ ...e, selected: e.id === id }));
+    this.edges = this.edges.map((edge) => ({ ...edge, selected: edge.id === id }));
   }
 
   get #graph(): Graph {
@@ -137,7 +137,7 @@ export class OpenWorkflow {
   /** Adds pasted nodes and their connections. The pasted nodes come selected, in place of the others. */
   add(clip: Clip) {
     this.apply({
-      nodes: [...this.nodes.map((n) => ({ ...n, selected: false })), ...clip.nodes],
+      nodes: [...this.nodes.map((node) => ({ ...node, selected: false })), ...clip.nodes],
       edges: [...this.edges, ...clip.edges],
     });
   }
@@ -151,7 +151,7 @@ export class OpenWorkflow {
   }
 
   removeEdge(id: string) {
-    this.edges = this.edges.filter((e) => e.id !== id);
+    this.edges = this.edges.filter((edge) => edge.id !== id);
   }
 
   align(ids: Set<string>, how: Alignment) {
@@ -161,11 +161,11 @@ export class OpenWorkflow {
   /** Arranges the nodes left to right. */
   tidyUp() {
     const positions = autoLayout(this.nodes, this.edges);
-    this.nodes = this.nodes.map((n) => ({ ...n, position: positions.get(n.id) ?? n.position }));
+    this.nodes = this.nodes.map((node) => ({ ...node, position: positions.get(node.id) ?? node.position }));
   }
 
   updateNodeData(id: string, data: WorkflowNodeData) {
-    this.nodes = this.nodes.map((n) => (n.id === id ? { ...n, data } : n));
+    this.nodes = this.nodes.map((node) => (node.id === id ? { ...node, data } : node));
   }
 
   setErrorBranch(id: string, on: boolean) {
@@ -190,7 +190,9 @@ export class OpenWorkflow {
       if (handle === second) return first;
       return handle;
     };
-    this.edges = this.edges.map((e) => (e.source === id ? { ...e, sourceHandle: swap(e.sourceHandle) } : e));
+    this.edges = this.edges.map((edge) =>
+      edge.source === id ? { ...edge, sourceHandle: swap(edge.sourceHandle) } : edge,
+    );
   }
 
   /** Updates the {{inputs.<name>}} placeholders that named a node renamed since the last call. */
@@ -243,7 +245,7 @@ export class OpenWorkflow {
     this.meta.name = state.name;
     this.meta.description = state.description;
     this.meta.defaultModel = state.defaultModel;
-    this.nodes = state.nodes.map((n) => (selected.has(n.id) ? { ...n, selected: true } : n));
+    this.nodes = state.nodes.map((node) => (selected.has(node.id) ? { ...node, selected: true } : node));
     this.edges = state.edges;
   }
 }

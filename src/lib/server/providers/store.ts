@@ -44,7 +44,7 @@ export function cleanProvider(raw: unknown): ProviderConfig {
   }
 
   if (Array.isArray(fields.extraModels)) {
-    const models = fields.extraModels.map((m) => String(m).trim()).filter(Boolean);
+    const models = fields.extraModels.map((model) => String(model).trim()).filter(Boolean);
     if (models.length) provider.extraModels = [...new Set(models)];
   }
 
@@ -63,7 +63,7 @@ export function checkProvidersFile(raw: unknown): ProvidersFile {
   }
 
   const fallback = typeof fields.default === "string" ? fields.default.trim() : "";
-  if (fallback && !isBuiltinProvider(fallback) && !providers.some((p) => p.id === fallback)) {
+  if (fallback && !isBuiltinProvider(fallback) && !providers.some((provider) => provider.id === fallback)) {
     throw new ProvidersConfigError(`The default provider "${fallback}" isn't set up.`);
   }
 
@@ -86,16 +86,16 @@ export async function readProviders(): Promise<ProvidersFile> {
   try {
     // Read at once (it's small): every Claude node looks it up before it runs.
     text = readFileSync(file, "utf8");
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return { default: "", providers: [] };
-    throw new ProvidersConfigError(`Couldn't read ${path.basename(file)}: ${(err as Error).message}`);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { default: "", providers: [] };
+    throw new ProvidersConfigError(`Couldn't read ${path.basename(file)}: ${(error as Error).message}`);
   }
 
   let raw: unknown;
   try {
     raw = JSON.parse(text);
-  } catch (err) {
-    throw new ProvidersConfigError(`${path.basename(file)} isn't valid JSON: ${(err as Error).message}`);
+  } catch (error) {
+    throw new ProvidersConfigError(`${path.basename(file)} isn't valid JSON: ${(error as Error).message}`);
   }
 
   const value = checkProvidersFile(raw);
@@ -122,4 +122,4 @@ export function forgetProviders() {
 
 /** The built-in providers, as entries like the others. */
 export const builtinProviders = (): ProviderConfig[] =>
-  BUILTIN_PROVIDERS.map((id) => ({ id, kind: id, label: PROVIDER_KINDS.find((k) => k.kind === id)!.name }));
+  BUILTIN_PROVIDERS.map((id) => ({ id, kind: id, label: PROVIDER_KINDS.find((kind) => kind.kind === id)!.name }));

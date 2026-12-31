@@ -23,8 +23,8 @@ export function streamed<T>(
       };
       try {
         send({ type: "result", result: await work(controller.signal, send) });
-      } catch (err) {
-        send({ type: "error", message: hideSecrets(describeClaudeError(err)) });
+      } catch (error) {
+        send({ type: "error", message: hideSecrets(describeClaudeError(error)) });
       }
 
       try {

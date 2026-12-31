@@ -26,22 +26,27 @@
   label="To"
   placeholder="ann@example.com, bo@example.com"
   value={email.to}
-  onchange={(v) => set({ to: v })}
+  onchange={(value) => set({ to: value })}
 />
-<TextField id={inputId("subject")} label="Subject" value={email.subject} onchange={(v) => set({ subject: v })} />
+<TextField
+  id={inputId("subject")}
+  label="Subject"
+  value={email.subject}
+  onchange={(value) => set({ subject: value })}
+/>
 <TextareaField
   id={inputId("email-body")}
   label="Message"
   class="mono"
   rows={7}
   value={email.body}
-  onchange={(v) => set({ body: v })}
+  onchange={(value) => set({ body: value })}
 />
 <CheckField
   id={inputId("email-html")}
   label="The message is HTML"
   checked={email.html}
-  onchange={(v) => set({ html: v })}
+  onchange={(value) => set({ html: value })}
 />
 <PlaceholderHelp />
 <div class="row">
@@ -50,14 +55,14 @@
     label="From (optional)"
     placeholder="SMTP login"
     value={email.from}
-    onchange={(v) => set({ from: v })}
+    onchange={(value) => set({ from: value })}
   />
   <TextField
     id={inputId("smtp")}
     label="SMTP secret"
     class="mono"
     value={email.smtpSecret}
-    onchange={(v) => set({ smtpSecret: v })}
+    onchange={(value) => set({ smtpSecret: value })}
   />
 </div>
 <p class="hint">

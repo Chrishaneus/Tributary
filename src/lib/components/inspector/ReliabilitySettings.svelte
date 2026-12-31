@@ -23,7 +23,7 @@
     min="0"
     max={MAX_RETRIES}
     value={retries}
-    onchange={(v) => set({ retries: v })}
+    onchange={(value) => set({ retries: value })}
   />
   <NumberField
     id={fieldId(nodeId, "timeout")}
@@ -31,7 +31,7 @@
     min="0"
     max={MAX_TIMEOUT_SECONDS}
     value={timeoutSeconds}
-    onchange={(v) => set({ timeoutSeconds: v })}
+    onchange={(value) => set({ timeoutSeconds: value })}
   />
 </div>
 <p class="hint">Retries wait 1, 2, 4… seconds between attempts. A timeout of 0 means {noTimeoutMeans}.</p>

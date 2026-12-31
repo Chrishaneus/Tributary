@@ -12,19 +12,19 @@ import {
 } from "#lib/server/mcp/config-file.ts";
 import { loadServers } from "#lib/server/mcp/config.ts";
 
-let dir: string;
+let folder: string;
 let file: string;
 const fileContents = async () => JSON.parse(await readFile(file, "utf8"));
 
 beforeEach(async () => {
-  dir = await mkdtemp(path.join(os.tmpdir(), "mcp-settings-"));
-  file = path.join(dir, "nested", "mcp.json");
+  folder = await mkdtemp(path.join(os.tmpdir(), "mcp-settings-"));
+  file = path.join(folder, "nested", "mcp.json");
   process.env.MCP_CONFIG = file;
 });
 
 afterAll(async () => {
   delete process.env.MCP_CONFIG;
-  await rm(dir, { recursive: true, force: true });
+  await rm(folder, { recursive: true, force: true });
 });
 
 async function seed(raw: unknown) {

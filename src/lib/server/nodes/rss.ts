@@ -1,11 +1,11 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { MAX_FEED_ITEMS } from "#lib/common/validation/limits.ts";
 import { decodeEntities, htmlToText } from "#lib/server/nodes/html-text.ts";
-import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 
 const FETCH_TIMEOUT_MS = 30_000;
-const MAX_FEED_CHARS = 5_000_000;
-const MAX_SUMMARY_CHARS = 1000;
+const MAX_FEED_CHARACTERS = 5_000_000;
+const MAX_SUMMARY_CHARACTERS = 1000;
 
 export interface FeedItem {
   title: string;
@@ -29,7 +29,8 @@ function textOf(raw: string): string {
 /** Atom links: prefer rel="alternate" (the page), else the first link. */
 function atomLink(entry: string): string {
   const links = [...entry.matchAll(/<link\b([^>]*?)\/?>/gi)].map(([, attributes]) => attributes);
-  const pick = links.find((l) => /rel=["']alternate["']/i.test(l)) ?? links.find((l) => !/rel=/i.test(l)) ?? links[0];
+  const pick =
+    links.find((link) => /rel=["']alternate["']/i.test(link)) ?? links.find((link) => !/rel=/i.test(link)) ?? links[0];
   return decodeEntities(pick?.match(/href=["']([^"']+)["']/i)?.[1] ?? "");
 }
 
@@ -68,7 +69,7 @@ export function parseFeed(
           element(block, "updated") ||
           element(block, "dc:date"),
       ),
-      summary: summary.length > MAX_SUMMARY_CHARS ? `${summary.slice(0, MAX_SUMMARY_CHARS)}…` : summary,
+      summary: summary.length > MAX_SUMMARY_CHARACTERS ? `${summary.slice(0, MAX_SUMMARY_CHARACTERS)}…` : summary,
     };
   });
 
@@ -85,7 +86,7 @@ export async function readFeed({
   url: string;
   limit: number;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   if (!/^https?:\/\//i.test(url.trim())) {
     throw new Error(`The feed URL must start with http:// or https:// (got "${url}").`);
@@ -102,7 +103,7 @@ export async function readFeed({
   );
   if (!response.ok) throw new Error(`The feed answered ${response.status} ${response.statusText}.`);
 
-  const xml = (await response.text()).slice(0, MAX_FEED_CHARS);
+  const xml = (await response.text()).slice(0, MAX_FEED_CHARACTERS);
   const feed = parseFeed(xml, Math.min(Math.max(1, limit), MAX_FEED_ITEMS));
   return { text: JSON.stringify(feed.items, null, 2), meta: { feedTitle: feed.title, items: feed.items.length } };
 }

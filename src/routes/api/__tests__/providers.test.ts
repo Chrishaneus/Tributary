@@ -11,9 +11,9 @@ vi.mock("$app/env/private", () => env);
 
 const providers = await import("../providers/+server");
 const test = await import("../providers/test/+server");
-const { tempProviders } = await import("#lib/testing/providers.ts");
+const { temporaryProviders } = await import("#lib/testing/providers.ts");
 
-tempProviders();
+temporaryProviders();
 
 const request = (method: string, body: unknown, host = "localhost:3000") =>
   new Request(`http://${host}/api/providers`, {
@@ -22,7 +22,7 @@ const request = (method: string, body: unknown, host = "localhost:3000") =>
     body: JSON.stringify(body),
   });
 
-const call = (handler: unknown, request: Request) => (handler as (e: unknown) => Promise<Response>)({ request });
+const call = (handler: unknown, request: Request) => (handler as (event: unknown) => Promise<Response>)({ request });
 const ollama = {
   id: "ollama",
   kind: "openai",
@@ -38,7 +38,11 @@ describe("/api/providers", () => {
 
     const body = await response.json();
     expect(body.resolvedDefault).toBe("ollama");
-    expect(body.providers.map((p: { id: string }) => p.id)).toEqual(["anthropic", "claude-code", "ollama"]);
+    expect(body.providers.map((provider: { id: string }) => provider.id)).toEqual([
+      "anthropic",
+      "claude-code",
+      "ollama",
+    ]);
     expect(body.providers[2]).toMatchObject({ claude: false, features: { embeddings: true, webSearch: false } });
   });
 

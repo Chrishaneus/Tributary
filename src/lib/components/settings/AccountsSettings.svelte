@@ -40,7 +40,7 @@
     const tab = window.open("", "_blank");
     if (tab) tab.opener = null;
     busy[provider] = true;
-    const before = new Set(accounts.list.map((a) => a.key));
+    const before = new Set(accounts.list.map((account) => account.key));
     try {
       const { url } = await api.connectAccount(provider, withOptional);
       if (tab) {
@@ -52,18 +52,18 @@
       messages[provider] = { ok: true, text: "Finish signing in on the page that opened…" };
 
       for (let i = 0; i < 150 && !destroyed; i++) {
-        await new Promise((r) => setTimeout(r, 2000));
+        await new Promise((resolve) => setTimeout(resolve, 2000));
         await loadAccounts();
 
-        const added = accounts.list.find((a) => a.provider === provider && !before.has(a.key));
+        const added = accounts.list.find((account) => account.provider === provider && !before.has(account.key));
         if (added) {
           messages[provider] = { ok: true, text: `Connected ${added.name}.` };
           break;
         }
       }
-    } catch (err) {
+    } catch (error) {
       tab?.close();
-      messages[provider] = { ok: false, text: (err as Error).message };
+      messages[provider] = { ok: false, text: (error as Error).message };
     } finally {
       busy[provider] = false;
     }
@@ -93,7 +93,7 @@
   {:else}
     <ul class="account-providers">
       {#each accounts.providers as provider (provider.id)}
-        {@const connected = accounts.list.filter((a) => a.provider === provider.id)}
+        {@const connected = accounts.list.filter((account) => account.provider === provider.id)}
         {@const message = messages[provider.id]}
         <li>
           <div class="mcp-server-row">
@@ -142,7 +142,9 @@
                 {#if account.pages?.length}
                   <span class="hint">
                     Pages: {account.pages
-                      .map((p) => (p.instagram ? `${p.name} (Instagram @${p.instagram.username})` : p.name))
+                      .map((page) =>
+                        page.instagram ? `${page.name} (Instagram @${page.instagram.username})` : page.name,
+                      )
                       .join(", ")}
                   </span>
                 {/if}

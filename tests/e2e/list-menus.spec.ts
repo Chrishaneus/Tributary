@@ -7,7 +7,7 @@ let pageErrors: string[] = [];
 
 test.beforeEach(async ({ page }) => {
   pageErrors = [];
-  page.on("pageerror", (err) => pageErrors.push(err.message));
+  page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.goto("/");
   await expect(page.locator(".wf-node")).toHaveCount(3);
 });

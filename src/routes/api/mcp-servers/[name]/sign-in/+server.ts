@@ -5,7 +5,7 @@ import { mayChangeServers } from "#lib/server/mcp/config-file.ts";
 import { loadServers } from "#lib/server/mcp/config.ts";
 import { signOut, startSignIn } from "#lib/server/mcp/oauth.ts";
 import { refused } from "#lib/server/mcp/settings-responses.ts";
-import { netPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security/network-policy.ts";
 import type { RequestHandler } from "./$types";
 
 /**
@@ -25,14 +25,14 @@ export const POST: RequestHandler = async ({ params, request, url }) => {
       name: params.name,
       server,
       redirectUrl: `${url.origin}/api/mcp-oauth/callback`,
-      fetchFn: policedFetch(netPolicy()),
+      fetchFn: policedFetch(networkPolicy()),
     });
     if (!authorizationUrl) await disconnect(params.name);
 
     return json(authorizationUrl ? { authorizationUrl } : { signedIn: true });
-  } catch (err) {
+  } catch (error) {
     return json(
-      { message: `Couldn't start signing in to "${params.name}": ${(err as Error).message}` },
+      { message: `Couldn't start signing in to "${params.name}": ${(error as Error).message}` },
       { status: 502 },
     );
   }

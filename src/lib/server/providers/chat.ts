@@ -3,7 +3,7 @@
 // thinking summaries, refusal fallbacks) have no counterpart here.
 import type { ChatRequest, ChatReply } from "#lib/server/providers/types.ts";
 import { errorDetail, readReply } from "#lib/server/http-reply.ts";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import type { ProviderConfig } from "#lib/common/providers/types.ts";
 
 /** A provider's refusal of a request, with its HTTP status (404 for an unknown model, 503 when overloaded). */
@@ -21,7 +21,7 @@ export class ProviderError extends Error {
  * server on this machine or the local network (Ollama, LM Studio) is allowed even with HTTP_BLOCK_PRIVATE.
  * Cloud metadata addresses stay blocked.
  */
-export const PROVIDER_POLICY: NetPolicy = { blockPrivate: false, allowedHosts: [] };
+export const PROVIDER_POLICY: NetworkPolicy = { blockPrivate: false, allowedHosts: [] };
 
 /** Reads a server-sent events body, calling `onData` with each event's data. */
 export async function readEvents(response: Response, onData: (data: string) => void): Promise<void> {

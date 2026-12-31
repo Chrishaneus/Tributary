@@ -29,9 +29,9 @@ async function read(): Promise<void> {
 
     Object.assign(mcpServers, { list: servers, file, error, serving });
     readAt = Date.now();
-  } catch (err) {
+  } catch (error) {
     if (version === mcpServers.version) {
-      Object.assign(mcpServers, { list: [], error: (err as Error).message, serving: null });
+      Object.assign(mcpServers, { list: [], error: (error as Error).message, serving: null });
     }
   }
 }

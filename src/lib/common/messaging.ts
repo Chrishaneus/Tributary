@@ -30,7 +30,7 @@ export const VIBER_BROADCAST_LIMIT = 300;
 export const viberReceivers = (raw: string): string[] =>
   raw
     .split(/[\n,]/)
-    .map((r) => r.trim())
+    .map((recipient) => recipient.trim())
     .filter(Boolean);
 
 /** Messenger refuses longer text messages. */

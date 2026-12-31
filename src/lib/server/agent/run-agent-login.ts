@@ -89,7 +89,7 @@ export async function runAgentWithClaudeLogin({
     maxTurns: config.maxTurns,
     builtinTools: web,
     ...(tools.length ? { mcpServers: { [SERVER]: server } } : {}),
-    canUseTool: allowOnly([...web, ...tools.map((t) => PREFIX + t.definition.name)], context.policy),
+    canUseTool: allowOnly([...web, ...tools.map((tool) => PREFIX + tool.definition.name)], context.policy),
     signal: context.signal,
     onText: callbacks.onText,
     onToolUse: (name, input) => callbacks.onProgress(describeCall(name.replace(PREFIX, ""), input)),

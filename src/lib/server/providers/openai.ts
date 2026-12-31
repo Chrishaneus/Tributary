@@ -6,8 +6,8 @@ import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat
 import type { ChatReply, ChatRequest, ChatToolCall } from "#lib/server/providers/types.ts";
 import type { ProviderConfig } from "#lib/common/providers/types.ts";
 
-const base = (p: ProviderConfig) => (p.baseUrl ?? "").trim().replace(/\/+$/, "");
-const name = (p: ProviderConfig) => p.label || p.id;
+const base = (provider: ProviderConfig) => (provider.baseUrl ?? "").trim().replace(/\/+$/, "");
+const name = (provider: ProviderConfig) => provider.label || provider.id;
 
 function headers(provider: ProviderConfig): Record<string, string> {
   const key = provider.apiKeySecret ? requireSecret(provider.apiKeySecret, "API key") : "";
@@ -22,7 +22,7 @@ function strictable(schema: unknown): boolean {
   if (shape.type === "object" || shape.properties) {
     const props = Object.keys((shape.properties as object) ?? {});
     const required = (shape.required as string[]) ?? [];
-    if (shape.additionalProperties !== false || props.some((k) => !required.includes(k))) return false;
+    if (shape.additionalProperties !== false || props.some((name) => !required.includes(name))) return false;
   }
 
   return Object.values(shape).every((entry) => {
@@ -237,7 +237,7 @@ export async function listOpenAIModels(provider: ProviderConfig, signal: AbortSi
   if (!response.ok) throw await failure(response, name(provider));
 
   const data = (await response.json()) as { data?: { id: string }[] };
-  return (data.data ?? []).map((m) => m.id);
+  return (data.data ?? []).map((model) => model.id);
 }
 
 /** Names of models that don't chat. */

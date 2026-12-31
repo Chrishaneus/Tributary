@@ -13,7 +13,9 @@ describe("Sort node", () => {
 
   it("sorts by a field, descending, with missing values last and ties in their original order", () => {
     const issues = [{ id: 1, votes: 3 }, { id: 2 }, { id: 3, votes: 7 }, { id: 4, votes: 3 }];
-    expect(sort({ field: "votes", order: "desc" }, issues).map((i: { id: number }) => i.id)).toEqual([3, 1, 4, 2]);
+    expect(sort({ field: "votes", order: "desc" }, issues).map((issue: { id: number }) => issue.id)).toEqual([
+      3, 1, 4, 2,
+    ]);
   });
 
   it("sorts dates", () => {
@@ -53,24 +55,24 @@ describe("Aggregate node", () => {
     { customer: "cy", total: "n/a" },
   ];
 
-  const agg = (patch: Partial<AggregateConfig>) =>
+  const config = (patch: Partial<AggregateConfig>) =>
     aggregateItems({ operation: "count", field: "", groupBy: "", ...patch }, JSON.stringify(orders)).output;
 
   it("counts, sums, averages and finds the extremes, skipping values that aren't numbers", () => {
-    expect(agg({})).toBe("4");
-    expect(agg({ operation: "sum", field: "total" })).toBe("17.5");
-    expect(Number(agg({ operation: "average", field: "total" }))).toBeCloseTo(17.5 / 3);
-    expect(agg({ operation: "min", field: "total" })).toBe("2.5");
-    expect(agg({ operation: "max", field: "total" })).toBe("10");
+    expect(config({})).toBe("4");
+    expect(config({ operation: "sum", field: "total" })).toBe("17.5");
+    expect(Number(config({ operation: "average", field: "total" }))).toBeCloseTo(17.5 / 3);
+    expect(config({ operation: "min", field: "total" })).toBe("2.5");
+    expect(config({ operation: "max", field: "total" })).toBe("10");
   });
 
   it("lists distinct values", () => {
-    expect(JSON.parse(agg({ operation: "distinct", field: "customer" }))).toEqual(["ann", "bo", "cy"]);
+    expect(JSON.parse(config({ operation: "distinct", field: "customer" }))).toEqual(["ann", "bo", "cy"]);
   });
 
   it("groups by a field", () => {
-    expect(JSON.parse(agg({ groupBy: "customer" }))).toEqual({ ann: 2, bo: 1, cy: 1 });
-    expect(JSON.parse(agg({ operation: "sum", field: "total", groupBy: "customer" }))).toEqual({
+    expect(JSON.parse(config({ groupBy: "customer" }))).toEqual({ ann: 2, bo: 1, cy: 1 });
+    expect(JSON.parse(config({ operation: "sum", field: "total", groupBy: "customer" }))).toEqual({
       ann: 15,
       bo: 2.5,
       cy: null,

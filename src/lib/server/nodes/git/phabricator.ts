@@ -98,11 +98,11 @@ async function createRevision(request: GitRequest, { call, url }: Phabricator): 
     ...(repository ? [{ type: "repositoryPHID", value: repository }] : []),
   ];
 
-  const result = await call("differential.revision.edit", { transactions }).catch((err: Error) => {
-    if (!request.testPlan.trim() && /test plan/i.test(err.message)) {
-      throw new Error(`${err.message} Fill in the node's Test plan: this server requires one.`);
+  const result = await call("differential.revision.edit", { transactions }).catch((error: Error) => {
+    if (!request.testPlan.trim() && /test plan/i.test(error.message)) {
+      throw new Error(`${error.message} Fill in the node's Test plan: this server requires one.`);
     }
-    throw err;
+    throw error;
   });
 
   const id = (result.object as { id?: number } | undefined)?.id;

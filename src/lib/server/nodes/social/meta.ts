@@ -27,7 +27,7 @@ export async function metaPage(accountKey: string, pageId: string): Promise<Meta
   const pages = (account.extra?.pages as MetaPage[] | undefined) ?? [];
   if (!pageId) throw new Error("Choose the Page in the node's settings.");
 
-  const page = pages.find((p) => p.id === pageId);
+  const page = pages.find((page) => page.id === pageId);
   if (!page) {
     throw new Error(
       `${account.name} doesn't manage that Page any more, or it was added after connecting. Reconnect the account under Settings.`,

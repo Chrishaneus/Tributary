@@ -7,7 +7,7 @@ import type { RequestHandler } from "./$types";
 export const GET: RequestHandler = async ({ url }) => {
   try {
     return json(await listModelsFor(await resolveProvider(url.searchParams.get("provider") ?? "")));
-  } catch (err) {
-    return json({ message: (err as Error).message }, { status: 400 });
+  } catch (error) {
+    return json({ message: (error as Error).message }, { status: 400 });
   }
 };

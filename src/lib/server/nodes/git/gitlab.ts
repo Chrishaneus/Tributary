@@ -41,12 +41,12 @@ async function getFile(request: GitRequest, project: string, send: Send): Promis
 async function listIssues(project: string, send: Send): Promise<string> {
   const issues = json(await send({ method: "GET", path: `${project}/issues?state=opened&per_page=30` }));
   return out(
-    (issues as unknown as Record<string, unknown>[]).map((i) => ({
-      number: i.iid,
-      title: i.title,
-      url: i.web_url,
-      author: (i.author as { username?: string } | null)?.username,
-      labels: i.labels,
+    (issues as unknown as Record<string, unknown>[]).map((issue) => ({
+      number: issue.iid,
+      title: issue.title,
+      url: issue.web_url,
+      author: (issue.author as { username?: string } | null)?.username,
+      labels: issue.labels,
     })),
   );
 }
@@ -74,7 +74,7 @@ async function getMergeRequest(request: GitRequest, project: string, send: Send)
         diff: string;
       }[]) ?? []
     )
-      .map((c) => `--- ${c.new_path}\n${c.diff}`)
+      .map((change) => `--- ${change.new_path}\n${change.diff}`)
       .join("\n"),
   });
 }

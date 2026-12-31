@@ -15,7 +15,7 @@ async function expectNoViolations(page: Page, include?: string) {
     rule: violation.id,
     impact: violation.impact,
     help: violation.help,
-    nodes: violation.nodes.slice(0, 5).map((n) => ({ target: n.target.join(" "), summary: n.failureSummary })),
+    nodes: violation.nodes.slice(0, 5).map((node) => ({ target: node.target.join(" "), summary: node.failureSummary })),
   }));
 
   expect(report, JSON.stringify(report, null, 2)).toEqual([]);

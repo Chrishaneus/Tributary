@@ -20,7 +20,7 @@ export function secretName(what: string, name: string, at: Report): void {
 }
 
 /** Whether `value` is a whole number from `min` to `max`. */
-export const intInRange = (value: number, min: number, max = Infinity) =>
+export const wholeNumberInRange = (value: number, min: number, max = Infinity) =>
   Number.isInteger(value) && value >= min && value <= max;
 
 /** Whether `value` is a number from `min` to `max`. */

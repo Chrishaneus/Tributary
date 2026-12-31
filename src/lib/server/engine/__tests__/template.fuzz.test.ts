@@ -40,25 +40,27 @@ const piece = fc.oneof(
 );
 
 const text = fc.array(piece, { maxLength: 12 }).map((parts) => parts.join(""));
-const outputs = fc.record({ a: text, "b-2": text }).map((o) => new Map(Object.entries(o)) as Map<string, string>);
-const vars = fc.option(fc.record({ item: text, index: text }), { nil: undefined });
+const outputs = fc
+  .record({ a: text, "b-2": text })
+  .map((record) => new Map(Object.entries(record)) as Map<string, string>);
+const variables = fc.option(fc.record({ item: text, index: text }), { nil: undefined });
 
 const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
 
 describe("renderTemplate with random input", () => {
   it("never throws", () => {
     fc.assert(
-      fc.property(text, text, outputs, vars, (template, input, outs, itemVars) => {
-        renderTemplate({ template, input, outputs: outs, vars: itemVars });
+      fc.property(text, text, outputs, variables, (template, input, outputs, itemVariables) => {
+        renderTemplate({ template, input, outputs, variables: itemVariables });
       }),
     );
   });
 
   it("returns a template without placeholders unchanged", () => {
     fc.assert(
-      fc.property(fc.string(), text, outputs, (template, input, outs) => {
+      fc.property(fc.string(), text, outputs, (template, input, outputs) => {
         fc.pre(!template.includes("{{"));
-        expect(renderTemplate({ template, input, outputs: outs })).toBe(template);
+        expect(renderTemplate({ template, input, outputs })).toBe(template);
       }),
     );
   });
@@ -67,22 +69,22 @@ describe("renderTemplate with random input", () => {
     // `$&` and friends must not be read as replacement patterns, and placeholders inside the values
     // must not be filled in a second time.
     fc.assert(
-      fc.property(text, outputs, vars, (input, outs, itemVars) => {
+      fc.property(text, outputs, variables, (input, outputs, itemVariables) => {
         const rendered = renderTemplate({
           template: "<{{input}}|{{node.a}}|{{ node.b-2 }}>",
           input,
-          outputs: outs,
-          vars: itemVars,
+          outputs,
+          variables: itemVariables,
         });
-        expect(rendered).toBe(`<${input}|${outs.get("a")}|${outs.get("b-2")}>`);
+        expect(rendered).toBe(`<${input}|${outputs.get("a")}|${outputs.get("b-2")}>`);
       }),
     );
   });
 
   it("leaves {{secret.…}} as written", () => {
     fc.assert(
-      fc.property(text, text, outputs, (template, input, outs) => {
-        expect(renderTemplate({ template, input, outputs: outs })).not.toContain(SECRET);
+      fc.property(text, text, outputs, (template, input, outputs) => {
+        expect(renderTemplate({ template, input, outputs })).not.toContain(SECRET);
       }),
     );
   });
@@ -91,9 +93,9 @@ describe("renderTemplate with random input", () => {
 describe("renderTemplateWithSecrets with random input", () => {
   it("fills in a secret only where the template names it", () => {
     fc.assert(
-      fc.property(text, text, outputs, vars, (template, input, outs, itemVars) => {
+      fc.property(text, text, outputs, variables, (template, input, outputs, itemVariables) => {
         fc.pre(!template.includes("NOT_SET"));
-        const rendered = renderTemplateWithSecrets({ template, input, outputs: outs, vars: itemVars });
+        const rendered = renderTemplateWithSecrets({ template, input, outputs, variables: itemVariables });
         // Each secret in the result comes from a placeholder in the template itself. (Counting what the
         // template holds: the input and outputs hold no secret values, only placeholders.)
         const named = (template.match(/\{\{\s*secret\.FUZZ\s*\}\}/g) ?? []).length;
@@ -112,8 +114,8 @@ describe("renderTemplateWithSecrets with random input", () => {
             input,
             outputs: new Map(),
           });
-        } catch (err) {
-          message = (err as Error).message;
+        } catch (error) {
+          message = (error as Error).message;
         }
 
         expect(message).toMatch(/NOT_SET/);

@@ -91,11 +91,11 @@ describe("generating a workflow", () => {
     const result = await generateWorkflow({ description: "Post the newest item of my feed to Slack" }, signal());
     if (result.kind !== "workflow") throw new Error("expected a workflow");
 
-    expect(result.workflow.nodes.map((n) => n.id)).toEqual(["trigger", "feed", "post", "done"]);
+    expect(result.workflow.nodes.map((node) => node.id)).toEqual(["trigger", "feed", "post", "done"]);
 
     // Laid out left to right, with defaults filled in for settings the model left out.
-    const columns = result.workflow.nodes.map((n) => n.position.x);
-    expect(columns).toEqual([...columns].sort((a, b) => a - b));
+    const columns = result.workflow.nodes.map((node) => node.position.x);
+    expect(columns).toEqual([...columns].sort((first, second) => first - second));
     expect(new Set(columns).size).toBe(4);
     expect(result.workflow.nodes[1].data.config).toMatchObject({ url: "https://example.com/feed.xml", limit: 1 });
     expect(result).toMatchObject({
@@ -193,9 +193,9 @@ describe("generating a workflow", () => {
     const result = await generateWorkflow({ description: "Ask before posting", current }, signal());
     if (result.kind !== "workflow") throw new Error("expected a workflow");
 
-    expect(result.workflow.nodes.find((n) => n.id === "feed")?.position).toEqual({ x: 100, y: 7 });
+    expect(result.workflow.nodes.find((node) => node.id === "feed")?.position).toEqual({ x: 100, y: 7 });
     expect(result.workflow).not.toHaveProperty("schedule");
-    expect(result.review.some((r) => r.note.includes("without an Approval"))).toBe(false);
+    expect(result.review.some((note) => note.note.includes("without an Approval"))).toBe(false);
 
     // The model sees the workflow without its webhook token, positions or default settings.
     expect(asked[0].prompt).toContain("<current-workflow>");
@@ -224,7 +224,7 @@ describe("generating a workflow", () => {
 describe("workflows from MCP clients", async () => {
   const { createFromClient } = await import("#lib/server/generator/generate.ts");
   const saved: Workflow[] = [];
-  const save = async (w: Workflow) => (saved.push(w), w);
+  const save = async (workflow: Workflow) => (saved.push(workflow), workflow);
 
   it("saves a checked workflow, laid out and switched off", async () => {
     const result = await createFromClient(
@@ -242,7 +242,7 @@ describe("workflows from MCP clients", async () => {
     expect(saved[0].id).toMatch(/^wf-/);
     expect(saved[0]).not.toHaveProperty("schedule");
     expect(saved[0]).not.toHaveProperty("mcp");
-    expect(new Set(saved[0].nodes.map((n) => n.position.x)).size).toBe(4);
+    expect(new Set(saved[0].nodes.map((node) => node.position.x)).size).toBe(4);
   });
 
   it("returns the problems instead of saving a broken one", async () => {
@@ -287,8 +287,8 @@ describe("progress", () => {
       type: string;
       text: string;
     }[] = [];
-    await generateWorkflow({ description: "feed to slack please" }, signal(), (e) => events.push(e));
-    expect(events.filter((e) => e.type === "status").map((e) => e.text)).toEqual([
+    await generateWorkflow({ description: "feed to slack please" }, signal(), (event) => events.push(event));
+    expect(events.filter((event) => event.type === "status").map((event) => event.text)).toEqual([
       "Asking the model…",
       "Asking the model to fix 1 problem (round 1 of 2)…",
     ]);
@@ -299,7 +299,7 @@ describe("progress", () => {
       (await response.text())
         .trim()
         .split("\n")
-        .map((l) => JSON.parse(l));
+        .map((line) => JSON.parse(line));
 
     const ok = streamed(new Request("http://localhost/x"), async (_signal, emit) => {
       emit({ type: "status", text: "Working" });

@@ -36,7 +36,9 @@ export async function keepRun(recorder: ReturnType<typeof createRunRecorder>): P
   const { workflowId, workflowName } = recorder.record;
   if (!(await getWorkflow(workflowId).catch(() => null))) return;
 
-  await recorder.save().catch((err) => console.error(`Couldn't save the run of "${workflowName}" to history:`, err));
+  await recorder
+    .save()
+    .catch((error) => console.error(`Couldn't save the run of "${workflowName}" to history:`, error));
 }
 
 /** Runs a saved workflow to its end without streaming, and adds the run to its history. */

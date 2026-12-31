@@ -90,8 +90,8 @@ export class DraftStore {
   list(): Draft[] {
     return this.#keys()
       .map((key) => this.get(key.slice(PREFIX.length)))
-      .filter((d): d is Draft => d !== undefined)
-      .sort((a, b) => b.savedAt - a.savedAt);
+      .filter((draft): draft is Draft => draft !== undefined)
+      .sort((first, second) => second.savedAt - first.savedAt);
   }
 
   /** Deletes drafts older than DRAFT_MAX_AGE_MS. */
@@ -126,7 +126,9 @@ export class DraftStore {
 function stableJson(value: unknown): string {
   return JSON.stringify(value, (_key, inner: unknown) =>
     inner && typeof inner === "object" && !Array.isArray(inner)
-      ? Object.fromEntries(Object.entries(inner as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
+      ? Object.fromEntries(
+          Object.entries(inner as Record<string, unknown>).sort(([first], [second]) => first.localeCompare(second)),
+        )
       : inner,
   );
 }
@@ -147,7 +149,7 @@ export function pendingDrafts(store: DraftStore, saved: Workflow[], skipId?: str
   return store.list().filter((draft) => {
     if (draft.workflow.id === skipId) return false;
 
-    const copy = saved.find((w) => w.id === draft.workflow.id);
+    const copy = saved.find((workflow) => workflow.id === draft.workflow.id);
     if (copy && sameContent(copy, draft.workflow)) {
       store.remove(draft.workflow.id);
       return false;
@@ -159,7 +161,7 @@ export function pendingDrafts(store: DraftStore, saved: Workflow[], skipId?: str
 
 /** True when the workflow was saved (here or in another tab) after the draft's changes started. */
 export function savedSinceDraft(draft: Draft, saved: Workflow[]): boolean {
-  const copy = saved.find((w) => w.id === draft.workflow.id);
+  const copy = saved.find((workflow) => workflow.id === draft.workflow.id);
   return copy !== undefined && copy.updatedAt !== draft.baseUpdatedAt;
 }
 

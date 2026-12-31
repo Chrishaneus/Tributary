@@ -146,7 +146,7 @@ export const api = {
    * Generates a workflow (or a change to `current`) from a description, or the model's questions, passing
    * on its progress as it happens.
    */
-  generateWorkflow: (body: GenerateRequest, signal?: AbortSignal, onEvent: (e: GenerateEvent) => void = () => {}) =>
+  generateWorkflow: (body: GenerateRequest, signal?: AbortSignal, onEvent: (event: GenerateEvent) => void = () => {}) =>
     streamedPost<GenerateResult>({ url: "/api/generate", body, signal, onEvent }),
   /** A plain-language summary of a workflow, passed on as it's written. */
   explainWorkflow: (
@@ -156,7 +156,7 @@ export const api = {
       model: string;
     },
     signal?: AbortSignal,
-    onEvent: (e: GenerateEvent) => void = () => {},
+    onEvent: (event: GenerateEvent) => void = () => {},
   ) => streamedPost<{ text: string }>({ url: "/api/generate/explain", body, signal, onEvent }),
   /** Instructions for writing a workflow, to paste into any LLM chat. */
   workflowFormat: async () => (await request("GET", "/api/workflow-format")).text(),

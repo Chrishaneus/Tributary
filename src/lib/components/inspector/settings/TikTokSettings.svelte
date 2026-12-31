@@ -35,14 +35,14 @@
   class="mono"
   placeholder="https://…/video.mp4"
   value={config.videoUrl}
-  onchange={(v) => set({ videoUrl: v })}
+  onchange={(value) => set({ videoUrl: value })}
 />
 <TextareaField
   id={inputId("tt-title")}
   label="Caption"
   rows={3}
   value={config.title}
-  onchange={(v) => set({ title: v })}
+  onchange={(value) => set({ title: value })}
 />
 <div class="field">
   <Label for={inputId("tt-privacy")}>Who can see it</Label>
@@ -55,14 +55,14 @@
       { value: "FOLLOWER_OF_CREATOR", label: "Followers" },
       { value: "PUBLIC_TO_EVERYONE", label: "Everyone" },
     ]}
-    onchange={(v) => set({ privacy: v })}
+    onchange={(value) => set({ privacy: value })}
   />
 </div>
 <CheckField
   id={inputId("tt-comments")}
   label="Turn comments off"
   checked={config.disableComment}
-  onchange={(v) => set({ disableComment: v })}
+  onchange={(value) => set({ disableComment: value })}
 />
 <PlaceholderHelp />
 <p class="hint">

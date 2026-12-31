@@ -70,7 +70,7 @@ export class Documents {
   }
 
   find(id: string): Workflow | undefined {
-    return this.#saved.find((w) => w.id === id);
+    return this.#saved.find((workflow) => workflow.id === id);
   }
 
   /** Opens a saved workflow. A newer draft of it, if there is one, is offered in the bar. */
@@ -98,8 +98,8 @@ export class Documents {
       const workflow = await api.importWorkflow(await readJsonFile(file));
       await this.#load({ ...workflow, id: newWorkflowId() });
       this.#flash(`Imported "${workflow.name}". Save to keep it.`);
-    } catch (err) {
-      this.#flash(`Import failed: ${(err as Error).message}`);
+    } catch (error) {
+      this.#flash(`Import failed: ${(error as Error).message}`);
     }
   }
 
@@ -150,7 +150,7 @@ export class Documents {
     const sent = this.#unsaved.snapshot();
     try {
       const result = await api.saveWorkflow(this.#workflow.current());
-      this.#saved = [result, ...this.#saved.filter((w) => w.id !== result.id)];
+      this.#saved = [result, ...this.#saved.filter((workflow) => workflow.id !== result.id)];
       // Another workflow may have been opened, or this one edited, while it was being saved.
       if (this.#isOpen(result)) {
         this.#unsaved.markSaved(sent);
@@ -159,8 +159,8 @@ export class Documents {
       }
 
       this.#flash("Saved");
-    } catch (err) {
-      this.#flash(`Save failed: ${(err as Error).message}`);
+    } catch (error) {
+      this.#flash(`Save failed: ${(error as Error).message}`);
     }
   }
 
@@ -170,12 +170,12 @@ export class Documents {
 
     try {
       await api.deleteWorkflow(workflow.id);
-    } catch (err) {
-      this.#flash(`Couldn't delete "${workflow.name}": ${(err as Error).message}`);
+    } catch (error) {
+      this.#flash(`Couldn't delete "${workflow.name}": ${(error as Error).message}`);
       return;
     }
 
-    this.#saved = this.#saved.filter((w) => w.id !== workflow.id);
+    this.#saved = this.#saved.filter((savedWorkflow) => savedWorkflow.id !== workflow.id);
     this.drafts.discard(workflow.id);
   }
 
@@ -191,10 +191,12 @@ export class Documents {
         this.drafts.fileTouched(updatedAt);
       }
 
-      this.#saved = this.#saved.map((w) => (w.id === id ? { ...w, webhook: webhook ?? undefined, updatedAt } : w));
+      this.#saved = this.#saved.map((workflow) =>
+        workflow.id === id ? { ...workflow, webhook: webhook ?? undefined, updatedAt } : workflow,
+      );
       this.#flash(enabled ? "Webhook on. Anyone with the URL and token can run this workflow." : "Webhook off");
-    } catch (err) {
-      this.#flash(`Couldn't change the webhook: ${(err as Error).message}`);
+    } catch (error) {
+      this.#flash(`Couldn't change the webhook: ${(error as Error).message}`);
     }
   }
 

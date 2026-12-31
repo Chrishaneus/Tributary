@@ -12,16 +12,16 @@ const PASSWORD = "smoke-test-password";
 const URL = `http://127.0.0.1:${PORT}`;
 
 /**
- * @param {string} cmd
+ * @param {string} command
  * @param {string[]} args
  * @param {import("node:child_process").SpawnSyncOptions} [options]
  */
-const run = (cmd, args, options) => spawnSync(cmd, args, { stdio: "inherit", ...options });
+const run = (command, args, options) => spawnSync(command, args, { stdio: "inherit", ...options });
 /**
- * @param {string} cmd
+ * @param {string} command
  * @param {string[]} args
  */
-const quiet = (cmd, args) => spawnSync(cmd, args, { stdio: "ignore" });
+const quiet = (command, args) => spawnSync(command, args, { stdio: "ignore" });
 
 function cleanUp() {
   quiet("docker", ["rm", "-f", CONTAINER]);
@@ -36,7 +36,7 @@ async function waitForApp() {
     } catch {
       // Not listening yet.
     }
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
   }
 
   throw new Error(`The container didn't answer at ${URL} within 60 seconds.`);
@@ -75,8 +75,8 @@ try {
         DOCKER_SMOKE_PORT: PORT,
       },
     }).status ?? 1;
-} catch (err) {
-  console.error(err instanceof Error ? err.message : err);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
 } finally {
   if (status !== 0) run("docker", ["logs", "--tail", "50", CONTAINER]);
   cleanUp();

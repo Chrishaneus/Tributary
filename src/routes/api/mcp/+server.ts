@@ -12,12 +12,12 @@ import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
 export const GET: RequestHandler = async () => {
   try {
     return json({ file: configPath(), servers: await listServers(), serving: Boolean(MCP_TOKEN) });
-  } catch (err) {
+  } catch (error) {
     return json({
       file: configPath(),
       servers: [],
       serving: Boolean(MCP_TOKEN),
-      error: hideSecrets((err as Error).message),
+      error: hideSecrets((error as Error).message),
     });
   }
 };

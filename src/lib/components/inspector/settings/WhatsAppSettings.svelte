@@ -22,7 +22,7 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<TextField id={inputId("wa-to")} label="To" class="mono" value={config.to} onchange={(v) => set({ to: v })} />
+<TextField id={inputId("wa-to")} label="To" class="mono" value={config.to} onchange={(value) => set({ to: value })} />
 <div class="field">
   <Label for={inputId("wa-mode")}>Message</Label>
   <Choice
@@ -32,11 +32,17 @@
       { value: "text", label: "Text" },
       { value: "template", label: "Template" },
     ]}
-    onchange={(v) => set({ mode: v })}
+    onchange={(value) => set({ mode: value })}
   />
 </div>
 {#if config.mode === "text"}
-  <TextareaField id={inputId("wa-text")} label="Text" rows={5} value={config.text} onchange={(v) => set({ text: v })} />
+  <TextareaField
+    id={inputId("wa-text")}
+    label="Text"
+    rows={5}
+    value={config.text}
+    onchange={(value) => set({ text: value })}
+  />
   <p class="hint">
     Text only reaches people who wrote to this number in the last 24 hours. Later, WhatsApp may accept the message and
     then fail to deliver it; use a template to start a conversation.
@@ -48,7 +54,7 @@
       label="Template name"
       class="mono"
       value={config.template}
-      onchange={(v) => set({ template: v })}
+      onchange={(value) => set({ template: value })}
     />
     <TextField
       id={inputId("wa-lang")}
@@ -56,7 +62,7 @@
       class="mono"
       fieldStyle="flex: 0 0 96px"
       value={config.language}
-      onchange={(v) => set({ language: v })}
+      onchange={(value) => set({ language: value })}
     />
   </div>
   <TextareaField
@@ -64,7 +70,7 @@
     label="Values (one per line)"
     rows={3}
     value={config.params}
-    onchange={(v) => set({ params: v })}
+    onchange={(value) => set({ params: value })}
   />
   <p class="hint">
     The template must be approved in WhatsApp Manager. Each line fills the next placeholder in its body:
@@ -78,14 +84,14 @@
     label="Phone number id"
     class="mono"
     value={config.phoneNumberId}
-    onchange={(v) => set({ phoneNumberId: v })}
+    onchange={(value) => set({ phoneNumberId: value })}
   />
   <TextField
     id={inputId("wa-token")}
     label="Access token secret"
     class="mono"
     value={config.tokenSecret}
-    onchange={(v) => set({ tokenSecret: v })}
+    onchange={(value) => set({ tokenSecret: value })}
   />
 </div>
 <p class="hint">

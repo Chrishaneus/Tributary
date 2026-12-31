@@ -1,4 +1,4 @@
-import type { ItemVars } from "#lib/server/engine/template.ts";
+import type { ItemVariables } from "#lib/server/engine/template.ts";
 import type { NodeInput, NodeResult, RunContext } from "#lib/server/engine/types.ts";
 import type { NodeConfigMap, NodeKind, WorkflowNode } from "#lib/common/types.ts";
 
@@ -12,7 +12,7 @@ export interface NodeRun {
   outputs: Map<string, string>;
   context: RunContext;
   signal: AbortSignal;
-  vars?: ItemVars;
+  variables?: ItemVariables;
   /** Fills in a setting's placeholders. */
   fill: (text: string) => string;
 }

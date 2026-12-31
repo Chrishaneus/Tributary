@@ -19,7 +19,7 @@ export const PROVIDER_KINDS: {
   { kind: "gemini", name: "Google Gemini" },
 ];
 
-export const kindName = (kind: ProviderKind) => PROVIDER_KINDS.find((k) => k.kind === kind)?.name ?? kind;
+export const kindName = (kind: ProviderKind) => PROVIDER_KINDS.find((entry) => entry.kind === kind)?.name ?? kind;
 
 /** Whether a kind runs Claude through the Messages API, so the node's Claude settings apply. */
 export const isClaudeKind = (kind: ProviderKind) => kind !== "openai" && kind !== "gemini";

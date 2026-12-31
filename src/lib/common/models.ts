@@ -67,9 +67,12 @@ const LINES = ["opus", "sonnet", "haiku", "fable", "mythos"];
  * first), else the first model on offer that isn't being retired.
  */
 export function suggestReplacement(id: string, models: ModelOption[]): ModelOption | undefined {
-  const current = models.filter((m) => !m.deprecated && m.id !== id);
-  const line = models.find((m) => m.id === id)?.line ?? LINES.find((l) => id.includes(l));
-  return current.find((m) => line && (m.line ?? LINES.find((l) => m.id.includes(l))) === line) ?? current[0];
+  const current = models.filter((model) => !model.deprecated && model.id !== id);
+  const line = models.find((model) => model.id === id)?.line ?? LINES.find((line) => id.includes(line));
+  return (
+    current.find((model) => line && (model.line ?? LINES.find((line) => model.id.includes(line))) === line) ??
+    current[0]
+  );
 }
 
 /**
@@ -87,7 +90,7 @@ export function effortOptions(
   const options: {
     value: Effort;
     label: string;
-  }[] = offered.map((e) => ({ value: e, label: e }));
+  }[] = offered.map((level) => ({ value: level, label: level }));
   if (!offered.includes(current)) options.push({ value: current, label: `${current} (not supported)` });
 
   return options;

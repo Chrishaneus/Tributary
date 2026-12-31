@@ -29,7 +29,7 @@
     <Checkbox
       id="mcp-enabled"
       checked={mcp?.enabled ?? false}
-      onCheckedChange={(v) => (mcp = { enabled: v === true })}
+      onCheckedChange={(value) => (mcp = { enabled: value === true })}
     />
     <Label for="mcp-enabled">Offer to MCP clients</Label>
   </div>

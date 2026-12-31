@@ -23,12 +23,12 @@
   label="Field"
   placeholder="items.0.title"
   value={pick.path}
-  onchange={(v) => set({ path: v })}
+  onchange={(value) => set({ path: value })}
 />
 <CheckField
   id={inputId("pretty")}
   label="Indent objects and lists"
   checked={pick.pretty}
-  onchange={(v) => set({ pretty: v })}
+  onchange={(value) => set({ pretty: value })}
 />
 <p class="hint">Use dots for nested fields and numbers for list positions. Leave empty to keep the whole value.</p>

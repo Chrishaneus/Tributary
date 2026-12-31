@@ -22,7 +22,7 @@ export function checkCondition(
 
   if (!config.value) at("warning", "The value to compare against is empty.");
 
-  if (!workflow.edges.some((e) => e.source === node.id)) {
+  if (!workflow.edges.some((edge) => edge.source === node.id)) {
     at(
       "warning",
       node.data.kind === "condition" ? "Neither branch is connected." : "The output isn't connected to anything.",

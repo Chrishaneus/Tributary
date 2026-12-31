@@ -41,7 +41,7 @@ describe("Instagram node", () => {
     expect(JSON.parse(result.text)).toEqual({ id: "m1", url: "https://www.instagram.com/p/abc/" });
     expect(net.calls[0].form).toEqual({ image_url: "https://cdn.example.com/a.jpg", caption: "Hello #tributary" });
     expect(net.calls[2].form).toEqual({ creation_id: "cont1" });
-    expect(net.calls.every((c) => c.headers.authorization === "Bearer page-token-1")).toBe(true);
+    expect(net.calls.every((call) => call.headers.authorization === "Bearer page-token-1")).toBe(true);
   });
 
   it("waits while a reel is processed, then publishes it", async () => {
@@ -59,7 +59,7 @@ describe("Instagram node", () => {
       video_url: "https://cdn.example.com/v.mp4",
       caption: "c",
     });
-    expect(net.calls.filter((c) => c.url.includes("/cont2?"))).toHaveLength(3);
+    expect(net.calls.filter((call) => call.url.includes("/cont2?"))).toHaveLength(3);
   });
 
   it("doesn't publish when processing fails or takes too long", async () => {
@@ -71,7 +71,7 @@ describe("Instagram node", () => {
     );
     net.routes["GET https://graph.facebook.com/v27.0/cont3"] = () => reply({ status_code: "IN_PROGRESS" });
     await expect(run({ account }, { mediaUrl: "https://cdn.example.com/a.jpg" })).rejects.toThrow("still processing");
-    expect(net.calls.some((c) => c.url.includes("media_publish"))).toBe(false);
+    expect(net.calls.some((call) => call.url.includes("media_publish"))).toBe(false);
   });
 
   it("reads a post's comments", async () => {

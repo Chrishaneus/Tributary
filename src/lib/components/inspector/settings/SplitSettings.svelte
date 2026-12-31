@@ -30,7 +30,7 @@
         { value: "separator", label: "on a separator" },
         { value: "json", label: "from a JSON list" },
       ]}
-      onchange={(v) => set({ mode: v })}
+      onchange={(value) => set({ mode: value })}
     />
   </div>
   {#if split.mode === "separator"}
@@ -39,7 +39,7 @@
       label="Separator"
       fieldStyle="flex: 0 0 110px"
       value={split.separator}
-      onchange={(v) => set({ separator: v })}
+      onchange={(value) => set({ separator: value })}
     />
   {/if}
 </div>

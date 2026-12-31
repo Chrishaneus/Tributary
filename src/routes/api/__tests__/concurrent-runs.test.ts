@@ -25,16 +25,16 @@ vi.mock("$app/env/private", () => ({
   DEFAULT_CLAUDE_MODEL: "claude-opus-5-5",
 }));
 
-let tempFolder: string;
+let temporaryFolder: string;
 beforeAll(async () => {
-  tempFolder = await mkdtemp(path.join(tmpdir(), "concurrent-runs-"));
-  process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
-  process.env.RUNS_DIR = path.join(tempFolder, "runs");
+  temporaryFolder = await mkdtemp(path.join(tmpdir(), "concurrent-runs-"));
+  process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
+  process.env.RUNS_DIR = path.join(temporaryFolder, "runs");
 });
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  await rm(tempFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, { recursive: true, force: true });
 });
 
 function node<K extends NodeKind>(id: string, kind: K, config: Record<string, unknown> = {}): WorkflowNode {
@@ -71,7 +71,7 @@ async function runFromEditor(workflow: Workflow, input: string): Promise<RunEven
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ workflow, input }),
   });
-  const response = await (run.POST as unknown as (e: unknown) => Promise<Response>)({ request });
+  const response = await (run.POST as unknown as (event: unknown) => Promise<Response>)({ request });
   return (await response.text())
     .split("\n")
     .filter(Boolean)
@@ -85,10 +85,10 @@ async function readWhile(workflowId: string, done: () => boolean): Promise<Error
     try {
       for (const summary of await listRuns(workflowId)) await getRun(workflowId, summary.id);
       await getWorkflow(workflowId);
-    } catch (err) {
-      errors.push(err as Error);
+    } catch (error) {
+      errors.push(error as Error);
     }
-    await new Promise((r) => setImmediate(r));
+    await new Promise((resolve) => setImmediate(resolve));
   }
 
   return errors;
@@ -123,7 +123,7 @@ describe("concurrent runs", () => {
     const runs = await listRuns(workflow.id);
     expect(runs).toHaveLength(count);
 
-    const inputs = await Promise.all(runs.map(async (r) => (await getRun(workflow.id, r.id))!.input));
+    const inputs = await Promise.all(runs.map(async (run) => (await getRun(workflow.id, run.id))!.input));
     expect(inputs.sort()).toEqual(Array.from({ length: count }, (_, i) => `input-${i}`).sort());
 
     // Each record holds its own run's output, not another's.
@@ -154,7 +154,7 @@ describe("concurrent runs", () => {
     const saving = (async () => {
       for (let i = 0; !finished; i++) {
         await saveWorkflow({ ...workflow, description: `edit ${i} `.repeat(i % 50) });
-        await new Promise((r) => setImmediate(r));
+        await new Promise((resolve) => setImmediate(resolve));
       }
     })();
 
@@ -168,8 +168,8 @@ describe("concurrent runs", () => {
     expect(await reading).toEqual([]);
     const runs = await listRuns(workflow.id);
     expect(runs).toHaveLength(20);
-    expect(runs.filter((r) => r.trigger === "schedule")).toHaveLength(10);
-    expect(runs.every((r) => r.ok)).toBe(true);
+    expect(runs.filter((run) => run.trigger === "schedule")).toHaveLength(10);
+    expect(runs.every((run) => run.ok)).toBe(true);
     expect((await getWorkflow(workflow.id))?.id).toBe(workflow.id);
     await expectHistoryFilesWhole(workflow.id);
   });

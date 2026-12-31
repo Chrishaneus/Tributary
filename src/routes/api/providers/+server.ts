@@ -10,8 +10,8 @@ import type { RequestHandler } from "./$types";
 export const GET: RequestHandler = async () => {
   try {
     return json(await providerSummaries());
-  } catch (err) {
-    return json({ message: (err as Error).message }, { status: 500 });
+  } catch (error) {
+    return json({ message: (error as Error).message }, { status: 500 });
   }
 };
 
@@ -24,7 +24,7 @@ export const PUT: RequestHandler = async ({ request }) => {
     await writeProviders(body);
     forgetModelLists();
     return json(await providerSummaries());
-  } catch (err) {
-    return json({ message: (err as Error).message }, { status: err instanceof ProvidersConfigError ? 400 : 500 });
+  } catch (error) {
+    return json({ message: (error as Error).message }, { status: error instanceof ProvidersConfigError ? 400 : 500 });
   }
 };

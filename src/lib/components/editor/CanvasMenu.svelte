@@ -19,7 +19,7 @@
     onclose();
     Promise.resolve()
       .then(action)
-      .catch((err: unknown) => onerror((err as Error).message ?? String(err)));
+      .catch((error: unknown) => onerror((error as Error).message ?? String(error)));
   }
 </script>
 

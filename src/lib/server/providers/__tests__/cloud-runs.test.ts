@@ -27,9 +27,9 @@ vi.mock("#lib/server/providers/claude-clients.ts", async (original) => ({
 
 const { runClaude } = await import("#lib/server/claude/client.ts");
 const { runAgent } = await import("#lib/server/agent/run-agent.ts");
-const { tempProviders } = await import("#lib/testing/providers.ts");
+const { temporaryProviders } = await import("#lib/testing/providers.ts");
 
-const save = tempProviders();
+const save = temporaryProviders();
 const usage = { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
 const answer = (model: string, text = "hi") => ({
   model,

@@ -2,7 +2,7 @@ import type { AccountProvider } from "#lib/common/types.ts";
 import { PROVIDERS } from "#lib/server/accounts/providers.ts";
 import { accessToken } from "#lib/server/accounts/connect.ts";
 import type { StoredAccount } from "#lib/server/accounts/store.ts";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 
 const STARTS_WITH_VOWEL_SOUND = /^(X\b|[AEIOU])/;
 
@@ -18,7 +18,7 @@ export async function accountFor({
 }: {
   key: string;
   provider: AccountProvider;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
   signal: AbortSignal;
 }): Promise<{
   account: StoredAccount;

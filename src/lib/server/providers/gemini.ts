@@ -7,7 +7,7 @@ import type { ChatReply, ChatRequest, ChatToolCall } from "#lib/server/providers
 import type { ProviderConfig } from "#lib/common/providers/types.ts";
 
 const API = "https://generativelanguage.googleapis.com/v1beta";
-const name = (p: ProviderConfig) => p.label || p.id;
+const name = (provider: ProviderConfig) => provider.label || provider.id;
 const modelPath = (model: string) => `models/${encodeURIComponent(model.replace(/^models\//, ""))}`;
 
 function headers(provider: ProviderConfig): Record<string, string> {
@@ -39,7 +39,7 @@ function contentsFor(request: ChatRequest): unknown[] {
           role: "model",
           parts: [
             ...(message.text ? [{ text: message.text }] : []),
-            ...message.toolCalls.map((c) => ({ functionCall: { id: c.id, name: c.name, args: c.input } })),
+            ...message.toolCalls.map((call) => ({ functionCall: { id: call.id, name: call.name, args: call.input } })),
           ],
         }
       );
@@ -165,7 +165,7 @@ async function readReply({
   }
 
   const toolCalls: ChatToolCall[] = parts
-    .filter((p) => p.functionCall)
+    .filter((part) => part.functionCall)
     .map((part, i) => ({
       // Older models give no call id; the reply then matches by name.
       id: part.functionCall!.id ?? `gemini_${i}`,
@@ -266,7 +266,7 @@ export async function embedGemini({
     if (!response.ok) throw await failure(response, name(provider));
 
     const data = (await response.json()) as { embeddings?: { values: number[] }[] };
-    vectors.push(...(data.embeddings ?? []).map((e) => e.values));
+    vectors.push(...(data.embeddings ?? []).map((embedding) => embedding.values));
   }
 
   return { vectors, tokens: 0 };

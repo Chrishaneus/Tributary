@@ -14,7 +14,7 @@ export function keepPerWorkflow(): number {
 }
 
 /** Longer node outputs are cut in the stored record to keep history files small. */
-const MAX_STORED_OUTPUT_CHARS = 50_000;
+const MAX_STORED_OUTPUT_CHARACTERS = 50_000;
 
 const VALID_ID = /^[\w-]{1,80}$/;
 
@@ -23,7 +23,9 @@ function checkId(workflowId: string): void {
 }
 
 const clip = (text: string) =>
-  text.length > MAX_STORED_OUTPUT_CHARS ? `${text.slice(0, MAX_STORED_OUTPUT_CHARS)}\n… (cut for history)` : text;
+  text.length > MAX_STORED_OUTPUT_CHARACTERS
+    ? `${text.slice(0, MAX_STORED_OUTPUT_CHARACTERS)}\n… (cut for history)`
+    : text;
 
 /**
  * Builds a run record from the events of a run. Feed it every event, then call save() once the run ends.
@@ -83,7 +85,7 @@ export function createRunRecorder(workflow: Workflow, input: string, trigger: Ru
         case "run-end":
           record.ok = event.ok;
           record.error = event.error;
-          record.outputs = Object.fromEntries(Object.entries(event.outputs).map(([k, v]) => [k, clip(v)]));
+          record.outputs = Object.fromEntries(Object.entries(event.outputs).map(([key, value]) => [key, clip(value)]));
           record.finishedAt = new Date().toISOString();
           break;
       }
@@ -105,9 +107,9 @@ export async function saveRun(record: RunRecord): Promise<void> {
          (SELECT id FROM runs WHERE workflow_id = ? ORDER BY started_at DESC, id DESC LIMIT ?)`,
     ).run(record.workflowId, record.workflowId, keepPerWorkflow());
     db.exec("COMMIT");
-  } catch (err) {
+  } catch (error) {
     db.exec("ROLLBACK");
-    throw err;
+    throw error;
   }
 }
 

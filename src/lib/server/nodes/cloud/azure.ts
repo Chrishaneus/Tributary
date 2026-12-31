@@ -11,7 +11,7 @@ import {
   sortEntries,
   type ListEntry,
 } from "#lib/server/nodes/cloud/common.ts";
-import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import type { AzureConfig } from "#lib/common/types.ts";
 
 /** The Blob Storage REST version the calls use. */
@@ -79,15 +79,15 @@ export function sharedKeyAuthorization({
   const header = (name: string) => headers[name] ?? "";
   const length = header("content-length") === "0" ? "" : header("content-length");
   const msHeaders = Object.keys(headers)
-    .filter((k) => k.startsWith("x-ms-"))
+    .filter((name) => name.startsWith("x-ms-"))
     .sort()
-    .map((k) => `${k}:${headers[k].trim()}\n`)
+    .map((name) => `${name}:${headers[name].trim()}\n`)
     .join("");
 
-  const params = [...new Set([...url.searchParams.keys()].map((k) => k.toLowerCase()))].sort();
+  const params = [...new Set([...url.searchParams.keys()].map((name) => name.toLowerCase()))].sort();
   const resource =
     `/${account.name}${url.pathname}` +
-    params.map((k) => `\n${k}:${url.searchParams.getAll(k).sort().join(",")}`).join("");
+    params.map((name) => `\n${name}:${url.searchParams.getAll(name).sort().join(",")}`).join("");
   const toSign = [
     method,
     header("content-encoding"),
@@ -151,7 +151,7 @@ interface BlobRequest {
   headers?: Record<string, string>;
   body?: string;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }
 
 /** Sends a Blob Storage request, signed with the account key or carrying the SAS token. */
@@ -197,8 +197,8 @@ export function serviceBusToken({
 }): string {
   const encodedResource = encodeURIComponent(resource.toLowerCase());
   const expiry = Math.floor(now / 1000) + SAS_SECONDS;
-  const sig = createHmac("sha256", key).update(`${encodedResource}\n${expiry}`, "utf8").digest("base64");
-  return `SharedAccessSignature sr=${encodedResource}&sig=${encodeURIComponent(sig)}&se=${expiry}&skn=${encodeURIComponent(keyName)}`;
+  const itemSignal = createHmac("sha256", key).update(`${encodedResource}\n${expiry}`, "utf8").digest("base64");
+  return `SharedAccessSignature sr=${encodedResource}&sig=${encodeURIComponent(itemSignal)}&se=${expiry}&skn=${encodeURIComponent(keyName)}`;
 }
 
 /** One Azure node's run: its settings, with `blob`, `content` and `url` filled in. */
@@ -209,7 +209,7 @@ interface AzureRun {
   url: string;
   input: string;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }
 
 async function getBlob(run: AzureRun): Promise<TextResult> {
@@ -290,7 +290,7 @@ async function listBlobs(run: AzureRun): Promise<TextResult> {
       size: Number(value(block, "Content-Length")),
       modified: new Date(value(block, "Last-Modified")).toISOString(),
     }))
-    .filter((f) => f.name !== "");
+    .filter((file) => file.name !== "");
 
   const items = sortEntries([...folders, ...files]);
   const truncated = value(xml, "NextMarker") !== "";
@@ -370,7 +370,7 @@ export async function runAzure({
   };
   input: string;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const run: AzureRun = { config, ...filled, input, signal, policy };
   switch (config.action) {
@@ -393,5 +393,5 @@ const decodeXml = (text: string) =>
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_m, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/&#(\d+);/g, (_m, code: string) => String.fromCodePoint(Number(code)))
     .replace(/&amp;/g, "&");

@@ -21,8 +21,8 @@ export async function readJson<T>(request: Request): Promise<T> {
 export function workflowOr400(raw: unknown): Workflow {
   try {
     return parseWorkflow(raw);
-  } catch (err) {
-    if (err instanceof SchemaError) error(400, err.message);
-    throw err;
+  } catch (failure) {
+    if (failure instanceof SchemaError) error(400, failure.message);
+    throw failure;
   }
 }

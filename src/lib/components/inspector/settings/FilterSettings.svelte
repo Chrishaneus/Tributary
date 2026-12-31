@@ -29,7 +29,7 @@
       { value: "matching", label: "match" },
       { value: "non-matching", label: "don't match" },
     ]}
-    onchange={(v) => set({ keep: v })}
+    onchange={(value) => set({ keep: value })}
   />
 </div>
 <div class="row">
@@ -44,7 +44,7 @@
         { value: "regex", label: "matches regex" },
         { value: "field", label: "JSON field equals" },
       ]}
-      onchange={(v) => set({ mode: v })}
+      onchange={(value) => set({ mode: value })}
     />
   </div>
   {#if filter.mode === "field"}
@@ -53,16 +53,16 @@
       label="Field"
       placeholder="status"
       value={filter.field}
-      onchange={(v) => set({ field: v })}
+      onchange={(value) => set({ field: value })}
     />
   {/if}
-  <TextField id={inputId("filter-value")} label="Value" value={filter.value} onchange={(v) => set({ value: v })} />
+  <TextField id={inputId("filter-value")} label="Value" value={filter.value} onchange={(value) => set({ value })} />
 </div>
 <CheckField
   id={inputId("filter-case")}
   label="Case sensitive"
   checked={filter.caseSensitive}
-  onchange={(v) => set({ caseSensitive: v })}
+  onchange={(value) => set({ caseSensitive: value })}
 />
 <p class="hint">
   The input must be a JSON list, for example from a Split node or a Git node's issue list. The output is the list of

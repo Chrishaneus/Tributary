@@ -37,7 +37,7 @@
       { value: "person", label: "The account's member" },
       { value: "organization", label: "A company page" },
     ]}
-    onchange={(v) => set({ author: v, ...(v === "organization" ? { visibility: "PUBLIC" } : {}) })}
+    onchange={(value) => set({ author: value, ...(value === "organization" ? { visibility: "PUBLIC" } : {}) })}
   />
 </div>
 {#if config.author === "organization"}
@@ -47,7 +47,7 @@
     class="mono"
     placeholder="12345678"
     value={config.organizationId}
-    onchange={(v) => set({ organizationId: v })}
+    onchange={(value) => set({ organizationId: value })}
   />
   <p class="hint">
     Needs the account connected with <strong>Connect with company pages</strong> in Settings (LinkedIn must have approved
@@ -63,10 +63,16 @@
         { value: "PUBLIC", label: "Anyone" },
         { value: "CONNECTIONS", label: "Connections only" },
       ]}
-      onchange={(v) => set({ visibility: v })}
+      onchange={(value) => set({ visibility: value })}
     />
   </div>
 {/if}
-<TextareaField id={inputId("li-text")} label="Text" rows={6} value={config.text} onchange={(v) => set({ text: v })} />
+<TextareaField
+  id={inputId("li-text")}
+  label="Text"
+  rows={6}
+  value={config.text}
+  onchange={(value) => set({ text: value })}
+/>
 <PlaceholderHelp />
 <p class="hint">Posts straight away. Outputs the new post's id and address.</p>

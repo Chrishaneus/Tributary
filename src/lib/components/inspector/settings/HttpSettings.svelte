@@ -28,11 +28,11 @@
     <Choice
       id={inputId("method")}
       value={http.method}
-      options={(["GET", "POST", "PUT", "DELETE"] as const).map((m) => ({ value: m, label: m }))}
-      onchange={(v) => set({ method: v })}
+      options={(["GET", "POST", "PUT", "DELETE"] as const).map((method) => ({ value: method, label: method }))}
+      onchange={(value) => set({ method: value })}
     />
   </div>
-  <TextField id={inputId("url")} label="URL" value={http.url} onchange={(v) => set({ url: v })} />
+  <TextField id={inputId("url")} label="URL" value={http.url} onchange={(value) => set({ url: value })} />
 </div>
 <TextareaField
   id={inputId("headers")}
@@ -40,7 +40,7 @@
   class="mono"
   rows={3}
   value={http.headers}
-  onchange={(v) => set({ headers: v })}
+  onchange={(value) => set({ headers: value })}
 />
 {#if http.method !== "GET"}
   <TextareaField
@@ -49,14 +49,14 @@
     class="mono"
     rows={5}
     value={http.body}
-    onchange={(v) => set({ body: v })}
+    onchange={(value) => set({ body: value })}
   />
 {/if}
 <CheckField
   id={inputId("extract")}
   label="Convert HTML pages to readable text"
   checked={http.extractText ?? false}
-  onchange={(v) => set({ extractText: v })}
+  onchange={(value) => set({ extractText: value })}
 />
 <PlaceholderHelp />
 <p class="hint">

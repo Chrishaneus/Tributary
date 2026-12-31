@@ -22,14 +22,14 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 
 /** Whether `ant auth login` has stored a profile: its folder exists and isn't empty. */
 function hasProfile(): boolean {
-  const dir = path.join(homedir(), ".config", "anthropic");
-  return existsSync(dir) && readdirSync(dir).length > 0;
+  const folder = path.join(homedir(), ".config", "anthropic");
+  return existsSync(folder) && readdirSync(folder).length > 0;
 }
 
 /** Whether Claude Code is signed in on this machine (on macOS the login is in the keychain instead). */
 function hasClaudeLogin(): boolean {
-  const dir = process.env.CLAUDE_CONFIG_DIR || path.join(homedir(), ".claude");
-  return Boolean(process.env.CLAUDE_CODE_OAUTH_TOKEN) || existsSync(path.join(dir, ".credentials.json"));
+  const folder = process.env.CLAUDE_CONFIG_DIR || path.join(homedir(), ".claude");
+  return Boolean(process.env.CLAUDE_CODE_OAUTH_TOKEN) || existsSync(path.join(folder, ".credentials.json"));
 }
 
 /**

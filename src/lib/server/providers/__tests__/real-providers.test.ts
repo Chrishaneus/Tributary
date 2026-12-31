@@ -18,11 +18,11 @@ const { generateWorkflow } = await import("#lib/server/generator/generate.ts");
 
 const providers = optedIn ? (await readProviders()).providers : [];
 // REAL_PROVIDERS_ONLY=ollama,aws picks some of them.
-const only = process.env.REAL_PROVIDERS_ONLY?.split(",").map((s) => s.trim());
-const chosen = providers.filter((p) => !only || only.includes(p.id));
+const only = process.env.REAL_PROVIDERS_ONLY?.split(",").map((id) => id.trim());
+const chosen = providers.filter((provider) => !only || only.includes(provider.id));
 
 describe.skipIf(!optedIn || !chosen.length)("real providers", () => {
-  it.each(chosen.map((p) => [p.id, p] as const))(
+  it.each(chosen.map((provider) => [provider.id, provider] as const))(
     "%s answers a Claude node",
     async (_id, provider) => {
       const model =
@@ -41,7 +41,7 @@ describe.skipIf(!optedIn || !chosen.length)("real providers", () => {
     130_000,
   );
 
-  it.each(chosen.map((p) => [p.id, p] as const))(
+  it.each(chosen.map((provider) => [provider.id, provider] as const))(
     "%s generates a workflow that passes the checks",
     async (_id, provider) => {
       const model =
@@ -62,7 +62,7 @@ describe.skipIf(!optedIn || !chosen.length)("real providers", () => {
 
       if (result.kind === "workflow") {
         expect(result.problems).toEqual([]);
-        expect(result.workflow.nodes.map((n) => n.data.kind)).toEqual(
+        expect(result.workflow.nodes.map((node) => node.data.kind)).toEqual(
           expect.arrayContaining(["trigger", "rss", "output"]),
         );
       }
@@ -70,8 +70,8 @@ describe.skipIf(!optedIn || !chosen.length)("real providers", () => {
     310_000,
   );
 
-  const embedding = chosen.filter((p) => p.kind === "openai" || p.kind === "gemini");
-  it.skipIf(!embedding.length).each(embedding.map((p) => [p.id, p] as const))(
+  const embedding = chosen.filter((provider) => provider.kind === "openai" || provider.kind === "gemini");
+  it.skipIf(!embedding.length).each(embedding.map((provider) => [provider.id, provider] as const))(
     "%s makes embeddings",
     async (_id, provider) => {
       const result = await runEmbeddings(

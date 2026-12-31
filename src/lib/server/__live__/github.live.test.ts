@@ -144,7 +144,7 @@ describe.skipIf(!enabled)("GitHub (Git node)", () => {
   }, 60_000);
 
   it("keeps the token out of a failure", async () => {
-    const error = await git({ action: "get-pr", number: "999999999" }).catch((err: Error) => err.message);
+    const error = await git({ action: "get-pr", number: "999999999" }).catch((error: Error) => error.message);
     expect(error).toMatch(/404/);
     expect(error).not.toContain(process.env[`SECRET_${TOKEN_SECRET}`]);
   });

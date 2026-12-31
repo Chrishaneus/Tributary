@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { runBrowser, type BrowserRequest } from "#lib/server/nodes/browser.ts";
 
 const executablePath = process.env.CHROMIUM_PATH || undefined;
@@ -46,7 +46,7 @@ beforeAll(async () => {
 
 afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 
-const open: NetPolicy = { blockPrivate: false, allowedHosts: [] };
+const open: NetworkPolicy = { blockPrivate: false, allowedHosts: [] };
 const run = (patch: Partial<BrowserRequest>, policy = open) =>
   runBrowser({
     request: { url: `${base}/`, action: "text", selector: "", waitFor: "", ...patch },

@@ -3,7 +3,7 @@ import { inputNodes, referencedInputNames, referencedNodeIds, upstreamOf } from 
 import { canRetry, canRunPerItem, needsInput, templatedText } from "#lib/common/node-specs/index.ts";
 import type { Workflow, WorkflowNode } from "#lib/common/types.ts";
 import { MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/common/validation/limits.ts";
-import { inRange, intInRange, type Report } from "#lib/common/validation/setting-checks.ts";
+import { inRange, wholeNumberInRange, type Report } from "#lib/common/validation/setting-checks.ts";
 
 type NodesAndEdges = Pick<Workflow, "nodes" | "edges">;
 
@@ -12,7 +12,7 @@ function checkRetries(node: WorkflowNode, at: Report): void {
   if (!canRetry(data)) return;
 
   const { retries, timeoutSeconds } = data.config;
-  if (!intInRange(retries, 0, MAX_RETRIES)) {
+  if (!wholeNumberInRange(retries, 0, MAX_RETRIES)) {
     at("error", `Retries must be a whole number from 0 to ${MAX_RETRIES}.`);
   }
   if (!inRange(timeoutSeconds, 0, MAX_TIMEOUT_SECONDS)) {
@@ -22,7 +22,7 @@ function checkRetries(node: WorkflowNode, at: Report): void {
 
 function checkConnections(node: WorkflowNode, workflow: NodesAndEdges, at: Report): void {
   const { data } = node;
-  const hasInput = workflow.edges.some((e) => e.target === node.id);
+  const hasInput = workflow.edges.some((edge) => edge.target === node.id);
 
   if (data.kind !== "trigger" && !hasInput) {
     at(
@@ -34,9 +34,9 @@ function checkConnections(node: WorkflowNode, workflow: NodesAndEdges, at: Repor
   // Connections from a branching node must start at one of its current branches, for example after a
   // Switch case was renamed or removed.
   const branches = branchesOf(data);
-  const allOutgoing = workflow.edges.filter((e) => e.source === node.id);
-  const errorEdges = allOutgoing.filter((e) => e.sourceHandle === ERROR_BRANCH);
-  const outgoing = allOutgoing.filter((e) => e.sourceHandle !== ERROR_BRANCH);
+  const allOutgoing = workflow.edges.filter((edge) => edge.source === node.id);
+  const errorEdges = allOutgoing.filter((edge) => edge.sourceHandle === ERROR_BRANCH);
+  const outgoing = allOutgoing.filter((edge) => edge.sourceHandle !== ERROR_BRANCH);
 
   if (hasErrorBranch(data)) {
     if (errorEdges.length === 0) at("warning", "The error branch isn't connected, so a failure here ends this path.");
@@ -45,8 +45,8 @@ function checkConnections(node: WorkflowNode, workflow: NodesAndEdges, at: Repor
   }
 
   if (branches) {
-    const ids = new Set(branches.map((b) => b.id));
-    if (outgoing.some((e) => !e.sourceHandle || !ids.has(e.sourceHandle))) {
+    const ids = new Set(branches.map((branch) => branch.id));
+    if (outgoing.some((edge) => !edge.sourceHandle || !ids.has(edge.sourceHandle))) {
       at("error", "A connection starts from a branch that no longer exists. Reconnect it to one of the branches.");
     }
 
@@ -60,7 +60,7 @@ function checkItemPlaceholders(node: WorkflowNode, at: Report): void {
   const { data } = node;
   // {{item}} only means something when the node runs once per list item.
   const perItem = canRunPerItem(data) && data.config.forEach;
-  const usesItem = templatedText(node).some((t) => /\{\{\s*(item|index)\s*\}\}/.test(t));
+  const usesItem = templatedText(node).some((text) => /\{\{\s*(item|index)\s*\}\}/.test(text));
   if (perItem && !usesItem) {
     at("warning", "Runs once per item but never uses {{item}}, so every item gets the same request.");
   }
@@ -99,13 +99,13 @@ function checkReferences({
       if (reported.has(key)) continue;
 
       reported.add(key);
-      const byName = inputs.filter((n) => n.data.label.trim().toLowerCase() === key);
-      const byId = inputs.filter((n) => n.id.toLowerCase() === key);
+      const byName = inputs.filter((node) => node.data.label.trim().toLowerCase() === key);
+      const byId = inputs.filter((node) => node.id.toLowerCase() === key);
       if (!byName.length && !byId.length) {
         at(
           "error",
           inputs.length
-            ? `{{inputs.${name}}}: no connected node is named "${name}". Connected: ${inputs.map((n) => `"${n.data.label}"`).join(", ")}.`
+            ? `{{inputs.${name}}}: no connected node is named "${name}". Connected: ${inputs.map((node) => `"${node.data.label}"`).join(", ")}.`
             : `{{inputs.${name}}}: nothing is connected to this node.`,
         );
       } else if (byName.length > 1) {
@@ -138,7 +138,7 @@ export function checkNodeWiring({
   checkItemPlaceholders(node, at);
 
   // Secrets are only filled in where they go to the called service, never into prompts or outputs.
-  if (node.data.kind !== "http" && templatedText(node).some((t) => /\{\{\s*secret\./.test(t))) {
+  if (node.data.kind !== "http" && templatedText(node).some((text) => /\{\{\s*secret\./.test(text))) {
     at("error", "{{secret.…}} only works in HTTP request nodes.");
   }
 

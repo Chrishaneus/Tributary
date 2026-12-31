@@ -8,9 +8,9 @@ const { providerProblems } = await import("#lib/common/providers/validation.ts")
 const { forgetProviders, readProviders } = await import("#lib/server/providers/store.ts");
 const { defaultProviderId, providerSummaries, resolveProvider } = await import("#lib/server/providers/resolve.ts");
 const { listModelsFor } = await import("#lib/server/providers/models.ts");
-const { tempProviders } = await import("#lib/testing/providers.ts");
+const { temporaryProviders } = await import("#lib/testing/providers.ts");
 
-const save = tempProviders();
+const save = temporaryProviders();
 
 describe("provider settings", () => {
   it("says what each kind needs", () => {
@@ -100,7 +100,7 @@ describe("provider settings", () => {
     await expect(resolveProvider("removed")).rejects.toThrow('The provider "removed" isn\'t set up.');
 
     const { providers } = await providerSummaries();
-    expect(providers.map((p) => [p.id, p.claude, p.features.webFetch])).toEqual([
+    expect(providers.map((provider) => [provider.id, provider.claude, provider.features.webFetch])).toEqual([
       ["anthropic", true, true],
       ["claude-code", true, true],
     ]);
@@ -113,10 +113,10 @@ describe("provider settings", () => {
     ]);
 
     const bedrock = await listModelsFor(await resolveProvider("aws"));
-    expect(bedrock.models.find((m) => m.id === "claude-opus-5-5")?.webTools).toBe(false);
+    expect(bedrock.models.find((model) => model.id === "claude-opus-5-5")?.webTools).toBe(false);
 
     const foundry = await listModelsFor(await resolveProvider("az"));
-    expect(foundry.models.find((m) => m.id === "claude-opus-5-5")?.webTools).toBe(true);
+    expect(foundry.models.find((model) => model.id === "claude-opus-5-5")?.webTools).toBe(true);
     expect(foundry.models.at(-1)).toEqual({ id: "my-opus-deployment", label: "my-opus-deployment" });
   });
 });

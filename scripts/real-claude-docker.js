@@ -26,11 +26,11 @@ if (credentials.length === 0) {
 }
 
 /**
- * @param {string} cmd
+ * @param {string} command
  * @param {string[]} args
  * @param {import("node:child_process").SpawnSyncOptions} [options]
  */
-const run = (cmd, args, options) => spawnSync(cmd, args, { stdio: "inherit", ...options });
+const run = (command, args, options) => spawnSync(command, args, { stdio: "inherit", ...options });
 
 function stopContainer() {
   spawnSync("docker", ["rm", "-f", CONTAINER], { stdio: "ignore" });
@@ -44,7 +44,7 @@ async function waitForApp() {
     } catch {
       // Not listening yet.
     }
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
   }
 
   throw new Error(`The container didn't answer at ${URL} within 60 seconds. See: docker logs ${CONTAINER}`);
@@ -79,8 +79,8 @@ try {
   });
   status = tests.status ?? 1;
   if (status !== 0) run("docker", ["logs", "--tail", "40", CONTAINER]);
-} catch (err) {
-  console.error(err instanceof Error ? err.message : err);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
 } finally {
   stopContainer();
 }

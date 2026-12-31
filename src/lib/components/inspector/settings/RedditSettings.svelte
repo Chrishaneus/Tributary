@@ -39,7 +39,7 @@
       { value: "comment", label: "Comment on a post or comment" },
       { value: "new", label: "Read a subreddit's new posts" },
     ]}
-    onchange={(v) => set({ action: v })}
+    onchange={(value) => set({ action: value })}
   />
 </div>
 {#if config.action !== "comment"}
@@ -49,7 +49,7 @@
     class="mono"
     placeholder="webdev"
     value={config.subreddit}
-    onchange={(v) => set({ subreddit: v })}
+    onchange={(value) => set({ subreddit: value })}
   />
 {/if}
 {#if config.action === "post"}
@@ -62,17 +62,22 @@
         { value: "self", label: "Text post" },
         { value: "link", label: "Link post" },
       ]}
-      onchange={(v) => set({ kind: v })}
+      onchange={(value) => set({ kind: value })}
     />
   </div>
-  <TextField id={inputId("reddit-title")} label="Title" value={config.title} onchange={(v) => set({ title: v })} />
+  <TextField
+    id={inputId("reddit-title")}
+    label="Title"
+    value={config.title}
+    onchange={(value) => set({ title: value })}
+  />
   {#if config.kind === "link"}
     <TextField
       id={inputId("reddit-url")}
       label="Link"
       class="mono"
       value={config.url}
-      onchange={(v) => set({ url: v })}
+      onchange={(value) => set({ url: value })}
     />
   {/if}
 {/if}
@@ -82,7 +87,7 @@
     label="Reply to (t3_… for a post, t1_… for a comment)"
     class="mono"
     value={config.thingId}
-    onchange={(v) => set({ thingId: v })}
+    onchange={(value) => set({ thingId: value })}
   />
 {/if}
 {#if (config.action === "post" && config.kind === "self") || config.action === "comment"}
@@ -91,7 +96,7 @@
     label="Text (Markdown)"
     rows={5}
     value={config.text}
-    onchange={(v) => set({ text: v })}
+    onchange={(value) => set({ text: value })}
   />
 {/if}
 {#if config.action === "new"}
@@ -101,7 +106,7 @@
     min="1"
     max="100"
     value={config.limit}
-    onchange={(v) => set({ limit: v })}
+    onchange={(value) => set({ limit: value })}
   />
   <p class="hint">
     Outputs a JSON list of posts (full name, title, author, text, address and time), newest first; use

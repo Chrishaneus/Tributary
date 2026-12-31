@@ -12,7 +12,7 @@ export interface NodeMenuContext<K extends NodeKind = NodeKind> {
   config: NodeConfigMap[K];
   updateConfig: (patch: Partial<NodeConfigMap[K]>) => void;
   /** Swaps the connections leaving two of the node's outputs (handle ids). */
-  swapOutputs: (a: string, b: string) => void;
+  swapOutputs: (first: string, second: string) => void;
   /**
    * Shows the node's settings. With a field (its id suffix, such as "code"), that field gets the focus,
    * with the cursor at the end of its text.

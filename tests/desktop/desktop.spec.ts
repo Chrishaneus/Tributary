@@ -73,8 +73,8 @@ test("File → Settings opens the settings over the editor, which can add MCP se
   await page.locator(".wf-name").fill("Not saved yet");
   await app.evaluate(({ Menu }) =>
     Menu.getApplicationMenu()!
-      .items.find((m) => m.label === "File")!
-      .submenu!.items.find((i) => i.label === "Settings…")!
+      .items.find((item) => item.label === "File")!
+      .submenu!.items.find((item) => item.label === "Settings…")!
       .click(),
   );
   await expect(page.getByRole("heading", { name: "MCP servers" })).toBeVisible();
@@ -94,7 +94,7 @@ test("reopens at the same address and offers the unsaved draft", async () => {
   const address = new URL(page.url()).origin;
   await page.locator(".wf-name").fill("Draft in the desktop app");
   await expect
-    .poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("awa:draft:")).length))
+    .poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("awa:draft:")).length))
     .toBe(1);
   await closeWindow();
 
@@ -159,7 +159,7 @@ test("serves its workflows to an MCP client over stdio with --mcp-stdio, next to
   try {
     const { tools } = await client.listTools();
     // Next to the tools for building workflows, which are always there.
-    expect(tools.map((t) => t.name)).toContain("desktop_stdio");
+    expect(tools.map((tool) => tool.name)).toContain("desktop_stdio");
     const result = await client.callTool({ name: "desktop_stdio", arguments: { input: "hi" } });
     expect(result.isError).toBe(false);
     expect((result.content as { text: string }[])[0].text).toContain("[mock");

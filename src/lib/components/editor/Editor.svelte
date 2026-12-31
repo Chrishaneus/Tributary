@@ -63,7 +63,7 @@
   import WorkflowEdgeView from "#lib/components/editor/WorkflowEdge.svelte";
   import WorkflowNodeView from "#lib/components/editor/WorkflowNode.svelte";
   import { NODE_META } from "#lib/common/node-catalog.ts";
-  import { DRAG_MIME } from "#lib/client/editor/drag.ts";
+  import { DRAG_TYPE } from "#lib/client/editor/drag.ts";
   import type { FlowNode } from "#lib/client/types.ts";
   import { setNodeIssues } from "#lib/client/state/issues.svelte.ts";
   import { RunSession } from "#lib/client/state/run-session.svelte.ts";
@@ -129,7 +129,7 @@
   // The placeholder help lists the selected node's inputs by name.
   $effect(() => {
     const id = workflow.selected?.id;
-    selectedInputs.names = id ? inputNodes(workflow, id).map((n) => n.data.label) : [];
+    selectedInputs.names = id ? inputNodes(workflow, id).map((node) => node.data.label) : [];
   });
 
   // The checks need the models of each provider a node uses.
@@ -275,8 +275,8 @@
     try {
       await navigator.clipboard.writeText(await api.workflowFormat());
       flash("Copied the instructions. Paste them into any chat with your description, then import its reply.");
-    } catch (err) {
-      flash(`Couldn't copy the instructions: ${(err as Error).message}`);
+    } catch (error) {
+      flash(`Couldn't copy the instructions: ${(error as Error).message}`);
     }
   }
 
@@ -319,7 +319,7 @@
         const data = latest().data;
         workflow.updateNodeData(node.id, { ...data, config: { ...data.config, ...patch } } as WorkflowNodeData);
       },
-      swapOutputs: (a, b) => workflow.swapOutputs(node.id, a, b),
+      swapOutputs: (first, second) => workflow.swapOutputs(node.id, first, second),
       openSettings: async (field) => {
         selectNode(node.id);
         if (!field) return;
@@ -364,7 +364,7 @@
     if ((event?.target as Element | null)?.closest?.("input, textarea")) return;
 
     const element = document.querySelector(`.svelte-flow__node[data-id="${CSS.escape(node.id)}"]`);
-    const selectedNodes = workflow.nodes.filter((n) => n.selected);
+    const selectedNodes = workflow.nodes.filter((node) => node.selected);
     // Right-clicking inside a selection of several keeps it; anywhere else selects just that node.
     if (node.selected && selectedNodes.length > 1) {
       openMenu({
@@ -395,7 +395,7 @@
 
   /** The Menu key or Shift+F10: the menu for the selected nodes. */
   function openMenuFromKeyboard(): boolean {
-    const node = workflow.nodes.find((n) => n.selected);
+    const node = workflow.nodes.find((node) => node.selected);
     if (!node) return false;
 
     openNodeMenu(null, node);
@@ -443,7 +443,7 @@
 
   function onDrop(event: DragEvent) {
     event.preventDefault();
-    const kind = event.dataTransfer?.getData(DRAG_MIME) as NodeKind | undefined;
+    const kind = event.dataTransfer?.getData(DRAG_TYPE) as NodeKind | undefined;
     if (!kind || !(kind in NODE_META)) return;
     addNode(kind, flow.screenToFlowPosition({ x: event.clientX - 100, y: event.clientY - 30 }));
   }
@@ -464,9 +464,9 @@
     try {
       await navigator.clipboard.writeText(text);
       flash(`Copied ${what}`);
-    } catch (err) {
+    } catch (error) {
       // The browser can refuse the clipboard, such as on a page that isn't https or localhost.
-      flash(`Couldn't copy ${what}: ${(err as Error).message}`);
+      flash(`Couldn't copy ${what}: ${(error as Error).message}`);
     }
   }
 
@@ -497,15 +497,15 @@
     try {
       session.show(
         await api.getRun(workflow.meta.id, runId),
-        workflow.nodes.map((n) => n.id),
+        workflow.nodes.map((node) => node.id),
       );
-    } catch (err) {
-      flash(`Couldn't open the run: ${(err as Error).message}`);
+    } catch (error) {
+      flash(`Couldn't open the run: ${(error as Error).message}`);
     }
   }
 </script>
 
-<svelte:window onkeydown={(e) => !covered && onKeydown(e)} />
+<svelte:window onkeydown={(event) => !covered && onKeydown(event)} />
 
 <div class="app" class:no-sidebar={!showSidebar} class:no-panel={!showPanel}>
   <TopBar
@@ -550,7 +550,7 @@
             target,
             {
               isOpen: target.id === workflow.meta.id,
-              hasDraft: drafts.others.some((d) => d.workflow.id === target.id),
+              hasDraft: drafts.others.some((draft) => draft.workflow.id === target.id),
             },
             listCommands,
           ),
@@ -565,9 +565,9 @@
     />
   {/if}
 
-  <main class="canvas" ondragover={(e) => e.preventDefault()} ondrop={onDrop}>
+  <main class="canvas" ondragover={(event) => event.preventDefault()} ondrop={onDrop}>
     <ReviewBar
-      nodeIds={new Set(workflow.nodes.map((n) => n.id))}
+      nodeIds={new Set(workflow.nodes.map((node) => node.id))}
       onshow={(id) => {
         selectNode(id);
         void flow.fitView({ nodes: [{ id }], padding: 1.5, duration: 300, maxZoom: 1.2 });
@@ -612,7 +612,7 @@
         <Button variant="outline" size="sm" onclick={tidyUp} title="Arrange the nodes left to right">Tidy up</Button>
       </Panel>
       <Controls />
-      <MiniMap pannable zoomable nodeColor={(n) => NODE_META[(n.data as WorkflowNodeData).kind].color} />
+      <MiniMap pannable zoomable nodeColor={(node) => NODE_META[(node.data as WorkflowNodeData).kind].color} />
     </SvelteFlow>
   </main>
 
@@ -628,7 +628,7 @@
       {session}
       bind:runInput
       bind:description={workflow.meta.description}
-      bind:defaultModel={() => workflow.meta.defaultModel ?? "", (v) => (workflow.meta.defaultModel = v)}
+      bind:defaultModel={() => workflow.meta.defaultModel ?? "", (model) => (workflow.meta.defaultModel = model)}
       bind:schedule={workflow.meta.schedule}
       bind:mcp={workflow.meta.mcp}
       onnodechange={(id, data) => workflow.updateNodeData(id, data)}

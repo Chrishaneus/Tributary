@@ -26,7 +26,8 @@ export const providers = $state({
 });
 
 /** A node's provider: its own, or the default. */
-export const providerOf = (id = "") => providers.list.find((p) => p.id === (id.trim() || providers.resolvedDefault));
+export const providerOf = (id = "") =>
+  providers.list.find((provider) => provider.id === (id.trim() || providers.resolvedDefault));
 
 /** The default provider's models, offered in Claude node settings. Starts with the built-in list. */
 export const modelList: ModelList = $state({ models: BUILTIN_MODELS, source: "builtin" });
@@ -64,7 +65,7 @@ export function effectiveModel(model: string, providerId = ""): string {
 
 /** What a provider's list says about a model, if it's on it. */
 export const modelInfo = (id: string, providerId = ""): ModelOption | undefined =>
-  modelListFor(providerId).models.find((m) => m.id === id);
+  modelListFor(providerId).models.find((model) => model.id === id);
 
 /** A model's name from the list, or its id. */
 export const modelLabel = (id: string, providerId = "") => modelInfo(id, providerId)?.label ?? id;
@@ -112,8 +113,8 @@ export function loadProviders(force = false): Promise<void> {
         void loadModels();
       }
     })
-    .catch((err: Error) => {
-      providers.error = `Couldn't load the providers: ${err.message}`;
+    .catch((error: Error) => {
+      providers.error = `Couldn't load the providers: ${error.message}`;
       loadingProviders = undefined;
     });
 

@@ -16,7 +16,7 @@ import {
   parseServiceAccountKey,
   type ServiceAccountKey,
 } from "#lib/server/nodes/cloud/google-auth.ts";
-import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import type { GcpConfig } from "#lib/common/types.ts";
 
 const STORAGE = "https://storage.googleapis.com";
@@ -58,7 +58,7 @@ async function send({
   };
   token: string;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<Response> {
   const response = await guardedFetch(
     url,
@@ -93,13 +93,13 @@ interface GcpRun {
   url: string;
   input: string;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }
 
 /** Where a service's calls go: the node's own endpoint if it has one, else Google's address. */
-const base = (c: GcpConfig, google: string) => c.endpoint.trim().replace(/\/+$/, "") || google;
+const base = (config: GcpConfig, google: string) => config.endpoint.trim().replace(/\/+$/, "") || google;
 
-const bucketName = (c: GcpConfig) => encodeURIComponent(c.bucket.trim());
+const bucketName = (config: GcpConfig) => encodeURIComponent(config.bucket.trim());
 
 const accessToken = ({ key, signal, policy }: GcpRun) =>
   googleToken({ key, want: { scope: CLOUD_PLATFORM_SCOPE }, signal, policy });
@@ -168,13 +168,13 @@ async function listObjects(run: GcpRun): Promise<TextResult> {
   }));
 
   const files = (data.items ?? [])
-    .map((i): ListEntry => ({
-      name: i.name.slice(prefix.length),
+    .map((item): ListEntry => ({
+      name: item.name.slice(prefix.length),
       type: "file",
-      size: Number(i.size),
-      modified: i.updated,
+      size: Number(item.size),
+      modified: item.updated,
     }))
-    .filter((f) => f.name !== "");
+    .filter((file) => file.name !== "");
 
   const items = sortEntries([...folders, ...files]);
   return {
@@ -249,7 +249,7 @@ export async function runGcp({
   };
   input: string;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const key = parseServiceAccountKey(secretValue(config.keySecret), config.keySecret.trim());
   const run: GcpRun = { config, key, ...filled, input, signal, policy };

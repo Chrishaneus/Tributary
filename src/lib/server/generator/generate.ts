@@ -31,8 +31,8 @@ export const MAX_FIXES = 2;
 export function secretNames(): string[] {
   ensureEnvLoaded();
   return Object.keys(process.env)
-    .filter((k) => k.startsWith(SECRET_PREFIX) && process.env[k])
-    .map((k) => k.slice(SECRET_PREFIX.length))
+    .filter((name) => name.startsWith(SECRET_PREFIX) && process.env[name])
+    .map((name) => name.slice(SECRET_PREFIX.length))
     .sort();
 }
 
@@ -76,7 +76,8 @@ export function extractJson(text: string): unknown {
   throw new SchemaError("The reply has no JSON object in it.");
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
  * Turns the model's workflow into the import format, forgiving small slips: nodes with kind and config
@@ -117,23 +118,23 @@ export function checkGenerated(raw: unknown): {
   let workflow: Workflow;
   try {
     workflow = parseWorkflow(normalize(raw));
-  } catch (err) {
-    if (err instanceof SchemaError) return { problems: [err.message] };
-    throw err;
+  } catch (error) {
+    if (error instanceof SchemaError) return { problems: [error.message] };
+    throw error;
   }
 
-  const label = (id?: string) => workflow.nodes.find((n) => n.id === id)?.data.label ?? id;
+  const label = (id?: string) => workflow.nodes.find((node) => node.id === id)?.data.label ?? id;
   const problems = validateWorkflow(workflow)
-    .filter((i) => i.severity === "error")
-    .map((i) => (i.nodeId ? `${label(i.nodeId)} (${i.nodeId}): ${i.message}` : i.message));
-  const ids = new Set(workflow.nodes.map((n) => n.id));
+    .filter((issue) => issue.severity === "error")
+    .map((issue) => (issue.nodeId ? `${label(issue.nodeId)} (${issue.nodeId}): ${issue.message}` : issue.message));
+  const ids = new Set(workflow.nodes.map((node) => node.id));
   for (const edge of workflow.edges) {
     if (!ids.has(edge.source) || !ids.has(edge.target)) {
       problems.push(`Edge ${edge.id} connects a node that doesn't exist.`);
     }
   }
 
-  if (!workflow.nodes.some((n) => n.data.kind === "trigger")) {
+  if (!workflow.nodes.some((node) => node.data.kind === "trigger")) {
     problems.push("Add a trigger node to start the workflow.");
   }
 
@@ -173,7 +174,7 @@ function upstream(workflow: Workflow, id: string): Set<string> {
 
 /** The model's review notes for nodes that exist, plus a note on each acting node without an approval before it. */
 function reviewNotes(workflow: Workflow, raw: unknown): ReviewNote[] {
-  const byId = new Map(workflow.nodes.map((n) => [n.id, n]));
+  const byId = new Map(workflow.nodes.map((node) => [node.id, node]));
   const notes: ReviewNote[] = [];
   for (const entry of Array.isArray(raw) ? raw : []) {
     if (!isObject(entry) || typeof entry.note !== "string") continue;
@@ -200,8 +201,8 @@ function reviewNotes(workflow: Workflow, raw: unknown): ReviewNote[] {
 /** Positions: kept for nodes the current workflow already has, laid out left to right for the rest. */
 function layOut(workflow: Workflow, current?: Workflow): WorkflowNode[] {
   const laid = autoLayout(workflow.nodes, workflow.edges);
-  const kept = new Map(current?.nodes.map((n) => [n.id, n.position]) ?? []);
-  return workflow.nodes.map((n) => ({ ...n, position: kept.get(n.id) ?? laid.get(n.id) ?? n.position }));
+  const kept = new Map(current?.nodes.map((node) => [node.id, node.position]) ?? []);
+  return workflow.nodes.map((node) => ({ ...node, position: kept.get(node.id) ?? laid.get(node.id) ?? node.position }));
 }
 
 /** A copy of a workflow for the model: no ids it doesn't need, no positions, no webhook token. */
@@ -214,7 +215,7 @@ function forModel(workflow: Workflow) {
       const defaults = NODE_DEFAULTS[node.data.kind].config as unknown as Record<string, unknown>;
       const config = Object.fromEntries(
         Object.entries(node.data.config as unknown as Record<string, unknown>).filter(
-          ([k, v]) => JSON.stringify(v) !== JSON.stringify(defaults[k]),
+          ([key, value]) => JSON.stringify(value) !== JSON.stringify(defaults[key]),
         ),
       );
       return {
@@ -268,10 +269,10 @@ function mockReply(request: GenerateRequest): string {
 
   if (request.current) {
     const changed = forModel(request.current);
-    const first = changed.nodes.find((n) => n.data.kind !== "trigger" && n.data.kind !== "output");
+    const first = changed.nodes.find((node) => node.data.kind !== "trigger" && node.data.kind !== "output");
     if (first) first.data.label = `${first.data.label} (changed)`;
 
-    const trigger = changed.nodes.find((n) => n.data.kind === "trigger");
+    const trigger = changed.nodes.find((node) => node.data.kind === "trigger");
     changed.nodes.push({ id: "mock-extra", data: { kind: "output", label: "Extra", config: { label: "Extra" } } });
 
     if (trigger) {
@@ -361,8 +362,8 @@ export async function generateWorkflow(
 
   const only = request.compact
     ? likelyKinds(
-        `${request.description} ${request.answers?.map((a) => a.answer).join(" ") ?? ""}`,
-        request.current?.nodes.map((n) => n.data.kind),
+        `${request.description} ${request.answers?.map((answer) => answer.answer).join(" ") ?? ""}`,
+        request.current?.nodes.map((node) => node.data.kind),
       )
     : undefined;
 
@@ -393,8 +394,8 @@ export async function generateWorkflow(
     let reply: unknown;
     try {
       reply = extractJson(answer.text);
-    } catch (err) {
-      last = { problems: [(err as Error).message] };
+    } catch (error) {
+      last = { problems: [(error as Error).message] };
       prompt = `${firstPrompt}\n\nYour previous reply had no JSON object. Reply with one JSON object only, as the format says.`;
       continue;
     }
@@ -409,7 +410,7 @@ export async function generateWorkflow(
 
     if (attempt <= MAX_FIXES) {
       prompt = `${firstPrompt}\n\nYour previous reply:\n${JSON.stringify(raw)}\n\nIt has these problems:\n${last.problems
-        .map((p) => `- ${p}`)
+        .map((problem) => `- ${problem}`)
         .join("\n")}\n\nReply with the corrected JSON object, in the same form.`;
     }
   }
@@ -448,10 +449,10 @@ export async function explainWorkflow({
   signal: AbortSignal;
   onText?: (delta: string) => void;
 }): Promise<TextResult> {
-  const kinds = [...new Set(workflow.nodes.map((n) => n.data.kind))];
+  const kinds = [...new Set(workflow.nodes.map((node) => node.data.kind))];
 
   if (MOCK_CLAUDE) {
-    const steps = workflow.nodes.filter((n) => n.data.kind !== "trigger").map((n) => n.data.label);
+    const steps = workflow.nodes.filter((node) => node.data.kind !== "trigger").map((node) => node.data.label);
     const text = `Mock: this workflow runs ${steps.join(", then ") || "nothing yet"}.`;
     onText(text);
     return { text, meta: { mock: true } };
@@ -461,7 +462,7 @@ export async function explainWorkflow({
     "You explain automation workflows to the person who uses them, in plain language: two to four sentences on what the workflow does, what it starts from and what it produces, and anything it sends or changes. No lists, no headings, no node ids.",
     "",
     "The node kinds it uses:",
-    ...kinds.map((k) => `- ${k}: ${NODE_GUIDE[k]}`),
+    ...kinds.map((kind) => `- ${kind}: ${NODE_GUIDE[kind]}`),
   ].join("\n");
 
   const prompt = `<workflow>\n${JSON.stringify(forModel(workflow))}\n</workflow>`;

@@ -49,7 +49,8 @@ export const isJson = (text: string) => {
 export const contentTypeFor = (content: string) => (isJson(content) ? "application/json" : "text/plain; charset=utf-8");
 
 /** A listing sorted by name, as the File node sorts. */
-export const sortEntries = (entries: ListEntry[]) => entries.sort((a, b) => a.name.localeCompare(b.name));
+export const sortEntries = (entries: ListEntry[]) =>
+  entries.sort((first, second) => first.name.localeCompare(second.name));
 
 /** The folder prefix for listing: empty for the top, else ending in "/". */
 export const folderPrefix = (folder: string) => (folder && !folder.endsWith("/") ? `${folder}/` : folder);

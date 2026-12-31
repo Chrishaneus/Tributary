@@ -44,7 +44,7 @@
     phabricator: "revision",
   };
 
-  const phab = $derived(git.provider === "phabricator");
+  const phabricator = $derived(git.provider === "phabricator");
   const request = $derived(REQUEST[git.provider]);
 
   const actions = $derived.by(
@@ -52,7 +52,7 @@
       value: Action;
       label: string;
     }[] =>
-      phab
+      phabricator
         ? [
             { value: "list-issues", label: "List open tasks" },
             { value: "get-pr", label: "Get a revision" },
@@ -83,11 +83,11 @@
 
   function setProvider(provider: Provider) {
     const isDefaultToken = Object.values(DEFAULT_TOKENS).includes(git.tokenSecret);
-    const phabAction = provider === "phabricator" ? PHABRICATOR_ACTION[git.action] : undefined;
+    const phabricatorAction = provider === "phabricator" ? PHABRICATOR_ACTION[git.action] : undefined;
     set({
       provider,
       ...(isDefaultToken ? { tokenSecret: DEFAULT_TOKENS[provider] } : {}),
-      ...(phabAction ? { action: phabAction } : {}),
+      ...(phabricatorAction ? { action: phabricatorAction } : {}),
       // Only GitHub rebases while merging.
       ...(provider !== "github" && git.mergeMethod === "rebase" ? { mergeMethod: "merge" as const } : {}),
     });
@@ -105,12 +105,12 @@
   ]);
 
   const numberLabel = $derived.by(() => {
-    if (git.action === "comment") return phab ? "Task or revision (T12 or D34)" : "Issue number";
-    return phab ? "Revision (D34)" : `${request[0].toUpperCase()}${request.slice(1)} number`;
+    if (git.action === "comment") return phabricator ? "Task or revision (T12 or D34)" : "Issue number";
+    return phabricator ? "Revision (D34)" : `${request[0].toUpperCase()}${request.slice(1)} number`;
   });
 
   const numberExample = $derived.by(() => {
-    if (!phab) return "42";
+    if (!phabricator) return "42";
     return git.action === "comment" ? "T12" : "D34";
   });
 
@@ -123,8 +123,8 @@
     }[]
   >([
     { value: "keep", label: "Leave as it is" },
-    { value: "close", label: phab ? "Abandon" : "Close" },
-    { value: "reopen", label: phab ? "Reclaim (reopen)" : "Reopen" },
+    { value: "close", label: phabricator ? "Abandon" : "Close" },
+    { value: "reopen", label: phabricator ? "Reclaim (reopen)" : "Reopen" },
   ]);
 
   const writes = $derived(
@@ -135,7 +135,7 @@
   const updating = $derived(git.action === "update-pr");
   const bodyLabel = $derived.by(() => {
     if (commenting) return "Comment";
-    const name = phab && (creating || updating) ? "Summary" : "Description";
+    const name = phabricator && (creating || updating) ? "Summary" : "Description";
     return updating ? `New ${name.toLowerCase()}` : name;
   });
 
@@ -158,16 +158,21 @@
   </div>
   <div class="field">
     <Label for={inputId("git-action")}>Action</Label>
-    <Choice id={inputId("git-action")} value={git.action} options={actions} onchange={(v) => set({ action: v })} />
+    <Choice
+      id={inputId("git-action")}
+      value={git.action}
+      options={actions}
+      onchange={(value) => set({ action: value })}
+    />
   </div>
 </div>
-{#if !phab}
+{#if !phabricator}
   <TextField
     id={inputId("repo")}
     label={git.provider === "github" ? "Repository (owner/name)" : "Project (group/name)"}
     placeholder="octocat/hello-world"
     value={git.repo}
-    onchange={(v) => set({ repo: v })}
+    onchange={(value) => set({ repo: value })}
   />
 {/if}
 {#if git.action === "get-file"}
@@ -178,7 +183,7 @@
       class="mono"
       placeholder="README.md"
       value={git.path}
-      onchange={(v) => set({ path: v })}
+      onchange={(value) => set({ path: value })}
     />
     <TextField
       id={inputId("ref")}
@@ -186,7 +191,7 @@
       placeholder="default"
       fieldStyle="flex: 0 0 120px"
       value={git.ref}
-      onchange={(v) => set({ ref: v })}
+      onchange={(value) => set({ ref: value })}
     />
   </div>
 {/if}
@@ -196,10 +201,10 @@
     label={numberLabel}
     placeholder={`${numberExample} or {{input}}`}
     value={git.number}
-    onchange={(v) => set({ number: v })}
+    onchange={(value) => set({ number: value })}
   />
 {/if}
-{#if creating && phab}
+{#if creating && phabricator}
   <TextareaField
     id={inputId("diff")}
     label="Diff"
@@ -207,7 +212,7 @@
     rows={4}
     placeholder={"{{input}}, the output of git diff"}
     value={git.diff}
-    onchange={(v) => set({ diff: v })}
+    onchange={(value) => set({ diff: value })}
   />
   <TextareaField
     id={inputId("test-plan")}
@@ -215,7 +220,7 @@
     rows={2}
     placeholder="How the change was checked; most servers require one"
     value={git.testPlan}
-    onchange={(v) => set({ testPlan: v })}
+    onchange={(value) => set({ testPlan: value })}
   />
   <TextField
     id={inputId("repo-phid")}
@@ -223,10 +228,10 @@
     class="mono"
     placeholder="PHID-REPO-…"
     value={git.repo}
-    onchange={(v) => set({ repo: v })}
+    onchange={(value) => set({ repo: value })}
   />
 {/if}
-{#if creating && !phab}
+{#if creating && !phabricator}
   <div class="row">
     <TextField
       id={inputId("source-branch")}
@@ -234,7 +239,7 @@
       class="mono"
       placeholder="fix-typo"
       value={git.sourceBranch}
-      onchange={(v) => set({ sourceBranch: v })}
+      onchange={(value) => set({ sourceBranch: value })}
     />
     <TextField
       id={inputId("target-branch")}
@@ -242,7 +247,7 @@
       class="mono"
       placeholder="default branch"
       value={git.targetBranch}
-      onchange={(v) => set({ targetBranch: v })}
+      onchange={(value) => set({ targetBranch: value })}
     />
   </div>
 {/if}
@@ -252,7 +257,7 @@
     label={updating ? "New title" : "Title"}
     placeholder={updating ? "unchanged" : ""}
     value={git.title}
-    onchange={(v) => set({ title: v })}
+    onchange={(value) => set({ title: value })}
   />
 {/if}
 {#if merging}
@@ -271,7 +276,7 @@
       label="Commit message (optional)"
       placeholder={`${git.provider === "github" ? "GitHub" : "GitLab"}'s default`}
       value={git.title}
-      onchange={(v) => set({ title: v })}
+      onchange={(value) => set({ title: value })}
     />
   </div>
   <p class="hint">
@@ -289,10 +294,10 @@
     rows={5}
     placeholder={updating ? "unchanged" : ""}
     value={git.body}
-    onchange={(v) => set({ body: v })}
+    onchange={(value) => set({ body: value })}
   />
 {/if}
-{#if creating && !phab}
+{#if creating && !phabricator}
   <CheckField
     id={inputId("draft")}
     label={`Open as a draft ${request}`}
@@ -302,14 +307,14 @@
 {/if}
 {#if updating}
   <div class="row">
-    {#if !phab}
+    {#if !phabricator}
       <TextField
         id={inputId("target-branch")}
         label="New target branch"
         class="mono"
         placeholder="unchanged"
         value={git.targetBranch}
-        onchange={(v) => set({ targetBranch: v })}
+        onchange={(value) => set({ targetBranch: value })}
       />
     {/if}
     <div class="field">
@@ -318,7 +323,7 @@
         id={inputId("pr-state")}
         value={git.state || "keep"}
         options={stateOptions}
-        onchange={(v) => set({ state: v === "keep" ? "" : v })}
+        onchange={(value) => set({ state: value === "keep" ? "" : value })}
       />
     </div>
   </div>
@@ -330,19 +335,19 @@
     label="Token secret"
     class="mono"
     value={git.tokenSecret}
-    onchange={(v) => set({ tokenSecret: v })}
+    onchange={(value) => set({ tokenSecret: value })}
   />
   <TextField
     id={inputId("base")}
-    label={phab ? "Server URL" : "API URL (self-hosted)"}
+    label={phabricator ? "Server URL" : "API URL (self-hosted)"}
     placeholder={API_URL_EXAMPLES[git.provider]}
     value={git.baseUrl}
-    onchange={(v) => set({ baseUrl: v })}
+    onchange={(value) => set({ baseUrl: value })}
   />
 </div>
 <p class="hint">
   The token comes from <SecretName name={git.tokenSecret} /> in <code>.env</code>.
-  {#if phab}
+  {#if phabricator}
     Use a Conduit API token (Settings → Conduit API Tokens on your server). Phorge, Phabricator's community fork, works
     too.
   {:else if writes}

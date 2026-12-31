@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
-import { assertAllowed, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { assertAllowed, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 
 const MAX_RECIPIENTS = 20;
@@ -21,12 +21,12 @@ export interface EmailRequest {
 export function parseRecipients(to: string): string[] {
   const list = to
     .split(/[,;\n]/)
-    .map((a) => a.trim())
+    .map((address) => address.trim())
     .filter(Boolean);
   if (list.length === 0) throw new Error("Enter at least one recipient.");
   if (list.length > MAX_RECIPIENTS) throw new Error(`Send to at most ${MAX_RECIPIENTS} recipients at a time.`);
 
-  const bad = list.find((a) => !EMAIL.test(a));
+  const bad = list.find((address) => !EMAIL.test(address));
   if (bad) throw new Error(`"${bad}" isn't an email address.`);
 
   return list;
@@ -39,7 +39,7 @@ export function parseRecipients(to: string): string[] {
 export async function sendEmail(
   request: EmailRequest,
   signal: AbortSignal,
-  policy: NetPolicy,
+  policy: NetworkPolicy,
 ): Promise<{
   to: string[];
   messageId: string;
@@ -85,10 +85,10 @@ export async function sendEmail(
       ...(request.html ? { html: request.body, text: htmlToText(request.body) } : { text: request.body }),
     });
     return { to, messageId: info.messageId };
-  } catch (err) {
-    if (signal.aborted) throw new Error("Run cancelled.", { cause: err });
+  } catch (error) {
+    if (signal.aborted) throw new Error("Run cancelled.", { cause: error });
     // nodemailer's messages name the server and the SMTP reply, never the password.
-    throw new Error(`The email wasn't sent: ${(err as Error).message}`, { cause: err });
+    throw new Error(`The email wasn't sent: ${(error as Error).message}`, { cause: error });
   } finally {
     signal.removeEventListener("abort", stop);
     transport.close();

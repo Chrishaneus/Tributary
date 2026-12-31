@@ -45,7 +45,11 @@ export async function runCode(source: string, input: string, timeoutSeconds: num
         if (logs.length < MAX_LOG_LINES) {
           logs.push(
             args
-              .map((a) => (typeof context.dump(a) === "string" ? context.dump(a) : JSON.stringify(context.dump(a))))
+              .map((argument) =>
+                typeof context.dump(argument) === "string"
+                  ? context.dump(argument)
+                  : JSON.stringify(context.dump(argument)),
+              )
               .join(" "),
           );
         }

@@ -26,14 +26,14 @@
   class="mono"
   rows={2}
   value={config.receivers}
-  onchange={(v) => set({ receivers: v })}
+  onchange={(value) => set({ receivers: value })}
 />
 <TextareaField
   id={inputId("vb-text")}
   label="Message"
   rows={5}
   value={config.text}
-  onchange={(v) => set({ text: v })}
+  onchange={(value) => set({ text: value })}
 />
 <PlaceholderHelp />
 <div class="row">
@@ -41,14 +41,14 @@
     id={inputId("vb-sender")}
     label="Sender name"
     value={config.senderName}
-    onchange={(v) => set({ senderName: v })}
+    onchange={(value) => set({ senderName: value })}
   />
   <TextField
     id={inputId("vb-token")}
     label="Bot token secret"
     class="mono"
     value={config.tokenSecret}
-    onchange={(v) => set({ tokenSecret: v })}
+    onchange={(value) => set({ tokenSecret: value })}
   />
 </div>
 <p class="hint">

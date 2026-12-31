@@ -6,9 +6,9 @@ import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 export async function findSavedWorkflow(id: string): Promise<Workflow | null> {
   try {
     return await getWorkflow(id);
-  } catch (err) {
-    if (err instanceof InvalidIdError) return null;
-    throw err;
+  } catch (error) {
+    if (error instanceof InvalidIdError) return null;
+    throw error;
   }
 }
 
@@ -19,10 +19,10 @@ export async function loadSavedWorkflow(id: string): Promise<Workflow> {
 
   try {
     return parseWorkflow(saved);
-  } catch (err) {
-    if (err instanceof SchemaError) {
-      throw new Error(`The workflow "${saved.name}" can't be loaded: ${err.message}`, { cause: err });
+  } catch (error) {
+    if (error instanceof SchemaError) {
+      throw new Error(`The workflow "${saved.name}" can't be loaded: ${error.message}`, { cause: error });
     }
-    throw err;
+    throw error;
   }
 }

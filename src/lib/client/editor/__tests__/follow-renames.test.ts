@@ -26,21 +26,21 @@ it("updates {{inputs.<name>}} in the nodes a renamed node feeds, and nowhere els
     ["far", "Far away"],
   ]);
 
-  const renamed = nodes.map((n) => (n.id === "a" ? node("a", "Fetch news") : n));
+  const renamed = nodes.map((found) => (found.id === "a" ? node("a", "Fetch news") : found));
   const next = followRenames(renamed, edges, previous)!;
-  expect(next.find((n) => n.id === "t")!.data.config).toEqual({
+  expect(next.find((node) => node.id === "t")!.data.config).toEqual({
     template: "News: {{inputs.Fetch news}} and {{inputs.Other}}",
     list: ["{{inputs.Fetch news}}"],
   });
 
   // Not connected from the renamed node, so left alone.
-  expect(next.find((n) => n.id === "far")!.data.config).toEqual({ template: "{{inputs.Read the feed}}" });
+  expect(next.find((node) => node.id === "far")!.data.config).toEqual({ template: "{{inputs.Read the feed}}" });
   expect(followRenames(nodes, edges, previous)).toBeNull();
 
   // Emptied while typing: nothing follows until there's a name again.
   expect(
     followRenames(
-      nodes.map((n) => (n.id === "a" ? node("a", "") : n)),
+      nodes.map((found) => (found.id === "a" ? node("a", "") : found)),
       edges,
       previous,
     ),

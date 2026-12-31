@@ -43,7 +43,10 @@
     set(
       on
         ? { mcpServers: [...agent.mcpServers, name] }
-        : { mcpServers: agent.mcpServers.filter((n) => n !== name), mcpAsk: agent.mcpAsk.filter((n) => n !== name) },
+        : {
+            mcpServers: agent.mcpServers.filter((server) => server !== name),
+            mcpAsk: agent.mcpAsk.filter((server) => server !== name),
+          },
     );
   }
 </script>
@@ -69,7 +72,7 @@
   class="mono"
   rows={8}
   value={agent.task}
-  onchange={(v) => set({ task: v })}
+  onchange={(value) => set({ task: value })}
 >
   <PlaceholderHelp />
 </TextareaField>
@@ -80,26 +83,26 @@
   rows={3}
   placeholder="Optional: role and rules for the agent"
   value={agent.system}
-  onchange={(v) => set({ system: v })}
+  onchange={(value) => set({ system: value })}
 />
 <div class="section-title">Tools</div>
 <CheckField
   id={inputId("http-tool")}
   label="HTTP requests (under this app's network rules)"
   checked={agent.httpTool}
-  onchange={(v) => set({ httpTool: v })}
+  onchange={(value) => set({ httpTool: value })}
 />
 <CheckField
   id={inputId("page-tool")}
   label="Read web pages in a browser"
   checked={agent.pageTool}
-  onchange={(v) => set({ pageTool: v })}
+  onchange={(value) => set({ pageTool: value })}
 />
 <CheckField
   id={inputId("git-tool")}
   label="Read GitHub, GitLab and Phabricator"
   checked={agent.gitTool}
-  onchange={(v) => set({ gitTool: v })}
+  onchange={(value) => set({ gitTool: value })}
 />
 {#if agent.gitTool}
   <TextField
@@ -108,7 +111,7 @@
     class="mono"
     placeholder="GITHUB_TOKEN"
     value={agent.gitTokenSecret}
-    onchange={(v) => set({ gitTokenSecret: v })}
+    onchange={(value) => set({ gitTokenSecret: value })}
   />
   <p class="hint">
     "GITHUB_TOKEN" reads the SECRET_GITHUB_TOKEN environment variable. Leave empty for public repositories.
@@ -119,7 +122,7 @@
       label="Phabricator server (optional)"
       placeholder="https://phabricator.example.com"
       value={agent.phabricatorUrl}
-      onchange={(v) => set({ phabricatorUrl: v })}
+      onchange={(value) => set({ phabricatorUrl: value })}
     />
     {#if agent.phabricatorUrl.trim()}
       <TextField
@@ -128,7 +131,7 @@
         class="mono"
         placeholder="PHABRICATOR_TOKEN"
         value={agent.phabricatorTokenSecret}
-        onchange={(v) => set({ phabricatorTokenSecret: v })}
+        onchange={(value) => set({ phabricatorTokenSecret: value })}
       />
     {/if}
   </div>
@@ -143,7 +146,7 @@
     id={inputId("web-search")}
     label="Web search (Anthropic)"
     checked={agent.webSearch}
-    onchange={(v) => set({ webSearch: v })}
+    onchange={(value) => set({ webSearch: value })}
   />
 {/if}
 {#if (info?.webTools !== false && features?.webFetch !== false) || agent.webFetch}
@@ -151,7 +154,7 @@
     id={inputId("web-fetch")}
     label="Fetch web pages (Anthropic)"
     checked={agent.webFetch}
-    onchange={(v) => set({ webFetch: v })}
+    onchange={(value) => set({ webFetch: value })}
   />
 {/if}
 {#each serverNames as name (name)}
@@ -159,7 +162,7 @@
     id={inputId(`mcp-${name}`)}
     label={`Tools of the MCP server "${name}"${listed.includes(name) ? "" : " (not in the servers file)"}`}
     checked={agent.mcpServers.includes(name)}
-    onchange={(v) => toggleServer(name, v)}
+    onchange={(value) => toggleServer(name, value)}
   />
   {#if agent.mcpServers.includes(name)}
     <CheckField
@@ -167,7 +170,8 @@
       id={inputId(`mcp-ask-${name}`)}
       label={`Ask a person before each call to "${name}"`}
       checked={agent.mcpAsk.includes(name)}
-      onchange={(v) => set({ mcpAsk: v ? [...agent.mcpAsk, name] : agent.mcpAsk.filter((n) => n !== name) })}
+      onchange={(server) =>
+        set({ mcpAsk: server ? [...agent.mcpAsk, name] : agent.mcpAsk.filter((server) => server !== name) })}
     />
   {/if}
 {/each}
@@ -184,7 +188,7 @@
     min="1"
     max={MAX_AGENT_TURNS}
     value={agent.maxTurns}
-    onchange={(v) => set({ maxTurns: v })}
+    onchange={(value) => set({ maxTurns: value })}
   />
   {#if features?.effort !== false}
     <div class="field">
@@ -193,7 +197,7 @@
         id={inputId("effort")}
         value={agent.effort}
         options={effortOptions(info, agent.effort)}
-        onchange={(v) => set({ effort: v })}
+        onchange={(value) => set({ effort: value })}
       />
     </div>
   {/if}
@@ -204,7 +208,7 @@
     max={maxTokensFor(info)}
     step="256"
     value={agent.maxTokens}
-    onchange={(v) => set({ maxTokens: v })}
+    onchange={(value) => set({ maxTokens: value })}
   />
 </div>
 <p class="hint">Each turn is one request to Claude. On the last turn the agent must answer with what it has.</p>

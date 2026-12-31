@@ -19,6 +19,6 @@
 
 <!-- A checkbox with its label. -->
 <div class={["check", className]}>
-  <Checkbox {id} {checked} onCheckedChange={(v) => onchange(v === true)} />
+  <Checkbox {id} {checked} onCheckedChange={(value) => onchange(value === true)} />
   <Label for={id}>{label}</Label>
 </div>

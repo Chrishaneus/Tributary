@@ -33,7 +33,7 @@
       { value: "send", label: "Send a message" },
       { value: "updates", label: "Read recent messages" },
     ]}
-    onchange={(v) => set({ action: v })}
+    onchange={(value) => set({ action: value })}
   />
 </div>
 {#if config.action === "send"}
@@ -42,14 +42,14 @@
     label="Chat"
     class="mono"
     value={config.chatId}
-    onchange={(v) => set({ chatId: v })}
+    onchange={(value) => set({ chatId: value })}
   />
   <TextareaField
     id={inputId("tg-text")}
     label="Message"
     rows={5}
     value={config.text}
-    onchange={(v) => set({ text: v })}
+    onchange={(value) => set({ text: value })}
   />
   <div class="row">
     <div class="field">
@@ -62,7 +62,7 @@
           { value: "MarkdownV2", label: "MarkdownV2" },
           { value: "HTML", label: "HTML" },
         ]}
-        onchange={(v) => set({ parseMode: v })}
+        onchange={(value) => set({ parseMode: value })}
       />
     </div>
     <TextField
@@ -70,14 +70,14 @@
       label="Reply to (optional)"
       class="mono"
       value={config.replyTo}
-      onchange={(v) => set({ replyTo: v })}
+      onchange={(value) => set({ replyTo: value })}
     />
   </div>
   <CheckField
     id={inputId("tg-silent")}
     label="Send silently"
     checked={config.silent}
-    onchange={(v) => set({ silent: v })}
+    onchange={(value) => set({ silent: value })}
   />
   <PlaceholderHelp />
   <p class="hint">
@@ -93,7 +93,7 @@
     max="100"
     fieldStyle="max-width: 120px"
     value={config.limit}
-    onchange={(v) => set({ limit: v })}
+    onchange={(value) => set({ limit: value })}
   />
   <p class="hint">
     Outputs a JSON list of the messages the bot got in the last 24 hours, with each chat's id: send the bot a message,
@@ -105,7 +105,7 @@
   label="Bot token secret"
   class="mono"
   value={config.tokenSecret}
-  onchange={(v) => set({ tokenSecret: v })}
+  onchange={(value) => set({ tokenSecret: value })}
 />
 <p class="hint">
   Create a bot by messaging <code>@BotFather</code> on Telegram, and put the token it gives you in <code>.env</code> as

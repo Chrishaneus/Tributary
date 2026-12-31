@@ -15,7 +15,7 @@ interface Body {
   compact?: unknown;
 }
 
-const text = (v: unknown) => (typeof v === "string" ? v : "");
+const text = (value: unknown) => (typeof value === "string" ? value : "");
 
 /**
  * Generates a workflow from a description, or a change to `current`: { description, provider?, model?,
@@ -38,8 +38,8 @@ export const POST: RequestHandler = async ({ request }) => {
             answer: unknown;
           } => typeof entry === "object" && entry !== null,
         )
-        .map((a) => ({ question: text(a.question), answer: text(a.answer) }))
-        .filter((a) => a.question && a.answer.trim())
+        .map((answer) => ({ question: text(answer.question), answer: text(answer.answer) }))
+        .filter((answer) => answer.question && answer.answer.trim())
     : [];
 
   const generateRequest = {
@@ -56,7 +56,7 @@ export const POST: RequestHandler = async ({ request }) => {
 
   try {
     return json(await generateWorkflow(generateRequest, request.signal));
-  } catch (err) {
-    return json({ message: hideSecrets(describeClaudeError(err)) }, { status: 502 });
+  } catch (error) {
+    return json({ message: hideSecrets(describeClaudeError(error)) }, { status: 502 });
   }
 };

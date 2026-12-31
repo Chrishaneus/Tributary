@@ -4,7 +4,7 @@
 import type { ChatWebhookConfig, EmailConfig } from "#lib/common/types.ts";
 import { postChatMessage, type ChatService } from "#lib/server/nodes/chat-webhook.ts";
 import { sendEmail } from "#lib/server/nodes/email.ts";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 
 export const TEST_MESSAGE_KINDS = ["slack", "discord", "teams", "email"] as const;
 export type TestMessageKind = (typeof TEST_MESSAGE_KINDS)[number];
@@ -12,7 +12,8 @@ export type TestMessageKind = (typeof TEST_MESSAGE_KINDS)[number];
 export const TEST_TEXT = "Test message from Tributary. If you can read this, the node's settings work.";
 const TEST_SUBJECT = "Test message from Tributary";
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 const text = (config: Record<string, unknown>, key: string) =>
   typeof config[key] === "string" ? (config[key] as string) : "";
 
@@ -26,7 +27,7 @@ export async function sendTestMessage({
   kind: TestMessageKind;
   config: unknown;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<string> {
   if (!isObject(config)) throw new Error("Send the node's settings.");
 

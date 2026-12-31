@@ -28,15 +28,15 @@
   >([]);
   let loadError = $state("");
   api.listWorkflows().then(
-    (list) => (saved = list.map((w) => ({ id: w.id, name: w.name }))),
-    (err: Error) => (loadError = err.message),
+    (list) => (saved = list.map((workflow) => ({ id: workflow.id, name: workflow.name }))),
+    (error: Error) => (loadError = error.message),
   );
 
   const options = $derived([
     { value: "", label: "Choose a workflow…" },
-    ...saved.map((w) => ({ value: w.id, label: w.name })),
+    ...saved.map((workflow) => ({ value: workflow.id, label: workflow.name })),
     // A workflow that was deleted, or isn't listed yet, stays selectable so the setting isn't lost.
-    ...(call.workflowId && !saved.some((w) => w.id === call.workflowId)
+    ...(call.workflowId && !saved.some((workflow) => workflow.id === call.workflowId)
       ? [{ value: call.workflowId, label: `${call.workflowId} (not found)` }]
       : []),
   ]);
@@ -44,7 +44,7 @@
 
 <div class="field">
   <Label for={inputId("workflow")}>Workflow</Label>
-  <Choice id={inputId("workflow")} value={call.workflowId} {options} onchange={(v) => set({ workflowId: v })} />
+  <Choice id={inputId("workflow")} value={call.workflowId} {options} onchange={(value) => set({ workflowId: value })} />
 </div>
 {#if loadError}
   <p class="hint">Couldn't list the saved workflows: {loadError}</p>
@@ -55,7 +55,7 @@
   class="mono"
   rows={3}
   value={call.input}
-  onchange={(v) => set({ input: v })}
+  onchange={(value) => set({ input: value })}
 >
   <PlaceholderHelp />
 </TextareaField>

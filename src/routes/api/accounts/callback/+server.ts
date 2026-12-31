@@ -1,10 +1,13 @@
 import { finishConnect } from "#lib/server/accounts/connect.ts";
 import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
-import { netPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security/network-policy.ts";
 import type { RequestHandler } from "./$types";
 
 const escape = (text: string) =>
-  text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  text.replace(
+    /[&<>"']/g,
+    (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!,
+  );
 
 function page(title: string, text: string, status = 200) {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escape(title)} · Tributary</title>
@@ -30,9 +33,9 @@ export const GET: RequestHandler = async ({ url }) => {
   if (!state || !code) return page("Not connected", "This address is missing the sign-in's code or state.", 400);
 
   try {
-    const { provider, name } = await finishConnect(state, code, netPolicy());
+    const { provider, name } = await finishConnect(state, code, networkPolicy());
     return page("Connected", `Tributary is connected to ${provider} as ${name}. You can close this page.`);
-  } catch (err) {
-    return page("Not connected", hideSecrets((err as Error).message), 400);
+  } catch (error) {
+    return page("Not connected", hideSecrets((error as Error).message), 400);
   }
 };

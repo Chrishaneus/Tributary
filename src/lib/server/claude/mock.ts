@@ -11,7 +11,10 @@ function sampleFor(schema: unknown): unknown {
   switch (shape.type) {
     case "object":
       return Object.fromEntries(
-        Object.entries((shape.properties as Record<string, unknown>) ?? {}).map(([k, v]) => [k, sampleFor(v)]),
+        Object.entries((shape.properties as Record<string, unknown>) ?? {}).map(([key, value]) => [
+          key,
+          sampleFor(value),
+        ]),
       );
     case "array":
       return [];
@@ -48,7 +51,7 @@ export async function runMock({
   for (const word of text.split(/(?<= )/)) {
     if (signal.aborted) throw new Error("Run cancelled.");
     onText(word);
-    await new Promise((r) => setTimeout(r, 5));
+    await new Promise((resolve) => setTimeout(resolve, 5));
   }
 
   return { text, meta: { model: config.model, mock: true, outputTokens: text.split(" ").length } };

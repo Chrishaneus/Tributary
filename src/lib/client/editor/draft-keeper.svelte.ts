@@ -173,7 +173,7 @@ export class DraftKeeper {
   }
 
   #savedCopy(id: string): Workflow | undefined {
-    return this.#saved().find((w) => w.id === id);
+    return this.#saved().find((workflow) => workflow.id === id);
   }
 
   #offerNext() {

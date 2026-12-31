@@ -42,7 +42,7 @@
       { value: "post", label: "Post to the Page" },
       { value: "comments", label: "Read a post's comments" },
     ]}
-    onchange={(v) => set({ action: v })}
+    onchange={(value) => set({ action: value })}
   />
 </div>
 {#if config.action === "post"}
@@ -51,14 +51,14 @@
     label="Message"
     rows={4}
     value={config.message}
-    onchange={(v) => set({ message: v })}
+    onchange={(value) => set({ message: value })}
   />
   <TextField
     id={inputId("fb-link")}
     label="Link (optional)"
     class="mono"
     value={config.link}
-    onchange={(v) => set({ link: v })}
+    onchange={(value) => set({ link: value })}
   />
   <p class="hint">Posts publicly as the Page straight away. Outputs the new post's id and address.</p>
 {:else}
@@ -68,7 +68,7 @@
       label="Post id"
       class="mono"
       value={config.postId}
-      onchange={(v) => set({ postId: v })}
+      onchange={(value) => set({ postId: value })}
     />
     <NumberField
       id={inputId("fb-limit")}
@@ -77,7 +77,7 @@
       max="100"
       fieldStyle="flex: 0 0 96px"
       value={config.limit}
-      onchange={(v) => set({ limit: v })}
+      onchange={(value) => set({ limit: value })}
     />
   </div>
   <p class="hint">Outputs a JSON list of the top-level comments (id, message, who and when).</p>

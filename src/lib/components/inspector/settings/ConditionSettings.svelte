@@ -32,7 +32,7 @@
         { value: "regex", label: "matches regex" },
         { value: "field", label: "JSON field equals" },
       ]}
-      onchange={(v) => set({ mode: v })}
+      onchange={(value) => set({ mode: value })}
     />
   </div>
   {#if condition.mode === "field"}
@@ -41,16 +41,16 @@
       label="Field"
       placeholder="urgency"
       value={condition.field}
-      onchange={(v) => set({ field: v })}
+      onchange={(value) => set({ field: value })}
     />
   {/if}
-  <TextField id={inputId("value")} label="Value" value={condition.value} onchange={(v) => set({ value: v })} />
+  <TextField id={inputId("value")} label="Value" value={condition.value} onchange={(value) => set({ value })} />
 </div>
 <CheckField
   id={inputId("case")}
   label="Case sensitive"
   checked={condition.caseSensitive}
-  onchange={(v) => set({ caseSensitive: v })}
+  onchange={(value) => set({ caseSensitive: value })}
 />
 <p class="hint">
   The input passes through unchanged to the true or false branch.{#if condition.mode === "field"}

@@ -8,11 +8,11 @@ import { forgetProviders, writeProviders } from "#lib/server/providers/store.ts"
 import type { ProviderConfig } from "#lib/common/providers/types.ts";
 
 /** Points PROVIDERS_CONFIG at a temporary file for the test file; returns a function that writes it. */
-export function tempProviders() {
-  let tempFolder = "";
+export function temporaryProviders() {
+  let temporaryFolder = "";
   beforeAll(async () => {
-    tempFolder = await mkdtemp(path.join(tmpdir(), "providers-"));
-    process.env.PROVIDERS_CONFIG = path.join(tempFolder, "providers.json");
+    temporaryFolder = await mkdtemp(path.join(tmpdir(), "providers-"));
+    process.env.PROVIDERS_CONFIG = path.join(temporaryFolder, "providers.json");
   });
   afterEach(async () => {
     await rm(process.env.PROVIDERS_CONFIG!, { force: true });
@@ -22,16 +22,19 @@ export function tempProviders() {
   afterAll(async () => {
     delete process.env.PROVIDERS_CONFIG;
     forgetProviders();
-    await rm(tempFolder, { recursive: true, force: true });
+    await rm(temporaryFolder, { recursive: true, force: true });
   });
 
   return (providers: Partial<ProviderConfig>[], fallback = "") =>
-    writeProviders({ default: fallback, providers: providers.map((p) => ({ label: "", ...p })) });
+    writeProviders({ default: fallback, providers: providers.map((provider) => ({ label: "", ...provider })) });
 }
 
 /** A streamed reply of server-sent events, one per item (objects as JSON). */
-export const sse = (events: unknown[], status = 200) =>
-  new Response(events.map((e) => `data: ${typeof e === "string" ? e : JSON.stringify(e)}\n\n`).join(""), {
-    status,
-    headers: { "content-type": "text/event-stream" },
-  });
+export const eventStream = (events: unknown[], status = 200) =>
+  new Response(
+    events.map((event) => `data: ${typeof event === "string" ? event : JSON.stringify(event)}\n\n`).join(""),
+    {
+      status,
+      headers: { "content-type": "text/event-stream" },
+    },
+  );

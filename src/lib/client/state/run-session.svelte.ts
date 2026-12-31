@@ -51,14 +51,14 @@ export class RunSession {
     const controller = new AbortController();
     this.#abort = controller;
     this.running = true;
-    resetRunState(workflow.nodes.map((n) => n.id));
+    resetRunState(workflow.nodes.map((node) => node.id));
     this.outputs = {};
     this.log = [{ time: now(), text: "Run started", kind: "info" }];
 
     try {
       await runWorkflow({ workflow, input, onEvent: (event) => this.#handle(event), signal: controller.signal });
-    } catch (err) {
-      this.#write(controller.signal.aborted ? "Run cancelled" : (err as Error).message, "error");
+    } catch (error) {
+      this.#write(controller.signal.aborted ? "Run cancelled" : (error as Error).message, "error");
     } finally {
       this.running = false;
       this.#abort = null;

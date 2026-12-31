@@ -29,10 +29,10 @@ let routes: [string, (call: Call) => Response][] = [];
 const reply = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
 
-let tempFolder: string;
+let temporaryFolder: string;
 beforeAll(async () => {
-  tempFolder = await mkdtemp(path.join(tmpdir(), "accounts-"));
-  process.env.ACCOUNTS_FILE = path.join(tempFolder, "accounts.json");
+  temporaryFolder = await mkdtemp(path.join(tmpdir(), "accounts-"));
+  process.env.ACCOUNTS_FILE = path.join(temporaryFolder, "accounts.json");
 
   for (const id of ["X", "META", "REDDIT", "LINKEDIN", "TIKTOK", "MICROSOFT"]) {
     process.env[`SECRET_${id}_CLIENT_ID`] = `${id.toLowerCase()}-client-id`;
@@ -48,7 +48,7 @@ afterAll(async () => {
     delete process.env[`SECRET_${id}_CLIENT_SECRET`];
   }
 
-  await rm(tempFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, { recursive: true, force: true });
 });
 
 beforeEach(() => {
@@ -107,7 +107,7 @@ describe("starting a connection", () => {
     expect(new URL(startConnect("linkedin", REDIRECT, true)).searchParams.get("scope")).toBe(
       "openid profile w_member_social w_organization_social",
     );
-    expect(providerStatuses().find((p) => p.id === "linkedin")?.optional).toEqual({
+    expect(providerStatuses().find((status) => status.id === "linkedin")?.optional).toEqual({
       id: "organizations",
       label: "with company pages",
     });
@@ -128,7 +128,7 @@ describe("starting a connection", () => {
     expect(() => startConnect("linkedin", REDIRECT)).toThrow(
       "To connect LinkedIn, set SECRET_LINKEDIN_CLIENT_ID and SECRET_LINKEDIN_CLIENT_SECRET in .env",
     );
-    expect(providerStatuses().find((p) => p.id === "linkedin")).toMatchObject({ configured: false });
+    expect(providerStatuses().find((status) => status.id === "linkedin")).toMatchObject({ configured: false });
     process.env.SECRET_LINKEDIN_CLIENT_SECRET = saved;
   });
 });
@@ -253,7 +253,7 @@ describe("finishing a connection", () => {
       client_key: "tiktok-client-id",
       client_secret: "tiktok-client-secret-value",
     });
-    expect((await listAccounts()).map((a) => a.key)).toEqual(["linkedin:abc", "tiktok:oid"]);
+    expect((await listAccounts()).map((account) => account.key)).toEqual(["linkedin:abc", "tiktok:oid"]);
   });
 
   it("refuses an unknown or used state, and never shows the app secret", async () => {
@@ -265,7 +265,7 @@ describe("finishing a connection", () => {
         (call) => reply({ error: `bad client ${call.headers.authorization} reddit-client-secret-value` }, 401),
       ],
     ];
-    const error = await finishConnect(state, "c", open).catch((e: Error) => e.message);
+    const error = await finishConnect(state, "c", open).catch((error: Error) => error.message);
     expect(error).toMatch(/^Reddit refused the sign-in \(401\)/);
     expect(error).not.toContain("reddit-client-secret-value");
     await expect(finishConnect(state, "c", open)).rejects.toThrow("already used");
@@ -317,8 +317,8 @@ describe("tokens when a node runs", () => {
       ],
     ];
     const tokens = await Promise.all([1, 2, 3].map(() => accessToken("x:42", open)));
-    expect(tokens.map((t) => t.token)).toEqual(["new-access", "new-access", "new-access"]);
-    expect(calls.filter((c) => c.url.includes("oauth2/token"))).toHaveLength(1);
+    expect(tokens.map((token) => token.token)).toEqual(["new-access", "new-access", "new-access"]);
+    expect(calls.filter((call) => call.url.includes("oauth2/token"))).toHaveLength(1);
 
     // Later callers find the new token stored, and don't renew again.
     expect((await accessToken("x:42", open)).token).toBe("new-access");
@@ -353,7 +353,7 @@ describe("accountCall", () => {
       policy: open,
       signal: AbortSignal.timeout(5000),
       what: "Posting",
-    }).catch((e: Error) => e.message);
+    }).catch((error: Error) => error.message);
 
     expect(error).toBe("Posting failed (403): token Bearer [the token] refused.");
   });
@@ -407,7 +407,10 @@ describe("Microsoft Teams accounts", () => {
     });
     expect(calls[1].headers.authorization).toBe("Bearer ms-a1");
 
-    await updateAccount("microsoft:guid-1", (a) => a && { ...a, tokens: { ...a.tokens, expiresAt: Date.now() } });
+    await updateAccount(
+      "microsoft:guid-1",
+      (account) => account && { ...account, tokens: { ...account.tokens, expiresAt: Date.now() } },
+    );
     calls = [];
     expect((await accessToken("microsoft:guid-1", open)).token).toBe("ms-a2");
     expect(form(calls[0])).toMatchObject({ grant_type: "refresh_token", refresh_token: "ms-r1" });

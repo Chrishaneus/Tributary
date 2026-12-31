@@ -2,7 +2,7 @@ import { lookup as dnsLookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 
 /** What HTTP nodes may reach. */
-export interface NetPolicy {
+export interface NetworkPolicy {
   /** Refuse loopback and private-network addresses (resolving hostnames to check). */
   blockPrivate: boolean;
   /** When non-empty, only these hosts (and their subdomains) may be called. */
@@ -45,13 +45,14 @@ function category(address: string): "link-local" | "private" | "public" {
   return "public";
 }
 
-const hostAllowed = (host: string, allowed: string[]) => allowed.some((a) => host === a || host.endsWith(`.${a}`));
+const hostAllowed = (host: string, allowed: string[]) =>
+  allowed.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
 
 type Lookup = (host: string) => Promise<{ address: string }[]>;
 const defaultLookup: Lookup = (host) => dnsLookup(host, { all: true });
 
 /** Literal IPs are checked directly; hostnames are resolved only when private addresses are blocked. */
-async function addressesToCheck(host: string, policy: NetPolicy, lookup: Lookup): Promise<string[]> {
+async function addressesToCheck(host: string, policy: NetworkPolicy, lookup: Lookup): Promise<string[]> {
   if (isIP(host)) return [host];
   if (!policy.blockPrivate) return [];
 
@@ -60,7 +61,7 @@ async function addressesToCheck(host: string, policy: NetPolicy, lookup: Lookup)
 }
 
 /** Throws BlockedUrlError when the policy doesn't allow calling this URL. */
-export async function assertAllowed(url: URL, policy: NetPolicy, lookup: Lookup = defaultLookup): Promise<void> {
+export async function assertAllowed(url: URL, policy: NetworkPolicy, lookup: Lookup = defaultLookup): Promise<void> {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new BlockedUrlError(`Only http and https URLs can be called (got ${url.protocol}).`);
   }
@@ -100,7 +101,7 @@ export async function guardedFetch(
     body?: string;
     signal: AbortSignal;
   },
-  policy: NetPolicy,
+  policy: NetworkPolicy,
 ): Promise<Response> {
   let url = new URL(input);
   let { method, body } = init;
@@ -124,7 +125,7 @@ export async function guardedFetch(
 
     if (url.origin !== origin) {
       headers = Object.fromEntries(
-        Object.entries(headers).filter(([k]) => !SENSITIVE_HEADERS.includes(k.toLowerCase())),
+        Object.entries(headers).filter(([key]) => !SENSITIVE_HEADERS.includes(key.toLowerCase())),
       );
     }
   }

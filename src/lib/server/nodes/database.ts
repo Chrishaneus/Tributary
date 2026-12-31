@@ -4,7 +4,7 @@ import pg from "pg";
 import type { DatabaseConfig } from "#lib/common/types.ts";
 import { MAX_DB_ROWS } from "#lib/common/validation/limits.ts";
 import { resolveInside } from "#lib/server/nodes/files.ts";
-import { assertAllowed, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { assertAllowed, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 
 const STATEMENT_TIMEOUT_MS = 30_000;
@@ -28,7 +28,7 @@ async function queryPostgres({
   params: string[];
   maxRows: number;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<Record<string, unknown>[]> {
   const connectionString = requireSecret(config.connectionSecret, "connection URL");
   let host: string;
@@ -55,9 +55,9 @@ async function queryPostgres({
     const sql = config.query.trim().replace(/;\s*$/, "");
     const result = await client.query(`SELECT * FROM (${sql}) AS result LIMIT ${maxRows + 1}`, params);
     return result.rows;
-  } catch (err) {
-    if (signal.aborted) throw new Error("Run cancelled.", { cause: err });
-    throw new Error(`The database answered: ${(err as Error).message}`, { cause: err });
+  } catch (error) {
+    if (signal.aborted) throw new Error("Run cancelled.", { cause: error });
+    throw new Error(`The database answered: ${(error as Error).message}`, { cause: error });
   } finally {
     signal.removeEventListener("abort", stop);
     await client.query("ROLLBACK").catch(() => {});
@@ -75,8 +75,8 @@ async function querySqlite(
   let db: DatabaseSync;
   try {
     db = new DatabaseSync(file, { readOnly: true });
-  } catch (err) {
-    throw new Error(`Couldn't open "${config.sqlitePath}" as an SQLite database.`, { cause: err });
+  } catch (error) {
+    throw new Error(`Couldn't open "${config.sqlitePath}" as an SQLite database.`, { cause: error });
   }
 
   try {
@@ -87,8 +87,8 @@ async function querySqlite(
     }
 
     return rows;
-  } catch (err) {
-    throw new Error(`The database answered: ${(err as Error).message}`, { cause: err });
+  } catch (error) {
+    throw new Error(`The database answered: ${(error as Error).message}`, { cause: error });
   } finally {
     db.close();
   }
@@ -104,7 +104,7 @@ export async function runQuery({
   config: DatabaseConfig;
   params: string[];
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   if (!config.query.trim()) throw new Error("Enter the SQL query.");
 
@@ -116,6 +116,6 @@ export async function runQuery({
   const truncated = rows.length > maxRows;
   const kept = rows.slice(0, maxRows);
   // bigint values (large SQLite integers, Postgres int8) aren't JSON; send them as text.
-  const text = JSON.stringify(kept, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2);
+  const text = JSON.stringify(kept, (_k, value) => (typeof value === "bigint" ? value.toString() : value), 2);
   return { text, meta: { rows: kept.length, truncated } };
 }

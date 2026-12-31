@@ -2,7 +2,7 @@
 // documentation (7.3.0) in December 2026. Since February 2024, Viber only creates bots on commercial terms.
 import { readReply } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 import { VIBER_BROADCAST_LIMIT, VIBER_SENDER_LIMIT, VIBER_TEXT_LIMIT, viberReceivers } from "#lib/common/messaging.ts";
 import type { ViberConfig } from "#lib/common/types.ts";
@@ -42,7 +42,7 @@ export async function runViber({
     text: string;
   };
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const token = requireSecret(config.tokenSecret, "bot token");
   const receivers = viberReceivers(filled.receivers);
@@ -97,7 +97,7 @@ export async function runViber({
       status: number;
       status_message: string;
     }[]
-  ).map((f) => ({ receiver: f.receiver, reason: reason(f.status, f.status_message) }));
+  ).map((failed) => ({ receiver: failed.receiver, reason: reason(failed.status, failed.status_message) }));
   if (failed.length && failed.length === receivers.length) {
     throw new Error(`Viber couldn't deliver to anyone. The first: ${failed[0].reason}`);
   }

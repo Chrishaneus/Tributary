@@ -2,7 +2,7 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts/connect.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import type { TikTokConfig } from "#lib/common/types.ts";
 
 const API = "https://open.tiktokapis.com/v2/post/publish";
@@ -46,7 +46,7 @@ function checkError(data: Record<string, unknown>, what: string) {
 type Call = (path: string, json: unknown, what: string) => Promise<Record<string, unknown>>;
 
 const caller =
-  (token: string, signal: AbortSignal, policy: NetPolicy): Call =>
+  (token: string, signal: AbortSignal, policy: NetworkPolicy): Call =>
   async (path, json, what) => {
     try {
       const { data } = await accountCall({
@@ -60,15 +60,15 @@ const caller =
 
       checkError(data, what);
       return (data.data as Record<string, unknown>) ?? {};
-    } catch (err) {
+    } catch (error) {
       // A failed request carries TikTok's error code in its body: explain the ones with a known fix.
       const code =
-        err instanceof AccountCallError ? (err.data.error as { code?: string } | undefined)?.code : undefined;
+        error instanceof AccountCallError ? (error.data.error as { code?: string } | undefined)?.code : undefined;
       if (code === "unaudited_client_can_only_post_to_private_accounts" || code === "url_ownership_unverified") {
-        checkError((err as AccountCallError).data, what);
+        checkError((error as AccountCallError).data, what);
       }
 
-      throw err;
+      throw error;
     }
   };
 
@@ -78,7 +78,7 @@ async function checkPrivacy(config: TikTokConfig, accountName: string, call: Cal
   const allowed = (creator.privacy_level_options as string[] | undefined) ?? [];
   if (allowed.length && !allowed.includes(config.privacy)) {
     throw new Error(
-      `${accountName} can't post for "${PRIVACY_NAMES[config.privacy]}" right now; TikTok allows: ${allowed.map((p) => PRIVACY_NAMES[p] ?? p).join(", ")}.`,
+      `${accountName} can't post for "${PRIVACY_NAMES[config.privacy]}" right now; TikTok allows: ${allowed.map((privacy) => PRIVACY_NAMES[privacy] ?? privacy).join(", ")}.`,
     );
   }
 }
@@ -167,7 +167,7 @@ export async function runTikTok({
     title: string;
   };
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const { account, token } = await accountFor({ key: config.account, provider: "tiktok", policy, signal });
   const videoUrl = filled.videoUrl.trim();

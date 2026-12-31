@@ -6,7 +6,7 @@ let pageErrors: string[] = [];
 
 test.beforeEach(async ({ page }) => {
   pageErrors = [];
-  page.on("pageerror", (err) => pageErrors.push(err.message));
+  page.on("pageerror", (error) => pageErrors.push(error.message));
 
   // Anything the Content Security Policy blocks shows up as a console error.
   page.on("console", (message) => {
@@ -275,7 +275,9 @@ test("places a clicked node next to the selected node and connects it", async ({
   await expect(page.locator(".svelte-flow__edge")).toHaveCount(3);
 
   // No two nodes overlap.
-  const boxes = await page.locator(".wf-node").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+  const boxes = await page
+    .locator(".wf-node")
+    .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().toJSON()));
   for (let i = 0; i < boxes.length; i++) {
     for (let next = i + 1; next < boxes.length; next++) {
       const [first, second] = [boxes[i], boxes[next]];
@@ -317,7 +319,9 @@ test("tidies up the layout so nothing overlaps", async ({ page }) => {
   await page.getByRole("button", { name: "Tidy up" }).click();
   await page.waitForTimeout(400);
 
-  const boxes = await page.locator(".wf-node").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+  const boxes = await page
+    .locator(".wf-node")
+    .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().toJSON()));
   for (let i = 0; i < boxes.length; i++) {
     for (let next = i + 1; next < boxes.length; next++) {
       const [first, second] = [boxes[i], boxes[next]];

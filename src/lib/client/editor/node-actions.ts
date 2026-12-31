@@ -25,9 +25,9 @@ export function outputsOf(node: FlowNode): {
 }
 
 /** The ids of the selected nodes. */
-export const selectedIn = (nodes: FlowNode[]) => new Set(nodes.filter((n) => n.selected).map((n) => n.id));
+export const selectedIn = (nodes: FlowNode[]) => new Set(nodes.filter((node) => node.selected).map((node) => node.id));
 
-const deselected = (nodes: FlowNode[]) => nodes.map((n) => (n.selected ? { ...n, selected: false } : n));
+const deselected = (nodes: FlowNode[]) => nodes.map((node) => (node.selected ? { ...node, selected: false } : node));
 
 /**
  * Copies of the given nodes with the connections between them, selected. One copy goes beside the
@@ -37,7 +37,7 @@ export function duplicateNodes(graph: Graph, ids: Set<string>): Graph & { added:
   const clip = pasteClip(copyNodes(graph.nodes, graph.edges, ids), 40);
   if (clip.nodes.length === 1) {
     const [copy] = clip.nodes;
-    const original = graph.nodes.find((n) => ids.has(n.id))!;
+    const original = graph.nodes.find((node) => ids.has(node.id))!;
     copy.position = freeSpot({ x: original.position.x, y: original.position.y + 110 }, graph.nodes);
   }
 
@@ -51,19 +51,19 @@ export function duplicateNodes(graph: Graph, ids: Set<string>): Graph & { added:
 /** Removes the given nodes and every connection to or from them. */
 export function deleteNodes(graph: Graph, ids: Set<string>): Graph {
   return {
-    nodes: graph.nodes.filter((n) => !ids.has(n.id)),
-    edges: graph.edges.filter((e) => !ids.has(e.source) && !ids.has(e.target)),
+    nodes: graph.nodes.filter((node) => !ids.has(node.id)),
+    edges: graph.edges.filter((edge) => !ids.has(edge.source) && !ids.has(edge.target)),
   };
 }
 
 /** Removes every connection to or from the given nodes, keeping the nodes. */
 export function disconnectNodes(graph: Graph, ids: Set<string>): Graph {
-  return { nodes: graph.nodes, edges: graph.edges.filter((e) => !ids.has(e.source) && !ids.has(e.target)) };
+  return { nodes: graph.nodes, edges: graph.edges.filter((edge) => !ids.has(edge.source) && !ids.has(edge.target)) };
 }
 
 /** How many connections touch the given nodes. */
 export const connectionCount = (edges: Edge[], ids: Set<string>) =>
-  edges.filter((e) => ids.has(e.source) || ids.has(e.target)).length;
+  edges.filter((edge) => ids.has(edge.source) || ids.has(edge.target)).length;
 
 /**
  * Adds a node of `kind` to the right of `from`, connected from one of its outputs (`branch`, the handle
@@ -131,9 +131,9 @@ export function addNodeAt(graph: Graph, kind: NodeKind, position: Point): Graph 
  * node (from the same output), and the new node leads to the old target.
  */
 export function insertOnEdge(graph: Graph, edgeId: string, kind: NodeKind): (Graph & { added: FlowNode }) | null {
-  const edge = graph.edges.find((e) => e.id === edgeId);
-  const source = graph.nodes.find((n) => n.id === edge?.source);
-  const target = graph.nodes.find((n) => n.id === edge?.target);
+  const edge = graph.edges.find((edge) => edge.id === edgeId);
+  const source = graph.nodes.find((node) => node.id === edge?.source);
+  const target = graph.nodes.find((node) => node.id === edge?.target);
   if (!edge || !source || !target || kind === "trigger" || kind === "output") return null;
 
   const middle = {
@@ -144,7 +144,7 @@ export function insertOnEdge(graph: Graph, edgeId: string, kind: NodeKind): (Gra
   return {
     nodes: [...deselected(graph.nodes), node],
     edges: [
-      ...graph.edges.filter((e) => e.id !== edgeId),
+      ...graph.edges.filter((edge) => edge.id !== edgeId),
       { ...edge, id: `e-${shortId()}`, target: node.id, targetHandle: undefined },
       { id: `e-${shortId()}`, source: node.id, target: target.id, targetHandle: edge.targetHandle },
     ],
@@ -154,14 +154,14 @@ export function insertOnEdge(graph: Graph, edgeId: string, kind: NodeKind): (Gra
 
 /** Lines the given nodes up on their left edges, their vertical middles, or their tops. */
 export function alignNodes(nodes: FlowNode[], ids: Set<string>, how: Alignment): FlowNode[] {
-  const chosen = nodes.filter((n) => ids.has(n.id));
+  const chosen = nodes.filter((node) => ids.has(node.id));
   if (chosen.length < 2) return nodes;
 
-  const height = (n: FlowNode) => n.measured?.height ?? n.height ?? 70;
+  const height = (node: FlowNode) => node.measured?.height ?? node.height ?? 70;
   const targetPosition = () => {
-    if (how === "left") return Math.min(...chosen.map((n) => n.position.x));
-    if (how === "top") return Math.min(...chosen.map((n) => n.position.y));
-    return chosen.reduce((sum, n) => sum + n.position.y + height(n) / 2, 0) / chosen.length;
+    if (how === "left") return Math.min(...chosen.map((node) => node.position.x));
+    if (how === "top") return Math.min(...chosen.map((node) => node.position.y));
+    return chosen.reduce((sum, node) => sum + node.position.y + height(node) / 2, 0) / chosen.length;
   };
   const target = targetPosition();
   return nodes.map((node) => {

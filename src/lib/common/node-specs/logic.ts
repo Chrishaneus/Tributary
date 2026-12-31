@@ -17,7 +17,7 @@ function checkCall(config: CallConfig, at: Report): void {
 }
 
 function checkMerge(_config: MergeConfig, at: Report, { node, workflow }: CheckedNode): void {
-  if (workflow.edges.filter((e) => e.target === node.id).length === 1) {
+  if (workflow.edges.filter((edge) => edge.target === node.id).length === 1) {
     at("warning", "Only one input is connected; Merge is for combining several.");
   }
 }

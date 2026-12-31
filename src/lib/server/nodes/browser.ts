@@ -1,9 +1,9 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import type { BrowserConfig } from "#lib/common/types.ts";
-import { assertAllowed, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { assertAllowed, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 
 /** Longer results are cut, like HTTP responses. */
-const MAX_CHARS = 500_000;
+const MAX_CHARACTERS = 500_000;
 const NAVIGATION_TIMEOUT_MS = 30_000;
 
 export interface BrowserRequest {
@@ -27,10 +27,10 @@ async function launchBrowser(executablePath?: string): Promise<Browser> {
 
   try {
     return await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
-  } catch (err) {
+  } catch (error) {
     throw new Error(
-      `Chromium couldn't start. Run "npx playwright-core install chromium", or set CHROMIUM_PATH to an installed Chromium. (${(err as Error).message.split("\n")[0]})`,
-      { cause: err },
+      `Chromium couldn't start. Run "npx playwright-core install chromium", or set CHROMIUM_PATH to an installed Chromium. (${(error as Error).message.split("\n")[0]})`,
+      { cause: error },
     );
   }
 }
@@ -45,7 +45,7 @@ async function openPage({
   browser: Browser;
   request: BrowserRequest;
   url: URL;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<Page> {
   const context = await browser.newContext({ acceptDownloads: false, serviceWorkers: "block" });
   // Pages load scripts, images and API calls of their own; each one must follow the same rules.
@@ -81,8 +81,11 @@ async function readPage(page: Page, request: BrowserRequest): Promise<string> {
       return JSON.stringify(
         await page.$$eval("a[href]", (links) =>
           links
-            .map((a) => ({ text: (a as HTMLAnchorElement).innerText.trim(), href: (a as HTMLAnchorElement).href }))
-            .filter((l) => /^https?:/.test(l.href)),
+            .map((anchor) => ({
+              text: (anchor as HTMLAnchorElement).innerText.trim(),
+              href: (anchor as HTMLAnchorElement).href,
+            }))
+            .filter((link) => /^https?:/.test(link.href)),
         ),
         null,
         2,
@@ -102,7 +105,7 @@ export async function runBrowser({
 }: {
   request: BrowserRequest;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
   executablePath?: string;
 }): Promise<TextResult> {
   let url: URL;
@@ -122,20 +125,20 @@ export async function runBrowser({
   try {
     const page = await openPage({ browser, request, url, policy });
     const text = await readPage(page, request);
-    const truncated = text.length > MAX_CHARS;
+    const truncated = text.length > MAX_CHARACTERS;
     return {
-      text: truncated ? text.slice(0, MAX_CHARS) : text,
+      text: truncated ? text.slice(0, MAX_CHARACTERS) : text,
       meta: {
         title: await page.title(),
         finalUrl: page.url(),
         truncated,
         receivedChars: text.length,
-        keptChars: MAX_CHARS,
+        keptChars: MAX_CHARACTERS,
       },
     };
-  } catch (err) {
-    if (signal.aborted) throw new Error("Run cancelled.", { cause: err });
-    throw err;
+  } catch (error) {
+    if (signal.aborted) throw new Error("Run cancelled.", { cause: error });
+    throw error;
   } finally {
     signal.removeEventListener("abort", close);
     await close();

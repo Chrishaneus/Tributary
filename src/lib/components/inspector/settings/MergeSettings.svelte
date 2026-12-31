@@ -30,7 +30,7 @@
         { value: "list", label: "JSON list" },
         { value: "text", label: "Text" },
       ]}
-      onchange={(v) => set({ mode: v })}
+      onchange={(value) => set({ mode: value })}
     />
   </div>
   {#if merge.mode === "text"}
@@ -39,7 +39,7 @@
       label="Separator"
       fieldStyle="flex: 0 0 110px"
       value={merge.separator.replaceAll("\n", "\\n")}
-      onchange={(v) => set({ separator: v.replaceAll("\\n", "\n") })}
+      onchange={(value) => set({ separator: value.replaceAll("\\n", "\n") })}
     />
   {/if}
 </div>

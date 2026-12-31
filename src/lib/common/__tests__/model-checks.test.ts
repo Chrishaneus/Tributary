@@ -45,8 +45,8 @@ const options = { models: api, serverDefault: "claude-opus-5-5" };
 
 const messages = (workflow: Parameters<typeof validateWorkflow>[0], nodeId?: string, list = options) =>
   validateWorkflow(workflow, list)
-    .filter((i) => i.nodeId === nodeId && !i.message.startsWith("None of the branches"))
-    .map((i) => `${i.severity}: ${i.message}`);
+    .filter((issue) => issue.nodeId === nodeId && !issue.message.startsWith("None of the branches"))
+    .map((issue) => `${issue.severity}: ${issue.message}`);
 
 describe("model checks", () => {
   it("flags a model the account doesn't offer, suggesting one from the same line", () => {
@@ -159,8 +159,8 @@ describe("suggestReplacement", () => {
 describe("effortOptions and maxTokensFor", () => {
   it("offers the model's efforts, keeping an unsupported current one visible", () => {
     const tiny = { ...MODELS[3], efforts: ["low", "medium"] as const } as unknown as ModelOption;
-    expect(effortOptions(tiny, "low").map((o) => o.label)).toEqual(["low", "medium"]);
-    expect(effortOptions(tiny, "max").map((o) => o.label)).toEqual(["low", "medium", "max (not supported)"]);
+    expect(effortOptions(tiny, "low").map((option) => option.label)).toEqual(["low", "medium"]);
+    expect(effortOptions(tiny, "max").map((option) => option.label)).toEqual(["low", "medium", "max (not supported)"]);
     expect(effortOptions(undefined, "high")).toHaveLength(5);
   });
 
@@ -215,10 +215,10 @@ describe("models per provider", () => {
       models: { models: MODELS, source: "api" },
       serverDefault: "claude-opus-5-5",
       providers,
-      modelsFor: (p) => (p === "ollama" ? ollamaModels : undefined),
+      modelsFor: (provider) => (provider === "ollama" ? ollamaModels : undefined),
     })
-      .filter((i) => i.nodeId === id)
-      .map((i) => `${i.severity}: ${i.message}`);
+      .filter((issue) => issue.nodeId === id)
+      .map((issue) => `${issue.severity}: ${issue.message}`);
 
   it("checks a node against its provider's models and features", () => {
     const workflow = makeWorkflow(

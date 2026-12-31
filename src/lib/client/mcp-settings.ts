@@ -33,9 +33,9 @@ export const emptyForm = (): McpServerForm => ({
   scope: "",
 });
 
-const pairs = (values: Record<string, string>, sep: string) =>
+const pairs = (values: Record<string, string>, separator: string) =>
   Object.entries(values)
-    .map(([k, v]) => `${k}${sep}${v}`)
+    .map(([key, value]) => `${key}${separator}${value}`)
     .join("\n");
 
 export function formFrom(server: McpServerSettings): McpServerForm {
@@ -63,18 +63,20 @@ export function formFrom(server: McpServerSettings): McpServerForm {
 const lines = (text: string) =>
   text
     .split("\n")
-    .map((l) => l.replace(/\r$/, ""))
-    .filter((l) => l.trim() !== "");
+    .map((line) => line.replace(/\r$/, ""))
+    .filter((line) => line.trim() !== "");
 
 /** NAME<sep>value lines as an object; a line without the separator throws. */
-export function parsePairs(text: string, sep: "=" | ":", what: string): Record<string, string> {
+export function parsePairs(text: string, separator: "=" | ":", what: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const line of lines(text)) {
-    const at = line.indexOf(sep);
+    const at = line.indexOf(separator);
     const name = line.slice(0, at).trim();
-    if (at < 0 || !name) throw new Error(`Write each ${what} as NAME${sep === "=" ? "=" : ": "}value: "${line}".`);
+    if (at < 0 || !name) {
+      throw new Error(`Write each ${what} as NAME${separator === "=" ? "=" : ": "}value: "${line}".`);
+    }
     // Header values lose surrounding spaces, as in HTTP; env values are kept as typed.
-    out[name] = sep === ":" ? line.slice(at + 1).trim() : line.slice(at + 1);
+    out[name] = separator === ":" ? line.slice(at + 1).trim() : line.slice(at + 1);
   }
 
   return out;
@@ -113,15 +115,17 @@ function oauthApp(app: { clientId: string; clientSecret?: string; scope?: string
 /** One line about a server: its command line, or its address. */
 export function serverSummary(server: McpServerSettings): string {
   if (server.type === "http") return server.url;
-  const quote = (a: string) => (/^[\w./:@=+-]+$/.test(a) ? a : JSON.stringify(a));
+  const quote = (argument: string) => (/^[\w./:@=+-]+$/.test(argument) ? argument : JSON.stringify(argument));
   return [server.command, ...server.args].map(quote).join(" ");
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const isServer = (v: unknown) => isObject(v) && (typeof v.command === "string" || typeof v.url === "string");
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const isServer = (value: unknown) =>
+  isObject(value) && (typeof value.command === "string" || typeof value.url === "string");
 const texts = (value: unknown): Record<string, string> =>
   isObject(value)
-    ? Object.fromEntries(Object.entries(value).map(([k, x]) => [k, typeof x === "string" ? x : JSON.stringify(x)]))
+    ? Object.fromEntries(Object.entries(value).map(([key, x]) => [key, typeof x === "string" ? x : JSON.stringify(x)]))
     : {};
 
 /** One server's settings from its JSON, in the shapes MCP clients use. */
@@ -129,7 +133,7 @@ function fromJson(name: string, entry: Record<string, unknown>): McpServerSettin
   if (typeof entry.url === "string") {
     // Claude Code's "oauth": { "clientId": … }; other fields there (callbackPort) don't apply here.
     const oauth = isObject(entry.oauth) ? entry.oauth : {};
-    const text = (x: unknown) => (typeof x === "string" ? x : undefined);
+    const text = (given: unknown) => (typeof given === "string" ? given : undefined);
     const clientId = text(oauth.clientId)?.trim();
     return {
       name,
@@ -180,8 +184,8 @@ export function parseServerSnippet(text: string): McpServerSettings[] {
 
   const servers = isObject(raw)
     ? Object.entries(raw)
-        .filter(([, v]) => isServer(v))
-        .map(([name, v]) => fromJson(name, v as Record<string, unknown>))
+        .filter(([, value]) => isServer(value))
+        .map(([name, value]) => fromJson(name, value as Record<string, unknown>))
     : [];
   if (!servers.length) throw new Error('No servers in that JSON: each needs a "command" or a "url".');
 

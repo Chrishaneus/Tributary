@@ -30,8 +30,8 @@ function formsOf(value: string): string[] {
   for (const [, key] of value.matchAll(CONNECTION_STRING_KEYS)) {
     add(key.trim());
     // A SAS token's signature, which is what a server would quote.
-    const sig = new URLSearchParams(key.trim().replace(/^\?/, "")).get("sig");
-    if (sig) add(sig);
+    const itemSignal = new URLSearchParams(key.trim().replace(/^\?/, "")).get("sig");
+    if (itemSignal) add(itemSignal);
   }
 
   if (value.trim().startsWith("{")) {
@@ -63,7 +63,7 @@ export function secretHider(env: Record<string, string | undefined> = process.en
       formsOf(value!).map((form) => ({ form, label: `[secret ${key.slice(SECRET_PREFIX.length)}]` })),
     )
     // Longest first, so a password inside a URL doesn't break up the URL's own replacement.
-    .sort((a, b) => b.form.length - a.form.length);
+    .sort((first, second) => second.form.length - first.form.length);
   if (!forms.length) return (text) => text;
 
   return (text) => {
@@ -81,7 +81,7 @@ export function hideSecretsIn<T>(value: T, hide: (text: string) => string): T {
   if (Array.isArray(value)) return value.map((item) => hideSecretsIn(item, hide)) as T;
 
   if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, hideSecretsIn(v, hide)])) as T;
+    return Object.fromEntries(Object.entries(value).map(([key, value]) => [key, hideSecretsIn(value, hide)])) as T;
   }
 
   return value;

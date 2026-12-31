@@ -5,7 +5,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { loadServers } from "#lib/server/mcp/config.ts";
-import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { signInFor } from "#lib/server/mcp/oauth.ts";
 import { fillSecrets } from "#lib/server/security/secrets.ts";
 
@@ -14,7 +14,7 @@ const CONNECT_TIMEOUT_MS = 30_000;
 export const CALL_TIMEOUT_MS = 120_000;
 
 const fillAll = (values: Record<string, string>) =>
-  Object.fromEntries(Object.entries(values).map(([k, v]) => [k, fillSecrets(v)]));
+  Object.fromEntries(Object.entries(values).map(([key, value]) => [key, fillSecrets(value)]));
 
 /** A request's body as text. OAuth token requests send a form. */
 function bodyText(body: RequestInit["body"]): string | undefined {
@@ -23,7 +23,7 @@ function bodyText(body: RequestInit["body"]): string | undefined {
 }
 
 /** fetch for remote servers, under the same network rules as HTTP nodes. */
-export function policedFetch(policy: NetPolicy) {
+export function policedFetch(policy: NetworkPolicy) {
   return async (url: string | URL, init?: RequestInit): Promise<Response> =>
     guardedFetch(
       String(url),
@@ -50,7 +50,7 @@ const connections: Map<string, Connection> = ((
 ).__mcpConnections ??= new Map());
 
 /** How to reach a server: start its command, or call its address (with its OAuth sign-in, if it has one). */
-async function transportFor(name: string, server: McpServerConfig, policy: NetPolicy) {
+async function transportFor(name: string, server: McpServerConfig, policy: NetworkPolicy) {
   const authProvider = server.type === "http" ? await signInFor(name, server) : undefined;
   return server.type === "stdio"
     ? new StdioClientTransport({
@@ -72,13 +72,13 @@ const newClient = () => new Client({ name: "tributary", version: "1.0.0" });
 /** How errors say that a server wants a sign-in. */
 const NEEDS_SIGN_IN = /\b401\b|unauthorized|invalid_token/i;
 
-function connectError(name: string, err: Error) {
+function connectError(name: string, error: Error) {
   // A server that wants an OAuth sign-in answers 401.
   const hint =
-    (err as { code?: unknown }).code === 401 || NEEDS_SIGN_IN.test(err.message)
+    (error as { code?: unknown }).code === 401 || NEEDS_SIGN_IN.test(error.message)
       ? " If it needs a sign-in, use Sign in under Settings → MCP servers."
       : "";
-  return new Error(`Couldn't connect to the MCP server "${name}": ${err.message}${hint}`);
+  return new Error(`Couldn't connect to the MCP server "${name}": ${error.message}${hint}`);
 }
 
 /** Every page of a server's tools. */
@@ -98,12 +98,12 @@ async function allTools(client: Client): Promise<McpTool[]> {
  * Connects to a server that may not be saved yet, lists its tools and disconnects: the settings page's
  * Test, before saving.
  */
-export async function probeServer(name: string, server: McpServerConfig, policy: NetPolicy): Promise<McpTool[]> {
+export async function probeServer(name: string, server: McpServerConfig, policy: NetworkPolicy): Promise<McpTool[]> {
   const client = newClient();
   try {
     const transport = await transportFor(name, server, policy);
-    await client.connect(transport, { timeout: CONNECT_TIMEOUT_MS }).catch((err: Error) => {
-      throw connectError(name, err);
+    await client.connect(transport, { timeout: CONNECT_TIMEOUT_MS }).catch((error: Error) => {
+      throw connectError(name, error);
     });
     return await allTools(client);
   } finally {
@@ -111,16 +111,16 @@ export async function probeServer(name: string, server: McpServerConfig, policy:
   }
 }
 
-function connect(name: string, server: McpServerConfig, policy: NetPolicy): Promise<Client> {
+function connect(name: string, server: McpServerConfig, policy: NetworkPolicy): Promise<Client> {
   const client = newClient();
   // The same promise the connection keeps, so a closed connection can tell it's still the current one.
   const pending: Promise<Client> = transportFor(name, server, policy)
     .then((transport) => client.connect(transport, { timeout: CONNECT_TIMEOUT_MS }))
     .then(() => client)
-    .catch(async (err: Error) => {
+    .catch(async (error: Error) => {
       connections.delete(name);
       await client.close().catch(() => {});
-      throw connectError(name, err);
+      throw connectError(name, error);
     });
 
   client.onclose = () => {
@@ -131,11 +131,11 @@ function connect(name: string, server: McpServerConfig, policy: NetPolicy): Prom
 }
 
 /** The open connection to a server, connecting first if needed. */
-async function clientFor(name: string, policy: NetPolicy): Promise<Client> {
+async function clientFor(name: string, policy: NetworkPolicy): Promise<Client> {
   return (await connectionFor(name, policy)).client;
 }
 
-async function connectionFor(name: string, policy: NetPolicy): Promise<Connection> {
+async function connectionFor(name: string, policy: NetworkPolicy): Promise<Connection> {
   const servers = await loadServers();
   const server = servers[name];
   if (!server) {
@@ -147,7 +147,7 @@ async function connectionFor(name: string, policy: NetPolicy): Promise<Connectio
   const open = connections.get(name);
   if (open?.key === key) return open;
 
-  if (open) void open.client.then((c) => c.close()).catch(() => {});
+  if (open) void open.client.then((client) => client.close()).catch(() => {});
   const connection: Connection = { key, client: connect(name, server, policy) };
   connections.set(name, connection);
 
@@ -161,15 +161,15 @@ export async function listServers(): Promise<
     type: McpServerConfig["type"];
   }[]
 > {
-  return Object.entries(await loadServers()).map(([name, s]) => ({ name, type: s.type }));
+  return Object.entries(await loadServers()).map(([name, server]) => ({ name, type: server.type }));
 }
 
 /** A server's tools (all pages), listed once per connection. */
-export async function listTools(name: string, policy: NetPolicy): Promise<McpTool[]> {
+export async function listTools(name: string, policy: NetworkPolicy): Promise<McpTool[]> {
   const connection = await connectionFor(name, policy);
-  connection.tools ??= connection.client.then(allTools).catch((err) => {
+  connection.tools ??= connection.client.then(allTools).catch((error) => {
     connection.tools = undefined;
-    throw err;
+    throw error;
   });
 
   return connection.tools;
@@ -219,7 +219,7 @@ export async function callTool({
 
 interface CallOptions {
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
   timeoutMs?: number;
 }
 
@@ -242,7 +242,7 @@ async function allPages<T>(
 }
 
 /** A server's resources and resource templates; none when the server doesn't offer resources. */
-export async function listResources(name: string, policy: NetPolicy): Promise<McpResource[]> {
+export async function listResources(name: string, policy: NetworkPolicy): Promise<McpResource[]> {
   const client = await clientFor(name, policy);
   if (!client.getServerCapabilities()?.resources) return [];
 
@@ -255,14 +255,21 @@ export async function listResources(name: string, policy: NetPolicy): Promise<Mc
 
   const resources = await allPages(async (cursor) => {
     const page = await client.listResources(cursor ? { cursor } : undefined);
-    return { items: page.resources.map((r) => ({ uri: r.uri, ...pick(r) })), nextCursor: page.nextCursor };
+    return {
+      items: page.resources.map((resource) => ({ uri: resource.uri, ...pick(resource) })),
+      nextCursor: page.nextCursor,
+    };
   });
 
   // Older servers may not know templates.
   const templates = await allPages(async (cursor) => {
     const page = await client.listResourceTemplates(cursor ? { cursor } : undefined);
     return {
-      items: page.resourceTemplates.map((t) => ({ uri: t.uriTemplate, ...pick(t), template: true })),
+      items: page.resourceTemplates.map((template) => ({
+        uri: template.uriTemplate,
+        ...pick(template),
+        template: true,
+      })),
       nextCursor: page.nextCursor,
     };
   }).catch(() => []);
@@ -271,7 +278,7 @@ export async function listResources(name: string, policy: NetPolicy): Promise<Mc
 }
 
 /** A server's prompts; none when the server doesn't offer prompts. */
-export async function listPrompts(name: string, policy: NetPolicy): Promise<McpPrompt[]> {
+export async function listPrompts(name: string, policy: NetworkPolicy): Promise<McpPrompt[]> {
   const client = await clientFor(name, policy);
   if (!client.getServerCapabilities()?.prompts) return [];
 
@@ -318,7 +325,7 @@ export async function readResource(
 ) {
   const client = await clientFor(name, policy);
   const result = await client.readResource({ uri }, { signal, timeout: timeoutMs });
-  return result.contents.map((c) => contentText(c as Record<string, unknown>)).join("\n\n");
+  return result.contents.map((content) => contentText(content as Record<string, unknown>)).join("\n\n");
 }
 
 /** A prompt's messages as text; with more than one message, each starts with who says it. */
@@ -342,7 +349,7 @@ export async function getPrompt({
   }));
   if (messages.length === 1) return messages[0].text;
 
-  return messages.map((m) => `${m.role}: ${m.text}`).join("\n\n");
+  return messages.map((message) => `${message.role}: ${message.text}`).join("\n\n");
 }
 
 /** Closes the connection to one server, if one is open; the next use connects again. */
@@ -356,5 +363,5 @@ export async function disconnect(name: string): Promise<void> {
 export async function closeAll(): Promise<void> {
   const open = [...connections.values()];
   connections.clear();
-  await Promise.all(open.map((c) => c.client.then((client) => client.close()).catch(() => {})));
+  await Promise.all(open.map((connection) => connection.client.then((client) => client.close()).catch(() => {})));
 }

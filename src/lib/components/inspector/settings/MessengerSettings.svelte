@@ -42,7 +42,7 @@
       { value: "send", label: "Send a message" },
       { value: "conversations", label: "List the Page's conversations" },
     ]}
-    onchange={(v) => set({ action: v })}
+    onchange={(value) => set({ action: value })}
   />
 </div>
 {#if ms.action === "send"}
@@ -51,9 +51,15 @@
     label="To (the person's id)"
     class="mono"
     value={ms.recipient}
-    onchange={(v) => set({ recipient: v })}
+    onchange={(value) => set({ recipient: value })}
   />
-  <TextareaField id={inputId("ms-text")} label="Message" rows={4} value={ms.text} onchange={(v) => set({ text: v })} />
+  <TextareaField
+    id={inputId("ms-text")}
+    label="Message"
+    rows={4}
+    value={ms.text}
+    onchange={(value) => set({ text: value })}
+  />
   <div class="field">
     <Label for={inputId("ms-tag")}>After 24 hours</Label>
     <Choice
@@ -66,7 +72,7 @@
         { value: "CONFIRMED_EVENT_UPDATE", label: "Confirmed event update" },
         { value: "POST_PURCHASE_UPDATE", label: "Post-purchase update" },
       ]}
-      onchange={(v) => set({ tag: v })}
+      onchange={(value) => set({ tag: value })}
     />
   </div>
   <PlaceholderHelp />
@@ -83,7 +89,7 @@
     max="100"
     fieldStyle="max-width: 120px"
     value={ms.limit}
-    onchange={(v) => set({ limit: v })}
+    onchange={(value) => set({ limit: value })}
   />
   <p class="hint">Outputs a JSON list of the newest conversations, with each person's id for sending.</p>
 {/if}

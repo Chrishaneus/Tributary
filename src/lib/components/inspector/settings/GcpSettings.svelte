@@ -44,7 +44,7 @@
       { value: "run-call", label: "Call a Cloud Run service or function" },
       { value: "pubsub-publish", label: "Pub/Sub: publish a message" },
     ]}
-    onchange={(v) => set({ action: v })}
+    onchange={(value) => set({ action: value })}
   />
 </div>
 {#if storage}
@@ -53,7 +53,7 @@
     label="Bucket"
     class="mono"
     value={gcp.bucket}
-    onchange={(v) => set({ bucket: v })}
+    onchange={(value) => set({ bucket: value })}
   />
   <TextField
     id={inputId("gcp-object")}
@@ -61,7 +61,7 @@
     class="mono"
     placeholder={gcp.action === "gcs-list" ? "reports" : "reports/today.csv"}
     value={gcp.object}
-    onchange={(v) => set({ object: v })}
+    onchange={(value) => set({ object: value })}
   />
 {:else if gcp.action === "run-call"}
   <div class="row">
@@ -74,7 +74,7 @@
           { value: "POST", label: "POST" },
           { value: "GET", label: "GET" },
         ]}
-        onchange={(v) => set({ method: v })}
+        onchange={(value) => set({ method: value })}
       />
     </div>
     <TextField
@@ -83,7 +83,7 @@
       class="mono"
       placeholder="https://report-abc123-uc.a.run.app/"
       value={gcp.url}
-      onchange={(v) => set({ url: v })}
+      onchange={(value) => set({ url: value })}
     />
   </div>
 {:else}
@@ -93,7 +93,7 @@
     class="mono"
     placeholder="orders, or projects/my-project/topics/orders"
     value={gcp.topic}
-    onchange={(v) => set({ topic: v })}
+    onchange={(value) => set({ topic: value })}
   />
 {/if}
 {#if hasContent}
@@ -103,7 +103,7 @@
     class="mono"
     rows={5}
     value={gcp.content}
-    onchange={(v) => set({ content: v })}
+    onchange={(value) => set({ content: value })}
   />
 {/if}
 <PlaceholderHelp />
@@ -113,7 +113,7 @@
   label="Service account key secret"
   class="mono"
   value={gcp.keySecret}
-  onchange={(v) => set({ keySecret: v })}
+  onchange={(value) => set({ keySecret: value })}
 />
 <TextField
   id={inputId("gcp-endpoint")}
@@ -121,7 +121,7 @@
   class="mono"
   placeholder="Empty for Google; or an emulator"
   value={gcp.endpoint}
-  onchange={(v) => set({ endpoint: v })}
+  onchange={(value) => set({ endpoint: value })}
 />
 <p class="hint">
   The service account's JSON key is read from <code>SECRET_GCP_SERVICE_ACCOUNT</code> (or the name above) in

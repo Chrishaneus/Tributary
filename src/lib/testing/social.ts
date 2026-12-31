@@ -33,14 +33,14 @@ export function fakeNetwork() {
     routes: {} as Record<string, (call: SentCall) => Response | Promise<Response>>,
   };
 
-  let tempFolder = "";
+  let temporaryFolder = "";
   beforeAll(async () => {
-    tempFolder = await mkdtemp(path.join(tmpdir(), "social-"));
-    process.env.ACCOUNTS_FILE = path.join(tempFolder, "accounts.json");
+    temporaryFolder = await mkdtemp(path.join(tmpdir(), "social-"));
+    process.env.ACCOUNTS_FILE = path.join(temporaryFolder, "accounts.json");
   });
   afterAll(async () => {
     delete process.env.ACCOUNTS_FILE;
-    await rm(tempFolder, { recursive: true, force: true });
+    await rm(temporaryFolder, { recursive: true, force: true });
   });
   beforeEach(() => {
     state.calls = [];
@@ -68,7 +68,7 @@ export function fakeNetwork() {
           const [method, prefix] = pattern.includes(" ") ? pattern.split(" ") : [undefined, pattern];
           return (!method || method === call.method) && call.url.startsWith(prefix);
         })
-        .sort(([a], [b]) => b.length - a.length)[0];
+        .sort(([first], [second]) => second.length - first.length)[0];
       if (!route) throw new Error(`No fake answer for ${call.method} ${call.url}`);
 
       const [, answer] = route;

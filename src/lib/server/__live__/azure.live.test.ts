@@ -11,7 +11,7 @@ process.loadEnvFile("docker/test-services/secrets.env");
 
 const open = { blockPrivate: false, allowedHosts: [] };
 const container = `tributary-live-${Date.now().toString(36)}`;
-const conn = parseConnectionString(process.env.SECRET_AZURE_STORAGE_CONNECTION_STRING!);
+const storage = parseConnectionString(process.env.SECRET_AZURE_STORAGE_CONNECTION_STRING!);
 
 const azure = (patch: Partial<AzureConfig>, blob: string, content = "") =>
   runAzure({
@@ -23,7 +23,7 @@ const azure = (patch: Partial<AzureConfig>, blob: string, content = "") =>
   });
 
 beforeAll(async () => {
-  const url = new URL(`${conn.BlobEndpoint}/${container}?restype=container`);
+  const url = new URL(`${storage.BlobEndpoint}/${container}?restype=container`);
   const headers = { "x-ms-date": new Date().toUTCString(), "x-ms-version": "2021-12-02" };
   let response: Response;
   try {
@@ -32,7 +32,7 @@ beforeAll(async () => {
       headers: {
         ...headers,
         authorization: sharedKeyAuthorization({
-          account: { name: conn.AccountName, key: conn.AccountKey },
+          account: { name: storage.AccountName, key: storage.AccountKey },
           method: "PUT",
           url,
           headers,
@@ -59,7 +59,7 @@ describe("Azure node against Azurite", () => {
     expect((await azure({ action: "blob-get" }, "reports/summary.json")).meta.contentType).toBe("application/json");
 
     const top = JSON.parse((await azure({ action: "blob-list" }, "reports")).text);
-    expect(top.map((i: { name: string; type: string }) => `${i.type}:${i.name}`)).toEqual([
+    expect(top.map((item: { name: string; type: string }) => `${item.type}:${item.name}`)).toEqual([
       "folder:2026/",
       "file:summary.json",
     ]);
@@ -77,7 +77,7 @@ describe("Azure node against Azurite", () => {
 
   it("is refused with the wrong key, so the signatures above were really checked", async () => {
     const wrongKey = Buffer.from("not the account key at all, really").toString("base64");
-    process.env.SECRET_AZURE_WRONG = `AccountName=${conn.AccountName};AccountKey=${wrongKey};BlobEndpoint=${conn.BlobEndpoint}`;
+    process.env.SECRET_AZURE_WRONG = `AccountName=${storage.AccountName};AccountKey=${wrongKey};BlobEndpoint=${storage.BlobEndpoint}`;
     await expect(azure({ action: "blob-get", storageSecret: "AZURE_WRONG" }, "reports/summary.json")).rejects.toThrow(
       /Azure answered 403: AuthorizationFailure|AuthenticationFailed/,
     );

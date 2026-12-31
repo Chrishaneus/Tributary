@@ -48,14 +48,14 @@ export async function executeForEach({
     while (next < items.length && !itemSignal.aborted) {
       const index = next++;
       const item = items[index];
-      const vars = { item: typeof item === "string" ? item : JSON.stringify(item), index: String(index) };
+      const variables = { item: typeof item === "string" ? item : JSON.stringify(item), index: String(index) };
       try {
-        const result = await executeWithRetries({ node, input, inputs, context, signal: itemSignal, vars });
+        const result = await executeWithRetries({ node, input, inputs, context, signal: itemSignal, variables });
         results[index] = parseIfJson(node, result.output);
         metas.push(result.meta);
-      } catch (err) {
+      } catch (error) {
         failed.abort();
-        throw err;
+        throw error;
       }
 
       done++;
@@ -66,8 +66,8 @@ export async function executeForEach({
   await Promise.all(Array.from({ length: Math.min(ITEM_CONCURRENCY, items.length) }, worker));
 
   const sum = (key: string) =>
-    metas.reduce((total, m) => total + (typeof m?.[key] === "number" ? (m[key] as number) : 0), 0);
-  const model = metas.find((m) => typeof m?.model === "string")?.model;
+    metas.reduce((total, meta) => total + (typeof meta?.[key] === "number" ? (meta[key] as number) : 0), 0);
+  const model = metas.find((meta) => typeof meta?.model === "string")?.model;
   return {
     output: JSON.stringify(results, null, 2),
     meta: {
@@ -79,7 +79,7 @@ export async function executeForEach({
             outputTokens: sum("outputTokens"),
             cacheReadTokens: sum("cacheReadTokens"),
             cacheWriteTokens: sum("cacheWriteTokens"),
-            ...(metas.some((m) => m?.mock) ? { mock: true } : {}),
+            ...(metas.some((meta) => meta?.mock) ? { mock: true } : {}),
           }
         : {}),
     },

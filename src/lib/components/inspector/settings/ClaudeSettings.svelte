@@ -58,7 +58,7 @@
   rows={3}
   placeholder="Optional: role and rules for Claude"
   value={claude.system}
-  onchange={(v) => set({ system: v })}
+  onchange={(value) => set({ system: value })}
 />
 <TextareaField
   id={inputId("prompt")}
@@ -66,7 +66,7 @@
   class="mono"
   rows={8}
   value={claude.prompt}
-  onchange={(v) => set({ prompt: v })}
+  onchange={(value) => set({ prompt: value })}
 >
   <PlaceholderHelp />
 </TextareaField>
@@ -78,7 +78,7 @@
         id={inputId("effort")}
         value={claude.effort}
         options={effortOptions(info, claude.effort)}
-        onchange={(v) => set({ effort: v })}
+        onchange={(value) => set({ effort: value })}
       />
     </div>
   {/if}
@@ -89,7 +89,7 @@
     max={maxTokensFor(info)}
     step="256"
     value={claude.maxTokens}
-    onchange={(v) => set({ maxTokens: v })}
+    onchange={(value) => set({ maxTokens: value })}
   />
 </div>
 {#if features?.effort !== false}
@@ -104,7 +104,7 @@
     id={inputId("thinking")}
     label="Show a summary of Claude's thinking while it works"
     checked={claude.showThinking}
-    onchange={(v) => set({ showThinking: v })}
+    onchange={(value) => set({ showThinking: value })}
   />
 {/if}
 {#if (info?.webTools !== false && (features?.webSearch !== false || features?.webFetch !== false)) || claude.webSearch || claude.webFetch}
@@ -114,7 +114,7 @@
       id={inputId("web-search")}
       label="Web search"
       checked={claude.webSearch}
-      onchange={(v) => set({ webSearch: v })}
+      onchange={(value) => set({ webSearch: value })}
     />
   {/if}
   {#if features?.webFetch !== false || claude.webFetch}
@@ -122,7 +122,7 @@
       id={inputId("web-fetch")}
       label="Fetch web pages"
       checked={claude.webFetch}
-      onchange={(v) => set({ webFetch: v })}
+      onchange={(value) => set({ webFetch: value })}
     />
   {/if}
   <p class="hint">
@@ -138,7 +138,7 @@
       { value: "text", label: "Text" },
       { value: "json", label: "JSON matching a schema" },
     ]}
-    onchange={(v) => set({ outputFormat: v })}
+    onchange={(value) => set({ outputFormat: value })}
   />
 </div>
 {#if claude.outputFormat === "json"}
@@ -149,7 +149,7 @@
     rows={8}
     placeholder={'{"type": "object", "properties": {"urgency": {"type": "string", "enum": ["urgent", "routine"]}}, "required": ["urgency"], "additionalProperties": false}'}
     value={claude.jsonSchema}
-    onchange={(v) => set({ jsonSchema: v })}
+    onchange={(value) => set({ jsonSchema: value })}
   />
   <p class="hint">
     Claude's reply will be JSON matching this schema. Read a field with an If node in "JSON field" mode.

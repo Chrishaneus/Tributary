@@ -8,18 +8,18 @@ export class WorkflowLoopError extends Error {
 
 /** Orders nodes so each comes after everything feeding into it. Throws WorkflowLoopError on cycles. */
 export function topologicalOrder(workflow: Pick<Workflow, "nodes" | "edges">): WorkflowNode[] {
-  const byId = new Map(workflow.nodes.map((n) => [n.id, n]));
-  const edges = workflow.edges.filter((e) => byId.has(e.source) && byId.has(e.target));
-  const inDegree = new Map(workflow.nodes.map((n) => [n.id, 0]));
+  const byId = new Map(workflow.nodes.map((node) => [node.id, node]));
+  const edges = workflow.edges.filter((edge) => byId.has(edge.source) && byId.has(edge.target));
+  const inDegree = new Map(workflow.nodes.map((node) => [node.id, 0]));
   for (const edge of edges) inDegree.set(edge.target, (inDegree.get(edge.target) ?? 0) + 1);
 
-  const queue = workflow.nodes.filter((n) => inDegree.get(n.id) === 0);
+  const queue = workflow.nodes.filter((node) => inDegree.get(node.id) === 0);
   const order: WorkflowNode[] = [];
   while (queue.length) {
     const node = queue.shift()!;
     order.push(node);
 
-    for (const edge of edges.filter((e) => e.source === node.id)) {
+    for (const edge of edges.filter((edge) => edge.source === node.id)) {
       const remaining = (inDegree.get(edge.target) ?? 0) - 1;
       inDegree.set(edge.target, remaining);
       if (remaining === 0) queue.push(byId.get(edge.target)!);
@@ -70,6 +70,6 @@ export function inputNodes<N extends { id: string }>(
   },
   nodeId: string,
 ): N[] {
-  const ids = [...new Set(workflow.edges.filter((e) => e.target === nodeId).map((e) => e.source))];
-  return ids.map((id) => workflow.nodes.find((n) => n.id === id)).filter((n): n is N => Boolean(n));
+  const ids = [...new Set(workflow.edges.filter((edge) => edge.target === nodeId).map((edge) => edge.source))];
+  return ids.map((id) => workflow.nodes.find((node) => node.id === id)).filter((node): node is N => Boolean(node));
 }

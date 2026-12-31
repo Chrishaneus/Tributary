@@ -29,7 +29,7 @@ const SITE = "http://127.0.0.1:8091";
 const HOOKS = "https://127.0.0.1:8443";
 const START = "Start it with: docker compose -f compose.test.yaml up -d --wait";
 
-let tempFolder: string;
+let temporaryFolder: string;
 beforeAll(async () => {
   try {
     await fetch(`${SITE}/health`, { signal: AbortSignal.timeout(3000) });
@@ -37,24 +37,24 @@ beforeAll(async () => {
     throw new Error(`The web test service isn't running. ${START}`);
   }
 
-  tempFolder = await mkdtemp(path.join(tmpdir(), "live-web-"));
-  process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
-  process.env.RUNS_DIR = path.join(tempFolder, "runs");
+  temporaryFolder = await mkdtemp(path.join(tmpdir(), "live-web-"));
+  process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
+  process.env.RUNS_DIR = path.join(temporaryFolder, "runs");
 });
 
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  if (tempFolder) await rm(tempFolder, { recursive: true, force: true });
+  if (temporaryFolder) await rm(temporaryFolder, { recursive: true, force: true });
 });
 
-let seq = 0;
+let runCount = 0;
 /** A workflow of trigger → the given nodes → output, run with `input`. */
 async function runChain(input: string, ...steps: ReturnType<typeof node>[]) {
   const nodes = [node("trigger", "trigger"), ...steps, node("out", "output")];
-  const ids = nodes.map((n) => n.id);
+  const ids = nodes.map((node) => node.id);
   const workflow: Workflow = {
-    id: `web-${Date.now().toString(36)}-${seq++}`,
+    id: `web-${Date.now().toString(36)}-${runCount++}`,
     name: "Web test",
     description: "",
     nodes,
@@ -118,7 +118,7 @@ describe("RSS node", () => {
       title: string;
       link: string;
     }[];
-    expect(items.map((i) => i.title)).toEqual(["The Yangtze", "The Nile"]);
+    expect(items.map((item) => item.title)).toEqual(["The Yangtze", "The Nile"]);
     expect(items[0].link).toBe(`${SITE}/rivers.html#yangtze`);
   });
 

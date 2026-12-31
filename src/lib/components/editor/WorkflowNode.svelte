@@ -44,7 +44,7 @@
   // What to check in a generated workflow.
   const reviewNotes = $derived(notesFor(id));
   const issueLevel = $derived.by(() => {
-    if (issues.some((i) => i.severity === "error")) return "error";
+    if (issues.some((issue) => issue.severity === "error")) return "error";
     return issues.length ? "warning" : null;
   });
 
@@ -94,7 +94,7 @@
             if (event.key === "Enter") finishRename(event.currentTarget, true);
             if (event.key === "Escape") finishRename(event.currentTarget, false);
           }}
-          onblur={(e) => finishRename(e.currentTarget, true)}
+          onblur={(event) => finishRename(event.currentTarget, true)}
         />
       {:else}
         <div class="wf-node-label">{data.label}</div>
@@ -104,7 +104,7 @@
     {#if reviewNotes.length}
       <span
         class="wf-node-review"
-        title={reviewNotes.map((n) => n.note).join("\n")}
+        title={reviewNotes.map((note) => note.note).join("\n")}
         aria-label="{reviewNotes.length} thing{reviewNotes.length === 1 ? '' : 's'} to check"
       >
         ?
@@ -113,7 +113,7 @@
     {#if issueLevel}
       <span
         class="wf-node-issue {issueLevel}"
-        title={issues.map((i) => i.message).join("\n")}
+        title={issues.map((issue) => issue.message).join("\n")}
         aria-label="{issues.length} problem{issues.length === 1 ? '' : 's'}"
       >
         !

@@ -39,9 +39,9 @@ describe("DraftStore", () => {
     store.save(older);
     advance(1000);
     store.save(newer);
-    expect(store.list().map((d) => d.workflow.name)).toEqual(["B", "A"]);
+    expect(store.list().map((draft) => draft.workflow.name)).toEqual(["B", "A"]);
     store.remove(newer.id);
-    expect(store.list().map((d) => d.workflow.name)).toEqual(["A"]);
+    expect(store.list().map((draft) => draft.workflow.name)).toEqual(["A"]);
   });
 
   it("drops drafts it can't read", () => {
@@ -63,7 +63,7 @@ describe("DraftStore", () => {
     store.save(recent);
     advance(2000);
     store.prune();
-    expect(store.list().map((d) => d.workflow.name)).toEqual(["Recent"]);
+    expect(store.list().map((draft) => draft.workflow.name)).toEqual(["Recent"]);
   });
 
   it("turning drafts off deletes them and keeps no more until turned on", () => {
@@ -107,7 +107,7 @@ describe("comparing drafts with saved copies", () => {
       return Object.fromEntries(
         Object.entries(value)
           .reverse()
-          .map(([k, v]) => [k, reverseKeys(v)]),
+          .map(([key, value]) => [key, reverseKeys(value)]),
       );
     };
 
@@ -118,7 +118,7 @@ describe("comparing drafts with saved copies", () => {
       ...reordered,
       updatedAt: "2026-01-01T00:00:00.000Z",
       webhook: { token: "t" },
-      nodes: reordered.nodes.map((n) => ({ ...n, selected: true })),
+      nodes: reordered.nodes.map((node) => ({ ...node, selected: true })),
     };
 
     expect(sameContent(workflow, saved)).toBe(true);
@@ -138,9 +138,9 @@ describe("comparing drafts with saved copies", () => {
     store.save({ ...changed, name: "Changed, edited" }, changed.updatedAt);
 
     const pending = pendingDrafts(store, [savedWorkflow, changed]);
-    expect(pending.map((d) => d.workflow.name)).toEqual(["Changed, edited", "Never saved"]);
+    expect(pending.map((draft) => draft.workflow.name)).toEqual(["Changed, edited", "Never saved"]);
     expect(store.get(savedWorkflow.id)).toBeUndefined();
-    expect(pendingDrafts(store, [savedWorkflow, changed], neverSaved.id).map((d) => d.workflow.name)).toEqual([
+    expect(pendingDrafts(store, [savedWorkflow, changed], neverSaved.id).map((draft) => draft.workflow.name)).toEqual([
       "Changed, edited",
     ]);
   });

@@ -1,7 +1,7 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall } from "#lib/server/accounts/connect.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import type { XConfig } from "#lib/common/types.ts";
 
 const API = "https://api.x.com/2";
@@ -19,7 +19,7 @@ export async function runX({
     replyTo: string;
   };
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const { account, token } = await accountFor({ key: config.account, provider: "x", policy, signal });
   if (config.action === "mentions") {
@@ -49,7 +49,7 @@ export async function runX({
             }[];
           }
         )?.users ?? []
-      ).map((u) => [u.id, u.username]),
+      ).map((user) => [user.id, user.username]),
     );
 
     const posts = ((data.data as Record<string, string>[]) ?? []).map((post) => ({

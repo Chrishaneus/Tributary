@@ -1,7 +1,7 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall } from "#lib/server/accounts/connect.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import type { StoredAccount } from "#lib/server/accounts/store.ts";
 import type { RedditConfig } from "#lib/common/types.ts";
 
@@ -13,8 +13,8 @@ export const redditAgent = (account?: string) =>
 
 /** Reddit reports some failures as a 200 with a list of [code, message, field]. */
 function checkErrors(data: Record<string, unknown>, what: string) {
-  const errors = ((data.json as { errors?: string[][] } | undefined)?.errors ?? []).filter((e) => e.length);
-  if (errors.length) throw new Error(`${what} failed: ${errors.map((e) => e[1] ?? e[0]).join("; ")}.`);
+  const errors = ((data.json as { errors?: string[][] } | undefined)?.errors ?? []).filter((error) => error.length);
+  if (errors.length) throw new Error(`${what} failed: ${errors.map((error) => error[1] ?? error[0]).join("; ")}.`);
 }
 
 /** One Reddit node's run as a connected account. */
@@ -30,7 +30,7 @@ interface RedditRun {
   token: string;
   headers: Record<string, string>;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }
 
 /** The node's subreddit, without the r/ people often write before it. */
@@ -148,7 +148,7 @@ export async function runReddit({
     thingId: string;
   };
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const { account, token } = await accountFor({ key: config.account, provider: "reddit", policy, signal });
   const headers = { "user-agent": redditAgent(account.name) };

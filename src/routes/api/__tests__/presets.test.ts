@@ -28,14 +28,14 @@ vi.mock("$app/env/private", () => ({
 const PAGE =
   "<html><head><title>Rivers</title></head><body><nav>Menu</nav><p>Tributaries feed rivers.</p></body></html>";
 
-let tempFolder: string;
+let temporaryFolder: string;
 let server: Server;
 let pageUrl: string;
 beforeAll(async () => {
-  tempFolder = await mkdtemp(path.join(tmpdir(), "presets-"));
-  process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
-  process.env.RUNS_DIR = path.join(tempFolder, "runs");
-  server = createServer((_req, response) => response.writeHead(200, { "content-type": "text/html" }).end(PAGE));
+  temporaryFolder = await mkdtemp(path.join(tmpdir(), "presets-"));
+  process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
+  process.env.RUNS_DIR = path.join(temporaryFolder, "runs");
+  server = createServer((_request, response) => response.writeHead(200, { "content-type": "text/html" }).end(PAGE));
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   pageUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/rivers`;
 });
@@ -44,7 +44,7 @@ afterAll(async () => {
   server.close();
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  await rm(tempFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, { recursive: true, force: true });
 });
 
 async function runPreset(preset: Preset, input: string): Promise<RunEvent[]> {
@@ -54,7 +54,7 @@ async function runPreset(preset: Preset, input: string): Promise<RunEvent[]> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ workflow: workflow satisfies Workflow, input }),
   });
-  const response = await (run.POST as unknown as (e: unknown) => Promise<Response>)({ request });
+  const response = await (run.POST as unknown as (event: unknown) => Promise<Response>)({ request });
   expect(response.status).toBe(200);
 
   const text = await response.text();
@@ -66,7 +66,7 @@ async function runPreset(preset: Preset, input: string): Promise<RunEvent[]> {
 
 /** The input the editor would start the preset with: its trigger's sample input. */
 function sampleInput(preset: Preset): string {
-  const trigger = preset.nodes.find((n) => n.data.kind === "trigger");
+  const trigger = preset.nodes.find((node) => node.data.kind === "trigger");
   return (trigger?.data.config as { sampleInput?: string } | undefined)?.sampleInput ?? "";
 }
 
@@ -75,21 +75,25 @@ describe("every preset", () => {
     expect(PRESETS.length).toBeGreaterThan(0);
   });
 
-  it.each(PRESETS.map((p) => [p.name, p] as const))("%s runs to the end", async (_name, preset) => {
+  it.each(PRESETS.map((preset) => [preset.name, preset] as const))("%s runs to the end", async (_name, preset) => {
     const input = preset.id === "preset-web-summary" ? pageUrl : sampleInput(preset);
     const events = await runPreset(preset, input);
 
-    const errors = events.filter((e) => e.type === "node-error");
+    const errors = events.filter((event) => event.type === "node-error");
     expect(errors, JSON.stringify(errors)).toEqual([]);
 
-    const end = events.find((e) => e.type === "run-end") as Extract<RunEvent, { type: "run-end" }>;
+    const end = events.find((event) => event.type === "run-end") as Extract<RunEvent, { type: "run-end" }>;
     expect(end, "the run never ended").toBeDefined();
     expect(end.ok, end.error).toBe(true);
     expect(end.issues ?? []).toEqual([]);
 
     // Every node either ran or was skipped by a branch, and at least one output has something in it.
-    const ran = new Set(events.filter((e) => e.type === "node-end").map((e) => (e as { nodeId: string }).nodeId));
-    const skipped = new Set(events.filter((e) => e.type === "node-skip").map((e) => (e as { nodeId: string }).nodeId));
+    const ran = new Set(
+      events.filter((event) => event.type === "node-end").map((event) => (event as { nodeId: string }).nodeId),
+    );
+    const skipped = new Set(
+      events.filter((event) => event.type === "node-skip").map((event) => (event as { nodeId: string }).nodeId),
+    );
     for (const node of preset.nodes) {
       expect(ran.has(node.id) || skipped.has(node.id), `${node.id} neither ran nor was skipped`).toBe(true);
     }
@@ -98,17 +102,19 @@ describe("every preset", () => {
   });
 
   it("Web page digest reads the fetched page, not the URL", async () => {
-    const preset = PRESETS.find((p) => p.id === "preset-web-summary")!;
+    const preset = PRESETS.find((preset) => preset.id === "preset-web-summary")!;
     const events = await runPreset(preset, pageUrl);
-    const fetched = events.find((e) => e.type === "node-end" && e.nodeId === "fetch") as { output: string };
+    const fetched = events.find((event) => event.type === "node-end" && event.nodeId === "fetch") as { output: string };
     expect(fetched.output).toContain("Tributaries feed rivers.");
   });
 
   it("Support ticket triage takes the urgent branch when Claude says urgent", async () => {
     // The mock answers with the schema's first enum value, "urgent".
-    const preset = PRESETS.find((p) => p.id === "preset-support-triage")!;
+    const preset = PRESETS.find((preset) => preset.id === "preset-support-triage")!;
     const events = await runPreset(preset, sampleInput(preset));
-    const skipped = events.filter((e) => e.type === "node-skip").map((e) => (e as { nodeId: string }).nodeId);
+    const skipped = events
+      .filter((event) => event.type === "node-skip")
+      .map((event) => (event as { nodeId: string }).nodeId);
     expect(skipped).toContain("reply");
     expect(skipped).not.toContain("escalate");
   });

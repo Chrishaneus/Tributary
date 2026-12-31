@@ -5,14 +5,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { HttpServer } from "#lib/server/mcp/types.ts";
 import { finishSignIn, isSignedIn, moveSignIn, oauthFile, signInFor, signOut } from "#lib/server/mcp/oauth.ts";
 
-let dir: string;
+let folder: string;
 beforeAll(async () => {
-  dir = await mkdtemp(path.join(os.tmpdir(), "mcp-oauth-"));
-  process.env.MCP_CONFIG = path.join(dir, "mcp.json");
+  folder = await mkdtemp(path.join(os.tmpdir(), "mcp-oauth-"));
+  process.env.MCP_CONFIG = path.join(folder, "mcp.json");
 });
 afterAll(async () => {
   delete process.env.MCP_CONFIG;
-  await rm(dir, { recursive: true, force: true });
+  await rm(folder, { recursive: true, force: true });
 });
 
 const server = (url: string, oauth?: HttpServer["oauth"]): HttpServer => ({
@@ -30,7 +30,7 @@ const unusedFetch = async () => {
 
 describe("MCP OAuth sign-ins", () => {
   it("keeps tokens next to the servers file, readable only by its owner, for the address they're for", async () => {
-    expect(oauthFile()).toBe(path.join(dir, "mcp-oauth.json"));
+    expect(oauthFile()).toBe(path.join(folder, "mcp-oauth.json"));
     expect(await signInFor("a", SERVER)).toBeUndefined();
 
     // A finished sign-in, as the SDK leaves it.

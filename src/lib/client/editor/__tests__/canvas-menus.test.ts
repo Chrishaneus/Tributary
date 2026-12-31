@@ -23,29 +23,29 @@ function commands() {
 }
 
 const modelMenu = (entries: MenuEntry[]) =>
-  entries.find((e): e is SubmenuEntry => e.type === "submenu" && e.label.startsWith("Model"));
+  entries.find((entry): entry is SubmenuEntry => entry.type === "submenu" && entry.label.startsWith("Model"));
 const radio = (menu: SubmenuEntry | undefined) => menu?.entries[0] as RadioEntry;
 
 describe("the selection's Model submenu", () => {
   it("sets the model of every node that has one, in one go", () => {
-    const cmds = commands();
+    const editorCommands = commands();
     const selected = [node("claude", "a", ""), node("agent", "b", ""), node("classify", "c", ""), node("http", "d")];
-    const menu = modelMenu(selectionMenu(selected, [], cmds));
+    const menu = modelMenu(selectionMenu(selected, [], editorCommands));
     expect(menu?.label).toBe("Model (3 nodes)");
 
     // They all follow the workflow default, so that's marked.
     expect(radio(menu).value).toBe("");
     radio(menu).set("claude-haiku-5-5");
-    expect(cmds.setModel).toHaveBeenCalledTimes(1);
-    expect(cmds.setModel).toHaveBeenCalledWith(new Set(["a", "b", "c"]), "claude-haiku-5-5");
+    expect(editorCommands.setModel).toHaveBeenCalledTimes(1);
+    expect(editorCommands.setModel).toHaveBeenCalledWith(new Set(["a", "b", "c"]), "claude-haiku-5-5");
   });
 
   it("marks nothing when the models differ, and lists models that aren't on offer", () => {
     const selected = [node("claude", "a", "claude-opus-5-5"), node("claude", "b", "claude-old-1")];
     const menu = modelMenu(selectionMenu(selected, [], commands()));
     expect(menu?.label).toBe("Model");
-    expect(radio(menu).options.some((o) => o.value === radio(menu).value)).toBe(false);
-    expect(radio(menu).options.map((o) => o.value)).toContain("claude-old-1");
+    expect(radio(menu).options.some((option) => option.value === radio(menu).value)).toBe(false);
+    expect(radio(menu).options.map((option) => option.value)).toContain("claude-old-1");
   });
 
   it("isn't there when no selected node has a model", () => {

@@ -2,4 +2,4 @@
 export const fieldId = (nodeId: string, field: string) => `${nodeId}-${field}`;
 
 /** The current text of the input that fired an event. */
-export const inputValue = (e: Event) => (e.currentTarget as HTMLInputElement).value;
+export const inputValue = (event: Event) => (event.currentTarget as HTMLInputElement).value;

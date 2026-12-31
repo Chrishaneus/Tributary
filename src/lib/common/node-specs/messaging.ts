@@ -25,7 +25,7 @@ import {
   whatsappNumber,
 } from "#lib/common/messaging.ts";
 import {
-  intInRange,
+  wholeNumberInRange,
   required,
   secretName,
   templated,
@@ -86,7 +86,7 @@ function checkTeams(config: TeamsConfig, at: Report): void {
     required(config.text, "Enter the message.", at);
   }
 
-  if ((config.action === "read-channel" || config.action === "read-chat") && !intInRange(config.limit, 1, 50)) {
+  if ((config.action === "read-channel" || config.action === "read-chat") && !wholeNumberInRange(config.limit, 1, 50)) {
     at("error", "Read between 1 and 50 messages.");
   }
 }
@@ -146,7 +146,7 @@ function checkMessenger(config: MessengerConfig, at: Report): void {
     } else if (tooLong(config.text, MESSENGER_TEXT_LIMIT)) {
       at("error", `Messenger messages can be at most ${MESSENGER_TEXT_LIMIT} characters.`);
     }
-  } else if (!intInRange(config.limit, 1, 100)) {
+  } else if (!wholeNumberInRange(config.limit, 1, 100)) {
     at("error", "List between 1 and 100 conversations.");
   }
 }
@@ -193,7 +193,7 @@ function checkTelegram(config: TelegramConfig, at: Report): void {
     if (reply && !templated(reply) && !/^\d+$/.test(reply)) {
       at("error", "The message to reply to must be its id.");
     }
-  } else if (!intInRange(config.limit, 1, 100)) {
+  } else if (!wholeNumberInRange(config.limit, 1, 100)) {
     at("error", "Read between 1 and 100 messages.");
   }
 }
@@ -210,7 +210,8 @@ export const messagingSpecs: SpecsOf<
     check: checkDiscord,
   },
   teams: {
-    templated: (c) => (c.via === "webhook" ? [c.text] : [c.text, c.channel, c.chat, c.message]),
+    templated: (config) =>
+      config.via === "webhook" ? [config.text] : [config.text, config.channel, config.chat, config.message],
     choices: {
       via: ["webhook", "account"],
       action: ["channel", "reply", "chat", "read-channel", "read-chat", "list"],

@@ -6,7 +6,7 @@ let pageErrors: string[] = [];
 
 test.beforeEach(async ({ page }) => {
   pageErrors = [];
-  page.on("pageerror", (err) => pageErrors.push(err.message));
+  page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.goto("/");
   await expect(page.locator(".wf-node")).toHaveCount(3);
 });
@@ -78,7 +78,9 @@ test("shows the path a run took, and the same path for that run from history", a
   await openPreset(page, "Support ticket triage");
   await page.locator(".wf-name").fill("Run path test");
 
-  const saved = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().includes("/api/workflows/"));
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === "PUT" && response.url().includes("/api/workflows/"),
+  );
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
   const { id } = (await (await saved).json()) as { id: string };
@@ -112,8 +114,8 @@ test("marks the connection whose data a node is working on", async ({ page }) =>
   await expect(page.locator(".wf-node.status-running")).toHaveCount(1);
 
   const running = await states(page);
-  expect(Object.values(running).filter((s) => s === "flowing")).toHaveLength(1);
-  expect(Object.values(running).filter((s) => s === "idle")).toHaveLength(2);
+  expect(Object.values(running).filter((state) => state === "flowing")).toHaveLength(1);
+  expect(Object.values(running).filter((state) => state === "idle")).toHaveLength(2);
 
   const flowing = Object.keys(running).find((id) => running[id] === "flowing")!;
   await expect(line(page, flowing)).toHaveClass(/wf-edge-flowing/);
@@ -160,14 +162,14 @@ test("shows a failure going down its error branch", async ({ page }) => {
   const fromHttp = await page
     .locator(".svelte-flow__edge")
     .evaluateAll((edges) =>
-      edges.map((e) => ({ id: e.getAttribute("data-id")!, label: e.getAttribute("aria-label") ?? "" })),
+      edges.map((edge) => ({ id: edge.getAttribute("data-id")!, label: edge.getAttribute("aria-label") ?? "" })),
     );
 
   const httpId = await page
     .locator(".svelte-flow__node", { has: page.locator(".wf-node", { hasText: "HTTP request" }) })
     .getAttribute("data-id");
-  const outgoing = fromHttp.filter((e) => e.label.startsWith(`Edge from ${httpId} `));
+  const outgoing = fromHttp.filter((edge) => edge.label.startsWith(`Edge from ${httpId} `));
   expect(outgoing).toHaveLength(2);
-  expect(outgoing.map((e) => after[e.id]).sort()).toEqual(["taken", "untaken"]);
+  expect(outgoing.map((edge) => after[edge.id]).sort()).toEqual(["taken", "untaken"]);
   expect(Object.values(after).sort()).toEqual(["taken", "taken", "untaken"]);
 });

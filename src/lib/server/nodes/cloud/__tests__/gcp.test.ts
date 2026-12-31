@@ -119,7 +119,10 @@ describe("Google Cloud sign-in", () => {
       aud: `${base}/token`,
       scope: "https://www.googleapis.com/auth/cloud-platform",
     });
-    expect(seen.map((s) => s.headers.authorization)).toEqual(["Bearer access-token-1", "Bearer access-token-1"]);
+    expect(seen.map((request) => request.headers.authorization)).toEqual([
+      "Bearer access-token-1",
+      "Bearer access-token-1",
+    ]);
   });
 
   it("accepts the key in base64, and explains a value that isn't a key", () => {

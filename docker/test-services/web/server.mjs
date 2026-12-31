@@ -76,10 +76,10 @@ async function serveHooks(request, response) {
   return serveSite(request, response);
 }
 
-const [key, cert] = await Promise.all([
+const [key, certificate] = await Promise.all([
   readFile(path.join(here, "certs/server.key")),
   readFile(path.join(here, "certs/server.crt")),
 ]);
 createHttp(serveSite).listen(8091, "0.0.0.0");
-createHttps({ key, cert }, serveHooks).listen(8443, "0.0.0.0");
+createHttps({ key, cert: certificate }, serveHooks).listen(8443, "0.0.0.0");
 console.log("Test web service on http :8091 and https :8443");

@@ -46,7 +46,7 @@
       { value: "function-call", label: "Call an Azure Function" },
       { value: "servicebus-send", label: "Service Bus: send a message" },
     ]}
-    onchange={(v) => set({ action: v })}
+    onchange={(value) => set({ action: value })}
   />
 </div>
 {#if storage}
@@ -55,7 +55,7 @@
     label="Container"
     class="mono"
     value={azure.container}
-    onchange={(v) => set({ container: v })}
+    onchange={(value) => set({ container: value })}
   />
   <TextField
     id={inputId("azure-blob")}
@@ -63,14 +63,14 @@
     class="mono"
     placeholder={azure.action === "blob-list" ? "reports" : "reports/today.csv"}
     value={azure.blob}
-    onchange={(v) => set({ blob: v })}
+    onchange={(value) => set({ blob: value })}
   />
   <TextField
     id={inputId("azure-storage-secret")}
     label="Connection string secret"
     class="mono"
     value={azure.storageSecret}
-    onchange={(v) => set({ storageSecret: v })}
+    onchange={(value) => set({ storageSecret: value })}
   />
 {:else if azure.action === "function-call"}
   <div class="row">
@@ -83,7 +83,7 @@
           { value: "POST", label: "POST" },
           { value: "GET", label: "GET" },
         ]}
-        onchange={(v) => set({ method: v })}
+        onchange={(value) => set({ method: value })}
       />
     </div>
     <TextField
@@ -92,7 +92,7 @@
       class="mono"
       placeholder="https://my-app.azurewebsites.net/api/report"
       value={azure.url}
-      onchange={(v) => set({ url: v })}
+      onchange={(value) => set({ url: value })}
     />
   </div>
   <TextField
@@ -101,7 +101,7 @@
     class="mono"
     placeholder="Empty for an anonymous function"
     value={azure.functionKeySecret}
-    onchange={(v) => set({ functionKeySecret: v })}
+    onchange={(value) => set({ functionKeySecret: value })}
   />
 {:else}
   <TextField
@@ -109,14 +109,14 @@
     label="Queue or topic"
     class="mono"
     value={azure.queue}
-    onchange={(v) => set({ queue: v })}
+    onchange={(value) => set({ queue: value })}
   />
   <TextField
     id={inputId("azure-sb-secret")}
     label="Connection string secret"
     class="mono"
     value={azure.serviceBusSecret}
-    onchange={(v) => set({ serviceBusSecret: v })}
+    onchange={(value) => set({ serviceBusSecret: value })}
   />
 {/if}
 {#if hasContent}
@@ -126,7 +126,7 @@
     class="mono"
     rows={5}
     value={azure.content}
-    onchange={(v) => set({ content: v })}
+    onchange={(value) => set({ content: value })}
   />
 {/if}
 <PlaceholderHelp />

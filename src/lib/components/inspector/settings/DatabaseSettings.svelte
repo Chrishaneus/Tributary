@@ -34,7 +34,7 @@
         { value: "postgres", label: "Postgres" },
         { value: "sqlite", label: "SQLite" },
       ]}
-      onchange={(v) => set({ engine: v })}
+      onchange={(value) => set({ engine: value })}
     />
   </div>
   {#if db.engine === "postgres"}
@@ -43,7 +43,7 @@
       label="Connection secret"
       class="mono"
       value={db.connectionSecret}
-      onchange={(v) => set({ connectionSecret: v })}
+      onchange={(value) => set({ connectionSecret: value })}
     />
   {:else}
     <TextField
@@ -52,7 +52,7 @@
       class="mono"
       placeholder="shop.db"
       value={db.sqlitePath}
-      onchange={(v) => set({ sqlitePath: v })}
+      onchange={(value) => set({ sqlitePath: value })}
     />
   {/if}
 </div>
@@ -63,7 +63,7 @@
   rows={6}
   spellcheck={false}
   value={db.query}
-  onchange={(v) => set({ query: v })}
+  onchange={(value) => set({ query: value })}
 />
 <TextareaField
   id={inputId("params")}
@@ -71,7 +71,7 @@
   class="mono"
   rows={3}
   value={db.params}
-  onchange={(v) => set({ params: v })}
+  onchange={(value) => set({ params: value })}
 />
 <NumberField
   id={inputId("max-rows")}
@@ -79,7 +79,7 @@
   min="1"
   max={MAX_DB_ROWS}
   value={db.maxRows}
-  onchange={(v) => set({ maxRows: v })}
+  onchange={(value) => set({ maxRows: value })}
 />
 <p class="hint">
   Queries are read-only: Postgres runs them in a read-only transaction that's rolled back, and SQLite files are opened

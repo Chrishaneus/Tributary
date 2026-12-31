@@ -39,7 +39,8 @@ afterEach(() => {
 });
 
 /** The JSON body of the n-th call. */
-const sentBody = (api: ReturnType<typeof fakeApi>, n: number) => JSON.parse(api.mock.calls[n][1]!.body as string);
+const sentBody = (api: ReturnType<typeof fakeApi>, index: number) =>
+  JSON.parse(api.mock.calls[index][1]!.body as string);
 const sent = (api: ReturnType<typeof fakeApi>, index: number) =>
   `${api.mock.calls[index][1]!.method} ${String(api.mock.calls[index][0])}`;
 
@@ -450,7 +451,7 @@ describe("Git node on GitLab", () => {
 });
 
 describe("Git node on Phabricator", () => {
-  const phab = (patch: Partial<GitRequest>) =>
+  const phabricator = (patch: Partial<GitRequest>) =>
     request({
       provider: "phabricator",
       baseUrl: "https://phab.example.com/api/",
@@ -474,7 +475,7 @@ describe("Git node on Phabricator", () => {
   it("lists open tasks, with the token inside the parameters", async () => {
     process.env.SECRET_GH = "api-token";
     const api = fakeApi(ok({ data: [{ id: 12, fields: { title: "Crash", status: { value: "open" } } }] }));
-    const result = await runGit(phab({}), signal(), open);
+    const result = await runGit(phabricator({}), signal(), open);
     const call = conduitCall(api, 0);
     expect(call.url).toBe("https://phab.example.com/api/maniphest.search");
     expect(call.output).toBe("json");
@@ -500,7 +501,7 @@ describe("Git node on Phabricator", () => {
       ok("diff --git a b"),
     );
 
-    const result = await runGit(phab({ action: "get-pr", number: "D34" }), signal(), open);
+    const result = await runGit(phabricator({ action: "get-pr", number: "D34" }), signal(), open);
     expect(conduitCall(api, 0).params.constraints).toEqual({ ids: [34] });
     expect(conduitCall(api, 1).params.constraints).toEqual({ phids: ["PHID-DIFF-1"] });
     expect(conduitCall(api, 2)).toMatchObject({ url: "https://phab.example.com/api/differential.getrawdiff" });
@@ -518,9 +519,9 @@ describe("Git node on Phabricator", () => {
   it("comments on a task or a revision, and abandons or retitles a revision", async () => {
     process.env.SECRET_GH = "api-token";
     const api = fakeApi(ok({}), ok({}), ok({}));
-    await runGit(phab({ action: "comment", number: "t7", body: "hi" }), signal(), open);
-    await runGit(phab({ action: "comment", number: "D8", body: "hi" }), signal(), open);
-    await runGit(phab({ action: "update-pr", number: "8", title: "New", state: "close" }), signal(), open);
+    await runGit(phabricator({ action: "comment", number: "t7", body: "hi" }), signal(), open);
+    await runGit(phabricator({ action: "comment", number: "D8", body: "hi" }), signal(), open);
+    await runGit(phabricator({ action: "update-pr", number: "8", title: "New", state: "close" }), signal(), open);
     expect(conduitCall(api, 0).url).toMatch(/maniphest\.edit$/);
     expect(conduitCall(api, 0).params).toMatchObject({
       objectIdentifier: "T7",
@@ -540,7 +541,7 @@ describe("Git node on Phabricator", () => {
     process.env.SECRET_GH = "api-token";
     const api = fakeApi(ok({ id: 77, phid: "PHID-DIFF-7" }), ok({ object: { id: 40, phid: "PHID-DREV-1" } }));
     const result = await runGit(
-      phab({
+      phabricator({
         action: "create-pr",
         diff: "diff --git a b",
         title: "Fix",
@@ -568,7 +569,7 @@ describe("Git node on Phabricator", () => {
   it("creates a task", async () => {
     process.env.SECRET_GH = "api-token";
     const api = fakeApi(ok({ object: { id: 51, phid: "PHID-TASK-1" } }));
-    const result = await runGit(phab({ action: "create-issue", title: "Bug", body: "Steps" }), signal(), open);
+    const result = await runGit(phabricator({ action: "create-issue", title: "Bug", body: "Steps" }), signal(), open);
     expect(conduitCall(api, 0).params.transactions).toEqual([
       { type: "title", value: "Bug" },
       { type: "description", value: "Steps" },
@@ -579,7 +580,7 @@ describe("Git node on Phabricator", () => {
   it("reports Conduit errors, which come back with status 200", async () => {
     process.env.SECRET_GH = "api-token";
     fakeApi({ result: null, error_code: "ERR-INVALID-AUTH", error_info: "API token is invalid." });
-    await expect(runGit(phab({}), signal(), open)).rejects.toThrow(
+    await expect(runGit(phabricator({}), signal(), open)).rejects.toThrow(
       "Phabricator answered ERR-INVALID-AUTH: API token is invalid. Check the API token.",
     );
   });
@@ -588,7 +589,7 @@ describe("Git node on Phabricator", () => {
     process.env.SECRET_GH = "api-secretvalue";
     fakeApi({ result: null, error_code: "ERR-INVALID-AUTH", error_info: 'API token "api-secretvalue" is not valid.' });
 
-    const error = await runGit(phab({}), signal(), open).catch((e: Error) => e.message);
+    const error = await runGit(phabricator({}), signal(), open).catch((error: Error) => error.message);
     expect(error).toBe(
       'Phabricator answered ERR-INVALID-AUTH: API token "[the token]" is not valid. Check the API token.',
     );
@@ -596,25 +597,29 @@ describe("Git node on Phabricator", () => {
     vi.restoreAllMocks();
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("bad credentials api-secretvalue", { status: 401 }));
 
-    const http = await runGit(phab({}), signal(), open).catch((e: Error) => e.message);
+    const http = await runGit(phabricator({}), signal(), open).catch((error: Error) => error.message);
     expect(http).not.toContain("api-secretvalue");
   });
 
   it("needs a server, a token and fitting actions", async () => {
-    await expect(runGit(phab({ baseUrl: "" }), signal(), open)).rejects.toThrow(/server's address/);
-    await expect(runGit(phab({ tokenSecret: "" }), signal(), open)).rejects.toThrow(/needs a token/);
+    await expect(runGit(phabricator({ baseUrl: "" }), signal(), open)).rejects.toThrow(/server's address/);
+    await expect(runGit(phabricator({ tokenSecret: "" }), signal(), open)).rejects.toThrow(/needs a token/);
     process.env.SECRET_GH = "api-token";
-    await expect(runGit(phab({ action: "create-pr", title: "T" }), signal(), open)).rejects.toThrow(/Enter the diff/);
+    await expect(runGit(phabricator({ action: "create-pr", title: "T" }), signal(), open)).rejects.toThrow(
+      /Enter the diff/,
+    );
     await expect(
-      runGit(phab({ action: "create-pr", title: "T", diff: "d", repo: "rP" }), signal(), open),
+      runGit(phabricator({ action: "create-pr", title: "T", diff: "d", repo: "rP" }), signal(), open),
     ).rejects.toThrow(/isn't a repository PHID/);
-    await expect(runGit(phab({ action: "comment", number: "12", body: "x" }), signal(), open)).rejects.toThrow(
+    await expect(runGit(phabricator({ action: "comment", number: "12", body: "x" }), signal(), open)).rejects.toThrow(
       /T12 for a task/,
     );
-    await expect(runGit(phab({ action: "get-pr", number: "T3" }), signal(), open)).rejects.toThrow(/isn't a revision/);
-    await expect(runGit(phab({ action: "merge-pr", number: "D3" }), signal(), open)).rejects.toThrow(/arc land/);
-    await expect(runGit(phab({ action: "comment-pr", number: "D3", body: "x" }), signal(), open)).rejects.toThrow(
-      /Comment on a task or revision/,
+    await expect(runGit(phabricator({ action: "get-pr", number: "T3" }), signal(), open)).rejects.toThrow(
+      /isn't a revision/,
     );
+    await expect(runGit(phabricator({ action: "merge-pr", number: "D3" }), signal(), open)).rejects.toThrow(/arc land/);
+    await expect(
+      runGit(phabricator({ action: "comment-pr", number: "D3", body: "x" }), signal(), open),
+    ).rejects.toThrow(/Comment on a task or revision/);
   });
 });

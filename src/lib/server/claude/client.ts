@@ -5,7 +5,7 @@ import { checkJsonSchema } from "#lib/common/json.ts";
 import { CREDENTIALS_HINT, fallbacksIn } from "#lib/server/claude/errors.ts";
 import { allowOnly, runClaudeCode } from "#lib/server/claude/claude-code.ts";
 import { runMock } from "#lib/server/claude/mock.ts";
-import { netPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security/network-policy.ts";
 import { baseRequest } from "#lib/server/claude/request.ts";
 import { anthropicModelId, claudeClient, platformModelId, webToolsFor } from "#lib/server/providers/claude-clients.ts";
 import { runChatModel } from "#lib/server/providers/chat.ts";
@@ -164,7 +164,7 @@ interface ClaudeAnswer {
 /** Sends the prompt. A server-tool turn can pause; it's resent unchanged so the server resumes, a few times at most. */
 async function askClaude(step: ClaudeStep, provider: ProviderConfig): Promise<ClaudeAnswer> {
   const { config, prompt, system, schema, signal } = step;
-  const client = await claudeClient({ provider, model: config.model, signal, policy: netPolicy });
+  const client = await claudeClient({ provider, model: config.model, signal, policy: networkPolicy });
   const tools = webToolsFor(provider.kind, config.webSearch, config.webFetch);
 
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: prompt }];
@@ -215,12 +215,12 @@ async function finalMessage(stream: BetaMessageStream, step: ClaudeStep): Promis
 
   try {
     return await stream.finalMessage();
-  } catch (err) {
+  } catch (error) {
     // The SDK raises a plain Error (not an APIError) when it finds no credentials at all.
-    if (!(err instanceof Anthropic.APIError) && !signal.aborted) {
-      throw new Error(`${(err as Error).message}\n\n${CREDENTIALS_HINT}`, { cause: err });
+    if (!(error instanceof Anthropic.APIError) && !signal.aborted) {
+      throw new Error(`${(error as Error).message}\n\n${CREDENTIALS_HINT}`, { cause: error });
     }
-    throw err;
+    throw error;
   }
 }
 
@@ -239,7 +239,7 @@ async function runWithClaudeLogin(step: ClaudeStep): Promise<ClaudeResult> {
     showThinking: config.showThinking,
     schema,
     builtinTools: web,
-    ...(web.length ? { canUseTool: allowOnly(web, netPolicy()) } : {}),
+    ...(web.length ? { canUseTool: allowOnly(web, networkPolicy()) } : {}),
     signal,
     onText,
     onThinking,

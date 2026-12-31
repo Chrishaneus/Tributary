@@ -18,7 +18,7 @@
   id={fieldId(nodeId, "for-each")}
   label="Run once per item"
   checked={forEach}
-  onchange={(v) => set({ forEach: v })}
+  onchange={(value) => set({ forEach: value })}
 />
 {#if forEach}
   <p class="hint">

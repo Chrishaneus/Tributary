@@ -4,7 +4,7 @@ import type { SpecsOf } from "#lib/common/node-specs/types.ts";
 import { MAX_AGENT_TURNS, MAX_TOKENS_LIMIT } from "#lib/common/validation/limits.ts";
 import { OTHER_CATEGORY } from "#lib/common/branches.ts";
 import { checkJsonSchema } from "#lib/common/json.ts";
-import { intInRange, required, secretName, type Report } from "#lib/common/validation/setting-checks.ts";
+import { wholeNumberInRange, required, secretName, type Report } from "#lib/common/validation/setting-checks.ts";
 
 function checkClassify(config: ClassifyConfig, at: Report): void {
   required(config.text, "Enter what to classify.", at);
@@ -28,11 +28,11 @@ function checkClassify(config: ClassifyConfig, at: Report): void {
 function checkAgent(config: AgentConfig, at: Report): void {
   required(config.task, "Enter the task.", at);
 
-  if (!intInRange(config.maxTurns, 1, MAX_AGENT_TURNS)) {
+  if (!wholeNumberInRange(config.maxTurns, 1, MAX_AGENT_TURNS)) {
     at("error", `Allow between 1 and ${MAX_AGENT_TURNS} turns.`);
   }
 
-  if (!intInRange(config.maxTokens, 1, MAX_TOKENS_LIMIT)) {
+  if (!wholeNumberInRange(config.maxTokens, 1, MAX_TOKENS_LIMIT)) {
     at("error", `Max tokens must be a whole number from 1 to ${MAX_TOKENS_LIMIT.toLocaleString("en")}.`);
   }
 
@@ -62,7 +62,7 @@ function checkAgent(config: AgentConfig, at: Report): void {
 function checkClaude(config: ClaudeConfig, at: Report): void {
   required(config.prompt, "The prompt is empty.", at);
 
-  if (!intInRange(config.maxTokens, 1, MAX_TOKENS_LIMIT)) {
+  if (!wholeNumberInRange(config.maxTokens, 1, MAX_TOKENS_LIMIT)) {
     at("error", `Max tokens must be a whole number from 1 to ${MAX_TOKENS_LIMIT.toLocaleString("en")}.`);
   }
 
@@ -83,7 +83,7 @@ function checkEmbeddings(config: EmbeddingsConfig, at: Report): void {
   required(config.query, "Enter the query to compare the items with.", at);
   required(config.items, "Enter the items: a JSON list, or one per line.", at);
 
-  if (!intInRange(config.topK, 1, 100)) {
+  if (!wholeNumberInRange(config.topK, 1, 100)) {
     at("error", "Output between 1 and 100 items.");
   }
 }

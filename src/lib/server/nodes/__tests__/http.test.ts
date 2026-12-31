@@ -149,7 +149,7 @@ it("marks HTTP responses that were too long as cut", async () => {
     signal: signal(),
   });
 
-  const end = recorded.events.find((e) => e.type === "node-end" && e.nodeId === "h") as unknown as {
+  const end = recorded.events.find((event) => event.type === "node-end" && event.nodeId === "h") as unknown as {
     output: string;
     meta: Record<string, unknown>;
   };

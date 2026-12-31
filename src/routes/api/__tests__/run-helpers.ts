@@ -40,7 +40,7 @@ export async function runWorkflow(workflow: Workflow, input: string, approve?: b
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ workflow, input }),
   });
-  const response = await (run.POST as unknown as (e: unknown) => Promise<Response>)({ request });
+  const response = await (run.POST as unknown as (event: unknown) => Promise<Response>)({ request });
   const events: RunEvent[] = [];
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
   let pending = "";
@@ -64,7 +64,7 @@ export async function runWorkflow(workflow: Workflow, input: string, approve?: b
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ approved: approve, note: approve ? "Ship it" : "Not yet" }),
         });
-        await (decide.POST as unknown as (e: unknown) => Promise<Response>)({
+        await (decide.POST as unknown as (event: unknown) => Promise<Response>)({
           params: { id: event.approvalId },
           request: answer,
         });
@@ -76,8 +76,8 @@ export async function runWorkflow(workflow: Workflow, input: string, approve?: b
 }
 
 export const ended = (events: RunEvent[]) =>
-  events.find((e) => e.type === "run-end") as Extract<RunEvent, { type: "run-end" }>;
+  events.find((event) => event.type === "run-end") as Extract<RunEvent, { type: "run-end" }>;
 export const ranNodes = (events: RunEvent[]) =>
-  events.filter((e) => e.type === "node-end").map((e) => (e as { nodeId: string }).nodeId);
+  events.filter((event) => event.type === "node-end").map((event) => (event as { nodeId: string }).nodeId);
 export const outputOf = (events: RunEvent[], id: string) =>
-  (events.find((e) => e.type === "node-end" && e.nodeId === id) as { output: string } | undefined)?.output;
+  (events.find((event) => event.type === "node-end" && event.nodeId === id) as { output: string } | undefined)?.output;

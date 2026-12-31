@@ -8,7 +8,7 @@ import type { AccountProvider, ProviderStatus } from "#lib/common/types.ts";
 import { PROVIDERS } from "#lib/server/accounts/providers.ts";
 import type { ProviderFetch, ProviderSpec, TokenSet } from "#lib/server/accounts/types.ts";
 import { accountKey, getAccount, updateAccount, type StoredAccount } from "#lib/server/accounts/store.ts";
-import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security/secrets.ts";
 
 /** How long a started sign-in may take. */
@@ -56,7 +56,7 @@ export function providerStatuses(): ProviderStatus[] {
 
 /** A fetch with the app's network rules. */
 const policed =
-  (policy: NetPolicy, signal?: AbortSignal): ProviderFetch =>
+  (policy: NetworkPolicy, signal?: AbortSignal): ProviderFetch =>
   (url, init = {}) =>
     guardedFetch(
       url,
@@ -155,7 +155,7 @@ async function tokenRequest(
 export async function finishConnect(
   state: string,
   code: string,
-  policy: NetPolicy,
+  policy: NetworkPolicy,
 ): Promise<{
   provider: string;
   name: string;
@@ -202,7 +202,7 @@ export async function disconnectAccount(key: string): Promise<void> {
  */
 export async function accessToken(
   key: string,
-  policy: NetPolicy,
+  policy: NetworkPolicy,
   // Kept for callers; a refresh is shared by every caller, so it uses its own time limit instead.
   _signal?: AbortSignal,
 ): Promise<{
@@ -241,7 +241,7 @@ const fresh = (account: StoredAccount) =>
 
 async function refresh(
   key: string,
-  policy: NetPolicy,
+  policy: NetworkPolicy,
 ): Promise<{
   account: StoredAccount;
   token: string;
@@ -265,10 +265,10 @@ async function refresh(
       { grant_type: "refresh_token", refresh_token: tokens.refreshToken },
       policed(policy),
     ));
-  } catch (err) {
+  } catch (error) {
     throw new Error(
-      `Couldn't renew the ${spec.name} sign-in for ${account.name}; reconnect it under Settings. (${(err as Error).message})`,
-      { cause: err },
+      `Couldn't renew the ${spec.name} sign-in for ${account.name}; reconnect it under Settings. (${(error as Error).message})`,
+      { cause: error },
     );
   }
 
@@ -310,7 +310,7 @@ export async function accountCall({
     json?: unknown;
     form?: Record<string, string>;
   };
-  policy: NetPolicy;
+  policy: NetworkPolicy;
   signal: AbortSignal;
   what: string;
 }): Promise<{

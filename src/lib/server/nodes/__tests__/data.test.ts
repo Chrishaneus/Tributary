@@ -87,7 +87,7 @@ describe("Filter node", () => {
       { number: 3, author: "ann" },
     ]);
     const kept = JSON.parse(filterItems({ ...base, mode: "field", field: "author", value: "ann" }, issues).output);
-    expect(kept.map((i: { number: number }) => i.number)).toEqual([1, 3]);
+    expect(kept.map((item: { number: number }) => item.number)).toEqual([1, 3]);
   });
 
   it("explains when the input isn't a list", () => {

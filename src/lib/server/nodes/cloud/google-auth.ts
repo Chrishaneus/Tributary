@@ -3,7 +3,7 @@
 // an ID token (to call a Cloud Run service or Cloud Function that requires sign-in).
 import { errorDetail, readReply } from "#lib/server/http-reply.ts";
 import { createSign } from "node:crypto";
-import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 
 export const CLOUD_PLATFORM_SCOPE = "https://www.googleapis.com/auth/cloud-platform";
 
@@ -88,7 +88,7 @@ export async function googleToken({
   key: ServiceAccountKey;
   want: { scope: string } | { audience: string };
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<string> {
   const cacheKey = JSON.stringify([key.client_email, key.token_uri, want]);
   const cached = cache.get(cacheKey);

@@ -90,19 +90,19 @@ export async function runFile({
       const entries = await readdir(target, { withFileTypes: true });
       const items = await Promise.all(
         entries
-          .filter((e) => e.isFile() || e.isDirectory())
+          .filter((entry) => entry.isFile() || entry.isDirectory())
           .map(async (entry) => {
-            const stats = await stat(path.join(target, entry.name));
+            const details = await stat(path.join(target, entry.name));
             return {
               name: entry.name,
               type: entry.isDirectory() ? "folder" : "file",
-              size: entry.isDirectory() ? null : stats.size,
-              modified: stats.mtime.toISOString(),
+              size: entry.isDirectory() ? null : details.size,
+              modified: details.mtime.toISOString(),
             };
           }),
       );
 
-      items.sort((a, b) => a.name.localeCompare(b.name));
+      items.sort((first, second) => first.name.localeCompare(second.name));
       return { text: JSON.stringify(items, null, 2), meta: { path: label(target), entries: items.length } };
     }
   }

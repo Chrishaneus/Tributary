@@ -27,6 +27,6 @@ describe("provider and model lists", () => {
     await loadModels("ollama");
     fetch.mockResolvedValueOnce(reply({ models: [{ id: "llama3.3", label: "llama3.3" }], source: "api" }));
     await loadModels("ollama");
-    expect(modelListFor("ollama").models.map((m) => m.id)).toEqual(["llama3.3"]);
+    expect(modelListFor("ollama").models.map((model) => model.id)).toEqual(["llama3.3"]);
   });
 });

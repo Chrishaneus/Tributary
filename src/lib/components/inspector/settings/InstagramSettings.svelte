@@ -49,7 +49,7 @@
       { value: "reel", label: "Publish a reel (video)" },
       { value: "comments", label: "Read a post's comments" },
     ]}
-    onchange={(v) => set({ action: v })}
+    onchange={(value) => set({ action: value })}
   />
 </div>
 {#if config.action === "comments"}
@@ -59,7 +59,7 @@
       label="Media id"
       class="mono"
       value={config.mediaId}
-      onchange={(v) => set({ mediaId: v })}
+      onchange={(value) => set({ mediaId: value })}
     />
     <NumberField
       id={inputId("ig-limit")}
@@ -68,7 +68,7 @@
       max="50"
       fieldStyle="flex: 0 0 96px"
       value={config.limit}
-      onchange={(v) => set({ limit: v })}
+      onchange={(value) => set({ limit: value })}
     />
   </div>
   <p class="hint">Outputs a JSON list of the top-level comments (id, text, username and time), newest first.</p>
@@ -79,14 +79,14 @@
     class="mono"
     placeholder="https://…"
     value={config.mediaUrl}
-    onchange={(v) => set({ mediaUrl: v })}
+    onchange={(value) => set({ mediaUrl: value })}
   />
   <TextareaField
     id={inputId("ig-caption")}
     label="Caption"
     rows={4}
     value={config.caption}
-    onchange={(v) => set({ caption: v })}
+    onchange={(value) => set({ caption: value })}
   />
   <p class="hint">
     Instagram fetches the file from its address, so it must be public: a JPEG photo, or an MP4 video for a reel. The

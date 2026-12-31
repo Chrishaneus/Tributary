@@ -1,12 +1,12 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { renderTemplate, renderTemplateWithSecrets, type ItemVars } from "#lib/server/engine/template.ts";
+import { renderTemplate, renderTemplateWithSecrets, type ItemVariables } from "#lib/server/engine/template.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch } from "#lib/server/security/network-guard.ts";
-import { netPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security/network-policy.ts";
 import type { HttpConfig } from "#lib/common/types.ts";
 
 const HTTP_DEFAULT_TIMEOUT_MS = 30_000;
-const HTTP_MAX_CHARS = 500_000;
+const HTTP_MAX_CHARACTERS = 500_000;
 
 /** Runs an HTTP request node. */
 export async function runHttp({
@@ -14,22 +14,22 @@ export async function runHttp({
   input,
   outputs,
   signal,
-  vars,
+  variables,
 }: {
   config: HttpConfig;
   input: string;
   outputs: Map<string, string>;
   signal: AbortSignal;
-  vars?: ItemVars;
+  variables?: ItemVariables;
 }): Promise<TextResult> {
   // Error messages quote the URL with its secrets left as placeholders, so values never show up in run
   // logs or history. Secrets are filled only where the node's settings name them, never from the input.
-  const urlWithoutSecrets = renderTemplate({ template: config.url, input, outputs, vars }).trim();
+  const urlWithoutSecrets = renderTemplate({ template: config.url, input, outputs, variables }).trim();
   if (!/^(https?:\/\/|\{\{\s*secret\.)/i.test(urlWithoutSecrets)) {
     throw new Error(`URL must start with http:// or https:// (got "${urlWithoutSecrets}")`);
   }
 
-  const url = renderTemplateWithSecrets({ template: config.url, input, outputs, vars }).trim();
+  const url = renderTemplateWithSecrets({ template: config.url, input, outputs, variables }).trim();
   try {
     new URL(url);
   } catch {
@@ -43,8 +43,8 @@ export async function runHttp({
       template: config.headers,
       input,
       outputs,
-      vars,
-      escape: (v) => JSON.stringify(v).slice(1, -1),
+      variables,
+      escape: (text) => JSON.stringify(text).slice(1, -1),
     });
     try {
       headers = JSON.parse(text);
@@ -52,11 +52,13 @@ export async function runHttp({
       throw new Error('Headers must be a JSON object, for example {"Accept": "application/json"}');
     }
 
-    headers = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k, String(v)]));
+    headers = Object.fromEntries(Object.entries(headers).map(([key, value]) => [key, String(value)]));
   }
 
   const body =
-    config.method === "GET" ? undefined : renderTemplateWithSecrets({ template: config.body, input, outputs, vars });
+    config.method === "GET"
+      ? undefined
+      : renderTemplateWithSecrets({ template: config.body, input, outputs, variables });
 
   // A node-level timeout, when set, arrives through `signal`; otherwise use the default.
   const timeout = AbortSignal.timeout(
@@ -65,12 +67,12 @@ export async function runHttp({
   const response = await guardedFetch(
     url,
     { method: config.method, headers, body, signal: AbortSignal.any([signal, timeout]) },
-    netPolicy(),
+    networkPolicy(),
   );
   let text = await response.text();
   const receivedChars = text.length;
-  const truncated = receivedChars > HTTP_MAX_CHARS;
-  if (truncated) text = text.slice(0, HTTP_MAX_CHARS);
+  const truncated = receivedChars > HTTP_MAX_CHARACTERS;
+  if (truncated) text = text.slice(0, HTTP_MAX_CHARACTERS);
   if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}: ${text.slice(0, 300)}`);
 
   const isHtml = /html/i.test(response.headers.get("content-type") ?? "") || /^\s*<(!doctype html|html)/i.test(text);
@@ -82,11 +84,11 @@ export async function runHttp({
         status: response.status,
         truncated,
         receivedChars,
-        keptChars: HTTP_MAX_CHARS,
+        keptChars: HTTP_MAX_CHARACTERS,
         textChars: extracted.length,
       },
     };
   }
 
-  return { text, meta: { status: response.status, truncated, receivedChars, keptChars: HTTP_MAX_CHARS } };
+  return { text, meta: { status: response.status, truncated, receivedChars, keptChars: HTTP_MAX_CHARACTERS } };
 }

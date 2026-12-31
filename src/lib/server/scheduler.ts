@@ -50,7 +50,7 @@ export function syncSchedule(workflow: Workflow): void {
         // A tick while the last run is still going is skipped, and said so.
         protect: () =>
           console.warn(`Skipped a scheduled run of "${workflow.name}": the previous one is still running.`),
-        catch: (err) => console.error(`Scheduled run of "${workflow.name}" failed:`, (err as Error).message),
+        catch: (error) => console.error(`Scheduled run of "${workflow.name}" failed:`, (error as Error).message),
       },
       async () => {
         const controller = new AbortController();
@@ -64,8 +64,8 @@ export function syncSchedule(workflow: Workflow): void {
       },
     );
     jobs.set(workflow.id, { cron, running });
-  } catch (err) {
-    console.error(`Schedule for "${workflow.name}" not started:`, (err as Error).message);
+  } catch (error) {
+    console.error(`Schedule for "${workflow.name}" not started:`, (error as Error).message);
   }
 }
 

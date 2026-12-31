@@ -81,5 +81,7 @@ export function decide(id: string, approved: boolean, note = ""): boolean {
 
 /** Everything waiting for a decision, oldest first. */
 export function listApprovals(): PendingApproval[] {
-  return [...waiting.values()].map((w) => w.info).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return [...waiting.values()]
+    .map((entry) => entry.info)
+    .sort((first, second) => first.createdAt.localeCompare(second.createdAt));
 }

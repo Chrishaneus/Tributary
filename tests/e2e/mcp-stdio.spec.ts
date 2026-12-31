@@ -57,7 +57,7 @@ test("serves offered workflows over stdio, as an MCP client starts it", async ()
     );
 
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toEqual(["get_workflow_format", "create_workflow", "greet"]);
+    expect(tools.map((tool) => tool.name)).toEqual(["get_workflow_format", "create_workflow", "greet"]);
 
     const result = await client.callTool({ name: "greet", arguments: { input: "Ada" } });
     expect(result).toMatchObject({ isError: false, content: [{ type: "text", text: "Hello, Ada!" }] });

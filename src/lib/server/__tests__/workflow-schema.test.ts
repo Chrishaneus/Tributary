@@ -28,7 +28,7 @@ describe("parseWorkflow", () => {
       const { category: _category, ...workflow } = preset;
       const parsed = parseWorkflow(workflow);
       expect(parsed.nodes).toEqual(workflow.nodes);
-      expect(parsed.edges).toEqual(workflow.edges.map((e) => ({ ...e, targetHandle: null })));
+      expect(parsed.edges).toEqual(workflow.edges.map((edge) => ({ ...edge, targetHandle: null })));
     }
   });
 

@@ -29,9 +29,11 @@ export const hideValue = (text: string, value: string, shownAs = "[the token]") 
  * Why a request failed, in the service's own words: the message in the places services put it, or else the
  * start of the reply.
  */
-export function errorDetail({ text, data }: Reply<object>, maxChars = 200): string {
+export function errorDetail({ text, data }: Reply<object>, maxLength = 200): string {
   const { error, error_description, detail, message } = data as Record<string, unknown>;
   const nested = typeof error === "object" && error !== null ? (error as { message?: unknown }).message : error;
-  const given = [error_description, nested, detail, message].find((m) => typeof m === "string" && m !== "");
-  return (given as string | undefined) ?? text.slice(0, maxChars);
+  const given = [error_description, nested, detail, message].find(
+    (candidate) => typeof candidate === "string" && candidate !== "",
+  );
+  return (given as string | undefined) ?? text.slice(0, maxLength);
 }

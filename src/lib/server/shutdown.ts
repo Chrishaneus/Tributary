@@ -31,7 +31,7 @@ export async function closeApp(): Promise<void> {
 export function closeOnShutdown(): void {
   const events: NodeJS.EventEmitter = process;
   events.once(SERVER_STOPPED, async () => {
-    await closeApp().catch((err) => console.error("Couldn't close everything:", err));
+    await closeApp().catch((error) => console.error("Couldn't close everything:", error));
     events.emit(APP_CLOSED);
   });
 }

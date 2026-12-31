@@ -5,49 +5,49 @@ import type { Workflow } from "#lib/common/types.ts";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 
 /** Where workflows are saved. WORKFLOWS_DIR overrides it (the tests use a temporary folder). */
-const dir = () => path.resolve(process.env.WORKFLOWS_DIR || "data/workflows");
+const folder = () => path.resolve(process.env.WORKFLOWS_DIR || "data/workflows");
 const ID_PATTERN = /^[a-zA-Z0-9_-]{1,80}$/;
 
 export class InvalidIdError extends Error {}
 
 function fileFor(id: string): string {
   if (!ID_PATTERN.test(id)) throw new InvalidIdError("Invalid workflow id");
-  return path.join(dir(), `${id}.json`);
+  return path.join(folder(), `${id}.json`);
 }
 
 export async function listWorkflows(): Promise<Workflow[]> {
-  await mkdir(dir(), { recursive: true });
-  const files = (await readdir(dir())).filter((f) => f.endsWith(".json"));
+  await mkdir(folder(), { recursive: true });
+  const files = (await readdir(folder())).filter((file) => file.endsWith(".json"));
   const workflows = await Promise.all(
     files.map(async (file) => {
       try {
-        const workflow = JSON.parse(await readFile(path.join(dir(), file), "utf8")) as Workflow;
+        const workflow = JSON.parse(await readFile(path.join(folder(), file), "utf8")) as Workflow;
         if (typeof workflow?.id !== "string" || !Array.isArray(workflow.nodes)) throw new Error("not a workflow");
         return workflow;
-      } catch (err) {
+      } catch (error) {
         // One damaged file shouldn't hide every other workflow.
-        console.error(`Skipping ${file} in the workflows folder: ${(err as Error).message}`);
+        console.error(`Skipping ${file} in the workflows folder: ${(error as Error).message}`);
         return null;
       }
     }),
   );
 
   return workflows
-    .filter((w): w is Workflow => w !== null)
-    .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+    .filter((workflow): workflow is Workflow => workflow !== null)
+    .sort((first, second) => (second.updatedAt ?? "").localeCompare(first.updatedAt ?? ""));
 }
 
 export async function getWorkflow(id: string): Promise<Workflow | null> {
   try {
     return JSON.parse(await readFile(fileFor(id), "utf8")) as Workflow;
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw err;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
   }
 }
 
 export async function saveWorkflow(workflow: Workflow): Promise<Workflow> {
-  await mkdir(dir(), { recursive: true });
+  await mkdir(folder(), { recursive: true });
   const saved = { ...workflow, updatedAt: new Date().toISOString() };
   await writeFileWhole(fileFor(workflow.id), JSON.stringify(saved, null, 2));
   return saved;

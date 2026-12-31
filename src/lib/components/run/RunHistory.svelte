@@ -35,12 +35,12 @@
         runs = list;
         error = "";
       })
-      .catch((err) => current && (error = (err as Error).message));
+      .catch((failure) => current && (error = (failure as Error).message));
 
     return () => (current = false);
   });
 
-  const when = (iso: string) => new Date(iso).toLocaleString();
+  const when = (time: string) => new Date(time).toLocaleString();
   const seconds = (run: RunSummary) =>
     run.finishedAt ? `${((Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000).toFixed(1)} s` : "";
 </script>
@@ -61,7 +61,7 @@
             size="xs"
             class="run-link"
             onclick={() => onopen(run.id)}
-            oncontextmenu={(e) => onmenu(e, run)}
+            oncontextmenu={(event) => onmenu(event, run)}
           >
             <span class="run-status {run.ok ? 'ok' : 'failed'}">{run.ok ? "✓" : "✕"}</span>
             {when(run.startedAt)}

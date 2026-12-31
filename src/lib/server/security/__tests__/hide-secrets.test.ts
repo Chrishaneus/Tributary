@@ -34,11 +34,11 @@ describe("secretHider", () => {
   });
 
   it("hides a service account key's private key alone, and its PEM body", () => {
-    const pem = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkq\nhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----\n";
+    const privateKey = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkq\nhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----\n";
     const hideKey = secretHider({
-      SECRET_GCP: JSON.stringify({ type: "service_account", client_email: "a@b.iam", private_key: pem }),
+      SECRET_GCP: JSON.stringify({ type: "service_account", client_email: "a@b.iam", private_key: privateKey }),
     });
-    expect(hideKey(`key: ${pem}`)).toBe("key: [secret GCP]");
+    expect(hideKey(`key: ${privateKey}`)).toBe("key: [secret GCP]");
     expect(hideKey("MIIEvQIBADANBgkqhkiG9w0BAQEFAASC")).toBe("[secret GCP]");
     expect(hideKey("a@b.iam")).toBe("a@b.iam");
   });

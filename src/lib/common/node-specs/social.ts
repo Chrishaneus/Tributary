@@ -8,10 +8,16 @@ import type {
   XConfig,
 } from "#lib/common/types.ts";
 import type { SpecsOf } from "#lib/common/node-specs/types.ts";
-import { intInRange, required, templated, tooLong, type Report } from "#lib/common/validation/setting-checks.ts";
+import {
+  wholeNumberInRange,
+  required,
+  templated,
+  tooLong,
+  type Report,
+} from "#lib/common/validation/setting-checks.ts";
 
 /** Instagram's caption length limit. */
-const IG_CAPTION_LIMIT = 2200;
+const INSTAGRAM_CAPTION_LIMIT = 2200;
 
 /** TikTok's limit on a video's title, which it shows as the caption. */
 const TIKTOK_CAPTION_LIMIT = 2200;
@@ -43,7 +49,7 @@ function checkFacebook(config: FacebookConfig, at: Report): void {
 
   if (config.action === "comments") {
     required(config.postId, "Enter the post's id.", at);
-    if (!intInRange(config.limit, 1, 100)) {
+    if (!wholeNumberInRange(config.limit, 1, 100)) {
       at("error", "Read between 1 and 100 comments.");
     }
   }
@@ -63,12 +69,12 @@ function checkInstagram(config: InstagramConfig, at: Report): void {
       at("error", "Instagram fetches the file itself, so give a public https:// address.");
     }
 
-    if ([...config.caption].length > IG_CAPTION_LIMIT) {
-      at("error", `Captions can be at most ${IG_CAPTION_LIMIT} characters.`);
+    if ([...config.caption].length > INSTAGRAM_CAPTION_LIMIT) {
+      at("error", `Captions can be at most ${INSTAGRAM_CAPTION_LIMIT} characters.`);
     }
   } else {
     required(config.mediaId, "Enter the post's media id.", at);
-    if (!intInRange(config.limit, 1, 50)) {
+    if (!wholeNumberInRange(config.limit, 1, 50)) {
       at("error", "Read between 1 and 50 comments.");
     }
   }
@@ -76,8 +82,8 @@ function checkInstagram(config: InstagramConfig, at: Report): void {
 
 function checkReddit(config: RedditConfig, at: Report): void {
   if (!config.account) at("error", "Choose the Reddit account to use (connect one under Settings).");
-  const sub = config.subreddit.trim().replace(/^\/?r\//, "");
-  if (config.action !== "comment" && !SUBREDDIT.test(sub)) {
+  const subreddit = config.subreddit.trim().replace(/^\/?r\//, "");
+  if (config.action !== "comment" && !SUBREDDIT.test(subreddit)) {
     at("error", "Enter the subreddit's name, such as webdev.");
   }
 
@@ -95,7 +101,7 @@ function checkReddit(config: RedditConfig, at: Report): void {
     required(config.text, "Enter the comment.", at);
   }
 
-  if (config.action === "new" && !intInRange(config.limit, 1, 100)) {
+  if (config.action === "new" && !wholeNumberInRange(config.limit, 1, 100)) {
     at("error", "Read between 1 and 100 posts.");
   }
 }
@@ -150,7 +156,7 @@ function checkX(config: XConfig, at: Report): void {
     at("error", "Enter the post to reply to (its id or address).");
   }
 
-  if (config.action === "mentions" && !intInRange(config.maxResults, 5, 100)) {
+  if (config.action === "mentions" && !wholeNumberInRange(config.maxResults, 5, 100)) {
     at("error", "Read between 5 and 100 mentions.");
   }
 }

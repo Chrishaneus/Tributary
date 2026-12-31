@@ -7,10 +7,10 @@ vi.mock("$app/env/private", () => env);
 
 const { cosine, parseItems, runEmbeddings } = await import("#lib/server/nodes/embeddings.ts");
 const { fakeNetwork, reply } = await import("#lib/testing/social.ts");
-const { tempProviders } = await import("#lib/testing/providers.ts");
+const { temporaryProviders } = await import("#lib/testing/providers.ts");
 
 const net = fakeNetwork();
-const save = tempProviders();
+const save = temporaryProviders();
 const signal = () => new AbortController().signal;
 const config = (patch: Partial<EmbeddingsConfig>): EmbeddingsConfig => ({
   ...NODE_DEFAULTS.embeddings.config,
@@ -41,7 +41,7 @@ describe("Embeddings node", () => {
     net.routes["POST http://localhost:11434/v1/embeddings"] = (call) => {
       const input = (call.json as { input: string[] }).input;
       return reply({
-        data: input.map((t, index) => ({ index, embedding: VECTORS[t] })),
+        data: input.map((text, index) => ({ index, embedding: VECTORS[text] })),
         usage: { prompt_tokens: input.length },
       });
     };
@@ -50,7 +50,7 @@ describe("Embeddings node", () => {
       { query: "pets", items: "taxes\ncats\ndogs" },
       signal(),
     );
-    expect(JSON.parse(result.text).map((r: { item: string }) => r.item)).toEqual(["cats", "dogs"]);
+    expect(JSON.parse(result.text).map((match: { item: string }) => match.item)).toEqual(["cats", "dogs"]);
     expect(net.calls[0].json).toEqual({ model: "text-embedding-3-small", input: ["pets"] });
     expect(result.meta).toMatchObject({ model: "text-embedding-3-small", items: 3, embeddingTokens: 4 });
   });
@@ -59,7 +59,7 @@ describe("Embeddings node", () => {
     net.routes["POST https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:batchEmbedContents"] =
       (call) => {
         const requests = (call.json as { requests: { content: { parts: { text: string }[] } }[] }).requests;
-        return reply({ embeddings: requests.map((r) => ({ values: VECTORS[r.content.parts[0].text] })) });
+        return reply({ embeddings: requests.map((request) => ({ values: VECTORS[request.content.parts[0].text] })) });
       };
     const items = JSON.stringify([
       { title: "taxes", id: 1 },
@@ -72,7 +72,7 @@ describe("Embeddings node", () => {
     );
     expect(JSON.parse(result.text)).toEqual([{ score: expect.any(Number), item: { title: "cats", id: 2 } }]);
 
-    const kinds = net.calls.map((c) => (c.json as { requests: { taskType: string }[] }).requests[0].taskType);
+    const kinds = net.calls.map((call) => (call.json as { requests: { taskType: string }[] }).requests[0].taskType);
     expect(kinds).toEqual(["RETRIEVAL_QUERY", "RETRIEVAL_DOCUMENT"]);
   });
 

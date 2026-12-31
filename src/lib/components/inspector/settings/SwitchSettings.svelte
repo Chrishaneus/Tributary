@@ -31,7 +31,7 @@
         { value: "equals", label: "equals a case" },
         { value: "contains", label: "contains a case" },
       ]}
-      onchange={(v) => set({ mode: v })}
+      onchange={(value) => set({ mode: value })}
     />
   </div>
   <TextField
@@ -39,7 +39,7 @@
     label="JSON field (optional)"
     placeholder="whole input"
     value={config.field}
-    onchange={(v) => set({ field: v })}
+    onchange={(value) => set({ field: value })}
   />
 </div>
 <div class="field">
@@ -61,7 +61,7 @@
   id={inputId("switch-case")}
   label="Case sensitive"
   checked={config.caseSensitive}
-  onchange={(v) => set({ caseSensitive: v })}
+  onchange={(value) => set({ caseSensitive: value })}
 />
 <p class="hint">
   Each case gets its own branch on the node, plus a <code>default</code> branch when nothing matches. The first matching

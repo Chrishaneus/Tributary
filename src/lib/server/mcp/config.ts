@@ -22,11 +22,12 @@ export function configPath(): string {
 
 export class McpConfigError extends Error {}
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 function textMap(value: unknown, field: string): Record<string, string> {
   if (value === undefined) return {};
-  if (!isObject(value) || !Object.values(value).every((v) => typeof v === "string")) {
+  if (!isObject(value) || !Object.values(value).every((text) => typeof text === "string")) {
     throw new McpConfigError(`${field} must be an object of text values.`);
   }
   return value as Record<string, string>;
@@ -87,7 +88,7 @@ export function parseConfig(raw: unknown): Record<string, McpServerConfig> {
       };
     } else if (typeof value.command === "string" && value.command.trim()) {
       const args = value.args ?? [];
-      if (!Array.isArray(args) || !args.every((a) => typeof a === "string")) {
+      if (!Array.isArray(args) || !args.every((argument) => typeof argument === "string")) {
         throw new McpConfigError(`${field}.args must be a list of text.`);
       }
 
@@ -139,8 +140,8 @@ export async function loadServers(): Promise<Record<string, McpServerConfig>> {
   let raw: unknown;
   try {
     raw = JSON.parse(await readFile(file, "utf8"));
-  } catch (err) {
-    throw new McpConfigError(`Couldn't read ${path.basename(file)}: ${(err as Error).message}`);
+  } catch (error) {
+    throw new McpConfigError(`Couldn't read ${path.basename(file)}: ${(error as Error).message}`);
   }
 
   const servers = parseConfig(raw);

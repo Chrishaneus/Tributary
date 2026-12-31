@@ -150,14 +150,16 @@ export function nodeMenu({
  * shared model is marked when they all have the same one.
  */
 function selectionModelEntry(selected: FlowNode[], commands: EditorCommands): MenuEntry[] {
-  const withModel = selected.filter((n) => hasModel(n.data));
+  const withModel = selected.filter((node) => hasModel(node.data));
   if (withModel.length === 0) return [];
 
-  const ids = new Set(withModel.map((n) => n.id));
-  const models = new Set(withModel.map((n) => String((n.data.config as { model: string }).model).trim()));
+  const ids = new Set(withModel.map((node) => node.id));
+  const models = new Set(withModel.map((node) => String((node.data.config as { model: string }).model).trim()));
   const shared = models.size === 1 ? [...models][0] : "\u0000mixed";
   const options = commands.modelOptions();
-  for (const model of models) if (!options.some((o) => o.value === model)) options.push({ value: model, label: model });
+  for (const model of models) {
+    if (!options.some((option) => option.value === model)) options.push({ value: model, label: model });
+  }
 
   return [
     {
@@ -172,7 +174,7 @@ function selectionModelEntry(selected: FlowNode[], commands: EditorCommands): Me
 
 /** The menu for several selected nodes. */
 export function selectionMenu(selected: FlowNode[], edges: Edge[], commands: EditorCommands): MenuEntry[] {
-  const ids = new Set(selected.map((n) => n.id));
+  const ids = new Set(selected.map((node) => node.id));
   const nodeCount = count(selected.length, "node");
   const links = connectionCount(edges, ids);
   return groups(
@@ -209,7 +211,7 @@ export function selectionMenu(selected: FlowNode[], edges: Edge[], commands: Edi
 
 /** The menu for a connection. */
 export function edgeMenu(edge: Edge, nodes: FlowNode[], commands: EditorCommands): MenuEntry[] {
-  const target = nodes.find((n) => n.id === edge.target);
+  const target = nodes.find((node) => node.id === edge.target);
   const insertable = target ? hasInput(target) : false;
   return groups(
     insertable

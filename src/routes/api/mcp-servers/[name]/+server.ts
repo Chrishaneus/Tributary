@@ -17,8 +17,8 @@ export const PUT: RequestHandler = async ({ params, request }) => {
     }
 
     return json(saved);
-  } catch (err) {
-    return failed(err);
+  } catch (error) {
+    return failed(error);
   }
 };
 
@@ -30,7 +30,7 @@ export const DELETE: RequestHandler = async ({ params, request }) => {
     await moveSignIn(params.name, undefined);
     await disconnect(params.name);
     return new Response(null, { status: 204 });
-  } catch (err) {
-    return failed(err);
+  } catch (error) {
+    return failed(error);
   }
 };

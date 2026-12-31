@@ -80,7 +80,7 @@ describe("node menus", () => {
 
   it("offers the node's own model when it isn't in the list", () => {
     const model = find(ownEntries(fakeContext("claude", { model: "claude-custom" })), "Model");
-    expect(model?.type === "radio" && model.options.map((o) => o.value)).toEqual([
+    expect(model?.type === "radio" && model.options.map((option) => option.value)).toEqual([
       "",
       "claude-opus-5-5",
       "claude-custom",
@@ -180,11 +180,16 @@ describe("repositoryUrl", () => {
   });
 
   it("opens the task or revision on Phabricator, or else the server", () => {
-    const phab = { ...git, provider: "phabricator" as const, repo: "", baseUrl: "https://phab.example.com/api/" };
-    expect(repositoryUrl({ ...phab, action: "get-pr", number: "34" })).toBe("https://phab.example.com/D34");
-    expect(repositoryUrl({ ...phab, action: "comment", number: "t12" })).toBe("https://phab.example.com/T12");
-    expect(repositoryUrl({ ...phab, action: "list-issues", number: "" })).toBe("https://phab.example.com");
-    expect(repositoryUrl({ ...phab, baseUrl: "" })).toBe("");
+    const phabricator = {
+      ...git,
+      provider: "phabricator" as const,
+      repo: "",
+      baseUrl: "https://phab.example.com/api/",
+    };
+    expect(repositoryUrl({ ...phabricator, action: "get-pr", number: "34" })).toBe("https://phab.example.com/D34");
+    expect(repositoryUrl({ ...phabricator, action: "comment", number: "t12" })).toBe("https://phab.example.com/T12");
+    expect(repositoryUrl({ ...phabricator, action: "list-issues", number: "" })).toBe("https://phab.example.com");
+    expect(repositoryUrl({ ...phabricator, baseUrl: "" })).toBe("");
   });
 
   it("sends a test message from Slack, Discord, Teams and Email nodes after asking where it goes", async () => {

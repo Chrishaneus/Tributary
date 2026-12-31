@@ -15,7 +15,7 @@
   } = $props();
 
   let open = $state(true);
-  const notes = $derived(review.notes.filter((n) => nodeIds.has(n.node)));
+  const notes = $derived(review.notes.filter((note) => nodeIds.has(note.node)));
   const count = $derived(notes.length + (review.missingSecrets.length ? 1 : 0));
 </script>
 

@@ -42,15 +42,15 @@ export function validateWorkflow(
 
   try {
     topologicalOrder(workflow);
-  } catch (err) {
-    if (err instanceof WorkflowLoopError) {
-      issues.push({ severity: "error", message: err.message });
+  } catch (error) {
+    if (error instanceof WorkflowLoopError) {
+      issues.push({ severity: "error", message: error.message });
     } else {
-      throw err;
+      throw error;
     }
   }
 
-  if (!workflow.nodes.some((n) => n.data.kind === "trigger")) {
+  if (!workflow.nodes.some((node) => node.data.kind === "trigger")) {
     issues.push({ severity: "warning", message: "There is no trigger, so no node receives the run input." });
   }
 
@@ -66,4 +66,4 @@ export function validateWorkflow(
   return issues;
 }
 
-export const hasErrors = (issues: Issue[]) => issues.some((i) => i.severity === "error");
+export const hasErrors = (issues: Issue[]) => issues.some((issue) => issue.severity === "error");

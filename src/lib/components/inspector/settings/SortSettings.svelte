@@ -24,7 +24,7 @@
   label="Sort by field (optional)"
   placeholder="the items themselves"
   value={sort.field}
-  onchange={(v) => set({ field: v })}
+  onchange={(value) => set({ field: value })}
 />
 <div class="row">
   <div class="field">
@@ -36,7 +36,7 @@
         { value: "asc", label: "Smallest first (A→Z)" },
         { value: "desc", label: "Largest first (Z→A)" },
       ]}
-      onchange={(v) => set({ order: v })}
+      onchange={(value) => set({ order: value })}
     />
   </div>
   <div class="field">
@@ -50,7 +50,7 @@
         { value: "number", label: "Numbers" },
         { value: "date", label: "Dates" },
       ]}
-      onchange={(v) => set({ compareAs: v })}
+      onchange={(value) => set({ compareAs: value })}
     />
   </div>
 </div>

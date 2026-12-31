@@ -48,7 +48,7 @@ export const variables = defineEnvVars({
     schema: (value) =>
       (value ?? "")
         .split(",")
-        .map((h) => h.trim().toLowerCase())
+        .map((host) => host.trim().toLowerCase())
         .filter(Boolean),
   },
   CHROMIUM_PATH: {

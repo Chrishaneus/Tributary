@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const tpl = (id: string, label: string, template: string, x: number, y = 0) => ({
+const templateNode = (id: string, label: string, template: string, x: number, y = 0) => ({
   id,
   position: { x, y },
   data: { kind: "template", label, config: { template } },
@@ -10,9 +10,9 @@ const workflow = {
   name: "Named inputs",
   nodes: [
     { id: "t", position: { x: 0, y: 0 }, data: { kind: "trigger", label: "Start", config: { sampleInput: "x" } } },
-    tpl("greeting", "Greeting", "Hello", 300, -80),
-    tpl("name", "Name", "Ada", 300, 80),
-    tpl("join", "Join", "{{inputs.Greeting}}, {{inputs.Name}}!", 600),
+    templateNode("greeting", "Greeting", "Hello", 300, -80),
+    templateNode("name", "Name", "Ada", 300, 80),
+    templateNode("join", "Join", "{{inputs.Greeting}}, {{inputs.Name}}!", 600),
     { id: "o", position: { x: 900, y: 0 }, data: { kind: "output", label: "Result", config: { label: "Result" } } },
   ],
   edges: [

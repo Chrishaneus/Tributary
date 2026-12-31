@@ -1,7 +1,7 @@
 import { json } from "@sveltejs/kit";
 import { readJson } from "#lib/server/request-body.ts";
 import { sendTestMessage, TEST_MESSAGE_KINDS, type TestMessageKind } from "#lib/server/nodes/test-message.ts";
-import { netPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security/network-policy.ts";
 import type { RequestHandler } from "./$types";
 import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
 
@@ -26,11 +26,11 @@ export const POST: RequestHandler = async ({ request }) => {
       kind: body.kind as TestMessageKind,
       config: body.config,
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      policy: netPolicy(),
+      policy: networkPolicy(),
     });
     return json({ message });
-  } catch (err) {
+  } catch (error) {
     // A server's reply can quote what it was sent, secrets included.
-    return json({ message: hideSecrets((err as Error).message) }, { status: 502 });
+    return json({ message: hideSecrets((error as Error).message) }, { status: 502 });
   }
 };

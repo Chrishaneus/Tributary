@@ -32,7 +32,7 @@
       { value: "append", label: "Add to the end of a file" },
       { value: "list", label: "List a folder" },
     ]}
-    onchange={(v) => set({ action: v })}
+    onchange={(value) => set({ action: value })}
   />
 </div>
 <TextField
@@ -41,7 +41,7 @@
   class="mono"
   placeholder={file.action === "list" ? "reports" : "reports/today.txt"}
   value={file.path}
-  onchange={(v) => set({ path: v })}
+  onchange={(value) => set({ path: value })}
 />
 {#if file.action === "write" || file.action === "append"}
   <TextareaField
@@ -50,7 +50,7 @@
     class="mono"
     rows={5}
     value={file.content}
-    onchange={(v) => set({ content: v })}
+    onchange={(value) => set({ content: value })}
   />
 {/if}
 <PlaceholderHelp />

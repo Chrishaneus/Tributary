@@ -14,9 +14,9 @@ const RUNS = { numRuns: 300 };
 function parse(raw: unknown): Workflow | SchemaError {
   try {
     return parseWorkflow(raw);
-  } catch (err) {
-    if (err instanceof SchemaError) return err;
-    throw new Error(`Crashed instead of refusing: ${(err as Error).message}`, { cause: err });
+  } catch (error) {
+    if (error instanceof SchemaError) return error;
+    throw new Error(`Crashed instead of refusing: ${(error as Error).message}`, { cause: error });
   }
 }
 
@@ -28,7 +28,7 @@ const anything = fc.anything({
 });
 
 /** A node that's often close to valid, so the parser gets past the first checks. */
-const nodeArb = fc.constantFrom(...KINDS).chain((kind) => {
+const anyNode = fc.constantFrom(...KINDS).chain((kind) => {
   const defaults = NODE_DEFAULTS[kind].config as unknown as Record<string, unknown>;
   const setting = (fallback: unknown) =>
     fc.oneof(
@@ -64,7 +64,7 @@ const nodeArb = fc.constantFrom(...KINDS).chain((kind) => {
   );
 });
 
-const edgeArb = fc.oneof(
+const anyEdge = fc.oneof(
   {
     weight: 10,
     arbitrary: fc.record({
@@ -82,13 +82,13 @@ const edgeArb = fc.oneof(
 const mostly = <T>(valid: fc.Arbitrary<T>) =>
   fc.oneof({ weight: 8, arbitrary: valid }, { weight: 1, arbitrary: anything });
 
-const workflowArb = fc.record(
+const anyWorkflow = fc.record(
   {
     id: mostly(fc.string()),
     name: mostly(fc.string()),
     description: mostly(fc.string()),
-    nodes: mostly(fc.array(nodeArb, { maxLength: 5 })),
-    edges: mostly(fc.array(edgeArb, { maxLength: 5 })),
+    nodes: mostly(fc.array(anyNode, { maxLength: 5 })),
+    edges: mostly(fc.array(anyEdge, { maxLength: 5 })),
     schedule: mostly(
       fc.record({ enabled: fc.boolean(), cron: fc.oneof(fc.string(), fc.constant("0 9 * * 1")), input: fc.string() }),
     ),
@@ -102,7 +102,7 @@ const workflowArb = fc.record(
 /** Checks a parsed workflow has only the fields and types the app expects. */
 function expectWellFormed(workflow: Workflow) {
   expect(Object.keys(workflow).sort()).toEqual(
-    ["id", "name", "description", "nodes", "edges", "schedule", "mcp"].filter((k) => k in workflow).sort(),
+    ["id", "name", "description", "nodes", "edges", "schedule", "mcp"].filter((key) => key in workflow).sort(),
   );
   expect(typeof workflow.id).toBe("string");
   expect(workflow.name.trim()).not.toBe("");
@@ -143,7 +143,7 @@ describe("parseWorkflow with random input", () => {
   it("refuses or returns a well-formed workflow for near-valid input", () => {
     let accepted = 0;
     fc.assert(
-      fc.property(workflowArb, (raw) => {
+      fc.property(anyWorkflow, (raw) => {
         const result = parse(raw);
         if (result instanceof SchemaError) return;
         accepted++;
@@ -158,7 +158,7 @@ describe("parseWorkflow with random input", () => {
 
   it("gives the same workflow when parsing its own output again", () => {
     fc.assert(
-      fc.property(workflowArb, (raw) => {
+      fc.property(anyWorkflow, (raw) => {
         const result = parse(raw);
         if (result instanceof SchemaError) return;
         // Compared after the same trip through JSON, which writes -0 as 0.
@@ -171,7 +171,7 @@ describe("parseWorkflow with random input", () => {
 
   it("never touches Object.prototype", () => {
     fc.assert(
-      fc.property(workflowArb, (raw) => {
+      fc.property(anyWorkflow, (raw) => {
         parse(JSON.parse(JSON.stringify(raw ?? null).replaceAll('"extra"', '"__proto__"')));
         expect(({} as Record<string, unknown>).polluted).toBeUndefined();
         expect(Object.keys(Object.prototype)).toEqual([]);

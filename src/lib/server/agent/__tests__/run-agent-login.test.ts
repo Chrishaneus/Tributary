@@ -19,7 +19,10 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
     queries.push(options);
     return (async function* () {
       yield { type: "system", subtype: "init", model: "claude-opus-5-5" };
-      const servers = options.mcpServers as Record<string, { tools: { handler: (a: unknown) => Promise<unknown> }[] }>;
+      const servers = options.mcpServers as Record<
+        string,
+        { tools: { handler: (args: unknown) => Promise<unknown> }[] }
+      >;
       const input = { method: "GET", url: "https://example.com/" };
       yield {
         type: "assistant",
@@ -82,7 +85,11 @@ it("runs the node's tools in this app when Claude Code calls them", async () => 
   expect(meta).toMatchObject({ signIn: "claude-login", toolCalls: [{ name: "http_request", ok: true }] });
   expect(queries[0]).toMatchObject({ maxTurns: 7, tools: ["WebSearch"] });
 
-  const canUseTool = queries[0].canUseTool as (name: string, input: object, o: object) => Promise<{ behavior: string }>;
+  const canUseTool = queries[0].canUseTool as (
+    name: string,
+    input: object,
+    options: object,
+  ) => Promise<{ behavior: string }>;
   expect((await canUseTool("mcp__workflow__http_request", {}, {})).behavior).toBe("allow");
   expect((await canUseTool("Bash", { command: "ls" }, {})).behavior).toBe("deny");
 });

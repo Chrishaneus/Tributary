@@ -30,7 +30,7 @@
     <Checkbox
       id="schedule-enabled"
       checked={current.enabled}
-      onCheckedChange={(v) => update({ enabled: v === true })}
+      onCheckedChange={(value) => update({ enabled: value === true })}
     />
     <Label for="schedule-enabled">Run on a schedule</Label>
   </div>
@@ -40,19 +40,19 @@
     class="mono"
     placeholder="0 9 * * 1-5"
     value={current.cron}
-    onchange={(v) => update({ cron: v })}
+    onchange={(value) => update({ cron: value })}
   />
   {#if "error" in check}
     <p class="hint error-text">{check.error}</p>
   {:else}
-    <p class="hint">Next: {check.next.map((d) => d.toLocaleString()).join(" · ")}</p>
+    <p class="hint">Next: {check.next.map((time) => time.toLocaleString()).join(" · ")}</p>
   {/if}
   <TextareaField
     id="schedule-input"
     label="Input for scheduled runs"
     rows={2}
     value={current.input}
-    onchange={(v) => update({ input: v })}
+    onchange={(value) => update({ input: value })}
   />
   <p class="hint">
     Minute, hour, day of month, month, day of week, in the server's time zone. Scheduled runs only happen while the

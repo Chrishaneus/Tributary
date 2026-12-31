@@ -40,16 +40,16 @@ async function reachable(url: string) {
   }
 }
 
-let tempFolder: string;
+let temporaryFolder: string;
 beforeAll(async () => {
-  tempFolder = await mkdtemp(path.join(tmpdir(), "live-workflows-"));
-  process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
-  process.env.RUNS_DIR = path.join(tempFolder, "runs");
+  temporaryFolder = await mkdtemp(path.join(tmpdir(), "live-workflows-"));
+  process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
+  process.env.RUNS_DIR = path.join(temporaryFolder, "runs");
 });
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  await rm(tempFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, { recursive: true, force: true });
 });
 
 describe("Postgres → CSV → Email", () => {
@@ -93,7 +93,9 @@ describe("Postgres → CSV → Email", () => {
     };
 
     const events = await runWorkflow(workflow, "pro");
-    expect(ended(events), JSON.stringify(events.filter((e) => e.type.endsWith("error")))).toMatchObject({ ok: true });
+    expect(ended(events), JSON.stringify(events.filter((event) => event.type.endsWith("error")))).toMatchObject({
+      ok: true,
+    });
     expect(outputOf(events, "csv")).toBe(
       "name,email\nAda Byron,ada@example.com\nKatherine Johnson,katherine@example.com",
     );
@@ -171,31 +173,35 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab merge reque
     edges: chain("trigger>get", "get>review", "review>comment", "comment>ask", "ask>merge:approved", "merge>out"),
   });
 
-  async function notes(iid: number): Promise<string[]> {
-    return ((await (await api(`/merge_requests/${iid}/notes`)).json()) as { body: string }[]).map((n) => n.body);
+  async function notes(number: number): Promise<string[]> {
+    return ((await (await api(`/merge_requests/${number}/notes`)).json()) as { body: string }[]).map(
+      (note) => note.body,
+    );
   }
 
   it("reviews, comments, and merges once a person approves", async () => {
-    const iid = await openMergeRequest("approved");
-    const events = await runWorkflow(reviewWorkflow(`review-yes-${runId}`), String(iid), true);
-    expect(ended(events), JSON.stringify(events.filter((e) => e.type.endsWith("error")))).toMatchObject({ ok: true });
+    const number = await openMergeRequest("approved");
+    const events = await runWorkflow(reviewWorkflow(`review-yes-${runId}`), String(number), true);
+    expect(ended(events), JSON.stringify(events.filter((event) => event.type.endsWith("error")))).toMatchObject({
+      ok: true,
+    });
 
-    const waiting = events.find((e) => e.type === "node-waiting") as { message: string };
-    expect(waiting.message).toBe(`Merge !${iid}?`);
+    const waiting = events.find((event) => event.type === "node-waiting") as { message: string };
+    expect(waiting.message).toBe(`Merge !${number}?`);
     expect(ranNodes(events)).toEqual(["trigger", "get", "review", "comment", "ask", "merge", "out"]);
 
     // The mock Claude quotes the start of its prompt, which held the merge request's diff.
     expect(outputOf(events, "review")).toContain("Review this merge request");
-    expect(await notes(iid)).toContainEqual(expect.stringContaining("Review this merge request"));
-    expect((await (await api(`/merge_requests/${iid}`)).json()).state).toBe("merged");
+    expect(await notes(number)).toContainEqual(expect.stringContaining("Review this merge request"));
+    expect((await (await api(`/merge_requests/${number}`)).json()).state).toBe("merged");
   }, 60_000);
 
   it("doesn't merge when the person rejects", async () => {
-    const iid = await openMergeRequest("rejected");
-    const events = await runWorkflow(reviewWorkflow(`review-no-${runId}`), String(iid), false);
+    const number = await openMergeRequest("rejected");
+    const events = await runWorkflow(reviewWorkflow(`review-no-${runId}`), String(number), false);
     expect(ended(events)).toMatchObject({ ok: true });
     expect(ranNodes(events)).not.toContain("merge");
     expect(events).toContainEqual({ type: "node-skip", nodeId: "merge" });
-    expect((await (await api(`/merge_requests/${iid}`)).json()).state).toBe("opened");
+    expect((await (await api(`/merge_requests/${number}`)).json()).state).toBe("opened");
   }, 60_000);
 });

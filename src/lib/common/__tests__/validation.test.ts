@@ -4,8 +4,8 @@ import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
 
 const messages = (workflow: ReturnType<typeof makeWorkflow>, nodeId?: string) =>
   validateWorkflow(workflow)
-    .filter((i) => nodeId === undefined || i.nodeId === nodeId)
-    .map((i) => `${i.severity}: ${i.message}`);
+    .filter((issue) => nodeId === undefined || issue.nodeId === nodeId)
+    .map((issue) => `${issue.severity}: ${issue.message}`);
 
 describe("validateWorkflow", () => {
   it("accepts a well-formed workflow", () => {
@@ -110,7 +110,7 @@ describe("Git node placeholders", () => {
 
 describe("presets", async () => {
   const { PRESETS } = await import("#lib/server/presets/index.ts");
-  it.each(PRESETS.map((p) => [p.name, p] as const))("%s has no problems", (_name, preset) => {
+  it.each(PRESETS.map((preset) => [preset.name, preset] as const))("%s has no problems", (_name, preset) => {
     expect(validateWorkflow(preset)).toEqual([]);
   });
 });
@@ -454,7 +454,7 @@ it("checks Agent node settings", () => {
 
   expect(messages(workflow, "a")).toEqual(["error: Enter the task.", "error: Allow between 1 and 30 turns."]);
   expect(messages(workflow, "b")).toEqual(["warning: No tools are switched on, so a Claude node would do the same."]);
-  expect(messages(workflow, "c").some((m) => m.includes("secret"))).toBe(true);
+  expect(messages(workflow, "c").some((message) => message.includes("secret"))).toBe(true);
 });
 
 it("checks the Agent's Phabricator server", () => {
@@ -912,7 +912,10 @@ it("checks Embeddings node settings", () => {
 });
 
 it("checks {{inputs.<name>}} against the nodes connected into the node", () => {
-  const named = (n: ReturnType<typeof node>, label: string) => ({ ...n, data: { ...n.data, label } });
+  const named = (original: ReturnType<typeof node>, label: string) => ({
+    ...original,
+    data: { ...original.data, label },
+  });
   const workflow = makeWorkflow(
     [
       named(node("t", "trigger"), "Start"),

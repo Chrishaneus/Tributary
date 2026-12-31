@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import type { CanUseTool, Options, SDKResultMessage, SDKResultSuccess } from "@anthropic-ai/claude-agent-sdk";
 import { CREDENTIALS_HINT } from "#lib/server/claude/errors.ts";
-import { assertAllowed, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { assertAllowed, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import type { Effort } from "#lib/common/types.ts";
 
 /*
@@ -28,8 +28,8 @@ function findExecutable(): string | undefined {
   const target = `${process.platform}-${process.arch}`;
   for (const suffix of [target, `${target}-musl`]) {
     try {
-      const dir = path.dirname(require.resolve(`@anthropic-ai/claude-agent-sdk-${suffix}/package.json`));
-      const binary = path.join(dir, process.platform === "win32" ? "claude.exe" : "claude");
+      const folder = path.dirname(require.resolve(`@anthropic-ai/claude-agent-sdk-${suffix}/package.json`));
+      const binary = path.join(folder, process.platform === "win32" ? "claude.exe" : "claude");
       return binary.replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
     } catch {
       // Not installed for this platform; try the next one.
@@ -100,15 +100,15 @@ const denyAll: CanUseTool = async () => ({ behavior: "deny", message: "This tool
  * Allows only the named tools. Claude Code's WebFetch fetches from this machine (the API's web fetch
  * runs on Anthropic's servers), so its URL has to pass the same network rules as HTTP nodes.
  */
-export function allowOnly(names: string[], policy: NetPolicy): CanUseTool {
+export function allowOnly(names: string[], policy: NetworkPolicy): CanUseTool {
   return async (name, input) => {
     if (!names.includes(name)) return { behavior: "deny", message: "This tool isn't available here." };
 
     if (name === "WebFetch") {
       try {
         await assertAllowed(new URL(String(input.url)), policy);
-      } catch (err) {
-        return { behavior: "deny", message: `This URL can't be fetched: ${(err as Error).message}` };
+      } catch (error) {
+        return { behavior: "deny", message: `This URL can't be fetched: ${(error as Error).message}` };
       }
     }
 
@@ -189,11 +189,11 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
     }
 
     throw new Error("Claude Code stopped without a result.");
-  } catch (err) {
-    if (run.signal.aborted) throw err;
-    const text = (err as Error).message ?? String(err);
-    if (text !== NOT_SIGNED_IN && isSignInError(text)) throw new Error(NOT_SIGNED_IN, { cause: err });
-    throw err;
+  } catch (error) {
+    if (run.signal.aborted) throw error;
+    const text = (error as Error).message ?? String(error);
+    if (text !== NOT_SIGNED_IN && isSignInError(text)) throw new Error(NOT_SIGNED_IN, { cause: error });
+    throw error;
   } finally {
     run.signal.removeEventListener("abort", abort);
   }

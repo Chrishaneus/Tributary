@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Workflow } from "#lib/common/types.ts";
 import type { RunSummary } from "#lib/server/engine/run-workflow.ts";
-import { handleMcpMessage, resultText, workflowTools, type McpServerDeps } from "#lib/server/mcp/server.ts";
+import { handleMcpMessage, resultText, workflowTools, type McpServerDependencies } from "#lib/server/mcp/server.ts";
 
 const workflow = (id: string, name: string, enabled = true, description = ""): Workflow => ({
   id,
@@ -23,7 +23,7 @@ const runs: {
   id: string;
   input: string;
 }[] = [];
-const deps: McpServerDeps = {
+const dependencies: McpServerDependencies = {
   listWorkflows: async () => workflows,
   run: async (workflow: Workflow, input: string): Promise<RunSummary> => {
     runs.push({ id: workflow.id, input });
@@ -50,11 +50,11 @@ const deps: McpServerDeps = {
 
 const signal = new AbortController().signal;
 const call = (method: string, params?: Record<string, unknown>) =>
-  handleMcpMessage({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }, deps, signal);
+  handleMcpMessage({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }, dependencies, signal);
 
 describe("MCP server", () => {
   it("names offered workflows as tools, uniquely", () => {
-    expect(workflowTools(workflows).map((t) => [t.name, t.workflow.id])).toEqual([
+    expect(workflowTools(workflows).map((tool) => [tool.name, tool.workflow.id])).toEqual([
       ["summarize_text", "b"],
       ["summarize_text_2", "a"],
     ]);
@@ -78,7 +78,7 @@ describe("MCP server", () => {
         }[];
       };
     };
-    expect(answer.result.tools.map((t) => [t.name, t.description])).toEqual([
+    expect(answer.result.tools.map((tool) => [tool.name, tool.description])).toEqual([
       ["summarize_text", "Summarizes text."],
       ["summarize_text_2", 'Runs the workflow "Summarize text!".'],
     ]);
@@ -103,9 +103,11 @@ describe("MCP server", () => {
   it("refuses workflows that aren't offered, unknown methods and bad messages", async () => {
     expect(await call("tools/call", { name: "private" })).toMatchObject({ error: { code: -32602 } });
     expect(await call("completion/complete")).toMatchObject({ error: { code: -32601 } });
-    expect(await handleMcpMessage([{}], deps, signal)).toMatchObject({ error: { code: -32600 } });
+    expect(await handleMcpMessage([{}], dependencies, signal)).toMatchObject({ error: { code: -32600 } });
     // Notifications get no answer.
-    expect(await handleMcpMessage({ jsonrpc: "2.0", method: "notifications/initialized" }, deps, signal)).toBeNull();
+    expect(
+      await handleMcpMessage({ jsonrpc: "2.0", method: "notifications/initialized" }, dependencies, signal),
+    ).toBeNull();
   });
 
   it("labels several results", () => {
@@ -123,7 +125,7 @@ describe("MCP server", () => {
       };
     };
 
-    expect(list.result.resources.map((r) => [r.uri, r.title])).toEqual([
+    expect(list.result.resources.map((resource) => [resource.uri, resource.title])).toEqual([
       ["tributary://workflows/summarize_text", "Summarize text"],
       ["tributary://workflows/summarize_text_2", "Summarize text!"],
     ]);
@@ -182,7 +184,7 @@ describe("MCP server", () => {
       };
     };
 
-    expect(list.result.prompts.map((p) => p.name)).toEqual(["summarize_text", "summarize_text_2"]);
+    expect(list.result.prompts.map((prompt) => prompt.name)).toEqual(["summarize_text", "summarize_text_2"]);
     expect(list.result.prompts[0].arguments).toEqual([
       { name: "input", description: "The text the workflow starts with.", required: false },
     ]);
@@ -206,8 +208,8 @@ describe("MCP server", () => {
 
 describe("building workflows over MCP", () => {
   const created: unknown[] = [];
-  const withBuilder: McpServerDeps = {
-    ...deps,
+  const withBuilder: McpServerDependencies = {
+    ...dependencies,
     builder: {
       format: () => "# Tributary workflow format",
       create: async (raw) => {
@@ -224,9 +226,12 @@ describe("building workflows over MCP", () => {
 
   it("offers the format and create tools before the workflows", async () => {
     const answer = (await callWith("tools/list")) as { result: { tools: { name: string }[] } };
-    expect(answer.result.tools.map((t) => t.name).slice(0, 2)).toEqual(["get_workflow_format", "create_workflow"]);
+    expect(answer.result.tools.map((tool) => tool.name).slice(0, 2)).toEqual([
+      "get_workflow_format",
+      "create_workflow",
+    ]);
     const without = (await call("tools/list")) as { result: { tools: { name: string }[] } };
-    expect(without.result.tools.map((t) => t.name)).not.toContain("create_workflow");
+    expect(without.result.tools.map((tool) => tool.name)).not.toContain("create_workflow");
   });
 
   it("returns the format, saves a good workflow, and returns the problems of a broken one", async () => {
@@ -246,6 +251,6 @@ describe("building workflows over MCP", () => {
   });
 
   it("keeps a workflow named like a builder tool from taking its name", () => {
-    expect(workflowTools([workflow("x", "create workflow")]).map((t) => t.name)).not.toContain("create_workflow");
+    expect(workflowTools([workflow("x", "create workflow")]).map((tool) => tool.name)).not.toContain("create_workflow");
   });
 });

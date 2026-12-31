@@ -26,13 +26,13 @@ async function run({ request, send }: GitRun): Promise<string> {
     case "list-issues": {
       const issues = json(await send({ method: "GET", path: `${repo}/issues?state=open&per_page=30` }));
       return out(
-        (issues as unknown as Record<string, unknown>[]).map((i) => ({
-          number: i.number,
-          title: i.title,
-          url: i.html_url,
-          author: (i.user as { login?: string } | null)?.login,
-          labels: ((i.labels as { name: string }[]) ?? []).map((l) => l.name),
-          pullRequest: Boolean(i.pull_request),
+        (issues as unknown as Record<string, unknown>[]).map((issue) => ({
+          number: issue.number,
+          title: issue.title,
+          url: issue.html_url,
+          author: (issue.user as { login?: string } | null)?.login,
+          labels: ((issue.labels as { name: string }[]) ?? []).map((label) => label.name),
+          pullRequest: Boolean(issue.pull_request),
         })),
       );
     }

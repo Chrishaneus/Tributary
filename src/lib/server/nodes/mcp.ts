@@ -3,7 +3,7 @@ import type { McpConfig, ToolCallRecord } from "#lib/common/types.ts";
 import { toolCallRecord } from "#lib/common/run-records.ts";
 import { callTool, getPrompt, listTools, readResource } from "#lib/server/mcp/client.ts";
 import type { McpTool } from "#lib/server/mcp/types.ts";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 
 const ONE_PLACEHOLDER = /^\{\{\s*[\w.-]+\s*\}\}$/;
 
@@ -26,8 +26,8 @@ export function fillArguments(
   let parsed: unknown;
   try {
     parsed = JSON.parse(template.trim() || "{}");
-  } catch (err) {
-    throw new Error(`The arguments aren't valid JSON: ${(err as Error).message}`, { cause: err });
+  } catch (error) {
+    throw new Error(`The arguments aren't valid JSON: ${(error as Error).message}`, { cause: error });
   }
 
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
@@ -48,10 +48,10 @@ export function fillArguments(
       return text;
     }
 
-    if (Array.isArray(value)) return value.map((v) => fill(v));
+    if (Array.isArray(value)) return value.map((item) => fill(item));
 
     if (typeof value === "object" && value !== null) {
-      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v)]));
+      return Object.fromEntries(Object.entries(value).map(([key, value]) => [key, fill(value)]));
     }
 
     return value;
@@ -76,7 +76,7 @@ export async function runMcpTool({
   config: McpConfig;
   render: (text: string) => string;
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
   onToolCall?: (call: ToolCallRecord) => void;
 }): Promise<TextResult> {
   if (!config.server.trim()) throw new Error("Pick an MCP server.");
@@ -91,9 +91,9 @@ export async function runMcpTool({
   let text: string;
   try {
     text = await call();
-  } catch (err) {
-    if (!signal.aborted) onToolCall?.(toolCallRecord({ name, ok: false, input, result: (err as Error).message }));
-    throw err;
+  } catch (error) {
+    if (!signal.aborted) onToolCall?.(toolCallRecord({ name, ok: false, input, result: (error as Error).message }));
+    throw error;
   }
 
   const record = toolCallRecord({ name, ok: true, input, result: text });
@@ -116,10 +116,10 @@ async function prepare({
 }: {
   config: McpConfig;
   render: (text: string) => string;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
   options: {
     signal: AbortSignal;
-    policy: NetPolicy;
+    policy: NetworkPolicy;
     timeoutMs?: number;
   };
 }): Promise<{
@@ -155,7 +155,7 @@ async function prepare({
   if (!config.tool.trim()) throw new Error("Pick a tool.");
 
   const tools = await listTools(server, policy);
-  const tool = tools.find((t) => t.name === config.tool);
+  const tool = tools.find((tool) => tool.name === config.tool);
   if (!tool) throw new Error(`The MCP server "${server}" has no tool called "${config.tool}".`);
 
   const args = fillArguments(config.arguments, render, tool.inputSchema);

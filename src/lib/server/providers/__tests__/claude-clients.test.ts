@@ -35,12 +35,12 @@ describe("Claude on the clouds", () => {
   });
 
   it("offers the web tools each platform has", () => {
-    expect(webToolsFor("anthropic", true, true).map((t) => t.type)).toEqual([
+    expect(webToolsFor("anthropic", true, true).map((tool) => tool.type)).toEqual([
       "web_search_20260318",
       "web_fetch_20260318",
     ]);
-    expect(webToolsFor("vertex", true, false).map((t) => t.type)).toEqual(["web_search_20250305"]);
-    expect(webToolsFor("foundry", true, true).map((t) => t.type)).toEqual([
+    expect(webToolsFor("vertex", true, false).map((tool) => tool.type)).toEqual(["web_search_20250305"]);
+    expect(webToolsFor("foundry", true, true).map((tool) => tool.type)).toEqual([
       "web_search_20250305",
       "web_fetch_20250910",
     ]);

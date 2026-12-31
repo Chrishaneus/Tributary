@@ -11,9 +11,9 @@ export type SignIn = "api" | "claude-login";
 export function hasApiCredentials(env: NodeJS.ProcessEnv = process.env): boolean {
   if (ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN || env.ANTHROPIC_PROFILE) return true;
 
-  const configDir = path.join(env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "anthropic");
+  const configFolder = path.join(env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "anthropic");
   try {
-    return readdirSync(configDir).length > 0;
+    return readdirSync(configFolder).length > 0;
   } catch {
     return false;
   }

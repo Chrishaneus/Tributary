@@ -78,7 +78,7 @@
   function runMenuAction(action: () => void | Promise<void>) {
     Promise.resolve()
       .then(action)
-      .catch((err: unknown) => onmenuerror((err as Error).message ?? String(err)));
+      .catch((error: unknown) => onmenuerror((error as Error).message ?? String(error)));
   }
 
   type SettingsProps<K extends NodeKind> = {
@@ -186,7 +186,7 @@
     id={fieldId(nodeId, "name")}
     label="Name"
     value={data.label}
-    onchange={(v) => onchange({ ...data, label: v })}
+    onchange={(value) => onchange({ ...data, label: value })}
   />
 
   <Settings {nodeId} config={data.config} {set} />
@@ -210,7 +210,7 @@
       id={fieldId(nodeId, "error-branch")}
       label="On failure, continue down an error branch"
       checked={data.errorBranch === true}
-      onchange={(v) => onchange({ ...data, errorBranch: v || undefined } as WorkflowNodeData)}
+      onchange={(value) => onchange({ ...data, errorBranch: value || undefined } as WorkflowNodeData)}
     />
     {#if data.errorBranch}
       <p class="hint">

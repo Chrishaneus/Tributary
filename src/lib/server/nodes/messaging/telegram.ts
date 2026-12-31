@@ -2,7 +2,7 @@
 // documentation (Bot API 10.5) in December 2026.
 import { readReply } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 import { TELEGRAM_CHAT, TELEGRAM_TEXT_LIMIT } from "#lib/common/messaging.ts";
 import type { TelegramConfig } from "#lib/common/types.ts";
@@ -30,7 +30,7 @@ async function botCall({
   token: string;
   method: string;
   params: Record<string, unknown>;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
   signal: AbortSignal;
   what: string;
 }): Promise<unknown> {
@@ -91,7 +91,7 @@ export async function runTelegram({
     replyTo: string;
   };
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
 }): Promise<TextResult> {
   const token = requireSecret(config.tokenSecret, "bot token");
   if (config.action === "updates") {
@@ -106,8 +106,8 @@ export async function runTelegram({
     })) as Record<string, unknown>[];
 
     const messages = updates
-      .map((u) => (u.message ?? u.channel_post) as Record<string, unknown> | undefined)
-      .filter((m): m is Record<string, unknown> => Boolean(m))
+      .map((update) => (update.message ?? update.channel_post) as Record<string, unknown> | undefined)
+      .filter((message): message is Record<string, unknown> => Boolean(message))
       .map((message) => {
         const chat = message.chat as Record<string, unknown>;
         const from = message.from as Record<string, unknown> | undefined;

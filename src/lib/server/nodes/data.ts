@@ -46,11 +46,11 @@ function asValue(text: string): unknown {
 export function mergeInputs(config: MergeConfig, inputs: NodeInput[]): NodeResult {
   switch (config.mode) {
     case "text":
-      return { output: inputs.map((i) => i.output).join(config.separator) };
+      return { output: inputs.map((item) => item.output).join(config.separator) };
     case "list":
       return {
         output: JSON.stringify(
-          inputs.map((i) => asValue(i.output)),
+          inputs.map((item) => asValue(item.output)),
           null,
           2,
         ),
@@ -80,7 +80,7 @@ export function splitItems(config: SplitConfig, input: string): NodeResult {
     if (!Array.isArray(items)) throw new Error("The input is JSON but not a list.");
   } else {
     const parts = config.mode === "lines" ? input.split(/\r?\n/) : input.split(config.separator);
-    items = parts.map((p) => p.trim()).filter(Boolean);
+    items = parts.map((part) => part.trim()).filter(Boolean);
   }
 
   return { output: JSON.stringify(items), meta: { items: items.length } };

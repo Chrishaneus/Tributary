@@ -27,7 +27,7 @@ export const POST: RequestHandler = async ({ request }) => {
   try {
     const { text, meta } = await explainWorkflow({ workflow, options, signal: request.signal });
     return json({ text, meta });
-  } catch (err) {
-    return json({ message: hideSecrets(describeClaudeError(err)) }, { status: 502 });
+  } catch (error) {
+    return json({ message: hideSecrets(describeClaudeError(error)) }, { status: 502 });
   }
 };

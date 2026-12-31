@@ -9,7 +9,7 @@ interface RenamableNode {
   };
 }
 
-const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A config with `{{inputs.<from>}}` (any case, any spacing) replaced by `{{inputs.<to>}}` in its text settings. */
 function renameIn(
@@ -33,7 +33,7 @@ function renameIn(
     if (Array.isArray(value)) return value.map(visit);
 
     if (value && typeof value === "object") {
-      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, visit(v)]));
+      return Object.fromEntries(Object.entries(value).map(([key, value]) => [key, visit(value)]));
     }
 
     return value;
@@ -48,7 +48,9 @@ function renameIn(
  * one before, so placeholders follow the new name.
  */
 export function knownLabels(nodes: RenamableNode[], previous?: Map<string, string>): Map<string, string> {
-  return new Map(nodes.map((n) => [n.id, n.data.label.trim() ? n.data.label : (previous?.get(n.id) ?? "")]));
+  return new Map(
+    nodes.map((node) => [node.id, node.data.label.trim() ? node.data.label : (previous?.get(node.id) ?? "")]),
+  );
 }
 
 /**
@@ -77,16 +79,16 @@ export function followRenames<N extends RenamableNode>(
       continue;
     }
 
-    const targets = new Set(edges.filter((e) => e.source === node.id).map((e) => e.target));
+    const targets = new Set(edges.filter((edge) => edge.source === node.id).map((edge) => edge.target));
     for (const target of targets) {
       const list: N[] = result ?? nodes;
-      const index = list.findIndex((n) => n.id === target);
+      const index = list.findIndex((node) => node.id === target);
       if (index === -1) continue;
 
       const { config, changed } = renameIn(list[index].data.config, before, after);
       if (!changed) continue;
 
-      result = list.map((n, i) => (i === index ? ({ ...n, data: { ...n.data, config } } as N) : n));
+      result = list.map((node, i) => (i === index ? ({ ...node, data: { ...node.data, config } } as N) : node));
     }
   }
 

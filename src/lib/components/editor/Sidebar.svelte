@@ -7,7 +7,7 @@
   import PresetList from "#lib/components/editor/PresetList.svelte";
   import { NODE_META, PALETTE } from "#lib/common/node-catalog.ts";
   import type { NodeKind, Preset, Workflow } from "#lib/common/types.ts";
-  import { DRAG_MIME } from "#lib/client/editor/drag.ts";
+  import { DRAG_TYPE } from "#lib/client/editor/drag.ts";
   import { draftTime, type Draft } from "#lib/client/editor/drafts.ts";
 
   interface Props {
@@ -79,7 +79,7 @@
     return PALETTE.map((group) => ({
       ...group,
       kinds: group.kinds.filter((kind) => matches(NODE_META[kind].title, NODE_META[kind].description)),
-    })).filter((g) => g.kinds.length > 0);
+    })).filter((group) => group.kinds.length > 0);
   });
 
   let workflowSearch = $state("");
@@ -89,19 +89,21 @@
   });
 
   /** Saved workflows with a draft, by id: marked in the list, and opening one offers the draft. */
-  const draftOf = $derived(new Map(drafts.map((d) => [d.workflow.id, d])));
+  const draftOf = $derived(new Map(drafts.map((draft) => [draft.workflow.id, draft])));
 
   /** Drafts of workflows that were never saved: they're only in this list (and the bar). */
   const shownNewDrafts = $derived.by(() => {
     const matches = matcher(workflowSearch);
     return drafts.filter(
-      (d) => !saved.some((w) => w.id === d.workflow.id) && matches(d.workflow.name, d.workflow.description),
+      (draft) =>
+        !saved.some((workflow) => workflow.id === draft.workflow.id) &&
+        matches(draft.workflow.name, draft.workflow.description),
     );
   });
 
   const shownPresets = $derived.by(() => {
     const matches = matcher(workflowSearch);
-    return presets.filter((p) => matches(p.name, p.description, p.category));
+    return presets.filter((preset) => matches(preset.name, preset.description, preset.category));
   });
 </script>
 
@@ -130,7 +132,7 @@
               draggable="true"
               title={meta.description}
               ondragstart={(event) => {
-                event.dataTransfer?.setData(DRAG_MIME, kind);
+                event.dataTransfer?.setData(DRAG_TYPE, kind);
                 if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
               }}
               onclick={() => onaddnode(kind)}
@@ -160,7 +162,7 @@
                 size="sm"
                 class="draft-name h-auto min-w-0 flex-1 justify-start px-1 font-normal"
                 onclick={() => onopendraft(draft)}
-                oncontextmenu={(e) => ondraftmenu(e, draft)}
+                oncontextmenu={(event) => ondraftmenu(event, draft)}
                 title="Never saved. Open it to keep working on it, then save it."
               >
                 <span class="truncate">{draft.workflow.name}</span>
@@ -195,7 +197,7 @@
               size="sm"
               class="saved-name h-auto min-w-0 flex-1 justify-start truncate px-1 font-normal"
               onclick={() => onopen(workflow)}
-              oncontextmenu={(e) => onworkflowmenu(e, workflow)}
+              oncontextmenu={(event) => onworkflowmenu(event, workflow)}
               title={workflow.description}
               aria-current={workflow.id === currentId ? "true" : undefined}
             >

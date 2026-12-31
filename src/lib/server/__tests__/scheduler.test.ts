@@ -10,16 +10,16 @@ import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 import { deleteWorkflow, saveWorkflow } from "#lib/server/storage/workflows.ts";
 import { edge, node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
-let tempFolder: string;
+let temporaryFolder: string;
 beforeAll(async () => {
-  tempFolder = await mkdtemp(path.join(tmpdir(), "sched-"));
-  process.env.WORKFLOWS_DIR = path.join(tempFolder, "workflows");
-  process.env.RUNS_DIR = path.join(tempFolder, "runs");
+  temporaryFolder = await mkdtemp(path.join(tmpdir(), "sched-"));
+  process.env.WORKFLOWS_DIR = path.join(temporaryFolder, "workflows");
+  process.env.RUNS_DIR = path.join(temporaryFolder, "runs");
 });
 afterAll(async () => {
   delete process.env.WORKFLOWS_DIR;
   delete process.env.RUNS_DIR;
-  await rm(tempFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, { recursive: true, force: true });
 });
 
 const scheduled = (enabled: boolean, cron = "0 9 * * *") => ({
@@ -88,7 +88,7 @@ describe("scheduled runs under way", () => {
     schedule: { enabled: true, cron: "0 9 * * *", input: "" },
   });
 
-  const soon = () => new Promise((r) => setTimeout(r, 100));
+  const soon = () => new Promise((resolve) => setTimeout(resolve, 100));
 
   it("stops when the schedule changes, and the stopped run is in history", async () => {
     await saveWorkflow(waiting("wf-stop"));

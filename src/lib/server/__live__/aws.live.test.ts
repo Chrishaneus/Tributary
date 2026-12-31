@@ -88,7 +88,7 @@ describe("AWS node against moto", () => {
     expect(json.meta.contentType).toBe("application/json");
 
     const top = JSON.parse((await aws({ action: "s3-list", bucket }, "reports")).text);
-    expect(top.map((i: { name: string; type: string }) => `${i.type}:${i.name}`)).toEqual([
+    expect(top.map((item: { name: string; type: string }) => `${item.type}:${item.name}`)).toEqual([
       "folder:2026/",
       "file:summary.json",
     ]);

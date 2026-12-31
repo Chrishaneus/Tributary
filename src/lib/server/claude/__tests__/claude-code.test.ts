@@ -60,7 +60,7 @@ function run(patch: Partial<Parameters<typeof runClaudeCode>[0]> = {}) {
     maxTokens: 1000,
     maxTurns: 1,
     signal: new AbortController().signal,
-    onText: (d) => streamed.push(d),
+    onText: (delta) => streamed.push(delta),
     ...patch,
   });
 

@@ -34,7 +34,7 @@ const hidden = process.env.AWA_HIDDEN === "1";
 const stdioMode = process.argv.includes("--mcp-stdio");
 
 const userData = app.getPath("userData");
-const dataDir = path.join(userData, "data");
+const dataFolder = path.join(userData, "data");
 const envFile = path.join(userData, ".env");
 const portFile = path.join(userData, "server-port");
 
@@ -78,11 +78,11 @@ function listen(server, port) {
 /** Reads the settings file and points the server at the user-data folder. */
 function useAppData() {
   if (existsSync(envFile)) process.loadEnvFile(envFile); // values from the real environment win
-  mkdirSync(dataDir, { recursive: true });
+  mkdirSync(dataFolder, { recursive: true });
   Object.assign(process.env, {
-    WORKFLOWS_DIR: path.join(dataDir, "workflows"),
-    RUNS_DIR: path.join(dataDir, "runs"),
-    FILES_DIR: path.join(dataDir, "files"),
+    WORKFLOWS_DIR: path.join(dataFolder, "workflows"),
+    RUNS_DIR: path.join(dataFolder, "runs"),
+    FILES_DIR: path.join(dataFolder, "files"),
   });
 }
 
@@ -111,8 +111,8 @@ async function startServer() {
   const previous = lastPort();
   try {
     await listen(server, previous);
-  } catch (err) {
-    if (!previous || /** @type {NodeJS.ErrnoException} */ (err).code !== "EADDRINUSE") throw err;
+  } catch (error) {
+    if (!previous || /** @type {NodeJS.ErrnoException} */ (error).code !== "EADDRINUSE") throw error;
     await listen(server, 0);
   }
 
@@ -135,7 +135,7 @@ async function signIn(url, password) {
     redirect: "manual",
   });
 
-  const cookie = response.headers.getSetCookie().find((c) => c.startsWith("workflow_session="));
+  const cookie = response.headers.getSetCookie().find((cookie) => cookie.startsWith("workflow_session="));
   if (!cookie) throw new Error(`Signing in to the app's server failed (HTTP ${response.status}).`);
 
   const value = cookie.split(";")[0].slice("workflow_session=".length);
@@ -164,7 +164,7 @@ function openLink(target) {
 
 /** @param {string} url */
 function createWindow(url) {
-  const win = new BrowserWindow({
+  const mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
     minWidth: 900,
@@ -178,11 +178,11 @@ function createWindow(url) {
   });
 
   // Links to other sites open in the default browser; the window only ever shows the app.
-  win.webContents.setWindowOpenHandler(({ url: target }) => {
+  mainWindow.webContents.setWindowOpenHandler(({ url: target }) => {
     openLink(target);
     return { action: "deny" };
   });
-  win.webContents.on("will-navigate", (event, target) => {
+  mainWindow.webContents.on("will-navigate", (event, target) => {
     if (new URL(target).origin !== url) {
       event.preventDefault();
       openLink(target);
@@ -191,10 +191,10 @@ function createWindow(url) {
 
   // The editor asks before leaving with unsaved changes. A browser shows its own prompt; Electron
   // would silently refuse to close, so ask here. Calling preventDefault lets the window close.
-  win.webContents.on("will-prevent-unload", (event) => {
+  mainWindow.webContents.on("will-prevent-unload", (event) => {
     if (hidden) return event.preventDefault();
 
-    const choice = dialog.showMessageBoxSync(win, {
+    const choice = dialog.showMessageBoxSync(mainWindow, {
       type: "question",
       buttons: ["Leave", "Stay"],
       defaultId: 1,
@@ -205,8 +205,8 @@ function createWindow(url) {
     if (choice === 0) event.preventDefault();
   });
 
-  win.loadURL(url);
-  return win;
+  mainWindow.loadURL(url);
+  return mainWindow;
 }
 
 function openSettingsFile() {
@@ -216,10 +216,12 @@ function openSettingsFile() {
 
 /**
  * Opens the settings page over the editor (the editor listens for this event), keeping the open workflow.
- * @param {BrowserWindow | undefined} win
+ * @param {BrowserWindow | undefined} mainWindow
  */
-function openSettingsPage(win) {
-  win?.webContents.executeJavaScript('window.dispatchEvent(new Event("tributary:open-settings"))').catch(() => {});
+function openSettingsPage(mainWindow) {
+  mainWindow?.webContents
+    .executeJavaScript('window.dispatchEvent(new Event("tributary:open-settings"))')
+    .catch(() => {});
 }
 
 /** @param {() => BrowserWindow | undefined} currentWindow */
@@ -235,7 +237,7 @@ function buildMenu(currentWindow) {
       submenu: [
         { label: "Settings…", accelerator: "CmdOrCtrl+,", click: () => openSettingsPage(currentWindow()) },
         { label: "Open Settings File (.env)", click: openSettingsFile },
-        { label: "Open Data Folder", click: () => shell.openPath(dataDir) },
+        { label: "Open Data Folder", click: () => shell.openPath(dataFolder) },
         { type: "separator" },
         isMac ? { role: "close" } : { role: "quit" },
       ],
@@ -256,8 +258,8 @@ if (stdioMode) {
       useAppData();
       await serveMcpOverStdio(loadHandler);
       app.exit(0);
-    } catch (err) {
-      console.error(err);
+    } catch (error) {
+      console.error(error);
       app.exit(1);
     }
   });
@@ -283,8 +285,8 @@ if (stdioMode) {
       buildMenu(() => mainWindow);
       mainWindow = createWindow(url);
       mainWindow.on("closed", () => (mainWindow = undefined));
-    } catch (err) {
-      dialog.showErrorBox(`${APP_NAME} couldn't start`, String((err instanceof Error && err.stack) || err));
+    } catch (error) {
+      dialog.showErrorBox(`${APP_NAME} couldn't start`, String((error instanceof Error && error.stack) || error));
       app.exit(1);
     }
   });

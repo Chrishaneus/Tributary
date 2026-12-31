@@ -188,7 +188,7 @@ export async function startSignIn({
     name,
     server,
     redirect: redirectUrl,
-    onRedirect: (u) => (authorizationUrl = u.href),
+    onRedirect: (url) => (authorizationUrl = url.href),
   });
   // A sign-in for another address or client ID, or with another way back, starts afresh.
   const current = (await readAll())[name];
@@ -204,7 +204,7 @@ export async function startSignIn({
 export async function finishSignIn(state: string, code: string, fetchFn: FetchLike): Promise<string> {
   const all = await readAll();
   const found = Object.entries(all).find(
-    ([, e]) => e.state === state && Date.now() - (e.startedAt ?? 0) < SIGN_IN_MINUTES * 60_000,
+    ([, entry]) => entry.state === state && Date.now() - (entry.startedAt ?? 0) < SIGN_IN_MINUTES * 60_000,
   );
   if (!found) throw new Error("This sign-in isn't known or took too long. Start it again from the settings.");
 
@@ -216,7 +216,7 @@ export async function finishSignIn(state: string, code: string, fetchFn: FetchLi
 
   const provider = new StoredSignIn({ name, server, redirect: entry.redirectUrl });
   await auth(provider, { serverUrl: server.url, authorizationCode: code, fetchFn });
-  await update(name, (e) => e && { ...e, state: undefined, startedAt: undefined, codeVerifier: undefined });
+  await update(name, (entry) => entry && { ...entry, state: undefined, startedAt: undefined, codeVerifier: undefined });
 
   return name;
 }

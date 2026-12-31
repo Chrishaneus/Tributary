@@ -14,4 +14,4 @@ export function setReview(notes: ReviewNote[], missingSecrets: string[]): void {
 export const clearReview = () => setReview([], []);
 
 /** The notes on one node. */
-export const notesFor = (id: string) => review.notes.filter((n) => n.node === id);
+export const notesFor = (id: string) => review.notes.filter((note) => note.node === id);

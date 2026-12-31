@@ -38,7 +38,7 @@
   let editingId = $state("");
   let extraModelsText = $state("");
 
-  const custom = $derived(providers.list.filter((p) => !p.builtin));
+  const custom = $derived(providers.list.filter((provider) => !provider.builtin));
   /** The kinds that run Claude on a cloud, where a declined request falls back in the SDK. */
   const isCloud = (kind: ProviderKind) => kind === "bedrock" || kind === "vertex" || kind === "foundry";
 
@@ -51,7 +51,7 @@
 
   /** Kept while "Another model" is chosen with no id typed yet. */
   let pickingModel = $state(false);
-  const name = (p: { label: string; id: string }) => p.label || p.id;
+  const name = (provider: { label: string; id: string }) => provider.label || provider.id;
 
   function details(provider: ProviderSummary): string {
     const parts = [kindName(provider.kind)];
@@ -72,7 +72,7 @@
   const secretsOf = (provider: ProviderConfig) =>
     [provider.apiKeySecret, provider.awsAccessKeySecret, provider.awsSecretKeySecret, provider.keySecret]
       .filter(Boolean)
-      .map((s) => `SECRET_${s}`);
+      .map((suffix) => `SECRET_${suffix}`);
 
   async function save(next: ProviderConfig[], fallback = providers.default): Promise<boolean> {
     error = "";
@@ -80,8 +80,8 @@
       await api.saveProviders({ default: fallback, providers: next });
       await loadProviders(true);
       return true;
-    } catch (err) {
-      error = (err as Error).message;
+    } catch (failure) {
+      error = (failure as Error).message;
       return false;
     }
   }
@@ -90,8 +90,8 @@
     testing[key] = true;
     try {
       results[key] = { ok: true, text: (await api.testProvider(provider)).message };
-    } catch (err) {
-      results[key] = { ok: false, text: (err as Error).message };
+    } catch (error) {
+      results[key] = { ok: false, text: (error as Error).message };
     } finally {
       testing[key] = false;
     }
@@ -132,7 +132,7 @@
 
     const models = extraModelsText
       .split("\n")
-      .map((m) => m.trim())
+      .map((model) => model.trim())
       .filter(Boolean);
     return { ...draft, ...(models.length ? { extraModels: models } : { extraModels: undefined }) };
   });
@@ -141,14 +141,14 @@
     finished
       ? providerProblems(
           finished,
-          custom.filter((p) => p.id !== editingId),
+          custom.filter((provider) => provider.id !== editingId),
         )
       : [],
   );
 
   async function saveDraft() {
     if (!finished || draftProblems.length) return;
-    const others = custom.filter((p) => p.id !== editingId);
+    const others = custom.filter((provider) => provider.id !== editingId);
     // A renamed provider that was the default stays the default.
     const fallback = editingId && providers.default === editingId ? finished.id : providers.default;
     if (await save([...others, finished], fallback)) draft = null;
@@ -157,7 +157,7 @@
   async function remove(provider: ProviderSummary) {
     if (!confirm(`Remove ${name(provider)}? Nodes that use it will fail until you choose another provider.`)) return;
     await save(
-      custom.filter((o) => o.id !== provider.id),
+      custom.filter((other) => other.id !== provider.id),
       providers.default === provider.id ? "" : providers.default,
     );
   }
@@ -194,11 +194,11 @@
       options={[
         {
           value: "__auto",
-          label: `Automatic (now ${name(providers.list.find((p) => p.id === providers.resolvedDefault) ?? { id: providers.resolvedDefault, label: "" })})`,
+          label: `Automatic (now ${name(providers.list.find((provider) => provider.id === providers.resolvedDefault) ?? { id: providers.resolvedDefault, label: "" })})`,
         },
-        ...providers.list.map((p) => ({ value: p.id, label: name(p) })),
+        ...providers.list.map((provider) => ({ value: provider.id, label: name(provider) })),
       ]}
-      onchange={(v) => save(custom, v === "__auto" ? "" : v)}
+      onchange={(value) => save(custom, value === "__auto" ? "" : value)}
     />
   </div>
   <p class="hint">
@@ -260,15 +260,22 @@
   </ul>
 
   {#if draft}
-    <form class="mcp-server-form" onsubmit={(e) => (e.preventDefault(), saveDraft())} aria-label="Provider settings">
+    <form
+      class="mcp-server-form"
+      onsubmit={(event) => (event.preventDefault(), saveDraft())}
+      aria-label="Provider settings"
+    >
       <h3>{editingId ? `Change ${editingId}` : "Add a provider"}</h3>
       <div class="field">
         <Label for="provider-kind">Kind</Label>
         <Choice
           id="provider-kind"
           value={draft.kind}
-          options={PROVIDER_KINDS.filter((k) => !k.builtin).map((k) => ({ value: k.kind, label: k.name }))}
-          onchange={(v) => setKind(v as ProviderKind)}
+          options={PROVIDER_KINDS.filter((kind) => !kind.builtin).map((kind) => ({
+            value: kind.kind,
+            label: kind.name,
+          }))}
+          onchange={(value) => setKind(value as ProviderKind)}
         />
       </div>
       <div class="row">
@@ -278,13 +285,13 @@
           class="mono"
           placeholder="such as bedrock-us"
           value={draft.id}
-          onchange={(v) => setField("id", v)}
+          onchange={(value) => setField("id", value)}
         />
         <TextField
           id="provider-label"
           label="Shown as (optional)"
           value={draft.label}
-          onchange={(v) => setField("label", v)}
+          onchange={(value) => setField("label", value)}
         />
       </div>
 
@@ -294,7 +301,7 @@
           label="Region"
           class="mono"
           value={text("region")}
-          onchange={(v) => setField("region", v)}
+          onchange={(value) => setField("region", value)}
         />
       {/if}
       {#if draft.kind === "vertex"}
@@ -303,14 +310,14 @@
           label="Project id"
           class="mono"
           value={text("projectId")}
-          onchange={(v) => setField("projectId", v)}
+          onchange={(value) => setField("projectId", value)}
         />
         <TextField
           id="provider-key"
           label="Service account key secret (optional)"
           class="mono"
           value={text("keySecret")}
-          onchange={(v) => setField("keySecret", v)}
+          onchange={(value) => setField("keySecret", value)}
         />
         <p class="hint">
           Without a key, Google's application default credentials are used (<code>
@@ -325,14 +332,14 @@
             label="Resource"
             class="mono"
             value={text("resource")}
-            onchange={(v) => setField("resource", v)}
+            onchange={(value) => setField("resource", value)}
           />
           <TextField
             id="provider-address"
             label="Or address"
             class="mono"
             value={text("baseUrl")}
-            onchange={(v) => setField("baseUrl", v)}
+            onchange={(value) => setField("baseUrl", value)}
           />
         </div>
         <p class="hint">
@@ -346,7 +353,7 @@
           label="Address"
           class="mono"
           value={text("baseUrl")}
-          onchange={(v) => setField("baseUrl", v)}
+          onchange={(value) => setField("baseUrl", value)}
         />
         <p class="hint">
           Such as <code>https://api.openai.com/v1</code>, <code>http://localhost:11434/v1</code> (Ollama),
@@ -360,7 +367,7 @@
           label={`API key secret${draft.kind === "bedrock" || draft.kind === "openai" ? " (optional)" : ""}`}
           class="mono"
           value={text("apiKeySecret")}
-          onchange={(v) => setField("apiKeySecret", v)}
+          onchange={(value) => setField("apiKeySecret", value)}
         />
       {/if}
       {#if draft.kind === "bedrock"}
@@ -370,14 +377,14 @@
             label="AWS access key secret (optional)"
             class="mono"
             value={text("awsAccessKeySecret")}
-            onchange={(v) => setField("awsAccessKeySecret", v)}
+            onchange={(value) => setField("awsAccessKeySecret", value)}
           />
           <TextField
             id="provider-aws-secret"
             label="AWS secret key secret (optional)"
             class="mono"
             value={text("awsSecretKeySecret")}
-            onchange={(v) => setField("awsSecretKeySecret", v)}
+            onchange={(value) => setField("awsSecretKeySecret", value)}
           />
         </div>
         <p class="hint">
@@ -391,7 +398,7 @@
           label="Default model"
           class="mono"
           value={text("defaultModel")}
-          onchange={(v) => setField("defaultModel", v)}
+          onchange={(value) => setField("defaultModel", value)}
         />
       {/if}
       {#if isCloud(draft.kind)}
@@ -418,7 +425,7 @@
             class="mono"
             placeholder="claude-opus-4-7, or the cloud's own id"
             value={fallbackChoice === "model" ? text("refusalFallback") : ""}
-            onchange={(v) => setField("refusalFallback", v)}
+            onchange={(value) => setField("refusalFallback", value)}
           />
         {/if}
         <p class="hint">

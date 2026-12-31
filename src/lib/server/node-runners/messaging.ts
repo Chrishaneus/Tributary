@@ -11,7 +11,7 @@ import type {
 } from "#lib/common/types.ts";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
-import { netPolicy } from "#lib/server/security/network-policy.ts";
+import { networkPolicy } from "#lib/server/security/network-policy.ts";
 import { postChatMessage } from "#lib/server/nodes/chat-webhook.ts";
 import { runMessenger } from "#lib/server/nodes/messaging/messenger.ts";
 import { runTeams } from "#lib/server/nodes/messaging/teams.ts";
@@ -32,7 +32,7 @@ async function runEmailNode(config: EmailConfig, run: NodeRun): Promise<NodeResu
       smtpSecret: config.smtpSecret,
     },
     signal,
-    netPolicy(),
+    networkPolicy(),
   );
 
   return { output: input, meta: { to: sent.to, subject: fill(config.subject), messageId: sent.messageId } };
@@ -42,7 +42,13 @@ async function runTeamsNode(config: TeamsConfig, run: NodeRun): Promise<NodeResu
   const { input, signal, fill } = run;
   if (config.via === "webhook") {
     const text = fill(config.text);
-    await postChatMessage({ service: "teams", text, webhookSecret: config.webhookSecret, signal, policy: netPolicy() });
+    await postChatMessage({
+      service: "teams",
+      text,
+      webhookSecret: config.webhookSecret,
+      signal,
+      policy: networkPolicy(),
+    });
     return { output: input, meta: { sent: text } };
   }
 
@@ -55,7 +61,7 @@ async function runTeamsNode(config: TeamsConfig, run: NodeRun): Promise<NodeResu
       message: fill(config.message),
     },
     signal,
-    policy: netPolicy(),
+    policy: networkPolicy(),
   });
 
   // Sending passes the input on, as with the webhook; reading and listing output what they found.
@@ -66,14 +72,26 @@ async function runTeamsNode(config: TeamsConfig, run: NodeRun): Promise<NodeResu
 async function runDiscordNode(config: DiscordConfig, run: NodeRun): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const text = fill(config.text);
-  await postChatMessage({ service: "discord", text, webhookSecret: config.webhookSecret, signal, policy: netPolicy() });
+  await postChatMessage({
+    service: "discord",
+    text,
+    webhookSecret: config.webhookSecret,
+    signal,
+    policy: networkPolicy(),
+  });
   return { output: input, meta: { sent: text } };
 }
 
 async function runSlackNode(config: SlackConfig, run: NodeRun): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const text = fill(config.text);
-  await postChatMessage({ service: "slack", text, webhookSecret: config.webhookSecret, signal, policy: netPolicy() });
+  await postChatMessage({
+    service: "slack",
+    text,
+    webhookSecret: config.webhookSecret,
+    signal,
+    policy: networkPolicy(),
+  });
   return { output: input, meta: { sent: text } };
 }
 
@@ -83,7 +101,7 @@ async function runWhatsAppNode(config: WhatsAppConfig, run: NodeRun): Promise<No
     config,
     filled: { to: fill(config.to), text: fill(config.text), params: fill(config.params) },
     signal,
-    policy: netPolicy(),
+    policy: networkPolicy(),
   });
 
   return { output: input, meta: result.meta };
@@ -95,7 +113,7 @@ async function runMessengerNode(config: MessengerConfig, run: NodeRun): Promise<
     config,
     filled: { recipient: fill(config.recipient), text: fill(config.text) },
     signal,
-    policy: netPolicy(),
+    policy: networkPolicy(),
   });
 
   return config.action === "send" ? { output: input, meta: result.meta } : { output: result.text, meta: result.meta };
@@ -107,7 +125,7 @@ async function runViberNode(config: ViberConfig, run: NodeRun): Promise<NodeResu
     config,
     filled: { receivers: fill(config.receivers), text: fill(config.text) },
     signal,
-    policy: netPolicy(),
+    policy: networkPolicy(),
   });
 
   return { output: input, meta: result.meta };
@@ -119,7 +137,7 @@ async function runTelegramNode(config: TelegramConfig, run: NodeRun): Promise<No
     config,
     filled: { chatId: fill(config.chatId), text: fill(config.text), replyTo: fill(config.replyTo) },
     signal,
-    policy: netPolicy(),
+    policy: networkPolicy(),
   });
 
   // A sent message passes the input on, like the other messaging nodes; reading outputs the messages.

@@ -115,7 +115,7 @@ describe("runAgent", () => {
     expect(messages).toHaveLength(3);
     expect(messages[1]).toEqual({ role: "assistant", content: calls });
     expect(messages[2].role).toBe("user");
-    expect(messages[2].content.map((r) => r.tool_use_id)).toEqual(["t1", "t2"]);
+    expect(messages[2].content.map((result) => result.tool_use_id)).toEqual(["t1", "t2"]);
     expect(messages[2].content[0].content).toContain("body of https://a.example");
     expect(progress).toEqual(["http_request https://a.example", "http_request https://b.example"]);
     expect(out.text).toBe("done");
@@ -243,7 +243,7 @@ describe("runAgent", () => {
       expect.stringContaining('"text": "no thanks"'),
     ]);
     expect(mcpCalls).toEqual([["files", "echo", { text: "yes please" }]]);
-    expect(calls.map((c) => [c.ok, c.result])).toEqual([
+    expect(calls.map((call) => [call.ok, call.result])).toEqual([
       [true, "echo: yes please"],
       [false, "A person rejected this call: not today. Don't try it again."],
     ]);
@@ -286,7 +286,7 @@ describe("runAgent", () => {
   it("sends only the tools that are switched on", async () => {
     replies.push(answer("a"));
     await run(config({ httpTool: false, gitTool: true, webSearch: true })).result;
-    const names = (requests[0].tools as { name: string }[]).map((t) => t.name);
+    const names = (requests[0].tools as { name: string }[]).map((tool) => tool.name);
     expect(names).toEqual(["git_read", "web_search"]);
   });
 

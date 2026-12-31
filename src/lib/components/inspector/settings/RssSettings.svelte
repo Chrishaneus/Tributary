@@ -9,7 +9,7 @@
   /** Settings fields of RSS feed nodes. */
   let {
     nodeId,
-    config: rss,
+    config,
     set,
   }: {
     nodeId: string;
@@ -24,16 +24,16 @@
   id={inputId("feed-url")}
   label="Feed URL"
   placeholder="https://example.com/feed.xml"
-  value={rss.url}
-  onchange={(v) => set({ url: v })}
+  value={config.url}
+  onchange={(value) => set({ url: value })}
 />
 <NumberField
   id={inputId("limit")}
   label="Newest items to keep"
   min="1"
   max={MAX_FEED_ITEMS}
-  value={rss.limit}
-  onchange={(v) => set({ limit: v })}
+  value={config.limit}
+  onchange={(value) => set({ limit: value })}
 />
 <p class="hint">
   Reads RSS and Atom feeds. The output is a JSON list of items with <code>title</code>, <code>link</code>,

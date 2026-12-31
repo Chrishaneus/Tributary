@@ -1,10 +1,10 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { ToolCallRecord, AgentConfig } from "#lib/common/types.ts";
-import type { NetPolicy } from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/network-guard.ts";
 
 export interface ToolContext {
   signal: AbortSignal;
-  policy: NetPolicy;
+  policy: NetworkPolicy;
   config: AgentConfig;
   chromiumPath?: string;
   /**

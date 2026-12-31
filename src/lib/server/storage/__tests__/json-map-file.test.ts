@@ -4,23 +4,23 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
 
-let dir: string;
+let folder: string;
 let file: string;
 let store: JsonMapFile<{ n: number }>;
 beforeEach(async () => {
-  dir = await mkdtemp(path.join(tmpdir(), "json-map-"));
-  file = path.join(dir, "things.json");
+  folder = await mkdtemp(path.join(tmpdir(), "json-map-"));
+  file = path.join(folder, "things.json");
   store = new JsonMapFile(() => file, "things");
 });
 afterEach(async () => {
   vi.restoreAllMocks();
-  await rm(dir, { recursive: true, force: true });
+  await rm(folder, { recursive: true, force: true });
 });
 
 describe("JSON map files", () => {
   it("starts empty, keeps every change made at once, and is readable only by its owner", async () => {
     expect(await store.readAll()).toEqual({});
-    await Promise.all([1, 2, 3].map((n) => store.update(`k${n}`, () => ({ n }))));
+    await Promise.all([1, 2, 3].map((number) => store.update(`k${number}`, () => ({ n: number }))));
     expect(await store.readAll()).toEqual({ k1: { n: 1 }, k2: { n: 2 }, k3: { n: 3 } });
     await store.update("k2", () => undefined);
     expect(await store.get("k2")).toBeUndefined();
@@ -33,8 +33,8 @@ describe("JSON map files", () => {
     await store.update("new", () => ({ n: 2 }));
     expect(await store.readAll()).toEqual({ new: { n: 2 } });
 
-    const aside = (await readdir(dir)).find((f) => f.startsWith("things.json.broken-"))!;
-    expect(await readFile(path.join(dir, aside), "utf8")).toBe('{"kept": {"n": 1}, broken');
+    const aside = (await readdir(folder)).find((file) => file.startsWith("things.json.broken-"))!;
+    expect(await readFile(path.join(folder, aside), "utf8")).toBe('{"kept": {"n": 1}, broken');
     expect(error).toHaveBeenCalledWith(expect.stringContaining("wasn't valid JSON"));
   });
 

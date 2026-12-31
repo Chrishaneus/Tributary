@@ -13,15 +13,15 @@ import {
 import { closeHistoryDb, JSON_BACKUP } from "#lib/server/storage/history-db.ts";
 import { node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
-let tempFolder: string;
+let temporaryFolder: string;
 beforeAll(async () => {
-  tempFolder = await mkdtemp(path.join(tmpdir(), "runs-"));
-  process.env.RUNS_DIR = tempFolder;
+  temporaryFolder = await mkdtemp(path.join(tmpdir(), "runs-"));
+  process.env.RUNS_DIR = temporaryFolder;
 });
 afterAll(async () => {
   closeHistoryDb();
   delete process.env.RUNS_DIR;
-  await rm(tempFolder, { recursive: true, force: true });
+  await rm(temporaryFolder, { recursive: true, force: true });
 });
 
 const workflow = { ...makeWorkflow([node("t", "trigger"), node("o", "output")], []), id: "wf-runs" };
@@ -96,7 +96,7 @@ describe("run history", () => {
       const list = await listRuns("wf-runs");
       expect(list).toHaveLength(5);
 
-      const times = list.map((r) => r.startedAt);
+      const times = list.map((run) => run.startedAt);
       expect(times).toContain("2026-06-01T00:00:07.000Z");
       expect(times).not.toContain("2026-06-01T00:00:00.000Z");
     } finally {
@@ -122,12 +122,12 @@ describe("run history", () => {
 describe("history kept the old way", () => {
   it("is moved into the database the first time it opens, and the old files kept aside", async () => {
     closeHistoryDb();
-    const dir = await mkdtemp(path.join(tmpdir(), "runs-json-"));
+    const folder = await mkdtemp(path.join(tmpdir(), "runs-json-"));
     const saved = process.env.RUNS_DIR;
-    process.env.RUNS_DIR = dir;
+    process.env.RUNS_DIR = folder;
 
     try {
-      await mkdir(path.join(dir, "old-wf"));
+      await mkdir(path.join(folder, "old-wf"));
       const record = (id: string, startedAt: string, ok: boolean) => ({
         id,
         workflowId: "old-wf",
@@ -146,29 +146,29 @@ describe("history kept the old way", () => {
         ["r2", "2026-03-02T09:00:00.000Z", false],
       ] as const) {
         await writeFile(
-          path.join(dir, "old-wf", `${at.replace(/[:.]/g, "-")}_${id}.json`),
+          path.join(folder, "old-wf", `${at.replace(/[:.]/g, "-")}_${id}.json`),
           JSON.stringify(record(id, at, ok)),
         );
       }
 
-      await writeFile(path.join(dir, "old-wf", "broken_x.json"), "{not json");
+      await writeFile(path.join(folder, "old-wf", "broken_x.json"), "{not json");
 
-      expect((await listRuns("old-wf")).map((r) => [r.id, r.ok, r.trigger])).toEqual([
+      expect((await listRuns("old-wf")).map((run) => [run.id, run.ok, run.trigger])).toEqual([
         ["r2", false, "schedule"],
         ["r1", true, "schedule"],
       ]);
       expect((await getRun("old-wf", "r1"))?.outputs).toEqual({ Result: "out r1" });
-      expect((await readdir(dir)).sort()).toEqual([
+      expect((await readdir(folder)).sort()).toEqual([
         JSON_BACKUP,
         "history.sqlite",
         "history.sqlite-shm",
         "history.sqlite-wal",
       ]);
-      expect((await readdir(path.join(dir, JSON_BACKUP, "old-wf"))).sort()).toHaveLength(3);
+      expect((await readdir(path.join(folder, JSON_BACKUP, "old-wf"))).sort()).toHaveLength(3);
     } finally {
       closeHistoryDb();
       process.env.RUNS_DIR = saved;
-      await rm(dir, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true });
     }
   });
 });
