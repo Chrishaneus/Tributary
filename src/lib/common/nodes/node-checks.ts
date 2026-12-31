@@ -2,10 +2,8 @@ import { branchesOf, hasErrorBranch } from "#lib/common/nodes/branches.ts";
 import { ERROR_BRANCH, MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/common/constants";
 import { inputNodes, referencedInputNames, referencedNodeIds, upstreamOf } from "#lib/common/nodes/graph.ts";
 import { canRetry, canRunPerItem, needsInput, templatedText } from "#lib/common/nodes/specs";
-import type { Workflow, WorkflowNode, Report } from "#lib/common/types";
+import type { Connections, WorkflowNode, Report } from "#lib/common/types";
 import { inRange, wholeNumberInRange } from "#lib/common/validation/setting-checks.ts";
-
-type NodesAndEdges = Pick<Workflow, "nodes" | "edges">;
 
 function checkRetries(
   node: WorkflowNode,
@@ -28,11 +26,14 @@ function checkRetries(
 
 function checkConnections(
   node: WorkflowNode,
-  workflow: NodesAndEdges,
+  {
+    into,
+    from,
+  }: Connections,
   at: Report,
 ): void {
   const { data } = node;
-  const hasInput = workflow.edges.some((edge) => edge.target === node.id);
+  const hasInput = into.has(node.id);
 
   if (data.kind !== "trigger" && !hasInput) {
     at(
@@ -44,7 +45,7 @@ function checkConnections(
   // Connections from a branching node must start at one of its current branches, for example after a
   // Switch case was renamed or removed.
   const branches = branchesOf(data);
-  const allOutgoing = workflow.edges.filter((edge) => edge.source === node.id);
+  const allOutgoing = from.get(node.id) ?? [];
   const errorEdges = allOutgoing.filter((edge) => edge.sourceHandle === ERROR_BRANCH);
   const outgoing = allOutgoing.filter((edge) => edge.sourceHandle !== ERROR_BRANCH);
 
@@ -69,13 +70,13 @@ function checkConnections(
 }
 
 function checkItemPlaceholders(
-  node: WorkflowNode,
+  { data }: WorkflowNode,
+  texts: string[],
   at: Report,
 ): void {
-  const { data } = node;
   // {{item}} only means something when the node runs once per list item.
   const perItem = canRunPerItem(data) && data.config.forEach;
-  const usesItem = templatedText(node).some((text) => /\{\{\s*(item|index)\s*\}\}/.test(text));
+  const usesItem = texts.some((text) => /\{\{\s*(item|index)\s*\}\}/.test(text));
   if (perItem && !usesItem) {
     at("warning", "Runs once per item but never uses {{item}}, so every item gets the same request.");
   }
@@ -87,25 +88,29 @@ function checkItemPlaceholders(
 
 function checkReferences({
   node,
-  workflow,
-  ids,
+  texts,
+  connections,
   at,
 }: {
   node: WorkflowNode;
-  workflow: NodesAndEdges;
-  ids: Set<string>;
+  texts: string[];
+  connections: Connections;
   at: Report;
 }): void {
-  // Placeholders must point at nodes that run earlier.
-  const upstream = upstreamOf(workflow, node.id);
+  // Placeholders must point at nodes that run earlier. Looked up only for the nodes that have one.
+  let upstream: Set<string> | undefined;
   // {{inputs.<name>}} must name a node connected straight into this one, by its name or id.
-  const inputs = inputNodes(workflow, node.id);
+  const inputs = inputNodes(connections, node.id);
   const reported = new Set<string>();
-  for (const text of templatedText(node)) {
+  for (const text of texts) {
     for (const ref of referencedNodeIds(text)) {
-      if (!ids.has(ref)) {
+      if (!connections.byId.has(ref)) {
         at("error", `{{node.${ref}}} refers to a node that doesn't exist.`);
-      } else if (!upstream.has(ref)) {
+        continue;
+      }
+
+      upstream ??= upstreamOf(connections, node.id);
+      if (!upstream.has(ref)) {
         at("error", `{{node.${ref}}} refers to a node that doesn't run before this one.`);
       }
     }
@@ -138,32 +143,28 @@ function checkReferences({
 
 /**
  * Checks that apply to every node: its connections, retry and timeout settings, and the placeholders in its
- * text fields. `ids` holds every node id in the workflow.
+ * text fields.
  */
-export function checkNodeWiring({
-  node,
-  workflow,
-  ids,
-  at,
-}: {
-  node: WorkflowNode;
-  workflow: NodesAndEdges;
-  ids: Set<string>;
-  at: Report;
-}): void {
+export function checkNodeWiring(
+  node: WorkflowNode,
+  connections: Connections,
+  at: Report,
+): void {
+  const texts = templatedText(node);
+
   checkRetries(node, at);
-  checkConnections(node, workflow, at);
-  checkItemPlaceholders(node, at);
+  checkConnections(node, connections, at);
+  checkItemPlaceholders(node, texts, at);
 
   // Secrets are only filled in where they go to the called service, never into prompts or outputs.
-  if (node.data.kind !== "http" && templatedText(node).some((text) => /\{\{\s*secret\./.test(text))) {
+  if (node.data.kind !== "http" && texts.some((text) => /\{\{\s*secret\./.test(text))) {
     at("error", "{{secret.…}} only works in HTTP request nodes.");
   }
 
   checkReferences({
     node,
-    workflow,
-    ids,
+    texts,
+    connections,
     at,
   });
 }

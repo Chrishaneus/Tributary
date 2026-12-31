@@ -1,4 +1,4 @@
-import type { NodeConfigMap, NodeDataOf, NodeKind, Workflow, WorkflowNode, Report } from "#lib/common/types";
+import type { NodeConfigMap, NodeDataOf, NodeKind, Connections, WorkflowNode, Report } from "#lib/common/types";
 
 /** The settings of a kind that runs on a model, with another to fall back to. */
 interface ModelSettings {
@@ -36,7 +36,7 @@ type Flag<Name extends string, K extends NodeKind, Kinds extends NodeKind> = K e
 /** The node a check looks at, in its workflow. */
 export interface CheckedNode {
   node: WorkflowNode;
-  workflow: Pick<Workflow, "nodes" | "edges">;
+  connections: Connections;
 }
 
 /**

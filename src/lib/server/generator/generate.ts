@@ -19,7 +19,7 @@ import { ACTING_KINDS, likelyKinds, NODE_GUIDE, REPLY_FORMAT, workflowFormat } f
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
 import { ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
-import { upstreamOf, autoLayout } from "#lib/common/nodes";
+import { connectionsOf, upstreamOf, autoLayout } from "#lib/common/nodes";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import { isClaudeKind } from "#lib/common/providers";
 import { validateWorkflow } from "#lib/common/validation.ts";
@@ -198,12 +198,13 @@ function reviewNotes(
     }
   }
 
+  const connections = connectionsOf(workflow);
   for (const node of workflow.nodes) {
     if (!ACTING_KINDS.includes(node.data.kind)) {
       continue;
     }
 
-    const before = upstreamOf(workflow, node.id);
+    const before = upstreamOf(connections, node.id);
     if (![...before].some((id) => byId.get(id)?.data.kind === "approval")) {
       notes.push({
         node: node.id,

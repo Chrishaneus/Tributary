@@ -7,7 +7,7 @@ export function checkCondition(
   at: Report,
   {
     node,
-    workflow,
+    connections,
   }: CheckedNode,
 ): void {
   if (config.mode === "regex") {
@@ -26,7 +26,7 @@ export function checkCondition(
     at("warning", "The value to compare against is empty.");
   }
 
-  if (!workflow.edges.some((edge) => edge.source === node.id)) {
+  if (!connections.from.has(node.id)) {
     at(
       "warning",
       node.data.kind === "condition" ? "Neither branch is connected." : "The output isn't connected to anything.",

@@ -25,10 +25,10 @@ function checkMerge(
   at: Report,
   {
     node,
-    workflow,
+    connections,
   }: CheckedNode,
 ): void {
-  if (workflow.edges.filter((edge) => edge.target === node.id).length === 1) {
+  if (connections.into.get(node.id)?.length === 1) {
     at("warning", "Only one input is connected; Merge is for combining several.");
   }
 }

@@ -1,4 +1,4 @@
-import type { Workflow, WorkflowNode } from "#lib/common/types";
+import type { Connections, Workflow, WorkflowNode } from "#lib/common/types";
 
 export class WorkflowLoopError extends Error {
   constructor() {
@@ -6,28 +6,78 @@ export class WorkflowLoopError extends Error {
   }
 }
 
-/** Orders nodes so each comes after everything feeding into it. Throws WorkflowLoopError on cycles. */
-export function topologicalOrder(workflow: Pick<Workflow, "nodes" | "edges">): WorkflowNode[] {
-  const byId = new Map(workflow.nodes.map((node) => [node.id, node]));
-  const edges = workflow.edges.filter((edge) => byId.has(edge.source) && byId.has(edge.target));
-  const inDegree = new Map(workflow.nodes.map((node) => [node.id, 0]));
-  for (const edge of edges) {
-    inDegree.set(edge.target, (inDegree.get(edge.target) ?? 0) + 1);
+function addTo<T>(
+  lists: Map<string, T[]>,
+  key: string,
+  item: T,
+) {
+  const list = lists.get(key);
+  if (list) {
+    list.push(item);
+  } else {
+    lists.set(key, [item]);
+  }
+}
+
+/** Looks up a workflow's nodes and connections by node, so going through them needn't search every list. */
+export function connectionsOf<
+  N extends { id: string },
+  E extends {
+    source: string;
+    target: string;
+  },
+>({
+  nodes,
+  edges,
+}: {
+  nodes: N[];
+  edges: E[];
+}): Connections<N, E> {
+  const byId = new Map<string, N>();
+  for (const node of nodes) {
+    // The first, when two nodes share an id.
+    if (!byId.has(node.id)) {
+      byId.set(node.id, node);
+    }
   }
 
-  const queue = workflow.nodes.filter((node) => inDegree.get(node.id) === 0);
-  const order: WorkflowNode[] = [];
-  while (queue.length) {
-    const node = queue.shift()!;
+  const into = new Map<string, E[]>();
+  const from = new Map<string, E[]>();
+  for (const edge of edges) {
+    addTo(into, edge.target, edge);
+    addTo(from, edge.source, edge);
+  }
 
-    order.push(node);
+  return { byId, into, from };
+}
 
-    for (const edge of edges.filter((edge) => edge.source === node.id)) {
-      const remaining = (inDegree.get(edge.target) ?? 0) - 1;
+/** Orders nodes so each comes after everything feeding into it. Throws WorkflowLoopError on cycles. */
+export function topologicalOrder(
+  workflow: Pick<Workflow, "nodes" | "edges">,
+  {
+    byId,
+    into,
+    from,
+  }: Connections = connectionsOf(workflow),
+): WorkflowNode[] {
+  // How many of each node's inputs aren't in the order yet.
+  const waitingFor = new Map(
+    workflow.nodes.map((node) => [node.id, (into.get(node.id) ?? []).filter((edge) => byId.has(edge.source)).length]),
+  );
+  const order = workflow.nodes.filter((node) => waitingFor.get(node.id) === 0);
+  // The order grows while it's gone through.
+  for (const node of order) {
+    for (const { target } of from.get(node.id) ?? []) {
+      const next = byId.get(target);
+      if (!next) {
+        continue;
+      }
 
-      inDegree.set(edge.target, remaining);
+      const remaining = waitingFor.get(target)! - 1;
+
+      waitingFor.set(target, remaining);
       if (remaining === 0) {
-        queue.push(byId.get(edge.target)!);
+        order.push(next);
       }
     }
   }
@@ -41,17 +91,16 @@ export function topologicalOrder(workflow: Pick<Workflow, "nodes" | "edges">): W
 
 /** Every node that feeds into `nodeId`, directly or indirectly. */
 export function upstreamOf(
-  workflow: Pick<Workflow, "edges">,
+  { into }: Pick<Connections, "into">,
   nodeId: string,
 ): Set<string> {
   const seen = new Set<string>();
   const stack = [nodeId];
   while (stack.length) {
-    const current = stack.pop()!;
-    for (const edge of workflow.edges) {
-      if (edge.target === current && !seen.has(edge.source)) {
-        seen.add(edge.source);
-        stack.push(edge.source);
+    for (const { source } of into.get(stack.pop()!) ?? []) {
+      if (!seen.has(source)) {
+        seen.add(source);
+        stack.push(source);
       }
     }
   }
@@ -72,15 +121,12 @@ export function referencedInputNames(text: string): string[] {
 
 /** The nodes connected straight into `nodeId`, once each, in the order of their connections. */
 export function inputNodes<N extends { id: string }>(
-  workflow: {
-    nodes: N[];
-    edges: {
-      source: string;
-      target: string;
-    }[];
-  },
+  {
+    byId,
+    into,
+  }: Pick<Connections<N>, "byId" | "into">,
   nodeId: string,
 ): N[] {
-  const ids = [...new Set(workflow.edges.filter((edge) => edge.target === nodeId).map((edge) => edge.source))];
-  return ids.map((id) => workflow.nodes.find((node) => node.id === id)).filter((node): node is N => Boolean(node));
+  const ids = new Set(into.get(nodeId)?.map((edge) => edge.source));
+  return [...ids].map((id) => byId.get(id)).filter((node) => node !== undefined);
 }

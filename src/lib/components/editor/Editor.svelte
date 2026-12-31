@@ -48,7 +48,7 @@
   import { browserStorage, DraftStore } from "#lib/client/editor/drafts.ts";
   import DraftBar from "#lib/components/editor/DraftBar.svelte";
   import ReviewBar from "#lib/components/editor/ReviewBar.svelte";
-  import { inputNodes } from "#lib/common/nodes";
+  import { connectionsOf, inputNodes } from "#lib/common/nodes";
   import type {
     ReviewNote,
     NodeKind,
@@ -132,7 +132,7 @@
   // The placeholder help lists the selected node's inputs by name.
   $effect(() => {
     const id = workflow.selected?.id;
-    selectedInputs.names = id ? inputNodes(workflow, id).map((node) => node.data.label) : [];
+    selectedInputs.names = id ? inputNodes(connectionsOf(workflow), id).map((node) => node.data.label) : [];
   });
 
   // The checks need the models of each provider a node uses.

@@ -22,6 +22,15 @@ export interface WorkflowEdge {
   targetHandle?: string | null;
 }
 
+/** A workflow's nodes and connections, looked up by node id; made by connectionsOf. */
+export interface Connections<N = WorkflowNode, E = WorkflowEdge> {
+  byId: Map<string, N>;
+  /** The connections into each node that has some, in their order in the workflow. */
+  into: Map<string, E[]>;
+  /** The connections out of each node that has some. */
+  from: Map<string, E[]>;
+}
+
 export interface Workflow {
   id: string;
   name: string;

@@ -1,5 +1,5 @@
 import type { Issue, ModelCheckOptions, Workflow } from "#lib/common/types";
-import { topologicalOrder, WorkflowLoopError, checkNodeWiring } from "#lib/common/nodes";
+import { connectionsOf, topologicalOrder, WorkflowLoopError, checkNodeWiring } from "#lib/common/nodes";
 import { checkNodeSettings } from "#lib/common/nodes/specs";
 import { checkModels } from "#lib/common/validation/model-checks.ts";
 
@@ -39,8 +39,10 @@ export function validateWorkflow(
     }
   }
 
+  const connections = connectionsOf(workflow);
+
   try {
-    topologicalOrder(workflow);
+    topologicalOrder(workflow, connections);
   } catch (error) {
     if (error instanceof WorkflowLoopError) {
       issues.push({
@@ -70,16 +72,11 @@ export function validateWorkflow(
         message,
       });
 
-    checkNodeWiring({
-      node,
-      workflow,
-      ids,
-      at,
-    });
+    checkNodeWiring(node, connections, at);
     checkNodeSettings(
       {
         node,
-        workflow,
+        connections,
       },
       at,
     );
