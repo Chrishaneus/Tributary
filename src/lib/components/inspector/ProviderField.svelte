@@ -28,3 +28,4 @@
   <Label for={id}>Provider</Label>
   <Choice {id} value={value || DEFAULT} {options} onchange={(v) => onchange(v === DEFAULT ? "" : v)} />
 </div>
+{#if providers.error}<p class="error-text">{providers.error}</p>{/if}

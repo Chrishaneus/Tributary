@@ -14,6 +14,8 @@ const builtin = (id: string, kind: ProviderSummary["kind"]): ProviderSummary => 
 /** The providers set up (Settings › Providers), and the one nodes use when they don't choose one. */
 export const providers = $state({
   loaded: false,
+  /** Why the providers couldn't be loaded, if they couldn't. */
+  error: "",
   /** The default chosen in Settings; empty for automatic. */
   default: "",
   /** The provider an empty choice means right now. */
@@ -69,16 +71,28 @@ let loadingProviders: Promise<void> | undefined;
 /** Requests under way or done, by provider: a cache, not state the page shows. */
 let loading: Record<string, Promise<void>> = {};
 
-/** Fetches the providers once per page load (again after `force`, when Settings changed them). */
+/** A reply's JSON, or an error with the server's message. */
+async function jsonOf<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { message?: string };
+    throw new Error(body.message ?? `${res.status} ${res.statusText}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+/**
+ * Fetches the providers once per page load (again after `force`, when Settings changed them). A failed
+ * request is forgotten, so the next call tries again; its message is in `providers.error`.
+ */
 export function loadProviders(force = false): Promise<void> {
   if (force) loadingProviders = undefined;
   loadingProviders ??= fetch("/api/providers")
-    .then((res) => (res.ok ? res.json() : undefined))
-    .then((data: { default: string; resolvedDefault: string; providers: ProviderSummary[] } | undefined) => {
-      if (!data) return;
+    .then((res) => jsonOf<{ default: string; resolvedDefault: string; providers: ProviderSummary[] }>(res))
+    .then((data) => {
       const changedDefault = data.resolvedDefault !== providers.resolvedDefault;
       Object.assign(providers, {
         loaded: true,
+        error: "",
         default: data.default,
         resolvedDefault: data.resolvedDefault,
         list: data.providers,
@@ -89,11 +103,17 @@ export function loadProviders(force = false): Promise<void> {
         void loadModels();
       }
     })
-    .catch(() => {});
+    .catch((err: Error) => {
+      providers.error = `Couldn't load the providers: ${err.message}`;
+      loadingProviders = undefined;
+    });
   return loadingProviders;
 }
 
-/** Fetches a provider's models (the default's when empty) once per page load. */
+/**
+ * Fetches a provider's models (the default's when empty) once per page load. A failed request is
+ * forgotten, so the next call tries again.
+ */
 export function loadModels(providerId = ""): Promise<void> {
   void loadProviders();
   const id = providerId.trim();
@@ -101,14 +121,16 @@ export function loadModels(providerId = ""): Promise<void> {
   let pending = loading[key];
   if (!pending) {
     pending = fetch(`/api/models${id ? `?provider=${encodeURIComponent(id)}` : ""}`)
-      .then((res) => (res.ok ? (res.json() as Promise<ModelList>) : undefined))
+      .then((res) => jsonOf<ModelList>(res))
       .then((list) => {
-        if (!list) return;
         if (!id || id === providers.resolvedDefault) {
           if (list.models.length || !providerOf(id)?.claude) Object.assign(modelList, list);
         } else otherLists[id] = list;
       })
-      .catch(() => {});
+      .catch(() => {
+        // The built-in list stays in use meanwhile.
+        if (loading[key] === pending) delete loading[key];
+      });
     loading[key] = pending;
   }
   return pending;

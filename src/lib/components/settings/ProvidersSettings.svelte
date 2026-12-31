@@ -170,6 +170,7 @@
     {/if}
   </div>
   {#if error}<p class="error-text" role="alert">{error}</p>{/if}
+  {#if providers.error}<p class="error-text" role="alert">{providers.error}</p>{/if}
 
   <div class="field provider-default">
     <Label for="default-provider">Default provider</Label>
