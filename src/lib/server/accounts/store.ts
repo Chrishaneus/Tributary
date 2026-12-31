@@ -2,7 +2,7 @@
 // stay on the server: the browser only ever gets summaries.
 import type { StoredAccount } from "#lib/server/accounts/types.ts";
 import path from "node:path";
-import type { AccountProvider, AccountSummary } from "#lib/common/types.ts";
+import type { AccountProvider, AccountSummary } from "#lib/common/types";
 import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
 
 /** ACCOUNTS_FILE overrides where accounts are kept (the tests use a temporary file). */

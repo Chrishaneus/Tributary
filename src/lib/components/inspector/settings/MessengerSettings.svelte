@@ -8,7 +8,7 @@
   import PageField from "#lib/components/inspector/PageField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { MessengerConfig } from "#lib/common/types.ts";
+  import type { MessengerConfig } from "#lib/common/types";
 
   /** Settings fields of Messenger nodes. */
   let {

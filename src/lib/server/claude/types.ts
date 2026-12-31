@@ -1,5 +1,5 @@
 import type { CanUseTool, Options, SDKResultSuccess } from "@anthropic-ai/claude-agent-sdk";
-import type { Effort } from "#lib/common/types.ts";
+import type { Effort } from "#lib/common/types";
 
 export interface ClaudeCodeRun {
   prompt: string;

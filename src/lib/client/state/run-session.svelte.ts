@@ -5,7 +5,7 @@ import type { NodeRunState } from "#lib/client/state/types.ts";
 import { ERROR_BRANCH } from "#lib/common/constants/branches.ts";
 import { dateTimeOf, timeOf } from "#lib/common/format.ts";
 import { truncationNote } from "#lib/common/truncation.ts";
-import type { RunEvent, RunRecord, ToolCallRecord, Workflow } from "#lib/common/types.ts";
+import type { RunEvent, RunRecord, ToolCallRecord, Workflow } from "#lib/common/types";
 
 type EventOf<Type extends RunEvent["type"]> = Extract<RunEvent, { type: Type }>;
 

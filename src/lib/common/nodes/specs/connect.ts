@@ -8,7 +8,7 @@ import type {
   McpConfig,
   RssConfig,
   Report,
-} from "#lib/common/types.ts";
+} from "#lib/common/types";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import { MAX_DB_ROWS, MAX_FEED_ITEMS } from "#lib/common/constants/limits.ts";
 import { filled, wholeNumberInRange, required, secretName, templated } from "#lib/common/validation/setting-checks.ts";

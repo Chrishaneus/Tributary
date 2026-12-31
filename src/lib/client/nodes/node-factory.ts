@@ -1,7 +1,7 @@
 import type { Clip, FlowNode } from "#lib/client/nodes/types.ts";
 import type { Edge } from "@xyflow/svelte";
 import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
-import type { NodeKind, WorkflowNodeData, Point } from "#lib/common/types.ts";
+import type { NodeKind, WorkflowNodeData, Point } from "#lib/common/types";
 
 export const shortId = () => Math.random().toString(36).slice(2, 7);
 

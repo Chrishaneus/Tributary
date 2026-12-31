@@ -1,5 +1,5 @@
 import type { MenuTools, MenuEntry } from "#lib/client/editor/menu/types.ts";
-import type { Effort } from "#lib/common/types.ts";
+import type { Effort } from "#lib/common/types";
 
 /** Web addresses that can be opened as they are: http(s), and no {{placeholders}} left to fill in. */
 const isOpenableUrl = (url: string) => /^https?:\/\/\S+$/i.test(url.trim()) && !url.includes("{{");

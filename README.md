@@ -610,7 +610,7 @@ src/
   routes/                     Pages and API endpoints (+page.svelte, api/**/+server.ts)
   lib/
     common/                   Used by the browser and the server
-      types/                  Node, workflow and run types (import them from common/types.ts)
+      types/                  Node, workflow and run types (import them from "#lib/common/types")
       validation/             Checks a workflow before it runs (limits, setting and model checks)
       nodes/                  Everything about nodes and their connections: run order (graph.ts), branches,
                               Tidy up layout, comparing workflows, connection checks

@@ -1,5 +1,5 @@
 import { getPath, valueAsText } from "#lib/common/json.ts";
-import type { ConditionConfig } from "#lib/common/types.ts";
+import type { ConditionConfig } from "#lib/common/types";
 
 /** Tests text (or one field of JSON text) the way an If node does. */
 export function evaluateCondition(

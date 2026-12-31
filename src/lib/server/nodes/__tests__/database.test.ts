@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { DatabaseConfig } from "#lib/common/types.ts";
+import type { DatabaseConfig } from "#lib/common/types";
 
 // A fake Postgres client that records what it's sent.
 const sent: {

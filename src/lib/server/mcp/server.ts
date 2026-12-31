@@ -6,7 +6,7 @@
 // answer, which the protocol allows.
 import type { McpServerDependencies } from "#lib/server/mcp/types.ts";
 import { mcpToolName } from "#lib/common/mcp.ts";
-import type { RunRecord, Workflow } from "#lib/common/types.ts";
+import type { RunRecord, Workflow } from "#lib/common/types";
 import type { RunSummary } from "#lib/server/engine/types.ts";
 
 /** Protocol versions this server speaks, newest first. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
 import { canRetry, canRunPerItem, choicesOf, hasModel, NODE_SPECS } from "#lib/common/nodes/specs/index.ts";
-import type { NodeKind, WorkflowNodeData } from "#lib/common/types.ts";
+import type { NodeKind, WorkflowNodeData } from "#lib/common/types";
 
 const kinds = Object.keys(NODE_DEFAULTS) as NodeKind[];
 const dataOf = (kind: NodeKind) => ({ kind, ...NODE_DEFAULTS[kind] }) as WorkflowNodeData;

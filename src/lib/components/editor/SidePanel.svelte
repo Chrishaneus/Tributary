@@ -8,7 +8,7 @@
   import ScheduleSettings from "#lib/components/run/ScheduleSettings.svelte";
   import McpServeSettings from "#lib/components/run/McpServeSettings.svelte";
   import type { MenuEntry } from "#lib/client/editor/menu/types.ts";
-  import type { RunSummary, Workflow, WorkflowNodeData, Issue } from "#lib/common/types.ts";
+  import type { RunSummary, Workflow, WorkflowNodeData, Issue } from "#lib/common/types";
 
   interface Props {
     /** The selected node, if any: its settings are shown instead of the run panel. */

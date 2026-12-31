@@ -1,6 +1,6 @@
 // The MCP server form on the settings page: lists as text, one entry per line, to and from settings.
 import type { McpServerForm } from "#lib/client/types.ts";
-import type { McpOAuthApp, McpServerSettings } from "#lib/common/types.ts";
+import type { McpOAuthApp, McpServerSettings } from "#lib/common/types";
 
 export const emptyForm = (): McpServerForm => ({
   name: "",

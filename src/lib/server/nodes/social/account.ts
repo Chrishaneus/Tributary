@@ -1,4 +1,4 @@
-import type { AccountProvider } from "#lib/common/types.ts";
+import type { AccountProvider } from "#lib/common/types";
 import { PROVIDERS } from "#lib/server/accounts/providers.ts";
 import { accessToken } from "#lib/server/accounts/connect.ts";
 import type { StoredAccount } from "#lib/server/accounts/types.ts";

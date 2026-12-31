@@ -2,7 +2,7 @@ import type { FlowNode } from "#lib/client/nodes/types.ts";
 import type { WorkflowMeta } from "#lib/client/types.ts";
 import { makeNode, shortId } from "#lib/client/nodes/node-factory.ts";
 import type { Edge } from "@xyflow/svelte";
-import type { Workflow, WorkflowEdge, WorkflowNode } from "#lib/common/types.ts";
+import type { Workflow, WorkflowEdge, WorkflowNode } from "#lib/common/types";
 
 export const newWorkflowId = () => `wf-${Date.now().toString(36)}${shortId()}`;
 

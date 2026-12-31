@@ -13,7 +13,7 @@ import {
 } from "#lib/client/nodes/node-actions.ts";
 import type { FlowNode } from "#lib/client/nodes/types.ts";
 import { makeNode } from "#lib/client/nodes/node-factory.ts";
-import type { NodeKind } from "#lib/common/types.ts";
+import type { NodeKind } from "#lib/common/types";
 
 const at = (
   kind: NodeKind,

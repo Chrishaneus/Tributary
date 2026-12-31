@@ -5,7 +5,7 @@
   import type { Snippet } from "svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import type { ChatWebhookConfig } from "#lib/common/types.ts";
+  import type { ChatWebhookConfig } from "#lib/common/types";
 
   interface Props {
     nodeId: string;

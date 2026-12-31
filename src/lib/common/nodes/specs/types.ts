@@ -1,4 +1,4 @@
-import type { NodeConfigMap, NodeDataOf, NodeKind, Workflow, WorkflowNode, Report } from "#lib/common/types.ts";
+import type { NodeConfigMap, NodeDataOf, NodeKind, Workflow, WorkflowNode, Report } from "#lib/common/types";
 
 /** The settings of a kind that runs on a model, with another to fall back to. */
 interface ModelSettings {

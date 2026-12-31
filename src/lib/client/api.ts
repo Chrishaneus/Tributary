@@ -13,7 +13,7 @@ import type {
   RunRecord,
   RunSummary,
   Workflow,
-} from "#lib/common/types.ts";
+} from "#lib/common/types";
 import type { ProviderConfig, ProvidersFile, ProviderSummary } from "#lib/common/providers/types.ts";
 
 type StreamedAnswer<T> =

@@ -1,7 +1,7 @@
 import { pendingDrafts, sameContent, savedSinceDraft, type DraftStore } from "#lib/client/editor/drafts.ts";
 import type { Draft } from "#lib/client/editor/types.ts";
 import type { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
-import type { Workflow } from "#lib/common/types.ts";
+import type { Workflow } from "#lib/common/types";
 
 /** How long after the last change the draft is written. */
 const WRITE_DELAY_MS = 1000;

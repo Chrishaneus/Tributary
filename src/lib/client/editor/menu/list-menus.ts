@@ -3,7 +3,7 @@
 import type { ListCommands, MenuEntry } from "#lib/client/editor/menu/types.ts";
 import type { Draft } from "#lib/client/editor/types.ts";
 import { groups } from "#lib/client/editor/menu/entries.ts";
-import type { RunSummary, Workflow } from "#lib/common/types.ts";
+import type { RunSummary, Workflow } from "#lib/common/types";
 
 /** A saved workflow in the sidebar. */
 export function workflowMenu(

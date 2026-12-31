@@ -5,7 +5,7 @@ import { commonEntries, NODE_MENUS, ownEntries } from "#lib/client/editor/menu/n
 import { repositoryUrl } from "#lib/client/editor/menu/nodes/web.ts";
 import { makeNode } from "#lib/client/nodes/node-factory.ts";
 import { NODE_META, NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
-import type { NodeKind } from "#lib/common/types.ts";
+import type { NodeKind } from "#lib/common/types";
 
 /** A fake context for a node of `kind`, recording what the items ask for. */
 function fakeContext(

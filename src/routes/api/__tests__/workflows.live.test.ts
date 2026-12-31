@@ -6,7 +6,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { Workflow } from "#lib/common/types.ts";
+import type { Workflow } from "#lib/common/types";
 import { getRun, listRuns } from "#lib/server/storage/runs.ts";
 import { chain, ended, node, outputOf, ranNodes, runWorkflow } from "./run-helpers";
 

@@ -3,7 +3,7 @@ import { accountCall } from "#lib/server/accounts/connect.ts";
 import { LINKEDIN_VERSION } from "#lib/server/accounts/providers.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
 import type { NetworkPolicy } from "#lib/server/security/types.ts";
-import type { LinkedInConfig } from "#lib/common/types.ts";
+import type { LinkedInConfig } from "#lib/common/types";
 
 /**
  * LinkedIn reads post text as its "little text" format, where these characters are markup; written as

@@ -1,6 +1,6 @@
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import { listOutput } from "#lib/server/nodes/data.ts";
-import type { ExtractConfig } from "#lib/common/types.ts";
+import type { ExtractConfig } from "#lib/common/types";
 
 const MAX_MATCHES = 10_000;
 

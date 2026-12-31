@@ -1,5 +1,5 @@
 import type { Draft } from "#lib/client/editor/types.ts";
-import type { Workflow } from "#lib/common/types.ts";
+import type { Workflow } from "#lib/common/types";
 import { toWorkflow } from "#lib/client/workflow-factory.ts";
 import type { WorkflowMeta } from "#lib/client/types.ts";
 import type { FlowNode } from "#lib/client/nodes/types.ts";

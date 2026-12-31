@@ -1,4 +1,4 @@
-import type { Branch, WorkflowNodeData } from "#lib/common/types.ts";
+import type { Branch, WorkflowNodeData } from "#lib/common/types";
 import { DEFAULT_BRANCH, OTHER_CATEGORY } from "#lib/common/constants/branches.ts";
 
 /** Handle id of a Switch case. Cases are identified by their value, so reordering keeps connections. */

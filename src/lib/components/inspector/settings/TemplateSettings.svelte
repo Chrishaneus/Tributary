@@ -1,7 +1,7 @@
 <script lang="ts">
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import type { TemplateConfig } from "#lib/common/types.ts";
+  import type { TemplateConfig } from "#lib/common/types";
   import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Template nodes. */

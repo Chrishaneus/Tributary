@@ -16,7 +16,7 @@ import type {
   TikTokConfig,
   XConfig,
   Report,
-} from "#lib/common/types.ts";
+} from "#lib/common/types";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import { wholeNumberInRange, required, templated, tooLong } from "#lib/common/validation/setting-checks.ts";
 

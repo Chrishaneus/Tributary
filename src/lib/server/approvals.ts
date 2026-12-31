@@ -1,4 +1,4 @@
-import type { PendingApproval } from "#lib/common/types.ts";
+import type { PendingApproval } from "#lib/common/types";
 
 interface Waiting {
   info: PendingApproval;

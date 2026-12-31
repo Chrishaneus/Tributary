@@ -3,7 +3,7 @@ import { accountCall } from "#lib/server/accounts/connect.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import { GRAPH, metaPage } from "#lib/server/nodes/social/meta.ts";
 import type { NetworkPolicy } from "#lib/server/security/types.ts";
-import type { InstagramConfig } from "#lib/common/types.ts";
+import type { InstagramConfig } from "#lib/common/types";
 
 /** How often, and how long, to wait for Instagram to finish processing a post before publishing it. */
 export const PROCESSING = { intervalMs: 5000, tries: 60 };

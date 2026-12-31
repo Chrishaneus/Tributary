@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
-import type { Workflow } from "#lib/common/types.ts";
+import type { Workflow } from "#lib/common/types";
 
 const env = vi.hoisted(() => ({
   MOCK_CLAUDE: false,

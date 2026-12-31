@@ -1,4 +1,4 @@
-import type { Price } from "#lib/common/types.ts";
+import type { Price } from "#lib/common/types";
 
 /**
  * Claude API list prices in US dollars per million tokens (first-party API, December 2026).

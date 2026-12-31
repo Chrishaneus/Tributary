@@ -1,4 +1,4 @@
-import type { NodeStatus, ToolCallRecord } from "#lib/common/types.ts";
+import type { NodeStatus, ToolCallRecord } from "#lib/common/types";
 
 export interface NodeRunState {
   status: NodeStatus;

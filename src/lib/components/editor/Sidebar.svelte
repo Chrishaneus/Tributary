@@ -6,7 +6,7 @@
   import * as Tabs from "#lib/components/ui/tabs/index.js";
   import PresetList from "#lib/components/editor/PresetList.svelte";
   import { NODE_META, PALETTE } from "#lib/common/constants/node-catalog.ts";
-  import type { NodeKind, Preset, Workflow } from "#lib/common/types.ts";
+  import type { NodeKind, Preset, Workflow } from "#lib/common/types";
   import { DRAG_TYPE } from "#lib/client/nodes/drag.ts";
   import { draftTime } from "#lib/client/editor/drafts.ts";
   import type { Draft } from "#lib/client/editor/types.ts";

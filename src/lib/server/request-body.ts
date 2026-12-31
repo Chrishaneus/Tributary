@@ -1,5 +1,5 @@
 import { error } from "@sveltejs/kit";
-import type { Workflow } from "#lib/common/types.ts";
+import type { Workflow } from "#lib/common/types";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 
 /**

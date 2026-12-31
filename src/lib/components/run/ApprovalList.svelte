@@ -2,7 +2,7 @@
   import { api } from "#lib/client/api.ts";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
-  import type { PendingApproval } from "#lib/common/types.ts";
+  import type { PendingApproval } from "#lib/common/types";
 
   /** Changes when a run in this page starts waiting, so the list reloads at once. */
   let { refreshKey }: { refreshKey: number } = $props();

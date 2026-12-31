@@ -5,7 +5,7 @@
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
-  import type { SwitchConfig } from "#lib/common/types.ts";
+  import type { SwitchConfig } from "#lib/common/types";
 
   /** Settings fields of Switch nodes. */
   let {

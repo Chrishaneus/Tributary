@@ -8,7 +8,7 @@ import { discordItems, emailItems, slackItems, teamsItems } from "#lib/client/ed
 import { callItems, codeItems, triggerItems, waitItems } from "#lib/client/editor/menu/nodes/misc.ts";
 import { switchItems } from "#lib/client/editor/menu/nodes/switch.ts";
 import { browserItems, gitItems, rssItems } from "#lib/client/editor/menu/nodes/web.ts";
-import type { NodeKind } from "#lib/common/types.ts";
+import type { NodeKind } from "#lib/common/types";
 
 /**
  * Each node kind's own menu items, shown under the node type's name in its right-click menu and in the

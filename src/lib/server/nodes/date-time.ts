@@ -1,5 +1,5 @@
 import { getPath } from "#lib/common/json.ts";
-import type { DateTimeConfig } from "#lib/common/types.ts";
+import type { DateTimeConfig } from "#lib/common/types";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 
 const UNIT_MS = { minutes: 60_000, hours: 3_600_000, days: 86_400_000, weeks: 604_800_000 } as const;

@@ -1,5 +1,5 @@
 import type { FlowNode, Alignment } from "#lib/client/nodes/types.ts";
-import type { NodeConfigMap, NodeKind, Workflow, Point } from "#lib/common/types.ts";
+import type { NodeConfigMap, NodeKind, Workflow, Point } from "#lib/common/types";
 import type { Draft } from "#lib/client/editor/types.ts";
 
 /*

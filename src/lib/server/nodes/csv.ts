@@ -1,5 +1,5 @@
 import { valueAsText } from "#lib/common/json.ts";
-import type { CsvConfig } from "#lib/common/types.ts";
+import type { CsvConfig } from "#lib/common/types";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import { listOutput, parseList } from "#lib/server/nodes/data.ts";
 

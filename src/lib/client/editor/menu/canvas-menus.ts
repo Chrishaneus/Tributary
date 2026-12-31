@@ -5,7 +5,7 @@ import type { FlowNode } from "#lib/client/nodes/types.ts";
 import { count, groups, shortcut } from "#lib/client/editor/menu/entries.ts";
 import { NODE_META, PALETTE } from "#lib/common/constants/node-catalog.ts";
 import { hasModel } from "#lib/common/nodes/specs/index.ts";
-import type { NodeKind, Point } from "#lib/common/types.ts";
+import type { NodeKind, Point } from "#lib/common/types";
 
 /** The palette as menu entries, grouped as in the sidebar, leaving out kinds `skip` rejects. */
 export function paletteEntries(

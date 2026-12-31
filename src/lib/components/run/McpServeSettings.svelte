@@ -4,7 +4,7 @@
   import { Label } from "#lib/components/ui/label/index.js";
   import { loadMcpServers, mcpServers } from "#lib/client/state/mcp-servers.svelte.ts";
   import { mcpToolName } from "#lib/common/mcp.ts";
-  import type { Workflow } from "#lib/common/types.ts";
+  import type { Workflow } from "#lib/common/types";
 
   let {
     mcp = $bindable(),

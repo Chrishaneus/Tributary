@@ -9,7 +9,7 @@
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { ClaudeConfig } from "#lib/common/types.ts";
+  import type { ClaudeConfig } from "#lib/common/types";
   import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Claude nodes. */

@@ -1,4 +1,4 @@
-import type { Workflow } from "#lib/common/types.ts";
+import type { Workflow } from "#lib/common/types";
 
 export interface RunLogEntry {
   time: string;

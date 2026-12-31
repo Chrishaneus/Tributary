@@ -18,7 +18,7 @@ import { toWorkflow } from "#lib/client/workflow-factory.ts";
 import { withDefaultSettings } from "#lib/client/nodes/node-factory.ts";
 import { autoLayout } from "#lib/common/nodes/layout.ts";
 import { hasModel } from "#lib/common/nodes/specs/index.ts";
-import type { NodeKind, Point, Workflow, WorkflowNodeData } from "#lib/common/types.ts";
+import type { NodeKind, Point, Workflow, WorkflowNodeData } from "#lib/common/types";
 
 /** What undo and redo go back and forth between: everything the user edits on the canvas. */
 interface Editable extends Graph {

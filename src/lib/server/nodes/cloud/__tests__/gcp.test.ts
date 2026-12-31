@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
-import type { GcpConfig } from "#lib/common/types.ts";
+import type { GcpConfig } from "#lib/common/types";
 import { runGcp } from "#lib/server/nodes/cloud/gcp.ts";
 import { clearGoogleTokens, parseServiceAccountKey } from "#lib/server/nodes/cloud/google-auth.ts";
 

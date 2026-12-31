@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Workflow } from "#lib/common/types.ts";
+import type { Workflow } from "#lib/common/types";
 import type { RunSummary } from "#lib/server/engine/types.ts";
 import { handleMcpMessage, resultText, workflowTools } from "#lib/server/mcp/server.ts";
 import type { McpServerDependencies } from "#lib/server/mcp/types.ts";

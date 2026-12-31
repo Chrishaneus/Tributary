@@ -8,7 +8,7 @@
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
-  import type { ClassifyConfig } from "#lib/common/types.ts";
+  import type { ClassifyConfig } from "#lib/common/types";
   import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Classify nodes. */

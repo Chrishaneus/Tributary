@@ -5,7 +5,7 @@ import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { executeForEach, runsPerItem } from "#lib/server/engine/for-each.ts";
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
 import { topologicalOrder } from "#lib/common/nodes/graph.ts";
-import type { RunEvent, Workflow, WorkflowEdge, WorkflowNode } from "#lib/common/types.ts";
+import type { RunEvent, Workflow, WorkflowEdge, WorkflowNode } from "#lib/common/types";
 import { previewOf } from "#lib/common/run-records.ts";
 import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
 import { hideSecretsIn, secretHider } from "#lib/server/security/hide-secrets.ts";

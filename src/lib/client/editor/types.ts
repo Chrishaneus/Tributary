@@ -1,4 +1,4 @@
-import type { Workflow } from "#lib/common/types.ts";
+import type { Workflow } from "#lib/common/types";
 
 /**
  * Unsaved drafts: a copy of the open workflow kept in the browser's localStorage while it has unsaved

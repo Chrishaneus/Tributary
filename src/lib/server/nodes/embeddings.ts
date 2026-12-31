@@ -4,7 +4,7 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { createHash } from "node:crypto";
 import { MOCK_CLAUDE } from "$app/env/private";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
-import type { EmbeddingsConfig } from "#lib/common/types.ts";
+import type { EmbeddingsConfig } from "#lib/common/types";
 import type { ProviderConfig } from "#lib/common/providers/types.ts";
 
 /** The model used when the node doesn't name one. */

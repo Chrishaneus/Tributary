@@ -7,7 +7,7 @@ import type {
   Workflow,
   WorkflowEdge,
   WorkflowNode,
-} from "#lib/common/types.ts";
+} from "#lib/common/types";
 
 export function node<K extends NodeKind>(
   id: string,

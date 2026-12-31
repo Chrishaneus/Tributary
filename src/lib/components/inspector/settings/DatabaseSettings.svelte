@@ -6,7 +6,7 @@
   import Choice from "#lib/components/controls/Choice.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { DatabaseConfig } from "#lib/common/types.ts";
+  import type { DatabaseConfig } from "#lib/common/types";
   import { MAX_DB_ROWS } from "#lib/common/constants/limits.ts";
 
   /** Settings fields of Database nodes. */

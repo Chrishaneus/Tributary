@@ -1,7 +1,7 @@
 // "Send a test message" from a messaging node's menu: sends a fixed message with the node's settings, so
 // they can be checked without running the workflow. It really sends, so the editor asks first. The
 // message text is fixed (the node's own text may use placeholders only a run can fill in).
-import type { ChatWebhookConfig, EmailConfig } from "#lib/common/types.ts";
+import type { ChatWebhookConfig, EmailConfig } from "#lib/common/types";
 import { postChatMessage } from "#lib/server/nodes/chat-webhook.ts";
 import type { ChatService } from "#lib/server/nodes/types.ts";
 import { sendEmail } from "#lib/server/nodes/email.ts";

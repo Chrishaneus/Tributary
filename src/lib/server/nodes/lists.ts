@@ -1,7 +1,7 @@
 // List nodes that reorder or reduce a JSON list: Sort, Limit and Aggregate.
 
 import { getPath, valueAsText } from "#lib/common/json.ts";
-import type { AggregateConfig, LimitConfig, SortConfig } from "#lib/common/types.ts";
+import type { AggregateConfig, LimitConfig, SortConfig } from "#lib/common/types";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import { listOutput, parseList } from "#lib/server/nodes/data.ts";
 

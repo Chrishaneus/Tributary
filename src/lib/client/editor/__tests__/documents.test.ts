@@ -6,7 +6,7 @@ import { DraftStore } from "#lib/client/editor/drafts.ts";
 import { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
 import { review } from "#lib/client/state/review-notes.svelte.ts";
 import { starterWorkflow } from "#lib/client/workflow-factory.ts";
-import type { Preset, Workflow } from "#lib/common/types.ts";
+import type { Preset, Workflow } from "#lib/common/types";
 
 const EARLIER = "2026-01-01T00:00:00.000Z";
 const LATER = "2026-01-02T00:00:00.000Z";

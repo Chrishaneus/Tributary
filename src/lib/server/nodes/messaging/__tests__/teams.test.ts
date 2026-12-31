@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
-import type { TeamsConfig } from "#lib/common/types.ts";
+import type { TeamsConfig } from "#lib/common/types";
 import { runTeams } from "#lib/server/nodes/messaging/teams.ts";
 import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";
 

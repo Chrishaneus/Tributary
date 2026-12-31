@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
-import type { WhatsAppConfig } from "#lib/common/types.ts";
+import type { WhatsAppConfig } from "#lib/common/types";
 import { runWhatsApp } from "#lib/server/nodes/messaging/whatsapp.ts";
 import { fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";
 

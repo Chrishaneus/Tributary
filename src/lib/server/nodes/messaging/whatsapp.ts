@@ -9,7 +9,7 @@ import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 import { whatsappNumber } from "#lib/common/messaging.ts";
 import { WHATSAPP_TEXT_LIMIT } from "#lib/common/constants/messaging.ts";
-import type { WhatsAppConfig } from "#lib/common/types.ts";
+import type { WhatsAppConfig } from "#lib/common/types";
 
 /** What some of WhatsApp's error codes mean for the person, by code. */
 const HINTS: Record<number, string> = {

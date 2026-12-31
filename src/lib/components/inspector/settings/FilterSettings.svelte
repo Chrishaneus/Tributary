@@ -3,7 +3,7 @@
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { FilterConfig } from "#lib/common/types.ts";
+  import type { FilterConfig } from "#lib/common/types";
   import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Filter nodes. */

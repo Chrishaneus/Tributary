@@ -1,5 +1,5 @@
 import { Cron } from "croner";
-import type { Workflow } from "#lib/common/types.ts";
+import type { Workflow } from "#lib/common/types";
 import { runAndRecord } from "#lib/server/engine/run-and-record.ts";
 import { loadSavedWorkflow } from "#lib/server/storage/load-workflow.ts";
 import { getWorkflow, listWorkflows } from "#lib/server/storage/workflows.ts";

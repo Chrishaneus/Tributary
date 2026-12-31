@@ -6,7 +6,7 @@
 import { AwsClient } from "aws4fetch";
 import { beforeAll, describe, expect, it } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
-import type { AwsConfig } from "#lib/common/types.ts";
+import type { AwsConfig } from "#lib/common/types";
 import { runAws } from "#lib/server/nodes/cloud/aws.ts";
 
 process.loadEnvFile("docker/test-services/secrets.env");

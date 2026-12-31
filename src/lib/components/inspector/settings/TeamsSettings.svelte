@@ -8,7 +8,7 @@
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { TeamsConfig } from "#lib/common/types.ts";
+  import type { TeamsConfig } from "#lib/common/types";
 
   /** Settings fields of Teams message nodes. */
   let {

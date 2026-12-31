@@ -1,6 +1,6 @@
 import type { ToolContext, AgentTool } from "#lib/server/agent/types.ts";
 import type Anthropic from "@anthropic-ai/sdk";
-import type { AgentConfig } from "#lib/common/types.ts";
+import type { AgentConfig } from "#lib/common/types";
 import { runBrowser } from "#lib/server/nodes/browser.ts";
 import { mcpAgentTools } from "#lib/server/agent/mcp-tools.ts";
 import { runGit } from "#lib/server/nodes/git/index.ts";

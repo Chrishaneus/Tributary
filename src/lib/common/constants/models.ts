@@ -1,4 +1,4 @@
-import type { ModelOption, Effort } from "#lib/common/types.ts";
+import type { ModelOption, Effort } from "#lib/common/types";
 
 /** The server's default model, when neither a node nor its workflow chooses one (DEFAULT_CLAUDE_MODEL overrides it). */
 export const DEFAULT_MODEL = "claude-opus-5-5";

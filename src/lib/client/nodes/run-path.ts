@@ -1,7 +1,7 @@
 import type { EdgeRunState, NodeRun } from "#lib/client/nodes/types.ts";
 import { branchesOf } from "#lib/common/nodes/branches.ts";
 import { ERROR_BRANCH } from "#lib/common/constants/branches.ts";
-import type { WorkflowNodeData } from "#lib/common/types.ts";
+import type { WorkflowNodeData } from "#lib/common/types";
 
 /**
  * Works out a connection's state from the run states of the nodes at its ends. Mirrors how the engine

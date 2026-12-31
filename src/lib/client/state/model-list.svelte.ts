@@ -1,5 +1,5 @@
 import { BUILTIN_MODELS, DEFAULT_MODEL } from "#lib/common/constants/models.ts";
-import type { ModelList, ModelOption } from "#lib/common/types.ts";
+import type { ModelList, ModelOption } from "#lib/common/types";
 import { featuresOf } from "#lib/common/providers/catalog.ts";
 import type { ProviderSummary } from "#lib/common/providers/types.ts";
 

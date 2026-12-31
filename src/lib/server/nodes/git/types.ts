@@ -1,4 +1,4 @@
-import type { GitConfig } from "#lib/common/types.ts";
+import type { GitConfig } from "#lib/common/types";
 
 /** The fields of a Git node after placeholders are filled in. */
 export type GitRequest = Pick<GitConfig, "provider" | "action" | "draft" | "state" | "mergeMethod"> & {

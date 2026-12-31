@@ -9,7 +9,7 @@ import {
   AZURE_CONTAINER,
   SERVICE_BUS_QUEUE,
 } from "#lib/common/constants/cloud.ts";
-import type { AwsConfig, AzureConfig, GcpConfig, Report } from "#lib/common/types.ts";
+import type { AwsConfig, AzureConfig, GcpConfig, Report } from "#lib/common/types";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import { required, secretName } from "#lib/common/validation/setting-checks.ts";
 

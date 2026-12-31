@@ -3,7 +3,7 @@ import { NodeClipboard } from "#lib/client/nodes/clipboard.ts";
 import { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
 import { starterWorkflow } from "#lib/client/workflow-factory.ts";
 import { makeNode } from "#lib/client/nodes/node-factory.ts";
-import type { Workflow, WorkflowNode, WorkflowNodeData } from "#lib/common/types.ts";
+import type { Workflow, WorkflowNode, WorkflowNodeData } from "#lib/common/types";
 
 /** The starter workflow (trigger → Claude → output), and the ids of its nodes. */
 function setup() {

@@ -4,7 +4,7 @@
   import Choice from "#lib/components/controls/Choice.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { DateTimeConfig } from "#lib/common/types.ts";
+  import type { DateTimeConfig } from "#lib/common/types";
 
   /** Settings fields of Date and time nodes. */
   let {

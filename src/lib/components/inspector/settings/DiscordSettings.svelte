@@ -1,6 +1,6 @@
 <script lang="ts">
   import ChatWebhookFields from "#lib/components/inspector/ChatWebhookFields.svelte";
-  import type { DiscordConfig } from "#lib/common/types.ts";
+  import type { DiscordConfig } from "#lib/common/types";
 
   /** Settings fields of Discord message nodes. */
   let {

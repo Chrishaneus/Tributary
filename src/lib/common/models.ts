@@ -1,5 +1,5 @@
 import { ALL_EFFORTS, MODEL_LINES } from "#lib/common/constants/models.ts";
-import type { ModelOption, Effort } from "#lib/common/types.ts";
+import type { ModelOption, Effort } from "#lib/common/types";
 
 /**
  * The model a node runs with: its own, else its workflow's default, else the server's

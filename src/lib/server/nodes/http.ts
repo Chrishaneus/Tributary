@@ -3,7 +3,7 @@ import { renderTemplate, renderTemplateWithSecrets } from "#lib/server/engine/te
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch } from "#lib/server/security/network-guard.ts";
 import { networkPolicy } from "#lib/server/security/network-policy.ts";
-import type { HttpConfig } from "#lib/common/types.ts";
+import type { HttpConfig } from "#lib/common/types";
 
 const HTTP_DEFAULT_TIMEOUT_MS = 30_000;
 const HTTP_MAX_CHARACTERS = 500_000;

@@ -1,4 +1,4 @@
-import type { RunRecord, Workflow } from "#lib/common/types.ts";
+import type { RunRecord, Workflow } from "#lib/common/types";
 import type { RunSummary } from "#lib/server/engine/types.ts";
 
 export interface StdioServer {

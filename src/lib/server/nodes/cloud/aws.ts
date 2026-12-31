@@ -14,7 +14,7 @@ import {
   sortEntries,
 } from "#lib/server/nodes/cloud/common.ts";
 import type { ListEntry } from "#lib/server/nodes/cloud/types.ts";
-import type { AwsConfig } from "#lib/common/types.ts";
+import type { AwsConfig } from "#lib/common/types";
 
 /** One signed call to an AWS service. */
 interface Call {

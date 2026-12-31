@@ -1,4 +1,4 @@
-import type { Workflow } from "#lib/common/types.ts";
+import type { Workflow } from "#lib/common/types";
 import { getWorkflow, InvalidIdError } from "#lib/server/storage/workflows.ts";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 

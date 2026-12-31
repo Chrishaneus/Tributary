@@ -6,7 +6,7 @@ import type {
   ConditionConfig,
   SwitchConfig,
   TriggerConfig,
-} from "#lib/common/types.ts";
+} from "#lib/common/types";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
 import { askPerson } from "#lib/server/node-runners/ask-person.ts";

@@ -1,5 +1,5 @@
 import { api } from "#lib/client/api.ts";
-import type { AccountSummary, ProviderStatus } from "#lib/common/types.ts";
+import type { AccountSummary, ProviderStatus } from "#lib/common/types";
 
 /** Connected social accounts, for the settings page and the social nodes' account lists. */
 export const accounts = $state<{

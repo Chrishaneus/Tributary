@@ -1,5 +1,5 @@
 import { OTHER_CATEGORY } from "#lib/common/constants/branches.ts";
-import type { ClassifyConfig } from "#lib/common/types.ts";
+import type { ClassifyConfig } from "#lib/common/types";
 import { runClaude } from "#lib/server/claude/client.ts";
 
 /** Room for adaptive thinking plus the short JSON answer. */

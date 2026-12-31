@@ -3,7 +3,7 @@
   import { arrowheadUrl } from "#lib/components/nodes/EdgeArrowheads.svelte";
   import { edgeRunState } from "#lib/client/nodes/run-path.ts";
   import { runState } from "#lib/client/state/run-state.svelte.ts";
-  import type { WorkflowNodeData } from "#lib/common/types.ts";
+  import type { WorkflowNodeData } from "#lib/common/types";
 
   // A connection on the canvas: Svelte Flow's curved edge, marked with what it did in the run shown
   // (see run-path.ts), so the path a run took stands out. Its arrowhead is drawn in its line's color.

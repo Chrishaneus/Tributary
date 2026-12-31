@@ -3,7 +3,7 @@ import { selectionMenu } from "#lib/client/editor/menu/canvas-menus.ts";
 import type { EditorCommands, MenuEntry, RadioEntry, SubmenuEntry } from "#lib/client/editor/menu/types.ts";
 import type { FlowNode } from "#lib/client/nodes/types.ts";
 import { makeNode } from "#lib/client/nodes/node-factory.ts";
-import type { NodeKind } from "#lib/common/types.ts";
+import type { NodeKind } from "#lib/common/types";
 
 const node = (
   kind: NodeKind,

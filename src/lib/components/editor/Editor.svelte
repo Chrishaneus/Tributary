@@ -51,7 +51,7 @@
     WorkflowNode,
     WorkflowNodeData,
     Point,
-  } from "#lib/common/types.ts";
+  } from "#lib/common/types";
   import SidePanel from "#lib/components/editor/SidePanel.svelte";
   import TopBar from "#lib/components/editor/TopBar.svelte";
   import SettingsView from "#lib/components/settings/SettingsView.svelte";

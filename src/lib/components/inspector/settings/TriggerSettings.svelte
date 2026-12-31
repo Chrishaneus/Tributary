@@ -1,6 +1,6 @@
 <script lang="ts">
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import type { TriggerConfig } from "#lib/common/types.ts";
+  import type { TriggerConfig } from "#lib/common/types";
   import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Manual trigger nodes. */

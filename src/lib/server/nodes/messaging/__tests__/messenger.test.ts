@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
-import type { MessengerConfig } from "#lib/common/types.ts";
+import type { MessengerConfig } from "#lib/common/types";
 import { runMessenger } from "#lib/server/nodes/messaging/messenger.ts";
 import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";
 

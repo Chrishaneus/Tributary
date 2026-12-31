@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
-import type { ClaudeConfig } from "#lib/common/types.ts";
+import type { ClaudeConfig } from "#lib/common/types";
 
 // API sign-in, so these tests use the fake client below and never the Claude Code login on the machine.
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));

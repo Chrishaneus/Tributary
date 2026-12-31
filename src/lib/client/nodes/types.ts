@@ -1,4 +1,4 @@
-import type { NodeStatus, WorkflowNodeData } from "#lib/common/types.ts";
+import type { NodeStatus, WorkflowNodeData } from "#lib/common/types";
 import type { Edge, Node } from "@xyflow/svelte";
 
 /** A node as the canvas holds it. */

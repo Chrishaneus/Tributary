@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractMatches } from "#lib/server/nodes/extract.ts";
-import type { ExtractConfig } from "#lib/common/types.ts";
+import type { ExtractConfig } from "#lib/common/types";
 
 const run = (
   patch: Partial<ExtractConfig>,

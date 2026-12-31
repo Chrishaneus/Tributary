@@ -3,7 +3,7 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import { api } from "#lib/client/api.ts";
-  import type { GenerateResult, ReviewNote, Workflow } from "#lib/common/types.ts";
+  import type { GenerateResult, ReviewNote, Workflow } from "#lib/common/types";
   import { providerOf } from "#lib/client/state/model-list.svelte.ts";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import ModelField from "#lib/components/inspector/ModelField.svelte";

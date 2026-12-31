@@ -6,7 +6,7 @@
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { GitConfig } from "#lib/common/types.ts";
+  import type { GitConfig } from "#lib/common/types";
   import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Git nodes. */

@@ -2,7 +2,7 @@
   import TextField from "#lib/components/controls/TextField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { MergeConfig } from "#lib/common/types.ts";
+  import type { MergeConfig } from "#lib/common/types";
   import { fieldId } from "#lib/components/inspector/fields.ts";
 
   /** Settings fields of Merge nodes. */

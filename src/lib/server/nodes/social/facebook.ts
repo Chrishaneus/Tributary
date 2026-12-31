@@ -2,7 +2,7 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall } from "#lib/server/accounts/connect.ts";
 import { GRAPH, metaPage } from "#lib/server/nodes/social/meta.ts";
 import type { NetworkPolicy } from "#lib/server/security/types.ts";
-import type { FacebookConfig } from "#lib/common/types.ts";
+import type { FacebookConfig } from "#lib/common/types";
 
 /** Posts to a Facebook Page, or reads a post's comments. */
 export async function runFacebook({

@@ -90,6 +90,7 @@
   },
   "imports": {
     "#lib": "./src/lib",
+    "#lib/common/types": "./src/lib/common/types/index.ts",
     "#lib/*": "./src/lib/*"
   }
 }

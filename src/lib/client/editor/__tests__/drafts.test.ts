@@ -8,7 +8,7 @@ import {
 } from "#lib/client/editor/drafts.ts";
 import { memoryStorage } from "#lib/client/editor/__tests__/memory-storage.ts";
 import { starterWorkflow } from "#lib/client/workflow-factory.ts";
-import type { Workflow } from "#lib/common/types.ts";
+import type { Workflow } from "#lib/common/types";
 
 function setup(start = 1_000_000) {
   let time = start;

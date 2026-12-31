@@ -1,4 +1,4 @@
-import type { Report } from "#lib/common/types.ts";
+import type { Report } from "#lib/common/types";
 import { SECRET_NAME } from "#lib/common/constants/secrets.ts";
 
 export const filled = (value: string) => value.trim() !== "";

@@ -8,7 +8,7 @@ import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { teamsChannel, teamsChat, teamsMessage } from "#lib/common/messaging.ts";
 import type { StoredAccount } from "#lib/server/accounts/types.ts";
-import type { TeamsConfig } from "#lib/common/types.ts";
+import type { TeamsConfig } from "#lib/common/types";
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
 /** Graph returns at most 50 messages a page. */

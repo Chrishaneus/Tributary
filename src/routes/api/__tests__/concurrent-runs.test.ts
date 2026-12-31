@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
-import type { NodeKind, RunEvent, Workflow, WorkflowNode } from "#lib/common/types.ts";
+import type { NodeKind, RunEvent, Workflow, WorkflowNode } from "#lib/common/types";
 import { runScheduled } from "#lib/server/scheduler.ts";
 import { historyDb } from "#lib/server/storage/history-db.ts";
 import { getRun, listRuns, MAX_RUNS_PER_WORKFLOW } from "#lib/server/storage/runs.ts";

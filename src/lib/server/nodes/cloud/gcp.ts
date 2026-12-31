@@ -13,7 +13,7 @@ import type { ListEntry, ServiceAccountKey } from "#lib/server/nodes/cloud/types
 import { CLOUD_PLATFORM_SCOPE, googleToken, parseServiceAccountKey } from "#lib/server/nodes/cloud/google-auth.ts";
 import { guardedFetch } from "#lib/server/security/network-guard.ts";
 import type { NetworkPolicy } from "#lib/server/security/types.ts";
-import type { GcpConfig } from "#lib/common/types.ts";
+import type { GcpConfig } from "#lib/common/types";
 
 const STORAGE = "https://storage.googleapis.com";
 const PUBSUB = "https://pubsub.googleapis.com";

@@ -1,7 +1,7 @@
 // Helpers for tests that run whole workflows through /api/run, as the editor does. The test file
 // itself must mock "$app/env/private".
 import { NODE_DEFAULTS } from "#lib/common/constants/node-catalog.ts";
-import type { NodeKind, RunEvent, Workflow, WorkflowNode } from "#lib/common/types.ts";
+import type { NodeKind, RunEvent, Workflow, WorkflowNode } from "#lib/common/types";
 import { saveWorkflow } from "#lib/server/storage/workflows.ts";
 import * as decide from "../approvals/[id]/+server";
 import * as run from "../run/+server";

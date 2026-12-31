@@ -1,4 +1,4 @@
-import type { TeamsChannel, TeamsMessage } from "#lib/common/types.ts";
+import type { TeamsChannel, TeamsMessage } from "#lib/common/types";
 import { TEAMS_ID, TEAMS_THREAD } from "#lib/common/constants/messaging.ts";
 
 /**

@@ -7,7 +7,7 @@ import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 import { viberReceivers } from "#lib/common/messaging.ts";
 import { VIBER_BROADCAST_LIMIT, VIBER_SENDER_LIMIT, VIBER_TEXT_LIMIT } from "#lib/common/constants/messaging.ts";
-import type { ViberConfig } from "#lib/common/types.ts";
+import type { ViberConfig } from "#lib/common/types";
 
 const API = "https://chatapi.viber.com/pa";
 

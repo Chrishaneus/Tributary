@@ -10,7 +10,7 @@ import type {
   ClaudeConfig,
   Workflow,
   WorkflowNode,
-} from "#lib/common/types.ts";
+} from "#lib/common/types";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { randomBytes } from "node:crypto";
 import { DEFAULT_CLAUDE_MODEL, MOCK_CLAUDE } from "$app/env/private";

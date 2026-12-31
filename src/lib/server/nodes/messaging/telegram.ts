@@ -6,7 +6,7 @@ import { guardedFetch } from "#lib/server/security/network-guard.ts";
 import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 import { TELEGRAM_CHAT, TELEGRAM_TEXT_LIMIT } from "#lib/common/constants/messaging.ts";
-import type { TelegramConfig } from "#lib/common/types.ts";
+import type { TelegramConfig } from "#lib/common/types";
 
 interface BotReply {
   ok: boolean;

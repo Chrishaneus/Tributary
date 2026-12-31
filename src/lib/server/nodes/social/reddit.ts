@@ -3,7 +3,7 @@ import { accountCall } from "#lib/server/accounts/connect.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
 import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import type { StoredAccount } from "#lib/server/accounts/types.ts";
-import type { RedditConfig } from "#lib/common/types.ts";
+import type { RedditConfig } from "#lib/common/types";
 
 const API = "https://oauth.reddit.com";
 

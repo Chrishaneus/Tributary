@@ -1,7 +1,7 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { appendFile, lstat, mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { FileConfig } from "#lib/common/types.ts";
+import type { FileConfig } from "#lib/common/types";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 

@@ -2,7 +2,7 @@
 // { type: "result", result } or { type: "error", message }. The client closing the request stops the work.
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { hideSecrets } from "#lib/server/security/hide-secrets.ts";
-import type { GenerateEvent } from "#lib/common/types.ts";
+import type { GenerateEvent } from "#lib/common/types";
 
 /** Whether the request asks for the streamed form. */
 export const wantsStream = (request: Request) =>

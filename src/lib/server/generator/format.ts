@@ -6,7 +6,7 @@ import { NODE_DEFAULTS, NODE_META, PALETTE } from "#lib/common/constants/node-ca
 import { choicesOf } from "#lib/common/nodes/specs/index.ts";
 import { supportTriage } from "#lib/server/presets/support-triage.ts";
 import { webDigest } from "#lib/server/presets/web-digest.ts";
-import type { NodeKind, Preset, Workflow } from "#lib/common/types.ts";
+import type { NodeKind, Preset, Workflow } from "#lib/common/types";
 
 /**
  * What each node kind does, beyond its title, and the settings that need explaining. Typed over every

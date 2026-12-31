@@ -1,6 +1,6 @@
 import type { NodeMenuItems } from "#lib/client/editor/menu/types.ts";
 import { effortSubmenu, modelSubmenu } from "#lib/client/editor/menu/nodes/shared.ts";
-import type { AgentConfig } from "#lib/common/types.ts";
+import type { AgentConfig } from "#lib/common/types";
 
 /** The Agent's tools, as named in its settings. */
 const TOOLS: {

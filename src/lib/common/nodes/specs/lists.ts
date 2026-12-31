@@ -1,5 +1,5 @@
 // The kinds that reshape lists and data.
-import type { CsvConfig, DateTimeConfig, ExtractConfig, LimitConfig, SplitConfig, Report } from "#lib/common/types.ts";
+import type { CsvConfig, DateTimeConfig, ExtractConfig, LimitConfig, SplitConfig, Report } from "#lib/common/types";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import { checkCondition } from "#lib/common/nodes/specs/condition.ts";
 import { wholeNumberInRange } from "#lib/common/validation/setting-checks.ts";

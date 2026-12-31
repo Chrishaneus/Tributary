@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runFile } from "#lib/server/nodes/files.ts";
-import type { FileConfig } from "#lib/common/types.ts";
+import type { FileConfig } from "#lib/common/types";
 
 let temporaryFolder: string;
 

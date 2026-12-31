@@ -3,7 +3,7 @@
   import { onMount } from "svelte";
   import * as Collapsible from "#lib/components/ui/collapsible/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
-  import type { Preset } from "#lib/common/types.ts";
+  import type { Preset } from "#lib/common/types";
 
   let {
     presets,

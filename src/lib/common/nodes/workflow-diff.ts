@@ -1,4 +1,4 @@
-import type { WorkflowDiff, Workflow } from "#lib/common/types.ts";
+import type { WorkflowDiff, Workflow } from "#lib/common/types";
 
 type Shape = Pick<Workflow, "name" | "description" | "nodes" | "edges">;
 

@@ -1,4 +1,4 @@
-import type { Issue, ModelCheckOptions, Workflow } from "#lib/common/types.ts";
+import type { Issue, ModelCheckOptions, Workflow } from "#lib/common/types";
 import { topologicalOrder, WorkflowLoopError } from "#lib/common/nodes/graph.ts";
 import { checkNodeSettings } from "#lib/common/nodes/specs/index.ts";
 import { checkNodeWiring } from "#lib/common/nodes/node-checks.ts";

@@ -1,4 +1,4 @@
-import type { ModelList } from "#lib/common/types.ts";
+import type { ModelList } from "#lib/common/types";
 import type { ProviderSummary } from "#lib/common/providers/types.ts";
 
 export interface Issue {

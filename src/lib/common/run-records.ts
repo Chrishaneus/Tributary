@@ -1,5 +1,5 @@
 import { INPUT_PREVIEW_CHARACTERS, TOOL_PREVIEW_CHARACTERS } from "#lib/common/constants/runs.ts";
-import type { ToolCallRecord } from "#lib/common/types.ts";
+import type { ToolCallRecord } from "#lib/common/types";
 
 export const previewOf = (text: string) =>
   text.length > INPUT_PREVIEW_CHARACTERS

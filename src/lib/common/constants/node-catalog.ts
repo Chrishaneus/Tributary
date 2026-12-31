@@ -1,4 +1,4 @@
-import type { NodeConfigMap, NodeKind } from "#lib/common/types.ts";
+import type { NodeConfigMap, NodeKind } from "#lib/common/types";
 
 export const NODE_DEFAULTS: {
   [K in NodeKind]: {

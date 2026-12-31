@@ -1,7 +1,7 @@
 import { caseHandle } from "#lib/common/nodes/branches.ts";
 import { DEFAULT_BRANCH } from "#lib/common/constants/branches.ts";
 import { getPath, valueAsText } from "#lib/common/json.ts";
-import type { SwitchConfig } from "#lib/common/types.ts";
+import type { SwitchConfig } from "#lib/common/types";
 
 /** The value a Switch compares: the input text, or one field of JSON input. */
 function valueOf(

@@ -5,7 +5,7 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { RunRecord } from "#lib/common/types.ts";
+import type { RunRecord } from "#lib/common/types";
 
 /** The folder for run history. */
 export const runsFolder = () => path.resolve(process.env.RUNS_DIR || "data/runs");

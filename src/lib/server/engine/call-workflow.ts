@@ -2,7 +2,7 @@ import { MAX_CALL_DEPTH } from "#lib/common/constants/limits.ts";
 import { runToCompletion } from "#lib/server/engine/run-workflow.ts";
 import type { NodeResult, RunContext } from "#lib/server/engine/types.ts";
 import { loadSavedWorkflow } from "#lib/server/storage/load-workflow.ts";
-import type { RunEvent } from "#lib/common/types.ts";
+import type { RunEvent } from "#lib/common/types";
 
 /** A run's results as one text: the result itself when there is one, otherwise JSON keyed by label. */
 function resultsAsText(results: Record<string, string>): string {

@@ -4,7 +4,7 @@
   import TextField from "#lib/components/controls/TextField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import type { ViberConfig } from "#lib/common/types.ts";
+  import type { ViberConfig } from "#lib/common/types";
 
   /** Settings fields of Viber nodes. */
   let {

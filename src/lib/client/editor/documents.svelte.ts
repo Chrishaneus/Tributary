@@ -8,7 +8,7 @@ import { UnsavedChanges } from "#lib/client/editor/unsaved-changes.svelte.ts";
 import { downloadWorkflow, readJsonFile } from "#lib/client/files.ts";
 import { clearReview, setReview } from "#lib/client/state/review-notes.svelte.ts";
 import { newWorkflowId, starterWorkflow } from "#lib/client/workflow-factory.ts";
-import type { Preset, ReviewNote, Workflow } from "#lib/common/types.ts";
+import type { Preset, ReviewNote, Workflow } from "#lib/common/types";
 
 interface DocumentsOptions {
   workflow: OpenWorkflow;

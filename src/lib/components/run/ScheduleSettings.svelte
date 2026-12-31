@@ -5,7 +5,7 @@
   import { Checkbox } from "#lib/components/ui/checkbox/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { describeSchedule } from "#lib/common/schedule.ts";
-  import type { Workflow } from "#lib/common/types.ts";
+  import type { Workflow } from "#lib/common/types";
 
   type Schedule = NonNullable<Workflow["schedule"]>;
 

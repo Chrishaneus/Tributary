@@ -1,5 +1,5 @@
 // Runs the kinds that ask a model.
-import type { AgentConfig, ClassifyConfig, ClaudeConfig, EmbeddingsConfig } from "#lib/common/types.ts";
+import type { AgentConfig, ClassifyConfig, ClaudeConfig, EmbeddingsConfig } from "#lib/common/types";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
 import { CHROMIUM_PATH } from "$app/env/private";

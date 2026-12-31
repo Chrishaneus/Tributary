@@ -13,7 +13,7 @@ import {
 import type { ListEntry } from "#lib/server/nodes/cloud/types.ts";
 import { guardedFetch } from "#lib/server/security/network-guard.ts";
 import type { NetworkPolicy } from "#lib/server/security/types.ts";
-import type { AzureConfig } from "#lib/common/types.ts";
+import type { AzureConfig } from "#lib/common/types";
 
 /** The Blob Storage REST version the calls use. */
 const STORAGE_VERSION = "2021-12-02";

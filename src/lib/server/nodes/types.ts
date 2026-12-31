@@ -1,4 +1,4 @@
-import type { BrowserConfig } from "#lib/common/types.ts";
+import type { BrowserConfig } from "#lib/common/types";
 
 export interface BrowserRequest {
   url: string;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { convertCsv, parseCsvRows } from "#lib/server/nodes/csv.ts";
-import type { CsvConfig } from "#lib/common/types.ts";
+import type { CsvConfig } from "#lib/common/types";
 
 const csv = (
   patch: Partial<CsvConfig>,

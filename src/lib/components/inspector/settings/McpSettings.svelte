@@ -10,7 +10,7 @@
   import { api } from "#lib/client/api.ts";
   import type { McpPromptInfo, McpResourceInfo, McpToolInfo } from "#lib/client/api/types.ts";
   import { loadMcpServers, mcpServers } from "#lib/client/state/mcp-servers.svelte.ts";
-  import type { McpConfig } from "#lib/common/types.ts";
+  import type { McpConfig } from "#lib/common/types";
 
   /** Settings fields of MCP tool nodes. */
   let {
