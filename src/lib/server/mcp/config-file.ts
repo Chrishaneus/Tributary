@@ -270,6 +270,9 @@ export async function removeServer(name: string): Promise<void> {
   await writeRaw(file, { ...raw, mcpServers: rest });
 }
 
+/** A Host header that names this machine: localhost, 127.x.x.x or [::1], with or without a port. */
+const LOOPBACK_HOST = /^(localhost|127(?:\.\d{1,3}){3}|\[::1\])(:\d+)?$/i;
+
 /**
  * Whether this request may change the servers file. A server with a command runs a program, so without
  * a password only requests addressed to this machine by a loopback name may: a page that rebinds its own
@@ -277,5 +280,5 @@ export async function removeServer(name: string): Promise<void> {
  */
 export function mayChangeServers(host: string | null, passwordSet: boolean): boolean {
   if (passwordSet) return true;
-  return /^(localhost|127(?:\.\d{1,3}){3}|\[::1\])(:\d+)?$/i.test(host ?? "");
+  return LOOPBACK_HOST.test(host ?? "");
 }

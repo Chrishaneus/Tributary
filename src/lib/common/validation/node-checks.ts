@@ -89,6 +89,33 @@ const LINKEDIN_POST_LIMIT = 3000;
 /** X's post length limit without Premium. */
 const X_POST_LIMIT = 280;
 
+// The names cloud services and networks accept.
+
+/** An AWS region, such as us-east-1 or us-gov-west-1. */
+const AWS_REGION = /^[a-z]{2}(-[a-z]+)+-\d$/;
+const S3_BUCKET = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
+
+/** An SQS queue's URL: any host, then the account's number and the queue's name. */
+const SQS_QUEUE_URL = /^https?:\/\/\S+\/\d+\/[\w.-]+$/;
+
+/** An address to use instead of the cloud's own, such as a local test server's. */
+const CLOUD_ENDPOINT = /^https?:\/\/[^\s/]+(\/\S*)?$/;
+const GCS_BUCKET = /^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/;
+
+/** A Pub/Sub topic's name, alone or as projects/<project>/topics/<name>. */
+const PUBSUB_TOPIC = /^(projects\/[a-z][a-z0-9-]{4,28}[a-z0-9]\/topics\/)?[A-Za-z][\w.~+%-]{2,254}$/;
+
+/** A blob container's name (no double dashes), or $root. */
+const AZURE_CONTAINER = /^(\$root|[a-z0-9](?!.*--)[a-z0-9-]{1,61}[a-z0-9])$/;
+const SERVICE_BUS_QUEUE = /^[A-Za-z0-9][\w./-]{0,259}$/;
+const SUBREDDIT = /^\w{2,21}$/;
+
+/** A company page's id: the number, or its full urn:li:organization:… form. */
+const LINKEDIN_ORGANIZATION = /^(urn:li:organization:)?\d+$/;
+
+/** A WhatsApp template's language, such as en or en_US. */
+const TEMPLATE_LANGUAGE = /^[a-z]{2,3}(_[A-Z]{2})?$/;
+
 type NodesAndEdges = Pick<Workflow, "nodes" | "edges">;
 
 /** Reports one problem on the node being checked. */
@@ -569,7 +596,7 @@ function checkDatabase(config: DatabaseConfig, at: Report): void {
 }
 
 function checkAws(config: AwsConfig, at: Report): void {
-  if (!/^[a-z]{2}(-[a-z]+)+-\d$/.test(config.region.trim())) at("error", "Enter the region, such as us-east-1.");
+  if (!AWS_REGION.test(config.region.trim())) at("error", "Enter the region, such as us-east-1.");
   const keySecrets = [
     ["access key", config.accessKeySecret],
     ["secret key", config.secretKeySecret],
@@ -582,11 +609,11 @@ function checkAws(config: AwsConfig, at: Report): void {
   if (config.sessionTokenSecret && !SECRET_NAME.test(config.sessionTokenSecret)) {
     at("error", "The session token secret name may only contain letters, digits and _.");
   }
-  if (config.endpoint.trim() && !/^https?:\/\/[^\s/]+(\/\S*)?$/.test(config.endpoint.trim())) {
+  if (config.endpoint.trim() && !CLOUD_ENDPOINT.test(config.endpoint.trim())) {
     at("error", "The endpoint must be an http:// or https:// address.");
   }
   if (config.action.startsWith("s3-")) {
-    if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(config.bucket.trim())) {
+    if (!S3_BUCKET.test(config.bucket.trim())) {
       at("error", "Enter the bucket's name: 3 to 63 lowercase letters, digits, dots and dashes.");
     }
     if (config.action !== "s3-list" && !config.key.trim()) {
@@ -600,7 +627,7 @@ function checkAws(config: AwsConfig, at: Report): void {
     at("error", "Enter the function's name or ARN.");
   }
   if (config.action === "sqs-send") {
-    if (!/^https?:\/\/\S+\/\d+\/[\w.-]+$/.test(config.queueUrl.trim())) {
+    if (!SQS_QUEUE_URL.test(config.queueUrl.trim())) {
       at("error", "Enter the queue's URL, such as https://sqs.us-east-1.amazonaws.com/123456789012/orders.");
     }
     if (!config.content.trim()) at("error", "Enter the message.");
@@ -611,11 +638,11 @@ function checkGcp(config: GcpConfig, at: Report): void {
   if (!SECRET_NAME.test(config.keySecret)) {
     at("error", "The key secret name may only contain letters, digits and _.");
   }
-  if (config.endpoint.trim() && !/^https?:\/\/[^\s/]+(\/\S*)?$/.test(config.endpoint.trim())) {
+  if (config.endpoint.trim() && !CLOUD_ENDPOINT.test(config.endpoint.trim())) {
     at("error", "The endpoint must be an http:// or https:// address.");
   }
   if (config.action.startsWith("gcs-")) {
-    if (!/^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/.test(config.bucket.trim())) {
+    if (!GCS_BUCKET.test(config.bucket.trim())) {
       at("error", "Enter the bucket's name: lowercase letters, digits, dots, dashes and _.");
     }
     if (config.action !== "gcs-list" && !config.object.trim()) {
@@ -626,7 +653,7 @@ function checkGcp(config: GcpConfig, at: Report): void {
     at("error", "Enter the service's https:// URL, such as https://report-abc123-uc.a.run.app/.");
   }
   if (config.action === "pubsub-publish") {
-    if (!/^(projects\/[a-z][a-z0-9-]{4,28}[a-z0-9]\/topics\/)?[A-Za-z][\w.~+%-]{2,254}$/.test(config.topic.trim())) {
+    if (!PUBSUB_TOPIC.test(config.topic.trim())) {
       at("error", "Enter the topic's name, or projects/<project>/topics/<name>.");
     }
     if (!config.content.trim()) at("error", "Enter the message.");
@@ -677,7 +704,7 @@ function checkInstagram(config: InstagramConfig, at: Report): void {
 function checkReddit(config: RedditConfig, at: Report): void {
   if (!config.account) at("error", "Choose the Reddit account to use (connect one under Settings).");
   const sub = config.subreddit.trim().replace(/^\/?r\//, "");
-  if (config.action !== "comment" && !/^\w{2,21}$/.test(sub)) {
+  if (config.action !== "comment" && !SUBREDDIT.test(sub)) {
     at("error", "Enter the subreddit's name, such as webdev.");
   }
   if (config.action === "post") {
@@ -705,7 +732,7 @@ function checkLinkedIn(config: LinkedInConfig, at: Report): void {
     at("error", `LinkedIn posts can be at most ${LINKEDIN_POST_LIMIT} characters.`);
   }
   if (config.author === "organization") {
-    if (!/^(urn:li:organization:)?\d+$/.test(config.organizationId.trim())) {
+    if (!LINKEDIN_ORGANIZATION.test(config.organizationId.trim())) {
       at("error", "Enter the company page's organization id (the number in its admin address).");
     }
     if (config.visibility === "CONNECTIONS") at("error", "Company page posts can only be public.");
@@ -743,7 +770,7 @@ function checkWhatsApp(config: WhatsAppConfig, at: Report): void {
   }
   if (config.mode === "template") {
     if (!config.template.trim()) at("error", "Enter the approved template's name.");
-    if (!/^[a-z]{2,3}(_[A-Z]{2})?$/.test(config.language.trim())) {
+    if (!TEMPLATE_LANGUAGE.test(config.language.trim())) {
       at("error", "Enter the template's language code, such as en_US.");
     }
   } else if (!config.text.trim()) {
@@ -865,7 +892,7 @@ function checkAzure(config: AzureConfig, at: Report): void {
   };
   if (config.action.startsWith("blob-")) {
     secretName("storage", config.storageSecret);
-    if (!/^(\$root|[a-z0-9](?!.*--)[a-z0-9-]{1,61}[a-z0-9])$/.test(config.container.trim())) {
+    if (!AZURE_CONTAINER.test(config.container.trim())) {
       at("error", "Enter the container's name: 3 to 63 lowercase letters, digits and dashes.");
     }
     if (config.action !== "blob-list" && !config.blob.trim()) {
@@ -881,7 +908,7 @@ function checkAzure(config: AzureConfig, at: Report): void {
   }
   if (config.action === "servicebus-send") {
     secretName("Service Bus", config.serviceBusSecret);
-    if (!/^[A-Za-z0-9][\w./-]{0,259}$/.test(config.queue.trim())) at("error", "Enter the queue's name.");
+    if (!SERVICE_BUS_QUEUE.test(config.queue.trim())) at("error", "Enter the queue's name.");
     if (!config.content.trim()) at("error", "Enter the message.");
   }
 }

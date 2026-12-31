@@ -77,10 +77,13 @@ async function transportFor(name: string, server: McpServerConfig, policy: NetPo
 }
 
 const newClient = () => new Client({ name: "tributary", version: "1.0.0" });
+/** How errors say that a server wants a sign-in. */
+const NEEDS_SIGN_IN = /\b401\b|unauthorized|invalid_token/i;
+
 function connectError(name: string, err: Error) {
   // A server that wants an OAuth sign-in answers 401.
   const hint =
-    (err as { code?: unknown }).code === 401 || /\b401\b|unauthorized|invalid_token/i.test(err.message)
+    (err as { code?: unknown }).code === 401 || NEEDS_SIGN_IN.test(err.message)
       ? " If it needs a sign-in, use Sign in under Settings → MCP servers."
       : "";
   return new Error(`Couldn't connect to the MCP server "${name}": ${err.message}${hint}`);

@@ -194,8 +194,10 @@ export async function listOpenAIModels(provider: ProviderConfig, signal: AbortSi
   return (data.data ?? []).map((m) => m.id);
 }
 
-export const isChatModelId = (id: string) =>
-  !/embed|tts|whisper|dall-e|moderation|image|audio|realtime|transcribe|speech/i.test(id);
+/** Names of models that don't chat. */
+const OTHER_MODEL = /embed|tts|whisper|dall-e|moderation|image|audio|realtime|transcribe|speech/i;
+
+export const isChatModelId = (id: string) => !OTHER_MODEL.test(id);
 
 /** Embeddings of `texts`, in order, with the tokens used. */
 export async function embedOpenAI(

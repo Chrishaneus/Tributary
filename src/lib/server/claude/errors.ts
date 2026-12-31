@@ -28,6 +28,12 @@ export function describeClaudeError(err: unknown): string {
   return String(err);
 }
 
+/** How the API words a request for a model it doesn't have, in a 400 answer. */
+const API_MODEL_PROBLEM = /^model:|\bmodel\b.*\b(not (found|available|supported)|no longer|retired|deprecated)/i;
+
+/** The same from Claude Code, which reports it as text, and also when the model is overloaded. */
+const LOGIN_MODEL_PROBLEM = /overloaded|\bmodel\b.*\b(not found|not available|unavailable|retired)/i;
+
 /**
  * Whether an error means the model itself can't answer right now or any more: overloaded, not found,
  * retired or not offered. Those are worth trying on another model; other errors (a bad prompt, a
@@ -39,12 +45,10 @@ export function isModelUnavailable(err: unknown): boolean {
   if (err instanceof Anthropic.APIError) {
     if (err.status === 529 || err.status === 503 || err.status === 404) return true;
     if (err.status === 400) {
-      return /^model:|\bmodel\b.*\b(not (found|available|supported)|no longer|retired|deprecated)/i.test(err.message);
+      return API_MODEL_PROBLEM.test(err.message);
     }
     return false;
   }
   // The Claude Code login path reports these as plain errors.
-  return (
-    err instanceof Error && /overloaded|\bmodel\b.*\b(not found|not available|unavailable|retired)/i.test(err.message)
-  );
+  return err instanceof Error && LOGIN_MODEL_PROBLEM.test(err.message);
 }

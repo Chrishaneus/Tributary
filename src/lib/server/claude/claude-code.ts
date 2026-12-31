@@ -53,11 +53,13 @@ export function claudeCodeEnv(maxTokens: number, env: NodeJS.ProcessEnv = proces
   };
 }
 
+/** What Claude Code says when its login is missing or expired. */
+const SIGN_IN_PROBLEM =
+  /not logged in|please run \/login|invalid api key|authentication_error|authentication_failed|oauth/i;
+
 /** Claude Code couldn't sign in: no Claude login on this machine, or it expired. */
 export function isSignInError(text: string): boolean {
-  return /not logged in|please run \/login|invalid api key|authentication_error|authentication_failed|oauth/i.test(
-    text,
-  );
+  return SIGN_IN_PROBLEM.test(text);
 }
 
 export const NOT_SIGNED_IN = `Claude Code isn't signed in on this machine. ${CREDENTIALS_HINT}`;
