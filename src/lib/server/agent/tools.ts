@@ -1,3 +1,4 @@
+import type { ToolContext, AgentTool } from "#lib/server/agent/types.ts";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { AgentConfig } from "#lib/common/types.ts";
 import { runBrowser } from "#lib/server/nodes/browser.ts";
@@ -9,37 +10,6 @@ import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard
 /** Longer tool results are cut, so one big page doesn't fill Claude's context. */
 const MAX_RESULT_CHARS = 30_000;
 const HTTP_TIMEOUT_MS = 30_000;
-
-export interface ToolContext {
-  signal: AbortSignal;
-  policy: NetPolicy;
-  config: AgentConfig;
-  chromiumPath?: string;
-  /**
-   * Waits for a person to approve or reject a step (as an Ask a person node does). Without it, steps
-   * that need approval fail.
-   */
-  askApproval?: (message: string) => Promise<{
-    approved: boolean;
-    note: string;
-  }>;
-}
-
-/** One tool the agent can call: its definition for Claude, an input check, and the code that runs it. */
-export interface AgentTool {
-  definition: Anthropic.Beta.BetaTool;
-  /** Returns the checked input, or a sentence saying what's wrong with it. */
-  check: (input: unknown) =>
-    | {
-        ok: true;
-        value: Record<string, unknown>;
-      }
-    | {
-        ok: false;
-        error: string;
-      };
-  run: (input: Record<string, unknown>, context: ToolContext) => Promise<string>;
-}
 
 export const clip = (text: string) =>
   text.length > MAX_RESULT_CHARS

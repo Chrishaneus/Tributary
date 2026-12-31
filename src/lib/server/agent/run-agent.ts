@@ -1,10 +1,11 @@
+import type { AgentCallbacks, AgentTool, ToolContext } from "#lib/server/agent/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import Anthropic from "@anthropic-ai/sdk";
 import { MOCK_CLAUDE } from "$app/env/private";
 import type { AgentConfig, ToolCallRecord } from "#lib/common/types.ts";
 import { toolCallRecord } from "#lib/common/run-records.ts";
 import { runAgentWithClaudeLogin } from "#lib/server/agent/run-agent-login.ts";
-import { runToolCall, toolsFor, type AgentTool, type ToolContext } from "#lib/server/agent/tools.ts";
+import { runToolCall, toolsFor } from "#lib/server/agent/tools.ts";
 import { CREDENTIALS_HINT } from "#lib/server/claude/errors.ts";
 import { baseRequest } from "#lib/server/claude/request.ts";
 import { addUsage, noUsage, usageMeta } from "#lib/server/claude/usage.ts";
@@ -16,14 +17,6 @@ import type { ProviderConfig } from "#lib/common/providers.ts";
 
 /** How many times one turn is re-sent when a tool input couldn't be parsed or the connection dropped. */
 const MAX_TURN_RETRIES = 2;
-
-export interface AgentCallbacks {
-  onText: (delta: string) => void;
-  /** One line per tool call as it starts, for the run log. */
-  onProgress: (line: string) => void;
-  /** Each tool call once it's done, with its arguments and result. */
-  onToolCall?: (call: ToolCallRecord) => void;
-}
 
 /** A short description of a tool call for the run log, such as `http_request GET https://…`. */
 function describeCall(name: string, input: Record<string, unknown>): string {

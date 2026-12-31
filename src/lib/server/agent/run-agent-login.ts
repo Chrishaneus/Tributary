@@ -4,8 +4,8 @@ import { z } from "zod";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { AgentConfig, ToolCallRecord } from "#lib/common/types.ts";
 import { toolCallRecord } from "#lib/common/run-records.ts";
-import type { AgentCallbacks } from "#lib/server/agent/run-agent.ts";
-import { runToolCall, type AgentTool, type ToolContext } from "#lib/server/agent/tools.ts";
+import type { AgentCallbacks, AgentTool, ToolContext } from "#lib/server/agent/types.ts";
+import { runToolCall } from "#lib/server/agent/tools.ts";
 import { allowOnly, runClaudeCode } from "#lib/server/claude/claude-code.ts";
 
 /** The in-process MCP server that hands the node's tools to Claude Code; its tools are named mcp__workflow__…. */
