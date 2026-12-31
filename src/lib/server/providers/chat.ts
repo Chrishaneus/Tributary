@@ -83,8 +83,10 @@ export const PROVIDER_POLICY: NetPolicy = { blockPrivate: false, allowedHosts: [
 /** Reads a server-sent events body, calling `onData` with each event's data. */
 export async function readEvents(response: Response, onData: (data: string) => void): Promise<void> {
   if (!response.body) return;
+
   const decoder = new TextDecoder();
   let buffer = "";
+
   const flush = (block: string) => {
     const data = block
       .split(/\r?\n/)
@@ -93,6 +95,7 @@ export async function readEvents(response: Response, onData: (data: string) => v
       .join("\n");
     if (data) onData(data);
   };
+
   for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
     buffer += decoder.decode(chunk, { stream: true });
     let end: RegExpExecArray | null;
@@ -101,6 +104,7 @@ export async function readEvents(response: Response, onData: (data: string) => v
       buffer = buffer.slice(end.index + end[0].length);
     }
   }
+
   if (buffer.trim()) flush(buffer);
 }
 
@@ -124,6 +128,7 @@ export async function failure(response: Response, name: string): Promise<Provide
   } catch {
     // Not JSON.
   }
+
   return new ProviderError(
     `${name} refused the request (${response.status}): ${message}${failureHint(response.status)}`,
     response.status,
@@ -138,13 +143,16 @@ export async function runChatModel(
   signal: AbortSignal,
 ): Promise<ChatReply> {
   if (!request.model.trim()) throw new Error("Choose the model to use.");
+
   if (provider.kind === "openai") {
     const { chatOpenAI } = await import("#lib/server/providers/openai.ts");
     return chatOpenAI(provider, request, onText, signal);
   }
+
   if (provider.kind === "gemini") {
     const { chatGemini } = await import("#lib/server/providers/gemini.ts");
     return chatGemini(provider, request, onText, signal);
   }
+
   throw new Error(`${provider.kind} isn't a chat provider.`);
 }

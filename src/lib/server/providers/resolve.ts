@@ -19,12 +19,14 @@ export async function resolveProvider(id: string): Promise<ProviderConfig> {
   const wanted = id.trim() || (await defaultProviderId());
   const builtin = builtinProviders().find((p) => p.id === wanted);
   if (builtin) return builtin;
+
   const found = (await readProviders()).providers.find((p) => p.id === wanted);
   if (!found) {
     throw new Error(
       `The provider "${wanted}" isn't set up. Add it under Settings › Providers, or choose another in the node.`,
     );
   }
+
   return found;
 }
 

@@ -47,10 +47,12 @@ export function cleanProvider(raw: unknown): ProviderConfig {
     const value = typeof r[field] === "string" ? (r[field] as string).trim() : "";
     if (value || field === "label") (p as unknown as Record<string, string>)[field] = value;
   }
+
   if (Array.isArray(r.extraModels)) {
     const models = r.extraModels.map((m) => String(m).trim()).filter(Boolean);
     if (models.length) p.extraModels = [...new Set(models)];
   }
+
   return p;
 }
 
@@ -64,10 +66,12 @@ export function checkProvidersFile(raw: unknown): ProvidersFile {
     if (problems.length) throw new ProvidersConfigError(`Provider "${p.id || "?"}": ${problems[0]}`);
     providers.push(p);
   }
+
   const fallback = typeof r.default === "string" ? r.default.trim() : "";
   if (fallback && !isBuiltinProvider(fallback) && !providers.some((p) => p.id === fallback)) {
     throw new ProvidersConfigError(`The default provider "${fallback}" isn't set up.`);
   }
+
   return { default: fallback, providers };
 }
 
@@ -82,6 +86,7 @@ let cached:
 export async function readProviders(): Promise<ProvidersFile> {
   const file = providersPath();
   if (cached?.file === file) return cached.value;
+
   let text: string;
   try {
     // Read at once (it's small): every Claude node looks it up before it runs.
@@ -90,14 +95,17 @@ export async function readProviders(): Promise<ProvidersFile> {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return { default: "", providers: [] };
     throw new ProvidersConfigError(`Couldn't read ${path.basename(file)}: ${(err as Error).message}`);
   }
+
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch (err) {
     throw new ProvidersConfigError(`${path.basename(file)} isn't valid JSON: ${(err as Error).message}`);
   }
+
   const value = checkProvidersFile(raw);
   cached = { file, value };
+
   return value;
 }
 
@@ -108,6 +116,7 @@ export async function writeProviders(next: unknown): Promise<ProvidersFile> {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFileWhole(file, JSON.stringify(value, null, 2) + "\n", { mode: 0o600 });
   cached = { file, value };
+
   return value;
 }
 

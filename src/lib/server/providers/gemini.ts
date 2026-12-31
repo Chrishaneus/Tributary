@@ -34,6 +34,7 @@ interface Part {
 function contentsFor(request: ChatRequest): unknown[] {
   return request.messages.map((m) => {
     if (m.role === "user") return { role: "user", parts: [{ text: m.text }] };
+
     if (m.role === "assistant") {
       // The model's parts go back exactly as they came, with their thought signatures.
       return (
@@ -46,6 +47,7 @@ function contentsFor(request: ChatRequest): unknown[] {
         }
       );
     }
+
     return {
       role: "user",
       parts: m.results.map((r) => ({
@@ -135,12 +137,15 @@ async function readReply(
     const chunk = parseChunk(data);
     if (!chunk) return;
     if (chunk.error) throw new Error(`${name(provider)}: ${chunk.error.message ?? "the stream failed"}`);
+
     if (chunk.modelVersion) model = chunk.modelVersion;
     if (chunk.promptFeedback?.blockReason) blocked = chunk.promptFeedback.blockReason;
+
     if (chunk.usageMetadata) {
       usage.input = chunk.usageMetadata.promptTokenCount ?? usage.input;
       usage.output = (chunk.usageMetadata.candidatesTokenCount ?? 0) + (chunk.usageMetadata.thoughtsTokenCount ?? 0);
     }
+
     const candidate = chunk.candidates?.[0];
     for (const part of candidate?.content?.parts ?? []) {
       parts.push(part);
@@ -149,12 +154,14 @@ async function readReply(
         onText(part.text);
       }
     }
+
     if (candidate?.finishReason) finish = candidate.finishReason;
   });
 
   if (blocked) {
     return { text: "", toolCalls: [], stop: "refusal", usage, model };
   }
+
   const toolCalls: ChatToolCall[] = parts
     .filter((p) => p.functionCall)
     .map((p, i) => ({
@@ -163,6 +170,7 @@ async function readReply(
       name: p.functionCall!.name,
       input: p.functionCall!.args ?? {},
     }));
+
   const stop = stopReason(finish, toolCalls.length > 0);
   return { text, toolCalls, stop, usage, model, raw: { role: "model", parts } };
 }
@@ -201,6 +209,7 @@ export async function listGeminiModels(provider: ProviderConfig, signal: AbortSi
       PROVIDER_POLICY,
     );
     if (!response.ok) throw await failure(response, name(provider));
+
     const data = (await response.json()) as {
       models?: GeminiModel[];
       nextPageToken?: string;
@@ -208,6 +217,7 @@ export async function listGeminiModels(provider: ProviderConfig, signal: AbortSi
     models.push(...(data.models ?? []));
     pageToken = data.nextPageToken ?? "";
   } while (pageToken);
+
   return models;
 }
 
@@ -241,8 +251,10 @@ export async function embedGemini(
       PROVIDER_POLICY,
     );
     if (!response.ok) throw await failure(response, name(provider));
+
     const data = (await response.json()) as { embeddings?: { values: number[] }[] };
     vectors.push(...(data.embeddings ?? []).map((e) => e.values));
   }
+
   return { vectors, tokens: 0 };
 }

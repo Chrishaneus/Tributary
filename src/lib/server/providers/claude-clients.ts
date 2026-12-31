@@ -50,8 +50,10 @@ const onBedrockRuntime = (model: string) => !platformModelId("bedrock", model).s
  */
 export function refusalFallbackModel(provider: ProviderConfig, model: string): string | null {
   if (provider.kind !== "bedrock" && provider.kind !== "vertex" && provider.kind !== "foundry") return null;
+
   const chosen = provider.refusalFallback?.trim() || DEFAULT_REFUSAL_FALLBACK;
   if (chosen === REFUSAL_FALLBACK_OFF) return null;
+
   const id =
     provider.kind === "bedrock" && !chosen.includes(".")
       ? `${onBedrockRuntime(model) ? "global." : ""}anthropic.${chosen}`
@@ -84,17 +86,22 @@ export async function claudeClient(
       if (id.startsWith("anthropic.")) {
         const common = { awsRegion: provider.region, ...fallbacks };
         if (apiKey) return new AnthropicBedrockMantle({ ...common, apiKey });
+
         if (accessKey && secretKey) {
           return new AnthropicBedrockMantle({ ...common, awsAccessKey: accessKey, awsSecretAccessKey: secretKey });
         }
+
         return new AnthropicBedrockMantle(common);
       }
+
       // bedrock-runtime, for models the Mantle endpoint doesn't serve.
       const common = { awsRegion: provider.region, ...fallbacks };
       if (apiKey) return new AnthropicBedrock({ ...common, apiKey });
+
       if (accessKey && secretKey) {
         return new AnthropicBedrock({ ...common, awsAccessKey: accessKey, awsSecretKey: secretKey });
       }
+
       return new AnthropicBedrock(common);
     }
     case "vertex": {
@@ -109,6 +116,7 @@ export async function claudeClient(
             policy(),
           )
         : undefined;
+
       return new AnthropicVertex({
         projectId: provider.projectId,
         region: provider.region,
@@ -147,6 +155,7 @@ export function webToolsFor(kind: ProviderKind, webSearch: boolean, webFetch: bo
       unsupported("Web search");
     }
   }
+
   if (webFetch) {
     if (kind === "anthropic") {
       tools.push({ type: "web_fetch_20260318", name: "web_fetch", max_uses: 5 });
@@ -156,5 +165,6 @@ export function webToolsFor(kind: ProviderKind, webSearch: boolean, webFetch: bo
       unsupported("Web fetch");
     }
   }
+
   return tools;
 }

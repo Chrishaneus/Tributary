@@ -23,12 +23,14 @@ function headers(p: ProviderConfig): Record<string, string> {
 /** Whether a JSON Schema already meets OpenAI's strict mode: every object closed, every property required. */
 function strictable(schema: unknown): boolean {
   if (typeof schema !== "object" || schema === null) return true;
+
   const s = schema as Record<string, unknown>;
   if (s.type === "object" || s.properties) {
     const props = Object.keys((s.properties as object) ?? {});
     const required = (s.required as string[]) ?? [];
     if (s.additionalProperties !== false || props.some((k) => !required.includes(k))) return false;
   }
+
   return Object.values(s).every((v) => {
     if (Array.isArray(v)) return v.every(strictable);
     return typeof v === "object" ? strictable(v) : true;
@@ -60,6 +62,7 @@ function messagesFor(request: ChatRequest): unknown[] {
       for (const r of m.results) out.push({ role: "tool", tool_call_id: r.id, content: r.content });
     }
   }
+
   return out;
 }
 
@@ -147,6 +150,7 @@ function toolCallsFrom(calls: PartialCall[]): ChatToolCall[] {
       // Passed on as it came; the tool's input check says what's wrong.
       input = { _unparsed: c.args };
     }
+
     return { id: c.id || `call_${i}`, name: c.name, input };
   });
 }
@@ -166,26 +170,33 @@ async function readReply(
 
   await readEvents(response, (data) => {
     if (data === "[DONE]") return;
+
     const chunk = parseChunk(data);
     if (!chunk) return;
     if (chunk.error) throw new Error(`${name(provider)}: ${chunk.error.message ?? "the stream failed"}`);
+
     if (chunk.model) model = chunk.model;
+
     if (chunk.usage) {
       usage.input = chunk.usage.prompt_tokens ?? usage.input;
       usage.output = chunk.usage.completion_tokens ?? usage.output;
     }
+
     const choice = chunk.choices?.[0];
     if (!choice) return;
+
     if (choice.delta?.content) {
       text += choice.delta.content;
       onText(choice.delta.content);
     }
+
     for (const call of choice.delta?.tool_calls ?? []) {
       const entry = (calls[call.index] ??= { id: "", name: "", args: "" });
       if (call.id) entry.id = call.id;
       if (call.function?.name) entry.name += call.function.name;
       if (call.function?.arguments) entry.args += call.function.arguments;
     }
+
     if (choice.finish_reason) finish = choice.finish_reason;
   });
 
@@ -218,6 +229,7 @@ export async function listOpenAIModels(provider: ProviderConfig, signal: AbortSi
     PROVIDER_POLICY,
   );
   if (!response.ok) throw await failure(response, name(provider));
+
   const data = (await response.json()) as { data?: { id: string }[] };
   return (data.data ?? []).map((m) => m.id);
 }
@@ -243,6 +255,7 @@ export async function embedOpenAI(
     PROVIDER_POLICY,
   );
   if (!response.ok) throw await failure(response, name(provider));
+
   const data = (await response.json()) as {
     data?: {
       index: number;
@@ -250,7 +263,9 @@ export async function embedOpenAI(
     }[];
     usage?: { prompt_tokens?: number };
   };
+
   const vectors: number[][] = [];
   for (const item of data.data ?? []) vectors[item.index] = item.embedding;
+
   return { vectors, tokens: data.usage?.prompt_tokens ?? 0 };
 }

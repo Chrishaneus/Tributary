@@ -38,6 +38,7 @@ export async function testProvider(p: ProviderConfig, signal = AbortSignal.timeo
         },
         { signal },
       );
+
       return `Connected: ${reply.model} answered.`;
     }
     case "openai": {

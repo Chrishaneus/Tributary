@@ -49,9 +49,11 @@ export async function listModelsFor(
     case "gemini": {
       const own = extra(provider, []);
       if (MOCK_CLAUDE) return { models: own, source: "builtin" };
+
       const key = JSON.stringify(provider);
       const cached = cache.get(key);
       if (cached && Date.now() - cached.at < LIST_TTL_MS) return cached.list;
+
       try {
         const models =
           provider.kind === "openai" ? await openAIOptions(provider, signal) : await geminiOptions(provider, signal);
@@ -90,6 +92,7 @@ export async function listEmbeddingModels(
   signal = AbortSignal.timeout(15_000),
 ): Promise<string[]> {
   if (MOCK_CLAUDE) return [];
+
   try {
     if (provider.kind === "openai") {
       const { listOpenAIModels } = await import("#lib/server/providers/openai.ts");
@@ -104,5 +107,6 @@ export async function listEmbeddingModels(
   } catch {
     // Not listed; the node's field takes any model id.
   }
+
   return [];
 }
