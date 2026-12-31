@@ -8,14 +8,20 @@ const changing = (page: Page) => [
   page.locator(".inspector .hint", { hasText: /^id:/ }).locator("code"),
 ];
 
+/** Fit-to-view runs after the nodes appear: waits until all of them are in view. */
+async function fitted(page: Page) {
+  for (const node of await page.locator(".wf-node").all()) {
+    await expect(node).toBeInViewport({ ratio: 0.99 }); // not 1: sizes are rounded
+  }
+}
+
 async function openEditor(page: Page) {
   // A fixed time, so the run log's times (covered, but as wide as their text) don't change the picture
   // with the time of day. Timers still run.
   await page.clock.setFixedTime(new Date("2026-06-15T10:30:00"));
   await page.goto("/");
   await expect(page.locator(".wf-node")).toHaveCount(3);
-  // Fit-to-view runs after the nodes appear; wait for the canvas to settle.
-  await page.waitForTimeout(300);
+  await fitted(page);
 }
 
 async function openPreset(
@@ -26,7 +32,7 @@ async function openPreset(
   await page.getByRole("tab", { name: /^Workflows/ }).click();
   await page.getByRole("button", { name: new RegExp(name) }).click();
   await expect(page.locator(".wf-node")).toHaveCount(nodes);
-  await page.waitForTimeout(300);
+  await fitted(page);
 }
 
 test("a new workflow in the editor", async ({ page }) => {

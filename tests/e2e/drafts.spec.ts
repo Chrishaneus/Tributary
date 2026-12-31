@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { showTab } from "./sidebar";
 
+/** By this long after an edit its draft has been written, if it's going to be. */
+const DRAFT_WRITTEN_MS = 1500;
+
 /** Uncaught errors in the page during the current test. */
 let pageErrors: string[] = [];
 /** Workflows a test saved, deleted after it. */
@@ -130,6 +133,7 @@ test("offers a saved workflow's draft when it's opened, and Undo goes back to th
   await page.locator(".wf-name").fill("Saved with a draft, edited");
   await expect.poll(() => draftNames(page)).toEqual(["Saved with a draft, edited"]);
 
+  await page.clock.install();
   await page.reload();
   await showTab(page, "Workflows");
   await page.locator(".list li .saved-name", { hasText: "Saved with a draft" }).click();
@@ -138,7 +142,7 @@ test("offers a saved workflow's draft when it's opened, and Undo goes back to th
   await expect(bar(page)).not.toContainText("saved again");
 
   // While the offer is open, the draft on offer isn't overwritten.
-  await page.waitForTimeout(1500);
+  await page.clock.fastForward(DRAFT_WRITTEN_MS);
   expect(await draftNames(page)).toEqual(["Saved with a draft, edited"]);
 
   await bar(page).getByRole("button", { name: "Restore" }).click();
@@ -252,8 +256,9 @@ test("turning drafts off deletes them and keeps no more", async ({ page }) => {
     .click();
   await page.getByRole("menuitemcheckbox", { name: "Keep unsaved drafts" }).click();
   expect(await draftNames(page)).toEqual([]);
+  await page.clock.install();
   await page.locator(".wf-name").fill("Still not kept");
-  await page.waitForTimeout(1500);
+  await page.clock.fastForward(DRAFT_WRITTEN_MS);
   expect(await draftNames(page)).toEqual([]);
 
   // The choice stays after a reload.

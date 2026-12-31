@@ -163,7 +163,6 @@ test("lists problems, blocks the run, and selects the node when a problem is cli
   await page.locator(".run-panel .issues button").click();
   await expect(page.locator(".inspector-kind")).toHaveText("Output");
   await expect(page.locator(".inspector .issues li.error")).toHaveCount(1);
-  await page.screenshot({ path: "test-results/problems.png" });
 });
 
 test("turns on a webhook and starts the workflow from outside the editor", async ({ page, request }) => {
@@ -317,7 +316,7 @@ test("exports a workflow and imports it back as a new workflow", async ({ page }
 test("undoes and redoes edits", async ({ page }) => {
   await page.locator(".palette-item", { hasText: "Template" }).click();
   await expect(page.locator(".wf-node")).toHaveCount(4);
-  await page.waitForTimeout(400); // edits are recorded after a short pause
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled(); // the new node is recorded
 
   await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
   await page.keyboard.press("Control+z");
@@ -411,22 +410,25 @@ test("tidies up the layout so nothing overlaps", async ({ page }) => {
   }
 
   await page.getByRole("button", { name: "Tidy up" }).click();
-  await page.waitForTimeout(400);
 
-  const boxes = await page
-    .locator(".wf-node")
-    .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().toJSON()));
-  for (let i = 0; i < boxes.length; i++) {
-    for (let next = i + 1; next < boxes.length; next++) {
-      const [first, second] = [boxes[i], boxes[next]];
-      expect(
-        first.left < second.right &&
-          second.left < first.right &&
-          first.top < second.bottom &&
-          second.top < first.bottom,
-      ).toBe(false);
-    }
-  }
+  const overlaps = () =>
+    page.locator(".wf-node").evaluateAll((elements) => {
+      const boxes = elements.map((element) => element.getBoundingClientRect());
+
+      return boxes.flatMap((first, index) =>
+        boxes
+          .slice(index + 1)
+          .filter(
+            (second) =>
+              first.left < second.right &&
+              second.left < first.right &&
+              first.top < second.bottom &&
+              second.top < first.bottom,
+          ),
+      ).length;
+    });
+
+  await expect.poll(overlaps).toBe(0);
 });
 
 test("shows what a node received after a run", async ({ page }) => {

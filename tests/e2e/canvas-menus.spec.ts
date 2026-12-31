@@ -37,7 +37,7 @@ test("a node's menu duplicates it, and the copy can be undone", async ({ page })
   await expect(page.locator(".svelte-flow__edge")).toHaveCount(2);
 
   await page.locator(".svelte-flow__pane").click({ position: { x: 20, y: 20 } });
-  await page.waitForTimeout(400); // the undo history records after a short pause
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled(); // the copy is recorded
   await page.keyboard.press("Control+z");
   await expect(page.locator(".wf-node")).toHaveCount(3);
 });
@@ -335,8 +335,8 @@ test("a selection's Model submenu changes every Claude node at once, as one undo
 
   const subtitles = page.locator(".wf-node .wf-node-sub");
 
-  // Edits within 300 ms of each other are one undo step; keep the duplicate a step of its own.
-  await page.waitForTimeout(400);
+  // Edits within 300 ms of each other are one undo step; wait until the duplicate is a step of its own.
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
 
   await page.keyboard.press("Control+a");
   await node(page, "Output").click({ button: "right" });
