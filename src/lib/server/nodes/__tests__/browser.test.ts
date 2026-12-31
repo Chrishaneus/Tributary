@@ -55,7 +55,8 @@ const run = (patch: Partial<BrowserRequest>, policy = open) =>
     executablePath,
   });
 
-describe("Browser node", () => {
+// Each test starts a real browser, which can take seconds while the other test files keep the machine busy.
+describe("Browser node", { timeout: 20_000 }, () => {
   it("returns the rendered text, including what scripts add", async ({ skip }) => {
     if (!chromiumAvailable) skip();
     const result = await run({});
