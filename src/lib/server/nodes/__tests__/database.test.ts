@@ -124,7 +124,7 @@ describe("Database node with SQLite", () => {
 
 describe("Database node with Postgres", () => {
   it("runs the query in a read-only transaction with a timeout, limited, and rolls back", async () => {
-    process.env.SECRET_DATABASE_URL = "postgres://app:pw@db.example.test:5432/shop";
+    process.env.SECRET_DATABASE_URL = "postgres://app:pw@127.0.0.1:5432/shop";
     rows = [{ id: 1 }, { id: 2 }];
     const result = await query(
       {

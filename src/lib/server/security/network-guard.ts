@@ -1,41 +1,70 @@
 import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { lookup as dnsLookup } from "node:dns/promises";
-import { BlockList, isIP } from "node:net";
+import { BlockList, isIP, type LookupFunction } from "node:net";
+import { Agent } from "undici";
 
 export class BlockedUrlError extends Error {}
 
-// Link-local covers cloud metadata endpoints such as 169.254.169.254; always refused.
-const linkLocal = new BlockList();
+/** IPv4 addresses reached through a NAT64 gateway, which puts them at the end of an IPv6 address. */
+const NAT64_PREFIX = "64:ff9b::";
+const NAT64_BITS = 96;
 
-linkLocal.addSubnet("169.254.0.0", 16, "ipv4");
-linkLocal.addSubnet("fe80::", 10, "ipv6");
+/** Adds IPv4 ranges to a list, also as NAT64 addresses. */
+function addIpv4Ranges(
+  list: BlockList,
+  ranges: [network: string, bits: number][],
+) {
+  for (const [network, bits] of ranges) {
+    list.addSubnet(network, bits, "ipv4");
+    list.addSubnet(`${NAT64_PREFIX}${network}`, NAT64_BITS + bits, "ipv6");
+  }
+}
+
+// Where clouds answer with a machine's credentials; always refused. Most use link-local addresses.
+const metadata = new BlockList();
+
+addIpv4Ranges(metadata, [
+  ["169.254.0.0", 16],
+  // Alibaba Cloud, Azure and Oracle Cloud.
+  ["100.100.100.200", 32],
+  ["168.63.129.16", 32],
+  ["192.0.0.192", 32],
+]);
+metadata.addSubnet("fe80::", 10, "ipv6");
+// AWS and Google Cloud over IPv6.
+metadata.addAddress("fd00:ec2::254", "ipv6");
+metadata.addAddress("fd20:ce::254", "ipv6");
 
 const METADATA_HOSTS = new Set(["metadata.google.internal", "metadata", "instance-data", "instance-data.ec2.internal"]);
 
 const privateRanges = new BlockList();
-for (const [net, bits] of [
+
+addIpv4Ranges(privateRanges, [
   ["0.0.0.0", 8],
   ["10.0.0.0", 8],
   ["100.64.0.0", 10],
   ["127.0.0.0", 8],
   ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
   ["192.168.0.0", 16],
-] as const) {
-  privateRanges.addSubnet(net, bits, "ipv4");
-}
-
+  ["198.18.0.0", 15],
+  // Multicast, and reserved addresses up to the broadcast address.
+  ["224.0.0.0", 3],
+]);
 privateRanges.addAddress("::", "ipv6");
 privateRanges.addAddress("::1", "ipv6");
 privateRanges.addSubnet("fc00::", 7, "ipv6");
+privateRanges.addSubnet("fec0::", 10, "ipv6");
+privateRanges.addSubnet("ff00::", 8, "ipv6");
 
 /** The IPv4 address inside an IPv4-mapped IPv6 address (::ffff:10.0.0.1), or the address itself. */
 const unmap = (address: string) => address.replace(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i, "$1");
 
-function category(address: string): "link-local" | "private" | "public" {
+function category(address: string): "metadata" | "private" | "public" {
   const ip = unmap(address);
   const type = isIP(ip) === 6 ? "ipv6" : "ipv4";
-  if (linkLocal.check(ip, type)) {
-    return "link-local";
+  if (metadata.check(ip, type)) {
+    return "metadata";
   }
 
   if (privateRanges.check(ip, type)) {
@@ -50,40 +79,64 @@ const hostAllowed = (
   allowed: string[],
 ) => allowed.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
 
-type Lookup = (host: string) => Promise<{ address: string }[]>;
+interface Address {
+  address: string;
+  family: number;
+}
+
+type Lookup = (host: string) => Promise<Address[]>;
 const defaultLookup: Lookup = (host) => dnsLookup(host, { all: true });
 
-/** Literal IPs are checked directly; hostnames are resolved only when private addresses are blocked. */
-async function addressesToCheck(
+/** A URL's host without the brackets of an IPv6 address or the final dot of a full name. */
+const hostOf = (url: URL) =>
+  url.hostname
+    .replace(/^\[|\]$/g, "")
+    .replace(/\.$/, "")
+    .toLowerCase();
+
+/** Throws BlockedUrlError when the policy doesn't allow connecting to this address. */
+function checkAddress(
+  host: string,
+  address: string,
+  policy: NetworkPolicy,
+) {
+  const kind = category(address);
+  if (kind === "metadata") {
+    throw new BlockedUrlError(`${host} is a link-local or cloud metadata address and can't be called.`);
+  }
+
+  if (kind === "private" && policy.blockPrivate) {
+    throw new BlockedUrlError(`${host} is a private or local address, and HTTP_BLOCK_PRIVATE is on.`);
+  }
+}
+
+/** Resolves a hostname; throws BlockedUrlError when any of its addresses isn't allowed. */
+async function resolveAllowed(
   host: string,
   policy: NetworkPolicy,
   lookup: Lookup,
-): Promise<string[]> {
-  if (isIP(host)) {
-    return [host];
-  }
-
-  if (!policy.blockPrivate) {
-    return [];
-  }
-
+): Promise<Address[]> {
   const found = await lookup(host);
+  for (const { address } of found) {
+    checkAddress(host, address, policy);
+  }
 
-  return found.map((entry) => entry.address);
+  return found;
 }
 
-/** Throws BlockedUrlError when the policy doesn't allow calling this URL. */
-export async function assertAllowed(
+/**
+ * Checks what a URL itself says: its protocol, its hostname, and its address when that's written out.
+ * Throws BlockedUrlError. What a hostname resolves to is checked when connecting, by guardedLookup.
+ */
+export function checkUrl(
   url: URL,
   policy: NetworkPolicy,
-  lookup: Lookup = defaultLookup,
-): Promise<void> {
+): void {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new BlockedUrlError(`Only http and https URLs can be called (got ${url.protocol}).`);
   }
 
-  const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
-
+  const host = hostOf(url);
   if (policy.allowedHosts.length && !hostAllowed(host, policy.allowedHosts)) {
     throw new BlockedUrlError(`${host} isn't in HTTP_ALLOWED_HOSTS.`);
   }
@@ -92,24 +145,92 @@ export async function assertAllowed(
     throw new BlockedUrlError(`${host} is a cloud metadata address and can't be called.`);
   }
 
-  for (const address of await addressesToCheck(host, policy, lookup)) {
-    const kind = category(address);
-    if (kind === "link-local") {
-      throw new BlockedUrlError(`${host} is a link-local address (used by cloud metadata) and can't be called.`);
-    }
+  if (isIP(host)) {
+    checkAddress(host, host, policy);
+  }
+}
 
-    if (kind === "private" && policy.blockPrivate) {
-      throw new BlockedUrlError(`${host} is a private or local address, and HTTP_BLOCK_PRIVATE is on.`);
-    }
+/**
+ * The DNS lookup for a connection: resolves the name and refuses addresses the policy doesn't allow. The
+ * connection then goes to the address that was checked, so a name can't answer differently the second
+ * time (DNS rebinding).
+ */
+export function guardedLookup(
+  policy: NetworkPolicy,
+  lookup: Lookup = defaultLookup,
+): LookupFunction {
+  return (
+    host,
+    options,
+    callback,
+  ) => {
+    resolveAllowed(host, policy, lookup).then(
+      (found) => (options.all ? callback(null, found) : callback(null, found[0].address, found[0].family)),
+      (error: NodeJS.ErrnoException) => callback(error, ""),
+    );
+  };
+}
+
+/**
+ * Throws BlockedUrlError when the policy doesn't allow calling this URL, for calls that other programs or
+ * libraries make. Calls the app makes itself use guardedFetch, which checks the connection too.
+ */
+export async function assertAllowed(
+  url: URL,
+  policy: NetworkPolicy,
+  lookup: Lookup = defaultLookup,
+): Promise<void> {
+  checkUrl(url, policy);
+  const host = hostOf(url);
+  if (!isIP(host)) {
+    await resolveAllowed(host, policy, lookup);
+  }
+}
+
+/** One connection pool per policy, whose connections were all checked against it. */
+const agents = new Map<string, Agent>();
+
+function agentFor(policy: NetworkPolicy): Agent {
+  const key = JSON.stringify(policy);
+  let agent = agents.get(key);
+  if (!agent) {
+    agent = new Agent({ connect: { lookup: guardedLookup(policy) } });
+    agents.set(key, agent);
+  }
+
+  return agent;
+}
+
+/** One request, without following redirects, over a connection that was checked. */
+async function fetchOnce(
+  url: URL,
+  init: RequestInit,
+  policy: NetworkPolicy,
+): Promise<Response> {
+  checkUrl(url, policy);
+  try {
+    return await fetch(url, { ...init, redirect: "manual", dispatcher: agentFor(policy) } as RequestInit);
+  } catch (error) {
+    const { cause } = error as Error;
+    throw cause instanceof BlockedUrlError ? cause : error;
   }
 }
 
 const MAX_REDIRECTS = 5;
-const SENSITIVE_HEADERS = ["authorization", "cookie", "proxy-authorization"];
+
+/** Headers that never hold a credential. Any other, such as PRIVATE-TOKEN or one a node sets, might. */
+const HARMLESS_HEADERS = new Set([
+  "accept",
+  "accept-language",
+  "cache-control",
+  "content-language",
+  "content-type",
+  "user-agent",
+]);
 
 /**
- * fetch() that checks every URL, including each redirect, against the policy. Credentials headers are
- * dropped when a redirect leaves the original site.
+ * fetch() that checks every URL, including each redirect, against the policy. When a redirect leaves the
+ * original site, only harmless headers go along.
  */
 export async function guardedFetch(
   input: string,
@@ -127,14 +248,16 @@ export async function guardedFetch(
   const origin = url.origin;
 
   for (let hop = 0; ; hop++) {
-    await assertAllowed(url, policy);
-    const response = await fetch(url, {
-      method,
-      headers,
-      body,
-      signal: init.signal,
-      redirect: "manual",
-    });
+    const response = await fetchOnce(
+      url,
+      {
+        method,
+        headers,
+        body,
+        signal: init.signal,
+      },
+      policy,
+    );
     const location = response.headers.get("location");
     if (![301, 302, 303, 307, 308].includes(response.status) || !location) {
       return response;
@@ -156,9 +279,7 @@ export async function guardedFetch(
     }
 
     if (url.origin !== origin) {
-      headers = Object.fromEntries(
-        Object.entries(headers).filter(([key]) => !SENSITIVE_HEADERS.includes(key.toLowerCase())),
-      );
+      headers = Object.fromEntries(Object.entries(headers).filter(([key]) => HARMLESS_HEADERS.has(key.toLowerCase())));
     }
   }
 }

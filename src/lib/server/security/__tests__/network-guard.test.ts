@@ -1,17 +1,23 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { assertAllowed, BlockedUrlError, guardedFetch } from "#lib/server/security/network-guard.ts";
+import { assertAllowed, BlockedUrlError, guardedFetch, guardedLookup } from "#lib/server/security/network-guard.ts";
 import type { NetworkPolicy } from "#lib/server/security/types.ts";
 
 const open: NetworkPolicy = { blockPrivate: false, allowedHosts: [] };
 const strict: NetworkPolicy = { blockPrivate: true, allowedHosts: [] };
-const resolvesTo = (address: string) => async () => [{ address }];
+const resolvesTo = (address: string) => async () => [{ address, family: address.includes(":") ? 6 : 4 }];
 
 describe("assertAllowed", () => {
   it.each([
     "http://169.254.169.254/latest/meta-data",
     "http://[fe80::1]/",
     "http://metadata.google.internal/",
+    "http://metadata.google.internal./",
     "http://[::ffff:169.254.169.254]/",
+    "http://[64:ff9b::169.254.169.254]/",
+    "http://[fd00:ec2::254]/",
+    "http://100.100.100.200/",
   ])("always refuses cloud metadata addresses: %s", async (url) => {
     await expect(assertAllowed(new URL(url), open)).rejects.toThrow(BlockedUrlError);
   });
@@ -34,18 +40,41 @@ describe("assertAllowed", () => {
     );
   });
 
-  it("doesn't resolve hostnames when blocking is off", async () => {
-    const lookup = vi.fn();
-
-    await assertAllowed(new URL("https://example.com"), open, lookup);
-    expect(lookup).not.toHaveBeenCalled();
+  it("refuses names that resolve to a metadata address, whatever the settings", async () => {
+    await expect(assertAllowed(new URL("http://sneaky.test"), open, resolvesTo("169.254.169.254"))).rejects.toThrow(
+      /metadata/,
+    );
+    await expect(assertAllowed(new URL("http://intranet.test"), open, resolvesTo("10.0.0.5"))).resolves.toBeUndefined();
   });
 
   it("limits calls to the allowed hosts and their subdomains", async () => {
     const policy = { blockPrivate: false, allowedHosts: ["example.com"] };
 
-    await expect(assertAllowed(new URL("https://api.example.com/x"), policy)).resolves.toBeUndefined();
+    await expect(
+      assertAllowed(new URL("https://api.example.com/x"), policy, resolvesTo("93.184.216.34")),
+    ).resolves.toBeUndefined();
     await expect(assertAllowed(new URL("https://example.com.evil.test"), policy)).rejects.toThrow(/HTTP_ALLOWED_HOSTS/);
+  });
+});
+
+describe("guardedLookup", () => {
+  const lookupWith = (
+    policy: NetworkPolicy,
+    ...answers: string[]
+  ) =>
+    new Promise((resolve, reject) => {
+      const lookup = guardedLookup(policy, async () => answers.map((address) => ({ address, family: 4 })));
+
+      lookup("site.test", { all: true }, (error, found) => (error ? reject(error) : resolve(found)));
+    });
+
+  it("gives the connection the addresses it checked", async () => {
+    expect(await lookupWith(strict, "93.184.216.34")).toEqual([{ address: "93.184.216.34", family: 4 }]);
+  });
+
+  it("refuses a name when any of its addresses isn't allowed", async () => {
+    await expect(lookupWith(strict, "93.184.216.34", "127.0.0.1")).rejects.toThrow(/private or local/);
+    await expect(lookupWith(open, "169.254.169.254")).rejects.toThrow(/metadata/);
   });
 });
 
@@ -86,7 +115,13 @@ describe("guardedFetch", () => {
       "https://ok.test/",
       {
         method: "POST",
-        headers: { Authorization: "Bearer x", Accept: "text/plain" },
+        headers: {
+          Authorization: "Bearer x",
+          "PRIVATE-TOKEN": "x",
+          "x-functions-key": "x",
+          "X-Set-By-A-Node": "x",
+          Accept: "text/plain",
+        },
         body: "b",
         signal: new AbortController().signal,
       },
@@ -114,5 +149,30 @@ describe("guardedFetch", () => {
         open,
       ),
     ).rejects.toThrow(/after 5 redirects/);
+  });
+
+  it("checks the address a name resolves to when it connects", async () => {
+    const server = createServer((_request, response) => response.end("inside"));
+
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+
+    const url = `http://localhost:${(server.address() as AddressInfo).port}/`;
+    const get = (policy: NetworkPolicy) =>
+      guardedFetch(
+        url,
+        {
+          method: "GET",
+          headers: {},
+          signal: new AbortController().signal,
+        },
+        policy,
+      );
+    try {
+      expect(await (await get(open)).text()).toBe("inside");
+      await expect(get(strict)).rejects.toThrow(BlockedUrlError);
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
   });
 });

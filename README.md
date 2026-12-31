@@ -684,9 +684,9 @@ Only a `{{secret.NAME}}` written in a node's settings is filled in: one that arr
 as from a webhook, or in another node's output stays as text.
 
 The app sends a Content Security Policy that only allows its own scripts and connections, and stops other
-sites from framing it. Authorization and cookie headers are dropped when a redirect leaves the original site. A hostname whose DNS
-answer changes between the check and the request (DNS rebinding) can still slip past
-`HTTP_BLOCK_PRIVATE`; `HTTP_ALLOWED_HOSTS` doesn't have that gap. Keep API keys in `.env`, which is git-ignored, as are
+sites from framing it. When a redirect leaves the original site, only harmless headers (such as `Accept`) go along, never a token.
+Hostnames are checked by the address they resolve to, and the request goes to that same address, so a name can't
+pass the check and then point somewhere else (DNS rebinding). Keep API keys in `.env`, which is git-ignored, as are
 `data/mcp.json` and `data/mcp-oauth.json`.
 
 MCP servers in `mcp.json` with a `command` run as programs on the server's machine, with the server's
