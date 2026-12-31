@@ -3,11 +3,12 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { github } from "#lib/server/nodes/git/github.ts";
 import { gitlab } from "#lib/server/nodes/git/gitlab.ts";
 import { phabricator } from "#lib/server/nodes/git/phabricator.ts";
-import { WRITES, type Call, type GitProvider, type GitRequest } from "#lib/server/nodes/git/common.ts";
+import { WRITES } from "#lib/server/nodes/git/common.ts";
+import type { Call, GitProvider, GitRequest } from "#lib/server/nodes/git/types.ts";
 import { guardedFetch, type NetPolicy } from "#lib/server/security/network-guard.ts";
 import { requireSecret } from "#lib/server/security/secrets.ts";
 
-export type { GitRequest } from "#lib/server/nodes/git/common.ts";
+export type { GitRequest } from "#lib/server/nodes/git/types.ts";
 
 const PROVIDERS: Record<GitRequest["provider"], GitProvider> = { github, gitlab, phabricator };
 

@@ -1,14 +1,5 @@
-import {
-  issueNumber,
-  json,
-  need,
-  needSomeChange,
-  out,
-  type GitProvider,
-  type GitRun,
-  type GitRequest,
-  type Send,
-} from "#lib/server/nodes/git/common.ts";
+import { issueNumber, json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts";
+import type { GitProvider, GitRun, GitRequest, Send } from "#lib/server/nodes/git/types.ts";
 
 /** A merge request in the node's output, with the same fields as a GitHub pull request. */
 function mergeRequest(data: Record<string, unknown>) {

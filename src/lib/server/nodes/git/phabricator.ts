@@ -2,16 +2,8 @@
 // for pull requests and tasks in Maniphest for issues. A revision is made from a raw diff rather than a
 // branch, and "Read a file" isn't offered here.
 import { hideValue } from "#lib/server/http-reply.ts";
-import {
-  json,
-  need,
-  needSomeChange,
-  out,
-  type GitProvider,
-  type GitRun,
-  type GitRequest,
-  type Send,
-} from "#lib/server/nodes/git/common.ts";
+import { json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts";
+import type { GitProvider, GitRun, GitRequest, Send } from "#lib/server/nodes/git/types.ts";
 
 /** A task or revision as T12 / D34. A bare number counts as `defaultPrefix`. */
 export function objectName(value: string, defaultPrefix: "T" | "D" | null, what: string): string {

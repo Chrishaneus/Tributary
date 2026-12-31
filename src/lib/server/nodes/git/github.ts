@@ -1,12 +1,5 @@
-import {
-  issueNumber,
-  json,
-  need,
-  needSomeChange,
-  out,
-  type GitProvider,
-  type GitRun,
-} from "#lib/server/nodes/git/common.ts";
+import { issueNumber, json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts";
+import type { GitProvider, GitRun } from "#lib/server/nodes/git/types.ts";
 
 /** A pull request in the node's output. */
 function pullRequest(data: Record<string, unknown>) {
