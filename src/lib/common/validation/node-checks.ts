@@ -185,7 +185,17 @@ function checkItemPlaceholders(node: WorkflowNode, at: Report): void {
   }
 }
 
-function checkReferences(node: WorkflowNode, workflow: NodesAndEdges, ids: Set<string>, at: Report): void {
+function checkReferences({
+  node,
+  workflow,
+  ids,
+  at,
+}: {
+  node: WorkflowNode;
+  workflow: NodesAndEdges;
+  ids: Set<string>;
+  at: Report;
+}): void {
   // Placeholders must point at nodes that run earlier.
   const upstream = upstreamOf(workflow, node.id);
   // {{inputs.<name>}} must name a node connected straight into this one, by its name or id.
@@ -227,7 +237,17 @@ function checkReferences(node: WorkflowNode, workflow: NodesAndEdges, ids: Set<s
  * Checks that apply to every node: its connections, retry and timeout settings, and the placeholders in its
  * text fields. `ids` holds every node id in the workflow.
  */
-export function checkNodeWiring(node: WorkflowNode, workflow: NodesAndEdges, ids: Set<string>, at: Report): void {
+export function checkNodeWiring({
+  node,
+  workflow,
+  ids,
+  at,
+}: {
+  node: WorkflowNode;
+  workflow: NodesAndEdges;
+  ids: Set<string>;
+  at: Report;
+}): void {
   checkRetries(node, at);
   checkConnections(node, workflow, at);
   checkItemPlaceholders(node, at);
@@ -237,7 +257,7 @@ export function checkNodeWiring(node: WorkflowNode, workflow: NodesAndEdges, ids
     at("error", "{{secret.…}} only works in HTTP request nodes.");
   }
 
-  checkReferences(node, workflow, ids, at);
+  checkReferences({ node, workflow, ids, at });
 }
 
 /** What to enter when a Git action needs a number and has none. */
@@ -1056,12 +1076,17 @@ function checkSwitch(config: SwitchConfig, at: Report): void {
   }
 }
 
-function checkCondition(
-  node: WorkflowNode,
-  config: FilterConfig | ConditionConfig,
-  workflow: NodesAndEdges,
-  at: Report,
-): void {
+function checkCondition({
+  node,
+  config,
+  workflow,
+  at,
+}: {
+  node: WorkflowNode;
+  config: FilterConfig | ConditionConfig;
+  workflow: NodesAndEdges;
+  at: Report;
+}): void {
   if (config.mode === "regex") {
     try {
       new RegExp(config.value);
@@ -1168,6 +1193,6 @@ export function checkNodeSettings(node: WorkflowNode, workflow: NodesAndEdges, a
       return checkSwitch(data.config, at);
     case "filter":
     case "condition":
-      return checkCondition(node, data.config, workflow, at);
+      return checkCondition({ node, config: data.config, workflow, at });
   }
 }

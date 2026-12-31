@@ -34,7 +34,7 @@ function tryInstead(id: string, models: ModelOption[]): string {
 }
 
 /** Problems with a model someone chose (a node's own, or the workflow's default). */
-function checkChoice(id: string, list: ModelList, at: At, what: string) {
+function checkChoice({ id, list, at, what }: { id: string; list: ModelList; at: At; what: string }) {
   const { models, source } = list;
   const info = models.find((m) => m.id === id);
   // The built-in list is short; only the Models API's list is complete enough to call a model unknown.
@@ -109,12 +109,12 @@ export function checkModels(
   // The workflow's default model is a Claude model; it's checked against the default provider's list only
   // when that provider runs Claude.
   if (workflowDefault && (!defaultProvider || defaultProvider.claude)) {
-    checkChoice(
-      workflowDefault,
-      options.models,
-      (severity, message) => issues.push({ severity, message }),
-      "The default model",
-    );
+    checkChoice({
+      id: workflowDefault,
+      list: options.models,
+      at: (severity, message) => issues.push({ severity, message }),
+      what: "The default model",
+    });
   }
 
   for (const node of workflow.nodes) {
@@ -154,7 +154,7 @@ export function checkModels(
     }
 
     // A node on the default model is covered by the default's own check.
-    if (list && (own || !claude)) checkChoice(effective, list, at, "The model");
+    if (list && (own || !claude)) checkChoice({ id: effective, list, at, what: "The model" });
     const info = list?.models.find((m) => m.id === effective);
     if (info) checkSettings(node, info, at);
 
@@ -163,7 +163,7 @@ export function checkModels(
       if (fallback === effective) {
         at("warning", "The fallback model is the same as the model, so it won't help.");
       } else if (list) {
-        checkChoice(fallback, list, at, "The fallback model");
+        checkChoice({ id: fallback, list, at, what: "The fallback model" });
       }
     }
   }
