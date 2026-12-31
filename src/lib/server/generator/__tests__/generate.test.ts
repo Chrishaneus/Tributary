@@ -212,7 +212,11 @@ describe("generating a workflow", () => {
     expect(result).toMatchObject({ kind: "workflow", problems: [] });
     expect(asked).toEqual([]);
 
-    const explained = await explainWorkflow(good.workflow as unknown as Workflow, {}, signal());
+    const explained = await explainWorkflow({
+      workflow: good.workflow as unknown as Workflow,
+      options: {},
+      signal: signal(),
+    });
     expect(explained.text).toBe("Mock: this workflow runs Read the feed, then Post to Slack, then done.");
   });
 });

@@ -350,13 +350,19 @@ function mockReply(request: GenerateRequest): string {
 }
 
 /** Asks the model once, passing its text on as it arrives; returns its reply text and usage. */
-async function ask(
-  request: GenerateRequest,
-  prompt: string,
-  system: string,
-  signal: AbortSignal,
-  onText: (delta: string) => void = () => {},
-): Promise<TextResult> {
+async function ask({
+  request,
+  prompt,
+  system,
+  signal,
+  onText = () => {},
+}: {
+  request: GenerateRequest;
+  prompt: string;
+  system: string;
+  signal: AbortSignal;
+  onText?: (delta: string) => void;
+}): Promise<TextResult> {
   if (MOCK_CLAUDE) {
     const text = request.description === "explain" ? prompt : mockReply(request);
     for (let i = 0; i < text.length; i += 80) onText(text.slice(i, i + 80));
@@ -419,7 +425,7 @@ export async function generateWorkflow(
           : `Asking the model to fix ${last.problems.length} problem${last.problems.length === 1 ? "" : "s"} (round ${attempt - 1} of ${MAX_FIXES})…`,
     });
 
-    const answer = await ask(request, prompt, system, signal, (text) => onEvent({ type: "text", text }));
+    const answer = await ask({ request, prompt, system, signal, onText: (text) => onEvent({ type: "text", text }) });
     meta = addUsage(meta, answer.meta);
 
     let reply: unknown;
@@ -466,15 +472,20 @@ export async function generateWorkflow(
 }
 
 /** A plain-language summary of what a workflow does, from the model. */
-export async function explainWorkflow(
-  workflow: Workflow,
+export async function explainWorkflow({
+  workflow,
+  options,
+  signal,
+  onText = () => {},
+}: {
+  workflow: Workflow;
   options: {
     provider?: string;
     model?: string;
-  },
-  signal: AbortSignal,
-  onText: (delta: string) => void = () => {},
-): Promise<TextResult> {
+  };
+  signal: AbortSignal;
+  onText?: (delta: string) => void;
+}): Promise<TextResult> {
   const kinds = [...new Set(workflow.nodes.map((n) => n.data.kind))];
 
   if (MOCK_CLAUDE) {
@@ -492,7 +503,7 @@ export async function explainWorkflow(
   ].join("\n");
 
   const prompt = `<workflow>\n${JSON.stringify(forModel(workflow))}\n</workflow>`;
-  const answer = await ask({ description: "explain", ...options }, prompt, system, signal, onText);
+  const answer = await ask({ request: { description: "explain", ...options }, prompt, system, signal, onText });
   return { text: answer.text.trim(), meta: answer.meta };
 }
 

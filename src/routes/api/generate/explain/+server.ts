@@ -20,12 +20,12 @@ export const POST: RequestHandler = async ({ request }) => {
   };
   if (wantsStream(request)) {
     return streamed(request, (signal, emit) =>
-      explainWorkflow(workflow, options, signal, (text) => emit({ type: "text", text })),
+      explainWorkflow({ workflow, options, signal, onText: (text) => emit({ type: "text", text }) }),
     );
   }
 
   try {
-    const { text, meta } = await explainWorkflow(workflow, options, request.signal);
+    const { text, meta } = await explainWorkflow({ workflow, options, signal: request.signal });
     return json({ text, meta });
   } catch (err) {
     return json({ message: hideSecrets(describeClaudeError(err)) }, { status: 502 });
