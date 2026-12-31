@@ -20,8 +20,8 @@ export const GET: RequestHandler = async ({ request }) => {
   };
   try {
     const servers = await Promise.all(
-      (await readServerSettings()).map(async (s) =>
-        s.type === "http" ? { ...s, signedIn: await isSignedIn(s.name, s) } : s,
+      (await readServerSettings()).map(async (server) =>
+        server.type === "http" ? { ...server, signedIn: await isSignedIn(server.name, server) } : server,
       ),
     );
     return json({ ...about, servers });

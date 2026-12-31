@@ -134,8 +134,8 @@
 
   // The checks need the models of each provider a node uses.
   $effect(() => {
-    for (const n of workflow.nodes) {
-      const provider = (n.data.config as { provider?: unknown }).provider;
+    for (const node of workflow.nodes) {
+      const provider = (node.data.config as { provider?: unknown }).provider;
       if (typeof provider === "string" && provider.trim()) void loadModels(provider);
     }
   });
@@ -441,11 +441,11 @@
     showSelected();
   }
 
-  function onDrop(e: DragEvent) {
-    e.preventDefault();
-    const kind = e.dataTransfer?.getData(DRAG_MIME) as NodeKind | undefined;
+  function onDrop(event: DragEvent) {
+    event.preventDefault();
+    const kind = event.dataTransfer?.getData(DRAG_MIME) as NodeKind | undefined;
     if (!kind || !(kind in NODE_META)) return;
-    addNode(kind, flow.screenToFlowPosition({ x: e.clientX - 100, y: e.clientY - 30 }));
+    addNode(kind, flow.screenToFlowPosition({ x: event.clientX - 100, y: event.clientY - 30 }));
   }
 
   function run() {

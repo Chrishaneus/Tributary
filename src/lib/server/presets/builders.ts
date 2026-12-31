@@ -29,4 +29,4 @@ export function edge(source: string, target: string, sourceHandle?: "true" | "fa
   return { id: `${source}-${sourceHandle ?? "out"}-${target}`, source, target, sourceHandle: sourceHandle ?? null };
 }
 
-export const X = 280; // horizontal spacing between columns
+export const COLUMN_WIDTH = 280; // horizontal spacing between columns

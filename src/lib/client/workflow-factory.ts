@@ -31,11 +31,11 @@ export function withDefaultSettings<
     };
   },
 >(nodes: N[]): N[] {
-  return nodes.map((n) => {
-    const defaults = NODE_DEFAULTS[n.data.kind as NodeKind];
-    if (!defaults) return n;
-    const config = { ...structuredClone(defaults.config), ...(n.data.config as object) };
-    return { ...n, data: { ...n.data, config } };
+  return nodes.map((node) => {
+    const defaults = NODE_DEFAULTS[node.data.kind as NodeKind];
+    if (!defaults) return node;
+    const config = { ...structuredClone(defaults.config), ...(node.data.config as object) };
+    return { ...node, data: { ...node.data, config } };
   });
 }
 
@@ -123,18 +123,18 @@ export function pasteClip(clip: Clip, offset: number): Clip {
     ) as FlowNode["data"];
 
   return {
-    nodes: clip.nodes.map((n) => ({
-      ...n,
-      id: newIds.get(n.id)!,
-      position: { x: n.position.x + offset, y: n.position.y + offset },
-      data: renameRefs(n.data),
+    nodes: clip.nodes.map((node) => ({
+      ...node,
+      id: newIds.get(node.id)!,
+      position: { x: node.position.x + offset, y: node.position.y + offset },
+      data: renameRefs(node.data),
       selected: true,
     })),
-    edges: clip.edges.map((e) => ({
-      ...e,
+    edges: clip.edges.map((edge) => ({
+      ...edge,
       id: `e-${shortId()}`,
-      source: newIds.get(e.source)!,
-      target: newIds.get(e.target)!,
+      source: newIds.get(edge.source)!,
+      target: newIds.get(edge.target)!,
     })),
   };
 }

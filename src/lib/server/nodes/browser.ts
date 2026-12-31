@@ -69,14 +69,14 @@ async function openPage({
 }
 
 /** What the request asks for, from the open page. */
-async function readPage(page: Page, r: BrowserRequest): Promise<string> {
-  switch (r.action) {
+async function readPage(page: Page, request: BrowserRequest): Promise<string> {
+  switch (request.action) {
     case "text":
       return await page.locator("body").innerText();
     case "html":
       return await page.content();
     case "selector":
-      return JSON.stringify(await page.locator(r.selector.trim()).allInnerTexts(), null, 2);
+      return JSON.stringify(await page.locator(request.selector.trim()).allInnerTexts(), null, 2);
     case "links":
       return JSON.stringify(
         await page.$$eval("a[href]", (links) =>

@@ -89,10 +89,10 @@
           aria-label="Node name"
           value={data.label}
           use:focusAndSelect
-          onkeydown={(e) => {
-            e.stopPropagation();
-            if (e.key === "Enter") finishRename(e.currentTarget, true);
-            if (e.key === "Escape") finishRename(e.currentTarget, false);
+          onkeydown={(event) => {
+            event.stopPropagation();
+            if (event.key === "Enter") finishRename(event.currentTarget, true);
+            if (event.key === "Escape") finishRename(event.currentTarget, false);
           }}
           onblur={(e) => finishRename(e.currentTarget, true)}
         />

@@ -17,15 +17,15 @@ export function need(value: string, what: string): string {
 }
 
 /** Checks an issue or pull request number. */
-export const issueNumber = (n: string) => {
-  const value = need(n, "the issue or pull request number");
+export const issueNumber = (number: string) => {
+  const value = need(number, "the issue or pull request number");
   if (!/^\d+$/.test(value)) throw new Error(`"${value}" isn't an issue or pull request number.`);
   return value;
 };
 
 /** Throws when an update would change nothing. */
-export function needSomeChange(r: GitRequest) {
-  if (!r.title.trim() && !r.body.trim() && !r.targetBranch.trim() && !r.state) {
+export function needSomeChange(request: GitRequest) {
+  if (!request.title.trim() && !request.body.trim() && !request.targetBranch.trim() && !request.state) {
     throw new Error("Enter at least one change: a new title, description, target branch, or close or reopen.");
   }
 }

@@ -78,15 +78,15 @@ async function send({
 
 /** projects/<project>/topics/<name>, taking the project from the key when only a name is given. */
 function topicPath(topic: string, key: ServiceAccountKey): string {
-  const t = topic.trim();
-  if (t.startsWith("projects/")) return t;
+  const trimmed = topic.trim();
+  if (trimmed.startsWith("projects/")) return trimmed;
   if (!key.project_id) throw new Error("Give the topic as projects/<project>/topics/<name>: the key names no project.");
-  return `projects/${key.project_id}/topics/${t}`;
+  return `projects/${key.project_id}/topics/${trimmed}`;
 }
 
 /** One Google Cloud node's run: its settings, with `object`, `content` and `url` filled in, and its key. */
 interface GcpRun {
-  c: GcpConfig;
+  config: GcpConfig;
   key: ServiceAccountKey;
   object: string;
   content: string;
@@ -105,14 +105,14 @@ const accessToken = ({ key, signal, policy }: GcpRun) =>
   googleToken({ key, want: { scope: CLOUD_PLATFORM_SCOPE }, signal, policy });
 
 async function getObject(run: GcpRun): Promise<TextResult> {
-  const { c, object, signal, policy } = run;
-  const url = `${base(c, STORAGE)}/storage/v1/b/${bucketName(c)}/o/${encodeURIComponent(object)}?alt=media`;
+  const { config, object, signal, policy } = run;
+  const url = `${base(config, STORAGE)}/storage/v1/b/${bucketName(config)}/o/${encodeURIComponent(object)}?alt=media`;
   const response = await send({ url, init: { method: "GET" }, token: await accessToken(run), signal, policy });
-  const text = await readLimited(response, `gs://${c.bucket}/${object}`);
+  const text = await readLimited(response, `gs://${config.bucket}/${object}`);
   return {
     text,
     meta: {
-      bucket: c.bucket,
+      bucket: config.bucket,
       object,
       bytes: Buffer.byteLength(text),
       contentType: response.headers.get("content-type"),
@@ -121,11 +121,11 @@ async function getObject(run: GcpRun): Promise<TextResult> {
 }
 
 async function putObject(run: GcpRun): Promise<TextResult> {
-  const { c, object, content, input, signal, policy } = run;
+  const { config, object, content, input, signal, policy } = run;
   const bytes = checkSize(content);
   const params = new URLSearchParams({ uploadType: "media", name: object });
   const response = await send({
-    url: `${base(c, STORAGE)}/upload/storage/v1/b/${bucketName(c)}/o?${params}`,
+    url: `${base(config, STORAGE)}/upload/storage/v1/b/${bucketName(config)}/o?${params}`,
     init: { method: "POST", headers: { "content-type": contentTypeFor(content) }, body: content },
     token: await accessToken(run),
     signal,
@@ -134,16 +134,16 @@ async function putObject(run: GcpRun): Promise<TextResult> {
 
   const data = (await response.json()) as { generation?: string };
   // Like the File node, writing passes the input on.
-  return { text: input, meta: { bucket: c.bucket, object, bytes, generation: data.generation } };
+  return { text: input, meta: { bucket: config.bucket, object, bytes, generation: data.generation } };
 }
 
 /** Lists one "folder": objects directly under the prefix, and the folders below it. */
 async function listObjects(run: GcpRun): Promise<TextResult> {
-  const { c, object, signal, policy } = run;
+  const { config, object, signal, policy } = run;
   const prefix = folderPrefix(object);
   const params = new URLSearchParams({ prefix, delimiter: "/", maxResults: String(MAX_LIST) });
   const response = await send({
-    url: `${base(c, STORAGE)}/storage/v1/b/${bucketName(c)}/o?${params}`,
+    url: `${base(config, STORAGE)}/storage/v1/b/${bucketName(config)}/o?${params}`,
     init: { method: "GET" },
     token: await accessToken(run),
     signal,
@@ -160,8 +160,8 @@ async function listObjects(run: GcpRun): Promise<TextResult> {
     nextPageToken?: string;
   };
 
-  const folders = (data.prefixes ?? []).map((p): ListEntry => ({
-    name: p.slice(prefix.length),
+  const folders = (data.prefixes ?? []).map((folder): ListEntry => ({
+    name: folder.slice(prefix.length),
     type: "folder",
     size: null,
     modified: null,
@@ -179,14 +179,14 @@ async function listObjects(run: GcpRun): Promise<TextResult> {
   const items = sortEntries([...folders, ...files]);
   return {
     text: JSON.stringify(items, null, 2),
-    meta: { bucket: c.bucket, prefix, entries: items.length, truncated: Boolean(data.nextPageToken) },
+    meta: { bucket: config.bucket, prefix, entries: items.length, truncated: Boolean(data.nextPageToken) },
   };
 }
 
 async function callService(run: GcpRun): Promise<TextResult> {
-  const { c, key, content, signal, policy } = run;
+  const { config, key, content, signal, policy } = run;
   const url = new URL(run.url.trim());
-  if (url.protocol !== "https:" && !c.endpoint.trim()) {
+  if (url.protocol !== "https:" && !config.endpoint.trim()) {
     throw new Error("The service's URL must start with https://.");
   }
 
@@ -195,7 +195,7 @@ async function callService(run: GcpRun): Promise<TextResult> {
   const response = await send({
     url: url.toString(),
     init:
-      c.method === "GET"
+      config.method === "GET"
         ? { method: "GET" }
         : { method: "POST", headers: { "content-type": contentTypeFor(content) }, body: content },
     token: idToken,
@@ -211,13 +211,13 @@ async function callService(run: GcpRun): Promise<TextResult> {
 }
 
 async function publish(run: GcpRun): Promise<TextResult> {
-  const { c, key, content, input, signal, policy } = run;
+  const { config, key, content, input, signal, policy } = run;
   if (!content) throw new Error("The message is empty.");
 
   checkSize(content);
-  const topic = topicPath(c.topic, key);
+  const topic = topicPath(config.topic, key);
   const response = await send({
-    url: `${base(c, PUBSUB)}/v1/${topic}:publish`,
+    url: `${base(config, PUBSUB)}/v1/${topic}:publish`,
     init: {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -252,7 +252,7 @@ export async function runGcp({
   policy: NetPolicy;
 }): Promise<TextResult> {
   const key = parseServiceAccountKey(secretValue(config.keySecret), config.keySecret.trim());
-  const run: GcpRun = { c: config, key, ...filled, input, signal, policy };
+  const run: GcpRun = { config, key, ...filled, input, signal, policy };
   switch (config.action) {
     case "gcs-get":
       return getObject(run);

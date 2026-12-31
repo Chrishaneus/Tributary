@@ -12,15 +12,15 @@ const valueOf = (item: unknown, field: string) => (field.trim() ? getPath(item, 
 function toNumber(value: unknown): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   if (typeof value !== "string" || !value.trim()) return null;
-  const n = Number(value.replace(/,/g, "").trim());
-  return Number.isFinite(n) ? n : null;
+  const number = Number(value.replace(/,/g, "").trim());
+  return Number.isFinite(number) ? number : null;
 }
 
 /** A timestamp from a value, or null when it isn't a date. */
 function toTime(value: unknown): number | null {
   if (typeof value !== "string" && typeof value !== "number") return null;
-  const t = new Date(value).getTime();
-  return Number.isFinite(t) ? t : null;
+  const time = new Date(value).getTime();
+  return Number.isFinite(time) ? time : null;
 }
 
 /** Sorts a list by its items or a field. Items without the field go last; equal items keep their order. */
@@ -34,11 +34,11 @@ export function sortItems(config: SortConfig, input: string): NodeResult {
     compareAs = present.every((v) => toNumber(v) !== null) ? "number" : "text";
   }
 
-  const key = (v: unknown): number | string | null => {
-    if (v === undefined || v === null) return null;
-    if (compareAs === "number") return toNumber(v);
-    if (compareAs === "date") return toTime(v);
-    return typeof v === "string" ? v : JSON.stringify(v);
+  const key = (value: unknown): number | string | null => {
+    if (value === undefined || value === null) return null;
+    if (compareAs === "number") return toNumber(value);
+    if (compareAs === "date") return toTime(value);
+    return typeof value === "string" ? value : JSON.stringify(value);
   };
 
   const keys = values.map(key);
@@ -46,15 +46,15 @@ export function sortItems(config: SortConfig, input: string): NodeResult {
   const direction = config.order === "desc" ? -1 : 1;
 
   const order = items.map((_, i) => i);
-  order.sort((a, b) => {
-    const [x, y] = [keys[a], keys[b]];
+  order.sort((first, second) => {
+    const [x, y] = [keys[first], keys[second]];
     if (x === null && y === null) return 0;
     // Missing values last.
     if (x === null) return 1;
     if (y === null) return -1;
 
-    const c = typeof x === "number" && typeof y === "number" ? x - y : text.compare(String(x), String(y));
-    return c * direction;
+    const difference = typeof x === "number" && typeof y === "number" ? x - y : text.compare(String(x), String(y));
+    return difference * direction;
   });
 
   return { output: listOutput(order.map((i) => items[i])), meta: { items: items.length, comparedAs: compareAs } };
@@ -77,7 +77,7 @@ function aggregate(operation: AggregateConfig["operation"], values: unknown[]): 
 
   if (operation === "distinct") {
     const seen = new Map<string, unknown>();
-    for (const v of values) if (v !== undefined) seen.set(JSON.stringify(v), v);
+    for (const value of values) if (value !== undefined) seen.set(JSON.stringify(value), value);
     return [...seen.values()];
   }
 

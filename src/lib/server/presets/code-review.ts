@@ -1,5 +1,5 @@
 import type { Preset } from "#lib/common/types.ts";
-import { node, edge, X } from "#lib/server/presets/builders.ts";
+import { node, edge, COLUMN_WIDTH } from "#lib/server/presets/builders.ts";
 
 export const codeReview: Preset = {
   id: "preset-code-review",
@@ -21,7 +21,7 @@ export const codeReview: Preset = {
     node({
       id: "review",
       kind: "claude",
-      x: X,
+      x: COLUMN_WIDTH,
       y: 0,
       label: "Review",
       config: {
@@ -34,7 +34,7 @@ export const codeReview: Preset = {
     node({
       id: "fix",
       kind: "claude",
-      x: X * 2,
+      x: COLUMN_WIDTH * 2,
       y: 0,
       label: "Suggest fix",
       config: {
@@ -43,8 +43,22 @@ export const codeReview: Preset = {
         effort: "medium",
       },
     }),
-    node({ id: "out-review", kind: "output", x: X * 2, y: 180, label: "Review", config: { label: "Review" } }),
-    node({ id: "out-fix", kind: "output", x: X * 3, y: 0, label: "Fixed code", config: { label: "Fixed code" } }),
+    node({
+      id: "out-review",
+      kind: "output",
+      x: COLUMN_WIDTH * 2,
+      y: 180,
+      label: "Review",
+      config: { label: "Review" },
+    }),
+    node({
+      id: "out-fix",
+      kind: "output",
+      x: COLUMN_WIDTH * 3,
+      y: 0,
+      label: "Fixed code",
+      config: { label: "Fixed code" },
+    }),
   ],
   edges: [edge("trigger", "review"), edge("review", "fix"), edge("review", "out-review"), edge("fix", "out-fix")],
 };

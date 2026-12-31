@@ -80,7 +80,7 @@ describe("Email node", () => {
 
   it("passes its input on in a workflow", async () => {
     useServer();
-    const r = recorder();
+    const recorded = recorder();
     const workflow = makeWorkflow(
       [
         node("t", "trigger"),
@@ -90,8 +90,13 @@ describe("Email node", () => {
       [edge("t", "e"), edge("e", "o")],
     );
 
-    await runWorkflow({ workflow, triggerInput: "invoice 7", report: r.emit, signal: new AbortController().signal });
-    expect(r.end().outputs.o).toBe("invoice 7");
+    await runWorkflow({
+      workflow,
+      triggerInput: "invoice 7",
+      report: recorded.emit,
+      signal: new AbortController().signal,
+    });
+    expect(recorded.end().outputs.o).toBe("invoice 7");
     expect(received[0].data).toContain("Subject: Re: invoice 7");
   });
 

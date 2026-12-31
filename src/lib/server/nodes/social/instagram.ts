@@ -25,8 +25,8 @@ export async function runInstagram({
   policy: NetPolicy;
 }): Promise<TextResult> {
   const page = await metaPage(config.account, config.page);
-  const ig = page.instagram;
-  if (!ig) throw new Error(`The Page ${page.name} has no linked Instagram business or creator account.`);
+  const instagram = page.instagram;
+  if (!instagram) throw new Error(`The Page ${page.name} has no linked Instagram business or creator account.`);
 
   const call = (url: string, init: Parameters<typeof accountCall>[0]["init"], what: string) =>
     accountCall({ token: page.accessToken, url, init, policy, signal, what });
@@ -37,14 +37,17 @@ export async function runInstagram({
 
     const params = new URLSearchParams({ fields: "id,text,username,timestamp", limit: String(config.limit) });
     const { data } = await call(`${GRAPH}/${encodeURIComponent(mediaId)}/comments?${params}`, {}, "Reading comments");
-    const comments = ((data.data as Record<string, unknown>[]) ?? []).map((m) => ({
-      id: m.id,
-      text: m.text,
-      username: m.username,
-      createdAt: m.timestamp,
+    const comments = ((data.data as Record<string, unknown>[]) ?? []).map((comment) => ({
+      id: comment.id,
+      text: comment.text,
+      username: comment.username,
+      createdAt: comment.timestamp,
     }));
 
-    return { text: JSON.stringify(comments, null, 2), meta: { account: `@${ig.username}`, comments: comments.length } };
+    return {
+      text: JSON.stringify(comments, null, 2),
+      meta: { account: `@${instagram.username}`, comments: comments.length },
+    };
   }
 
   const mediaUrl = filled.mediaUrl.trim();
@@ -54,7 +57,7 @@ export async function runInstagram({
 
   const caption = filled.caption;
   const { data: container } = await call(
-    `${GRAPH}/${ig.id}/media`,
+    `${GRAPH}/${instagram.id}/media`,
     {
       method: "POST",
       form:
@@ -87,7 +90,7 @@ export async function runInstagram({
   }
 
   const { data: published } = await call(
-    `${GRAPH}/${ig.id}/media_publish`,
+    `${GRAPH}/${instagram.id}/media_publish`,
     { method: "POST", form: { creation_id: creationId } },
     "Publishing on Instagram",
   );
@@ -95,6 +98,6 @@ export async function runInstagram({
   const { data: media } = await call(`${GRAPH}/${id}?fields=permalink`, {}, "Reading the new post");
   return {
     text: JSON.stringify({ id, url: media.permalink ?? null }, null, 2),
-    meta: { account: `@${ig.username}`, id },
+    meta: { account: `@${instagram.username}`, id },
   };
 }

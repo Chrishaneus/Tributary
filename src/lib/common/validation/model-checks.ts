@@ -54,10 +54,10 @@ function checkProviderSettings(node: WorkflowNode, provider: ProviderSummary, at
   const { data } = node;
   if (data.kind !== "claude" && data.kind !== "agent") return;
 
-  const c = data.config;
+  const config = data.config;
   const name = provider.label || provider.id;
-  if (c.webSearch && !provider.features.webSearch) at("error", `${name} doesn't offer web search.`);
-  if (c.webFetch && !provider.features.webFetch) at("error", `${name} doesn't offer web fetch.`);
+  if (config.webSearch && !provider.features.webSearch) at("error", `${name} doesn't offer web search.`);
+  if (config.webFetch && !provider.features.webFetch) at("error", `${name} doesn't offer web fetch.`);
 
   if (data.kind === "claude" && data.config.showThinking && !provider.features.thinking) {
     at("error", `${name} doesn't show summaries of the model's thinking.`);
@@ -69,12 +69,12 @@ function checkSettings(node: WorkflowNode, info: ModelOption, at: At) {
   const { data } = node;
   if (!hasModel(data)) return;
 
-  const c = data.config;
-  if (info.efforts && !info.efforts.includes(c.effort)) {
+  const config = data.config;
+  if (info.efforts && !info.efforts.includes(config.effort)) {
     at(
       "error",
       info.efforts.length
-        ? `${info.label} doesn't take the effort "${c.effort}"; choose ${info.efforts.join(", ")}.`
+        ? `${info.label} doesn't take the effort "${config.effort}"; choose ${info.efforts.join(", ")}.`
         : `${info.label} doesn't take an effort setting.`,
     );
   }

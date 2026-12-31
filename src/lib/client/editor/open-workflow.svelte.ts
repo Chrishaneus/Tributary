@@ -169,25 +169,25 @@ export class OpenWorkflow {
   }
 
   setErrorBranch(id: string, on: boolean) {
-    this.nodes = this.nodes.map((n) =>
-      n.id === id ? { ...n, data: { ...n.data, errorBranch: on || undefined } as WorkflowNodeData } : n,
+    this.nodes = this.nodes.map((node) =>
+      node.id === id ? { ...node, data: { ...node.data, errorBranch: on || undefined } as WorkflowNodeData } : node,
     );
   }
 
   /** Sets the model of the given nodes that have one: one change, so it's one undo step. */
   setModel(ids: Set<string>, model: string) {
-    this.nodes = this.nodes.map((n) =>
-      ids.has(n.id) && hasModel(n.data)
-        ? ({ ...n, data: { ...n.data, config: { ...n.data.config, model } } } as FlowNode)
-        : n,
+    this.nodes = this.nodes.map((node) =>
+      ids.has(node.id) && hasModel(node.data)
+        ? ({ ...node, data: { ...node.data, config: { ...node.data.config, model } } } as FlowNode)
+        : node,
     );
   }
 
   /** Swaps what two of a node's outputs lead to. */
-  swapOutputs(id: string, a: string, b: string) {
+  swapOutputs(id: string, first: string, second: string) {
     const swap = (handle: string | null | undefined) => {
-      if (handle === a) return b;
-      if (handle === b) return a;
+      if (handle === first) return second;
+      if (handle === second) return first;
       return handle;
     };
     this.edges = this.edges.map((e) => (e.source === id ? { ...e, sourceHandle: swap(e.sourceHandle) } : e));

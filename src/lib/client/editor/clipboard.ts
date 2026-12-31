@@ -36,7 +36,9 @@ export class NodeClipboard {
     const clip = pasteClip(this.#clip, 0);
     const left = Math.min(...clip.nodes.map((n) => n.position.x));
     const top = Math.min(...clip.nodes.map((n) => n.position.y));
-    for (const n of clip.nodes) n.position = { x: n.position.x - left + at.x, y: n.position.y - top + at.y };
+    for (const node of clip.nodes) {
+      node.position = { x: node.position.x - left + at.x, y: node.position.y - top + at.y };
+    }
 
     return clip;
   }

@@ -25,11 +25,11 @@ export async function resolveProvider(id: string): Promise<ProviderConfig> {
   return found;
 }
 
-export const summarize = (p: ProviderConfig): ProviderSummary => ({
-  ...p,
-  builtin: isBuiltinProvider(p.id),
-  claude: isClaudeKind(p.kind),
-  features: featuresOf(p.kind),
+export const summarize = (provider: ProviderConfig): ProviderSummary => ({
+  ...provider,
+  builtin: isBuiltinProvider(provider.id),
+  claude: isClaudeKind(provider.kind),
+  features: featuresOf(provider.kind),
 });
 
 /** Every provider, built-in ones first, with what each can do; and the default's id. */

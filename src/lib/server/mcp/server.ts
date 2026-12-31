@@ -90,7 +90,7 @@ export function workflowTools(workflows: Workflow[]): {
   return offered.map((workflow) => {
     const base = mcpToolName(workflow.name);
     let name = base;
-    for (let n = 2; taken.has(name); n++) name = `${base.slice(0, 60)}_${n}`;
+    for (let suffix = 2; taken.has(name); suffix++) name = `${base.slice(0, 60)}_${suffix}`;
     taken.add(name);
     return { name, workflow };
   });

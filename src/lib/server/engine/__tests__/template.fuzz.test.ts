@@ -48,8 +48,8 @@ const count = (haystack: string, needle: string) => haystack.split(needle).lengt
 describe("renderTemplate with random input", () => {
   it("never throws", () => {
     fc.assert(
-      fc.property(text, text, outputs, vars, (template, input, outs, v) => {
-        renderTemplate({ template, input, outputs: outs, vars: v });
+      fc.property(text, text, outputs, vars, (template, input, outs, itemVars) => {
+        renderTemplate({ template, input, outputs: outs, vars: itemVars });
       }),
     );
   });
@@ -67,12 +67,12 @@ describe("renderTemplate with random input", () => {
     // `$&` and friends must not be read as replacement patterns, and placeholders inside the values
     // must not be filled in a second time.
     fc.assert(
-      fc.property(text, outputs, vars, (input, outs, v) => {
+      fc.property(text, outputs, vars, (input, outs, itemVars) => {
         const rendered = renderTemplate({
           template: "<{{input}}|{{node.a}}|{{ node.b-2 }}>",
           input,
           outputs: outs,
-          vars: v,
+          vars: itemVars,
         });
         expect(rendered).toBe(`<${input}|${outs.get("a")}|${outs.get("b-2")}>`);
       }),
@@ -91,9 +91,9 @@ describe("renderTemplate with random input", () => {
 describe("renderTemplateWithSecrets with random input", () => {
   it("fills in a secret only where the template names it", () => {
     fc.assert(
-      fc.property(text, text, outputs, vars, (template, input, outs, v) => {
+      fc.property(text, text, outputs, vars, (template, input, outs, itemVars) => {
         fc.pre(!template.includes("NOT_SET"));
-        const rendered = renderTemplateWithSecrets({ template, input, outputs: outs, vars: v });
+        const rendered = renderTemplateWithSecrets({ template, input, outputs: outs, vars: itemVars });
         // Each secret in the result comes from a placeholder in the template itself. (Counting what the
         // template holds: the input and outputs hold no secret values, only placeholders.)
         const named = (template.match(/\{\{\s*secret\.FUZZ\s*\}\}/g) ?? []).length;

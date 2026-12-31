@@ -32,9 +32,9 @@ async function waitUntilChecked(path: string, send: Send): Promise<void> {
   }
 }
 
-async function getFile(r: GitRequest, project: string, send: Send): Promise<string> {
-  const path = encodeURIComponent(need(r.path, "the file path"));
-  const ref = encodeURIComponent(r.ref.trim() || "HEAD");
+async function getFile(request: GitRequest, project: string, send: Send): Promise<string> {
+  const path = encodeURIComponent(need(request.path, "the file path"));
+  const ref = encodeURIComponent(request.ref.trim() || "HEAD");
   return send({ method: "GET", path: `${project}/repository/files/${path}/raw?ref=${ref}` });
 }
 
@@ -51,8 +51,8 @@ async function listIssues(project: string, send: Send): Promise<string> {
   );
 }
 
-async function getMergeRequest(r: GitRequest, project: string, send: Send): Promise<string> {
-  const path = `${project}/merge_requests/${issueNumber(r.number)}/changes`;
+async function getMergeRequest(request: GitRequest, project: string, send: Send): Promise<string> {
+  const path = `${project}/merge_requests/${issueNumber(request.number)}/changes`;
   let data = json(await send({ method: "GET", path }));
   // GitLab works out a new merge request's diff in the background, and until it has (prepared_at
   // is set) the changes come back empty. Wait for it a little.
@@ -79,40 +79,42 @@ async function getMergeRequest(r: GitRequest, project: string, send: Send): Prom
   });
 }
 
-async function createIssue(r: GitRequest, project: string, send: Send): Promise<string> {
-  const body = { title: need(r.title, "a title"), description: r.body };
+async function createIssue(request: GitRequest, project: string, send: Send): Promise<string> {
+  const body = { title: need(request.title, "a title"), description: request.body };
   const data = json(await send({ method: "POST", path: `${project}/issues`, body }));
   return out({ number: data.iid, url: data.web_url });
 }
 
-async function commentOnIssue(r: GitRequest, project: string, send: Send): Promise<string> {
-  const body = { body: need(r.body, "the comment") };
-  const data = json(await send({ method: "POST", path: `${project}/issues/${issueNumber(r.number)}/notes`, body }));
+async function commentOnIssue(request: GitRequest, project: string, send: Send): Promise<string> {
+  const body = { body: need(request.body, "the comment") };
+  const data = json(
+    await send({ method: "POST", path: `${project}/issues/${issueNumber(request.number)}/notes`, body }),
+  );
   return out({ id: data.id });
 }
 
-async function commentOnMergeRequest(r: GitRequest, project: string, send: Send): Promise<string> {
+async function commentOnMergeRequest(request: GitRequest, project: string, send: Send): Promise<string> {
   // Merge requests have their own notes, apart from the issues'.
-  const path = `${project}/merge_requests/${issueNumber(r.number)}/notes`;
-  const data = json(await send({ method: "POST", path, body: { body: need(r.body, "the comment") } }));
+  const path = `${project}/merge_requests/${issueNumber(request.number)}/notes`;
+  const data = json(await send({ method: "POST", path, body: { body: need(request.body, "the comment") } }));
   return out({ id: data.id });
 }
 
-async function merge(r: GitRequest, project: string, send: Send): Promise<string> {
-  const n = issueNumber(r.number);
+async function merge(request: GitRequest, project: string, send: Send): Promise<string> {
+  const number = issueNumber(request.number);
 
   // How GitLab merges (merge commit, semi-linear or fast-forward) is a project setting.
-  if (r.mergeMethod === "rebase") {
+  if (request.mergeMethod === "rebase") {
     throw new Error(
       "GitLab can't rebase while merging; the project's merge method decides that. Pick merge or squash.",
     );
   }
 
-  const path = `${project}/merge_requests/${n}`;
+  const path = `${project}/merge_requests/${number}`;
   await waitUntilChecked(path, send);
 
-  const squash = r.mergeMethod === "squash";
-  const message = r.title.trim();
+  const squash = request.mergeMethod === "squash";
+  const message = request.title.trim();
   const body = {
     squash,
     ...(message ? { [squash ? "squash_commit_message" : "merge_commit_message"]: message } : {}),
@@ -125,57 +127,57 @@ async function merge(r: GitRequest, project: string, send: Send): Promise<string
   });
 }
 
-async function createMergeRequest(r: GitRequest, project: string, send: Send): Promise<string> {
-  const source = need(r.sourceBranch, "the branch with the changes");
-  const title = need(r.title, "a title");
+async function createMergeRequest(request: GitRequest, project: string, send: Send): Promise<string> {
+  const source = need(request.sourceBranch, "the branch with the changes");
+  const title = need(request.title, "a title");
   const target =
-    r.targetBranch.trim() || String(json(await send({ method: "GET", path: project })).default_branch ?? "");
+    request.targetBranch.trim() || String(json(await send({ method: "GET", path: project })).default_branch ?? "");
   const body = {
     source_branch: source,
     target_branch: target,
     // GitLab treats a merge request whose title starts with "Draft:" as a draft.
-    title: r.draft && !/^draft:/i.test(title) ? `Draft: ${title}` : title,
-    description: r.body,
+    title: request.draft && !/^draft:/i.test(title) ? `Draft: ${title}` : title,
+    description: request.body,
   };
 
   return out(mergeRequest(json(await send({ method: "POST", path: `${project}/merge_requests`, body }))));
 }
 
-async function updateMergeRequest(r: GitRequest, project: string, send: Send): Promise<string> {
-  const n = issueNumber(r.number);
-  needSomeChange(r);
+async function updateMergeRequest(request: GitRequest, project: string, send: Send): Promise<string> {
+  const number = issueNumber(request.number);
+  needSomeChange(request);
 
   const body = {
-    ...(r.title.trim() ? { title: r.title.trim() } : {}),
-    ...(r.body.trim() ? { description: r.body } : {}),
-    ...(r.targetBranch.trim() ? { target_branch: r.targetBranch.trim() } : {}),
-    ...(r.state ? { state_event: r.state } : {}),
+    ...(request.title.trim() ? { title: request.title.trim() } : {}),
+    ...(request.body.trim() ? { description: request.body } : {}),
+    ...(request.targetBranch.trim() ? { target_branch: request.targetBranch.trim() } : {}),
+    ...(request.state ? { state_event: request.state } : {}),
   };
 
-  return out(mergeRequest(json(await send({ method: "PUT", path: `${project}/merge_requests/${n}`, body }))));
+  return out(mergeRequest(json(await send({ method: "PUT", path: `${project}/merge_requests/${number}`, body }))));
 }
 
-async function run({ request: r, send }: GitRun): Promise<string> {
-  const project = `/projects/${encodeURIComponent(need(r.repo, "the project as group/name"))}`;
-  switch (r.action) {
+async function run({ request, send }: GitRun): Promise<string> {
+  const project = `/projects/${encodeURIComponent(need(request.repo, "the project as group/name"))}`;
+  switch (request.action) {
     case "get-file":
-      return getFile(r, project, send);
+      return getFile(request, project, send);
     case "list-issues":
       return listIssues(project, send);
     case "get-pr":
-      return getMergeRequest(r, project, send);
+      return getMergeRequest(request, project, send);
     case "create-issue":
-      return createIssue(r, project, send);
+      return createIssue(request, project, send);
     case "comment":
-      return commentOnIssue(r, project, send);
+      return commentOnIssue(request, project, send);
     case "comment-pr":
-      return commentOnMergeRequest(r, project, send);
+      return commentOnMergeRequest(request, project, send);
     case "merge-pr":
-      return merge(r, project, send);
+      return merge(request, project, send);
     case "create-pr":
-      return createMergeRequest(r, project, send);
+      return createMergeRequest(request, project, send);
     case "update-pr":
-      return updateMergeRequest(r, project, send);
+      return updateMergeRequest(request, project, send);
   }
 }
 

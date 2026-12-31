@@ -57,18 +57,20 @@ async function writeRaw(file: string, raw: Json): Promise<void> {
 /** The servers in the file as the settings page shows them, with key-like values hidden. */
 export async function readServerSettings(): Promise<McpServerSettings[]> {
   const servers = parseConfig(await readRaw(configPath()));
-  return Object.entries(servers).map(([name, s]) =>
-    s.type === "http"
+  return Object.entries(servers).map(([name, settings]) =>
+    settings.type === "http"
       ? {
           name,
           type: "http",
-          url: s.url,
-          headers: hide(s.headers, hideHeader),
-          ...(s.oauth
+          url: settings.url,
+          headers: hide(settings.headers, hideHeader),
+          ...(settings.oauth
             ? {
                 oauth: {
-                  ...s.oauth,
-                  ...(s.oauth.clientSecret && !usesSecret(s.oauth.clientSecret) ? { clientSecret: HIDDEN_VALUE } : {}),
+                  ...settings.oauth,
+                  ...(settings.oauth.clientSecret && !usesSecret(settings.oauth.clientSecret)
+                    ? { clientSecret: HIDDEN_VALUE }
+                    : {}),
                 },
               }
             : {}),
@@ -76,10 +78,10 @@ export async function readServerSettings(): Promise<McpServerSettings[]> {
       : {
           name,
           type: "stdio",
-          command: s.command,
-          args: s.args,
-          env: hide(s.env, hideEnv),
-          ...(s.cwd ? { cwd: s.cwd } : {}),
+          command: settings.command,
+          args: settings.args,
+          env: hide(settings.env, hideEnv),
+          ...(settings.cwd ? { cwd: settings.cwd } : {}),
         },
   );
 }
@@ -88,31 +90,31 @@ export async function readServerSettings(): Promise<McpServerSettings[]> {
 function restoreHidden(values: Record<string, string>, before: unknown, what: string): Record<string, string> {
   const old = isObject(before) ? before : {};
   return Object.fromEntries(
-    Object.entries(values).map(([k, v]) => {
-      if (v !== HIDDEN_VALUE) return [k, v];
-      if (typeof old[k] !== "string") throw new McpConfigError(`Type the value of the ${what} ${k} again.`);
-      return [k, old[k]];
+    Object.entries(values).map(([name, value]) => {
+      if (value !== HIDDEN_VALUE) return [name, value];
+      if (typeof old[name] !== "string") throw new McpConfigError(`Type the value of the ${what} ${name} again.`);
+      return [name, old[name]];
     }),
   );
 }
 
-const textMap = (v: unknown): v is Record<string, string> =>
-  isObject(v) && Object.values(v).every((x) => typeof x === "string");
+const textMap = (value: unknown): value is Record<string, string> =>
+  isObject(value) && Object.values(value).every((x) => typeof x === "string");
 
 /** The OAuth app the page sent; none when it has no client ID. */
-function checkOAuthApp(o: unknown): McpOAuthApp | undefined {
-  if (o === undefined) return undefined;
+function checkOAuthApp(app: unknown): McpOAuthApp | undefined {
+  if (app === undefined) return undefined;
 
   if (
-    !isObject(o) ||
-    !["clientId", "clientSecret", "scope"].every((k) => o[k] === undefined || typeof o[k] === "string")
+    !isObject(app) ||
+    !["clientId", "clientSecret", "scope"].every((k) => app[k] === undefined || typeof app[k] === "string")
   ) {
     throw new McpConfigError("The OAuth client ID, secret and scopes must be text.");
   }
 
-  const clientId = (o.clientId as string | undefined)?.trim() ?? "";
-  const clientSecret = (o.clientSecret as string | undefined)?.trim() ?? "";
-  const scope = (o.scope as string | undefined)?.trim() ?? "";
+  const clientId = (app.clientId as string | undefined)?.trim() ?? "";
+  const clientSecret = (app.clientSecret as string | undefined)?.trim() ?? "";
+  const scope = (app.scope as string | undefined)?.trim() ?? "";
   if (!clientId) {
     if (clientSecret || scope) {
       throw new McpConfigError("Enter the OAuth client ID that goes with the secret or scopes.");
@@ -124,42 +126,52 @@ function checkOAuthApp(o: unknown): McpOAuthApp | undefined {
 }
 
 /** Checks what the page sent, with messages that name the page's fields. */
-function checkSettings(s: unknown): McpServerSettings {
-  if (!isObject(s)) throw new McpConfigError("Send the server's settings.");
+function checkSettings(settings: unknown): McpServerSettings {
+  if (!isObject(settings)) throw new McpConfigError("Send the server's settings.");
 
-  if (typeof s.name !== "string" || !MCP_SERVER_NAME.test(s.name)) {
+  if (typeof settings.name !== "string" || !MCP_SERVER_NAME.test(settings.name)) {
     throw new McpConfigError("Give the server a name of up to 32 letters, digits, _ or -.");
   }
 
-  if (s.type === "stdio") {
-    if (typeof s.command !== "string" || !s.command.trim()) throw new McpConfigError("Enter the command to run.");
+  if (settings.type === "stdio") {
+    if (typeof settings.command !== "string" || !settings.command.trim()) {
+      throw new McpConfigError("Enter the command to run.");
+    }
 
-    if (!Array.isArray(s.args) || !s.args.every((a) => typeof a === "string")) {
+    if (!Array.isArray(settings.args) || !settings.args.every((a) => typeof a === "string")) {
       throw new McpConfigError("The arguments must be text.");
     }
 
-    if (!textMap(s.env)) throw new McpConfigError("The environment variables must be text.");
-    if (s.cwd !== undefined && typeof s.cwd !== "string") throw new McpConfigError("The folder must be text.");
+    if (!textMap(settings.env)) throw new McpConfigError("The environment variables must be text.");
+    if (settings.cwd !== undefined && typeof settings.cwd !== "string") {
+      throw new McpConfigError("The folder must be text.");
+    }
 
     return {
-      name: s.name,
+      name: settings.name,
       type: "stdio",
-      command: s.command.trim(),
-      args: s.args,
-      env: s.env,
-      ...(s.cwd?.trim() ? { cwd: s.cwd.trim() } : {}),
+      command: settings.command.trim(),
+      args: settings.args,
+      env: settings.env,
+      ...(settings.cwd?.trim() ? { cwd: settings.cwd.trim() } : {}),
     };
   }
 
-  if (s.type === "http") {
-    if (typeof s.url !== "string" || !/^https?:\/\/[^/\s]+/i.test(s.url.trim())) {
+  if (settings.type === "http") {
+    if (typeof settings.url !== "string" || !/^https?:\/\/[^/\s]+/i.test(settings.url.trim())) {
       throw new McpConfigError("Enter the server's address, starting with http:// or https://.");
     }
 
-    if (!textMap(s.headers)) throw new McpConfigError("The headers must be text.");
+    if (!textMap(settings.headers)) throw new McpConfigError("The headers must be text.");
 
-    const oauth = checkOAuthApp(s.oauth);
-    return { name: s.name, type: "http", url: s.url.trim(), headers: s.headers, ...(oauth ? { oauth } : {}) };
+    const oauth = checkOAuthApp(settings.oauth);
+    return {
+      name: settings.name,
+      type: "http",
+      url: settings.url.trim(),
+      headers: settings.headers,
+      ...(oauth ? { oauth } : {}),
+    };
   }
 
   throw new McpConfigError("Pick whether the server is local (a command) or remote (an address).");

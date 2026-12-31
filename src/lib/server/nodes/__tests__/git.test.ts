@@ -40,8 +40,8 @@ afterEach(() => {
 
 /** The JSON body of the n-th call. */
 const sentBody = (api: ReturnType<typeof fakeApi>, n: number) => JSON.parse(api.mock.calls[n][1]!.body as string);
-const sent = (api: ReturnType<typeof fakeApi>, n: number) =>
-  `${api.mock.calls[n][1]!.method} ${String(api.mock.calls[n][0])}`;
+const sent = (api: ReturnType<typeof fakeApi>, index: number) =>
+  `${api.mock.calls[index][1]!.method} ${String(api.mock.calls[index][0])}`;
 
 describe("Git node on GitHub", () => {
   it("reads a file as raw text from a branch", async () => {
@@ -342,14 +342,14 @@ describe("Git node on GitLab", () => {
   it("comments on a merge request through its own notes, apart from issues", async () => {
     process.env.SECRET_GH = "glpat";
     const api = fakeApi({ id: 31 }, { id: 32 });
-    const mr = await runGit(
+    const mergeRequest = await runGit(
       request({ provider: "gitlab", action: "comment-pr", number: "8", body: "Looks good", tokenSecret: "GH" }),
       signal(),
       open,
     );
     expect(sent(api, 0)).toBe("POST https://gitlab.com/api/v4/projects/octo%2Frepo/merge_requests/8/notes");
     expect(sentBody(api, 0)).toEqual({ body: "Looks good" });
-    expect(JSON.parse(mr.text)).toEqual({ id: 31 });
+    expect(JSON.parse(mergeRequest.text)).toEqual({ id: 31 });
     await runGit(
       request({ provider: "gitlab", action: "comment", number: "8", body: "On the issue", tokenSecret: "GH" }),
       signal(),
@@ -460,9 +460,13 @@ describe("Git node on Phabricator", () => {
     });
 
   /** The method and parameters of the n-th Conduit call. */
-  const conduitCall = (api: ReturnType<typeof fakeApi>, n: number) => {
-    const form = new URLSearchParams(api.mock.calls[n][1]!.body as string);
-    return { url: String(api.mock.calls[n][0]), params: JSON.parse(form.get("params")!), output: form.get("output") };
+  const conduitCall = (api: ReturnType<typeof fakeApi>, index: number) => {
+    const form = new URLSearchParams(api.mock.calls[index][1]!.body as string);
+    return {
+      url: String(api.mock.calls[index][0]),
+      params: JSON.parse(form.get("params")!),
+      output: form.get("output"),
+    };
   };
 
   const ok = (result: unknown) => ({ result, error_code: null, error_info: null });

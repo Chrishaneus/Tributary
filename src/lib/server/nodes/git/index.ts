@@ -16,9 +16,9 @@ const PROVIDERS: Record<GitRequest["provider"], GitProvider> = { github, gitlab,
  * The token, if one is set. Reading works without one on GitHub and GitLab (public repositories);
  * writing doesn't, and Phabricator always needs one.
  */
-function readToken(r: GitRequest): string {
-  const name = r.tokenSecret.trim();
-  const required = WRITES.has(r.action) || r.provider === "phabricator";
+function readToken(request: GitRequest): string {
+  const name = request.tokenSecret.trim();
+  const required = WRITES.has(request.action) || request.provider === "phabricator";
   if (!name) {
     if (required) throw new Error("Enter the token secret: this action needs a token.");
     return "";
@@ -33,11 +33,11 @@ function readToken(r: GitRequest): string {
 }
 
 /** The API base URL, without a trailing slash. Phabricator's is its server's address. */
-function apiBase(r: GitRequest, provider: GitProvider): string {
-  const base = (r.baseUrl.trim() || provider.defaultBaseUrl).replace(/\/+$/, "");
+function apiBase(request: GitRequest, provider: GitProvider): string {
+  const base = (request.baseUrl.trim() || provider.defaultBaseUrl).replace(/\/+$/, "");
   if (!base) throw new Error(`Enter the ${provider.name} server's address, such as https://phabricator.example.com.`);
   // People often paste Phabricator's API address; calls add /api/ themselves.
-  return r.provider === "phabricator" ? base.replace(/\/api$/, "") : base;
+  return request.provider === "phabricator" ? base.replace(/\/api$/, "") : base;
 }
 
 /** What to check after a failed call, as a sentence to add to its error, or nothing. */
@@ -55,10 +55,10 @@ function failureHint(status: number, action: GitRequest["action"]): string {
 }
 
 /** Runs a Git node: calls the GitHub, GitLab or Phabricator API and returns compact results. */
-export async function runGit(r: GitRequest, signal: AbortSignal, policy: NetPolicy): Promise<TextResult> {
-  const provider = PROVIDERS[r.provider];
-  const base = apiBase(r, provider);
-  const token = readToken(r);
+export async function runGit(request: GitRequest, signal: AbortSignal, policy: NetPolicy): Promise<TextResult> {
+  const provider = PROVIDERS[request.provider];
+  const base = apiBase(request, provider);
+  const token = readToken(request);
 
   const send = async (call: Call): Promise<string> => {
     const headers: Record<string, string> = {
@@ -79,13 +79,13 @@ export async function runGit(r: GitRequest, signal: AbortSignal, policy: NetPoli
     const response = await guardedFetch(base + call.path, { method: call.method, headers, body, signal }, policy);
     const text = await response.text();
     if (!response.ok) {
-      const hint = failureHint(response.status, r.action);
+      const hint = failureHint(response.status, request.action);
       throw new Error(`${provider.name} answered ${response.status}.${hint} ${hideValue(text, token).slice(0, 200)}`);
     }
 
     return text;
   };
 
-  const text = await provider.run({ request: r, send, token, base });
-  return { text, meta: { provider: r.provider, action: r.action } };
+  const text = await provider.run({ request, send, token, base });
+  return { text, meta: { provider: request.provider, action: request.action } };
 }

@@ -9,7 +9,7 @@
   /** Settings fields of Date and time nodes. */
   let {
     nodeId,
-    config: dt,
+    config,
     set,
   }: {
     nodeId: string;
@@ -25,7 +25,7 @@
     <Label for={inputId("source")}>Start from</Label>
     <Choice
       id={inputId("source")}
-      value={dt.source}
+      value={config.source}
       options={[
         { value: "now", label: "The current time" },
         { value: "input", label: "A date in the input" },
@@ -33,12 +33,12 @@
       onchange={(v) => set({ source: v })}
     />
   </div>
-  {#if dt.source === "input"}
+  {#if config.source === "input"}
     <TextField
       id={inputId("date-field")}
       label="JSON field (optional)"
       placeholder="published"
-      value={dt.field}
+      value={config.field}
       onchange={(v) => set({ field: v })}
     />
   {/if}
@@ -48,14 +48,14 @@
     id={inputId("shift")}
     label="Shift by"
     fieldStyle="flex: 0 0 90px"
-    value={dt.shiftAmount}
+    value={config.shiftAmount}
     onchange={(v) => set({ shiftAmount: v })}
   />
   <div class="field">
     <Label for={inputId("unit")}>Unit</Label>
     <Choice
       id={inputId("unit")}
-      value={dt.shiftUnit}
+      value={config.shiftUnit}
       options={(["minutes", "hours", "days", "weeks", "months"] as const).map((u) => ({ value: u, label: u }))}
       onchange={(v) => set({ shiftUnit: v })}
     />
@@ -65,7 +65,7 @@
   <Label for={inputId("format")}>Output</Label>
   <Choice
     id={inputId("format")}
-    value={dt.format}
+    value={config.format}
     options={[
       { value: "datetime", label: "Date and time (December 16, 2026 at 9:30 AM)" },
       { value: "date", label: "Date (December 16, 2026)" },
@@ -82,14 +82,14 @@
     id={inputId("zone")}
     label="Time zone"
     placeholder="server's (e.g. Europe/Oslo)"
-    value={dt.timeZone}
+    value={config.timeZone}
     onchange={(v) => set({ timeZone: v })}
   />
   <TextField
     id={inputId("locale")}
     label="Language"
     fieldStyle="flex: 0 0 100px"
-    value={dt.locale}
+    value={config.locale}
     onchange={(v) => set({ locale: v })}
   />
 </div>

@@ -31,14 +31,14 @@ describe("Slack node", () => {
     process.env.SECRET_SLACK_WEBHOOK_URL = HOOK;
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
 
-    const r = recorder();
+    const recorded = recorder();
     const workflow = makeWorkflow(
       [node("t", "trigger"), node("s", "slack", { text: "New: {{input}}" }), node("o", "output")],
       [edge("t", "s"), edge("s", "o")],
     );
-    await runWorkflow({ workflow, triggerInput: "ticket 42", report: r.emit, signal: signal() });
-    expect(r.end().outputs.o).toBe("ticket 42");
-    expect(r.events).toContainEqual(
+    await runWorkflow({ workflow, triggerInput: "ticket 42", report: recorded.emit, signal: signal() });
+    expect(recorded.end().outputs.o).toBe("ticket 42");
+    expect(recorded.events).toContainEqual(
       expect.objectContaining({ type: "node-end", nodeId: "s", meta: { sent: "New: ticket 42" } }),
     );
   });

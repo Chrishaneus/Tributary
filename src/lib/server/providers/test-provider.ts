@@ -12,9 +12,9 @@ const testModel = (p: ProviderConfig) => p.extraModels?.[0] ?? "claude-haiku-5-5
  * Tries a provider: lists its models where it has such a list (free), or else sends Claude a tiny request
  * (a few tokens, billed by the cloud). Returns a sentence saying what worked; throws saying what didn't.
  */
-export async function testProvider(p: ProviderConfig, signal = AbortSignal.timeout(30_000)): Promise<string> {
+export async function testProvider(provider: ProviderConfig, signal = AbortSignal.timeout(30_000)): Promise<string> {
   if (MOCK_CLAUDE) return "Mock mode: nothing was sent.";
-  switch (p.kind) {
+  switch (provider.kind) {
     case "anthropic": {
       const list = await listModels();
       if (list.source !== "api") {
@@ -28,11 +28,11 @@ export async function testProvider(p: ProviderConfig, signal = AbortSignal.timeo
     case "bedrock":
     case "vertex":
     case "foundry": {
-      const model = testModel(p);
-      const client = await claudeClient({ provider: p, model, signal, policy: netPolicy });
+      const model = testModel(provider);
+      const client = await claudeClient({ provider, model, signal, policy: netPolicy });
       const reply = await client.beta.messages.create(
         {
-          model: platformModelId(p.kind, model),
+          model: platformModelId(provider.kind, model),
           max_tokens: 64,
           messages: [{ role: "user", content: "Reply with OK." }],
         },
@@ -43,11 +43,11 @@ export async function testProvider(p: ProviderConfig, signal = AbortSignal.timeo
     }
     case "openai": {
       const { listOpenAIModels } = await import("#lib/server/providers/openai.ts");
-      return `Connected: ${(await listOpenAIModels(p, signal)).length} models on offer.`;
+      return `Connected: ${(await listOpenAIModels(provider, signal)).length} models on offer.`;
     }
     case "gemini": {
       const { listGeminiModels } = await import("#lib/server/providers/gemini.ts");
-      return `Connected: ${(await listGeminiModels(p, signal)).length} models on offer.`;
+      return `Connected: ${(await listGeminiModels(provider, signal)).length} models on offer.`;
     }
   }
 }

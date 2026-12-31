@@ -19,7 +19,7 @@ function checkErrors(data: Record<string, unknown>, what: string) {
 
 /** One Reddit node's run as a connected account. */
 interface RedditRun {
-  c: RedditConfig;
+  config: RedditConfig;
   filled: {
     title: string;
     text: string;
@@ -34,17 +34,17 @@ interface RedditRun {
 }
 
 /** The node's subreddit, without the r/ people often write before it. */
-function subredditName(c: RedditConfig): string {
-  const subreddit = c.subreddit.trim().replace(/^\/?r\//, "");
+function subredditName(config: RedditConfig): string {
+  const subreddit = config.subreddit.trim().replace(/^\/?r\//, "");
   if (!/^\w{2,21}$/.test(subreddit)) throw new Error("Enter the subreddit's name, such as webdev.");
   return subreddit;
 }
 
-async function readNewest({ c, token, headers, signal, policy }: RedditRun): Promise<TextResult> {
-  const subreddit = subredditName(c);
+async function readNewest({ config, token, headers, signal, policy }: RedditRun): Promise<TextResult> {
+  const subreddit = subredditName(config);
   const { data } = await accountCall({
     token,
-    url: `${API}/r/${subreddit}/new?limit=${c.limit}&raw_json=1`,
+    url: `${API}/r/${subreddit}/new?limit=${config.limit}&raw_json=1`,
     init: { headers },
     policy,
     signal,
@@ -52,15 +52,15 @@ async function readNewest({ c, token, headers, signal, policy }: RedditRun): Pro
   });
 
   const posts = ((data.data as { children?: { data: Record<string, unknown> }[] })?.children ?? []).map((child) => {
-    const p = child.data;
+    const post = child.data;
     return {
-      id: p.name,
-      title: p.title,
-      author: p.author,
-      text: p.selftext || "",
-      url: p.url,
-      permalink: `https://www.reddit.com${p.permalink}`,
-      createdAt: typeof p.created_utc === "number" ? new Date(p.created_utc * 1000).toISOString() : null,
+      id: post.name,
+      title: post.title,
+      author: post.author,
+      text: post.selftext || "",
+      url: post.url,
+      permalink: `https://www.reddit.com${post.permalink}`,
+      createdAt: typeof post.created_utc === "number" ? new Date(post.created_utc * 1000).toISOString() : null,
     };
   });
 
@@ -97,12 +97,12 @@ async function comment({ filled, account, token, headers, signal, policy }: Redd
   };
 }
 
-async function submitPost({ c, filled, account, token, headers, signal, policy }: RedditRun): Promise<TextResult> {
-  const subreddit = subredditName(c);
+async function submitPost({ config, filled, account, token, headers, signal, policy }: RedditRun): Promise<TextResult> {
+  const subreddit = subredditName(config);
   const title = filled.title.trim();
   if (!title) throw new Error("The post needs a title.");
 
-  if (c.kind === "link" && !/^https?:\/\/\S+$/.test(filled.url.trim())) {
+  if (config.kind === "link" && !/^https?:\/\/\S+$/.test(filled.url.trim())) {
     throw new Error("A link post needs an http(s) address.");
   }
 
@@ -114,9 +114,9 @@ async function submitPost({ c, filled, account, token, headers, signal, policy }
       headers,
       form: {
         sr: subreddit,
-        kind: c.kind,
+        kind: config.kind,
         title,
-        ...(c.kind === "link" ? { url: filled.url.trim() } : { text: filled.text }),
+        ...(config.kind === "link" ? { url: filled.url.trim() } : { text: filled.text }),
         api_type: "json",
       },
     },
@@ -152,7 +152,7 @@ export async function runReddit({
 }): Promise<TextResult> {
   const { account, token } = await accountFor({ key: config.account, provider: "reddit", policy, signal });
   const headers = { "user-agent": redditAgent(account.name) };
-  const run: RedditRun = { c: config, filled, account, token, headers, signal, policy };
+  const run: RedditRun = { config, filled, account, token, headers, signal, policy };
   switch (config.action) {
     case "new":
       return readNewest(run);

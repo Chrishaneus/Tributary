@@ -10,8 +10,11 @@ const API = "https://generativelanguage.googleapis.com/v1beta";
 const name = (p: ProviderConfig) => p.label || p.id;
 const modelPath = (model: string) => `models/${encodeURIComponent(model.replace(/^models\//, ""))}`;
 
-function headers(p: ProviderConfig): Record<string, string> {
-  return { "content-type": "application/json", "x-goog-api-key": requireSecret(p.apiKeySecret, "Gemini API key") };
+function headers(provider: ProviderConfig): Record<string, string> {
+  return {
+    "content-type": "application/json",
+    "x-goog-api-key": requireSecret(provider.apiKeySecret, "Gemini API key"),
+  };
 }
 
 interface Part {
@@ -26,17 +29,17 @@ interface Part {
 }
 
 function contentsFor(request: ChatRequest): unknown[] {
-  return request.messages.map((m) => {
-    if (m.role === "user") return { role: "user", parts: [{ text: m.text }] };
+  return request.messages.map((message) => {
+    if (message.role === "user") return { role: "user", parts: [{ text: message.text }] };
 
-    if (m.role === "assistant") {
+    if (message.role === "assistant") {
       // The model's parts go back exactly as they came, with their thought signatures.
       return (
-        m.raw ?? {
+        message.raw ?? {
           role: "model",
           parts: [
-            ...(m.text ? [{ text: m.text }] : []),
-            ...m.toolCalls.map((c) => ({ functionCall: { id: c.id, name: c.name, args: c.input } })),
+            ...(message.text ? [{ text: message.text }] : []),
+            ...message.toolCalls.map((c) => ({ functionCall: { id: c.id, name: c.name, args: c.input } })),
           ],
         }
       );
@@ -44,11 +47,11 @@ function contentsFor(request: ChatRequest): unknown[] {
 
     return {
       role: "user",
-      parts: m.results.map((r) => ({
+      parts: message.results.map((result) => ({
         functionResponse: {
-          ...(r.id.startsWith("gemini_") ? {} : { id: r.id }),
-          name: r.name,
-          response: r.isError ? { error: r.content } : { result: r.content },
+          ...(result.id.startsWith("gemini_") ? {} : { id: result.id }),
+          name: result.name,
+          response: result.isError ? { error: result.content } : { result: result.content },
         },
       })),
     };
@@ -96,10 +99,10 @@ function requestBody(request: ChatRequest) {
       ? {
           tools: [
             {
-              functionDeclarations: request.tools.map((t) => ({
-                name: t.name,
-                description: t.description,
-                parametersJsonSchema: t.schema,
+              functionDeclarations: request.tools.map((tool) => ({
+                name: tool.name,
+                description: tool.description,
+                parametersJsonSchema: tool.schema,
               })),
             },
           ],
@@ -163,11 +166,11 @@ async function readReply({
 
   const toolCalls: ChatToolCall[] = parts
     .filter((p) => p.functionCall)
-    .map((p, i) => ({
+    .map((part, i) => ({
       // Older models give no call id; the reply then matches by name.
-      id: p.functionCall!.id ?? `gemini_${i}`,
-      name: p.functionCall!.name,
-      input: p.functionCall!.args ?? {},
+      id: part.functionCall!.id ?? `gemini_${i}`,
+      name: part.functionCall!.name,
+      input: part.functionCall!.args ?? {},
     }));
 
   const stop = stopReason(finish, toolCalls.length > 0);

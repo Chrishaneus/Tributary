@@ -123,7 +123,8 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
 - Braces on everything except one-line guards, such as `if (!id) return null;`.
 - No nested ternaries. Use a small function with early returns, or a lookup table.
 - Object types with one field per line. Name a type that's used more than once.
-- Names written out: `response`, not `res`. Very common abbreviations (`id`, `url`, `max`) are fine.
+- Names written out: `response`, not `res` or `r`. Very common abbreviations (`id`, `url`, `max`) are fine, and so
+  is one letter in a callback on one line, such as `nodes.map((n) => n.id)`.
 - At most three parameters; beyond that, one options object, so the arguments are named: `send({ config, call, signal, policy })`.
   Tests are exempt.
 - Regex groups with names: `const [, kind, id] = match`, not `match[1]`.

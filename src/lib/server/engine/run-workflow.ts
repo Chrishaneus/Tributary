@@ -95,10 +95,10 @@ class WorkflowRun {
       return;
     }
 
-    const inputs = active.map((e) => ({
-      nodeId: e.source,
-      label: this.workflow.nodes.find((n) => n.id === e.source)?.data.label ?? e.source,
-      output: this.#outputs.get(e.source) ?? "",
+    const inputs = active.map((edge) => ({
+      nodeId: edge.source,
+      label: this.workflow.nodes.find((n) => n.id === edge.source)?.data.label ?? edge.source,
+      output: this.#outputs.get(edge.source) ?? "",
     }));
     this.#start(node, inputs);
   }

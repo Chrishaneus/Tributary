@@ -53,17 +53,28 @@ export async function runAgentWithClaudeLogin({
   const toolCalls: ToolCallRecord[] = [];
   const server = createSdkMcpServer({
     name: SERVER,
-    tools: tools.map((t) =>
-      tool(t.definition.name, t.definition.description ?? "", shapeOf(t.definition.input_schema), async (args) => {
-        const call = { type: "tool_use", id: "", name: t.definition.name, input: args, caller: { type: "direct" } };
-        const { result, ok } = await runToolCall(tools, call as Anthropic.Beta.BetaToolUseBlock, context);
-        const text = String(result.content);
-        const record = toolCallRecord({ name: t.definition.name, ok, input: args, result: text });
-        toolCalls.push(record);
-        callbacks.onToolCall?.(record);
+    tools: tools.map((agentTool) =>
+      tool(
+        agentTool.definition.name,
+        agentTool.definition.description ?? "",
+        shapeOf(agentTool.definition.input_schema),
+        async (args) => {
+          const call = {
+            type: "tool_use",
+            id: "",
+            name: agentTool.definition.name,
+            input: args,
+            caller: { type: "direct" },
+          };
+          const { result, ok } = await runToolCall(tools, call as Anthropic.Beta.BetaToolUseBlock, context);
+          const text = String(result.content);
+          const record = toolCallRecord({ name: agentTool.definition.name, ok, input: args, result: text });
+          toolCalls.push(record);
+          callbacks.onToolCall?.(record);
 
-        return { content: [{ type: "text" as const, text }], isError: !ok };
-      }),
+          return { content: [{ type: "text" as const, text }], isError: !ok };
+        },
+      ),
     ),
   });
 

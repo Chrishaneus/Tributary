@@ -51,16 +51,22 @@ export function parseFeed(
   // The feed's own title comes before the first item.
   const head = blocks.length ? xml.slice(0, xml.indexOf(blocks[0])) : xml;
 
-  const items = blocks.slice(0, limit).map((b) => {
+  const items = blocks.slice(0, limit).map((block) => {
     const body =
-      element(b, "content:encoded") || element(b, "description") || element(b, "summary") || element(b, "content");
+      element(block, "content:encoded") ||
+      element(block, "description") ||
+      element(block, "summary") ||
+      element(block, "content");
     const summary = htmlToText(textOf(body));
     return {
       // Titles are plain text; CDATA lets them contain "<" without it being markup.
-      title: textOf(element(b, "title")),
-      link: isAtom ? atomLink(b) : textOf(element(b, "link")) || textOf(element(b, "guid")),
+      title: textOf(element(block, "title")),
+      link: isAtom ? atomLink(block) : textOf(element(block, "link")) || textOf(element(block, "guid")),
       published: textOf(
-        element(b, "pubDate") || element(b, "published") || element(b, "updated") || element(b, "dc:date"),
+        element(block, "pubDate") ||
+          element(block, "published") ||
+          element(block, "updated") ||
+          element(block, "dc:date"),
       ),
       summary: summary.length > MAX_SUMMARY_CHARS ? `${summary.slice(0, MAX_SUMMARY_CHARS)}…` : summary,
     };

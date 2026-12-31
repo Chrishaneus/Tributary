@@ -214,21 +214,26 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab (Git node)"
 
   it("opens, comments on, updates and merges a merge request", async () => {
     await commitOnBranch();
-    const mr = await gitlab({ action: "create-pr", sourceBranch: branch, title: `MR ${runId}`, draft: true });
-    expect(mr).toMatchObject({ title: `Draft: MR ${runId}`, draft: true, sourceBranch: branch, targetBranch: "main" });
+    const mergeRequest = await gitlab({ action: "create-pr", sourceBranch: branch, title: `MR ${runId}`, draft: true });
+    expect(mergeRequest).toMatchObject({
+      title: `Draft: MR ${runId}`,
+      draft: true,
+      sourceBranch: branch,
+      targetBranch: "main",
+    });
 
-    const n = String(mr.number);
+    const number = String(mergeRequest.number);
 
-    expect(await gitlab({ action: "comment-pr", number: n, body: "Looks good" })).toHaveProperty("id");
-    expect((await gitlab({ action: "get-pr", number: n })).diff).toContain(`${runId}.txt`);
+    expect(await gitlab({ action: "comment-pr", number, body: "Looks good" })).toHaveProperty("id");
+    expect((await gitlab({ action: "get-pr", number })).diff).toContain(`${runId}.txt`);
 
     // A draft can't be merged, so take the draft off by renaming it.
-    expect(await gitlab({ action: "update-pr", number: n, title: `MR ${runId}` })).toMatchObject({ draft: false });
+    expect(await gitlab({ action: "update-pr", number, title: `MR ${runId}` })).toMatchObject({ draft: false });
 
-    await expect(gitlab({ action: "merge-pr", number: n, mergeMethod: "rebase" })).rejects.toThrow(/can't rebase/);
+    await expect(gitlab({ action: "merge-pr", number, mergeMethod: "rebase" })).rejects.toThrow(/can't rebase/);
 
     // The node waits while GitLab works out whether it can merge.
-    const merged = await gitlab({ action: "merge-pr", number: n, mergeMethod: "squash", title: `Squash ${runId}` });
+    const merged = await gitlab({ action: "merge-pr", number, mergeMethod: "squash", title: `Squash ${runId}` });
     expect(merged).toMatchObject({ merged: true, sha: expect.any(String) });
   }, 60_000);
 });

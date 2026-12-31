@@ -13,7 +13,7 @@
   /** Settings fields of Facebook nodes. */
   let {
     nodeId,
-    config: fb,
+    config,
     set,
   }: {
     nodeId: string;
@@ -27,17 +27,17 @@
 <AccountField
   id={inputId("account")}
   provider="meta"
-  value={fb.account}
+  value={config.account}
   onchange={(account) => set({ account, page: "" })}
 />
-{#if fb.account}
-  <PageField id={inputId("page")} account={fb.account} value={fb.page} onchange={(page) => set({ page })} />
+{#if config.account}
+  <PageField id={inputId("page")} account={config.account} value={config.page} onchange={(page) => set({ page })} />
 {/if}
 <div class="field">
   <Label for={inputId("fb-action")}>Action</Label>
   <Choice
     id={inputId("fb-action")}
-    value={fb.action}
+    value={config.action}
     options={[
       { value: "post", label: "Post to the Page" },
       { value: "comments", label: "Read a post's comments" },
@@ -45,19 +45,19 @@
     onchange={(v) => set({ action: v })}
   />
 </div>
-{#if fb.action === "post"}
+{#if config.action === "post"}
   <TextareaField
     id={inputId("fb-message")}
     label="Message"
     rows={4}
-    value={fb.message}
+    value={config.message}
     onchange={(v) => set({ message: v })}
   />
   <TextField
     id={inputId("fb-link")}
     label="Link (optional)"
     class="mono"
-    value={fb.link}
+    value={config.link}
     onchange={(v) => set({ link: v })}
   />
   <p class="hint">Posts publicly as the Page straight away. Outputs the new post's id and address.</p>
@@ -67,7 +67,7 @@
       id={inputId("fb-post")}
       label="Post id"
       class="mono"
-      value={fb.postId}
+      value={config.postId}
       onchange={(v) => set({ postId: v })}
     />
     <NumberField
@@ -76,7 +76,7 @@
       min="1"
       max="100"
       fieldStyle="flex: 0 0 96px"
-      value={fb.limit}
+      value={config.limit}
       onchange={(v) => set({ limit: v })}
     />
   </div>

@@ -126,12 +126,12 @@ describe("MCP servers settings", () => {
       },
     });
 
-    const [a, b] = await readServerSettings();
-    expect(a).toMatchObject({ oauth: { clientId: "app-1", clientSecret: HIDDEN_VALUE, scope: "read" } });
-    expect(b).toMatchObject({ oauth: { clientId: "app-2", clientSecret: "{{secret.B}}" } });
+    const [first, second] = await readServerSettings();
+    expect(first).toMatchObject({ oauth: { clientId: "app-1", clientSecret: HIDDEN_VALUE, scope: "read" } });
+    expect(second).toMatchObject({ oauth: { clientId: "app-2", clientSecret: "{{secret.B}}" } });
 
     // Sending the hidden secret back keeps it, and Claude Code's callbackPort stays.
-    await saveServer({ ...a, oauth: { clientId: "app-1", clientSecret: HIDDEN_VALUE, scope: "read write" } }, "a");
+    await saveServer({ ...first, oauth: { clientId: "app-1", clientSecret: HIDDEN_VALUE, scope: "read write" } }, "a");
     expect((await fileContents()).mcpServers.a.oauth).toEqual({
       clientId: "app-1",
       clientSecret: "plain",
@@ -141,13 +141,13 @@ describe("MCP servers settings", () => {
     expect((await loadServers()).a).toMatchObject({ oauth: { clientId: "app-1", scope: "read write" } });
 
     // A hidden secret doesn't carry over to another client ID; no client ID drops the app.
-    await expect(saveServer({ ...a, oauth: { clientId: "app-9", clientSecret: HIDDEN_VALUE } }, "a")).rejects.toThrow(
-      "Type the OAuth client secret again",
-    );
-    await expect(saveServer({ ...a, oauth: { clientId: "", scope: "x" } }, "a")).rejects.toThrow(
+    await expect(
+      saveServer({ ...first, oauth: { clientId: "app-9", clientSecret: HIDDEN_VALUE } }, "a"),
+    ).rejects.toThrow("Type the OAuth client secret again");
+    await expect(saveServer({ ...first, oauth: { clientId: "", scope: "x" } }, "a")).rejects.toThrow(
       "Enter the OAuth client ID",
     );
-    await saveServer({ ...a, oauth: { clientId: "  " } }, "a");
+    await saveServer({ ...first, oauth: { clientId: "  " } }, "a");
     expect((await fileContents()).mcpServers.a.oauth).toEqual({ callbackPort: 8080 });
     await expect(seed({ mcpServers: { c: { url: "https://c.example", oauth: { scope: "x" } } } })).resolves.toBe(
       undefined,

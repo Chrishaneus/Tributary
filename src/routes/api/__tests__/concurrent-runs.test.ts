@@ -127,8 +127,8 @@ describe("concurrent runs", () => {
     expect(inputs.sort()).toEqual(Array.from({ length: count }, (_, i) => `input-${i}`).sort());
 
     // Each record holds its own run's output, not another's.
-    for (const r of runs) {
-      const record = (await getRun(workflow.id, r.id))!;
+    for (const run of runs) {
+      const record = (await getRun(workflow.id, run.id))!;
       expect(record.ok).toBe(true);
       expect(record.outputs.out).toContain(`Echo ${record.input} one`);
       expect(record.nodes.claude.status).toBe("success");

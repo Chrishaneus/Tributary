@@ -56,8 +56,8 @@ beforeAll(async () => {
 
 afterAll(() => {
   server.close();
-  for (const k of ["AZURE_STORAGE_CONNECTION_STRING", "AZURE_SAS", "AZURE_SERVICEBUS_CONNECTION_STRING", "FN_KEY"]) {
-    delete process.env[`SECRET_${k}`];
+  for (const name of ["AZURE_STORAGE_CONNECTION_STRING", "AZURE_SAS", "AZURE_SERVICEBUS_CONNECTION_STRING", "FN_KEY"]) {
+    delete process.env[`SECRET_${name}`];
   }
 });
 afterEach(() => {
@@ -229,10 +229,10 @@ describe("Azure node, Functions and Service Bus", () => {
   it("makes the SAS token as Microsoft documents it", () => {
     const now = Date.UTC(2026, 11, 23);
     const expiry = now / 1000 + 600;
-    const sr = encodeURIComponent("https://shop.servicebus.windows.net/orders");
-    const sig = createHmac("sha256", "the-key").update(`${sr}\n${expiry}`).digest("base64");
+    const encodedResource = encodeURIComponent("https://shop.servicebus.windows.net/orders");
+    const sig = createHmac("sha256", "the-key").update(`${encodedResource}\n${expiry}`).digest("base64");
     expect(
       serviceBusToken({ resource: "https://shop.servicebus.windows.net/orders", keyName: "send", key: "the-key", now }),
-    ).toBe(`SharedAccessSignature sr=${sr}&sig=${encodeURIComponent(sig)}&se=${expiry}&skn=send`);
+    ).toBe(`SharedAccessSignature sr=${encodedResource}&sig=${encodeURIComponent(sig)}&se=${expiry}&skn=send`);
   });
 });

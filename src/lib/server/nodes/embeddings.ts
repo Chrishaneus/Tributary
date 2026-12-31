@@ -46,17 +46,17 @@ function itemText(item: unknown, field: string): string {
   return JSON.stringify(item);
 }
 
-export function cosine(a: number[], b: number[]): number {
+export function cosine(first: number[], second: number[]): number {
   let dot = 0;
-  let na = 0;
-  let nb = 0;
-  for (let i = 0; i < Math.min(a.length, b.length); i++) {
-    dot += a[i] * b[i];
-    na += a[i] * a[i];
-    nb += b[i] * b[i];
+  let firstSquares = 0;
+  let secondSquares = 0;
+  for (let i = 0; i < Math.min(first.length, second.length); i++) {
+    dot += first[i] * second[i];
+    firstSquares += first[i] * first[i];
+    secondSquares += second[i] * second[i];
   }
 
-  return na && nb ? dot / Math.sqrt(na * nb) : 0;
+  return firstSquares && secondSquares ? dot / Math.sqrt(firstSquares * secondSquares) : 0;
 }
 
 /** Mock mode's embeddings: words hashed into a small vector, so texts sharing words come out alike. */
@@ -101,14 +101,14 @@ async function embed({
 
 /** Ranks the items by how alike they are to the query; outputs the top ones with their scores. */
 export async function runEmbeddings(
-  c: EmbeddingsConfig,
+  config: EmbeddingsConfig,
   filled: {
     query: string;
     items: string;
   },
   signal: AbortSignal,
 ): Promise<TextResult> {
-  const provider = await resolveProvider(c.provider);
+  const provider = await resolveProvider(config.provider);
   if (provider.kind !== "openai" && provider.kind !== "gemini") {
     throw new Error(
       `${provider.label || provider.id} doesn't make embeddings. Choose an OpenAI-compatible or Gemini provider (Settings › Providers).`,
@@ -125,8 +125,8 @@ export async function runEmbeddings(
     throw new Error(`At most ${MAX_EMBED_ITEMS} items can be compared at once; this list has ${items.length}.`);
   }
 
-  const model = c.model.trim() || DEFAULT_EMBEDDING_MODELS[provider.kind]!;
-  const texts = items.map((item) => itemText(item, c.field.trim()));
+  const model = config.model.trim() || DEFAULT_EMBEDDING_MODELS[provider.kind]!;
+  const texts = items.map((item) => itemText(item, config.field.trim()));
 
   let queryVector: number[];
   let vectors: number[][];
@@ -135,11 +135,11 @@ export async function runEmbeddings(
     queryVector = mockVector(query);
     vectors = texts.map(mockVector);
   } else {
-    const q = await embed({ provider, model, texts: [query], kind: "query", signal });
-    const d = await embed({ provider, model, texts, kind: "document", signal });
-    [queryVector] = q.vectors;
-    vectors = d.vectors;
-    tokens = q.tokens + d.tokens;
+    const queryResult = await embed({ provider, model, texts: [query], kind: "query", signal });
+    const documentResult = await embed({ provider, model, texts, kind: "document", signal });
+    [queryVector] = queryResult.vectors;
+    vectors = documentResult.vectors;
+    tokens = queryResult.tokens + documentResult.tokens;
 
     if (!queryVector || vectors.length !== texts.length) {
       throw new Error(
@@ -151,7 +151,7 @@ export async function runEmbeddings(
   const ranked = items
     .map((item, i) => ({ score: Math.round(cosine(queryVector, vectors[i]) * 10_000) / 10_000, item }))
     .sort((a, b) => b.score - a.score)
-    .slice(0, c.topK);
+    .slice(0, config.topK);
   return {
     text: JSON.stringify(ranked, null, 2),
     meta: {

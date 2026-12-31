@@ -104,10 +104,10 @@ export function serverFrom(form: McpServerForm): McpServerSettings {
 }
 
 /** An OAuth app with its fields trimmed and empty ones left out. */
-function oauthApp(o: { clientId: string; clientSecret?: string; scope?: string }): McpOAuthApp {
-  const secret = o.clientSecret?.trim();
-  const scope = o.scope?.trim();
-  return { clientId: o.clientId.trim(), ...(secret ? { clientSecret: secret } : {}), ...(scope ? { scope } : {}) };
+function oauthApp(app: { clientId: string; clientSecret?: string; scope?: string }): McpOAuthApp {
+  const secret = app.clientSecret?.trim();
+  const scope = app.scope?.trim();
+  return { clientId: app.clientId.trim(), ...(secret ? { clientSecret: secret } : {}), ...(scope ? { scope } : {}) };
 }
 
 /** One line about a server: its command line, or its address. */
@@ -119,33 +119,35 @@ export function serverSummary(server: McpServerSettings): string {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isServer = (v: unknown) => isObject(v) && (typeof v.command === "string" || typeof v.url === "string");
-const texts = (v: unknown): Record<string, string> =>
-  isObject(v)
-    ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === "string" ? x : JSON.stringify(x)]))
+const texts = (value: unknown): Record<string, string> =>
+  isObject(value)
+    ? Object.fromEntries(Object.entries(value).map(([k, x]) => [k, typeof x === "string" ? x : JSON.stringify(x)]))
     : {};
 
 /** One server's settings from its JSON, in the shapes MCP clients use. */
-function fromJson(name: string, v: Record<string, unknown>): McpServerSettings {
-  if (typeof v.url === "string") {
+function fromJson(name: string, entry: Record<string, unknown>): McpServerSettings {
+  if (typeof entry.url === "string") {
     // Claude Code's "oauth": { "clientId": … }; other fields there (callbackPort) don't apply here.
-    const o = isObject(v.oauth) ? v.oauth : {};
+    const oauth = isObject(entry.oauth) ? entry.oauth : {};
     const text = (x: unknown) => (typeof x === "string" ? x : undefined);
-    const clientId = text(o.clientId)?.trim();
+    const clientId = text(oauth.clientId)?.trim();
     return {
       name,
       type: "http",
-      url: v.url,
-      headers: texts(v.headers),
-      ...(clientId ? { oauth: oauthApp({ clientId, clientSecret: text(o.clientSecret), scope: text(o.scope) }) } : {}),
+      url: entry.url,
+      headers: texts(entry.headers),
+      ...(clientId
+        ? { oauth: oauthApp({ clientId, clientSecret: text(oauth.clientSecret), scope: text(oauth.scope) }) }
+        : {}),
     };
   }
   return {
     name,
     type: "stdio",
-    command: String(v.command),
-    args: Array.isArray(v.args) ? v.args.map(String) : [],
-    env: texts(v.env),
-    ...(typeof v.cwd === "string" && v.cwd ? { cwd: v.cwd } : {}),
+    command: String(entry.command),
+    args: Array.isArray(entry.args) ? entry.args.map(String) : [],
+    env: texts(entry.env),
+    ...(typeof entry.cwd === "string" && entry.cwd ? { cwd: entry.cwd } : {}),
   };
 }
 

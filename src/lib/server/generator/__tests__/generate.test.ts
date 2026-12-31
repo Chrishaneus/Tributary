@@ -94,9 +94,9 @@ describe("generating a workflow", () => {
     expect(result.workflow.nodes.map((n) => n.id)).toEqual(["trigger", "feed", "post", "done"]);
 
     // Laid out left to right, with defaults filled in for settings the model left out.
-    const xs = result.workflow.nodes.map((n) => n.position.x);
-    expect(xs).toEqual([...xs].sort((a, b) => a - b));
-    expect(new Set(xs).size).toBe(4);
+    const columns = result.workflow.nodes.map((n) => n.position.x);
+    expect(columns).toEqual([...columns].sort((a, b) => a - b));
+    expect(new Set(columns).size).toBe(4);
     expect(result.workflow.nodes[1].data.config).toMatchObject({ url: "https://example.com/feed.xml", limit: 1 });
     expect(result).toMatchObject({
       summary: "Reads a feed and posts it.",
@@ -170,11 +170,11 @@ describe("generating a workflow", () => {
       description: "",
       webhook: { token: "token-123" },
       schedule: { enabled: true, cron: "0 9 * * *", input: "" },
-      nodes: good.workflow.nodes.map((n, i) => ({
-        ...n,
+      nodes: good.workflow.nodes.map((node, i) => ({
+        ...node,
         type: "workflow",
         position: { x: i * 100, y: 7 },
-        data: { ...n.data, config: { ...NODE_DEFAULTS[n.data.kind as "rss"].config, ...n.data.config } },
+        data: { ...node.data, config: { ...NODE_DEFAULTS[node.data.kind as "rss"].config, ...node.data.config } },
       })) as Workflow["nodes"],
       edges: good.workflow.edges,
     };

@@ -39,11 +39,11 @@ export async function runFacebook({
       what: "Reading comments",
     });
 
-    const comments = ((data.data as Record<string, unknown>[]) ?? []).map((m) => ({
-      id: m.id,
-      message: m.message,
-      from: (m.from as { name?: string } | undefined)?.name,
-      createdAt: m.created_time,
+    const comments = ((data.data as Record<string, unknown>[]) ?? []).map((comment) => ({
+      id: comment.id,
+      message: comment.message,
+      from: (comment.from as { name?: string } | undefined)?.name,
+      createdAt: comment.created_time,
     }));
 
     return { text: JSON.stringify(comments, null, 2), meta: { page: page.name, comments: comments.length } };

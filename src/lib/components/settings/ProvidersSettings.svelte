@@ -53,24 +53,26 @@
   let pickingModel = $state(false);
   const name = (p: { label: string; id: string }) => p.label || p.id;
 
-  function details(p: ProviderSummary): string {
-    const parts = [kindName(p.kind)];
-    if (p.region) parts.push(`region ${p.region}`);
-    if (p.projectId) parts.push(`project ${p.projectId}`);
-    if (p.resource) parts.push(`resource ${p.resource}`);
-    if (p.baseUrl) parts.push(p.baseUrl);
-    if (p.defaultModel) parts.push(`default model ${p.defaultModel}`);
+  function details(provider: ProviderSummary): string {
+    const parts = [kindName(provider.kind)];
+    if (provider.region) parts.push(`region ${provider.region}`);
+    if (provider.projectId) parts.push(`project ${provider.projectId}`);
+    if (provider.resource) parts.push(`resource ${provider.resource}`);
+    if (provider.baseUrl) parts.push(provider.baseUrl);
+    if (provider.defaultModel) parts.push(`default model ${provider.defaultModel}`);
 
-    if (isCloud(p.kind)) {
-      const fallback = p.refusalFallback?.trim() || DEFAULT_REFUSAL_FALLBACK;
+    if (isCloud(provider.kind)) {
+      const fallback = provider.refusalFallback?.trim() || DEFAULT_REFUSAL_FALLBACK;
       parts.push(fallback === REFUSAL_FALLBACK_OFF ? "no refusal fallback" : `declined requests go to ${fallback}`);
     }
 
     return parts.join(" · ");
   }
 
-  const secretsOf = (p: ProviderConfig) =>
-    [p.apiKeySecret, p.awsAccessKeySecret, p.awsSecretKeySecret, p.keySecret].filter(Boolean).map((s) => `SECRET_${s}`);
+  const secretsOf = (provider: ProviderConfig) =>
+    [provider.apiKeySecret, provider.awsAccessKeySecret, provider.awsSecretKeySecret, provider.keySecret]
+      .filter(Boolean)
+      .map((s) => `SECRET_${s}`);
 
   async function save(next: ProviderConfig[], fallback = providers.default): Promise<boolean> {
     error = "";
@@ -84,10 +86,10 @@
     }
   }
 
-  async function test(p: ProviderConfig, key = p.id) {
+  async function test(provider: ProviderConfig, key = provider.id) {
     testing[key] = true;
     try {
-      results[key] = { ok: true, text: (await api.testProvider(p)).message };
+      results[key] = { ok: true, text: (await api.testProvider(provider)).message };
     } catch (err) {
       results[key] = { ok: false, text: (err as Error).message };
     } finally {
@@ -102,12 +104,12 @@
     extraModelsText = "";
   }
 
-  function startEditing(p: ProviderSummary) {
+  function startEditing(provider: ProviderSummary) {
     pickingModel = false;
-    const { builtin: _b, claude: _c, features: _f, ...config } = p;
+    const { builtin: _b, claude: _c, features: _f, ...config } = provider;
     draft = { ...config };
-    editingId = p.id;
-    extraModelsText = (p.extraModels ?? []).join("\n");
+    editingId = provider.id;
+    extraModelsText = (provider.extraModels ?? []).join("\n");
   }
 
   /** Suggested settings for a kind, so a new provider starts close to working. */
@@ -152,11 +154,11 @@
     if (await save([...others, finished], fallback)) draft = null;
   }
 
-  async function remove(p: ProviderSummary) {
-    if (!confirm(`Remove ${name(p)}? Nodes that use it will fail until you choose another provider.`)) return;
+  async function remove(provider: ProviderSummary) {
+    if (!confirm(`Remove ${name(provider)}? Nodes that use it will fail until you choose another provider.`)) return;
     await save(
-      custom.filter((o) => o.id !== p.id),
-      providers.default === p.id ? "" : providers.default,
+      custom.filter((o) => o.id !== provider.id),
+      providers.default === provider.id ? "" : providers.default,
     );
   }
 
@@ -205,20 +207,20 @@
   </p>
 
   <ul class="provider-list">
-    {#each providers.list as p (p.id)}
-      {@const result = results[p.id]}
+    {#each providers.list as provider (provider.id)}
+      {@const result = results[provider.id]}
       <li>
         <div class="mcp-server-row">
           <div class="mcp-server-about">
             <div class="mcp-server-name">
-              <span class="mcp-server-title">{name(p)}</span>
-              {#if p.builtin}<span class="badge">built in</span>{/if}
-              {#if p.id === providers.resolvedDefault}<span class="badge signed-in">default</span>{/if}
+              <span class="mcp-server-title">{name(provider)}</span>
+              {#if provider.builtin}<span class="badge">built in</span>{/if}
+              {#if provider.id === providers.resolvedDefault}<span class="badge signed-in">default</span>{/if}
             </div>
-            <p class="hint">{p.builtin ? `id ${p.id}` : `${p.id} · ${details(p)}`}</p>
-            {#if secretsOf(p).length}
+            <p class="hint">{provider.builtin ? `id ${provider.id}` : `${provider.id} · ${details(provider)}`}</p>
+            {#if secretsOf(provider).length}
               <p class="hint">
-                Secrets: {#each secretsOf(p) as s, i (s)}{i ? ", " : ""}<code>{s}</code>{/each}
+                Secrets: {#each secretsOf(provider) as secret, i (secret)}{i ? ", " : ""}<code>{secret}</code>{/each}
               </p>
             {/if}
           </div>
@@ -226,17 +228,27 @@
             <Button
               variant="outline"
               size="sm"
-              disabled={testing[p.id]}
-              onclick={() => test(p)}
-              aria-label={`Test ${name(p)}`}
+              disabled={testing[provider.id]}
+              onclick={() => test(provider)}
+              aria-label={`Test ${name(provider)}`}
             >
-              {testing[p.id] ? "Testing…" : "Test"}
+              {testing[provider.id] ? "Testing…" : "Test"}
             </Button>
-            {#if !p.builtin}
-              <Button variant="outline" size="sm" onclick={() => startEditing(p)} aria-label={`Edit ${name(p)}`}>
+            {#if !provider.builtin}
+              <Button
+                variant="outline"
+                size="sm"
+                onclick={() => startEditing(provider)}
+                aria-label={`Edit ${name(provider)}`}
+              >
                 Edit
               </Button>
-              <Button variant="outline" size="sm" onclick={() => remove(p)} aria-label={`Remove ${name(p)}`}>
+              <Button
+                variant="outline"
+                size="sm"
+                onclick={() => remove(provider)}
+                aria-label={`Remove ${name(provider)}`}
+              >
                 Remove
               </Button>
             {/if}
@@ -393,9 +405,9 @@
               { value: "model", label: "Send it to another model" },
               { value: "off", label: "Don't send it again" },
             ]}
-            onchange={(v) => {
-              pickingModel = v === "model";
-              setField("refusalFallback", v === "off" ? REFUSAL_FALLBACK_OFF : "");
+            onchange={(value) => {
+              pickingModel = value === "model";
+              setField("refusalFallback", value === "off" ? REFUSAL_FALLBACK_OFF : "");
             }}
           />
         </div>

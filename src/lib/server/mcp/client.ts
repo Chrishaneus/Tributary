@@ -183,16 +183,16 @@ export function resultText(result: Record<string, unknown>): string {
 
   const parts = Array.isArray(result.content) ? (result.content as Record<string, unknown>[]) : [];
   return parts
-    .map((p) => {
-      if (p.type === "text") return String(p.text);
+    .map((part) => {
+      if (part.type === "text") return String(part.text);
 
-      if (p.type === "resource" && typeof (p.resource as { text?: unknown })?.text === "string") {
-        return (p.resource as { text: string }).text;
+      if (part.type === "resource" && typeof (part.resource as { text?: unknown })?.text === "string") {
+        return (part.resource as { text: string }).text;
       }
 
-      if (p.type === "resource_link") return String(p.uri);
+      if (part.type === "resource_link") return String(part.uri);
 
-      return `[${String(p.type)}${p.mimeType ? ` ${String(p.mimeType)}` : ""}]`;
+      return `[${String(part.type)}${part.mimeType ? ` ${String(part.mimeType)}` : ""}]`;
     })
     .join("\n");
 }
@@ -246,11 +246,11 @@ export async function listResources(name: string, policy: NetPolicy): Promise<Mc
   const client = await clientFor(name, policy);
   if (!client.getServerCapabilities()?.resources) return [];
 
-  const pick = (r: Record<string, unknown>) => ({
-    name: String(r.name ?? ""),
-    ...(typeof r.title === "string" ? { title: r.title } : {}),
-    ...(typeof r.description === "string" ? { description: r.description } : {}),
-    ...(typeof r.mimeType === "string" ? { mimeType: r.mimeType } : {}),
+  const pick = (entry: Record<string, unknown>) => ({
+    name: String(entry.name ?? ""),
+    ...(typeof entry.title === "string" ? { title: entry.title } : {}),
+    ...(typeof entry.description === "string" ? { description: entry.description } : {}),
+    ...(typeof entry.mimeType === "string" ? { mimeType: entry.mimeType } : {}),
   });
 
   const resources = await allPages(async (cursor) => {
@@ -278,14 +278,14 @@ export async function listPrompts(name: string, policy: NetPolicy): Promise<McpP
   return allPages(async (cursor) => {
     const page = await client.listPrompts(cursor ? { cursor } : undefined);
     return {
-      items: page.prompts.map((p) => ({
-        name: p.name,
-        ...(p.title ? { title: p.title } : {}),
-        ...(p.description ? { description: p.description } : {}),
-        arguments: (p.arguments ?? []).map((a) => ({
-          name: a.name,
-          ...(a.description ? { description: a.description } : {}),
-          ...(a.required ? { required: true } : {}),
+      items: page.prompts.map((prompt) => ({
+        name: prompt.name,
+        ...(prompt.title ? { title: prompt.title } : {}),
+        ...(prompt.description ? { description: prompt.description } : {}),
+        arguments: (prompt.arguments ?? []).map((argument) => ({
+          name: argument.name,
+          ...(argument.description ? { description: argument.description } : {}),
+          ...(argument.required ? { required: true } : {}),
         })),
       })),
       nextCursor: page.nextCursor,
@@ -336,9 +336,9 @@ export async function getPrompt({
 }): Promise<string> {
   const client = await clientFor(server, policy);
   const result = await client.getPrompt({ name: prompt, arguments: args }, { signal, timeout: timeoutMs });
-  const messages = result.messages.map((m) => ({
-    role: m.role,
-    text: contentText(m.content as Record<string, unknown>),
+  const messages = result.messages.map((message) => ({
+    role: message.role,
+    text: contentText(message.content as Record<string, unknown>),
   }));
   if (messages.length === 1) return messages[0].text;
 

@@ -53,8 +53,8 @@
 <form
   class="mcp-server-form"
   aria-label={adding ? "New MCP server" : `MCP server ${previousName}`}
-  onsubmit={(e) => {
-    e.preventDefault();
+  onsubmit={(event) => {
+    event.preventDefault();
     onsave();
   }}
 >

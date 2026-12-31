@@ -24,10 +24,11 @@ const chosen = providers.filter((p) => !only || only.includes(p.id));
 describe.skipIf(!optedIn || !chosen.length)("real providers", () => {
   it.each(chosen.map((p) => [p.id, p] as const))(
     "%s answers a Claude node",
-    async (_id, p) => {
-      const model = p.kind === "openai" || p.kind === "gemini" ? (p.defaultModel ?? "") : "claude-haiku-5-5";
+    async (_id, provider) => {
+      const model =
+        provider.kind === "openai" || provider.kind === "gemini" ? (provider.defaultModel ?? "") : "claude-haiku-5-5";
       const result = await runClaude({
-        config: { ...NODE_DEFAULTS.claude.config, provider: p.id, model, effort: "low", maxTokens: 1024 },
+        config: { ...NODE_DEFAULTS.claude.config, provider: provider.id, model, effort: "low", maxTokens: 1024 },
         prompt: "Reply with the single word PONG.",
         system: "",
         onText: () => {},
@@ -35,20 +36,21 @@ describe.skipIf(!optedIn || !chosen.length)("real providers", () => {
       });
 
       expect(result.text).toMatch(/pong/i);
-      expect(result.meta.provider).toBe(p.id);
+      expect(result.meta.provider).toBe(provider.id);
     },
     130_000,
   );
 
   it.each(chosen.map((p) => [p.id, p] as const))(
     "%s generates a workflow that passes the checks",
-    async (_id, p) => {
-      const model = p.kind === "openai" || p.kind === "gemini" ? (p.defaultModel ?? "") : "claude-sonnet-5-6";
+    async (_id, provider) => {
+      const model =
+        provider.kind === "openai" || provider.kind === "gemini" ? (provider.defaultModel ?? "") : "claude-sonnet-5-6";
       const result = await generateWorkflow(
         {
           description:
             "Read the RSS feed at https://example.com/feed.xml, summarize the three newest items in a few sentences, and output the summary.",
-          provider: p.id,
+          provider: provider.id,
           model,
           // Answers up front, so a model that would ask still builds something.
           answers: [{ question: "Anything else?", answer: "No, nothing else; build it." }],
@@ -71,9 +73,9 @@ describe.skipIf(!optedIn || !chosen.length)("real providers", () => {
   const embedding = chosen.filter((p) => p.kind === "openai" || p.kind === "gemini");
   it.skipIf(!embedding.length).each(embedding.map((p) => [p.id, p] as const))(
     "%s makes embeddings",
-    async (_id, p) => {
+    async (_id, provider) => {
       const result = await runEmbeddings(
-        { ...NODE_DEFAULTS.embeddings.config, provider: p.id, topK: 1 },
+        { ...NODE_DEFAULTS.embeddings.config, provider: provider.id, topK: 1 },
         { query: "a small cat", items: "tax forms\na kitten\nrailway timetable" },
         AbortSignal.timeout(60_000),
       );

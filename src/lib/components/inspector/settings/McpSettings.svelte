@@ -67,16 +67,16 @@
   /** The picked tool's or prompt's parameters. */
   const params = $derived(
     mcp.action === "prompt"
-      ? (prompt?.arguments ?? []).map((a) => ({
-          name: a.name,
+      ? (prompt?.arguments ?? []).map((argument) => ({
+          name: argument.name,
           type: "string",
-          description: a.description ?? "",
-          required: a.required ?? false,
+          description: argument.description ?? "",
+          required: argument.required ?? false,
         }))
-      : Object.entries(tool?.inputSchema.properties ?? {}).map(([name, p]) => ({
+      : Object.entries(tool?.inputSchema.properties ?? {}).map(([name, property]) => ({
           name,
-          type: p.type ?? "any",
-          description: p.description ?? "",
+          type: property.type ?? "any",
+          description: property.description ?? "",
           required: tool?.inputSchema.required?.includes(name) ?? false,
         })),
   );
@@ -99,19 +99,19 @@
   function starterArguments(): string {
     let inputUsed = false;
     const args = Object.fromEntries(
-      params.map((p) => {
-        if (p.type === "string") {
-          const v = inputUsed ? "" : "{{input}}";
+      params.map((param) => {
+        if (param.type === "string") {
+          const value = inputUsed ? "" : "{{input}}";
           inputUsed = true;
-          return [p.name, v];
+          return [param.name, value];
         }
 
-        if (p.type === "number" || p.type === "integer") return [p.name, 0];
-        if (p.type === "boolean") return [p.name, false];
-        if (p.type === "array") return [p.name, []];
-        if (p.type === "object") return [p.name, {}];
+        if (param.type === "number" || param.type === "integer") return [param.name, 0];
+        if (param.type === "boolean") return [param.name, false];
+        if (param.type === "array") return [param.name, []];
+        if (param.type === "object") return [param.name, {}];
 
-        return [p.name, null];
+        return [param.name, null];
       }),
     );
 
@@ -141,9 +141,9 @@
         id={inputId("mcp-server")}
         value={mcp.server}
         placeholder={mcpServers.list ? "Pick a server" : "Loading…"}
-        options={(mcpServers.list ?? []).map((s) => ({
-          value: s.name,
-          label: `${s.name} (${s.type === "stdio" ? "local" : "remote"})`,
+        options={(mcpServers.list ?? []).map((server) => ({
+          value: server.name,
+          label: `${server.name} (${server.type === "stdio" ? "local" : "remote"})`,
         }))}
         onchange={(server) => set({ server, tool: "", prompt: "" })}
       />
@@ -183,9 +183,9 @@
           id={inputId("mcp-resource")}
           value={resource ? mcp.uri : ""}
           placeholder="Pick one, or enter a URI below"
-          options={resources.map((r) => ({
-            value: r.uri,
-            label: `${r.title ?? r.name}${r.template ? " (template)" : ""}`,
+          options={resources.map((resource) => ({
+            value: resource.uri,
+            label: `${resource.title ?? resource.name}${resource.template ? " (template)" : ""}`,
           }))}
           onchange={(uri) => set({ uri })}
         />
@@ -211,10 +211,10 @@
     {#if picked.description}<p class="hint mcp-tool-description">{picked.description}</p>{/if}
     {#if params.length}
       <ul class="hint mcp-params">
-        {#each params as p (p.name)}
+        {#each params as param (param.name)}
           <li>
-            <code>{p.name}</code>
-            {p.type}{p.required ? ", required" : ""}{p.description ? `: ${p.description}` : ""}
+            <code>{param.name}</code>
+            {param.type}{param.required ? ", required" : ""}{param.description ? `: ${param.description}` : ""}
           </li>
         {/each}
       </ul>

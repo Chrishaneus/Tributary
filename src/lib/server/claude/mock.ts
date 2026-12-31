@@ -5,13 +5,13 @@ import type { ClaudeConfig } from "#lib/common/types.ts";
 function sampleFor(schema: unknown): unknown {
   if (typeof schema !== "object" || schema === null) return null;
 
-  const s = schema as Record<string, unknown>;
-  if (Array.isArray(s.enum)) return s.enum[0];
+  const shape = schema as Record<string, unknown>;
+  if (Array.isArray(shape.enum)) return shape.enum[0];
 
-  switch (s.type) {
+  switch (shape.type) {
     case "object":
       return Object.fromEntries(
-        Object.entries((s.properties as Record<string, unknown>) ?? {}).map(([k, v]) => [k, sampleFor(v)]),
+        Object.entries((shape.properties as Record<string, unknown>) ?? {}).map(([k, v]) => [k, sampleFor(v)]),
       );
     case "array":
       return [];

@@ -9,8 +9,8 @@ import type { ProviderConfig } from "#lib/common/providers/types.ts";
 const base = (p: ProviderConfig) => (p.baseUrl ?? "").trim().replace(/\/+$/, "");
 const name = (p: ProviderConfig) => p.label || p.id;
 
-function headers(p: ProviderConfig): Record<string, string> {
-  const key = p.apiKeySecret ? requireSecret(p.apiKeySecret, "API key") : "";
+function headers(provider: ProviderConfig): Record<string, string> {
+  const key = provider.apiKeySecret ? requireSecret(provider.apiKeySecret, "API key") : "";
   return { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) };
 }
 
@@ -18,42 +18,44 @@ function headers(p: ProviderConfig): Record<string, string> {
 function strictable(schema: unknown): boolean {
   if (typeof schema !== "object" || schema === null) return true;
 
-  const s = schema as Record<string, unknown>;
-  if (s.type === "object" || s.properties) {
-    const props = Object.keys((s.properties as object) ?? {});
-    const required = (s.required as string[]) ?? [];
-    if (s.additionalProperties !== false || props.some((k) => !required.includes(k))) return false;
+  const shape = schema as Record<string, unknown>;
+  if (shape.type === "object" || shape.properties) {
+    const props = Object.keys((shape.properties as object) ?? {});
+    const required = (shape.required as string[]) ?? [];
+    if (shape.additionalProperties !== false || props.some((k) => !required.includes(k))) return false;
   }
 
-  return Object.values(s).every((v) => {
-    if (Array.isArray(v)) return v.every(strictable);
-    return typeof v === "object" ? strictable(v) : true;
+  return Object.values(shape).every((entry) => {
+    if (Array.isArray(entry)) return entry.every(strictable);
+    return typeof entry === "object" ? strictable(entry) : true;
   });
 }
 
 function messagesFor(request: ChatRequest): unknown[] {
   const out: unknown[] = request.system.trim() ? [{ role: "system", content: request.system }] : [];
-  for (const m of request.messages) {
-    if (m.role === "user") {
-      out.push({ role: "user", content: m.text });
-    } else if (m.role === "assistant") {
+  for (const message of request.messages) {
+    if (message.role === "user") {
+      out.push({ role: "user", content: message.text });
+    } else if (message.role === "assistant") {
       out.push(
-        m.raw ?? {
+        message.raw ?? {
           role: "assistant",
-          content: m.text || null,
-          ...(m.toolCalls.length
+          content: message.text || null,
+          ...(message.toolCalls.length
             ? {
-                tool_calls: m.toolCalls.map((c) => ({
-                  id: c.id,
+                tool_calls: message.toolCalls.map((call) => ({
+                  id: call.id,
                   type: "function",
-                  function: { name: c.name, arguments: JSON.stringify(c.input) },
+                  function: { name: call.name, arguments: JSON.stringify(call.input) },
                 })),
               }
             : {}),
         },
       );
     } else {
-      for (const r of m.results) out.push({ role: "tool", tool_call_id: r.id, content: r.content });
+      for (const result of message.results) {
+        out.push({ role: "tool", tool_call_id: result.id, content: result.content });
+      }
     }
   }
 
@@ -117,9 +119,9 @@ function requestBody(request: ChatRequest, url: string) {
     [isOpenAI ? "max_completion_tokens" : "max_tokens"]: request.maxTokens,
     ...(request.tools?.length
       ? {
-          tools: request.tools.map((t) => ({
+          tools: request.tools.map((tool) => ({
             type: "function",
-            function: { name: t.name, description: t.description, parameters: t.schema },
+            function: { name: tool.name, description: tool.description, parameters: tool.schema },
           })),
           ...(request.noToolCalls ? { tool_choice: "none" } : {}),
         }
@@ -136,16 +138,16 @@ function requestBody(request: ChatRequest, url: string) {
 }
 
 function toolCallsFrom(calls: PartialCall[]): ChatToolCall[] {
-  return calls.filter(Boolean).map((c, i) => {
+  return calls.filter(Boolean).map((call, i) => {
     let input: Record<string, unknown>;
     try {
-      input = c.args.trim() ? JSON.parse(c.args) : {};
+      input = call.args.trim() ? JSON.parse(call.args) : {};
     } catch {
       // Passed on as it came; the tool's input check says what's wrong.
-      input = { _unparsed: c.args };
+      input = { _unparsed: call.args };
     }
 
-    return { id: c.id || `call_${i}`, name: c.name, input };
+    return { id: call.id || `call_${i}`, name: call.name, input };
   });
 }
 

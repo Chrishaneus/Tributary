@@ -11,11 +11,11 @@ async function expectNoViolations(page: Page, include?: string) {
   if (include) builder = builder.include(include);
 
   const { violations } = await builder.analyze();
-  const report = violations.map((v) => ({
-    rule: v.id,
-    impact: v.impact,
-    help: v.help,
-    nodes: v.nodes.slice(0, 5).map((n) => ({ target: n.target.join(" "), summary: n.failureSummary })),
+  const report = violations.map((violation) => ({
+    rule: violation.id,
+    impact: violation.impact,
+    help: violation.help,
+    nodes: violation.nodes.slice(0, 5).map((n) => ({ target: n.target.join(" "), summary: n.failureSummary })),
   }));
 
   expect(report, JSON.stringify(report, null, 2)).toEqual([]);

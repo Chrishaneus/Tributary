@@ -28,44 +28,46 @@ const run = { id: "run-1", workflowId: "wf-1", workflowName: "Weekly report", tr
 
 describe("list menus", () => {
   it("opens, duplicates, exports and deletes a saved workflow", () => {
-    const c = commands();
-    const entries = workflowMenu(workflow, { isOpen: false, hasDraft: false }, c);
+    const fakeCommands = commands();
+    const entries = workflowMenu(workflow, { isOpen: false, hasDraft: false }, fakeCommands);
     for (const label of ["Open", "Duplicate", "Export…", "Delete…"]) action(entries, label).run();
-    expect(c.openWorkflow).toHaveBeenCalledWith(workflow);
-    expect(c.duplicateWorkflow).toHaveBeenCalledWith(workflow);
-    expect(c.exportWorkflow).toHaveBeenCalledWith(workflow);
-    expect(c.deleteWorkflow).toHaveBeenCalledWith(workflow);
+    expect(fakeCommands.openWorkflow).toHaveBeenCalledWith(workflow);
+    expect(fakeCommands.duplicateWorkflow).toHaveBeenCalledWith(workflow);
+    expect(fakeCommands.exportWorkflow).toHaveBeenCalledWith(workflow);
+    expect(fakeCommands.deleteWorkflow).toHaveBeenCalledWith(workflow);
     expect(action(entries, "Delete…").danger).toBe(true);
     action(entries, "Copy workflow ID").run();
-    expect(c.copyText).toHaveBeenCalledWith("wf-1", "the id wf-1");
+    expect(fakeCommands.copyText).toHaveBeenCalledWith("wf-1", "the id wf-1");
 
-    expect(action(workflowMenu(workflow, { isOpen: true, hasDraft: false }, c), "Open").disabled).toBe("It's open");
-    action(workflowMenu(workflow, { isOpen: false, hasDraft: true }, c), "Open (offers its draft)");
+    expect(action(workflowMenu(workflow, { isOpen: true, hasDraft: false }, fakeCommands), "Open").disabled).toBe(
+      "It's open",
+    );
+    action(workflowMenu(workflow, { isOpen: false, hasDraft: true }, fakeCommands), "Open (offers its draft)");
   });
 
   it("opens or discards a draft", () => {
-    const c = commands();
+    const fakeCommands = commands();
     const draft = { workflow, savedAt: 0 };
-    action(draftMenu(draft, c), "Open").run();
-    action(draftMenu(draft, c), "Discard…").run();
-    expect(c.openDraft).toHaveBeenCalledWith(draft);
-    expect(c.discardDraft).toHaveBeenCalledWith(draft);
+    action(draftMenu(draft, fakeCommands), "Open").run();
+    action(draftMenu(draft, fakeCommands), "Discard…").run();
+    expect(fakeCommands.openDraft).toHaveBeenCalledWith(draft);
+    expect(fakeCommands.discardDraft).toHaveBeenCalledWith(draft);
   });
 
   it("shows a run, runs again with its input, and copies its input, error and id", () => {
-    const c = commands();
-    const ok = runMenu({ ...run, ok: true } as RunSummary, c);
+    const fakeCommands = commands();
+    const ok = runMenu({ ...run, ok: true } as RunSummary, fakeCommands);
     action(ok, "Show on the canvas").run();
     action(ok, "Run again with its input").run();
     action(ok, "Copy its input").run();
-    expect(c.showRun).toHaveBeenCalledWith("run-1");
-    expect(c.rerun).toHaveBeenCalledWith("run-1");
-    expect(c.copyRunInput).toHaveBeenCalledWith("run-1");
+    expect(fakeCommands.showRun).toHaveBeenCalledWith("run-1");
+    expect(fakeCommands.rerun).toHaveBeenCalledWith("run-1");
+    expect(fakeCommands.copyRunInput).toHaveBeenCalledWith("run-1");
     expect(action(ok, "Copy its error").disabled).toBe("It didn't fail");
 
-    const failed = runMenu({ ...run, ok: false, error: "Boom" } as RunSummary, c);
+    const failed = runMenu({ ...run, ok: false, error: "Boom" } as RunSummary, fakeCommands);
     action(failed, "Copy its error").run();
-    expect(c.copyText).toHaveBeenCalledWith("Boom", "the error");
+    expect(fakeCommands.copyText).toHaveBeenCalledWith("Boom", "the error");
     expect(action(runMenu(run as RunSummary, commands(true)), "Run again with its input").disabled).toBe(
       "A run is going",
     );

@@ -10,7 +10,7 @@
   /** Settings fields of Switch nodes. */
   let {
     nodeId,
-    config: sw,
+    config,
     set,
   }: {
     nodeId: string;
@@ -26,7 +26,7 @@
     <Label for={inputId("switch-mode")}>Value…</Label>
     <Choice
       id={inputId("switch-mode")}
-      value={sw.mode}
+      value={config.mode}
       options={[
         { value: "equals", label: "equals a case" },
         { value: "contains", label: "contains a case" },
@@ -38,7 +38,7 @@
     id={inputId("switch-field")}
     label="JSON field (optional)"
     placeholder="whole input"
-    value={sw.field}
+    value={config.field}
     onchange={(v) => set({ field: v })}
   />
 </div>
@@ -47,11 +47,11 @@
   <Textarea
     id={inputId("cases")}
     class="mono"
-    rows={Math.max(3, sw.cases.length + 1)}
-    value={sw.cases.join("\n")}
-    oninput={(e) =>
+    rows={Math.max(3, config.cases.length + 1)}
+    value={config.cases.join("\n")}
+    oninput={(event) =>
       set({
-        cases: value(e)
+        cases: value(event)
           .split("\n")
           .filter((line, i, all) => line.trim() || i < all.length - 1),
       })}
@@ -60,7 +60,7 @@
 <CheckField
   id={inputId("switch-case")}
   label="Case sensitive"
-  checked={sw.caseSensitive}
+  checked={config.caseSensitive}
   onchange={(v) => set({ caseSensitive: v })}
 />
 <p class="hint">

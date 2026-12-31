@@ -25,10 +25,10 @@ interface Call {
 }
 
 /** The address of a service: the endpoint setting when set (any S3-compatible service), else AWS's. */
-function serviceUrl(c: AwsConfig, service: "s3" | "lambda" | "sqs"): string {
-  const custom = c.endpoint.trim().replace(/\/+$/, "");
+function serviceUrl(config: AwsConfig, service: "s3" | "lambda" | "sqs"): string {
+  const custom = config.endpoint.trim().replace(/\/+$/, "");
   if (custom) return custom;
-  return `https://${service}.${c.region.trim()}.amazonaws.com`;
+  return `https://${service}.${config.region.trim()}.amazonaws.com`;
 }
 
 /** Encodes an S3 key for a URL path, keeping its slashes. */
@@ -47,12 +47,12 @@ const encodeKey = (key: string) =>
  * The URL of a bucket, with `path` after it. AWS's own S3 is addressed by bucket host name; a bucket
  * name with dots, or another endpoint, by path, which also works there.
  */
-function bucketUrl(c: AwsConfig, path: string): string {
-  const bucket = c.bucket.trim();
-  if (!c.endpoint.trim() && !bucket.includes(".")) {
-    return `https://${bucket}.s3.${c.region.trim()}.amazonaws.com/${path}`;
+function bucketUrl(config: AwsConfig, path: string): string {
+  const bucket = config.bucket.trim();
+  if (!config.endpoint.trim() && !bucket.includes(".")) {
+    return `https://${bucket}.s3.${config.region.trim()}.amazonaws.com/${path}`;
   }
-  return `${serviceUrl(c, "s3")}/${encodeURIComponent(bucket)}/${path}`;
+  return `${serviceUrl(config, "s3")}/${encodeURIComponent(bucket)}/${path}`;
 }
 
 /** The message in an AWS error reply (XML or JSON), without the rest of it. */
@@ -136,7 +136,7 @@ const decodeXml = (text: string) =>
 
 /** One AWS node's run: its settings, with `key` and `content` filled in. */
 interface AwsRun {
-  c: AwsConfig;
+  config: AwsConfig;
   key: string;
   content: string;
   input: string;
@@ -145,18 +145,18 @@ interface AwsRun {
 }
 
 async function getObject(run: AwsRun): Promise<TextResult> {
-  const { c, key, signal, policy } = run;
+  const { config, key, signal, policy } = run;
   const response = await send({
-    config: c,
-    call: { service: "s3", method: "GET", url: bucketUrl(c, encodeKey(key)) },
+    config,
+    call: { service: "s3", method: "GET", url: bucketUrl(config, encodeKey(key)) },
     signal,
     policy,
   });
-  const text = await readLimited(response, `s3://${c.bucket}/${key}`);
+  const text = await readLimited(response, `s3://${config.bucket}/${key}`);
   return {
     text,
     meta: {
-      bucket: c.bucket,
+      bucket: config.bucket,
       key,
       bytes: Buffer.byteLength(text),
       contentType: response.headers.get("content-type"),
@@ -165,14 +165,14 @@ async function getObject(run: AwsRun): Promise<TextResult> {
 }
 
 async function putObject(run: AwsRun): Promise<TextResult> {
-  const { c, key, content, input, signal, policy } = run;
+  const { config, key, content, input, signal, policy } = run;
   const bytes = checkSize(content);
   const response = await send({
-    config: c,
+    config,
     call: {
       service: "s3",
       method: "PUT",
-      url: bucketUrl(c, encodeKey(key)),
+      url: bucketUrl(config, encodeKey(key)),
       headers: { "content-type": contentTypeFor(content) },
       body: content,
     },
@@ -183,18 +183,18 @@ async function putObject(run: AwsRun): Promise<TextResult> {
   // Like the File node, writing passes the input on.
   return {
     text: input,
-    meta: { bucket: c.bucket, key, bytes, etag: response.headers.get("etag")?.replace(/"/g, "") },
+    meta: { bucket: config.bucket, key, bytes, etag: response.headers.get("etag")?.replace(/"/g, "") },
   };
 }
 
 /** Lists one "folder": objects directly under the prefix, and the folders below it. */
 async function listObjects(run: AwsRun): Promise<TextResult> {
-  const { c, key, signal, policy } = run;
+  const { config, key, signal, policy } = run;
   const prefix = folderPrefix(key);
   const params = new URLSearchParams({ "list-type": "2", delimiter: "/", "max-keys": String(MAX_LIST), prefix });
   const response = await send({
-    config: c,
-    call: { service: "s3", method: "GET", url: bucketUrl(c, `?${params}`) },
+    config,
+    call: { service: "s3", method: "GET", url: bucketUrl(config, `?${params}`) },
     signal,
     policy,
   });
@@ -219,21 +219,21 @@ async function listObjects(run: AwsRun): Promise<TextResult> {
   const truncated = xmlValues(xml, "IsTruncated")[0] === "true";
   return {
     text: JSON.stringify(items, null, 2),
-    meta: { bucket: c.bucket, prefix, entries: items.length, truncated },
+    meta: { bucket: config.bucket, prefix, entries: items.length, truncated },
   };
 }
 
 async function invokeLambda(run: AwsRun): Promise<TextResult> {
-  const { c, content, signal, policy } = run;
+  const { config, content, signal, policy } = run;
   // The event must be JSON; plain text is sent as a JSON string.
   const event = isJson(content) ? content : JSON.stringify(content);
-  const name = encodeURIComponent(c.functionName.trim());
+  const name = encodeURIComponent(config.functionName.trim());
   const response = await send({
-    config: c,
+    config,
     call: {
       service: "lambda",
       method: "POST",
-      url: `${serviceUrl(c, "lambda")}/2015-03-31/functions/${name}/invocations`,
+      url: `${serviceUrl(config, "lambda")}/2015-03-31/functions/${name}/invocations`,
       headers: { "content-type": "application/json" },
       body: event,
     },
@@ -249,22 +249,22 @@ async function invokeLambda(run: AwsRun): Promise<TextResult> {
 
   return {
     text: result,
-    meta: { functionName: c.functionName, version: response.headers.get("x-amz-executed-version") },
+    meta: { functionName: config.functionName, version: response.headers.get("x-amz-executed-version") },
   };
 }
 
 async function sendToQueue(run: AwsRun): Promise<TextResult> {
-  const { c, content, input, signal, policy } = run;
+  const { config, content, input, signal, policy } = run;
   if (!content) throw new Error("The message is empty.");
 
-  const queueUrl = c.queueUrl.trim();
+  const queueUrl = config.queueUrl.trim();
   const response = await send({
-    config: c,
+    config,
     call: {
       service: "sqs",
       method: "POST",
       // With an endpoint set, the call goes there; else to the queue's own host.
-      url: c.endpoint.trim() ? `${serviceUrl(c, "sqs")}/` : `${new URL(queueUrl).origin}/`,
+      url: config.endpoint.trim() ? `${serviceUrl(config, "sqs")}/` : `${new URL(queueUrl).origin}/`,
       headers: { "content-type": "application/x-amz-json-1.0", "x-amz-target": "AmazonSQS.SendMessage" },
       body: JSON.stringify({ QueueUrl: queueUrl, MessageBody: content }),
     },
@@ -293,7 +293,7 @@ export async function runAws({
   signal: AbortSignal;
   policy: NetPolicy;
 }): Promise<TextResult> {
-  const run: AwsRun = { c: config, key, content, input, signal, policy };
+  const run: AwsRun = { config, key, content, input, signal, policy };
   switch (config.action) {
     case "s3-get":
       return getObject(run);

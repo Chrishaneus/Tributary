@@ -13,7 +13,7 @@
   /** Settings fields of Telegram nodes. */
   let {
     nodeId,
-    config: tg,
+    config,
     set,
   }: {
     nodeId: string;
@@ -28,7 +28,7 @@
   <Label for={inputId("tg-action")}>Action</Label>
   <Choice
     id={inputId("tg-action")}
-    value={tg.action}
+    value={config.action}
     options={[
       { value: "send", label: "Send a message" },
       { value: "updates", label: "Read recent messages" },
@@ -36,15 +36,27 @@
     onchange={(v) => set({ action: v })}
   />
 </div>
-{#if tg.action === "send"}
-  <TextField id={inputId("tg-chat")} label="Chat" class="mono" value={tg.chatId} onchange={(v) => set({ chatId: v })} />
-  <TextareaField id={inputId("tg-text")} label="Message" rows={5} value={tg.text} onchange={(v) => set({ text: v })} />
+{#if config.action === "send"}
+  <TextField
+    id={inputId("tg-chat")}
+    label="Chat"
+    class="mono"
+    value={config.chatId}
+    onchange={(v) => set({ chatId: v })}
+  />
+  <TextareaField
+    id={inputId("tg-text")}
+    label="Message"
+    rows={5}
+    value={config.text}
+    onchange={(v) => set({ text: v })}
+  />
   <div class="row">
     <div class="field">
       <Label for={inputId("tg-format")}>Formatting</Label>
       <Choice
         id={inputId("tg-format")}
-        value={tg.parseMode}
+        value={config.parseMode}
         options={[
           { value: "none", label: "Plain text" },
           { value: "MarkdownV2", label: "MarkdownV2" },
@@ -57,14 +69,14 @@
       id={inputId("tg-reply")}
       label="Reply to (optional)"
       class="mono"
-      value={tg.replyTo}
+      value={config.replyTo}
       onchange={(v) => set({ replyTo: v })}
     />
   </div>
   <CheckField
     id={inputId("tg-silent")}
     label="Send silently"
-    checked={tg.silent}
+    checked={config.silent}
     onchange={(v) => set({ silent: v })}
   />
   <PlaceholderHelp />
@@ -80,7 +92,7 @@
     min="1"
     max="100"
     fieldStyle="max-width: 120px"
-    value={tg.limit}
+    value={config.limit}
     onchange={(v) => set({ limit: v })}
   />
   <p class="hint">
@@ -92,10 +104,10 @@
   id={inputId("tg-token")}
   label="Bot token secret"
   class="mono"
-  value={tg.tokenSecret}
+  value={config.tokenSecret}
   onchange={(v) => set({ tokenSecret: v })}
 />
 <p class="hint">
   Create a bot by messaging <code>@BotFather</code> on Telegram, and put the token it gives you in <code>.env</code> as
-  <SecretName name={tg.tokenSecret} />.
+  <SecretName name={config.tokenSecret} />.
 </p>

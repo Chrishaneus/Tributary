@@ -26,8 +26,8 @@ export function chooseBranch(
 } {
   const fold = (text: string) => (config.caseSensitive ? text : text.toLowerCase());
   const value = fold(valueOf(config, input));
-  const matched = config.cases.find((c) =>
-    config.mode === "equals" ? value === fold(c.trim()) : value.includes(fold(c)),
+  const matched = config.cases.find((candidate) =>
+    config.mode === "equals" ? value === fold(candidate.trim()) : value.includes(fold(candidate)),
   );
   return matched === undefined ? { branch: DEFAULT_BRANCH, matched: null } : { branch: caseHandle(matched), matched };
 }

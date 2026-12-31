@@ -6,10 +6,10 @@ import { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
 import { starterWorkflow } from "#lib/client/workflow-factory.ts";
 import type { Workflow } from "#lib/common/types.ts";
 
-const T1 = "2026-01-01T00:00:00.000Z";
-const T2 = "2026-01-02T00:00:00.000Z";
+const EARLIER = "2026-01-01T00:00:00.000Z";
+const LATER = "2026-01-02T00:00:00.000Z";
 
-const makeWorkflow = (name: string, updatedAt = T1): Workflow => ({ ...starterWorkflow(), name, updatedAt });
+const makeWorkflow = (name: string, updatedAt = EARLIER): Workflow => ({ ...starterWorkflow(), name, updatedAt });
 
 /** A keeper for an open workflow, where a test says whether it's dirty and what is saved. */
 function setup({
@@ -93,8 +93,8 @@ describe("DraftKeeper", () => {
 
   it("offers the draft of a workflow that opens, and doesn't overwrite it meanwhile", () => {
     const { store, state, keeper, opened } = setup();
-    store.save({ ...opened, name: "Edited" }, T1);
-    state.saved = [{ ...opened, updatedAt: T2 }];
+    store.save({ ...opened, name: "Edited" }, EARLIER);
+    state.saved = [{ ...opened, updatedAt: LATER }];
     keeper.opening(opened, { offer: true });
     expect(keeper.offered?.workflow.name).toBe("Edited");
     expect(keeper.offeredSavedSince).toBe(true);
@@ -125,17 +125,17 @@ describe("DraftKeeper", () => {
     };
     state.dirty = true;
     keeper.opening(opened, { offer: false });
-    expect(base()).toBe(T1);
+    expect(base()).toBe(EARLIER);
 
     // Turning the webhook on saves the file again, but only follows when nothing else was saved since.
-    keeper.fileTouched(T2);
-    expect(base()).toBe(T2);
+    keeper.fileTouched(LATER);
+    expect(base()).toBe(LATER);
     keeper.fileTouched("2026-01-03T00:00:00.000Z");
-    expect(base()).toBe(T2);
+    expect(base()).toBe(LATER);
 
-    keeper.workflowSaved({ ...opened, updatedAt: T1 });
+    keeper.workflowSaved({ ...opened, updatedAt: EARLIER });
     expect(store.get(opened.id)).toBeUndefined();
-    expect(base()).toBe(T1);
+    expect(base()).toBe(EARLIER);
   });
 
   it("deletes every draft when it's turned off", () => {

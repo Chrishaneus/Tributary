@@ -9,17 +9,17 @@ export { MAX_RUNS_PER_WORKFLOW };
 
 /** How many runs to keep per workflow. */
 export function keepPerWorkflow(): number {
-  const n = Number(process.env.RUNS_KEEP_PER_WORKFLOW);
-  return Number.isInteger(n) && n > 0 ? n : MAX_RUNS_PER_WORKFLOW;
+  const limit = Number(process.env.RUNS_KEEP_PER_WORKFLOW);
+  return Number.isInteger(limit) && limit > 0 ? limit : MAX_RUNS_PER_WORKFLOW;
 }
 
 /** Longer node outputs are cut in the stored record to keep history files small. */
 const MAX_STORED_OUTPUT_CHARS = 50_000;
 
-const ID = /^[\w-]{1,80}$/;
+const VALID_ID = /^[\w-]{1,80}$/;
 
 function checkId(workflowId: string): void {
-  if (!ID.test(workflowId)) throw new Error("Invalid workflow id");
+  if (!VALID_ID.test(workflowId)) throw new Error("Invalid workflow id");
 }
 
 const clip = (text: string) =>
@@ -122,15 +122,15 @@ interface SummaryRow {
   error: string | null;
 }
 
-const toSummary = (r: SummaryRow): RunSummary => ({
-  id: r.id,
-  workflowId: r.workflow_id,
-  workflowName: r.workflow_name,
-  trigger: r.trigger as RunTrigger,
-  startedAt: r.started_at,
-  ...(r.finished_at !== null ? { finishedAt: r.finished_at } : {}),
-  ...(r.ok !== null ? { ok: r.ok === 1 } : {}),
-  ...(r.error !== null ? { error: r.error } : {}),
+const toSummary = (row: SummaryRow): RunSummary => ({
+  id: row.id,
+  workflowId: row.workflow_id,
+  workflowName: row.workflow_name,
+  trigger: row.trigger as RunTrigger,
+  startedAt: row.started_at,
+  ...(row.finished_at !== null ? { finishedAt: row.finished_at } : {}),
+  ...(row.ok !== null ? { ok: row.ok === 1 } : {}),
+  ...(row.error !== null ? { error: row.error } : {}),
 });
 
 const SUMMARY_COLUMNS = "id, workflow_id, workflow_name, trigger, started_at, finished_at, ok, error";
@@ -146,7 +146,7 @@ export async function listRuns(workflowId: string): Promise<RunSummary[]> {
 
 /** A run with its node details, or null. */
 export async function getRun(workflowId: string, runId: string): Promise<RunRecord | null> {
-  if (!ID.test(runId)) return null;
+  if (!VALID_ID.test(runId)) return null;
 
   checkId(workflowId);
   const row = historyDb()

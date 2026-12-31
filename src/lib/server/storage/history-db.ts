@@ -14,7 +14,7 @@ const dbFile = () => path.resolve(process.env.RUNS_DB || path.join(runsDir(), "h
 /** Where the old JSON history goes once it's imported. */
 export const JSON_BACKUP = "before-sqlite";
 
-const ID = /^[\w-]{1,80}$/;
+const VALID_ID = /^[\w-]{1,80}$/;
 
 /** Schema changes, in order; PRAGMA user_version says how many have been applied. */
 const MIGRATIONS = [
@@ -121,7 +121,7 @@ function importJsonHistory(db: DatabaseSync, dir: string) {
     return;
   }
 
-  const folders = entries.filter((e) => e.isDirectory() && e.name !== JSON_BACKUP && ID.test(e.name));
+  const folders = entries.filter((e) => e.isDirectory() && e.name !== JSON_BACKUP && VALID_ID.test(e.name));
   let imported = 0;
   for (const folder of folders) {
     const from = path.join(dir, folder.name);
@@ -130,9 +130,9 @@ function importJsonHistory(db: DatabaseSync, dir: string) {
     db.exec("BEGIN");
 
     try {
-      for (const f of files) {
+      for (const file of files) {
         try {
-          const record = JSON.parse(readFileSync(path.join(from, f), "utf8")) as RunRecord;
+          const record = JSON.parse(readFileSync(path.join(from, file), "utf8")) as RunRecord;
           if (typeof record?.id !== "string" || typeof record.startedAt !== "string") continue;
 
           insertRun(

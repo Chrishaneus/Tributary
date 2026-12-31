@@ -25,8 +25,8 @@ beforeEach(async () => {
   await save([{ id: "gemini", kind: "gemini", apiKeySecret: "TEST_GEMINI_KEY", defaultModel: "gemini-2.5-flash" }]);
 });
 
-const parts = (p: unknown[], finishReason?: string, usage?: Record<string, number>) => ({
-  candidates: [{ content: { role: "model", parts: p }, ...(finishReason ? { finishReason } : {}) }],
+const parts = (content: unknown[], finishReason?: string, usage?: Record<string, number>) => ({
+  candidates: [{ content: { role: "model", parts: content }, ...(finishReason ? { finishReason } : {}) }],
   ...(usage ? { usageMetadata: usage } : {}),
   modelVersion: "gemini-2.5-flash",
 });

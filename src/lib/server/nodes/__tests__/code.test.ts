@@ -46,12 +46,12 @@ describe("Code node", () => {
   }, 20_000);
 
   it("runs as a step in a workflow", async () => {
-    const r = recorder();
+    const recorded = recorder();
     const workflow = makeWorkflow(
       [node("t", "trigger"), node("c", "code", { code: "return input.split(',').map(Number);" }), node("o", "output")],
       [edge("t", "c"), edge("c", "o")],
     );
-    await runWorkflow({ workflow, triggerInput: "1,2,3", report: r.emit, signal: new AbortController().signal });
-    expect(JSON.parse(r.end().outputs.o)).toEqual([1, 2, 3]);
+    await runWorkflow({ workflow, triggerInput: "1,2,3", report: recorded.emit, signal: new AbortController().signal });
+    expect(JSON.parse(recorded.end().outputs.o)).toEqual([1, 2, 3]);
   });
 });

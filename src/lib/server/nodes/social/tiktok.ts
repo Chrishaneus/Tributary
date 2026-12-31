@@ -73,12 +73,12 @@ const caller =
   };
 
 /** Throws when this creator can't post with the node's privacy level right now. */
-async function checkPrivacy(c: TikTokConfig, accountName: string, call: Call): Promise<void> {
+async function checkPrivacy(config: TikTokConfig, accountName: string, call: Call): Promise<void> {
   const creator = await call("creator_info/query/", {}, "Checking the account");
   const allowed = (creator.privacy_level_options as string[] | undefined) ?? [];
-  if (allowed.length && !allowed.includes(c.privacy)) {
+  if (allowed.length && !allowed.includes(config.privacy)) {
     throw new Error(
-      `${accountName} can't post for "${PRIVACY_NAMES[c.privacy]}" right now; TikTok allows: ${allowed.map((p) => PRIVACY_NAMES[p] ?? p).join(", ")}.`,
+      `${accountName} can't post for "${PRIVACY_NAMES[config.privacy]}" right now; TikTok allows: ${allowed.map((p) => PRIVACY_NAMES[p] ?? p).join(", ")}.`,
     );
   }
 }

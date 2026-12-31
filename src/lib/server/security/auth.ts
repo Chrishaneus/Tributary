@@ -34,9 +34,9 @@ export function passwordMatches(password: string, attempt: string): boolean {
   return timingSafeEqual(digest(password), digest(attempt));
 }
 
-function safeEqual(a: string, b: string): boolean {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
+function safeEqual(first: string, second: string): boolean {
+  const x = Buffer.from(first);
+  const y = Buffer.from(second);
   return x.length === y.length && timingSafeEqual(x, y);
 }
 

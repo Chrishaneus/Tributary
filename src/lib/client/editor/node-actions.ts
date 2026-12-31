@@ -164,10 +164,10 @@ export function alignNodes(nodes: FlowNode[], ids: Set<string>, how: Alignment):
     return chosen.reduce((sum, n) => sum + n.position.y + height(n) / 2, 0) / chosen.length;
   };
   const target = targetPosition();
-  return nodes.map((n) => {
-    if (!ids.has(n.id)) return n;
-    if (how === "left") return { ...n, position: { ...n.position, x: target } };
-    if (how === "top") return { ...n, position: { ...n.position, y: target } };
-    return { ...n, position: { ...n.position, y: target - height(n) / 2 } };
+  return nodes.map((node) => {
+    if (!ids.has(node.id)) return node;
+    if (how === "left") return { ...node, position: { ...node.position, x: target } };
+    if (how === "top") return { ...node, position: { ...node.position, y: target } };
+    return { ...node, position: { ...node.position, y: target - height(node) / 2 } };
   });
 }

@@ -35,16 +35,16 @@ export async function getAccount(key: string): Promise<StoredAccount | undefined
 export async function listAccounts(): Promise<AccountSummary[]> {
   return Object.entries(await readAll())
     .sort(([, a], [, b]) => a.connectedAt.localeCompare(b.connectedAt))
-    .map(([key, a]) => ({
+    .map(([key, account]) => ({
       key,
-      provider: a.provider,
-      name: a.name,
-      ...(a.tokens.expiresAt ? { expiresAt: a.tokens.expiresAt } : {}),
-      refreshable: Boolean(a.tokens.refreshToken),
-      ...(a.provider === "meta"
+      provider: account.provider,
+      name: account.name,
+      ...(account.tokens.expiresAt ? { expiresAt: account.tokens.expiresAt } : {}),
+      refreshable: Boolean(account.tokens.refreshToken),
+      ...(account.provider === "meta"
         ? {
             pages: (
-              (a.extra?.pages as {
+              (account.extra?.pages as {
                 id: string;
                 name: string;
                 instagram?: {

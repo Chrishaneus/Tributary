@@ -62,24 +62,24 @@ describe("Approval node", () => {
     [true, "yes", "no"],
     [false, "no", "yes"],
   ])("approved=%s continues down %s and skips %s", async (approved, taken, skipped) => {
-    const r = recorder();
+    const recorded = recorder();
     const done = runWorkflow({
       workflow: workflow(),
       triggerInput: "the report",
-      report: r.emit,
+      report: recorded.emit,
       signal: new AbortController().signal,
     });
-    await vi.waitFor(() => expect(r.events.some((e) => e.type === "node-waiting")).toBe(true));
+    await vi.waitFor(() => expect(recorded.events.some((e) => e.type === "node-waiting")).toBe(true));
 
-    const waiting = r.events.find((e) => e.type === "node-waiting") as {
+    const waiting = recorded.events.find((e) => e.type === "node-waiting") as {
       approvalId: string;
       message: string;
     };
     expect(waiting.message).toBe("Send the report?");
     decide(waiting.approvalId, approved, "note");
     await done;
-    expect(r.statusOf(taken)).toBe("node-end");
-    expect(r.statusOf(skipped)).toBe("node-skip");
-    expect(r.end().ok).toBe(true);
+    expect(recorded.statusOf(taken)).toBe("node-end");
+    expect(recorded.statusOf(skipped)).toBe("node-skip");
+    expect(recorded.end().ok).toBe(true);
   });
 });

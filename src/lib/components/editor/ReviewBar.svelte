@@ -38,8 +38,8 @@
         {/each}
         {#if review.missingSecrets.length}
           <li>
-            Add to <code>.env</code>: {#each review.missingSecrets as s, i (s)}{i ? ", " : ""}<code>
-                SECRET_{s}
+            Add to <code>.env</code>: {#each review.missingSecrets as secret, i (secret)}{i ? ", " : ""}<code>
+                SECRET_{secret}
               </code>{/each}
           </li>
         {/if}

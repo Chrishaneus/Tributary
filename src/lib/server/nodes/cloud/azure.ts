@@ -76,8 +76,8 @@ export function sharedKeyAuthorization({
   url: URL;
   headers: Record<string, string>;
 }): string {
-  const h = (name: string) => headers[name] ?? "";
-  const length = h("content-length") === "0" ? "" : h("content-length");
+  const header = (name: string) => headers[name] ?? "";
+  const length = header("content-length") === "0" ? "" : header("content-length");
   const msHeaders = Object.keys(headers)
     .filter((k) => k.startsWith("x-ms-"))
     .sort()
@@ -90,17 +90,17 @@ export function sharedKeyAuthorization({
     params.map((k) => `\n${k}:${url.searchParams.getAll(k).sort().join(",")}`).join("");
   const toSign = [
     method,
-    h("content-encoding"),
-    h("content-language"),
+    header("content-encoding"),
+    header("content-language"),
     length,
-    h("content-md5"),
-    h("content-type"),
+    header("content-md5"),
+    header("content-type"),
     "", // Date: x-ms-date is used instead.
-    h("if-modified-since"),
-    h("if-match"),
-    h("if-none-match"),
-    h("if-unmodified-since"),
-    h("range"),
+    header("if-modified-since"),
+    header("if-match"),
+    header("if-none-match"),
+    header("if-unmodified-since"),
+    header("range"),
     msHeaders + resource,
   ].join("\n");
 
@@ -158,7 +158,7 @@ interface BlobRequest {
 async function blobCall(request: BlobRequest): Promise<Response> {
   const { account, method, path, query = {}, body, signal, policy } = request;
   const url = new URL(`${account.blobEndpoint}/${path}`);
-  for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
+  for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
 
   const headers: Record<string, string> = {
     "x-ms-date": new Date().toUTCString(),
@@ -172,7 +172,7 @@ async function blobCall(request: BlobRequest): Promise<Response> {
     authorization = sharedKeyAuthorization({ account: { name: account.name, key: account.key }, method, url, headers });
     headers.authorization = authorization;
   } else {
-    for (const [k, v] of new URLSearchParams(account.sas)) url.searchParams.set(k, v);
+    for (const [name, value] of new URLSearchParams(account.sas)) url.searchParams.set(name, value);
   }
 
   // fetch sets Content-Length itself, from the body; it was only needed for the signature.
@@ -195,15 +195,15 @@ export function serviceBusToken({
   key: string;
   now?: number;
 }): string {
-  const sr = encodeURIComponent(resource.toLowerCase());
+  const encodedResource = encodeURIComponent(resource.toLowerCase());
   const expiry = Math.floor(now / 1000) + SAS_SECONDS;
-  const sig = createHmac("sha256", key).update(`${sr}\n${expiry}`, "utf8").digest("base64");
-  return `SharedAccessSignature sr=${sr}&sig=${encodeURIComponent(sig)}&se=${expiry}&skn=${encodeURIComponent(keyName)}`;
+  const sig = createHmac("sha256", key).update(`${encodedResource}\n${expiry}`, "utf8").digest("base64");
+  return `SharedAccessSignature sr=${encodedResource}&sig=${encodeURIComponent(sig)}&se=${expiry}&skn=${encodeURIComponent(keyName)}`;
 }
 
 /** One Azure node's run: its settings, with `blob`, `content` and `url` filled in. */
 interface AzureRun {
-  c: AzureConfig;
+  config: AzureConfig;
   blob: string;
   content: string;
   url: string;
@@ -213,9 +213,9 @@ interface AzureRun {
 }
 
 async function getBlob(run: AzureRun): Promise<TextResult> {
-  const { c, blob, signal, policy } = run;
-  const account = storageAccount(c.storageSecret.trim());
-  const container = encodeURIComponent(c.container.trim());
+  const { config, blob, signal, policy } = run;
+  const account = storageAccount(config.storageSecret.trim());
+  const container = encodeURIComponent(config.container.trim());
   const response = await blobCall({
     account,
     method: "GET",
@@ -224,11 +224,11 @@ async function getBlob(run: AzureRun): Promise<TextResult> {
     policy,
   });
 
-  const text = await readLimited(response, `${c.container}/${blob}`);
+  const text = await readLimited(response, `${config.container}/${blob}`);
   return {
     text,
     meta: {
-      container: c.container,
+      container: config.container,
       blob,
       bytes: Buffer.byteLength(text),
       contentType: response.headers.get("content-type"),
@@ -237,10 +237,10 @@ async function getBlob(run: AzureRun): Promise<TextResult> {
 }
 
 async function putBlob(run: AzureRun): Promise<TextResult> {
-  const { c, blob, content, input, signal, policy } = run;
+  const { config, blob, content, input, signal, policy } = run;
   const bytes = checkSize(content);
-  const account = storageAccount(c.storageSecret.trim());
-  const container = encodeURIComponent(c.container.trim());
+  const account = storageAccount(config.storageSecret.trim());
+  const container = encodeURIComponent(config.container.trim());
   const response = await blobCall({
     account,
     method: "PUT",
@@ -254,15 +254,15 @@ async function putBlob(run: AzureRun): Promise<TextResult> {
   // Like the File node, writing passes the input on.
   return {
     text: input,
-    meta: { container: c.container, blob, bytes, etag: response.headers.get("etag")?.replace(/"/g, "") },
+    meta: { container: config.container, blob, bytes, etag: response.headers.get("etag")?.replace(/"/g, "") },
   };
 }
 
 /** Lists one "folder": blobs directly under the prefix, and the folders below it. */
 async function listBlobs(run: AzureRun): Promise<TextResult> {
-  const { c, blob, signal, policy } = run;
-  const account = storageAccount(c.storageSecret.trim());
-  const container = encodeURIComponent(c.container.trim());
+  const { config, blob, signal, policy } = run;
+  const account = storageAccount(config.storageSecret.trim());
+  const container = encodeURIComponent(config.container.trim());
   const prefix = folderPrefix(blob);
   const response = await blobCall({
     account,
@@ -296,21 +296,21 @@ async function listBlobs(run: AzureRun): Promise<TextResult> {
   const truncated = value(xml, "NextMarker") !== "";
   return {
     text: JSON.stringify(items, null, 2),
-    meta: { container: c.container, prefix, entries: items.length, truncated },
+    meta: { container: config.container, prefix, entries: items.length, truncated },
   };
 }
 
 async function callFunction(run: AzureRun): Promise<TextResult> {
-  const { c, content, signal, policy } = run;
+  const { config, content, signal, policy } = run;
   const url = new URL(run.url.trim());
   if (url.protocol !== "https:" && !["127.0.0.1", "localhost"].includes(url.hostname)) {
     throw new Error("The function's URL must start with https://.");
   }
 
-  const key = c.functionKeySecret.trim() ? secretValue(c.functionKeySecret) : "";
+  const key = config.functionKeySecret.trim() ? secretValue(config.functionKeySecret) : "";
   const headers: Record<string, string> = key ? { "x-functions-key": key } : {};
   const init =
-    c.method === "GET"
+    config.method === "GET"
       ? { method: "GET", headers }
       : { method: "POST", headers: { ...headers, "content-type": contentTypeFor(content) }, body: content };
   const response = await check(await guardedFetch(url.toString(), { ...init, signal }, policy));
@@ -322,11 +322,11 @@ async function callFunction(run: AzureRun): Promise<TextResult> {
 }
 
 async function sendToServiceBus(run: AzureRun): Promise<TextResult> {
-  const { c, content, input, signal, policy } = run;
+  const { config, content, input, signal, policy } = run;
   if (!content) throw new Error("The message is empty.");
 
   checkSize(content);
-  const name = c.serviceBusSecret.trim();
+  const name = config.serviceBusSecret.trim();
   const parts = parseConnectionString(secretValue(name));
   if (!parts.Endpoint || !parts.SharedAccessKeyName || !parts.SharedAccessKey) {
     throw new Error(
@@ -335,7 +335,7 @@ async function sendToServiceBus(run: AzureRun): Promise<TextResult> {
   }
 
   const host = new URL(parts.Endpoint.replace(/^sb:/, "https:")).host;
-  const resource = `https://${host}/${c.queue.trim()}`;
+  const resource = `https://${host}/${config.queue.trim()}`;
   const token = serviceBusToken({ resource, keyName: parts.SharedAccessKeyName, key: parts.SharedAccessKey });
   const response = await guardedFetch(
     `${resource}/messages`,
@@ -351,7 +351,7 @@ async function sendToServiceBus(run: AzureRun): Promise<TextResult> {
   await check(response, [decodeURIComponent(token.match(/sig=([^&]+)/)?.[1] ?? "")]);
 
   // Like the chat nodes, sending passes the input on.
-  return { text: input, meta: { queue: c.queue.trim(), namespace: host } };
+  return { text: input, meta: { queue: config.queue.trim(), namespace: host } };
 }
 
 /** Runs an Azure node. `blob`, `content` and `url` arrive with their placeholders filled in. */
@@ -372,7 +372,7 @@ export async function runAzure({
   signal: AbortSignal;
   policy: NetPolicy;
 }): Promise<TextResult> {
-  const run: AzureRun = { c: config, ...filled, input, signal, policy };
+  const run: AzureRun = { config, ...filled, input, signal, policy };
   switch (config.action) {
     case "blob-get":
       return getBlob(run);

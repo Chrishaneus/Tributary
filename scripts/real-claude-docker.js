@@ -30,7 +30,7 @@ if (credentials.length === 0) {
  * @param {string[]} args
  * @param {import("node:child_process").SpawnSyncOptions} [options]
  */
-const sh = (cmd, args, options) => spawnSync(cmd, args, { stdio: "inherit", ...options });
+const run = (cmd, args, options) => spawnSync(cmd, args, { stdio: "inherit", ...options });
 
 function stopContainer() {
   spawnSync("docker", ["rm", "-f", CONTAINER], { stdio: "ignore" });
@@ -50,13 +50,13 @@ async function waitForApp() {
   throw new Error(`The container didn't answer at ${URL} within 60 seconds. See: docker logs ${CONTAINER}`);
 }
 
-if (sh("docker", ["build", "-t", IMAGE, "."]).status !== 0) process.exit(1);
+if (run("docker", ["build", "-t", IMAGE, "."]).status !== 0) process.exit(1);
 
 stopContainer(); // left over from an interrupted run
 
 // `-e NAME` without a value passes the variable from this process, so the key isn't on the command line.
 // No volume: workflows and runs saved during the tests disappear with the container.
-const started = sh("docker", [
+const started = run("docker", [
   "run",
   "-d",
   "--rm",
@@ -74,11 +74,11 @@ if (started.status !== 0) process.exit(1);
 let status = 1;
 try {
   await waitForApp();
-  const tests = sh("npx", ["playwright", "test", "--config", "playwright.real-claude.config.ts"], {
+  const tests = run("npx", ["playwright", "test", "--config", "playwright.real-claude.config.ts"], {
     env: { ...process.env, REAL_CLAUDE_URL: URL },
   });
   status = tests.status ?? 1;
-  if (status !== 0) sh("docker", ["logs", "--tail", "40", CONTAINER]);
+  if (status !== 0) run("docker", ["logs", "--tail", "40", CONTAINER]);
 } catch (err) {
   console.error(err instanceof Error ? err.message : err);
 } finally {

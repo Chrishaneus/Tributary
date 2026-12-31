@@ -212,10 +212,10 @@ async function sendTurn(
  */
 async function runChatAgent(run: AgentRun, provider: ProviderConfig): Promise<TextResult> {
   const { config, task, system, tools, toolContext, callbacks, toolCalls } = run;
-  const definitions = tools.map((t) => ({
-    name: t.definition.name,
-    description: t.definition.description ?? "",
-    schema: t.definition.input_schema as Record<string, unknown>,
+  const definitions = tools.map((tool) => ({
+    name: tool.definition.name,
+    description: tool.definition.description ?? "",
+    schema: tool.definition.input_schema as Record<string, unknown>,
   }));
 
   const messages: ChatMessage[] = [{ role: "user", text: task }];

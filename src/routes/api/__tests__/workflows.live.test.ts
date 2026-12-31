@@ -117,8 +117,8 @@ describe("Postgres → CSV → Email", () => {
 
 describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab merge request review", () => {
   const token = () => process.env.SECRET_GITLAB_TOKEN!;
-  const api = (p: string, init: RequestInit = {}) =>
-    fetch(`${GITLAB}/api/v4/projects/root%2Fsandbox${p}`, {
+  const api = (path: string, init: RequestInit = {}) =>
+    fetch(`${GITLAB}/api/v4/projects/root%2Fsandbox${path}`, {
       ...init,
       headers: { "PRIVATE-TOKEN": token(), "Content-Type": "application/json" },
     });
@@ -137,13 +137,13 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab merge reque
     });
 
     expect(commit.status).toBe(201);
-    const mr = await api("/merge_requests", {
+    const mergeRequest = await api("/merge_requests", {
       method: "POST",
       body: JSON.stringify({ source_branch: branch, target_branch: "main", title: `Review ${name} ${runId}` }),
     });
-    expect(mr.status).toBe(201);
+    expect(mergeRequest.status).toBe(201);
 
-    return (await mr.json()).iid;
+    return (await mergeRequest.json()).iid;
   }
 
   const git = (config: Record<string, unknown>) => ({

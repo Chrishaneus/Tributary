@@ -53,7 +53,7 @@ describe("Merge node", () => {
   });
 
   it("waits for both branches and merges them in a run", async () => {
-    const r = recorder();
+    const recorded = recorder();
     const workflow = makeWorkflow(
       [
         node("t", "trigger"),
@@ -65,8 +65,8 @@ describe("Merge node", () => {
       [edge("t", "a"), edge("t", "b"), edge("a", "m"), edge("b", "m"), edge("m", "o")],
     );
 
-    await runWorkflow({ workflow, triggerInput: "x", report: r.emit, signal: signal() });
-    expect(JSON.parse(r.end().outputs.o)).toEqual({ a: "A:x", b: "B:x" });
+    await runWorkflow({ workflow, triggerInput: "x", report: recorded.emit, signal: signal() });
+    expect(JSON.parse(recorded.end().outputs.o)).toEqual({ a: "A:x", b: "B:x" });
   });
 });
 

@@ -29,7 +29,7 @@ describe("chooseBranch", () => {
 });
 
 it("sends the input down only the matching branch", async () => {
-  const r = recorder();
+  const recorded = recorder();
   const workflow = makeWorkflow(
     [
       node("t", "trigger"),
@@ -46,8 +46,8 @@ it("sends the input down only the matching branch", async () => {
     ],
   );
 
-  await runWorkflow({ workflow, triggerInput: "feature", report: r.emit, signal: new AbortController().signal });
-  expect(r.statusOf("feature")).toBe("node-end");
-  expect(r.statusOf("bug")).toBe("node-skip");
-  expect(r.statusOf("other")).toBe("node-skip");
+  await runWorkflow({ workflow, triggerInput: "feature", report: recorded.emit, signal: new AbortController().signal });
+  expect(recorded.statusOf("feature")).toBe("node-end");
+  expect(recorded.statusOf("bug")).toBe("node-skip");
+  expect(recorded.statusOf("other")).toBe("node-skip");
 });

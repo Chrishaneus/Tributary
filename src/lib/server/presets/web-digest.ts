@@ -1,5 +1,5 @@
 import type { Preset } from "#lib/common/types.ts";
-import { node, edge, X } from "#lib/server/presets/builders.ts";
+import { node, edge, COLUMN_WIDTH } from "#lib/server/presets/builders.ts";
 
 export const webDigest: Preset = {
   id: "preset-web-summary",
@@ -18,7 +18,7 @@ export const webDigest: Preset = {
     node({
       id: "fetch",
       kind: "http",
-      x: X,
+      x: COLUMN_WIDTH,
       y: 0,
       label: "Fetch page",
       config: { method: "GET", url: "{{input}}", extractText: true },
@@ -26,7 +26,7 @@ export const webDigest: Preset = {
     node({
       id: "digest",
       kind: "claude",
-      x: X * 2,
+      x: COLUMN_WIDTH * 2,
       y: 0,
       label: "Digest",
       config: {
@@ -35,7 +35,7 @@ export const webDigest: Preset = {
         effort: "low",
       },
     }),
-    node({ id: "out", kind: "output", x: X * 3, y: 0, label: "Digest", config: { label: "Digest" } }),
+    node({ id: "out", kind: "output", x: COLUMN_WIDTH * 3, y: 0, label: "Digest", config: { label: "Digest" } }),
   ],
   edges: [edge("trigger", "fetch"), edge("fetch", "digest"), edge("digest", "out")],
 };

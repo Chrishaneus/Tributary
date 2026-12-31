@@ -31,7 +31,7 @@ export async function sendTestMessage({
   if (!isObject(config)) throw new Error("Send the node's settings.");
 
   if (kind === "email") {
-    const c: EmailConfig = {
+    const emailConfig: EmailConfig = {
       to: text(config, "to"),
       subject: TEST_SUBJECT,
       body: TEST_TEXT,
@@ -39,22 +39,28 @@ export async function sendTestMessage({
       from: text(config, "from"),
       smtpSecret: text(config, "smtpSecret"),
     };
-    if (!c.smtpSecret.trim()) throw new Error("Enter the secret that holds the SMTP URL first.");
+    if (!emailConfig.smtpSecret.trim()) throw new Error("Enter the secret that holds the SMTP URL first.");
 
-    if (c.to.includes("{{") || c.from.includes("{{")) {
+    if (emailConfig.to.includes("{{") || emailConfig.from.includes("{{")) {
       throw new Error(
         "The recipients or the sender use placeholders, which only a run fills in. Test with fixed addresses.",
       );
     }
 
-    const sent = await sendEmail(c, signal, policy);
+    const sent = await sendEmail(emailConfig, signal, policy);
     return `Sent a test email to ${sent.to.join(", ")}.`;
   }
 
-  const c: ChatWebhookConfig = { text: TEST_TEXT, webhookSecret: text(config, "webhookSecret") };
-  if (!c.webhookSecret.trim()) throw new Error("Enter the secret that holds the webhook URL first.");
+  const chatConfig: ChatWebhookConfig = { text: TEST_TEXT, webhookSecret: text(config, "webhookSecret") };
+  if (!chatConfig.webhookSecret.trim()) throw new Error("Enter the secret that holds the webhook URL first.");
 
-  await postChatMessage({ service: kind as ChatService, text: c.text, webhookSecret: c.webhookSecret, signal, policy });
+  await postChatMessage({
+    service: kind as ChatService,
+    text: chatConfig.text,
+    webhookSecret: chatConfig.webhookSecret,
+    signal,
+    policy,
+  });
   const names: Record<ChatService, string> = { slack: "Slack", discord: "Discord", teams: "Teams" };
   return `Sent a test message to ${names[kind as ChatService]}.`;
 }

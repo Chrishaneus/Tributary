@@ -99,12 +99,12 @@ export const ACTING_KINDS: NodeKind[] = [
 ];
 
 /** A preset as a workflow in the import format, for the examples. */
-const example = (p: Preset): Workflow => ({
+const example = (preset: Preset): Workflow => ({
   id: "",
-  name: p.name,
-  description: p.description,
-  nodes: p.nodes.map((n) => ({ ...n, position: { x: 0, y: 0 } })),
-  edges: p.edges,
+  name: preset.name,
+  description: preset.description,
+  nodes: preset.nodes.map((n) => ({ ...n, position: { x: 0, y: 0 } })),
+  edges: preset.edges,
 });
 
 /** Kinds the short instructions always describe in full: the ones most workflows use. */

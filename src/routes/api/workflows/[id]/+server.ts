@@ -6,9 +6,9 @@ import { deleteWorkflow, getWorkflow, InvalidIdError, saveWorkflow } from "#lib/
 import type { RequestHandler } from "./$types";
 
 /** Turns a bad id into a 400 instead of a server error. */
-async function withValidId<T>(fn: () => Promise<T>): Promise<T> {
+async function withValidId<T>(action: () => Promise<T>): Promise<T> {
   try {
-    return await fn();
+    return await action();
   } catch (err) {
     if (err instanceof InvalidIdError) error(400, err.message);
     throw err;

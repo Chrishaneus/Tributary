@@ -83,7 +83,7 @@
     onclose();
   }
 
-  async function go() {
+  async function askModel() {
     controller?.abort();
     controller = new AbortController();
     phase = "working";
@@ -95,8 +95,8 @@
     try {
       if (mode === "explain") {
         explanation = (
-          await api.explainWorkflow({ workflow: current(), provider, model }, controller.signal, (e) => {
-            if (e.type === "text") explanation += e.text;
+          await api.explainWorkflow({ workflow: current(), provider, model }, controller.signal, (event) => {
+            if (event.type === "text") explanation += event.text;
           })
         ).text;
         phase = "result";
@@ -107,13 +107,13 @@
       const reply = await api.generateWorkflow(
         { description, provider, model, ...(before ? { current: before } : {}), answers, compact: shortInstructions },
         controller.signal,
-        (e) => {
-          if (e.type === "status") {
-            status = e.text;
+        (event) => {
+          if (event.type === "status") {
+            status = event.text;
             // Each attempt's reply starts over.
             streamedText = "";
           } else {
-            streamedText += e.text;
+            streamedText += event.text;
           }
         },
       );
@@ -134,7 +134,7 @@
 
   function answerQuestions() {
     answers = [...answers, ...questions.map((question, i) => ({ question, answer: replies[i] }))];
-    void go();
+    void askModel();
   }
 
   function startOver() {
@@ -182,7 +182,7 @@
     </p>
     <div class="dialog-actions">
       <Button variant="outline" onclick={close}>Cancel</Button>
-      <Button onclick={go} disabled={mode !== "explain" && !description.trim()}>
+      <Button onclick={askModel} disabled={mode !== "explain" && !description.trim()}>
         {GO_LABELS[mode]}
       </Button>
     </div>
@@ -222,7 +222,7 @@
           {#if diff.renamed}<li>Renamed to “{diff.renamed.to}”</li>{/if}
           {#each diff.added as label (label)}<li class="added">Adds {label}</li>{/each}
           {#each diff.removed as label (label)}<li class="removed">Removes {label}</li>{/each}
-          {#each diff.changed as c (c.label)}<li>Changes {c.label}: {c.what.join(", ")}</li>{/each}
+          {#each diff.changed as change (change.label)}<li>Changes {change.label}: {change.what.join(", ")}</li>{/each}
           {#if diff.connections.added || diff.connections.removed}
             <li>Connections: {diff.connections.added} added, {diff.connections.removed} removed</li>
           {/if}
@@ -246,7 +246,7 @@
     {#if result.missingSecrets.length}
       <p class="hint">
         Add these to <code>.env</code> before running:
-        {#each result.missingSecrets as s, i (s)}{i ? ", " : ""}<code>SECRET_{s}</code>{/each}.
+        {#each result.missingSecrets as secret, i (secret)}{i ? ", " : ""}<code>SECRET_{secret}</code>{/each}.
       </p>
     {/if}
     {#if result.problems.length}

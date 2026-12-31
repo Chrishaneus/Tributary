@@ -88,20 +88,20 @@ function normalize(raw: Record<string, unknown>): Record<string, unknown> {
   return {
     name: raw.name,
     description: raw.description ?? "",
-    nodes: nodes.map((n) => {
-      if (!isObject(n)) return n;
-      const data = isObject(n.data)
-        ? n.data
-        : { kind: n.kind, label: n.label, config: n.config, errorBranch: n.errorBranch };
-      return { id: n.id, position: { x: 0, y: 0 }, data };
+    nodes: nodes.map((node) => {
+      if (!isObject(node)) return node;
+      const data = isObject(node.data)
+        ? node.data
+        : { kind: node.kind, label: node.label, config: node.config, errorBranch: node.errorBranch };
+      return { id: node.id, position: { x: 0, y: 0 }, data };
     }),
-    edges: edges.map((e, i) => {
-      if (!isObject(e)) return e;
+    edges: edges.map((edge, i) => {
+      if (!isObject(edge)) return edge;
       return {
-        id: typeof e.id === "string" && e.id ? e.id : `e${i + 1}`,
-        source: e.source ?? e.from,
-        target: e.target ?? e.to,
-        sourceHandle: e.sourceHandle ?? e.branch ?? null,
+        id: typeof edge.id === "string" && edge.id ? edge.id : `e${i + 1}`,
+        source: edge.source ?? edge.from,
+        target: edge.target ?? edge.to,
+        sourceHandle: edge.sourceHandle ?? edge.branch ?? null,
       };
     }),
   };
@@ -127,8 +127,10 @@ export function checkGenerated(raw: unknown): {
     .filter((i) => i.severity === "error")
     .map((i) => (i.nodeId ? `${label(i.nodeId)} (${i.nodeId}): ${i.message}` : i.message));
   const ids = new Set(workflow.nodes.map((n) => n.id));
-  for (const e of workflow.edges) {
-    if (!ids.has(e.source) || !ids.has(e.target)) problems.push(`Edge ${e.id} connects a node that doesn't exist.`);
+  for (const edge of workflow.edges) {
+    if (!ids.has(edge.source) || !ids.has(edge.target)) {
+      problems.push(`Edge ${edge.id} connects a node that doesn't exist.`);
+    }
   }
 
   if (!workflow.nodes.some((n) => n.data.kind === "trigger")) {
@@ -158,10 +160,10 @@ function upstream(workflow: Workflow, id: string): Set<string> {
   const stack = [id];
   while (stack.length) {
     const current = stack.pop()!;
-    for (const e of workflow.edges) {
-      if (e.target === current && !seen.has(e.source)) {
-        seen.add(e.source);
-        stack.push(e.source);
+    for (const edge of workflow.edges) {
+      if (edge.target === current && !seen.has(edge.source)) {
+        seen.add(edge.source);
+        stack.push(edge.source);
       }
     }
   }
@@ -173,10 +175,10 @@ function upstream(workflow: Workflow, id: string): Set<string> {
 function reviewNotes(workflow: Workflow, raw: unknown): ReviewNote[] {
   const byId = new Map(workflow.nodes.map((n) => [n.id, n]));
   const notes: ReviewNote[] = [];
-  for (const r of Array.isArray(raw) ? raw : []) {
-    if (!isObject(r) || typeof r.note !== "string") continue;
-    const node = byId.get(String(r.node));
-    if (node) notes.push({ node: node.id, label: node.data.label, note: r.note });
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    if (!isObject(entry) || typeof entry.note !== "string") continue;
+    const node = byId.get(String(entry.node));
+    if (node) notes.push({ node: node.id, label: node.data.label, note: entry.note });
   }
 
   for (const node of workflow.nodes) {
@@ -207,24 +209,29 @@ function forModel(workflow: Workflow) {
   return {
     name: workflow.name,
     description: workflow.description,
-    nodes: workflow.nodes.map((n) => {
+    nodes: workflow.nodes.map((node) => {
       // Only the settings that differ from the defaults, as the format asks.
-      const defaults = NODE_DEFAULTS[n.data.kind].config as unknown as Record<string, unknown>;
+      const defaults = NODE_DEFAULTS[node.data.kind].config as unknown as Record<string, unknown>;
       const config = Object.fromEntries(
-        Object.entries(n.data.config as unknown as Record<string, unknown>).filter(
+        Object.entries(node.data.config as unknown as Record<string, unknown>).filter(
           ([k, v]) => JSON.stringify(v) !== JSON.stringify(defaults[k]),
         ),
       );
       return {
-        id: n.id,
-        data: { kind: n.data.kind, label: n.data.label, config, ...(n.data.errorBranch ? { errorBranch: true } : {}) },
+        id: node.id,
+        data: {
+          kind: node.data.kind,
+          label: node.data.label,
+          config,
+          ...(node.data.errorBranch ? { errorBranch: true } : {}),
+        },
       };
     }),
-    edges: workflow.edges.map((e) => ({
-      id: e.id,
-      source: e.source,
-      target: e.target,
-      sourceHandle: e.sourceHandle ?? null,
+    edges: workflow.edges.map((edge) => ({
+      id: edge.id,
+      source: edge.source,
+      target: edge.target,
+      sourceHandle: edge.sourceHandle ?? null,
     })),
   };
 }
@@ -246,7 +253,7 @@ function buildPrompt(request: GenerateRequest): string {
 
   if (request.answers?.length) {
     parts.push("", "<answers>");
-    for (const a of request.answers) parts.push(`Q: ${a.question}`, `A: ${a.answer}`);
+    for (const answered of request.answers) parts.push(`Q: ${answered.question}`, `A: ${answered.answer}`);
     parts.push("</answers>", "Use these answers; don't ask again.");
   }
 
@@ -338,10 +345,10 @@ async function ask({
   return runClaude({ config, prompt, system, onText, signal });
 }
 
-const addUsage = (a: Record<string, unknown>, b: Record<string, unknown>) => ({
-  ...b,
-  inputTokens: Number(a.inputTokens ?? 0) + Number(b.inputTokens ?? 0),
-  outputTokens: Number(a.outputTokens ?? 0) + Number(b.outputTokens ?? 0),
+const addUsage = (first: Record<string, unknown>, second: Record<string, unknown>) => ({
+  ...second,
+  inputTokens: Number(first.inputTokens ?? 0) + Number(second.inputTokens ?? 0),
+  outputTokens: Number(first.outputTokens ?? 0) + Number(second.outputTokens ?? 0),
 });
 
 /** Generates a workflow, or a change to one, from a description. */

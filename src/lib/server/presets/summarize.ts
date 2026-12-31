@@ -1,5 +1,5 @@
 import type { Preset } from "#lib/common/types.ts";
-import { node, edge, X } from "#lib/server/presets/builders.ts";
+import { node, edge, COLUMN_WIDTH } from "#lib/server/presets/builders.ts";
 
 export const summarize: Preset = {
   id: "preset-summarize",
@@ -21,7 +21,7 @@ export const summarize: Preset = {
     node({
       id: "summarize",
       kind: "claude",
-      x: X,
+      x: COLUMN_WIDTH,
       y: 0,
       label: "Summarize",
       config: {
@@ -31,7 +31,7 @@ export const summarize: Preset = {
         effort: "low",
       },
     }),
-    node({ id: "out", kind: "output", x: X * 2, y: 0, label: "Summary", config: { label: "Summary" } }),
+    node({ id: "out", kind: "output", x: COLUMN_WIDTH * 2, y: 0, label: "Summary", config: { label: "Summary" } }),
   ],
   edges: [edge("trigger", "summarize"), edge("summarize", "out")],
 };

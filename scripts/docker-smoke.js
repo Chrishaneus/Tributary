@@ -16,7 +16,7 @@ const URL = `http://127.0.0.1:${PORT}`;
  * @param {string[]} args
  * @param {import("node:child_process").SpawnSyncOptions} [options]
  */
-const sh = (cmd, args, options) => spawnSync(cmd, args, { stdio: "inherit", ...options });
+const run = (cmd, args, options) => spawnSync(cmd, args, { stdio: "inherit", ...options });
 /**
  * @param {string} cmd
  * @param {string[]} args
@@ -42,12 +42,12 @@ async function waitForApp() {
   throw new Error(`The container didn't answer at ${URL} within 60 seconds.`);
 }
 
-if (sh("docker", ["build", "-t", IMAGE, "."]).status !== 0) process.exit(1);
+if (run("docker", ["build", "-t", IMAGE, "."]).status !== 0) process.exit(1);
 cleanUp(); // left over from an interrupted run
 
 let status = 1;
 try {
-  const started = sh("docker", [
+  const started = run("docker", [
     "run",
     "-d",
     "--init",
@@ -67,7 +67,7 @@ try {
 
   await waitForApp();
   status =
-    sh("npx", ["playwright", "test", "--config", "playwright.docker.config.ts", ...process.argv.slice(2)], {
+    run("npx", ["playwright", "test", "--config", "playwright.docker.config.ts", ...process.argv.slice(2)], {
       env: {
         ...process.env,
         DOCKER_SMOKE_CONTAINER: CONTAINER,
@@ -78,7 +78,7 @@ try {
 } catch (err) {
   console.error(err instanceof Error ? err.message : err);
 } finally {
-  if (status !== 0) sh("docker", ["logs", "--tail", "50", CONTAINER]);
+  if (status !== 0) run("docker", ["logs", "--tail", "50", CONTAINER]);
   cleanUp();
 }
 

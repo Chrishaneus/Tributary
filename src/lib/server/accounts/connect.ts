@@ -16,8 +16,8 @@ const SIGN_IN_MS = 10 * 60 * 1000;
 /** Tokens this close to expiring are refreshed first. */
 const REFRESH_MARGIN_MS = 60 * 1000;
 
-const secretNames = (p: AccountProvider): [string, string] => {
-  const id = p.toUpperCase();
+const secretNames = (provider: AccountProvider): [string, string] => {
+  const id = provider.toUpperCase();
   return [`${SECRET_PREFIX}${id}_CLIENT_ID`, `${SECRET_PREFIX}${id}_CLIENT_SECRET`];
 };
 
@@ -84,7 +84,7 @@ const pending = new Map<
 export function startConnect(provider: AccountProvider, redirectUri: string, withOptional = false): string {
   const spec = PROVIDERS[provider];
   const { clientId } = appCredentials(spec);
-  for (const [state, p] of pending) if (Date.now() - p.startedAt > SIGN_IN_MS) pending.delete(state);
+  for (const [state, signIn] of pending) if (Date.now() - signIn.startedAt > SIGN_IN_MS) pending.delete(state);
 
   const state = randomBytes(24).toString("base64url");
   const verifier = spec.pkce ? randomBytes(48).toString("base64url") : undefined;

@@ -34,13 +34,13 @@ describe("DraftStore", () => {
 
   it("lists drafts newest first and removes them", () => {
     const { store, advance } = setup();
-    const a = makeWorkflow("A");
-    const b = makeWorkflow("B");
-    store.save(a);
+    const older = makeWorkflow("A");
+    const newer = makeWorkflow("B");
+    store.save(older);
     advance(1000);
-    store.save(b);
+    store.save(newer);
     expect(store.list().map((d) => d.workflow.name)).toEqual(["B", "A"]);
-    store.remove(b.id);
+    store.remove(newer.id);
     expect(store.list().map((d) => d.workflow.name)).toEqual(["A"]);
   });
 

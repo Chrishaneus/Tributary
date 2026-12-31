@@ -8,10 +8,10 @@ import { review } from "#lib/client/state/review-notes.svelte.ts";
 import { starterWorkflow } from "#lib/client/workflow-factory.ts";
 import type { Preset, Workflow } from "#lib/common/types.ts";
 
-const T1 = "2026-01-01T00:00:00.000Z";
-const T2 = "2026-01-02T00:00:00.000Z";
+const EARLIER = "2026-01-01T00:00:00.000Z";
+const LATER = "2026-01-02T00:00:00.000Z";
 
-const makeWorkflow = (name: string): Workflow => ({ ...starterWorkflow(), name, updatedAt: T1 });
+const makeWorkflow = (name: string): Workflow => ({ ...starterWorkflow(), name, updatedAt: EARLIER });
 
 /** Documents with one saved workflow, and a new one open. */
 function setup() {
@@ -113,7 +113,7 @@ describe("Documents", () => {
 
   it("saves the open workflow, puts it first in the list and deletes its draft", async () => {
     const { workflow, store, messages, documents } = setup();
-    vi.spyOn(api, "saveWorkflow").mockImplementation(async (w) => ({ ...w, updatedAt: T2 }));
+    vi.spyOn(api, "saveWorkflow").mockImplementation(async (w) => ({ ...w, updatedAt: LATER }));
     workflow.meta.name = "Mine";
     documents.drafts.write();
     await documents.save();
@@ -125,23 +125,23 @@ describe("Documents", () => {
 
   it("keeps what's typed while saving as unsaved, with a draft", async () => {
     const { workflow, store, documents } = setup();
-    vi.spyOn(api, "saveWorkflow").mockImplementation(async (w) => {
+    vi.spyOn(api, "saveWorkflow").mockImplementation(async (sent) => {
       workflow.meta.name = "Typed later";
-      return { ...w, updatedAt: T2 };
+      return { ...sent, updatedAt: LATER };
     });
     workflow.meta.name = "Mine";
     await documents.save();
     expect(documents.saved[0].name).toBe("Mine");
     expect(documents.dirty).toBe(true);
-    expect(store.get(workflow.meta.id)).toMatchObject({ workflow: { name: "Typed later" }, baseUpdatedAt: T2 });
+    expect(store.get(workflow.meta.id)).toMatchObject({ workflow: { name: "Typed later" }, baseUpdatedAt: LATER });
   });
 
   it("leaves a workflow opened during a save or a webhook change as it is", async () => {
     const { workflow, saved, documents } = setup();
     const other = makeWorkflow("Other");
-    vi.spyOn(api, "saveWorkflow").mockImplementation(async (w) => {
+    vi.spyOn(api, "saveWorkflow").mockImplementation(async (sent) => {
       await documents.open(saved);
-      return { ...w, updatedAt: T2 };
+      return { ...sent, updatedAt: LATER };
     });
     await documents.save();
     expect(documents.saved).toHaveLength(2);
@@ -149,7 +149,7 @@ describe("Documents", () => {
 
     vi.spyOn(api, "setWebhook").mockImplementation(async () => {
       await documents.open(other);
-      return { webhook: { token: "t" }, updatedAt: T2 };
+      return { webhook: { token: "t" }, updatedAt: LATER };
     });
     await documents.setWebhook(true);
     expect(workflow.meta.name).toBe("Other");
@@ -184,17 +184,17 @@ describe("Documents", () => {
 
   it("turns the webhook on without marking the workflow as changed", async () => {
     const { workflow, saved, documents } = setup();
-    vi.spyOn(api, "setWebhook").mockResolvedValue({ webhook: { token: "t" }, updatedAt: T2 });
+    vi.spyOn(api, "setWebhook").mockResolvedValue({ webhook: { token: "t" }, updatedAt: LATER });
     await documents.open(saved);
     await documents.setWebhook(true);
     expect(workflow.meta.webhook).toEqual({ token: "t" });
-    expect(documents.find(saved.id)).toMatchObject({ webhook: { token: "t" }, updatedAt: T2 });
+    expect(documents.find(saved.id)).toMatchObject({ webhook: { token: "t" }, updatedAt: LATER });
     expect(documents.dirty).toBe(false);
   });
 
   it("restores a draft of a saved workflow as one step on top of the saved copy", async () => {
     const { workflow, store, saved, documents } = setup();
-    store.save({ ...saved, name: "Edited" }, T1);
+    store.save({ ...saved, name: "Edited" }, EARLIER);
     await documents.open(saved);
     expect(workflow.meta.name).toBe("Saved one");
 

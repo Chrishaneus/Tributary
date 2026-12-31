@@ -113,9 +113,9 @@ export class DraftStore {
   }
 
   /** localStorage can throw (blocked, full, private mode); drafts are a safety net, so they fail quietly. */
-  #try<T>(fn: () => T, fallback: T): T {
+  #try<T>(action: () => T, fallback: T): T {
     try {
-      return fn();
+      return action();
     } catch {
       return fallback;
     }
@@ -124,18 +124,18 @@ export class DraftStore {
 
 /** JSON with object keys sorted, so the same content always gives the same text. */
 function stableJson(value: unknown): string {
-  return JSON.stringify(value, (_key, v: unknown) =>
-    v && typeof v === "object" && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
-      : v,
+  return JSON.stringify(value, (_key, inner: unknown) =>
+    inner && typeof inner === "object" && !Array.isArray(inner)
+      ? Object.fromEntries(Object.entries(inner as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
+      : inner,
   );
 }
 
 /** True when two workflows would save the same content (the webhook and save time aside). */
-export function sameContent(a: Workflow, b: Workflow): boolean {
+export function sameContent(first: Workflow, second: Workflow): boolean {
   const comparable = ({ nodes, edges, updatedAt: _u, webhook: _w, ...meta }: Workflow) =>
     stableJson(toWorkflow(meta as WorkflowMeta, nodes as FlowNode[], edges as Edge[]));
-  return comparable(a) === comparable(b);
+  return comparable(first) === comparable(second);
 }
 
 /**

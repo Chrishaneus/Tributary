@@ -62,9 +62,9 @@
     class="mono"
     rows={Math.max(3, cls.categories.length + 1)}
     value={cls.categories.join("\n")}
-    oninput={(e) =>
+    oninput={(event) =>
       set({
-        categories: value(e)
+        categories: value(event)
           .split("\n")
           .filter((line, i, all) => line.trim() || i < all.length - 1),
       })}

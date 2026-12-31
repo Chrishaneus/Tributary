@@ -13,7 +13,7 @@
   /** Settings fields of Instagram nodes. */
   let {
     nodeId,
-    config: ig,
+    config,
     set,
   }: {
     nodeId: string;
@@ -27,17 +27,23 @@
 <AccountField
   id={inputId("account")}
   provider="meta"
-  value={ig.account}
+  value={config.account}
   onchange={(account) => set({ account, page: "" })}
 />
-{#if ig.account}
-  <PageField id={inputId("page")} account={ig.account} value={ig.page} instagram onchange={(page) => set({ page })} />
+{#if config.account}
+  <PageField
+    id={inputId("page")}
+    account={config.account}
+    value={config.page}
+    instagram
+    onchange={(page) => set({ page })}
+  />
 {/if}
 <div class="field">
   <Label for={inputId("ig-action")}>Action</Label>
   <Choice
     id={inputId("ig-action")}
-    value={ig.action}
+    value={config.action}
     options={[
       { value: "image", label: "Publish a photo" },
       { value: "reel", label: "Publish a reel (video)" },
@@ -46,13 +52,13 @@
     onchange={(v) => set({ action: v })}
   />
 </div>
-{#if ig.action === "comments"}
+{#if config.action === "comments"}
   <div class="row">
     <TextField
       id={inputId("ig-media")}
       label="Media id"
       class="mono"
-      value={ig.mediaId}
+      value={config.mediaId}
       onchange={(v) => set({ mediaId: v })}
     />
     <NumberField
@@ -61,7 +67,7 @@
       min="1"
       max="50"
       fieldStyle="flex: 0 0 96px"
-      value={ig.limit}
+      value={config.limit}
       onchange={(v) => set({ limit: v })}
     />
   </div>
@@ -69,17 +75,17 @@
 {:else}
   <TextField
     id={inputId("ig-url")}
-    label={ig.action === "reel" ? "Video address" : "Photo address"}
+    label={config.action === "reel" ? "Video address" : "Photo address"}
     class="mono"
     placeholder="https://…"
-    value={ig.mediaUrl}
+    value={config.mediaUrl}
     onchange={(v) => set({ mediaUrl: v })}
   />
   <TextareaField
     id={inputId("ig-caption")}
     label="Caption"
     rows={4}
-    value={ig.caption}
+    value={config.caption}
     onchange={(v) => set({ caption: v })}
   />
   <p class="hint">

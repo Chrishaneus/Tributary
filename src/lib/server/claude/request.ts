@@ -25,19 +25,19 @@ export interface RequestSettings {
  * The parts of a Messages request that every Claude node sends: the cached system prompt, adaptive
  * thinking, effort, and the refusal fallback for the models that support it.
  */
-export function baseRequest(s: RequestSettings, serverFallbacks = true) {
+export function baseRequest(settings: RequestSettings, serverFallbacks = true) {
   return {
-    model: s.model,
-    max_tokens: s.maxTokens,
+    model: settings.model,
+    max_tokens: settings.maxTokens,
     // The system prompt is the part that repeats across runs, so it's marked for caching. Prompts
     // shorter than the model's minimum cacheable length are simply not cached.
-    ...(s.system.trim()
-      ? { system: [{ type: "text" as const, text: s.system, cache_control: { type: "ephemeral" as const } }] }
+    ...(settings.system.trim()
+      ? { system: [{ type: "text" as const, text: settings.system, cache_control: { type: "ephemeral" as const } }] }
       : {}),
     // Thinking text is omitted by default; "summarized" returns a readable summary to stream.
-    thinking: { type: "adaptive" as const, ...(s.showThinking ? { display: "summarized" as const } : {}) },
+    thinking: { type: "adaptive" as const, ...(settings.showThinking ? { display: "summarized" as const } : {}) },
     // Only the Claude API has server-side fallbacks; the clouds' clients fall back in the SDK instead.
-    ...(serverFallbacks && FALLBACK_MODELS.has(s.model)
+    ...(serverFallbacks && FALLBACK_MODELS.has(settings.model)
       ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
       : {}),
   } satisfies Partial<Anthropic.Beta.MessageCreateParams>;

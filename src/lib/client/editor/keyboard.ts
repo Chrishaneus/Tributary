@@ -23,30 +23,30 @@ export interface ShortcutActions {
  * Cmd works in place of Ctrl.
  */
 export function shortcutHandler(actions: ShortcutActions): (e: KeyboardEvent) => void {
-  return (e) => {
+  return (event) => {
     // Already used, such as an Escape that closed a menu or a dialog.
-    if (e.defaultPrevented) return;
+    if (event.defaultPrevented) return;
 
-    const mod = e.ctrlKey || e.metaKey;
-    const key = e.key.toLowerCase();
+    const mod = event.ctrlKey || event.metaKey;
+    const key = event.key.toLowerCase();
     const handled = (done = true) => {
-      if (done) e.preventDefault();
+      if (done) event.preventDefault();
     };
 
     if (mod && key === "s") return (handled(), actions.save());
-    if (mod && e.key === "Enter") return (handled(), actions.run());
+    if (mod && event.key === "Enter") return (handled(), actions.run());
 
-    const target = e.target as HTMLElement | null;
+    const target = event.target as HTMLElement | null;
     if (target?.closest?.("input, textarea, select, [contenteditable]")) return;
 
-    if (e.key === "Escape") return actions.deselect();
-    if (mod && key === "z") return (handled(), e.shiftKey ? actions.redo() : actions.undo());
+    if (event.key === "Escape") return actions.deselect();
+    if (mod && key === "z") return (handled(), event.shiftKey ? actions.redo() : actions.undo());
     if (mod && key === "y") return (handled(), actions.redo());
     if (mod && key === "c") return handled(actions.copy());
     if (mod && key === "v") return handled(actions.paste());
     if (mod && key === "d") return handled(actions.duplicate());
     if (mod && key === "a") return (handled(), actions.selectAll());
-    if (!mod && e.key === "F2") return handled(actions.rename());
-    if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) return handled(actions.openMenu());
+    if (!mod && event.key === "F2") return handled(actions.rename());
+    if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) return handled(actions.openMenu());
   };
 }

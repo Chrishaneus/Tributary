@@ -52,12 +52,12 @@ export async function runX({
       ).map((u) => [u.id, u.username]),
     );
 
-    const posts = ((data.data as Record<string, string>[]) ?? []).map((p) => ({
-      id: p.id,
-      text: p.text,
-      author: users.get(p.author_id) ? `@${users.get(p.author_id)}` : p.author_id,
-      createdAt: p.created_at,
-      url: `https://x.com/i/status/${p.id}`,
+    const posts = ((data.data as Record<string, string>[]) ?? []).map((post) => ({
+      id: post.id,
+      text: post.text,
+      author: users.get(post.author_id) ? `@${users.get(post.author_id)}` : post.author_id,
+      createdAt: post.created_at,
+      url: `https://x.com/i/status/${post.id}`,
     }));
 
     return { text: JSON.stringify(posts, null, 2), meta: { account: account.name, posts: posts.length } };

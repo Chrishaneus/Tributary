@@ -143,8 +143,8 @@
       accept=".json,application/json"
       hidden
       bind:this={importInput}
-      onchange={async (e) => {
-        const file = (e.currentTarget as HTMLInputElement).files?.[0];
+      onchange={async (event) => {
+        const file = (event.currentTarget as HTMLInputElement).files?.[0];
         if (file) await onimport(file);
         importInput.value = "";
       }}

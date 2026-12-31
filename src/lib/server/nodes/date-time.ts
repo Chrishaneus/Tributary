@@ -2,7 +2,7 @@ import { getPath } from "#lib/common/json.ts";
 import type { DateTimeConfig } from "#lib/common/types.ts";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 
-const MS = { minutes: 60_000, hours: 3_600_000, days: 86_400_000, weeks: 604_800_000 } as const;
+const UNIT_MS = { minutes: 60_000, hours: 3_600_000, days: 86_400_000, weeks: 604_800_000 } as const;
 
 /** Reads a date from text: ISO and RFC dates, or a Unix time in seconds or milliseconds. */
 export function parseDate(text: string): Date {
@@ -19,7 +19,7 @@ function shift(date: Date, amount: number, unit: DateTimeConfig["shiftUnit"]): D
     shifted.setUTCMonth(shifted.getUTCMonth() + amount);
     return shifted;
   }
-  return new Date(date.getTime() + amount * MS[unit]);
+  return new Date(date.getTime() + amount * UNIT_MS[unit]);
 }
 
 function format(date: Date, config: DateTimeConfig): string {

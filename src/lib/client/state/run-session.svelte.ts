@@ -74,15 +74,15 @@ export class RunSession {
   show(record: RunRecord, currentNodeIds: string[]) {
     resetRunState();
 
-    for (const [id, n] of Object.entries(record.nodes)) {
+    for (const [id, node] of Object.entries(record.nodes)) {
       runState[id] = {
-        status: n.status,
-        input: n.input,
-        output: n.output ?? "",
-        error: n.error,
-        meta: n.meta,
-        branch: n.branch,
-        toolCalls: n.toolCalls,
+        status: node.status,
+        input: node.input,
+        output: node.output ?? "",
+        error: node.error,
+        meta: node.meta,
+        branch: node.branch,
+        toolCalls: node.toolCalls,
       };
     }
 
@@ -100,8 +100,8 @@ export class RunSession {
       ...(missing
         ? [{ time: "", text: `${missing} node(s) from that run no longer exist.`, kind: "info" as const }]
         : []),
-      ...Object.entries(record.nodes).flatMap(([id, n]) =>
-        (n.toolCalls ?? []).map((call) => toolCallEntry(this.labelOf(id), call, "")),
+      ...Object.entries(record.nodes).flatMap(([id, node]) =>
+        (node.toolCalls ?? []).map((call) => toolCallEntry(this.labelOf(id), call, "")),
       ),
     ];
   }

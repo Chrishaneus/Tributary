@@ -91,13 +91,13 @@ export async function runFile({
       const items = await Promise.all(
         entries
           .filter((e) => e.isFile() || e.isDirectory())
-          .map(async (e) => {
-            const s = await stat(path.join(target, e.name));
+          .map(async (entry) => {
+            const stats = await stat(path.join(target, entry.name));
             return {
-              name: e.name,
-              type: e.isDirectory() ? "folder" : "file",
-              size: e.isDirectory() ? null : s.size,
-              modified: s.mtime.toISOString(),
+              name: entry.name,
+              type: entry.isDirectory() ? "folder" : "file",
+              size: entry.isDirectory() ? null : stats.size,
+              modified: stats.mtime.toISOString(),
             };
           }),
       );

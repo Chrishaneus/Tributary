@@ -70,9 +70,9 @@
     {id}
     value={choice}
     {options}
-    onchange={(v) => {
-      custom = v === CUSTOM;
-      onchange(v === CUSTOM || v === DEFAULT ? "" : v);
+    onchange={(value) => {
+      custom = value === CUSTOM;
+      onchange(value === CUSTOM || value === DEFAULT ? "" : value);
     }}
   />
 </div>

@@ -13,7 +13,7 @@
   /** Settings fields of Embeddings nodes. */
   let {
     nodeId,
-    config: em,
+    config,
     set,
   }: {
     nodeId: string;
@@ -27,18 +27,18 @@
 
   const NONE = "__none";
   const usable = $derived(providers.list.filter((p) => p.features.embeddings));
-  const chosen = $derived(providers.list.find((p) => p.id === em.provider));
+  const chosen = $derived(providers.list.find((p) => p.id === config.provider));
   const options = $derived([
     { value: NONE, label: usable.length ? "Choose a provider" : "No provider makes embeddings" },
     ...usable.map((p) => ({ value: p.id, label: p.label || p.id })),
-    ...(em.provider && !usable.some((p) => p.id === em.provider)
-      ? [{ value: em.provider, label: `${em.provider} (${chosen ? "makes no embeddings" : "not set up"})` }]
+    ...(config.provider && !usable.some((p) => p.id === config.provider)
+      ? [{ value: config.provider, label: `${config.provider} (${chosen ? "makes no embeddings" : "not set up"})` }]
       : []),
   ]);
 
   let suggestions = $state<string[]>([]);
   $effect(() => {
-    const provider = em.provider;
+    const provider = config.provider;
     suggestions = [];
     if (!provider || !usable.some((p) => p.id === provider)) return;
 
@@ -59,7 +59,7 @@
   <Label for={inputId("em-provider")}>Provider</Label>
   <Choice
     id={inputId("em-provider")}
-    value={em.provider || NONE}
+    value={config.provider || NONE}
     {options}
     onchange={(v) => set({ provider: v === NONE ? "" : v, model: "" })}
   />
@@ -75,20 +75,26 @@
   class="mono"
   list={inputId("em-models")}
   placeholder={usualModel}
-  value={em.model}
+  value={config.model}
   onchange={(v) => set({ model: v })}
 >
   <datalist id={inputId("em-models")}>
     {#each suggestions as model (model)}<option value={model}></option>{/each}
   </datalist>
 </TextField>
-<TextareaField id={inputId("em-query")} label="Query" rows={2} value={em.query} onchange={(v) => set({ query: v })} />
+<TextareaField
+  id={inputId("em-query")}
+  label="Query"
+  rows={2}
+  value={config.query}
+  onchange={(v) => set({ query: v })}
+/>
 <TextareaField
   id={inputId("em-items")}
   label="Items"
   class="mono"
   rows={5}
-  value={em.items}
+  value={config.items}
   onchange={(v) => set({ items: v })}
 />
 <PlaceholderHelp />
@@ -97,7 +103,7 @@
     id={inputId("em-field")}
     label="Field (for a list of objects)"
     class="mono"
-    value={em.field}
+    value={config.field}
     onchange={(v) => set({ field: v })}
   />
   <NumberField
@@ -106,7 +112,7 @@
     min="1"
     max="100"
     fieldStyle="flex: 0 0 96px"
-    value={em.topK}
+    value={config.topK}
     onchange={(v) => set({ topK: v })}
   />
 </div>

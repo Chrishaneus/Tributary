@@ -73,11 +73,11 @@ function checkPhabricator(config: GitConfig, at: Report): void {
   }
 
   required(config.tokenSecret, "Phabricator needs a token secret (a Conduit API token).", at);
-  const n = config.number.trim();
-  if (n && !templated(n)) {
-    if (config.action === "comment" && !/^[TD]\d+$/i.test(n)) {
+  const number = config.number.trim();
+  if (number && !templated(number)) {
+    if (config.action === "comment" && !/^[TD]\d+$/i.test(number)) {
       at("error", "Enter the task or revision as T12 or D34.");
-    } else if ((config.action === "get-pr" || config.action === "update-pr") && !/^D?\d+$/i.test(n)) {
+    } else if ((config.action === "get-pr" || config.action === "update-pr") && !/^D?\d+$/i.test(number)) {
       at("error", "Enter the revision as D34.");
     }
   }
@@ -220,14 +220,14 @@ function checkDatabase(config: DatabaseConfig, at: Report): void {
 }
 
 function checkFile(config: FileConfig, at: Report): void {
-  const p = config.path.trim();
-  if (config.action !== "list" && !p) at("error", "Enter the file path, such as reports/today.txt.");
+  const path = config.path.trim();
+  if (config.action !== "list" && !path) at("error", "Enter the file path, such as reports/today.txt.");
 
-  if (p.startsWith("/") || /^[a-z]:/i.test(p)) {
+  if (path.startsWith("/") || /^[a-z]:/i.test(path)) {
     at("error", "Use a path inside the files folder, not an absolute path.");
   }
 
-  if (p.replace(/\\/g, "/").split("/").includes("..")) at("error", 'Paths may not contain "..".');
+  if (path.replace(/\\/g, "/").split("/").includes("..")) at("error", 'Paths may not contain "..".');
 }
 
 export const connectSpecs: SpecsOf<"http" | "git" | "browser" | "rss" | "database" | "file" | "mcp"> = {

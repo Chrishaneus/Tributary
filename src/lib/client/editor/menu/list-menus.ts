@@ -34,7 +34,7 @@ export function workflowMenu(
     isOpen: boolean;
     hasDraft: boolean;
   },
-  c: ListCommands,
+  commands: ListCommands,
 ): MenuEntry[] {
   return groups(
     [
@@ -42,45 +42,45 @@ export function workflowMenu(
         type: "action",
         label: hasDraft ? "Open (offers its draft)" : "Open",
         disabled: isOpen ? "It's open" : false,
-        run: () => c.openWorkflow(workflow),
+        run: () => commands.openWorkflow(workflow),
       },
-      { type: "action", label: "Duplicate", run: () => c.duplicateWorkflow(workflow) },
-      { type: "action", label: "Export…", run: () => c.exportWorkflow(workflow) },
-      { type: "action", label: "Copy workflow ID", run: () => c.copyText(workflow.id, `the id ${workflow.id}`) },
+      { type: "action", label: "Duplicate", run: () => commands.duplicateWorkflow(workflow) },
+      { type: "action", label: "Export…", run: () => commands.exportWorkflow(workflow) },
+      { type: "action", label: "Copy workflow ID", run: () => commands.copyText(workflow.id, `the id ${workflow.id}`) },
     ],
-    [{ type: "action", label: "Delete…", danger: true, run: () => c.deleteWorkflow(workflow) }],
+    [{ type: "action", label: "Delete…", danger: true, run: () => commands.deleteWorkflow(workflow) }],
   );
 }
 
 /** A draft of a workflow that was never saved. */
-export function draftMenu(draft: Draft, c: ListCommands): MenuEntry[] {
+export function draftMenu(draft: Draft, commands: ListCommands): MenuEntry[] {
   return groups(
-    [{ type: "action", label: "Open", run: () => c.openDraft(draft) }],
-    [{ type: "action", label: "Discard…", danger: true, run: () => c.discardDraft(draft) }],
+    [{ type: "action", label: "Open", run: () => commands.openDraft(draft) }],
+    [{ type: "action", label: "Discard…", danger: true, run: () => commands.discardDraft(draft) }],
   );
 }
 
 /** A run in History. */
-export function runMenu(run: RunSummary, c: ListCommands): MenuEntry[] {
+export function runMenu(run: RunSummary, commands: ListCommands): MenuEntry[] {
   return groups(
     [
-      { type: "action", label: "Show on the canvas", run: () => c.showRun(run.id) },
+      { type: "action", label: "Show on the canvas", run: () => commands.showRun(run.id) },
       {
         type: "action",
         label: "Run again with its input",
-        disabled: c.running() ? "A run is going" : false,
-        run: () => c.rerun(run.id),
+        disabled: commands.running() ? "A run is going" : false,
+        run: () => commands.rerun(run.id),
       },
     ],
     [
-      { type: "action", label: "Copy its input", run: () => c.copyRunInput(run.id) },
+      { type: "action", label: "Copy its input", run: () => commands.copyRunInput(run.id) },
       {
         type: "action",
         label: "Copy its error",
         disabled: run.error ? false : "It didn't fail",
-        run: () => c.copyText(run.error ?? "", "the error"),
+        run: () => commands.copyText(run.error ?? "", "the error"),
       },
-      { type: "action", label: "Copy run ID", run: () => c.copyText(run.id, `the id ${run.id}`) },
+      { type: "action", label: "Copy run ID", run: () => commands.copyText(run.id, `the id ${run.id}`) },
     ],
   );
 }

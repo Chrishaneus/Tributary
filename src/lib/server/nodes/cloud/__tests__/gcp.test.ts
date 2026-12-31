@@ -132,8 +132,8 @@ describe("Google Cloud sign-in", () => {
     const error = (() => {
       try {
         parseServiceAccountKey("not-a-key-at-all-secret-ish", "K");
-      } catch (e) {
-        return (e as Error).message;
+      } catch (error) {
+        return (error as Error).message;
       }
     })();
 

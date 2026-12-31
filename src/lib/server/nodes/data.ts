@@ -59,7 +59,7 @@ export function mergeInputs(config: MergeConfig, inputs: NodeInput[]): NodeResul
       const merged: Record<string, unknown> = {};
       for (const input of inputs) {
         let key = input.label;
-        for (let n = 2; key in merged; n++) key = `${input.label} (${n})`;
+        for (let suffix = 2; key in merged; suffix++) key = `${input.label} (${suffix})`;
         merged[key] = asValue(input.output);
       }
 

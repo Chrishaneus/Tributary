@@ -1,5 +1,5 @@
 import type { Preset } from "#lib/common/types.ts";
-import { node, edge, X } from "#lib/server/presets/builders.ts";
+import { node, edge, COLUMN_WIDTH } from "#lib/server/presets/builders.ts";
 
 export const translate: Preset = {
   id: "preset-translate",
@@ -20,7 +20,7 @@ export const translate: Preset = {
     node({
       id: "translate",
       kind: "claude",
-      x: X,
+      x: COLUMN_WIDTH,
       y: 0,
       label: "Translate",
       config: {
@@ -32,7 +32,7 @@ export const translate: Preset = {
     node({
       id: "check",
       kind: "claude",
-      x: X * 2,
+      x: COLUMN_WIDTH * 2,
       y: 0,
       label: "Quality check",
       config: {
@@ -41,7 +41,14 @@ export const translate: Preset = {
         effort: "low",
       },
     }),
-    node({ id: "out", kind: "output", x: X * 3, y: 0, label: "Translation", config: { label: "Translation" } }),
+    node({
+      id: "out",
+      kind: "output",
+      x: COLUMN_WIDTH * 3,
+      y: 0,
+      label: "Translation",
+      config: { label: "Translation" },
+    }),
   ],
   edges: [edge("trigger", "translate"), edge("translate", "check"), edge("check", "out")],
 };

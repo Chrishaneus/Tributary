@@ -48,7 +48,7 @@ export async function mcpAgentTools(
   for (const server of servers) {
     for (const tool of await listTools(server, policy)) {
       let name = toolName(server, tool.name);
-      for (let n = 2; taken.has(name); n++) name = `${toolName(server, tool.name).slice(0, 60)}_${n}`;
+      for (let suffix = 2; taken.has(name); suffix++) name = `${toolName(server, tool.name).slice(0, 60)}_${suffix}`;
       taken.add(name);
       result.push({
         definition: {
@@ -74,7 +74,9 @@ export async function mcpAgentTools(
     const resources = await listResources(server, policy);
     if (resources.length) {
       let name = toolName(server, "read_resource");
-      for (let n = 2; taken.has(name); n++) name = `${toolName(server, "read_resource").slice(0, 60)}_${n}`;
+      for (let suffix = 2; taken.has(name); suffix++) {
+        name = `${toolName(server, "read_resource").slice(0, 60)}_${suffix}`;
+      }
       taken.add(name);
       result.push(readResourceTool({ name, server, resources, clip }));
     }
@@ -100,9 +102,9 @@ function readResourceTool({
 }): AgentTool {
   const listed = resources
     .slice(0, LISTED_RESOURCES)
-    .map((r) => {
-      const about = [r.title ?? r.name, r.description].filter(Boolean).join(": ");
-      return `- ${r.uri}${r.template ? " (a template: fill in the parts in braces)" : ""}${about ? ` (${about})` : ""}`;
+    .map((resource) => {
+      const about = [resource.title ?? resource.name, resource.description].filter(Boolean).join(": ");
+      return `- ${resource.uri}${resource.template ? " (a template: fill in the parts in braces)" : ""}${about ? ` (${about})` : ""}`;
     })
     .join("\n");
 

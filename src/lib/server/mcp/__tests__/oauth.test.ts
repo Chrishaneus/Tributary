@@ -22,7 +22,7 @@ const server = (url: string, oauth?: HttpServer["oauth"]): HttpServer => ({
   ...(oauth ? { oauth } : {}),
 });
 
-const A = server("https://a.example/mcp");
+const SERVER = server("https://a.example/mcp");
 
 const unusedFetch = async () => {
   throw new Error("no network in this test");
@@ -31,7 +31,7 @@ const unusedFetch = async () => {
 describe("MCP OAuth sign-ins", () => {
   it("keeps tokens next to the servers file, readable only by its owner, for the address they're for", async () => {
     expect(oauthFile()).toBe(path.join(dir, "mcp-oauth.json"));
-    expect(await signInFor("a", A)).toBeUndefined();
+    expect(await signInFor("a", SERVER)).toBeUndefined();
 
     // A finished sign-in, as the SDK leaves it.
     const tokens = { access_token: "at", token_type: "bearer" };
@@ -39,10 +39,10 @@ describe("MCP OAuth sign-ins", () => {
       oauthFile(),
       JSON.stringify({ a: { url: "https://a.example/mcp", redirectUrl: "http://x/cb", tokens } }),
     );
-    expect(await isSignedIn("a", A)).toBe(true);
+    expect(await isSignedIn("a", SERVER)).toBe(true);
     expect(await isSignedIn("a", server("https://other.example/mcp"))).toBe(false);
 
-    const provider = await signInFor("a", A);
+    const provider = await signInFor("a", SERVER);
     expect(await provider?.tokens()).toEqual(tokens);
 
     // A run can't open a sign-in page.
@@ -57,10 +57,10 @@ describe("MCP OAuth sign-ins", () => {
 
   it("follows a renamed server, and forgets removed ones and sign-outs", async () => {
     await moveSignIn("a", "b");
-    expect(await isSignedIn("a", A)).toBe(false);
-    expect(await isSignedIn("b", A)).toBe(true);
+    expect(await isSignedIn("a", SERVER)).toBe(false);
+    expect(await isSignedIn("b", SERVER)).toBe(true);
     await signOut("b");
-    expect(await isSignedIn("b", A)).toBe(false);
+    expect(await isSignedIn("b", SERVER)).toBe(false);
   });
 
   it("uses the client ID and secret from the server's settings, and keeps only the ID with the tokens", async () => {
@@ -68,14 +68,18 @@ describe("MCP OAuth sign-ins", () => {
     const tokens = { access_token: "at", token_type: "bearer" };
     await writeFile(
       oauthFile(),
-      JSON.stringify({ c: { url: A.url, redirectUrl: "http://x/cb", clientId: "app-1", tokens } }),
+      JSON.stringify({ c: { url: SERVER.url, redirectUrl: "http://x/cb", clientId: "app-1", tokens } }),
     );
 
-    const withApp = server(A.url, { clientId: "app-1", clientSecret: "{{secret.TEST_OAUTH_CLIENT}}", scope: "read" });
+    const withApp = server(SERVER.url, {
+      clientId: "app-1",
+      clientSecret: "{{secret.TEST_OAUTH_CLIENT}}",
+      scope: "read",
+    });
 
     // A sign-in made with another client ID (or none) doesn't count.
-    expect(await isSignedIn("c", A)).toBe(false);
-    expect(await isSignedIn("c", server(A.url, { clientId: "app-2" }))).toBe(false);
+    expect(await isSignedIn("c", SERVER)).toBe(false);
+    expect(await isSignedIn("c", server(SERVER.url, { clientId: "app-2" }))).toBe(false);
     expect(await isSignedIn("c", withApp)).toBe(true);
 
     const provider = (await signInFor("c", withApp))!;

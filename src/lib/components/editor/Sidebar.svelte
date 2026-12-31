@@ -68,17 +68,17 @@
   }
 
   const matcher = (search: string) => {
-    const q = search.trim().toLowerCase();
-    return (...text: (string | undefined)[]) => !q || text.join(" ").toLowerCase().includes(q);
+    const query = search.trim().toLowerCase();
+    return (...text: (string | undefined)[]) => !query || text.join(" ").toLowerCase().includes(query);
   };
 
   let nodeSearch = $state("");
   // Matches the node's title or description; categories with no match are hidden.
   const groups = $derived.by(() => {
     const matches = matcher(nodeSearch);
-    return PALETTE.map((g) => ({
-      ...g,
-      kinds: g.kinds.filter((kind) => matches(NODE_META[kind].title, NODE_META[kind].description)),
+    return PALETTE.map((group) => ({
+      ...group,
+      kinds: group.kinds.filter((kind) => matches(NODE_META[kind].title, NODE_META[kind].description)),
     })).filter((g) => g.kinds.length > 0);
   });
 
@@ -129,9 +129,9 @@
               class="palette-item h-auto w-full justify-start whitespace-normal py-2 text-left font-normal"
               draggable="true"
               title={meta.description}
-              ondragstart={(e) => {
-                e.dataTransfer?.setData(DRAG_MIME, kind);
-                if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+              ondragstart={(event) => {
+                event.dataTransfer?.setData(DRAG_MIME, kind);
+                if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
               }}
               onclick={() => onaddnode(kind)}
             >

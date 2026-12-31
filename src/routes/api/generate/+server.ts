@@ -32,11 +32,11 @@ export const POST: RequestHandler = async ({ request }) => {
     ? body.answers
         .filter(
           (
-            a,
-          ): a is {
+            entry,
+          ): entry is {
             question: unknown;
             answer: unknown;
-          } => typeof a === "object" && a !== null,
+          } => typeof entry === "object" && entry !== null,
         )
         .map((a) => ({ question: text(a.question), answer: text(a.answer) }))
         .filter((a) => a.question && a.answer.trim())

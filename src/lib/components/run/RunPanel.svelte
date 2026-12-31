@@ -74,11 +74,11 @@
   const outputNodes = $derived(
     nodes.filter(
       (
-        n,
-      ): n is {
+        node,
+      ): node is {
         id: string;
         data: NodeDataOf<"output">;
-      } => n.data.kind === "output" && outputs[n.id] !== undefined,
+      } => node.data.kind === "output" && outputs[node.id] !== undefined,
     ),
   );
 </script>
@@ -142,13 +142,15 @@
 
   {#if outputNodes.length > 0}
     <div class="section-title">Results</div>
-    {#each outputNodes as n (n.id)}
+    {#each outputNodes as node (node.id)}
       <div class="result">
         <div class="result-head">
-          <strong>{n.data.config.label || n.data.label}</strong>
-          <Button variant="ghost" size="xs" onclick={() => navigator.clipboard.writeText(outputs[n.id])}>Copy</Button>
+          <strong>{node.data.config.label || node.data.label}</strong>
+          <Button variant="ghost" size="xs" onclick={() => navigator.clipboard.writeText(outputs[node.id])}>
+            Copy
+          </Button>
         </div>
-        <pre>{outputs[n.id]}</pre>
+        <pre>{outputs[node.id]}</pre>
       </div>
     {/each}
   {/if}

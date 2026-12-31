@@ -1,5 +1,5 @@
 import type { Preset } from "#lib/common/types.ts";
-import { node, edge, X } from "#lib/server/presets/builders.ts";
+import { node, edge, COLUMN_WIDTH } from "#lib/server/presets/builders.ts";
 
 export const supportTriage: Preset = {
   id: "preset-support-triage",
@@ -22,7 +22,7 @@ export const supportTriage: Preset = {
     node({
       id: "classify",
       kind: "claude",
-      x: X,
+      x: COLUMN_WIDTH,
       y: 100,
       label: "Classify urgency",
       config: {
@@ -50,7 +50,7 @@ export const supportTriage: Preset = {
     node({
       id: "is-urgent",
       kind: "condition",
-      x: X * 2,
+      x: COLUMN_WIDTH * 2,
       y: 100,
       label: "Is urgent?",
       config: { mode: "field", field: "urgency", value: "urgent" },
@@ -58,7 +58,7 @@ export const supportTriage: Preset = {
     node({
       id: "escalate",
       kind: "claude",
-      x: X * 3,
+      x: COLUMN_WIDTH * 3,
       y: 0,
       label: "Escalation note",
       config: {
@@ -70,7 +70,7 @@ export const supportTriage: Preset = {
     node({
       id: "reply",
       kind: "claude",
-      x: X * 3,
+      x: COLUMN_WIDTH * 3,
       y: 220,
       label: "Draft reply",
       config: {
@@ -83,12 +83,19 @@ export const supportTriage: Preset = {
     node({
       id: "out-escalate",
       kind: "output",
-      x: X * 4,
+      x: COLUMN_WIDTH * 4,
       y: 0,
       label: "Escalation",
       config: { label: "Escalation note" },
     }),
-    node({ id: "out-reply", kind: "output", x: X * 4, y: 220, label: "Reply", config: { label: "Customer reply" } }),
+    node({
+      id: "out-reply",
+      kind: "output",
+      x: COLUMN_WIDTH * 4,
+      y: 220,
+      label: "Reply",
+      config: { label: "Customer reply" },
+    }),
   ],
   edges: [
     edge("trigger", "classify"),

@@ -29,22 +29,22 @@ export function workflowDiff(before: Shape, after: Shape): WorkflowDiff {
   const old = new Map(before.nodes.map((n) => [n.id, n]));
   const next = new Map(after.nodes.map((n) => [n.id, n]));
   const changed: WorkflowDiff["changed"] = [];
-  for (const [id, n] of next) {
-    const o = old.get(id);
-    if (!o) continue;
+  for (const [id, node] of next) {
+    const previous = old.get(id);
+    if (!previous) continue;
 
     const what: string[] = [];
-    if (o.data.kind !== n.data.kind) what.push(`kind (${o.data.kind} → ${n.data.kind})`);
-    if (o.data.label !== n.data.label) what.push(`name (was "${o.data.label}")`);
-    if (Boolean(o.data.errorBranch) !== Boolean(n.data.errorBranch)) what.push("error branch");
+    if (previous.data.kind !== node.data.kind) what.push(`kind (${previous.data.kind} → ${node.data.kind})`);
+    if (previous.data.label !== node.data.label) what.push(`name (was "${previous.data.label}")`);
+    if (Boolean(previous.data.errorBranch) !== Boolean(node.data.errorBranch)) what.push("error branch");
 
-    const oc = o.data.config as unknown as Record<string, unknown>;
-    const nc = n.data.config as unknown as Record<string, unknown>;
-    for (const key of new Set([...Object.keys(oc), ...Object.keys(nc)])) {
-      if (JSON.stringify(oc[key]) !== JSON.stringify(nc[key])) what.push(key);
+    const oldConfig = previous.data.config as unknown as Record<string, unknown>;
+    const newConfig = node.data.config as unknown as Record<string, unknown>;
+    for (const key of new Set([...Object.keys(oldConfig), ...Object.keys(newConfig)])) {
+      if (JSON.stringify(oldConfig[key]) !== JSON.stringify(newConfig[key])) what.push(key);
     }
 
-    if (what.length) changed.push({ label: n.data.label, what });
+    if (what.length) changed.push({ label: node.data.label, what });
   }
 
   const oldEdges = new Set(before.edges.map(edgeKey));
@@ -63,10 +63,10 @@ export function workflowDiff(before: Shape, after: Shape): WorkflowDiff {
 }
 
 /** Whether a diff changes anything. */
-export const changesSomething = (d: WorkflowDiff) =>
-  Boolean(d.renamed) ||
-  d.describedDifferently ||
-  d.added.length > 0 ||
-  d.removed.length > 0 ||
-  d.changed.length > 0 ||
-  d.connections.added + d.connections.removed > 0;
+export const changesSomething = (diff: WorkflowDiff) =>
+  Boolean(diff.renamed) ||
+  diff.describedDifferently ||
+  diff.added.length > 0 ||
+  diff.removed.length > 0 ||
+  diff.changed.length > 0 ||
+  diff.connections.added + diff.connections.removed > 0;

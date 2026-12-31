@@ -25,12 +25,12 @@
 
   async function load() {
     try {
-      const r = await api.getMcpServerSettings();
-      servers = r.servers;
-      file = r.file;
-      canEdit = r.canEdit;
-      serving = r.serving;
-      loadError = r.error ?? "";
+      const response = await api.getMcpServerSettings();
+      servers = response.servers;
+      file = response.file;
+      canEdit = response.canEdit;
+      serving = response.serving;
+      loadError = response.error ?? "";
     } catch (err) {
       servers = [];
       loadError = (err as Error).message;
@@ -196,10 +196,10 @@
 
       for (let i = 0; i < 150 && !destroyed && signingIn[name]; i++) {
         await new Promise((r) => setTimeout(r, 2000));
-        const r = await api.getMcpServerSettings().catch(() => null);
-        const server = r?.servers.find((s) => s.name === name);
+        const response = await api.getMcpServerSettings().catch(() => null);
+        const server = response?.servers.find((s) => s.name === name);
         if (server?.type === "http" && server.signedIn) {
-          servers = r!.servers;
+          servers = response!.servers;
           tests[name] = { busy: false, ok: true, text: "Signed in." };
           mcpServersChanged();
           break;
@@ -274,8 +274,8 @@
     <form
       class="mcp-server-form"
       aria-label="Paste server JSON"
-      onsubmit={(e) => {
-        e.preventDefault();
+      onsubmit={(event) => {
+        event.preventDefault();
         usePasted();
       }}
     >

@@ -11,7 +11,7 @@
   /** Settings fields of LinkedIn nodes. */
   let {
     nodeId,
-    config: li,
+    config,
     set,
   }: {
     nodeId: string;
@@ -22,12 +22,17 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<AccountField id={inputId("account")} provider="linkedin" value={li.account} onchange={(account) => set({ account })} />
+<AccountField
+  id={inputId("account")}
+  provider="linkedin"
+  value={config.account}
+  onchange={(account) => set({ account })}
+/>
 <div class="field">
   <Label for={inputId("li-author")}>Post as</Label>
   <Choice
     id={inputId("li-author")}
-    value={li.author}
+    value={config.author}
     options={[
       { value: "person", label: "The account's member" },
       { value: "organization", label: "A company page" },
@@ -35,13 +40,13 @@
     onchange={(v) => set({ author: v, ...(v === "organization" ? { visibility: "PUBLIC" } : {}) })}
   />
 </div>
-{#if li.author === "organization"}
+{#if config.author === "organization"}
   <TextField
     id={inputId("li-org")}
     label="Organization id"
     class="mono"
     placeholder="12345678"
-    value={li.organizationId}
+    value={config.organizationId}
     onchange={(v) => set({ organizationId: v })}
   />
   <p class="hint">
@@ -53,7 +58,7 @@
     <Label for={inputId("li-visibility")}>Who sees it</Label>
     <Choice
       id={inputId("li-visibility")}
-      value={li.visibility}
+      value={config.visibility}
       options={[
         { value: "PUBLIC", label: "Anyone" },
         { value: "CONNECTIONS", label: "Connections only" },
@@ -62,6 +67,6 @@
     />
   </div>
 {/if}
-<TextareaField id={inputId("li-text")} label="Text" rows={6} value={li.text} onchange={(v) => set({ text: v })} />
+<TextareaField id={inputId("li-text")} label="Text" rows={6} value={config.text} onchange={(v) => set({ text: v })} />
 <PlaceholderHelp />
 <p class="hint">Posts straight away. Outputs the new post's id and address.</p>

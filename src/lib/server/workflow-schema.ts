@@ -11,15 +11,15 @@ export const MAX_NODES = 500;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-function readString(v: unknown, field: string, fallback?: string): string {
-  if (v === undefined && fallback !== undefined) return fallback;
-  if (typeof v !== "string") throw new SchemaError(`${field} must be text.`);
-  return v;
+function readString(value: unknown, field: string, fallback?: string): string {
+  if (value === undefined && fallback !== undefined) return fallback;
+  if (typeof value !== "string") throw new SchemaError(`${field} must be text.`);
+  return value;
 }
 
-function readNumber(v: unknown, field: string): number {
-  if (typeof v !== "number" || !Number.isFinite(v)) throw new SchemaError(`${field} must be a number.`);
-  return v;
+function readNumber(value: unknown, field: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) throw new SchemaError(`${field} must be a number.`);
+  return value;
 }
 
 /**
@@ -53,9 +53,9 @@ function parseConfig(kind: NodeKind, raw: unknown, field: string): WorkflowNodeD
   return config as unknown as WorkflowNodeData["config"];
 }
 
-function errorBranch(v: unknown, field: string): boolean {
-  if (v !== undefined && typeof v !== "boolean") throw new SchemaError(`${field} must be true or false.`);
-  return v === true;
+function errorBranch(value: unknown, field: string): boolean {
+  if (value !== undefined && typeof value !== "boolean") throw new SchemaError(`${field} must be true or false.`);
+  return value === true;
 }
 
 function parseNode(raw: unknown, i: number): WorkflowNode {
@@ -95,8 +95,8 @@ function parseEdge(raw: unknown, i: number): WorkflowEdge {
   const field = `edges[${i}]`;
   if (!isObject(raw)) throw new SchemaError(`${field} must be an object.`);
 
-  const handle = (v: unknown, name: string) =>
-    v === undefined || v === null ? null : readString(v, `${field}.${name}`);
+  const handle = (value: unknown, name: string) =>
+    value === undefined || value === null ? null : readString(value, `${field}.${name}`);
   return {
     id: readString(raw.id, `${field}.id`),
     source: readString(raw.source, `${field}.source`),

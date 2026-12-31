@@ -52,17 +52,17 @@ interface GraphMessage {
   };
 }
 
-const readable = (m: GraphMessage) => ({
-  id: m.id,
-  from: m.from?.user?.displayName ?? m.from?.application?.displayName,
-  text: m.body?.contentType === "html" ? htmlToText(m.body.content ?? "") : (m.body?.content ?? ""),
-  createdAt: m.createdDateTime,
-  ...(m.webUrl ? { url: m.webUrl } : {}),
+const readable = (message: GraphMessage) => ({
+  id: message.id,
+  from: message.from?.user?.displayName ?? message.from?.application?.displayName,
+  text: message.body?.contentType === "html" ? htmlToText(message.body.content ?? "") : (message.body?.content ?? ""),
+  createdAt: message.createdDateTime,
+  ...(message.webUrl ? { url: message.webUrl } : {}),
 });
 
 /** One Teams node's run as a connected account. */
 interface TeamsRun {
-  c: TeamsConfig;
+  config: TeamsConfig;
   filled: {
     text: string;
     channel: string;
@@ -79,14 +79,18 @@ interface Named {
   displayName: string;
 }
 
-async function withItsChannels(t: Named, call: Call) {
+async function withItsChannels(team: Named, call: Call) {
   const channels = ((
-    await call(`${GRAPH}/teams/${t.id}/channels?$select=id,displayName`, {}, `Listing ${t.displayName}'s channels`)
+    await call(
+      `${GRAPH}/teams/${team.id}/channels?$select=id,displayName`,
+      {},
+      `Listing ${team.displayName}'s channels`,
+    )
   ).value ?? []) as Named[];
   // "<team>/<channel>" is what the node's Channel field takes.
   return {
-    name: t.displayName,
-    channels: channels.map((channel) => ({ name: channel.displayName, channel: `${t.id}/${channel.id}` })),
+    name: team.displayName,
+    channels: channels.map((channel) => ({ name: channel.displayName, channel: `${team.id}/${channel.id}` })),
   };
 }
 
@@ -139,9 +143,10 @@ function chatUrl(raw: string): string {
   return `${GRAPH}/chats/${encodeURIComponent(chat)}`;
 }
 
-async function readMessages({ c, filled, account, call }: TeamsRun): Promise<TextResult> {
-  const base = c.action === "read-channel" ? channelUrl(filled.channel) : chatUrl(filled.chat);
-  const query = c.action === "read-chat" ? `?$top=${c.limit}&$orderby=createdDateTime desc` : `?$top=${c.limit}`;
+async function readMessages({ config, filled, account, call }: TeamsRun): Promise<TextResult> {
+  const base = config.action === "read-channel" ? channelUrl(filled.channel) : chatUrl(filled.chat);
+  const query =
+    config.action === "read-chat" ? `?$top=${config.limit}&$orderby=createdDateTime desc` : `?$top=${config.limit}`;
   const data = await call(`${base}/messages${query}`, {}, "Reading messages");
   // Leave out system events, such as someone joining.
   const messages = ((data.value ?? []) as GraphMessage[])
@@ -151,9 +156,9 @@ async function readMessages({ c, filled, account, call }: TeamsRun): Promise<Tex
 }
 
 /** Where a message goes: a chat, a channel, or the thread of the message it replies to. */
-function sendUrl({ c, filled }: TeamsRun): string {
-  if (c.action === "chat") return `${chatUrl(filled.chat)}/messages`;
-  if (c.action === "channel") return `${channelUrl(filled.channel)}/messages`;
+function sendUrl({ config, filled }: TeamsRun): string {
+  if (config.action === "chat") return `${chatUrl(filled.chat)}/messages`;
+  if (config.action === "channel") return `${channelUrl(filled.channel)}/messages`;
 
   const target = teamsMessage(filled.message);
   if (!target) throw new Error("Paste the link of the message to reply to (its ⋯ menu › Copy link), or its id.");
@@ -163,14 +168,14 @@ function sendUrl({ c, filled }: TeamsRun): string {
 }
 
 async function sendMessage(run: TeamsRun): Promise<TextResult> {
-  const { c, filled, account, call } = run;
+  const { config, filled, account, call } = run;
   const content = filled.text.trim();
   if (!content) throw new Error("The message is empty.");
 
   const sent = (await call(
     sendUrl(run),
-    { method: "POST", json: { body: { contentType: c.format, content } } },
-    c.action === "reply" ? "Replying" : "Sending the message",
+    { method: "POST", json: { body: { contentType: config.format, content } } },
+    config.action === "reply" ? "Replying" : "Sending the message",
   )) as unknown as GraphMessage;
   return {
     text: JSON.stringify({ id: sent.id, ...(sent.webUrl ? { url: sent.webUrl } : {}) }, null, 2),
@@ -202,7 +207,7 @@ export async function runTeams({
       (err) => explain(err, config.action),
     );
 
-  const run: TeamsRun = { c: config, filled, account, call };
+  const run: TeamsRun = { config, filled, account, call };
   switch (config.action) {
     case "list":
       return listPlaces(run);

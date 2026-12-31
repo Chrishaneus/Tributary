@@ -108,17 +108,17 @@ export async function runTelegram({
     const messages = updates
       .map((u) => (u.message ?? u.channel_post) as Record<string, unknown> | undefined)
       .filter((m): m is Record<string, unknown> => Boolean(m))
-      .map((m) => {
-        const chat = m.chat as Record<string, unknown>;
-        const from = m.from as Record<string, unknown> | undefined;
+      .map((message) => {
+        const chat = message.chat as Record<string, unknown>;
+        const from = message.from as Record<string, unknown> | undefined;
         return {
           chatId: chat.id,
           chat: chatName(chat),
           chatType: chat.type,
           from: from ? chatName(from) : undefined,
-          messageId: m.message_id,
-          text: m.text ?? m.caption ?? "",
-          date: new Date(Number(m.date) * 1000).toISOString(),
+          messageId: message.message_id,
+          text: message.text ?? message.caption ?? "",
+          date: new Date(Number(message.date) * 1000).toISOString(),
         };
       });
 

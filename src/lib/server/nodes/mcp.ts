@@ -139,9 +139,9 @@ async function prepare({
 
     // Prompt arguments are text.
     const args = Object.fromEntries(
-      Object.entries(fillArguments(config.arguments, render)).map(([k, v]) => [
-        k,
-        typeof v === "string" ? v : JSON.stringify(v),
+      Object.entries(fillArguments(config.arguments, render)).map(([name, value]) => [
+        name,
+        typeof value === "string" ? value : JSON.stringify(value),
       ]),
     );
 

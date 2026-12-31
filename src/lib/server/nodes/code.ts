@@ -30,30 +30,32 @@ export async function runCode(source: string, input: string, timeoutSeconds: num
   runtime.setMaxStackSize(STACK_LIMIT_BYTES);
   runtime.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + timeoutSeconds * 1000));
 
-  const vm = runtime.newContext();
+  const context = runtime.newContext();
   const logs: string[] = [];
 
   try {
-    const rawInput = vm.newString(input);
-    vm.setProp(vm.global, "__input", rawInput);
+    const rawInput = context.newString(input);
+    context.setProp(context.global, "__input", rawInput);
     rawInput.dispose();
 
     // console.log / console.error lines go to the run details.
-    const consoleObject = vm.newObject();
+    const consoleObject = context.newObject();
     for (const method of ["log", "info", "warn", "error"]) {
-      const fn = vm.newFunction(method, (...args) => {
+      const callback = context.newFunction(method, (...args) => {
         if (logs.length < MAX_LOG_LINES) {
           logs.push(
-            args.map((a) => (typeof vm.dump(a) === "string" ? vm.dump(a) : JSON.stringify(vm.dump(a)))).join(" "),
+            args
+              .map((a) => (typeof context.dump(a) === "string" ? context.dump(a) : JSON.stringify(context.dump(a))))
+              .join(" "),
           );
         }
       });
 
-      vm.setProp(consoleObject, method, fn);
-      fn.dispose();
+      context.setProp(consoleObject, method, callback);
+      callback.dispose();
     }
 
-    vm.setProp(vm.global, "console", consoleObject);
+    context.setProp(context.global, "console", consoleObject);
     consoleObject.dispose();
 
     // The user's code is the body of a function, so `return` sets the output.
@@ -64,9 +66,9 @@ const data = (() => { try { return JSON.parse(input); } catch { return null; } }
 ${source}
 })(input, data);`;
 
-    const result = vm.evalCode(wrapped, "code.js");
+    const result = context.evalCode(wrapped, "code.js");
     if (result.error) {
-      const error = vm.dump(result.error) as
+      const error = context.dump(result.error) as
         | {
             name?: string;
             message?: string;
@@ -77,12 +79,12 @@ ${source}
       throw new Error(describe(error, timeoutSeconds));
     }
 
-    const value = vm.dump(result.value) as unknown;
+    const value = context.dump(result.value) as unknown;
     result.value.dispose();
 
     return { text: resultText(value), meta: logs.length ? { logs } : {} };
   } finally {
-    vm.dispose();
+    context.dispose();
     runtime.dispose();
   }
 }

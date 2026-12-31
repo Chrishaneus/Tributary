@@ -17,9 +17,9 @@ export const accounts = $state<{
 /** Fetches the accounts again. */
 export async function loadAccounts(): Promise<void> {
   try {
-    const r = await api.listAccounts();
-    accounts.list = r.accounts;
-    accounts.providers = r.providers;
+    const response = await api.listAccounts();
+    accounts.list = response.accounts;
+    accounts.providers = response.providers;
     accounts.error = "";
   } catch (err) {
     accounts.error = (err as Error).message;

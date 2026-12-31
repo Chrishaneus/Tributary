@@ -11,7 +11,7 @@
   /** Settings fields of WhatsApp nodes. */
   let {
     nodeId,
-    config: wa,
+    config,
     set,
   }: {
     nodeId: string;
@@ -22,12 +22,12 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<TextField id={inputId("wa-to")} label="To" class="mono" value={wa.to} onchange={(v) => set({ to: v })} />
+<TextField id={inputId("wa-to")} label="To" class="mono" value={config.to} onchange={(v) => set({ to: v })} />
 <div class="field">
   <Label for={inputId("wa-mode")}>Message</Label>
   <Choice
     id={inputId("wa-mode")}
-    value={wa.mode}
+    value={config.mode}
     options={[
       { value: "text", label: "Text" },
       { value: "template", label: "Template" },
@@ -35,8 +35,8 @@
     onchange={(v) => set({ mode: v })}
   />
 </div>
-{#if wa.mode === "text"}
-  <TextareaField id={inputId("wa-text")} label="Text" rows={5} value={wa.text} onchange={(v) => set({ text: v })} />
+{#if config.mode === "text"}
+  <TextareaField id={inputId("wa-text")} label="Text" rows={5} value={config.text} onchange={(v) => set({ text: v })} />
   <p class="hint">
     Text only reaches people who wrote to this number in the last 24 hours. Later, WhatsApp may accept the message and
     then fail to deliver it; use a template to start a conversation.
@@ -47,7 +47,7 @@
       id={inputId("wa-template")}
       label="Template name"
       class="mono"
-      value={wa.template}
+      value={config.template}
       onchange={(v) => set({ template: v })}
     />
     <TextField
@@ -55,7 +55,7 @@
       label="Language"
       class="mono"
       fieldStyle="flex: 0 0 96px"
-      value={wa.language}
+      value={config.language}
       onchange={(v) => set({ language: v })}
     />
   </div>
@@ -63,7 +63,7 @@
     id={inputId("wa-params")}
     label="Values (one per line)"
     rows={3}
-    value={wa.params}
+    value={config.params}
     onchange={(v) => set({ params: v })}
   />
   <p class="hint">
@@ -77,19 +77,19 @@
     id={inputId("wa-from")}
     label="Phone number id"
     class="mono"
-    value={wa.phoneNumberId}
+    value={config.phoneNumberId}
     onchange={(v) => set({ phoneNumberId: v })}
   />
   <TextField
     id={inputId("wa-token")}
     label="Access token secret"
     class="mono"
-    value={wa.tokenSecret}
+    value={config.tokenSecret}
     onchange={(v) => set({ tokenSecret: v })}
   />
 </div>
 <p class="hint">
   In the Meta app's <strong>WhatsApp › API setup</strong>, copy the phone number id. Put an access token in
-  <code>.env</code> as <SecretName name={wa.tokenSecret} />: a system user's token from Business settings doesn't
+  <code>.env</code> as <SecretName name={config.tokenSecret} />: a system user's token from Business settings doesn't
   expire. The node passes its input on.
 </p>

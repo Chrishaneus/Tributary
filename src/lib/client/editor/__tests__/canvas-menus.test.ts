@@ -6,9 +6,9 @@ import { makeNode } from "#lib/client/workflow-factory.ts";
 import type { NodeKind } from "#lib/common/types.ts";
 
 const node = (kind: NodeKind, id: string, model?: string): FlowNode => {
-  const n = { ...makeNode(kind, { x: 0, y: 0 }), id };
-  if (model !== undefined) n.data = { ...n.data, config: { ...n.data.config, model } } as FlowNode["data"];
-  return n;
+  const node = { ...makeNode(kind, { x: 0, y: 0 }), id };
+  if (model !== undefined) node.data = { ...node.data, config: { ...node.data.config, model } } as FlowNode["data"];
+  return node;
 };
 
 function commands() {

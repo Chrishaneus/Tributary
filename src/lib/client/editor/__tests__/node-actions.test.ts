@@ -40,8 +40,8 @@ describe("node actions", () => {
   });
 
   it("duplicates one node beside the original, unconnected and selected", () => {
-    const g = graph();
-    const result = duplicateNodes(g, new Set(["a"]));
+    const start = graph();
+    const result = duplicateNodes(start, new Set(["a"]));
     expect(result.nodes).toHaveLength(5);
     expect(result.edges).toHaveLength(3);
 
@@ -64,15 +64,15 @@ describe("node actions", () => {
 
   it("deletes nodes with their connections, and disconnects without deleting", () => {
     expect(deleteNodes(graph(), new Set(["a"]))).toMatchObject({ nodes: { length: 3 }, edges: [edge("t", "if")] });
-    const g = disconnectNodes(graph(), new Set(["if"]));
-    expect(g.nodes).toHaveLength(4);
-    expect(g.edges).toEqual([edge("a", "o")]);
+    const result = disconnectNodes(graph(), new Set(["if"]));
+    expect(result.nodes).toHaveLength(4);
+    expect(result.edges).toEqual([edge("a", "o")]);
     expect(connectionCount(graph().edges, new Set(["if"]))).toBe(2);
   });
 
   it("adds a node after another, connected from the chosen branch", () => {
-    const g = graph();
-    const result = addNodeAfter({ graph: g, from: g.nodes[1], kind: "wait", branch: "false" });
+    const start = graph();
+    const result = addNodeAfter({ graph: start, from: start.nodes[1], kind: "wait", branch: "false" });
     expect(result.edges.at(-1)).toMatchObject({ source: "if", target: result.added.id, sourceHandle: "false" });
 
     // Placed to the right, and moved down off the node already there.
@@ -107,17 +107,17 @@ describe("adding a node from the palette", () => {
   const middle = { x: 50, y: 50 };
 
   it("connects it after the selected node when that node has one output", () => {
-    const g = graph();
-    const result = addFromPalette({ graph: g, kind: "wait", from: g.nodes[2], fallback: middle });
+    const start = graph();
+    const result = addFromPalette({ graph: start, kind: "wait", from: start.nodes[2], fallback: middle });
     expect(result.edges.at(-1)).toMatchObject({ source: "a", target: result.added.id });
     expect(result.edges.at(-1)).not.toHaveProperty("sourceHandle");
-    expect(result.added.position.x).toBeGreaterThan(g.nodes[2].position.x);
+    expect(result.added.position.x).toBeGreaterThan(start.nodes[2].position.x);
   });
 
   it("puts it beside a node with branches, or an Output, without connecting it", () => {
     for (const kind of ["condition", "switch", "classify", "approval", "output"] as NodeKind[]) {
-      const g = { nodes: [at(kind, "from", 300, 100)], edges: [] };
-      const result = addFromPalette({ graph: g, kind: "wait", from: g.nodes[0], fallback: middle });
+      const start = { nodes: [at(kind, "from", 300, 100)], edges: [] };
+      const result = addFromPalette({ graph: start, kind: "wait", from: start.nodes[0], fallback: middle });
       expect(result.edges, kind).toEqual([]);
       expect(result.added.position.x, kind).toBeGreaterThan(300);
       expect(result.added.selected, kind).toBe(true);
@@ -125,8 +125,10 @@ describe("adding a node from the palette", () => {
   });
 
   it("doesn't connect a new trigger, and puts a node in the middle when nothing is selected", () => {
-    const g = graph();
-    expect(addFromPalette({ graph: g, kind: "trigger", from: g.nodes[2], fallback: middle }).edges).toEqual(g.edges);
+    const start = graph();
+    expect(addFromPalette({ graph: start, kind: "trigger", from: start.nodes[2], fallback: middle }).edges).toEqual(
+      start.edges,
+    );
     const alone = addFromPalette({ graph: { nodes: [], edges: [] }, kind: "wait", fallback: middle });
     expect(alone.added.position).toEqual(middle);
     expect(alone.edges).toEqual([]);

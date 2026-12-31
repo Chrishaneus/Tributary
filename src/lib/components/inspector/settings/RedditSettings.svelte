@@ -12,7 +12,7 @@
   /** Settings fields of Reddit nodes. */
   let {
     nodeId,
-    config: r,
+    config,
     set,
   }: {
     nodeId: string;
@@ -23,12 +23,17 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<AccountField id={inputId("account")} provider="reddit" value={r.account} onchange={(account) => set({ account })} />
+<AccountField
+  id={inputId("account")}
+  provider="reddit"
+  value={config.account}
+  onchange={(account) => set({ account })}
+/>
 <div class="field">
   <Label for={inputId("reddit-action")}>Action</Label>
   <Choice
     id={inputId("reddit-action")}
-    value={r.action}
+    value={config.action}
     options={[
       { value: "post", label: "Submit a post" },
       { value: "comment", label: "Comment on a post or comment" },
@@ -37,22 +42,22 @@
     onchange={(v) => set({ action: v })}
   />
 </div>
-{#if r.action !== "comment"}
+{#if config.action !== "comment"}
   <TextField
     id={inputId("reddit-sub")}
     label="Subreddit"
     class="mono"
     placeholder="webdev"
-    value={r.subreddit}
+    value={config.subreddit}
     onchange={(v) => set({ subreddit: v })}
   />
 {/if}
-{#if r.action === "post"}
+{#if config.action === "post"}
   <div class="field">
     <Label for={inputId("reddit-kind")}>Kind</Label>
     <Choice
       id={inputId("reddit-kind")}
-      value={r.kind}
+      value={config.kind}
       options={[
         { value: "self", label: "Text post" },
         { value: "link", label: "Link post" },
@@ -60,36 +65,42 @@
       onchange={(v) => set({ kind: v })}
     />
   </div>
-  <TextField id={inputId("reddit-title")} label="Title" value={r.title} onchange={(v) => set({ title: v })} />
-  {#if r.kind === "link"}
-    <TextField id={inputId("reddit-url")} label="Link" class="mono" value={r.url} onchange={(v) => set({ url: v })} />
+  <TextField id={inputId("reddit-title")} label="Title" value={config.title} onchange={(v) => set({ title: v })} />
+  {#if config.kind === "link"}
+    <TextField
+      id={inputId("reddit-url")}
+      label="Link"
+      class="mono"
+      value={config.url}
+      onchange={(v) => set({ url: v })}
+    />
   {/if}
 {/if}
-{#if r.action === "comment"}
+{#if config.action === "comment"}
   <TextField
     id={inputId("reddit-thing")}
     label="Reply to (t3_… for a post, t1_… for a comment)"
     class="mono"
-    value={r.thingId}
+    value={config.thingId}
     onchange={(v) => set({ thingId: v })}
   />
 {/if}
-{#if (r.action === "post" && r.kind === "self") || r.action === "comment"}
+{#if (config.action === "post" && config.kind === "self") || config.action === "comment"}
   <TextareaField
     id={inputId("reddit-text")}
     label="Text (Markdown)"
     rows={5}
-    value={r.text}
+    value={config.text}
     onchange={(v) => set({ text: v })}
   />
 {/if}
-{#if r.action === "new"}
+{#if config.action === "new"}
   <NumberField
     id={inputId("reddit-limit")}
     label="How many"
     min="1"
     max="100"
-    value={r.limit}
+    value={config.limit}
     onchange={(v) => set({ limit: v })}
   />
   <p class="hint">

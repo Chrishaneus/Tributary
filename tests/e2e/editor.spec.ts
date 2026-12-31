@@ -277,9 +277,13 @@ test("places a clicked node next to the selected node and connects it", async ({
   // No two nodes overlap.
   const boxes = await page.locator(".wf-node").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
   for (let i = 0; i < boxes.length; i++) {
-    for (let j = i + 1; j < boxes.length; j++) {
-      const [a, b] = [boxes[i], boxes[j]];
-      const overlap = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    for (let next = i + 1; next < boxes.length; next++) {
+      const [first, second] = [boxes[i], boxes[next]];
+      const overlap =
+        first.left < second.right &&
+        second.left < first.right &&
+        first.top < second.bottom &&
+        second.top < first.bottom;
       expect(overlap).toBe(false);
     }
   }
@@ -315,9 +319,14 @@ test("tidies up the layout so nothing overlaps", async ({ page }) => {
 
   const boxes = await page.locator(".wf-node").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
   for (let i = 0; i < boxes.length; i++) {
-    for (let j = i + 1; j < boxes.length; j++) {
-      const [a, b] = [boxes[i], boxes[j]];
-      expect(a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom).toBe(false);
+    for (let next = i + 1; next < boxes.length; next++) {
+      const [first, second] = [boxes[i], boxes[next]];
+      expect(
+        first.left < second.right &&
+          second.left < first.right &&
+          first.top < second.bottom &&
+          second.top < first.bottom,
+      ).toBe(false);
     }
   }
 });

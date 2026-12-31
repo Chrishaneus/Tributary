@@ -9,7 +9,7 @@
   /** Settings fields of Viber nodes. */
   let {
     nodeId,
-    config: vb,
+    config,
     set,
   }: {
     nodeId: string;
@@ -25,29 +25,35 @@
   label="Receivers (one per line)"
   class="mono"
   rows={2}
-  value={vb.receivers}
+  value={config.receivers}
   onchange={(v) => set({ receivers: v })}
 />
-<TextareaField id={inputId("vb-text")} label="Message" rows={5} value={vb.text} onchange={(v) => set({ text: v })} />
+<TextareaField
+  id={inputId("vb-text")}
+  label="Message"
+  rows={5}
+  value={config.text}
+  onchange={(v) => set({ text: v })}
+/>
 <PlaceholderHelp />
 <div class="row">
   <TextField
     id={inputId("vb-sender")}
     label="Sender name"
-    value={vb.senderName}
+    value={config.senderName}
     onchange={(v) => set({ senderName: v })}
   />
   <TextField
     id={inputId("vb-token")}
     label="Bot token secret"
     class="mono"
-    value={vb.tokenSecret}
+    value={config.tokenSecret}
     onchange={(v) => set({ tokenSecret: v })}
   />
 </div>
 <p class="hint">
   Receivers are the Viber user ids of people subscribed to the bot; Viber sends them to the bot's webhook when someone
   messages it. More than one receiver sends a broadcast (up to 300). Put the bot's token in <code>.env</code> as
-  <SecretName name={vb.tokenSecret} />. Since February 2024, Viber only creates bots on commercial terms. The node
+  <SecretName name={config.tokenSecret} />. Since February 2024, Viber only creates bots on commercial terms. The node
   passes its input on.
 </p>

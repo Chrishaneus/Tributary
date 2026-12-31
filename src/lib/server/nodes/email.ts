@@ -37,32 +37,34 @@ export function parseRecipients(to: string): string[] {
  * the mail server must be allowed by the network rules.
  */
 export async function sendEmail(
-  r: EmailRequest,
+  request: EmailRequest,
   signal: AbortSignal,
   policy: NetPolicy,
 ): Promise<{
   to: string[];
   messageId: string;
 }> {
-  const to = parseRecipients(r.to);
-  if (!r.subject.trim()) throw new Error("Enter a subject.");
+  const to = parseRecipients(request.to);
+  if (!request.subject.trim()) throw new Error("Enter a subject.");
 
-  const smtpUrl = requireSecret(r.smtpSecret, "SMTP URL");
+  const smtpUrl = requireSecret(request.smtpSecret, "SMTP URL");
   let server: URL;
   try {
     server = new URL(smtpUrl);
   } catch {
-    throw new Error(`SECRET_${r.smtpSecret} must be an SMTP URL, such as smtps://user:password@smtp.example.com:465.`);
+    throw new Error(
+      `SECRET_${request.smtpSecret} must be an SMTP URL, such as smtps://user:password@smtp.example.com:465.`,
+    );
   }
 
   if (server.protocol !== "smtp:" && server.protocol !== "smtps:") {
-    throw new Error(`SECRET_${r.smtpSecret} must start with smtp:// or smtps://.`);
+    throw new Error(`SECRET_${request.smtpSecret} must start with smtp:// or smtps://.`);
   }
 
   // The same rules as HTTP nodes decide which mail servers may be reached.
   await assertAllowed(new URL(`https://${server.hostname}`), policy);
 
-  const from = r.from.trim() || decodeURIComponent(server.username);
+  const from = request.from.trim() || decodeURIComponent(server.username);
   if (!EMAIL.test(from)) throw new Error("Enter the sender address (From); the SMTP login isn't an email address.");
 
   const transport = nodemailer.createTransport({
@@ -79,8 +81,8 @@ export async function sendEmail(
     const info = await transport.sendMail({
       from,
       to,
-      subject: r.subject.trim(),
-      ...(r.html ? { html: r.body, text: htmlToText(r.body) } : { text: r.body }),
+      subject: request.subject.trim(),
+      ...(request.html ? { html: request.body, text: htmlToText(request.body) } : { text: request.body }),
     });
     return { to, messageId: info.messageId };
   } catch (err) {

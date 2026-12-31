@@ -32,28 +32,34 @@ describe("workflow factory", () => {
 
 describe("copy and paste", async () => {
   const { copyNodes, pasteClip } = await import("#lib/client/workflow-factory.ts");
-  const a = { ...makeNode("trigger", { x: 0, y: 0 }), id: "a" };
-  const b = { ...makeNode("template", { x: 280, y: 0 }), id: "b" };
-  b.data = { kind: "template", label: "B", config: { template: "{{node.a}} and {{node.outside}}", forEach: false } };
-  const c = { ...makeNode("output", { x: 560, y: 0 }), id: "c" };
+  const trigger = { ...makeNode("trigger", { x: 0, y: 0 }), id: "a" };
+  const template = { ...makeNode("template", { x: 280, y: 0 }), id: "b" };
+  template.data = {
+    kind: "template",
+    label: "B",
+    config: { template: "{{node.a}} and {{node.outside}}", forEach: false },
+  };
+  const output = { ...makeNode("output", { x: 560, y: 0 }), id: "c" };
   const edges = [
     { id: "ab", source: "a", target: "b" },
     { id: "bc", source: "b", target: "c" },
   ];
 
   it("copies only connections between copied nodes", () => {
-    const clip = copyNodes([a, b, c], edges, new Set(["a", "b"]));
+    const clip = copyNodes([trigger, template, output], edges, new Set(["a", "b"]));
     expect(clip.nodes.map((n) => n.id)).toEqual(["a", "b"]);
     expect(clip.edges.map((e) => e.id)).toEqual(["ab"]);
   });
 
   it("pastes with new ids, an offset, rewired connections and updated references", () => {
-    const pasted = pasteClip(copyNodes([a, b, c], edges, new Set(["a", "b"])), 40);
-    const [pa, pb] = pasted.nodes;
-    expect(pa.id).not.toBe("a");
-    expect(pa.position).toEqual({ x: 40, y: 40 });
-    expect(pasted.edges[0]).toMatchObject({ source: pa.id, target: pb.id });
-    expect((pb.data.config as { template: string }).template).toBe(`{{node.${pa.id}}} and {{node.outside}}`);
+    const pasted = pasteClip(copyNodes([trigger, template, output], edges, new Set(["a", "b"])), 40);
+    const [pastedTrigger, pastedTemplate] = pasted.nodes;
+    expect(pastedTrigger.id).not.toBe("a");
+    expect(pastedTrigger.position).toEqual({ x: 40, y: 40 });
+    expect(pasted.edges[0]).toMatchObject({ source: pastedTrigger.id, target: pastedTemplate.id });
+    expect((pastedTemplate.data.config as { template: string }).template).toBe(
+      `{{node.${pastedTrigger.id}}} and {{node.outside}}`,
+    );
   });
 });
 

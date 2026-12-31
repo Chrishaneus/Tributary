@@ -19,8 +19,8 @@ export function forgetModelLists() {
   cache.clear();
 }
 
-const extra = (p: ProviderConfig, known: ModelOption[]): ModelOption[] =>
-  [p.defaultModel, ...(p.extraModels ?? [])]
+const extra = (provider: ProviderConfig, known: ModelOption[]): ModelOption[] =>
+  [provider.defaultModel, ...(provider.extraModels ?? [])]
     .filter((id): id is string => Boolean(id) && !known.some((m) => m.id === id))
     .filter((id, i, all) => all.indexOf(id) === i)
     .map((id) => ({ id, label: id }));
@@ -81,10 +81,10 @@ async function geminiOptions(provider: ProviderConfig, signal: AbortSignal): Pro
   const { listGeminiModels } = await import("#lib/server/providers/gemini.ts");
   return (await listGeminiModels(provider, signal))
     .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
-    .map((m) => ({
-      id: m.name.replace(/^models\//, ""),
-      label: m.displayName ?? m.name,
-      ...(m.outputTokenLimit ? { maxTokens: m.outputTokenLimit } : {}),
+    .map((model) => ({
+      id: model.name.replace(/^models\//, ""),
+      label: model.displayName ?? model.name,
+      ...(model.outputTokenLimit ? { maxTokens: model.outputTokenLimit } : {}),
     }));
 }
 

@@ -90,8 +90,10 @@ async function branchWithFile(name: string): Promise<{
 
 afterAll(async () => {
   if (!enabled) return;
-  for (const n of issues) await api(`/issues/${n}`, { method: "PATCH", body: { state: "closed" } }).catch(() => {});
-  for (const b of branches) await api(`/git/refs/heads/${b}`, { method: "DELETE" }).catch(() => {});
+  for (const issue of issues) {
+    await api(`/issues/${issue}`, { method: "PATCH", body: { state: "closed" } }).catch(() => {});
+  }
+  for (const branch of branches) await api(`/git/refs/heads/${branch}`, { method: "DELETE" }).catch(() => {});
 });
 
 describe.skipIf(!enabled)("GitHub (Git node)", () => {
@@ -115,28 +117,28 @@ describe.skipIf(!enabled)("GitHub (Git node)", () => {
 
   it("opens, comments on, updates and squash-merges a pull request", async () => {
     const { branch, file } = await branchWithFile("merge");
-    const pr = await git({ action: "create-pr", sourceBranch: branch, title: `PR ${runId}` });
-    expect(pr).toMatchObject({ title: `PR ${runId}`, draft: false, sourceBranch: branch, state: "open" });
+    const pullRequest = await git({ action: "create-pr", sourceBranch: branch, title: `PR ${runId}` });
+    expect(pullRequest).toMatchObject({ title: `PR ${runId}`, draft: false, sourceBranch: branch, state: "open" });
 
-    const n = String(pr.number);
+    const number = String(pullRequest.number);
 
-    expect((await git({ action: "comment-pr", number: n, body: "Looks good" })).url).toContain("#issuecomment-");
-    const got = await git({ action: "get-pr", number: n });
+    expect((await git({ action: "comment-pr", number, body: "Looks good" })).url).toContain("#issuecomment-");
+    const got = await git({ action: "get-pr", number });
     expect(got.diff).toContain(file);
-    expect(await git({ action: "update-pr", number: n, title: `PR ${runId} (renamed)` })).toMatchObject({
+    expect(await git({ action: "update-pr", number, title: `PR ${runId} (renamed)` })).toMatchObject({
       title: `PR ${runId} (renamed)`,
     });
 
-    const merged = await git({ action: "merge-pr", number: n, mergeMethod: "squash", title: `Squash ${runId}` });
+    const merged = await git({ action: "merge-pr", number, mergeMethod: "squash", title: `Squash ${runId}` });
     expect(merged).toMatchObject({ merged: true, sha: expect.any(String) });
-    expect((await api(`/pulls/${n}`)).merged).toBe(true);
+    expect((await api(`/pulls/${number}`)).merged).toBe(true);
   }, 60_000);
 
   it("opens a draft pull request and closes it", async () => {
     const { branch } = await branchWithFile("draft");
-    const pr = await git({ action: "create-pr", sourceBranch: branch, title: `Draft ${runId}`, draft: true });
-    expect(pr).toMatchObject({ draft: true, state: "open" });
-    expect(await git({ action: "update-pr", number: String(pr.number), state: "close" })).toMatchObject({
+    const pullRequest = await git({ action: "create-pr", sourceBranch: branch, title: `Draft ${runId}`, draft: true });
+    expect(pullRequest).toMatchObject({ draft: true, state: "open" });
+    expect(await git({ action: "update-pr", number: String(pullRequest.number), state: "close" })).toMatchObject({
       state: "closed",
     });
   }, 60_000);

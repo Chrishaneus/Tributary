@@ -173,12 +173,17 @@ function selectionModelEntry(selected: FlowNode[], commands: EditorCommands): Me
 /** The menu for several selected nodes. */
 export function selectionMenu(selected: FlowNode[], edges: Edge[], commands: EditorCommands): MenuEntry[] {
   const ids = new Set(selected.map((n) => n.id));
-  const n = count(selected.length, "node");
+  const nodeCount = count(selected.length, "node");
   const links = connectionCount(edges, ids);
   return groups(
     [
-      { type: "action", label: `Duplicate ${n}`, shortcut: shortcut("Ctrl+D"), run: () => commands.duplicate(ids) },
-      { type: "action", label: `Copy ${n}`, shortcut: shortcut("Ctrl+C"), run: () => commands.copy(ids) },
+      {
+        type: "action",
+        label: `Duplicate ${nodeCount}`,
+        shortcut: shortcut("Ctrl+D"),
+        run: () => commands.duplicate(ids),
+      },
+      { type: "action", label: `Copy ${nodeCount}`, shortcut: shortcut("Ctrl+C"), run: () => commands.copy(ids) },
     ],
     selectionModelEntry(selected, commands),
     [
@@ -193,12 +198,12 @@ export function selectionMenu(selected: FlowNode[], edges: Edge[], commands: Edi
       },
       {
         type: "action",
-        label: `Disconnect ${n}`,
+        label: `Disconnect ${nodeCount}`,
         disabled: links === 0 ? "They have no connections" : false,
         run: () => commands.disconnect(ids),
       },
     ],
-    [{ type: "action", label: `Delete ${n}`, shortcut: "Del", danger: true, run: () => commands.remove(ids) }],
+    [{ type: "action", label: `Delete ${nodeCount}`, shortcut: "Del", danger: true, run: () => commands.remove(ids) }],
   );
 }
 

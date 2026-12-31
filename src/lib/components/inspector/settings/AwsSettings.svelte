@@ -19,7 +19,7 @@
   } = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
-  const s3 = $derived(aws.action.startsWith("s3-"));
+  const usesS3 = $derived(aws.action.startsWith("s3-"));
 
   /** What the content field holds, for the actions where it isn't a file's content. */
   const CONTENT_LABELS: Partial<Record<typeof aws.action, string>> = {
@@ -52,7 +52,7 @@
   value={aws.region}
   onchange={(v) => set({ region: v })}
 />
-{#if s3}
+{#if usesS3}
   <TextField
     id={inputId("aws-bucket")}
     label="Bucket"

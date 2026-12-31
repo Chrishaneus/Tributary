@@ -81,18 +81,18 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
         "Listing the account's Pages",
       );
 
-      const list = ((pages.data as Record<string, unknown>[]) ?? []).map((p) => {
-        const ig = p.instagram_business_account as
+      const list = ((pages.data as Record<string, unknown>[]) ?? []).map((page) => {
+        const instagram = page.instagram_business_account as
           | {
               id?: string;
               username?: string;
             }
           | undefined;
         return {
-          id: String(p.id),
-          name: String(p.name),
-          accessToken: String(p.access_token),
-          ...(ig?.id ? { instagram: { id: ig.id, username: ig.username ?? "" } } : {}),
+          id: String(page.id),
+          name: String(page.name),
+          accessToken: String(page.access_token),
+          ...(instagram?.id ? { instagram: { id: instagram.id, username: instagram.username ?? "" } } : {}),
         };
       });
 

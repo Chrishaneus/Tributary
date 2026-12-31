@@ -34,16 +34,16 @@ function checkFields(
 
   const value = input as Record<string, unknown>;
   for (const [name, rule] of Object.entries(fields)) {
-    const v = value[name];
-    if (v === undefined || v === null) {
+    const entry = value[name];
+    if (entry === undefined || entry === null) {
       if (rule.required) return { ok: false as const, error: `"${name}" is required.` };
       continue;
     }
 
-    const actual = Array.isArray(v) ? "array" : typeof v;
+    const actual = Array.isArray(entry) ? "array" : typeof entry;
     if (actual !== rule.type) return { ok: false as const, error: `"${name}" must be a ${rule.type}.` };
 
-    if (rule.oneOf && !rule.oneOf.includes(v as string)) {
+    if (rule.oneOf && !rule.oneOf.includes(entry as string)) {
       return { ok: false as const, error: `"${name}" must be one of: ${rule.oneOf.join(", ")}.` };
     }
   }

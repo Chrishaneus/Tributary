@@ -12,7 +12,7 @@
   /** Settings fields of TikTok nodes. */
   let {
     nodeId,
-    config: tt,
+    config,
     set,
   }: {
     nodeId: string;
@@ -23,21 +23,32 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>
 
-<AccountField id={inputId("account")} provider="tiktok" value={tt.account} onchange={(account) => set({ account })} />
+<AccountField
+  id={inputId("account")}
+  provider="tiktok"
+  value={config.account}
+  onchange={(account) => set({ account })}
+/>
 <TextField
   id={inputId("tt-url")}
   label="Video address"
   class="mono"
   placeholder="https://…/video.mp4"
-  value={tt.videoUrl}
+  value={config.videoUrl}
   onchange={(v) => set({ videoUrl: v })}
 />
-<TextareaField id={inputId("tt-title")} label="Caption" rows={3} value={tt.title} onchange={(v) => set({ title: v })} />
+<TextareaField
+  id={inputId("tt-title")}
+  label="Caption"
+  rows={3}
+  value={config.title}
+  onchange={(v) => set({ title: v })}
+/>
 <div class="field">
   <Label for={inputId("tt-privacy")}>Who can see it</Label>
   <Choice
     id={inputId("tt-privacy")}
-    value={tt.privacy}
+    value={config.privacy}
     options={[
       { value: "SELF_ONLY", label: "Only me" },
       { value: "MUTUAL_FOLLOW_FRIENDS", label: "Friends" },
@@ -50,7 +61,7 @@
 <CheckField
   id={inputId("tt-comments")}
   label="Turn comments off"
-  checked={tt.disableComment}
+  checked={config.disableComment}
   onchange={(v) => set({ disableComment: v })}
 />
 <PlaceholderHelp />

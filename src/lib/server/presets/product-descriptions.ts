@@ -1,5 +1,5 @@
 import type { Preset } from "#lib/common/types.ts";
-import { node, edge, X } from "#lib/server/presets/builders.ts";
+import { node, edge, COLUMN_WIDTH } from "#lib/server/presets/builders.ts";
 
 export const productDescriptions: Preset = {
   id: "preset-product-descriptions",
@@ -17,11 +17,11 @@ export const productDescriptions: Preset = {
         sampleInput: "Insulated steel water bottle, 750 ml\nFolding standing desk\nNoise-cancelling wireless earbuds",
       },
     }),
-    node({ id: "split", kind: "split", x: X, y: 0, label: "One per line", config: { mode: "lines" } }),
+    node({ id: "split", kind: "split", x: COLUMN_WIDTH, y: 0, label: "One per line", config: { mode: "lines" } }),
     node({
       id: "describe",
       kind: "claude",
-      x: X * 2,
+      x: COLUMN_WIDTH * 2,
       y: 0,
       label: "Describe each",
       config: {
@@ -31,7 +31,14 @@ export const productDescriptions: Preset = {
         forEach: true,
       },
     }),
-    node({ id: "out", kind: "output", x: X * 3, y: 0, label: "Descriptions", config: { label: "Descriptions" } }),
+    node({
+      id: "out",
+      kind: "output",
+      x: COLUMN_WIDTH * 3,
+      y: 0,
+      label: "Descriptions",
+      config: { label: "Descriptions" },
+    }),
   ],
   edges: [edge("trigger", "split"), edge("split", "describe"), edge("describe", "out")],
 };

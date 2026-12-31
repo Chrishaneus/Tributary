@@ -32,37 +32,37 @@ const STRING_FIELDS = [
 
 /** A provider from the file or the settings page, with only the fields it may have, trimmed. */
 export function cleanProvider(raw: unknown): ProviderConfig {
-  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
-  const p: ProviderConfig = {
-    id: String(r.id ?? "").trim(),
-    kind: String(r.kind ?? "") as ProviderConfig["kind"],
+  const fields = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const provider: ProviderConfig = {
+    id: String(fields.id ?? "").trim(),
+    kind: String(fields.kind ?? "") as ProviderConfig["kind"],
     label: "",
   };
   for (const field of STRING_FIELDS) {
-    const value = typeof r[field] === "string" ? (r[field] as string).trim() : "";
-    if (value || field === "label") (p as unknown as Record<string, string>)[field] = value;
+    const value = typeof fields[field] === "string" ? (fields[field] as string).trim() : "";
+    if (value || field === "label") (provider as unknown as Record<string, string>)[field] = value;
   }
 
-  if (Array.isArray(r.extraModels)) {
-    const models = r.extraModels.map((m) => String(m).trim()).filter(Boolean);
-    if (models.length) p.extraModels = [...new Set(models)];
+  if (Array.isArray(fields.extraModels)) {
+    const models = fields.extraModels.map((m) => String(m).trim()).filter(Boolean);
+    if (models.length) provider.extraModels = [...new Set(models)];
   }
 
-  return p;
+  return provider;
 }
 
 /** Checks a whole file's contents; throws saying what's wrong. */
 export function checkProvidersFile(raw: unknown): ProvidersFile {
-  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const fields = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
   const providers: ProviderConfig[] = [];
-  for (const entry of Array.isArray(r.providers) ? r.providers : []) {
-    const p = cleanProvider(entry);
-    const problems = providerProblems(p, providers);
-    if (problems.length) throw new ProvidersConfigError(`Provider "${p.id || "?"}": ${problems[0]}`);
-    providers.push(p);
+  for (const entry of Array.isArray(fields.providers) ? fields.providers : []) {
+    const provider = cleanProvider(entry);
+    const problems = providerProblems(provider, providers);
+    if (problems.length) throw new ProvidersConfigError(`Provider "${provider.id || "?"}": ${problems[0]}`);
+    providers.push(provider);
   }
 
-  const fallback = typeof r.default === "string" ? r.default.trim() : "";
+  const fallback = typeof fields.default === "string" ? fields.default.trim() : "";
   if (fallback && !isBuiltinProvider(fallback) && !providers.some((p) => p.id === fallback)) {
     throw new ProvidersConfigError(`The default provider "${fallback}" isn't set up.`);
   }

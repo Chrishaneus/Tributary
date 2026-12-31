@@ -32,9 +32,9 @@ const json = (method: string, body: unknown, contentType = "application/json") =
 const call = <T>(handler: unknown, event: Record<string, unknown>) => (handler as (e: unknown) => Promise<T>)(event);
 
 /** Returns the HTTP status an endpoint answers with, whether it returns or throws. */
-async function statusOf(fn: () => Promise<Response>): Promise<number> {
+async function statusOf(call: () => Promise<Response>): Promise<number> {
   try {
-    return (await fn()).status;
+    return (await call()).status;
   } catch (err) {
     if (isHttpError(err)) return err.status;
     throw err;

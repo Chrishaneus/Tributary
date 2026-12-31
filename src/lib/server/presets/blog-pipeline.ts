@@ -1,5 +1,5 @@
 import type { Preset } from "#lib/common/types.ts";
-import { node, edge, X } from "#lib/server/presets/builders.ts";
+import { node, edge, COLUMN_WIDTH } from "#lib/server/presets/builders.ts";
 
 export const blogPipeline: Preset = {
   id: "preset-blog-pipeline",
@@ -20,7 +20,7 @@ export const blogPipeline: Preset = {
     node({
       id: "outline",
       kind: "claude",
-      x: X,
+      x: COLUMN_WIDTH,
       y: 80,
       label: "Outline",
       config: {
@@ -33,7 +33,7 @@ export const blogPipeline: Preset = {
     node({
       id: "draft",
       kind: "claude",
-      x: X * 2,
+      x: COLUMN_WIDTH * 2,
       y: 0,
       label: "Write draft",
       config: {
@@ -46,7 +46,7 @@ export const blogPipeline: Preset = {
     node({
       id: "social",
       kind: "claude",
-      x: X * 3,
+      x: COLUMN_WIDTH * 3,
       y: 160,
       label: "Social posts",
       config: {
@@ -55,11 +55,18 @@ export const blogPipeline: Preset = {
         effort: "low",
       },
     }),
-    node({ id: "out-draft", kind: "output", x: X * 3, y: 0, label: "Article", config: { label: "Article" } }),
+    node({
+      id: "out-draft",
+      kind: "output",
+      x: COLUMN_WIDTH * 3,
+      y: 0,
+      label: "Article",
+      config: { label: "Article" },
+    }),
     node({
       id: "out-social",
       kind: "output",
-      x: X * 4,
+      x: COLUMN_WIDTH * 4,
       y: 160,
       label: "Social posts",
       config: { label: "Social posts" },
