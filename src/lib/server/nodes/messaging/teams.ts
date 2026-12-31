@@ -7,6 +7,7 @@ import { accountFor } from "#lib/server/nodes/social/account.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import type { NetPolicy } from "#lib/server/security/network-guard.ts";
 import { teamsChannel, teamsChat, teamsMessage } from "#lib/common/messaging.ts";
+import type { StoredAccount } from "#lib/server/accounts/store.ts";
 import type { TeamsConfig } from "#lib/common/types.ts";
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
@@ -53,6 +54,120 @@ const readable = (m: GraphMessage) => ({
   ...(m.webUrl ? { url: m.webUrl } : {}),
 });
 
+/** One Teams node's run as a connected account. */
+interface TeamsRun {
+  c: TeamsConfig;
+  filled: {
+    text: string;
+    channel: string;
+    chat: string;
+    message: string;
+  };
+  account: StoredAccount;
+  call: Call;
+}
+
+/** A team or a channel, as Graph lists them. */
+interface Named {
+  id: string;
+  displayName: string;
+}
+
+async function withItsChannels(t: Named, call: Call) {
+  const channels = ((
+    await call(`${GRAPH}/teams/${t.id}/channels?$select=id,displayName`, {}, `Listing ${t.displayName}'s channels`)
+  ).value ?? []) as Named[];
+  // "<team>/<channel>" is what the node's Channel field takes.
+  return {
+    name: t.displayName,
+    channels: channels.map((channel) => ({ name: channel.displayName, channel: `${t.id}/${channel.id}` })),
+  };
+}
+
+/** Lists the teams, channels and chats the account can use. */
+async function listPlaces({ account, call }: TeamsRun): Promise<TextResult> {
+  const teams = ((await call(`${GRAPH}/me/joinedTeams?$select=id,displayName`, {}, "Listing teams")).value ??
+    []) as Named[];
+  const withChannels = await Promise.all(teams.map((team) => withItsChannels(team, call)));
+  const chats = ((
+    await call(`${GRAPH}/me/chats?$top=50&$expand=members&$select=id,topic,chatType`, {}, "Listing chats")
+  ).value ?? []) as {
+    id: string;
+    topic?: string | null;
+    chatType: string;
+    members?: { displayName?: string }[];
+  }[];
+  const result = {
+    teams: withChannels,
+    chats: chats.map((chat) => ({
+      chat: chat.id,
+      name:
+        chat.topic ||
+        (chat.members ?? [])
+          .map((m) => m.displayName)
+          .filter(Boolean)
+          .join(", "),
+      type: chat.chatType,
+    })),
+  };
+  return {
+    text: JSON.stringify(result, null, 2),
+    meta: { account: account.name, teams: teams.length, chats: chats.length },
+  };
+}
+
+/** The address of the channel a link or "<team>/<channel>" names. */
+function channelUrl(raw: string): string {
+  const channel = teamsChannel(raw);
+  if (!channel) throw new Error("Paste the channel's link (its ⋯ menu › Get link to channel).");
+  return `${GRAPH}/teams/${channel.teamId}/channels/${encodeURIComponent(channel.channelId)}`;
+}
+
+function chatUrl(raw: string): string {
+  const chat = teamsChat(raw);
+  if (!chat) {
+    throw new Error("Paste the chat's link, or its id (19:…@thread.v2); list the account's chats to find it.");
+  }
+  return `${GRAPH}/chats/${encodeURIComponent(chat)}`;
+}
+
+async function readMessages({ c, filled, account, call }: TeamsRun): Promise<TextResult> {
+  const base = c.action === "read-channel" ? channelUrl(filled.channel) : chatUrl(filled.chat);
+  const query = c.action === "read-chat" ? `?$top=${c.limit}&$orderby=createdDateTime desc` : `?$top=${c.limit}`;
+  const data = await call(`${base}/messages${query}`, {}, "Reading messages");
+  // Leave out system events, such as someone joining.
+  const messages = ((data.value ?? []) as GraphMessage[])
+    .filter((m) => !m.messageType || m.messageType === "message")
+    .map(readable);
+  return { text: JSON.stringify(messages, null, 2), meta: { account: account.name, messages: messages.length } };
+}
+
+/** Where a message goes: a chat, a channel, or the thread of the message it replies to. */
+function sendUrl({ c, filled }: TeamsRun): string {
+  if (c.action === "chat") return `${chatUrl(filled.chat)}/messages`;
+  if (c.action === "channel") return `${channelUrl(filled.channel)}/messages`;
+
+  const target = teamsMessage(filled.message);
+  if (!target) throw new Error("Paste the link of the message to reply to (its ⋯ menu › Copy link), or its id.");
+  const channel = target.channel ? `${target.channel.teamId}/${target.channel.channelId}` : filled.channel;
+  return `${channelUrl(channel)}/messages/${target.messageId}/replies`;
+}
+
+async function sendMessage(run: TeamsRun): Promise<TextResult> {
+  const { c, filled, account, call } = run;
+  const content = filled.text.trim();
+  if (!content) throw new Error("The message is empty.");
+  const sent = (await call(
+    sendUrl(run),
+    { method: "POST", json: { body: { contentType: c.format, content } } },
+    c.action === "reply" ? "Replying" : "Sending the message",
+  )) as unknown as GraphMessage;
+  return {
+    text: JSON.stringify({ id: sent.id, ...(sent.webUrl ? { url: sent.webUrl } : {}) }, null, 2),
+    meta: { account: account.name, id: sent.id },
+  };
+}
+
 /** Runs a Teams node that uses a connected account. */
 export async function runTeams(
   c: TeamsConfig,
@@ -72,100 +187,16 @@ export async function runTeams(
       (err) => explain(err, c.action),
     );
 
-  if (c.action === "list") {
-    const teams = ((await call(`${GRAPH}/me/joinedTeams?$select=id,displayName`, {}, "Listing teams")).value ?? []) as {
-      id: string;
-      displayName: string;
-    }[];
-    const withChannels = await Promise.all(
-      teams.map(async (t) => {
-        const channels = ((
-          await call(
-            `${GRAPH}/teams/${t.id}/channels?$select=id,displayName`,
-            {},
-            `Listing ${t.displayName}'s channels`,
-          )
-        ).value ?? []) as {
-          id: string;
-          displayName: string;
-        }[];
-        // "<team>/<channel>" is what the node's Channel field takes.
-        return {
-          name: t.displayName,
-          channels: channels.map((channel) => ({ name: channel.displayName, channel: `${t.id}/${channel.id}` })),
-        };
-      }),
-    );
-    const chats = ((
-      await call(`${GRAPH}/me/chats?$top=50&$expand=members&$select=id,topic,chatType`, {}, "Listing chats")
-    ).value ?? []) as {
-      id: string;
-      topic?: string | null;
-      chatType: string;
-      members?: { displayName?: string }[];
-    }[];
-    const result = {
-      teams: withChannels,
-      chats: chats.map((chat) => ({
-        chat: chat.id,
-        name:
-          chat.topic ||
-          (chat.members ?? [])
-            .map((m) => m.displayName)
-            .filter(Boolean)
-            .join(", "),
-        type: chat.chatType,
-      })),
-    };
-    return {
-      text: JSON.stringify(result, null, 2),
-      meta: { account: account.name, teams: teams.length, chats: chats.length },
-    };
+  const run: TeamsRun = { c, filled, account, call };
+  switch (c.action) {
+    case "list":
+      return listPlaces(run);
+    case "read-channel":
+    case "read-chat":
+      return readMessages(run);
+    case "channel":
+    case "reply":
+    case "chat":
+      return sendMessage(run);
   }
-
-  const needChannel = (raw: string) => {
-    const channel = teamsChannel(raw);
-    if (!channel) throw new Error("Paste the channel's link (its ⋯ menu › Get link to channel).");
-    return `${GRAPH}/teams/${channel.teamId}/channels/${encodeURIComponent(channel.channelId)}`;
-  };
-  const needChat = (raw: string) => {
-    const chat = teamsChat(raw);
-    if (!chat) {
-      throw new Error("Paste the chat's link, or its id (19:…@thread.v2); list the account's chats to find it.");
-    }
-    return `${GRAPH}/chats/${encodeURIComponent(chat)}`;
-  };
-
-  if (c.action === "read-channel" || c.action === "read-chat") {
-    const base = c.action === "read-channel" ? needChannel(filled.channel) : needChat(filled.chat);
-    const query = c.action === "read-chat" ? `?$top=${c.limit}&$orderby=createdDateTime desc` : `?$top=${c.limit}`;
-    const data = await call(`${base}/messages${query}`, {}, "Reading messages");
-    // Leave out system events, such as someone joining.
-    const messages = ((data.value ?? []) as GraphMessage[])
-      .filter((m) => !m.messageType || m.messageType === "message")
-      .map(readable);
-    return { text: JSON.stringify(messages, null, 2), meta: { account: account.name, messages: messages.length } };
-  }
-
-  const content = filled.text.trim();
-  if (!content) throw new Error("The message is empty.");
-  let url: string;
-  if (c.action === "chat") {
-    url = `${needChat(filled.chat)}/messages`;
-  } else if (c.action === "reply") {
-    const target = teamsMessage(filled.message);
-    if (!target) throw new Error("Paste the link of the message to reply to (its ⋯ menu › Copy link), or its id.");
-    url = `${needChannel(target.channel ? `${target.channel.teamId}/${target.channel.channelId}` : filled.channel)}/messages/${target.messageId}/replies`;
-  } else {
-    url = `${needChannel(filled.channel)}/messages`;
-  }
-  const sent = (await call(
-    url,
-    { method: "POST", json: { body: { contentType: c.format, content } } },
-    c.action === "reply" ? "Replying" : "Sending the message",
-  )) as unknown as GraphMessage;
-  return {
-    text: JSON.stringify({ id: sent.id, ...(sent.webUrl ? { url: sent.webUrl } : {}) }, null, 2),
-    meta: { account: account.name, id: sent.id },
-  };
 }
