@@ -472,11 +472,11 @@ export interface InstagramConfig {
   limit: number;
 }
 
-/** Posts to a subreddit as a connected account, comments, or reads a subreddit's newest posts. */
+/** Posts to a subreddit as a connected account, comments, or reads newest posts or a post's comments. */
 export interface RedditConfig {
   /** The connected account, as "reddit:<id>". */
   account: string;
-  action: "post" | "comment" | "new";
+  action: "post" | "comment" | "new" | "comments";
   /** The subreddit's name, without r/. */
   subreddit: string;
   /** post: a text, a link or a picture. */
@@ -489,9 +489,9 @@ export interface RedditConfig {
   url: string;
   /** A picture post's picture: a path in the files folder, or an https:// address; placeholders work. */
   file: string;
-  /** comment: the post (t3_…) or comment (t1_…) to reply to. */
+  /** comment: the post (t3_…) or comment (t1_…) to reply to. comments: the post (t3_…, or its address). */
   thingId: string;
-  /** new: how many posts to read (1 to 100). */
+  /** new, comments: how many posts or comments to read (1 to 100). */
   limit: number;
 }
 

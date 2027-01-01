@@ -64,8 +64,9 @@ export const NODE_GUIDE: Record<NodeKind, string> = {
   instagram:
     "Publishes a photo (public https:// address in mediaUrl) or reel (address, or path in the files folder), or reads comments, as a connected account.",
   reddit:
-    "Submits a post (kind self, link, or image with file), comments, or reads a subreddit's newest posts, as a connected account.",
-  linkedin: "Posts text, and an image in file if given, as the connected member or a company page.",
+    "Submits a post (kind self, link, or image with file), comments on thingId, or reads a subreddit's newest posts (new) or a post's comments (comments, thingId), as a connected account.",
+  linkedin:
+    "Posts text, and an image in file if given, or comments on a post or comment (action comment, replyTo), as the connected member or a company page.",
   tiktok: "Posts a video (videoUrl: a path in the files folder or a public address), as a connected account.",
   x: "Posts or replies to a post, with an image or video in file if given, or reads mentions, as a connected account.",
   datetime: "Outputs the current time or a date from the input, shifted and formatted.",

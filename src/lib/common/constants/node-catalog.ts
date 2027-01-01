@@ -408,8 +408,13 @@ export const NODE_META: Record<
     color: "#e1306c",
     icon: "◎",
   },
-  reddit: { title: "Reddit", description: "Post, comment, or read new posts", color: "#ff4500", icon: "◉" },
-  linkedin: { title: "LinkedIn", description: "Post as yourself or a company page", color: "#0a66c2", icon: "in" },
+  reddit: { title: "Reddit", description: "Post, comment, or read posts and comments", color: "#ff4500", icon: "◉" },
+  linkedin: {
+    title: "LinkedIn",
+    description: "Post or comment as yourself or a company page",
+    color: "#0a66c2",
+    icon: "in",
+  },
   tiktok: { title: "TikTok", description: "Post a video", color: "#25f4ee", icon: "♪" },
   x: { title: "X", description: "Post, reply, or read mentions", color: "#a3a3a3", icon: "𝕏" },
   azure: {

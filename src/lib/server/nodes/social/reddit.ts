@@ -84,6 +84,67 @@ async function readNewest({
   return { text: JSON.stringify(posts, null, 2), meta: { subreddit, posts: posts.length } };
 }
 
+/** A post's id from its full name (t3_…) or its address. */
+function postIdFrom(post: string): string {
+  const id = /^t3_(\w+)$/.exec(post.trim())?.[1] ?? /\/comments\/(\w+)/.exec(post)?.[1];
+  if (!id) {
+    throw new Error("Give the post by its full name (t3_…) or its address.");
+  }
+
+  return id;
+}
+
+/** One entry of a Reddit listing: a comment (t1), or "more" standing for comments left out. */
+interface Thing {
+  kind: string;
+  data: Record<string, unknown>;
+}
+
+const childrenOf = (listing: unknown): Thing[] =>
+  (listing as { data?: { children?: Thing[] } } | undefined)?.data?.children ?? [];
+
+/** How many replies a comment has at the next level, with the ones Reddit left out. */
+const countReplies = (comment: Record<string, unknown>) =>
+  childrenOf(comment.replies).reduce(
+    (total, child) => total + (child.kind === "more" ? Number(child.data.count ?? 0) : 1),
+    0,
+  );
+
+async function readComments({
+  config,
+  filled,
+  token,
+  headers,
+  signal,
+  policy,
+}: RedditRun): Promise<TextResult> {
+  const post = postIdFrom(filled.thingId);
+  // Reddit's limit counts replies too, so the most is asked for, and the node's own limit applied after.
+  const { data } = await accountCall({
+    token,
+    url: `${API}/comments/${post}?sort=new&depth=2&limit=500&raw_json=1`,
+    init: { headers },
+    policy,
+    signal,
+    what: "Reading comments",
+  });
+
+  // The answer is two listings: the post, then its comments.
+  const comments = childrenOf((data as unknown as unknown[])[1])
+    .filter((child) => child.kind === "t1")
+    .slice(0, config.limit)
+    .map(({ data: comment }) => ({
+      id: comment.name,
+      text: comment.body,
+      author: comment.author,
+      permalink: `https://www.reddit.com${comment.permalink}`,
+      createdAt: typeof comment.created_utc === "number" ? new Date(comment.created_utc * 1000).toISOString() : null,
+      replies: countReplies(comment),
+    }));
+
+  return { text: JSON.stringify(comments, null, 2), meta: { post: `t3_${post}`, comments: comments.length } };
+}
+
 async function comment({
   filled,
   account,
@@ -250,7 +311,7 @@ async function submitPost({
   };
 }
 
-/** Submits a post to a subreddit, comments on a post or comment, or reads a subreddit's newest posts. */
+/** Submits a post to a subreddit, comments on a post or comment, or reads newest posts or a post's comments. */
 export async function runReddit({
   config,
   filled,
@@ -280,6 +341,8 @@ export async function runReddit({
   switch (config.action) {
     case "new":
       return readNewest(run);
+    case "comments":
+      return readComments(run);
     case "comment":
       return comment(run);
     case "post":

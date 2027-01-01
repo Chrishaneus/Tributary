@@ -116,7 +116,10 @@ function checkReddit(
   }
 
   const subreddit = config.subreddit.trim().replace(/^\/?r\//, "");
-  if (config.action !== "comment" && !SUBREDDIT.test(subreddit)) {
+  if (
+    (config.action === "post" || config.action === "new") &&
+    !SUBREDDIT.test(subreddit)
+  ) {
     at("error", "Enter the subreddit's name, such as webdev.");
   }
 
@@ -144,6 +147,13 @@ function checkReddit(
 
   if (config.action === "new" && !wholeNumberInRange(config.limit, 1, 100)) {
     at("error", "Read between 1 and 100 posts.");
+  }
+
+  if (config.action === "comments") {
+    required(config.thingId, "Enter the post (t3_…, or its address) whose comments to read.", at);
+    if (!wholeNumberInRange(config.limit, 1, 100)) {
+      at("error", "Read between 1 and 100 comments.");
+    }
   }
 }
 
@@ -241,7 +251,7 @@ export const socialSpecs: SpecsOf<"facebook" | "instagram" | "x" | "reddit" | "l
   },
   reddit: {
     templated: ["title", "text", "url", "file", "thingId"],
-    choices: { action: ["post", "comment", "new"], kind: ["self", "link", "image"] },
+    choices: { action: ["post", "comment", "new", "comments"], kind: ["self", "link", "image"] },
     check: checkReddit,
   },
   linkedin: {

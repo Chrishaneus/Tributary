@@ -194,4 +194,67 @@ describe("Reddit node", () => {
 
     expect(new URL(net.calls[0].url).searchParams.get("limit")).toBe("5");
   });
+
+  it("reads a post's newest top-level comments, with how many replies each has", async () => {
+    const account = await connectAccount({
+      provider: "reddit",
+      id: "abc",
+      name: "u/tributary",
+    });
+    const comment = (
+      name: string,
+      replies: unknown,
+    ) => ({
+      kind: "t1",
+      data: { name, body: "Hi", author: "bo", permalink: `/r/test/comments/xyz/hi/${name}/`, created_utc: 1, replies },
+    });
+    const replies = { data: { children: [comment("t1_r", ""), { kind: "more", data: { count: 3 } }] } };
+
+    net.routes["GET https://oauth.reddit.com/comments/xyz"] = () =>
+      reply([
+        { data: { children: [{ kind: "t3", data: { name: "t3_xyz" } }] } },
+        {
+          data: {
+            children: [
+              comment("t1_a", ""),
+              comment("t1_b", replies),
+              comment("t1_c", ""),
+              { kind: "more", data: { count: 9 } },
+            ],
+          },
+        },
+      ]);
+
+    const read = async (thingId: string) =>
+      JSON.parse(
+        (
+          await run(
+            {
+              account,
+              action: "comments",
+              limit: 2,
+            },
+            { thingId },
+          )
+        ).text,
+      );
+
+    expect(await read("t3_xyz")).toEqual([
+      {
+        id: "t1_a",
+        text: "Hi",
+        author: "bo",
+        permalink: "https://www.reddit.com/r/test/comments/xyz/hi/t1_a/",
+        createdAt: "1970-01-01T00:00:01.000Z",
+        replies: 0,
+      },
+      expect.objectContaining({
+        id: "t1_b",
+        replies: 4,
+      }),
+    ]);
+    expect(await read("https://www.reddit.com/r/test/comments/xyz/hi/")).toHaveLength(2);
+    expect(new URL(net.calls[0].url).searchParams.get("sort")).toBe("new");
+    await expect(read("t1_a")).rejects.toThrow("Give the post by its full name");
+  });
 });

@@ -39,11 +39,12 @@
       { value: "post", label: "Submit a post" },
       { value: "comment", label: "Comment on a post or comment" },
       { value: "new", label: "Read a subreddit's new posts" },
+      { value: "comments", label: "Read a post's comments" },
     ]}
     onchange={(value) => set({ action: value })}
   />
 </div>
-{#if config.action !== "comment"}
+{#if config.action === "post" || config.action === "new"}
   <TextField
     id={inputId("reddit-sub")}
     label="Subreddit"
@@ -94,10 +95,12 @@
     </p>
   {/if}
 {/if}
-{#if config.action === "comment"}
+{#if config.action === "comment" || config.action === "comments"}
   <TextField
     id={inputId("reddit-thing")}
-    label="Reply to (t3_… for a post, t1_… for a comment)"
+    label={config.action === "comment"
+      ? "Reply to (t3_… for a post, t1_… for a comment)"
+      : "Post (t3_…, or its address)"}
     class="mono"
     value={config.thingId}
     onchange={(value) => set({ thingId: value })}
@@ -112,7 +115,7 @@
     onchange={(value) => set({ text: value })}
   />
 {/if}
-{#if config.action === "new"}
+{#if config.action === "new" || config.action === "comments"}
   <NumberField
     id={inputId("reddit-limit")}
     label="How many"
@@ -121,6 +124,13 @@
     value={config.limit}
     onchange={(value) => set({ limit: value })}
   />
+{/if}
+{#if config.action === "comments"}
+  <p class="hint">
+    Outputs a JSON list of the top-level comments (full name, text, author, address, time and how many replies), newest
+    first.
+  </p>
+{:else if config.action === "new"}
   <p class="hint">
     Outputs a JSON list of posts (full name, title, author, text, address and time), newest first; use
     <strong>Run once per item</strong> on the next node to handle each one.
