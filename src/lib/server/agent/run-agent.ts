@@ -13,6 +13,7 @@ import { anthropicModelId, claudeClient, platformModelId, webToolsFor } from "#l
 import { runChatModel } from "#lib/server/providers/chat.ts";
 import type { ChatMessage } from "#lib/server/providers/types.ts";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
+import { totalEstimate } from "#lib/common/pricing.ts";
 import type { ProviderConfig } from "#lib/common/providers";
 
 /** How many times one turn is re-sent when a tool input couldn't be parsed or the connection dropped. */
@@ -302,6 +303,7 @@ async function runChatAgent(
 
   const messages: ChatMessage[] = [{ role: "user", text: task }];
   const usage = noUsage();
+  const costs: { estimatedCostUsd?: number }[] = [];
 
   for (let turns = 1; ; turns++) {
     const request = {
@@ -322,6 +324,7 @@ async function runChatAgent(
     });
 
     addReplyUsage(usage, reply.usage);
+    costs.push({ estimatedCostUsd: reply.cost });
 
     if (reply.stop === "refusal") {
       throw new Error("The model declined this task.");
@@ -343,6 +346,7 @@ async function runChatAgent(
           stopReason: reply.stop,
           truncated: reply.stop === "max_tokens",
           ...usageMeta(usage),
+          ...totalEstimate(costs),
         },
       };
     }

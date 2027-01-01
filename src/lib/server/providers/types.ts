@@ -68,6 +68,8 @@ export interface ChatReply {
   stop: "end_turn" | "max_tokens" | "tool_use" | "refusal";
   /** Input read from or written to the provider's cache isn't in `input`. */
   usage: TokenUsage;
+  /** What the request cost in US dollars, when the model's price is known. */
+  cost?: number;
   model: string;
   /** The reply as the provider's own message, to send back in later turns. */
   raw?: unknown;

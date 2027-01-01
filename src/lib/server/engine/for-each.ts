@@ -1,5 +1,6 @@
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
 import type { RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
+import { totalEstimate } from "#lib/common/pricing.ts";
 import { canRunPerItem } from "#lib/common/nodes/specs";
 import type { WorkflowNode } from "#lib/common/types";
 
@@ -11,7 +12,7 @@ export const runsPerItem = ({ data }: WorkflowNode): boolean => canRunPerItem(da
 
 /**
  * Runs a node once per item of its JSON list input and outputs a JSON list of the results, in order.
- * Token counts from Claude calls are added up across items.
+ * Token counts and costs of model calls are added up across items.
  */
 export async function executeForEach({
   node,
@@ -81,19 +82,21 @@ export async function executeForEach({
 
   const sum = (key: string) =>
     metas.reduce((total, meta) => total + (typeof meta?.[key] === "number" ? (meta[key] as number) : 0), 0);
-  const model = metas.find((meta) => typeof meta?.model === "string")?.model;
+  const called = metas.find((meta) => typeof meta?.model === "string");
 
   return {
     output: JSON.stringify(results, null, 2),
     meta: {
       items: items.length,
-      ...(model
+      ...(called
         ? {
-            model,
+            model: called.model,
+            ...(called.providerKind ? { provider: called.provider, providerKind: called.providerKind } : {}),
             inputTokens: sum("inputTokens"),
             outputTokens: sum("outputTokens"),
             cacheReadTokens: sum("cacheReadTokens"),
             cacheWriteTokens: sum("cacheWriteTokens"),
+            ...totalEstimate(metas),
             ...(metas.some((meta) => meta?.mock) ? { mock: true } : {}),
           }
         : {}),

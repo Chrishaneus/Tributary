@@ -155,7 +155,7 @@
 
   {#if usage.calls > 0}
     <div class="usage">
-      {usage.calls} Claude call{usage.calls === 1 ? "" : "s"} · {usage.inputTokens.toLocaleString()} input ·
+      {usage.calls} model call{usage.calls === 1 ? "" : "s"} · {usage.inputTokens.toLocaleString()} input ·
       {usage.outputTokens.toLocaleString()} output tokens{#if usage.cacheReadTokens > 0}
         ({usage.cacheReadTokens.toLocaleString()} input from cache){/if}
       · about {formatDollars(usage.cost)}{#if usage.partial}, plus calls to models without a known price{/if}

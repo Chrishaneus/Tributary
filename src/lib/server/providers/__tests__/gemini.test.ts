@@ -70,7 +70,7 @@ describe("Gemini", () => {
     });
   });
 
-  it("sends the effort as a thinking level, streams the thinking", async () => {
+  it("sends the effort as a thinking level, streams the thinking, and estimates the cost", async () => {
     net.routes[`POST ${API}/models/gemini-3.1-pro-preview:streamGenerateContent?alt=sse`] = () =>
       eventStream([
         parts([{ text: "Weighing it up", thought: true }]),
@@ -111,6 +111,8 @@ describe("Gemini", () => {
       cacheReadTokens: 50_000,
       outputTokens: 1000,
     });
+    // Over 200,000 tokens of prompt, so every token is at the higher rate.
+    expect(result.meta.estimatedCostUsd).toBeCloseTo(0.2 * 4 + 0.05 * 0.4 + 0.001 * 18);
   });
 
   it("asks for JSON with the schema, and reports a declined answer", async () => {

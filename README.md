@@ -383,7 +383,8 @@ once more through the SDK, since server-side fallbacks are only on the Claude AP
 to the model chosen in the provider's **When Claude declines a request** (on Foundry, one of your
 deployments), or not at all. Run history
 records the provider with the model; the cost estimate uses Anthropic's list prices for the Claude API and
-Foundry, and shows tokens only for Bedrock, Vertex AI and other model makers, which bill their own prices.
+Foundry, and OpenAI's and Google's standard prices for their own APIs, including the higher rate for long
+prompts. It shows tokens only for Bedrock, Vertex AI and OpenAI-compatible servers, which bill their own.
 
 OpenAI itself (`https://api.openai.com/v1`) is called through its Responses API, with storing switched off;
 other servers through Chat Completions. OpenAI may ask an organization to verify itself before it sends

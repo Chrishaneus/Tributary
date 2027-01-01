@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateCost, formatDollars, hasPrice, totalUsage } from "#lib/common/pricing.ts";
+import { estimateCost, formatDollars, hasPrice, requestCost, totalEstimate, totalUsage } from "#lib/common/pricing.ts";
 import { BUILTIN_MODELS } from "#lib/common/constants";
 
 describe("pricing", () => {
@@ -43,6 +43,35 @@ describe("pricing", () => {
       partial: true,
     });
     expect(totals.cost).toBeCloseTo((1000 * 2 + 2000 * 0.1 + 500 * 10) / 1e6);
+  });
+
+  it("charges a long prompt the higher rate on every token, counting its cached part", () => {
+    const price = { input: 2, output: 10, cacheRead: 0.1, long: { over: 1000, input: 4, output: 15, cacheRead: 0.2 } };
+    const usage = { inputTokens: 400, cacheReadTokens: 600, cacheWriteTokens: 0, outputTokens: 10 };
+
+    expect(requestCost(price, usage)).toBeCloseTo((400 * 2 + 600 * 0.1 + 10 * 10) / 1e6, 10);
+    expect(
+      requestCost(price, {
+        ...usage,
+        inputTokens: 401,
+      }),
+    ).toBeCloseTo((401 * 4 + 600 * 0.2 + 10 * 15) / 1e6, 10);
+  });
+
+  it("uses a call's own estimate, and adds estimates up only when every call has one", () => {
+    const call = { model: "gpt-6.2-sol", providerKind: "openai", inputTokens: 5, outputTokens: 5 };
+
+    expect(totalUsage([{ ...call, estimatedCostUsd: 0.25 }])).toMatchObject({
+      cost: 0.25,
+      partial: false,
+    });
+    expect(totalUsage([call])).toMatchObject({
+      cost: 0,
+      partial: true,
+    });
+    expect(totalEstimate([{ estimatedCostUsd: 0.25 }, { estimatedCostUsd: 0.5 }])).toEqual({ estimatedCostUsd: 0.75 });
+    expect(totalEstimate([{ estimatedCostUsd: 0.25 }, {}])).toEqual({});
+    expect(totalEstimate([])).toEqual({});
   });
 
   it("formats small amounts", () => {

@@ -50,7 +50,7 @@ async function ask(patch: Partial<ClaudeConfig>) {
 }
 
 describe("OpenAI's Responses API", () => {
-  it("sends the effort, streams the reasoning summary", async () => {
+  it("sends the effort, streams the reasoning summary, and estimates the cost", async () => {
     net.routes[RESPONSES] = () =>
       eventStream([
         { type: "response.reasoning_summary_part.added", summary_index: 0 },
@@ -86,6 +86,7 @@ describe("OpenAI's Responses API", () => {
         outputTokens: 50,
       },
     });
+    expect(result.meta.estimatedCostUsd).toBeCloseTo((300 * 2 + 600 * 0.1 + 100 * 2.5 + 50 * 10) / 1e6, 10);
     expect(net.calls[0].headers.authorization).toBe("Bearer sk-test");
     expect(net.calls[0].json).toEqual({
       model: "gpt-6.2-sol",
@@ -179,6 +180,8 @@ describe("OpenAI's Responses API", () => {
       inputTokens: 400_000,
       outputTokens: 2000,
     });
+    // Each request is under the long-prompt limit, though together they're over it.
+    expect(result.meta?.estimatedCostUsd).toBeCloseTo(0.4 * 2 + 0.002 * 10);
 
     const [first, second] = net.calls.filter((call) => call.url.endsWith("/responses")).map((call) => call.json) as {
       input: unknown[];

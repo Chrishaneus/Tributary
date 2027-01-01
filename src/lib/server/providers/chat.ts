@@ -5,7 +5,9 @@ import type { ChatReply, ChatRun } from "#lib/server/providers/types.ts";
 import { errorDetail, readReply } from "#lib/server/http-reply.ts";
 import type { NetworkPolicy } from "#lib/server/security";
 import { nearestEffort } from "#lib/common/models.ts";
+import { requestCost } from "#lib/common/pricing.ts";
 import { chatModelFacts, isOpenAIItself } from "#lib/common/providers";
+import { usageMeta } from "#lib/server/claude/usage.ts";
 
 /** A provider's refusal of a request, with its HTTP status (404 for an unknown model, 503 when overloaded). */
 export class ProviderError extends Error {
@@ -114,7 +116,7 @@ async function send(run: ChatRun): Promise<ChatReply> {
 
 /**
  * Sends a chat request to an OpenAI-compatible or Gemini provider, with the nearest effort its model takes
- * (none when that isn't known, since a model refuses a level it doesn't take).
+ * (none when that isn't known, since a model refuses a level it doesn't take), and estimates its cost.
  */
 export async function runChatModel(run: ChatRun): Promise<ChatReply> {
   const { provider, request } = run;
@@ -125,9 +127,13 @@ export async function runChatModel(run: ChatRun): Promise<ChatReply> {
   const { effort: wanted, ...rest } = request;
   const facts = chatModelFacts(provider, request.model);
   const effort = wanted && facts ? nearestEffort(facts.efforts, wanted) : undefined;
-
-  return send({
+  const reply = await send({
     ...run,
     request: { ...rest, ...(effort ? { effort } : {}) },
   });
+
+  // An alias such as "gemini-flash-latest" is priced as the model that answered.
+  const price = (chatModelFacts(provider, reply.model) ?? facts)?.price;
+
+  return price ? { ...reply, cost: requestCost(price, usageMeta(reply.usage)) } : reply;
 }

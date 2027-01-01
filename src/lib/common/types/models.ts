@@ -1,4 +1,5 @@
 import type { Effort } from "#lib/common/types/nodes.ts";
+import type { Price } from "#lib/common/types/pricing.ts";
 
 export interface ModelOption {
   id: string;
@@ -21,6 +22,7 @@ export interface ModelOption {
 export interface ChatModelFacts {
   /** The effort levels it takes; none when it doesn't take one. */
   efforts: Effort[];
+  price?: Price;
 }
 
 export interface ModelList {

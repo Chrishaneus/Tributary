@@ -3,13 +3,20 @@ export interface Price {
   input: number;
   output: number;
   cacheRead: number;
+  /** What every token of a request costs when its input, cached or not, is over this many tokens. */
+  long?: {
+    over: number;
+    input: number;
+    output: number;
+    cacheRead: number;
+  };
 }
 
 export interface Usage {
   model: string;
   /**
    * The provider's kind, when the call didn't go to the Claude API. Foundry bills Anthropic's list prices;
-   * Bedrock and Vertex AI bill their own, and other model makers' prices aren't known here.
+   * Bedrock and Vertex AI bill their own. Calls to OpenAI and Gemini carry their own estimate.
    */
   providerKind?: string;
   inputTokens: number;

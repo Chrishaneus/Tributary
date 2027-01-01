@@ -89,7 +89,7 @@ test("a Claude node answers, and the run shows its token use and cost", async ({
 
   await run(page);
   await expect(result(page, "Answer")).toHaveText(/PONG/);
-  await expect(page.locator(".usage")).toContainText("1 Claude call");
+  await expect(page.locator(".usage")).toContainText("1 model call");
 });
 
 test("a Claude node returns JSON matching a schema", async ({ page }) => {

@@ -133,6 +133,7 @@ async function runWithChatModel(
       stopReason: reply.stop,
       truncated,
       ...usageMeta(reply.usage),
+      ...(reply.cost === undefined ? {} : { estimatedCostUsd: reply.cost }),
     },
   };
 }

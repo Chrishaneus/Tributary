@@ -81,8 +81,9 @@ describe("OpenAI-compatible providers", () => {
       max_tokens: NODE_DEFAULTS.claude.config.maxTokens,
     });
 
-    // Other servers differ in whether they take an effort.
+    // Other servers differ in whether they take an effort, and in what they charge.
     expect(net.calls[0].json).not.toHaveProperty("reasoning_effort");
+    expect(result.meta).not.toHaveProperty("estimatedCostUsd");
     expect(net.calls[0].headers.authorization).toBeUndefined();
   });
 

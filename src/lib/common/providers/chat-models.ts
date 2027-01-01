@@ -16,7 +16,7 @@ const VERSION = /-(\d{4}-\d{2}-\d{2}|\d{3})$/;
 
 /**
  * What's known about one of OpenAI's or Gemini's models, or nothing for a model that isn't in the lists.
- * Other servers' models are never known, even under the same name: they have their own limits.
+ * Other servers' models are never known, even under the same name: they have their own limits and prices.
  */
 export function chatModelFacts(
   provider: ProviderAddress,

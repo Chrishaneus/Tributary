@@ -21,6 +21,7 @@ import { ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 import { connectionsOf, upstreamOf, autoLayout } from "#lib/common/nodes";
 import { NODE_DEFAULTS } from "#lib/common/constants";
+import { totalEstimate } from "#lib/common/pricing.ts";
 import { isClaudeKind } from "#lib/common/providers";
 import { validateWorkflow } from "#lib/common/validation.ts";
 
@@ -400,6 +401,7 @@ const addUsage = (
   ...second,
   inputTokens: Number(first.inputTokens ?? 0) + Number(second.inputTokens ?? 0),
   outputTokens: Number(first.outputTokens ?? 0) + Number(second.outputTokens ?? 0),
+  ...totalEstimate([first, second]),
 });
 
 /** Generates a workflow, or a change to one, from a description. */
