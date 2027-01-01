@@ -24,7 +24,7 @@ import type {
   Report,
 } from "#lib/common/types";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
-import { teamsChannel, teamsChat, teamsMessage, viberReceivers, whatsappNumber } from "#lib/common/messaging.ts";
+import { teamsChannel, teamsChat, teamsMessage, viberReceivers, whatsappRecipient } from "#lib/common/messaging.ts";
 import {
   checkAttachment,
   filled,
@@ -152,7 +152,7 @@ function checkWhatsApp(
   const to = config.to.trim();
   if (!to) {
     at("error", "Enter the recipient's number.");
-  } else if (!templated(to) && !whatsappNumber(to)) {
+  } else if (!templated(to) && !whatsappRecipient(to)) {
     at("error", "Give the recipient's number with its country code, such as +44 7700 900123.");
   }
 

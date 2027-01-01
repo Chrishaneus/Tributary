@@ -1,5 +1,5 @@
 import type { TeamsChannel, TeamsMessage } from "#lib/common/types";
-import { TEAMS_ID, TEAMS_THREAD } from "#lib/common/constants";
+import { TEAMS_ID, TEAMS_THREAD, WHATSAPP_USER_ID } from "#lib/common/constants";
 
 /**
  * A WhatsApp recipient as the Cloud API wants it: digits only, country code first. Spaces, dashes,
@@ -11,6 +11,21 @@ export function whatsappNumber(raw: string): string {
     .replace(/[\s().-]/g, "")
     .replace(/^(\+|00)/, "");
   return /^[1-9]\d{6,14}$/.test(digits) ? digits : "";
+}
+
+/**
+ * Who a WhatsApp message goes to, as the Cloud API wants it: a phone number, or the id of a person whose
+ * number is hidden, such as US.13491208655302741918. Undefined when it's neither.
+ */
+export function whatsappRecipient(raw: string): { to: string } | { recipient: string } | undefined {
+  const id = raw.trim();
+  if (WHATSAPP_USER_ID.test(id)) {
+    return { recipient: id };
+  }
+
+  const to = whatsappNumber(id);
+
+  return to ? { to } : undefined;
 }
 
 /** The receiver ids in a list written one per line (or separated by commas). */

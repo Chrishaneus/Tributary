@@ -37,6 +37,13 @@ const accepted = () =>
   });
 
 describe("WhatsApp node", () => {
+  it("writes to a person whose number is hidden by their id", async () => {
+    net.routes[SEND] = accepted;
+    await run({}, { to: "US.13491208655302741918" });
+    expect(net.calls[0].json).toMatchObject({ recipient: "US.13491208655302741918" });
+    expect(net.calls[0].json).not.toHaveProperty("to");
+  });
+
   it("sends text to the number in the form the API wants, with link previews for links", async () => {
     net.routes[SEND] = accepted;
     const result = await run({}, { text: "See https://example.com" });

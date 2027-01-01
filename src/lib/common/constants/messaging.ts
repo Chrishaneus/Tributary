@@ -9,6 +9,9 @@ export const TELEGRAM_CHAT = /^(-?\d+|@[A-Za-z][A-Za-z0-9_]{3,})$/;
 /** WhatsApp refuses longer text messages. */
 export const WHATSAPP_TEXT_LIMIT = 4096;
 
+/** The id WhatsApp gives a person for one business, in place of a phone number they hide behind a username. */
+export const WHATSAPP_USER_ID = /^[A-Z]{2}\.(ENT\.)?[A-Za-z0-9]{1,128}$/;
+
 /** Viber's limits: message text, sender name, and receivers of one broadcast. */
 export const VIBER_TEXT_LIMIT = 7000;
 

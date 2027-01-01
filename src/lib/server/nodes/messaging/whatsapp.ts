@@ -5,7 +5,7 @@ import { errorDetail, readReply } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { GRAPH_VERSION } from "#lib/server/accounts";
 import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";
-import { whatsappNumber } from "#lib/common/messaging.ts";
+import { whatsappRecipient } from "#lib/common/messaging.ts";
 import { attachmentMeta, checkAttachmentSize, uploadForm } from "#lib/server/nodes/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/types.ts";
 import { TEMPLATE_BUTTON, WHATSAPP_CAPTION_LIMIT, WHATSAPP_TEXT_LIMIT } from "#lib/common/constants";
@@ -259,8 +259,8 @@ export async function runWhatsApp({
     throw new Error("Enter the phone number id (a number, from the app's WhatsApp settings).");
   }
 
-  const to = whatsappNumber(filled.to);
-  if (!to) {
+  const recipient = whatsappRecipient(filled.to);
+  if (!recipient) {
     throw new Error("Give the recipient's number with its country code, such as +44 7700 900123.");
   }
 
@@ -277,13 +277,13 @@ export async function runWhatsApp({
     JSON.stringify({
       messaging_product: "whatsapp",
       recipient_type: "individual",
-      to,
+      ...recipient,
       ...message,
     }),
   );
 
   const id = (data.messages as { id: string }[] | undefined)?.[0]?.id;
-  const whatsAppId = (data.contacts as { wa_id: string }[] | undefined)?.[0]?.wa_id ?? to;
+  const whatsAppId = (data.contacts as { wa_id: string }[] | undefined)?.[0]?.wa_id ?? Object.values(recipient)[0];
 
   return {
     text: JSON.stringify(
