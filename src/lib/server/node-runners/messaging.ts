@@ -10,7 +10,7 @@ import type {
   WhatsAppConfig,
 } from "#lib/common/types";
 import type { NodeResult } from "#lib/server/engine/types.ts";
-import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
+import type { MessageRun, MessageRunners } from "#lib/server/node-runners/types.ts";
 import { networkPolicy } from "#lib/server/security";
 import { postChatMessage } from "#lib/server/nodes/chat-webhook.ts";
 import { runMessenger, runTeams, runTelegram, runViber, runWhatsApp } from "#lib/server/nodes/messaging";
@@ -18,7 +18,7 @@ import { sendEmail } from "#lib/server/nodes/email.ts";
 
 async function runEmailNode(
   config: EmailConfig,
-  run: NodeRun,
+  run: MessageRun,
 ): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const sent = await sendEmail(
@@ -39,7 +39,7 @@ async function runEmailNode(
 
 async function runTeamsNode(
   config: TeamsConfig,
-  run: NodeRun,
+  run: MessageRun,
 ): Promise<NodeResult> {
   const { input, signal, fill } = run;
   if (config.via === "webhook") {
@@ -75,7 +75,7 @@ async function runTeamsNode(
 
 async function runDiscordNode(
   config: DiscordConfig,
-  run: NodeRun,
+  run: MessageRun,
 ): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const text = fill(config.text);
@@ -92,7 +92,7 @@ async function runDiscordNode(
 
 async function runSlackNode(
   config: SlackConfig,
-  run: NodeRun,
+  run: MessageRun,
 ): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const text = fill(config.text);
@@ -109,7 +109,7 @@ async function runSlackNode(
 
 async function runWhatsAppNode(
   config: WhatsAppConfig,
-  run: NodeRun,
+  run: MessageRun,
 ): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const result = await runWhatsApp({
@@ -124,7 +124,7 @@ async function runWhatsAppNode(
 
 async function runMessengerNode(
   config: MessengerConfig,
-  run: NodeRun,
+  run: MessageRun,
 ): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const result = await runMessenger({
@@ -139,7 +139,7 @@ async function runMessengerNode(
 
 async function runViberNode(
   config: ViberConfig,
-  run: NodeRun,
+  run: MessageRun,
 ): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const result = await runViber({
@@ -154,7 +154,7 @@ async function runViberNode(
 
 async function runTelegramNode(
   config: TelegramConfig,
-  run: NodeRun,
+  run: MessageRun,
 ): Promise<NodeResult> {
   const { input, signal, fill } = run;
   const result = await runTelegram({
@@ -168,9 +168,7 @@ async function runTelegramNode(
   return config.action === "send" ? { output: input, meta: result.meta } : { output: result.text, meta: result.meta };
 }
 
-export const messagingRunners: RunnersOf<
-  "slack" | "discord" | "teams" | "telegram" | "whatsapp" | "messenger" | "viber" | "email"
-> = {
+export const messagingRunners: MessageRunners = {
   slack: runSlackNode,
   discord: runDiscordNode,
   teams: runTeamsNode,

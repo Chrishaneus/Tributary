@@ -26,3 +26,15 @@ export const TEAMS_THREAD = /^19:[^\s/?#]+@[^\s/?#]+$/;
 
 /** A WhatsApp template's language, such as en or en_US. */
 export const TEMPLATE_LANGUAGE = /^[a-z]{2,3}(_[A-Z]{2})?$/;
+
+/** The node kinds that can send a test message. */
+export const TEST_MESSAGE_KINDS = [
+  "slack",
+  "discord",
+  "teams",
+  "telegram",
+  "whatsapp",
+  "messenger",
+  "viber",
+  "email",
+] as const;

@@ -1,5 +1,5 @@
 import type { ItemVariables, NodeInput, NodeResult, RunContext } from "#lib/server/engine/types.ts";
-import type { NodeConfigMap, NodeKind, WorkflowNode } from "#lib/common/types";
+import type { NodeConfigMap, NodeKind, TestMessageKind, WorkflowNode } from "#lib/common/types";
 
 /** One node's run: what it works on, and what its run shares. */
 export interface NodeRun {
@@ -16,6 +16,9 @@ export interface NodeRun {
   fill: (text: string) => string;
 }
 
+/** The part of a run that sending a message uses, which a test message has too. */
+export type MessageRun = Pick<NodeRun, "input" | "signal" | "fill">;
+
 /** Does the work of one node kind. */
 export type NodeRunner<K extends NodeKind> = (
   config: NodeConfigMap[K],
@@ -23,3 +26,8 @@ export type NodeRunner<K extends NodeKind> = (
 ) => NodeResult | Promise<NodeResult>;
 
 export type RunnersOf<Kinds extends NodeKind> = { [K in Kinds]: NodeRunner<K> };
+
+/** The runners of the kinds that send messages, which need less than a whole run. */
+export type MessageRunners = {
+  [K in TestMessageKind]: (config: NodeConfigMap[K], run: MessageRun) => Promise<NodeResult>;
+};

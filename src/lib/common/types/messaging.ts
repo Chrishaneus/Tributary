@@ -1,3 +1,6 @@
+import type { TEST_MESSAGE_KINDS } from "#lib/common/constants";
+import type { NodeConfigMap } from "#lib/common/types/nodes.ts";
+
 /** The message that started a run: where it came from, for {{message.chat}} and the like. */
 export interface MessageSource {
   /** The chat's id, to answer there. */
@@ -45,3 +48,14 @@ export interface MessageTriggerStatus {
     name: string;
   }[];
 }
+
+/** The node kinds that can send a test message. */
+export type TestMessageKind = (typeof TEST_MESSAGE_KINDS)[number];
+
+/** A test message's settings and where it goes, or why it can't be sent. */
+export type TestMessagePlan<K extends TestMessageKind> =
+  | {
+      config: NodeConfigMap[K];
+      target: string;
+    }
+  | { problem: string };

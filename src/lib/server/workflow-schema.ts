@@ -44,7 +44,7 @@ function readNumber(
  * Checks a node's settings against its kind's defaults: every setting must have the same type as its
  * default, missing settings get the default, and unknown settings are dropped.
  */
-function parseConfig(
+export function parseConfig(
   kind: NodeKind,
   raw: unknown,
   field: string,
