@@ -70,6 +70,49 @@ describe("Gemini", () => {
     });
   });
 
+  it("sends the effort as a thinking level, streams the thinking", async () => {
+    net.routes[`POST ${API}/models/gemini-3.1-pro-preview:streamGenerateContent?alt=sse`] = () =>
+      eventStream([
+        parts([{ text: "Weighing it up", thought: true }]),
+        {
+          ...parts([{ text: "Yes" }], "STOP", {
+            promptTokenCount: 250_000,
+            cachedContentTokenCount: 50_000,
+            candidatesTokenCount: 400,
+            thoughtsTokenCount: 600,
+          }),
+          modelVersion: "gemini-3.1-pro-preview",
+        },
+      ]);
+    const thinking: string[] = [];
+    const result = await runClaude({
+      config: {
+        ...NODE_DEFAULTS.claude.config,
+        provider: "gemini",
+        model: "gemini-3.1-pro-preview",
+        effort: "max",
+        showThinking: true,
+      },
+      prompt: "q",
+      system: "",
+      onText: () => {},
+      onThinking: (delta) => thinking.push(delta),
+      signal: signal(),
+    });
+
+    // The model goes up to high, so max is lowered to it.
+    expect(net.calls[0].json).toMatchObject({
+      generationConfig: { thinkingConfig: { thinkingLevel: "HIGH", includeThoughts: true } },
+    });
+    expect(thinking).toEqual(["Weighing it up"]);
+    expect(result.text).toBe("Yes");
+    expect(result.meta).toMatchObject({
+      inputTokens: 200_000,
+      cacheReadTokens: 50_000,
+      outputTokens: 1000,
+    });
+  });
+
   it("asks for JSON with the schema, and reports a declined answer", async () => {
     net.routes[STREAM] = () => eventStream([parts([{ text: '{"ok":true}' }], "STOP")]);
     const schema = { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] };
@@ -91,6 +134,8 @@ describe("Gemini", () => {
     expect(net.calls[0].json).toMatchObject({
       generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema },
     });
+    // Gemini 2.5 refuses a thinking level.
+    expect(net.calls[0].json).not.toHaveProperty("generationConfig.thinkingConfig");
   });
 
   it("sends function calls back with their thought signatures, and the tool's result", async () => {
@@ -159,12 +204,15 @@ describe("Gemini", () => {
             displayName: "Gemini 2.5 Flash",
             outputTokenLimit: 65536,
             supportedGenerationMethods: ["generateContent"],
+            thinking: true,
           },
+          { name: "models/gemini-3.8-flash", supportedGenerationMethods: ["generateContent"] },
           { name: "models/gemini-embedding-001", supportedGenerationMethods: ["embedContent"] },
         ],
       });
     expect((await listModelsFor(await resolveProvider("gemini"))).models).toEqual([
-      { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash", maxTokens: 65536 },
+      { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash", efforts: [], thinking: true, maxTokens: 65536 },
+      { id: "gemini-3.8-flash", label: "models/gemini-3.8-flash", efforts: ["low", "medium", "high"] },
     ]);
   });
 });

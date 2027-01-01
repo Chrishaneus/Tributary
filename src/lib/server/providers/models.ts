@@ -2,7 +2,7 @@ import { listModels } from "#lib/server/claude/models.ts";
 import { MOCK_CLAUDE } from "$app/env/private";
 import { BUILTIN_MODELS } from "#lib/common/constants";
 import type { ModelList, ModelOption } from "#lib/common/types";
-import { featuresOf, type ProviderConfig } from "#lib/common/providers";
+import { chatModelFacts, featuresOf, isClaudeKind, type ProviderConfig } from "#lib/common/providers";
 
 const LIST_MAX_AGE_MS = 60 * 60 * 1000;
 const cache = new Map<
@@ -18,6 +18,27 @@ export function forgetModelLists() {
   cache.clear();
 }
 
+/**
+ * What a model of another maker takes, as far as it's known. A model that isn't known takes no effort: the
+ * setting is hidden and isn't sent, since the provider would refuse a level the model doesn't take.
+ */
+function supportOf(
+  provider: ProviderConfig,
+  id: string,
+): Pick<ModelOption, "efforts" | "thinking"> {
+  if (isClaudeKind(provider.kind) || !featuresOf(provider).effort) {
+    return {};
+  }
+
+  const efforts = chatModelFacts(provider, id)?.efforts;
+
+  // OpenAI's models that think are the ones that take an effort; Gemini's list says which of its own do.
+  return {
+    efforts: efforts ?? [],
+    ...(efforts && provider.kind === "openai" ? { thinking: efforts.length > 0 } : {}),
+  };
+}
+
 const extra = (
   provider: ProviderConfig,
   known: ModelOption[],
@@ -25,7 +46,7 @@ const extra = (
   [provider.defaultModel, ...(provider.extraModels ?? [])]
     .filter((id): id is string => Boolean(id) && !known.some((model) => model.id === id))
     .filter((id, i, all) => all.indexOf(id) === i)
-    .map((id) => ({ id, label: id }));
+    .map((id) => ({ id, label: id, ...supportOf(provider, id) }));
 
 /**
  * The models a provider offers. The Claude API's come from the Models API; the clouds have no such list,
@@ -45,7 +66,7 @@ export async function listModelsFor(
     case "bedrock":
     case "vertex":
     case "foundry": {
-      const { webSearch, webFetch } = featuresOf(provider.kind);
+      const { webSearch, webFetch } = featuresOf(provider);
       const models = BUILTIN_MODELS.map((model) => ({
         ...model,
         ...(model.webTools ? { webTools: webSearch || webFetch } : {}),
@@ -91,7 +112,7 @@ async function openAIOptions(
   return (await listOpenAIModels(provider, signal))
     .filter(isChatModelId)
     .sort()
-    .map((id) => ({ id, label: id }));
+    .map((id) => ({ id, label: id, ...supportOf(provider, id) }));
 }
 
 async function geminiOptions(
@@ -104,6 +125,8 @@ async function geminiOptions(
     .map((model) => ({
       id: model.name.replace(/^models\//, ""),
       label: model.displayName ?? model.name,
+      ...supportOf(provider, model.name),
+      ...(model.thinking === undefined ? {} : { thinking: model.thinking }),
       ...(model.outputTokenLimit ? { maxTokens: model.outputTokenLimit } : {}),
     }));
 }

@@ -5,7 +5,7 @@
   import ModelField from "#lib/components/inspector/ModelField.svelte";
   import { effectiveModel, modelInfo, providerOf, loadMcpServers, mcpServers } from "#lib/client/state";
   import ProviderField from "#lib/components/inspector/ProviderField.svelte";
-  import { effortOptions, maxTokensFor } from "#lib/common/models.ts";
+  import { effortOptions, maxTokensFor, offersEffort } from "#lib/common/models.ts";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
@@ -31,6 +31,7 @@
   const info = $derived(modelInfo(effectiveModel(agent.model, agent.provider), agent.provider));
   // What the node's provider offers; Claude's own settings are hidden where it doesn't.
   const features = $derived(providerOf(agent.provider)?.features);
+  const showsEffort = $derived(offersEffort(info, providerOf(agent.provider)));
 
   $effect(() => void loadMcpServers());
   const listed = $derived((mcpServers.list ?? []).map((server) => server.name));
@@ -197,7 +198,7 @@
     value={agent.maxTurns}
     onchange={(value) => set({ maxTurns: value })}
   />
-  {#if features?.effort !== false}
+  {#if showsEffort}
     <div class="field">
       <Label for={inputId("effort")}>Effort</Label>
       <Choice

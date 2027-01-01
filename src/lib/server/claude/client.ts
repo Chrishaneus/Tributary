@@ -37,7 +37,7 @@ const providerMeta = (provider: ProviderConfig) => ({ provider: provider.id, pro
 /**
  * Runs one Claude step on the node's provider. Streams text through `onText` and returns the final text.
  * Adaptive thinking is on; how much the model thinks is set by `effort`. Other model makers' providers
- * get the prompt, system prompt, max tokens and JSON schema only.
+ * don't get Claude's web tools.
  */
 export async function runClaude({
   config,
@@ -103,7 +103,7 @@ async function runWithChatModel(
   step: ClaudeStep,
   provider: ProviderConfig,
 ): Promise<ClaudeResult> {
-  const { config, prompt, system, schema, onText, signal } = step;
+  const { config, prompt, system, schema, onText, onThinking, signal } = step;
   const reply = await runChatModel({
     provider,
     request: {
@@ -112,8 +112,11 @@ async function runWithChatModel(
       maxTokens: config.maxTokens,
       schema,
       messages: [{ role: "user", text: prompt }],
+      effort: config.effort,
+      showThinking: config.showThinking,
     },
     onText,
+    onThinking,
     signal,
   });
 
@@ -129,8 +132,7 @@ async function runWithChatModel(
       ...providerMeta(provider),
       stopReason: reply.stop,
       truncated,
-      inputTokens: reply.usage.input,
-      outputTokens: reply.usage.output,
+      ...usageMeta(reply.usage),
     },
   };
 }

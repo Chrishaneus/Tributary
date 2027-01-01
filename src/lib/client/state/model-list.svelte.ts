@@ -11,7 +11,7 @@ const builtin = (
   label: id === "anthropic" ? "Claude API" : "Claude Code login",
   builtin: true,
   claude: true,
-  features: featuresOf(kind),
+  features: featuresOf({ kind }),
 });
 
 /** The providers set up (Settings › Providers), and the one nodes use when they don't choose one. */

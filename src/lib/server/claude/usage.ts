@@ -14,6 +14,17 @@ export function addUsage(
   total.cacheWrite += usage.cache_creation_input_tokens ?? 0;
 }
 
+/** Adds another model maker's reply to the total. */
+export function addReplyUsage(
+  total: TokenUsage,
+  usage: TokenUsage,
+): void {
+  total.input += usage.input;
+  total.output += usage.output;
+  total.cacheRead += usage.cacheRead;
+  total.cacheWrite += usage.cacheWrite;
+}
+
 /** The total, as run details show it. */
 export const usageMeta = (total: TokenUsage) => ({
   inputTokens: total.input,

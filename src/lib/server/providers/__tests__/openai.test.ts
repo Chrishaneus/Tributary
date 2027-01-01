@@ -81,38 +81,9 @@ describe("OpenAI-compatible providers", () => {
       max_tokens: NODE_DEFAULTS.claude.config.maxTokens,
     });
 
+    // Other servers differ in whether they take an effort.
+    expect(net.calls[0].json).not.toHaveProperty("reasoning_effort");
     expect(net.calls[0].headers.authorization).toBeUndefined();
-  });
-
-  it("asks OpenAI for JSON matching the schema, with its key and max_completion_tokens", async () => {
-    net.routes["POST https://api.openai.com/v1/chat/completions"] = () =>
-      eventStream([chunk({ content: '{"urgency":"urgent"}' }, "stop"), "[DONE]"]);
-    const schema = {
-      type: "object",
-      properties: { urgency: { type: "string", enum: ["urgent", "routine"] } },
-      required: ["urgency"],
-      additionalProperties: false,
-    };
-
-    const result = await runClaude({
-      config: claude({
-        provider: "openai",
-        model: "gpt-5",
-        outputFormat: "json",
-        jsonSchema: JSON.stringify(schema),
-      }),
-      prompt: "Triage this",
-      system: "",
-      onText: () => {},
-      signal: signal(),
-    });
-
-    expect(JSON.parse(result.text)).toEqual({ urgency: "urgent" });
-    expect(net.calls[0].headers.authorization).toBe("Bearer sk-test");
-    expect(net.calls[0].json).toMatchObject({
-      max_completion_tokens: NODE_DEFAULTS.claude.config.maxTokens,
-      response_format: { type: "json_schema", json_schema: { name: "output", schema, strict: true } },
-    });
   });
 
   it("runs the Agent's tools as function calls, and sends their results back", async () => {
@@ -185,13 +156,23 @@ describe("OpenAI-compatible providers", () => {
 
   it("lists the server's chat models, leaving out embedding and speech models", async () => {
     net.routes["GET https://api.openai.com/v1/models"] = () =>
-      reply({ data: [{ id: "gpt-5" }, { id: "text-embedding-3-small" }, { id: "tts-1" }, { id: "gpt-5-mini" }] });
+      reply({
+        data: [
+          { id: "gpt-5" },
+          { id: "text-embedding-3-small" },
+          { id: "tts-1" },
+          { id: "gpt-5-mini" },
+          { id: "gpt-99" },
+        ],
+      });
     const list = await listModelsFor(await resolveProvider("openai"));
 
     expect(list).toEqual({
       models: [
-        { id: "gpt-5", label: "gpt-5" },
-        { id: "gpt-5-mini", label: "gpt-5-mini" },
+        { id: "gpt-5", label: "gpt-5", efforts: ["low", "medium", "high"], thinking: true },
+        { id: "gpt-5-mini", label: "gpt-5-mini", efforts: ["low", "medium", "high"], thinking: true },
+        // Not known to the app, so no effort is offered.
+        { id: "gpt-99", label: "gpt-99", efforts: [] },
       ],
       source: "api",
     });

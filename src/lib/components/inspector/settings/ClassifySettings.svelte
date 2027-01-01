@@ -3,7 +3,7 @@
   import ModelField from "#lib/components/inspector/ModelField.svelte";
   import { effectiveModel, modelInfo, providerOf } from "#lib/client/state";
   import ProviderField from "#lib/components/inspector/ProviderField.svelte";
-  import { effortOptions } from "#lib/common/models.ts";
+  import { effortOptions, offersEffort } from "#lib/common/models.ts";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -26,8 +26,7 @@
 
   // What the model the node runs with supports.
   const info = $derived(modelInfo(effectiveModel(config.model, config.provider), config.provider));
-  // What the node's provider offers; Claude's own settings are hidden where it doesn't.
-  const features = $derived(providerOf(config.provider)?.features);
+  const showsEffort = $derived(offersEffort(info, providerOf(config.provider)));
 </script>
 
 <ProviderField
@@ -89,7 +88,7 @@
   value={config.instructions}
   onchange={(value) => set({ instructions: value })}
 />
-{#if features?.effort !== false}
+{#if showsEffort}
   <div class="field">
     <Label for={inputId("effort")}>Effort</Label>
     <Choice

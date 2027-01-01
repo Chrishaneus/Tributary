@@ -8,7 +8,7 @@ import { runAgentWithClaudeLogin } from "#lib/server/agent/run-agent-login.ts";
 import { runToolCall, toolsFor } from "#lib/server/agent/tools.ts";
 import { CREDENTIALS_HINT, refusalCategory } from "#lib/server/claude/errors.ts";
 import { baseRequest } from "#lib/server/claude/request.ts";
-import { addUsage, noUsage, usageMeta } from "#lib/server/claude/usage.ts";
+import { addReplyUsage, addUsage, noUsage, usageMeta } from "#lib/server/claude/usage.ts";
 import { anthropicModelId, claudeClient, platformModelId, webToolsFor } from "#lib/server/providers/claude-clients.ts";
 import { runChatModel } from "#lib/server/providers/chat.ts";
 import type { ChatMessage } from "#lib/server/providers/types.ts";
@@ -301,7 +301,7 @@ async function runChatAgent(
   }));
 
   const messages: ChatMessage[] = [{ role: "user", text: task }];
-  const usage = { input: 0, output: 0 };
+  const usage = noUsage();
 
   for (let turns = 1; ; turns++) {
     const request = {
@@ -311,6 +311,7 @@ async function runChatAgent(
       messages,
       tools: definitions,
       noToolCalls: turns >= config.maxTurns,
+      effort: config.effort,
     };
 
     const reply = await runChatModel({
@@ -320,8 +321,7 @@ async function runChatAgent(
       signal: toolContext.signal,
     });
 
-    usage.input += reply.usage.input;
-    usage.output += reply.usage.output;
+    addReplyUsage(usage, reply.usage);
 
     if (reply.stop === "refusal") {
       throw new Error("The model declined this task.");
@@ -342,8 +342,7 @@ async function runChatAgent(
           toolCalls,
           stopReason: reply.stop,
           truncated: reply.stop === "max_tokens",
-          inputTokens: usage.input,
-          outputTokens: usage.output,
+          ...usageMeta(usage),
         },
       };
     }

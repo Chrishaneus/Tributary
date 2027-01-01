@@ -1,9 +1,10 @@
 // Google's Gemini API (generativelanguage.googleapis.com, v1beta), with an API key from Google AI Studio.
-// Request and reply fields checked against Google's API reference in December 2026.
+// Request and reply fields checked against Google's API reference in January 2027.
 import { readText } from "#lib/server/http-reply.ts";
 import { guardedFetch, requireSecret } from "#lib/server/security";
 import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat.ts";
-import type { ChatReply, ChatRequest, ChatToolCall } from "#lib/server/providers/types.ts";
+import type { ChatReply, ChatRequest, ChatRun, ChatToolCall } from "#lib/server/providers/types.ts";
+import { noUsage } from "#lib/server/claude/usage.ts";
 import type { ProviderConfig } from "#lib/common/providers";
 
 const API = "https://generativelanguage.googleapis.com/v1beta";
@@ -86,7 +87,9 @@ interface Chunk {
   }[];
   promptFeedback?: { blockReason?: string };
   usageMetadata?: {
+    /** All of the prompt, its cached part included. */
     promptTokenCount?: number;
+    cachedContentTokenCount?: number;
     candidatesTokenCount?: number;
     thoughtsTokenCount?: number;
   };
@@ -103,6 +106,12 @@ function parseChunk(data: string): Chunk | null {
 }
 
 function requestBody(request: ChatRequest) {
+  // Sent only when asked for: models that don't think refuse these settings.
+  const thinkingConfig = {
+    ...(request.effort ? { thinkingLevel: request.effort.toUpperCase() } : {}),
+    ...(request.showThinking ? { includeThoughts: true } : {}),
+  };
+
   return {
     ...(request.system.trim() ? { systemInstruction: { parts: [{ text: request.system }] } } : {}),
     contents: contentsFor(request),
@@ -123,28 +132,27 @@ function requestBody(request: ChatRequest) {
     generationConfig: {
       maxOutputTokens: request.maxTokens,
       ...(request.schema ? { responseMimeType: "application/json", responseJsonSchema: request.schema } : {}),
+      ...(Object.keys(thinkingConfig).length ? { thinkingConfig } : {}),
     },
   };
 }
 
-/** Reads a streamed reply to its end, passing its text on as it arrives. */
-async function readReply({
-  response,
-  provider,
-  requestedModel,
-  onText,
-}: {
-  response: Response;
-  provider: ProviderConfig;
-  requestedModel: string;
-  onText: (delta: string) => void;
-}): Promise<ChatReply> {
+/** Reads a streamed reply to its end, passing its text and thinking on as they arrive. */
+async function readReply(
+  response: Response,
+  {
+    provider,
+    request,
+    onText,
+    onThinking,
+  }: ChatRun,
+): Promise<ChatReply> {
   const parts: Part[] = [];
   let text = "";
   let finish = "";
   let blocked = "";
-  let model = requestedModel;
-  const usage = { input: 0, output: 0 };
+  let model = request.model;
+  const usage = noUsage();
 
   await readEvents(response, (data) => {
     const chunk = parseChunk(data);
@@ -165,14 +173,21 @@ async function readReply({
     }
 
     if (chunk.usageMetadata) {
-      usage.input = chunk.usageMetadata.promptTokenCount ?? usage.input;
+      usage.cacheRead = chunk.usageMetadata.cachedContentTokenCount ?? usage.cacheRead;
+      usage.input = Math.max(0, (chunk.usageMetadata.promptTokenCount ?? 0) - usage.cacheRead);
       usage.output = (chunk.usageMetadata.candidatesTokenCount ?? 0) + (chunk.usageMetadata.thoughtsTokenCount ?? 0);
     }
 
     const candidate = chunk.candidates?.[0];
     for (const part of candidate?.content?.parts ?? []) {
       parts.push(part);
-      if (typeof part.text === "string" && !part.thought) {
+      if (typeof part.text !== "string") {
+        continue;
+      }
+
+      if (part.thought) {
+        onThinking?.(part.text);
+      } else {
         text += part.text;
         onText(part.text);
       }
@@ -201,17 +216,8 @@ async function readReply({
   return { text, toolCalls, stop, usage, model, raw: { role: "model", parts } };
 }
 
-export async function chatGemini({
-  provider,
-  request,
-  onText,
-  signal,
-}: {
-  provider: ProviderConfig;
-  request: ChatRequest;
-  onText: (delta: string) => void;
-  signal: AbortSignal;
-}): Promise<ChatReply> {
+export async function chatGemini(run: ChatRun): Promise<ChatReply> {
+  const { provider, request, signal } = run;
   const response = await guardedFetch(
     `${API}/${modelPath(request.model)}:streamGenerateContent?alt=sse`,
     {
@@ -226,12 +232,7 @@ export async function chatGemini({
     throw await failure(response, name(provider));
   }
 
-  return readReply({
-    response,
-    provider,
-    requestedModel: request.model,
-    onText,
-  });
+  return readReply(response, run);
 }
 
 interface GeminiModel {
@@ -239,6 +240,8 @@ interface GeminiModel {
   displayName?: string;
   outputTokenLimit?: number;
   supportedGenerationMethods?: string[];
+  /** Whether it can think. */
+  thinking?: boolean;
 }
 
 /** The models the key can use, with the methods each supports. */

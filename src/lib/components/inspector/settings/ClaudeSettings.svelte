@@ -4,7 +4,7 @@
   import ModelField from "#lib/components/inspector/ModelField.svelte";
   import { effectiveModel, modelInfo, providerOf } from "#lib/client/state";
   import ProviderField from "#lib/components/inspector/ProviderField.svelte";
-  import { effortOptions, maxTokensFor } from "#lib/common/models.ts";
+  import { effortOptions, maxTokensFor, offersEffort } from "#lib/common/models.ts";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
@@ -29,6 +29,7 @@
   const info = $derived(modelInfo(effectiveModel(claude.model, claude.provider), claude.provider));
   // What the node's provider offers; Claude's own settings are hidden where it doesn't.
   const features = $derived(providerOf(claude.provider)?.features);
+  const showsEffort = $derived(offersEffort(info, providerOf(claude.provider)));
 </script>
 
 <ProviderField
@@ -76,7 +77,7 @@
   <PlaceholderHelp />
 </TextareaField>
 <div class="row">
-  {#if features?.effort !== false}
+  {#if showsEffort}
     <div class="field">
       <Label for={inputId("effort")}>Effort</Label>
       <Choice
@@ -97,8 +98,8 @@
     onchange={(value) => set({ maxTokens: value })}
   />
 </div>
-{#if features?.effort !== false}
-  <p class="hint">Higher effort lets Claude think longer: better on hard tasks, slower and costlier.</p>
+{#if showsEffort}
+  <p class="hint">Higher effort lets the model think longer: better on hard tasks, slower and costlier.</p>
 {/if}
 {#if info?.maxTokens}
   <p class="hint">{info.label} answers with up to {info.maxTokens.toLocaleString("en")} tokens.</p>
@@ -107,7 +108,7 @@
 {#if (info?.thinking !== false && features?.thinking !== false) || claude.showThinking}
   <CheckField
     id={inputId("thinking")}
-    label="Show a summary of Claude's thinking while it works"
+    label="Show a summary of the model's thinking while it works"
     checked={claude.showThinking}
     onchange={(value) => set({ showThinking: value })}
   />

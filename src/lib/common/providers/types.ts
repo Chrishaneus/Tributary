@@ -60,9 +60,9 @@ export interface ProviderSummary extends ProviderConfig {
 export interface ProviderFeatures {
   webSearch: boolean;
   webFetch: boolean;
-  /** Effort levels and adaptive thinking. */
+  /** Effort levels. */
   effort: boolean;
-  /** Summaries of Claude's thinking. */
+  /** Summaries of the model's thinking. */
   thinking: boolean;
   /** Text embeddings, for the Embeddings node. */
   embeddings: boolean;

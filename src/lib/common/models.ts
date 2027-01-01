@@ -1,4 +1,5 @@
 import { ALL_EFFORTS, MODEL_LINES } from "#lib/common/constants";
+import type { ProviderSummary } from "#lib/common/providers";
 import type { ModelOption, Effort } from "#lib/common/types";
 
 /**
@@ -54,6 +55,24 @@ export function effortOptions(
   }
 
   return options;
+}
+
+/**
+ * Whether to offer the effort setting. It's hidden for another model maker's model that takes none; a Claude
+ * model that takes none is an error, so there the setting stays in view.
+ */
+export const offersEffort = (
+  info: ModelOption | undefined,
+  provider: ProviderSummary | undefined,
+) => provider?.features.effort !== false && (provider?.claude !== false || info?.efforts?.length !== 0);
+
+/** The level a model that takes `efforts` runs with: the wanted one, else the next lower, else its lowest. */
+export function nearestEffort(
+  efforts: Effort[],
+  wanted: Effort,
+): Effort | undefined {
+  const lower = ALL_EFFORTS.slice(0, ALL_EFFORTS.indexOf(wanted) + 1).reverse();
+  return lower.find((level) => efforts.includes(level)) ?? ALL_EFFORTS.find((level) => efforts.includes(level));
 }
 
 /** The largest max tokens to offer for a model. */

@@ -335,7 +335,8 @@ The editor checks models against the list the account is offered (from the Model
 hourly). A model that isn't offered, such as a retired one, a typo or one from an imported workflow, or one
 being retired, gets a marker on its node and a problem in the list, with a suggested replacement from the
 same line. Settings the model doesn't support, such as an effort level, more max tokens than it allows,
-thinking or web tools, are errors. Without API credentials the built-in list is used, and unknown models
+thinking or web tools, are errors. An OpenAI or Gemini model that doesn't take the effort runs with the
+nearest one it takes, with a warning. Without API credentials the built-in list is used, and unknown models
 aren't flagged.
 
 A node's settings follow the model it runs with: only the effort levels it takes are offered, max tokens
@@ -359,13 +360,13 @@ at least look like a model id); an empty field means the default.
 **Automatic**, which follows `CLAUDE_SIGN_IN`). The Claude API and the Claude Code login are always there;
 add others with **Add a provider** and check them with **Test**:
 
-| Kind                        | Settings                                                                                  | Notes                                                                                |
-| --------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Claude on Amazon Bedrock    | Region; a Bedrock API key, AWS keys, or neither (the usual AWS credentials)               | No web tools. Nodes keep Anthropic's model ids, sent as Bedrock's (`anthropic.…`)    |
-| Claude on Google Vertex AI  | Project id, region (`global`); a service account key, or Google's ADC                     | Web search, but not web fetch                                                        |
-| Claude on Microsoft Foundry | Resource name (or a deployment's address) and API key                                     | Models are deployment names; web search and fetch in their basic versions            |
-| OpenAI-compatible API       | Address (such as `http://localhost:11434/v1` for Ollama), optional API key, default model | OpenAI, Ollama, LM Studio, vLLM, OpenRouter. Text, JSON output and the Agent's tools |
-| Google Gemini               | API key (Google AI Studio), default model                                                 | Text, JSON output and the Agent's tools                                              |
+| Kind                        | Settings                                                                                  | Notes                                                                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Claude on Amazon Bedrock    | Region; a Bedrock API key, AWS keys, or neither (the usual AWS credentials)               | No web tools. Nodes keep Anthropic's model ids, sent as Bedrock's (`anthropic.…`)                                                    |
+| Claude on Google Vertex AI  | Project id, region (`global`); a service account key, or Google's ADC                     | Web search, but not web fetch                                                                                                        |
+| Claude on Microsoft Foundry | Resource name (or a deployment's address) and API key                                     | Models are deployment names; web search and fetch in their basic versions                                                            |
+| OpenAI-compatible API       | Address (such as `http://localhost:11434/v1` for Ollama), optional API key, default model | OpenAI, Ollama, LM Studio, vLLM, OpenRouter. Text, JSON output and the Agent's tools; effort and thinking summaries on OpenAI itself |
+| Google Gemini               | API key (Google AI Studio), default model                                                 | Text, JSON output, the Agent's tools, effort and thinking summaries                                                                  |
 
 Keys stay in `.env`: the settings only name the secret that holds each one (`OPENAI_API_KEY` reads
 `SECRET_OPENAI_API_KEY`). Providers are kept in `data/providers.json` (`PROVIDERS_CONFIG`), never in a
@@ -373,15 +374,20 @@ workflow, and can only be changed at a localhost address or with `APP_PASSWORD` 
 decides where prompts and its key are sent. A server you set up there on this machine or network, such as
 Ollama, is allowed even with `HTTP_BLOCK_PRIVATE`.
 
-A node's settings follow its provider: features it doesn't offer (web tools, effort and thinking
-summaries for other model makers, web fetch on Vertex AI) are hidden, and errors if still switched on. On
-other model makers' providers, an empty model means the provider's default model, and the node runs with
-the prompt, system prompt, max tokens and JSON schema only. On the clouds, a request Claude declines is sent
+A node's settings follow its provider: features it doesn't offer (web tools for other model
+makers, effort and thinking summaries on other OpenAI-compatible servers, web fetch on Vertex AI) are hidden,
+and errors if still switched on. On other model makers' providers, an empty model means the provider's
+default model, and the effort is hidden, and not sent, for models that take none or that the app doesn't
+know. On the clouds, a request Claude declines is sent
 once more through the SDK, since server-side fallbacks are only on the Claude API: to Claude Opus 4.8, or
 to the model chosen in the provider's **When Claude declines a request** (on Foundry, one of your
 deployments), or not at all. Run history
 records the provider with the model; the cost estimate uses Anthropic's list prices for the Claude API and
 Foundry, and shows tokens only for Bedrock, Vertex AI and other model makers, which bill their own prices.
+
+OpenAI itself (`https://api.openai.com/v1`) is called through its Responses API, with storing switched off;
+other servers through Chat Completions. OpenAI may ask an organization to verify itself before it sends
+thinking summaries.
 
 `REAL_PROVIDERS=1 npm run test:real-providers` sends each provider in `providers.json` a request of a few
 tokens (`REAL_PROVIDERS_ONLY=ollama,aws` picks some), and an embedding request to those that make them.

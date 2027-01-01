@@ -2,7 +2,7 @@
 // models that aren't offered (retired, mistyped, or from an imported workflow) or are being retired,
 // and settings the chosen model doesn't support.
 import type { ModelCheckOptions, ModelList, ModelOption, Workflow, WorkflowNode, Issue } from "#lib/common/types";
-import { resolveModel, suggestReplacement } from "#lib/common/models.ts";
+import { nearestEffort, resolveModel, suggestReplacement } from "#lib/common/models.ts";
 import { hasModel } from "#lib/common/nodes/specs";
 import type { ProviderSummary } from "#lib/common/providers";
 
@@ -77,19 +77,37 @@ function checkProviderSettings(
   }
 }
 
-/** Settings the model the node runs with doesn't support. */
-function checkSettings(
-  node: WorkflowNode,
-  info: ModelOption,
-  at: At,
-) {
+/**
+ * Settings the model the node runs with doesn't support. Other model makers' models run with the nearest
+ * effort they take, or with none, so that's no error.
+ */
+function checkSettings({
+  node,
+  info,
+  claude,
+  at,
+}: {
+  node: WorkflowNode;
+  info: ModelOption;
+  claude: boolean;
+  at: At;
+}) {
   const { data } = node;
   if (!hasModel(data)) {
     return;
   }
 
   const config = data.config;
-  if (info.efforts && !info.efforts.includes(config.effort)) {
+  const nearest = claude ? undefined : nearestEffort(info.efforts ?? [], config.effort);
+  if (nearest && nearest !== config.effort) {
+    at("warning", `${info.label} doesn't take the effort "${config.effort}"; it runs with "${nearest}".`);
+  }
+
+  if (
+    claude &&
+    info.efforts &&
+    !info.efforts.includes(config.effort)
+  ) {
     at(
       "error",
       info.efforts.length
@@ -217,7 +235,12 @@ export function checkModels(
 
     const info = list?.models.find((model) => model.id === effective);
     if (info) {
-      checkSettings(node, info, at);
+      checkSettings({
+        node,
+        info,
+        claude,
+        at,
+      });
     }
 
     const fallback = String(config.fallbackModel ?? "").trim();

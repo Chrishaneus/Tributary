@@ -1,21 +1,22 @@
-// OpenAI-compatible APIs: OpenAI itself, and servers that offer the same Chat Completions API, such as
-// Ollama, LM Studio, vLLM and OpenRouter.
+// Servers that offer OpenAI's Chat Completions API, such as Ollama, LM Studio, vLLM and OpenRouter, and the
+// model list and embeddings they share with OpenAI itself (whose chat goes through openai-responses.ts).
 import { readText } from "#lib/server/http-reply.ts";
 import { guardedFetch, requireSecret } from "#lib/server/security";
 import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat.ts";
-import type { ChatReply, ChatRequest, ChatToolCall } from "#lib/server/providers/types.ts";
-import type { ProviderConfig } from "#lib/common/providers";
+import type { ChatReply, ChatRequest, ChatRun, ChatToolCall } from "#lib/server/providers/types.ts";
+import { noUsage } from "#lib/server/claude/usage.ts";
+import { isOpenAIItself, type ProviderConfig } from "#lib/common/providers";
 
-const base = (provider: ProviderConfig) => (provider.baseUrl ?? "").trim().replace(/\/+$/, "");
-const name = (provider: ProviderConfig) => provider.label || provider.id;
+export const base = (provider: ProviderConfig) => (provider.baseUrl ?? "").trim().replace(/\/+$/, "");
+export const name = (provider: ProviderConfig) => provider.label || provider.id;
 
-function headers(provider: ProviderConfig): Record<string, string> {
+export function headers(provider: ProviderConfig): Record<string, string> {
   const key = provider.apiKeySecret ? requireSecret(provider.apiKeySecret, "API key") : "";
   return { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) };
 }
 
 /** Whether a JSON Schema already meets OpenAI's strict mode: every object closed, every property required. */
-function strictable(schema: unknown): boolean {
+export function strictable(schema: unknown): boolean {
   if (typeof schema !== "object" || schema === null) {
     return true;
   }
@@ -111,6 +112,7 @@ interface Chunk {
   usage?: {
     prompt_tokens?: number;
     completion_tokens?: number;
+    prompt_tokens_details?: { cached_tokens?: number } | null;
   } | null;
   error?: { message?: string };
 }
@@ -133,16 +135,15 @@ function parseChunk(data: string): Chunk | null {
 /** The request as the Chat Completions API takes it. */
 function requestBody(
   request: ChatRequest,
-  url: string,
+  provider: ProviderConfig,
 ) {
-  // OpenAI's own API wants max_completion_tokens; compatible servers know max_tokens.
-  const isOpenAI = /^https:\/\/api\.openai\.com\//.test(url);
   return {
     model: request.model,
     messages: messagesFor(request),
     stream: true,
     stream_options: { include_usage: true },
-    [isOpenAI ? "max_completion_tokens" : "max_tokens"]: request.maxTokens,
+    // OpenAI's own API wants max_completion_tokens; compatible servers know max_tokens.
+    [isOpenAIItself(provider) ? "max_completion_tokens" : "max_tokens"]: request.maxTokens,
     ...(request.tools?.length
       ? {
           tools: request.tools.map((tool) => ({
@@ -163,19 +164,19 @@ function requestBody(
   };
 }
 
-function toolCallsFrom(calls: PartialCall[]): ChatToolCall[] {
-  return calls.filter(Boolean).map((call, i) => {
-    let input: Record<string, unknown>;
-    try {
-      input = call.args.trim() ? JSON.parse(call.args) : {};
-    } catch {
-      // Passed on as it came; the tool's input check says what's wrong.
-      input = { _unparsed: call.args };
-    }
-
-    return { id: call.id || `call_${i}`, name: call.name, input };
-  });
+/** A tool call's arguments. Text that isn't JSON is passed on as it came; the tool's input check says what's wrong. */
+export function parseArguments(text: string): Record<string, unknown> {
+  try {
+    return text.trim() ? JSON.parse(text) : {};
+  } catch {
+    return { _unparsed: text };
+  }
 }
+
+const toolCallsFrom = (calls: PartialCall[]): ChatToolCall[] =>
+  calls
+    .filter(Boolean)
+    .map((call, i) => ({ id: call.id || `call_${i}`, name: call.name, input: parseArguments(call.args) }));
 
 /** Reads a streamed reply to its end, passing its text on as it arrives. */
 async function readReply({
@@ -192,7 +193,7 @@ async function readReply({
   let text = "";
   let model = requestedModel;
   let finish = "";
-  const usage = { input: 0, output: 0 };
+  const usage = noUsage();
   const calls: PartialCall[] = [];
 
   await readEvents(response, (data) => {
@@ -214,7 +215,8 @@ async function readReply({
     }
 
     if (chunk.usage) {
-      usage.input = chunk.usage.prompt_tokens ?? usage.input;
+      usage.cacheRead = chunk.usage.prompt_tokens_details?.cached_tokens ?? usage.cacheRead;
+      usage.input = Math.max(0, (chunk.usage.prompt_tokens ?? 0) - usage.cacheRead);
       usage.output = chunk.usage.completion_tokens ?? usage.output;
     }
 
@@ -258,19 +260,13 @@ export async function chatOpenAI({
   request,
   onText,
   signal,
-}: {
-  provider: ProviderConfig;
-  request: ChatRequest;
-  onText: (delta: string) => void;
-  signal: AbortSignal;
-}): Promise<ChatReply> {
-  const url = `${base(provider)}/chat/completions`;
+}: ChatRun): Promise<ChatReply> {
   const response = await guardedFetch(
-    url,
+    `${base(provider)}/chat/completions`,
     {
       method: "POST",
       headers: headers(provider),
-      body: JSON.stringify(requestBody(request, url)),
+      body: JSON.stringify(requestBody(request, provider)),
       signal,
     },
     PROVIDER_POLICY,

@@ -223,6 +223,14 @@ describe("models per provider", () => {
         defaultModel: "llama3.3",
         features: { webSearch: false, webFetch: false, effort: false, thinking: false, embeddings: true },
       },
+      {
+        id: "gemini",
+        kind: "gemini" as const,
+        label: "Gemini",
+        builtin: false,
+        claude: false,
+        features: { webSearch: false, webFetch: false, effort: true, thinking: true, embeddings: true },
+      },
     ],
   };
 
@@ -230,6 +238,14 @@ describe("models per provider", () => {
     models: [
       { id: "llama3.3", label: "llama3.3" },
       { id: "qwen3", label: "qwen3" },
+    ],
+    source: "api",
+  };
+
+  const geminiModels: ModelList = {
+    models: [
+      { id: "flash", label: "Flash", efforts: ["low", "medium", "high"], thinking: true },
+      { id: "plain", label: "Plain", efforts: [], thinking: false },
     ],
     source: "api",
   };
@@ -242,7 +258,7 @@ describe("models per provider", () => {
       models: { models: MODELS, source: "api" },
       serverDefault: "claude-opus-5-5",
       providers,
-      modelsFor: (provider) => (provider === "ollama" ? ollamaModels : undefined),
+      modelsFor: (provider) => ({ ollama: ollamaModels, gemini: geminiModels })[provider],
     })
       .filter((issue) => issue.nodeId === id)
       .map((issue) => `${issue.severity}: ${issue.message}`);
@@ -273,5 +289,36 @@ describe("models per provider", () => {
     expect(messages(workflow, "gone")).toEqual([
       'error: The provider "removed" isn\'t set up. Add it under Settings › Providers, or choose another.',
     ]);
+  });
+
+  it("warns that another maker's model runs with the nearest effort, and ignores the effort when it takes none", () => {
+    const workflow = makeWorkflow(
+      [
+        node("t", "trigger"),
+        node("lowered", "claude", {
+          provider: "gemini",
+          model: "flash",
+          effort: "max",
+          showThinking: true,
+        }),
+        node("none", "claude", {
+          provider: "gemini",
+          model: "plain",
+          effort: "max",
+        }),
+        node("thinks", "claude", {
+          provider: "gemini",
+          model: "plain",
+          showThinking: true,
+        }),
+      ],
+      ["lowered", "none", "thinks"].map((id) => edge("t", id)),
+    );
+
+    expect(messages(workflow, "lowered")).toEqual([
+      'warning: Flash doesn\'t take the effort "max"; it runs with "high".',
+    ]);
+    expect(messages(workflow, "none")).toEqual([]);
+    expect(messages(workflow, "thinks")).toEqual(["error: Plain doesn't think, so there's no thinking to show."]);
   });
 });

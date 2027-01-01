@@ -317,4 +317,46 @@ test.describe("providers", () => {
     await section.getByRole("button", { name: "Remove Ollama" }).click();
     await expect(section.locator(".provider-list > li")).toHaveCount(2);
   });
+
+  test("an OpenAI model offers the efforts it takes, and hides the setting when it takes none", async ({ page }) => {
+    await page.goto("/settings");
+    const section = page.getByRole("region", { name: "Providers" });
+
+    await section.getByRole("button", { name: "Add a provider" }).click();
+    const form = section.getByRole("form", { name: "Provider settings" });
+
+    await form.getByLabel("Name", { exact: true }).fill("openai");
+    await form.getByLabel("Shown as (optional)").fill("OpenAI");
+    await form.getByLabel("Address").fill("https://api.openai.com/v1");
+    await form.getByLabel("API key secret (optional)").fill("");
+    await form.getByLabel("Default model").fill("gpt-5.5-pro");
+    await form
+      .getByLabel(/models/i)
+      .last()
+      .fill("gpt-4.1");
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(form).toHaveCount(0);
+
+    await page.goto("/");
+    await page.locator(".wf-node", { hasText: "Claude" }).first().click();
+
+    const inspector = page.locator(".inspector");
+
+    await inspector.getByLabel("Provider").click();
+    await page.getByRole("option", { name: "OpenAI" }).click();
+    await inspector.getByLabel("Effort").click();
+    await expect(page.getByRole("option")).toHaveText(["medium", "high", "xhigh"]);
+    await page.getByRole("option", { name: "xhigh" }).click();
+    await expect(inspector.getByText("Show a summary of the model's thinking")).toBeVisible();
+
+    await inspector.getByLabel("Model", { exact: true }).click();
+    await page.getByRole("option", { name: "gpt-4.1" }).click();
+    await expect(inspector.getByLabel("Effort")).toHaveCount(0);
+    await expect(inspector.getByText("Show a summary of the model's thinking")).toHaveCount(0);
+
+    await page.goto("/settings");
+    page.once("dialog", (dialog) => dialog.accept());
+    await section.getByRole("button", { name: "Remove OpenAI" }).click();
+    await expect(section.locator(".provider-list > li")).toHaveCount(2);
+  });
 });

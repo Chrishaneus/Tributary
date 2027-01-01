@@ -1,5 +1,6 @@
 export * from "#lib/common/constants/accounts.ts";
 export * from "#lib/common/constants/branches.ts";
+export * from "#lib/common/constants/chat-models.ts";
 export * from "#lib/common/constants/cloud.ts";
 export * from "#lib/common/constants/files.ts";
 export * from "#lib/common/constants/layout.ts";

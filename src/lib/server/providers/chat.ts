@@ -1,10 +1,11 @@
 // A small interface for other model makers' chat APIs (OpenAI-compatible servers and Gemini): text,
-// streaming, JSON output, tool calls and token use. Claude's own features (web tools, prompt caching,
-// thinking summaries, refusal fallbacks) have no counterpart here.
-import type { ChatRequest, ChatReply } from "#lib/server/providers/types.ts";
+// streaming, JSON output, tool calls, effort, thinking summaries and token use. Claude's own features (web
+// tools, refusal fallbacks) have no counterpart here.
+import type { ChatReply, ChatRun } from "#lib/server/providers/types.ts";
 import { errorDetail, readReply } from "#lib/server/http-reply.ts";
 import type { NetworkPolicy } from "#lib/server/security";
-import type { ProviderConfig } from "#lib/common/providers";
+import { nearestEffort } from "#lib/common/models.ts";
+import { chatModelFacts, isOpenAIItself } from "#lib/common/providers";
 
 /** A provider's refusal of a request, with its HTTP status (404 for an unknown model, 503 when overloaded). */
 export class ProviderError extends Error {
@@ -87,41 +88,46 @@ export async function failure(
   );
 }
 
-/** Sends a chat request to an OpenAI-compatible or Gemini provider. */
-export async function runChatModel({
-  provider,
-  request,
-  onText,
-  signal,
-}: {
-  provider: ProviderConfig;
-  request: ChatRequest;
-  onText: (delta: string) => void;
-  signal: AbortSignal;
-}): Promise<ChatReply> {
-  if (!request.model.trim()) {
-    throw new Error("Choose the model to use.");
+/** OpenAI's search models answer only through Chat Completions. */
+const CHAT_COMPLETIONS_ONLY = /-search-(preview|api)/;
+
+/** Sends a request to the API the provider has. */
+async function send(run: ChatRun): Promise<ChatReply> {
+  const { provider, request } = run;
+  if (isOpenAIItself(provider) && !CHAT_COMPLETIONS_ONLY.test(request.model)) {
+    const { respondOpenAI } = await import("#lib/server/providers/openai-responses.ts");
+    return respondOpenAI(run);
   }
 
   if (provider.kind === "openai") {
     const { chatOpenAI } = await import("#lib/server/providers/openai.ts");
-    return chatOpenAI({
-      provider,
-      request,
-      onText,
-      signal,
-    });
+    return chatOpenAI(run);
   }
 
   if (provider.kind === "gemini") {
     const { chatGemini } = await import("#lib/server/providers/gemini.ts");
-    return chatGemini({
-      provider,
-      request,
-      onText,
-      signal,
-    });
+    return chatGemini(run);
   }
 
   throw new Error(`${provider.kind} isn't a chat provider.`);
+}
+
+/**
+ * Sends a chat request to an OpenAI-compatible or Gemini provider, with the nearest effort its model takes
+ * (none when that isn't known, since a model refuses a level it doesn't take).
+ */
+export async function runChatModel(run: ChatRun): Promise<ChatReply> {
+  const { provider, request } = run;
+  if (!request.model.trim()) {
+    throw new Error("Choose the model to use.");
+  }
+
+  const { effort: wanted, ...rest } = request;
+  const facts = chatModelFacts(provider, request.model);
+  const effort = wanted && facts ? nearestEffort(facts.efforts, wanted) : undefined;
+
+  return send({
+    ...run,
+    request: { ...rest, ...(effort ? { effort } : {}) },
+  });
 }

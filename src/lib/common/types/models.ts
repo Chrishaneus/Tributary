@@ -17,6 +17,12 @@ export interface ModelOption {
   deprecated?: { retiresAt?: string };
 }
 
+/** What's known about another model maker's model. */
+export interface ChatModelFacts {
+  /** The effort levels it takes; none when it doesn't take one. */
+  efforts: Effort[];
+}
+
 export interface ModelList {
   models: ModelOption[];
   /** "api" when the list came from the Models API, "builtin" when it's the fallback list. */

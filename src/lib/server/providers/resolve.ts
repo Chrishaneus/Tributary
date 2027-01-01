@@ -36,7 +36,7 @@ export const summarize = (provider: ProviderConfig): ProviderSummary => ({
   ...provider,
   builtin: isBuiltinProvider(provider.id),
   claude: isClaudeKind(provider.kind),
-  features: featuresOf(provider.kind),
+  features: featuresOf(provider),
 });
 
 /** Every provider, built-in ones first, with what each can do; and the default's id. */
