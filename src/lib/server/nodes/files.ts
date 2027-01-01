@@ -1,10 +1,10 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { appendFile, lstat, mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { MAX_FILE_BYTES } from "#lib/common/constants";
+import { contentBytes } from "#lib/server/nodes/file-content.ts";
 import type { FileConfig } from "#lib/common/types";
 import { dataPath } from "#lib/server/storage/data-path.ts";
-
-const MAX_BYTES = 5 * 1024 * 1024;
 
 /** The folder File nodes work in. FILES_DIR overrides it. */
 export const filesRoot = () => dataPath("FILES_DIR", "data/files");
@@ -71,18 +71,19 @@ export async function runFile({
         throw new Error(`There's no file "${label(target)}".`);
       }
 
-      if (info.size > MAX_BYTES) {
+      if (info.size > MAX_FILE_BYTES) {
         throw new Error(`"${label(target)}" is larger than 5 MB.`);
       }
 
-      return { text: await readFile(target, "utf8"), meta: { path: label(target), bytes: info.size } };
+      return {
+        text: await readFile(target, config.encoding === "base64" ? "base64" : "utf8"),
+        meta: { path: label(target), bytes: info.size },
+      };
     }
     case "write":
     case "append": {
-      const bytes = Buffer.byteLength(content);
-      if (bytes > MAX_BYTES) {
-        throw new Error("The content is larger than 5 MB.");
-      }
+      const isLine = config.action === "append" && config.encoding === "text" && !content.endsWith("\n");
+      const bytes = contentBytes(isLine ? `${content}\n` : content, config.encoding);
 
       if (target === (await realpath(filesRoot()))) {
         throw new Error("Enter a file name.");
@@ -91,12 +92,12 @@ export async function runFile({
       await mkdir(path.dirname(target), { recursive: true });
 
       if (config.action === "write") {
-        await writeFile(target, content);
+        await writeFile(target, bytes);
       } else {
-        await appendFile(target, content.endsWith("\n") ? content : `${content}\n`);
+        await appendFile(target, bytes);
       }
 
-      return { text: input, meta: { path: label(target), bytes } };
+      return { text: input, meta: { path: label(target), bytes: bytes.byteLength } };
     }
     case "list": {
       const info = await stat(target).catch(() => null);

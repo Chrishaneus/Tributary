@@ -2,6 +2,7 @@
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
+  import EncodingField from "#lib/components/inspector/EncodingField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -43,6 +44,9 @@
   value={file.path}
   onchange={(value) => set({ path: value })}
 />
+{#if file.action !== "list"}
+  <EncodingField id={inputId("file-encoding")} value={file.encoding} onchange={(encoding) => set({ encoding })} />
+{/if}
 {#if file.action === "write" || file.action === "append"}
   <TextareaField
     id={inputId("file-content")}

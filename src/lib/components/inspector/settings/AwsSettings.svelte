@@ -2,6 +2,7 @@
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
+  import EncodingField from "#lib/components/inspector/EncodingField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -86,6 +87,9 @@
     onchange={(value) => set({ queueUrl: value })}
   />
 {/if}
+{#if aws.action === "s3-get" || aws.action === "s3-put"}
+  <EncodingField id={inputId("aws-encoding")} value={aws.encoding} onchange={(encoding) => set({ encoding })} />
+{/if}
 {#if aws.action === "s3-put" || aws.action === "lambda-invoke" || aws.action === "sqs-send"}
   <TextareaField
     id={inputId("aws-content")}
@@ -132,7 +136,7 @@
 />
 <p class="hint">
   The keys are read from <code>SECRET_AWS_ACCESS_KEY_ID</code> and <code>SECRET_AWS_SECRET_ACCESS_KEY</code> (or the
-  names above) in <code>.env</code>. Give the key only what the workflow needs, such as reading one bucket. Files are
-  text or JSON, up to 5 MB. Writing and sending pass the input on; listing outputs a JSON list of names, sizes and
-  dates. A Lambda event that isn't JSON is sent as a JSON string.
+  names above) in <code>.env</code>. Give the key only what the workflow needs, such as reading one bucket. Files can be
+  up to 5 MB. Writing and sending pass the input on; listing outputs a JSON list of names, sizes and dates. A Lambda
+  event that isn't JSON is sent as a JSON string.
 </p>

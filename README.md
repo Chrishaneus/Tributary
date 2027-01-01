@@ -135,7 +135,7 @@ for temporary credentials. Make a key for the workflow alone, allowed only what 
 IAM user whose policy allows `s3:GetObject` on one bucket, or `sqs:SendMessage` on one queue. Every call
 goes through the same network rules as HTTP nodes.
 
-- **S3** files are text or JSON, up to 5 MB. **List a folder** lists the objects and folders directly
+- **S3** files can be up to 5 MB, as text or in base64. **List a folder** lists the objects and folders directly
   under a prefix as a JSON list, like the File node. Writing marks JSON as `application/json` and passes
   the input on.
 - **Lambda** calls a function and waits for its result. The event is the node's content; text that isn't
@@ -150,7 +150,7 @@ in base64 (`base64 -w0 key.json`). Make an account for the workflow alone and gi
 needs on the resources it uses, such as Storage Object Viewer on one bucket, Pub/Sub Publisher on one
 topic, or Cloud Run Invoker on one service. Every call goes through the same network rules as HTTP nodes.
 
-- **Cloud Storage** files are text or JSON, up to 5 MB. **List a folder** lists the objects and folders
+- **Cloud Storage** files can be up to 5 MB, as text or in base64. **List a folder** lists the objects and folders
   directly under a prefix as a JSON list, like the File node. Writing passes the input on.
 - **Call a Cloud Run service or function** sends a GET or POST to its URL with the account's ID token, so
   services that require sign-in work, and returns the reply.
@@ -163,7 +163,7 @@ topic, or Cloud Run Invoker on one service. Every call goes through the same net
 - **Blob Storage** uses the storage account's connection string (`SECRET_AZURE_STORAGE_CONNECTION_STRING`
   by default). With an account key, requests are signed with it and the key never leaves the app; a
   connection string with a SAS token (`BlobEndpoint=…;SharedAccessSignature=…`) is better, since it can be
-  limited to one container, to reading, and to a time. Files are text or JSON, up to 5 MB, and **List a
+  limited to one container, to reading, and to a time. Files can be up to 5 MB, as text or in base64, and **List a
   folder** works like the File node's. A `BlobEndpoint` such as `http://127.0.0.1:10000/devstoreaccount1`
   points it at Azurite, the local emulator.
 - **Call an Azure Function** sends a GET or POST to the function's URL, with its function key from a

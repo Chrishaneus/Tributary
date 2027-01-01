@@ -1,4 +1,4 @@
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
+import type { NetworkPolicy, RequestBody } from "#lib/server/security/types.ts";
 import { lookup as dnsLookup } from "node:dns/promises";
 import { BlockList, isIP, Socket, type LookupFunction } from "node:net";
 import { Agent, Dispatcher1Wrapper } from "undici";
@@ -292,7 +292,7 @@ export async function guardedFetch(
   init: {
     method: string;
     headers: Record<string, string>;
-    body?: string;
+    body?: RequestBody;
     signal: AbortSignal;
   },
   policy: NetworkPolicy,

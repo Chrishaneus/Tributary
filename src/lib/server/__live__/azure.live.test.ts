@@ -52,6 +52,33 @@ beforeAll(async () => {
 });
 
 describe("Azure node against Azurite", () => {
+  it("writes and reads a binary file as base64, byte for byte", async () => {
+    const bytes = Buffer.from(Array.from({ length: 1024 }, (_, index) => index % 256)).toString("base64");
+
+    await azure(
+      {
+        action: "blob-put",
+        encoding: "base64",
+      },
+      "pictures/dot.png",
+      bytes,
+    );
+    const read = await azure(
+      {
+        action: "blob-get",
+        encoding: "base64",
+      },
+      "pictures/dot.png",
+    );
+
+    expect(read.text).toBe(bytes);
+    expect(read.meta).toMatchObject({
+      bytes: 1024,
+      contentType: "image/png",
+    });
+    await expect(azure({ action: "blob-get" }, "pictures/dot.png")).rejects.toThrow("Choose Base64");
+  });
+
   it("writes, reads and lists Blob Storage files", async () => {
     const csv = "name,plan\nAda,pro\n";
 

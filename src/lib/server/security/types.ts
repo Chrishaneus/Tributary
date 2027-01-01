@@ -16,3 +16,6 @@ export interface GuardedProxy {
   lastRefusal: () => BlockedUrlError | undefined;
   close: () => void;
 }
+
+/** What a request can send. A form with files gets its content type from fetch. */
+export type RequestBody = string | Uint8Array<ArrayBuffer> | FormData;

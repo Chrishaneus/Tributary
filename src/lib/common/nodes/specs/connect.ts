@@ -10,7 +10,7 @@ import type {
   Report,
 } from "#lib/common/types";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
-import { MAX_DB_ROWS, MAX_FEED_ITEMS } from "#lib/common/constants";
+import { FILE_ENCODINGS, MAX_DB_ROWS, MAX_FEED_ITEMS } from "#lib/common/constants";
 import { filled, wholeNumberInRange, required, secretName, templated } from "#lib/common/validation/setting-checks.ts";
 
 /** What to enter when a Git action needs a number and has none. */
@@ -365,7 +365,7 @@ export const connectSpecs: SpecsOf<"http" | "git" | "browser" | "rss" | "databas
   },
   file: {
     templated: ["path", "content"],
-    choices: { action: ["read", "write", "append", "list"] },
+    choices: { action: ["read", "write", "append", "list"], encoding: FILE_ENCODINGS },
     check: checkFile,
   },
   mcp: {

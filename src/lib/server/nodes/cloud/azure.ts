@@ -4,8 +4,10 @@ import { createHmac } from "node:crypto";
 import {
   checkSize,
   contentTypeFor,
+  fileToWrite,
   folderPrefix,
   MAX_LIST,
+  readFileReply,
   readLimited,
   secretValue,
   sortEntries,
@@ -177,7 +179,7 @@ interface BlobRequest {
   path: string;
   query?: Record<string, string>;
   headers?: Record<string, string>;
-  body?: string;
+  body?: string | Uint8Array<ArrayBuffer>;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }
@@ -274,14 +276,14 @@ async function getBlob(run: AzureRun): Promise<TextResult> {
     policy,
   });
 
-  const text = await readLimited(response, `${config.container}/${blob}`);
+  const { text, bytes } = await readFileReply(response, config.encoding, `${config.container}/${blob}`);
 
   return {
     text,
     meta: {
       container: config.container,
       blob,
-      bytes: Buffer.byteLength(text),
+      bytes,
       contentType: response.headers.get("content-type"),
     },
   };
@@ -289,15 +291,15 @@ async function getBlob(run: AzureRun): Promise<TextResult> {
 
 async function putBlob(run: AzureRun): Promise<TextResult> {
   const { config, blob, content, input, signal, policy } = run;
-  const bytes = checkSize(content);
+  const { body, contentType } = fileToWrite(content, config.encoding, blob);
   const account = storageAccount(config.storageSecret.trim());
   const container = encodeURIComponent(config.container.trim());
   const response = await blobCall({
     account,
     method: "PUT",
     path: `${container}/${encodePath(blob)}`,
-    headers: { "content-type": contentTypeFor(content), "x-ms-blob-type": "BlockBlob" },
-    body: content,
+    headers: { "content-type": contentType, "x-ms-blob-type": "BlockBlob" },
+    body,
     signal,
     policy,
   });
@@ -305,7 +307,12 @@ async function putBlob(run: AzureRun): Promise<TextResult> {
   // Like the File node, writing passes the input on.
   return {
     text: input,
-    meta: { container: config.container, blob, bytes, etag: response.headers.get("etag")?.replace(/"/g, "") },
+    meta: {
+      container: config.container,
+      blob,
+      bytes: body.byteLength,
+      etag: response.headers.get("etag")?.replace(/"/g, ""),
+    },
   };
 }
 

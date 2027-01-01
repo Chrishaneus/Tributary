@@ -1,5 +1,6 @@
 // AWS, Google Cloud and Azure.
 import {
+  FILE_ENCODINGS,
   AWS_REGION,
   S3_BUCKET,
   SQS_QUEUE_URL,
@@ -137,12 +138,16 @@ function checkAzure(
 export const cloudSpecs: SpecsOf<"aws" | "gcp" | "azure"> = {
   aws: {
     templated: ["key", "content"],
-    choices: { action: ["s3-get", "s3-put", "s3-list", "lambda-invoke", "sqs-send"] },
+    choices: { action: ["s3-get", "s3-put", "s3-list", "lambda-invoke", "sqs-send"], encoding: FILE_ENCODINGS },
     check: checkAws,
   },
   gcp: {
     templated: ["object", "content", "url"],
-    choices: { action: ["gcs-get", "gcs-put", "gcs-list", "run-call", "pubsub-publish"], method: ["POST", "GET"] },
+    choices: {
+      action: ["gcs-get", "gcs-put", "gcs-list", "run-call", "pubsub-publish"],
+      method: ["POST", "GET"],
+      encoding: FILE_ENCODINGS,
+    },
     check: checkGcp,
   },
   azure: {
@@ -150,6 +155,7 @@ export const cloudSpecs: SpecsOf<"aws" | "gcp" | "azure"> = {
     choices: {
       action: ["blob-get", "blob-put", "blob-list", "function-call", "servicebus-send"],
       method: ["POST", "GET"],
+      encoding: FILE_ENCODINGS,
     },
     check: checkAzure,
   },

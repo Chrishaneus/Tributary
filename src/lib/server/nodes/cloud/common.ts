@@ -1,10 +1,12 @@
 // Helpers shared by the cloud provider nodes (AWS, Google Cloud, Azure).
+import { MAX_FILE_BYTES } from "#lib/common/constants";
+import type { FileEncoding } from "#lib/common/types";
+import { bytesAsText, contentBytes } from "#lib/server/nodes/file-content.ts";
+import { typeOfName } from "#lib/server/nodes/file-types.ts";
 import { readBytesUpTo } from "#lib/server/http-reply.ts";
 import type { ListEntry } from "#lib/server/nodes/cloud/types.ts";
 import { requireSecret } from "#lib/server/security";
 
-/** The largest file read or written, as for the File node. */
-export const MAX_OBJECT_BYTES = 5 * 1024 * 1024;
 /** Most files listed at once. */
 export const MAX_LIST = 1000;
 
@@ -14,32 +16,73 @@ export const secretValue = (
   what = "credential",
 ) => requireSecret(name, what);
 
+/** Reads a reply's bytes, refusing more than 5 MB. */
+async function readLimitedBytes(
+  response: Response,
+  what: string,
+): Promise<Uint8Array> {
+  const length = Number(response.headers.get("content-length") ?? 0);
+  if (length > MAX_FILE_BYTES) {
+    throw new Error(`${what} is larger than 5 MB.`);
+  }
+
+  const { bytes, isCut } = await readBytesUpTo(response, MAX_FILE_BYTES);
+  if (isCut) {
+    throw new Error(`${what} is larger than 5 MB.`);
+  }
+
+  return bytes;
+}
+
 /** Reads a reply as text, refusing more than 5 MB and binary files. */
 export async function readLimited(
   response: Response,
   what: string,
 ): Promise<string> {
-  const length = Number(response.headers.get("content-length") ?? 0);
-  if (length > MAX_OBJECT_BYTES) {
-    throw new Error(`${what} is larger than 5 MB.`);
-  }
-
-  const { bytes, isCut } = await readBytesUpTo(response, MAX_OBJECT_BYTES);
-  if (isCut) {
-    throw new Error(`${what} is larger than 5 MB.`);
-  }
-
+  const bytes = await readLimitedBytes(response, what);
   if (bytes.includes(0)) {
     throw new Error(`${what} isn't text (it looks like a binary file).`);
   }
 
-  return new TextDecoder().decode(bytes);
+  return bytesAsText(bytes, "text");
+}
+
+/** Reads a stored file the way its node passes files on, refusing more than 5 MB. */
+export async function readFileReply(
+  response: Response,
+  encoding: FileEncoding,
+  what: string,
+): Promise<{
+  text: string;
+  bytes: number;
+}> {
+  const bytes = await readLimitedBytes(response, what);
+  if (encoding === "text" && bytes.includes(0)) {
+    throw new Error(`${what} isn't text (it looks like a binary file). Choose Base64 to read it.`);
+  }
+
+  return { text: bytesAsText(bytes, encoding), bytes: bytes.byteLength };
+}
+
+/** What a node sends to write a file: its bytes, and their type. */
+export function fileToWrite(
+  content: string,
+  encoding: FileEncoding,
+  name: string,
+): {
+  body: Uint8Array<ArrayBuffer>;
+  contentType: string;
+} {
+  return {
+    body: contentBytes(content, encoding),
+    contentType: encoding === "base64" ? typeOfName(name) : contentTypeFor(content),
+  };
 }
 
 /** Refuses content over 5 MB before it's sent. */
 export function checkSize(content: string): number {
   const bytes = Buffer.byteLength(content);
-  if (bytes > MAX_OBJECT_BYTES) {
+  if (bytes > MAX_FILE_BYTES) {
     throw new Error("The content is larger than 5 MB.");
   }
 

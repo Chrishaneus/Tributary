@@ -2,6 +2,7 @@
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
+  import EncodingField from "#lib/components/inspector/EncodingField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -119,6 +120,9 @@
     onchange={(value) => set({ serviceBusSecret: value })}
   />
 {/if}
+{#if azure.action === "blob-get" || azure.action === "blob-put"}
+  <EncodingField id={inputId("azure-encoding")} value={azure.encoding} onchange={(encoding) => set({ encoding })} />
+{/if}
 {#if hasContent}
   <TextareaField
     id={inputId("azure-content")}
@@ -133,6 +137,6 @@
 <p class="hint">
   Connection strings and keys are read from <code>.env</code> as secrets, such as
   <code>SECRET_AZURE_STORAGE_CONNECTION_STRING</code>. A storage connection string can hold an account key or a SAS
-  token; prefer a SAS token limited to one container. Files are text or JSON, up to 5 MB. Writing and sending pass the
-  input on; listing outputs a JSON list of names, sizes and dates.
+  token; prefer a SAS token limited to one container. Files can be up to 5 MB. Writing and sending pass the input on;
+  listing outputs a JSON list of names, sizes and dates.
 </p>

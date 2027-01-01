@@ -1,4 +1,5 @@
 // Node kinds and the settings of each.
+import type { FILE_ENCODINGS } from "#lib/common/constants";
 
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
@@ -325,6 +326,9 @@ export interface DateTimeConfig {
   locale: string;
 }
 
+/** How a file's content goes through a run: as text, or in base64, for images, zips and other files. */
+export type FileEncoding = (typeof FILE_ENCODINGS)[number];
+
 /** Reads or writes files inside the app's files folder (data/files, or FILES_DIR). */
 export interface FileConfig {
   action: "read" | "write" | "append" | "list";
@@ -332,6 +336,7 @@ export interface FileConfig {
   path: string;
   /** What to write or append. */
   content: string;
+  encoding: FileEncoding;
 }
 
 /** Calls an AWS service: S3 files, a Lambda function or an SQS queue. */
@@ -345,6 +350,8 @@ export interface AwsConfig {
   key: string;
   /** s3-put: what to write; Lambda: the event (JSON); SQS: the message. Placeholders work. */
   content: string;
+  /** s3-get and s3-put: how the file's content is passed on. */
+  encoding: FileEncoding;
   /** Lambda: the function's name or ARN. */
   functionName: string;
   /** SQS: the queue's URL. */
@@ -367,6 +374,8 @@ export interface GcpConfig {
   object: string;
   /** gcs-put: what to write; run-call: the request body; Pub/Sub: the message. Placeholders work. */
   content: string;
+  /** gcs-get and gcs-put: how the file's content is passed on. */
+  encoding: FileEncoding;
   /** run-call: the service's or function's URL; placeholders work. */
   url: string;
   method: "POST" | "GET";
@@ -387,6 +396,8 @@ export interface AzureConfig {
   blob: string;
   /** blob-put: what to write; function-call: the request body; Service Bus: the message. Placeholders work. */
   content: string;
+  /** blob-get and blob-put: how the file's content is passed on. */
+  encoding: FileEncoding;
   /** function-call: the function's URL; placeholders work. */
   url: string;
   method: "POST" | "GET";

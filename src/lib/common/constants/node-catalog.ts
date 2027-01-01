@@ -207,7 +207,7 @@ export const NODE_DEFAULTS: {
       maxRows: 100,
     },
   },
-  file: { label: "File", config: { action: "read", path: "", content: "{{input}}" } },
+  file: { label: "File", config: { action: "read", path: "", content: "{{input}}", encoding: "text" } },
   aws: {
     label: "AWS",
     config: {
@@ -216,6 +216,7 @@ export const NODE_DEFAULTS: {
       bucket: "",
       key: "",
       content: "{{input}}",
+      encoding: "text",
       functionName: "",
       queueUrl: "",
       accessKeySecret: "AWS_ACCESS_KEY_ID",
@@ -231,6 +232,7 @@ export const NODE_DEFAULTS: {
       bucket: "",
       object: "",
       content: "{{input}}",
+      encoding: "text",
       url: "",
       method: "POST",
       topic: "",
@@ -276,6 +278,7 @@ export const NODE_DEFAULTS: {
       container: "",
       blob: "",
       content: "{{input}}",
+      encoding: "text",
       url: "",
       method: "POST",
       queue: "",

@@ -2,6 +2,7 @@
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
+  import EncodingField from "#lib/components/inspector/EncodingField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -96,6 +97,9 @@
     onchange={(value) => set({ topic: value })}
   />
 {/if}
+{#if gcp.action === "gcs-get" || gcp.action === "gcs-put"}
+  <EncodingField id={inputId("gcp-encoding")} value={gcp.encoding} onchange={(encoding) => set({ encoding })} />
+{/if}
 {#if hasContent}
   <TextareaField
     id={inputId("gcp-content")}
@@ -126,7 +130,7 @@
 <p class="hint">
   The service account's JSON key is read from <code>SECRET_GCP_SERVICE_ACCOUNT</code> (or the name above) in
   <code>.env</code>, as the file's text or in base64. Give the account only the roles the workflow needs, such as
-  Storage Object Viewer on one bucket. Files are text or JSON, up to 5 MB. Writing and publishing pass the input on;
-  listing outputs a JSON list of names, sizes and dates. Cloud Run services and functions are called with the account's
-  ID token, so ones that require sign-in work.
+  Storage Object Viewer on one bucket. Files can be up to 5 MB. Writing and publishing pass the input on; listing
+  outputs a JSON list of names, sizes and dates. Cloud Run services and functions are called with the account's ID
+  token, so ones that require sign-in work.
 </p>

@@ -1,10 +1,9 @@
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants";
+import { MAX_FILE_BYTES, NODE_DEFAULTS } from "#lib/common/constants";
 import type { AwsConfig } from "#lib/common/types";
 import { runAws } from "#lib/server/nodes/cloud/aws.ts";
-import { MAX_OBJECT_BYTES } from "#lib/server/nodes/cloud/common.ts";
 
 const open = { blockPrivate: false, allowedHosts: [] };
 const signal = () => AbortSignal.timeout(10_000);
@@ -167,7 +166,7 @@ describe("AWS node, S3", () => {
           bucket: "b",
         },
         "k",
-        "x".repeat(MAX_OBJECT_BYTES + 1),
+        "x".repeat(MAX_FILE_BYTES + 1),
       ),
     ).rejects.toThrow(/larger than 5 MB/);
     expect(seen).toEqual([]);
@@ -183,8 +182,8 @@ describe("AWS node, S3", () => {
         },
         "logo.png",
       ),
-    ).rejects.toThrow(/isn't text/);
-    reply = { status: 200, body: "x".repeat(MAX_OBJECT_BYTES + 1) };
+    ).rejects.toThrow(/isn't text.*Choose Base64/);
+    reply = { status: 200, body: "x".repeat(MAX_FILE_BYTES + 1) };
     await expect(
       run(
         {

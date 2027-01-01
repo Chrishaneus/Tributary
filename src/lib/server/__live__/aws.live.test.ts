@@ -84,6 +84,43 @@ beforeAll(async () => {
 });
 
 describe("AWS node against moto", () => {
+  it("writes and reads a binary file as base64, byte for byte", async () => {
+    const bytes = Buffer.from(Array.from({ length: 1024 }, (_, index) => index % 256)).toString("base64");
+
+    await aws(
+      {
+        action: "s3-put",
+        encoding: "base64",
+        bucket,
+      },
+      "pictures/dot.png",
+      bytes,
+    );
+    const read = await aws(
+      {
+        action: "s3-get",
+        encoding: "base64",
+        bucket,
+      },
+      "pictures/dot.png",
+    );
+
+    expect(read.text).toBe(bytes);
+    expect(read.meta).toMatchObject({
+      bytes: 1024,
+      contentType: "image/png",
+    });
+    await expect(
+      aws(
+        {
+          action: "s3-get",
+          bucket,
+        },
+        "pictures/dot.png",
+      ),
+    ).rejects.toThrow("Choose Base64");
+  });
+
   it("writes, reads and lists S3 files", async () => {
     const csv = "name,plan\nAda,pro\n";
 

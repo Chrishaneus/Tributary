@@ -55,7 +55,7 @@ export const NODE_GUIDE: Record<NodeKind, string> = {
   wait: "Waits seconds, then passes its input on.",
   database:
     "Runs one read-only SQL query on Postgres (connection URL in connectionSecret) or SQLite (sqlitePath); params is a JSON list for $1, $2…. Outputs the rows as JSON.",
-  file: "Reads, writes, appends to or lists files at path inside the app's files folder.",
+  file: "Reads, writes, appends to or lists files at path inside the app's files folder. encoding base64 is for images and other binary files, also in aws, gcp and azure.",
   aws: "S3 (get, put, list), Lambda (invoke) or SQS (send), with the keys in the secrets named.",
   gcp: "Cloud Storage (get, put, list), Cloud Run (call url) or Pub/Sub (publish), with the service account key in keySecret.",
   azure: "Blob Storage (get, put, list), an Azure Function (call url) or Service Bus (send), with the secrets named.",

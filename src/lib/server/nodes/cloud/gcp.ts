@@ -3,15 +3,17 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import {
   checkSize,
   contentTypeFor,
+  fileToWrite,
   folderPrefix,
   MAX_LIST,
+  readFileReply,
   readLimited,
   secretValue,
   sortEntries,
 } from "#lib/server/nodes/cloud/common.ts";
 import type { ListEntry, ServiceAccountKey } from "#lib/server/nodes/cloud/types.ts";
 import { CLOUD_PLATFORM_SCOPE, googleToken, parseServiceAccountKey } from "#lib/server/nodes/cloud/google-auth.ts";
-import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
+import { guardedFetch, type NetworkPolicy, type RequestBody } from "#lib/server/security";
 import type { GcpConfig } from "#lib/common/types";
 
 const STORAGE = "https://storage.googleapis.com";
@@ -64,7 +66,7 @@ async function send({
   init: {
     method: string;
     headers?: Record<string, string>;
-    body?: string;
+    body?: RequestBody;
   };
   token: string;
   signal: AbortSignal;
@@ -150,14 +152,14 @@ async function getObject(run: GcpRun): Promise<TextResult> {
     signal,
     policy,
   });
-  const text = await readLimited(response, `gs://${config.bucket}/${object}`);
+  const { text, bytes } = await readFileReply(response, config.encoding, `gs://${config.bucket}/${object}`);
 
   return {
     text,
     meta: {
       bucket: config.bucket,
       object,
-      bytes: Buffer.byteLength(text),
+      bytes,
       contentType: response.headers.get("content-type"),
     },
   };
@@ -165,14 +167,14 @@ async function getObject(run: GcpRun): Promise<TextResult> {
 
 async function putObject(run: GcpRun): Promise<TextResult> {
   const { config, object, content, input, signal, policy } = run;
-  const bytes = checkSize(content);
+  const { body, contentType } = fileToWrite(content, config.encoding, object);
   const params = new URLSearchParams({
     uploadType: "media",
     name: object,
   });
   const response = await send({
     url: `${base(config, STORAGE)}/upload/storage/v1/b/${bucketName(config)}/o?${params}`,
-    init: { method: "POST", headers: { "content-type": contentTypeFor(content) }, body: content },
+    init: { method: "POST", headers: { "content-type": contentType }, body },
     token: await accessToken(run),
     signal,
     policy,
@@ -181,7 +183,7 @@ async function putObject(run: GcpRun): Promise<TextResult> {
   const data = JSON.parse(await readText(response)) as { generation?: string };
 
   // Like the File node, writing passes the input on.
-  return { text: input, meta: { bucket: config.bucket, object, bytes, generation: data.generation } };
+  return { text: input, meta: { bucket: config.bucket, object, bytes: body.byteLength, generation: data.generation } };
 }
 
 /** Lists one "folder": objects directly under the prefix, and the folders below it. */

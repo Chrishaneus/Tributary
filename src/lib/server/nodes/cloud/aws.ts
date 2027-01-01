@@ -1,13 +1,13 @@
 import { jsonFields, readText } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { AwsV4Signer } from "aws4fetch";
-import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
+import { guardedFetch, type NetworkPolicy, type RequestBody } from "#lib/server/security";
 import {
-  checkSize,
-  contentTypeFor,
+  fileToWrite,
   folderPrefix,
   isJson,
   MAX_LIST,
+  readFileReply,
   readLimited,
   secretValue as secret,
   sortEntries,
@@ -21,7 +21,7 @@ interface Call {
   method: "GET" | "PUT" | "POST";
   url: string;
   headers?: Record<string, string>;
-  body?: string;
+  body?: RequestBody;
 }
 
 /** The address of a service: the endpoint setting when set (any S3-compatible service), else AWS's. */
@@ -176,14 +176,14 @@ async function getObject(run: AwsRun): Promise<TextResult> {
     signal,
     policy,
   });
-  const text = await readLimited(response, `s3://${config.bucket}/${key}`);
+  const { text, bytes } = await readFileReply(response, config.encoding, `s3://${config.bucket}/${key}`);
 
   return {
     text,
     meta: {
       bucket: config.bucket,
       key,
-      bytes: Buffer.byteLength(text),
+      bytes,
       contentType: response.headers.get("content-type"),
     },
   };
@@ -191,15 +191,15 @@ async function getObject(run: AwsRun): Promise<TextResult> {
 
 async function putObject(run: AwsRun): Promise<TextResult> {
   const { config, key, content, input, signal, policy } = run;
-  const bytes = checkSize(content);
+  const { body, contentType } = fileToWrite(content, config.encoding, key);
   const response = await send({
     config,
     call: {
       service: "s3",
       method: "PUT",
       url: bucketUrl(config, encodeKey(key)),
-      headers: { "content-type": contentTypeFor(content) },
-      body: content,
+      headers: { "content-type": contentType },
+      body,
     },
     signal,
     policy,
@@ -208,7 +208,7 @@ async function putObject(run: AwsRun): Promise<TextResult> {
   // Like the File node, writing passes the input on.
   return {
     text: input,
-    meta: { bucket: config.bucket, key, bytes, etag: response.headers.get("etag")?.replace(/"/g, "") },
+    meta: { bucket: config.bucket, key, bytes: body.byteLength, etag: response.headers.get("etag")?.replace(/"/g, "") },
   };
 }
 

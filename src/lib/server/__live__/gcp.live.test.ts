@@ -70,6 +70,33 @@ const gcp = (
   });
 
 describe("Google Cloud node against fake-gcs-server", () => {
+  it("writes and reads a binary file as base64, byte for byte", async () => {
+    const bytes = Buffer.from(Array.from({ length: 1024 }, (_, index) => index % 256)).toString("base64");
+
+    await gcp(
+      {
+        action: "gcs-put",
+        encoding: "base64",
+      },
+      "pictures/dot.png",
+      bytes,
+    );
+    const read = await gcp(
+      {
+        action: "gcs-get",
+        encoding: "base64",
+      },
+      "pictures/dot.png",
+    );
+
+    expect(read.text).toBe(bytes);
+    expect(read.meta).toMatchObject({
+      bytes: 1024,
+      contentType: "image/png",
+    });
+    await expect(gcp({ action: "gcs-get" }, "pictures/dot.png")).rejects.toThrow("Choose Base64");
+  });
+
   it("writes, reads and lists Cloud Storage files", async () => {
     const csv = "name,plan\nAda,pro\n";
 
