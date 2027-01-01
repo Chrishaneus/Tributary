@@ -1,7 +1,7 @@
 import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { lookup as dnsLookup } from "node:dns/promises";
 import { BlockList, isIP, type LookupFunction } from "node:net";
-import { Agent } from "undici";
+import { Agent, Dispatcher1Wrapper } from "undici";
 
 export class BlockedUrlError extends Error {}
 
@@ -188,13 +188,14 @@ export async function assertAllowed(
 }
 
 /** One connection pool per policy, whose connections were all checked against it. */
-const agents = new Map<string, Agent>();
+const agents = new Map<string, Dispatcher1Wrapper>();
 
-function agentFor(policy: NetworkPolicy): Agent {
+function agentFor(policy: NetworkPolicy): Dispatcher1Wrapper {
   const key = JSON.stringify(policy);
   let agent = agents.get(key);
   if (!agent) {
-    agent = new Agent({ connect: { lookup: guardedLookup(policy) } });
+    // Node's own fetch is made for undici 7; the wrapper lets it use an agent of undici 8.
+    agent = new Dispatcher1Wrapper(new Agent({ connect: { lookup: guardedLookup(policy) } }));
     agents.set(key, agent);
   }
 
