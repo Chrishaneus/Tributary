@@ -134,7 +134,7 @@ describe("runClaude", () => {
     replies.push({
       model: "m",
       stop_reason: "refusal",
-      stop_details: { category: "cyber" },
+      stop_details: { type: "refusal", category: "cyber" },
       content: [],
       usage,
     });

@@ -6,7 +6,7 @@ import type { AgentConfig, ToolCallRecord } from "#lib/common/types";
 import { toolCallRecord } from "#lib/common/run-records.ts";
 import { runAgentWithClaudeLogin } from "#lib/server/agent/run-agent-login.ts";
 import { runToolCall, toolsFor } from "#lib/server/agent/tools.ts";
-import { CREDENTIALS_HINT } from "#lib/server/claude/errors.ts";
+import { CREDENTIALS_HINT, refusalCategory } from "#lib/server/claude/errors.ts";
 import { baseRequest } from "#lib/server/claude/request.ts";
 import { addUsage, noUsage, usageMeta } from "#lib/server/claude/usage.ts";
 import { anthropicModelId, claudeClient, platformModelId, webToolsFor } from "#lib/server/providers/claude-clients.ts";
@@ -161,7 +161,7 @@ async function runClaudeAgent(
     container = message.container?.id ?? container;
 
     if (message.stop_reason === "refusal") {
-      throw new Error(`Claude declined this task (category: ${message.stop_details?.category ?? "unspecified"}).`);
+      throw new Error(`Claude declined this task (category: ${refusalCategory(message)}).`);
     }
 
     // Thinking blocks and tool calls go back exactly as they came.

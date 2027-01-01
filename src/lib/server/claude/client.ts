@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { BetaMessageStream } from "@anthropic-ai/sdk/lib/BetaMessageStream";
 import { MOCK_CLAUDE } from "$app/env/private";
 import { checkJsonSchema } from "#lib/common/json.ts";
-import { CREDENTIALS_HINT, fallbacksIn } from "#lib/server/claude/errors.ts";
+import { CREDENTIALS_HINT, fallbacksIn, refusalCategory } from "#lib/server/claude/errors.ts";
 import { allowOnly, runClaudeCode } from "#lib/server/claude/claude-code.ts";
 import { runMock } from "#lib/server/claude/mock.ts";
 import { networkPolicy } from "#lib/server/security";
@@ -146,8 +146,7 @@ async function runWithClaudeApi(
   }
 
   if (message.stop_reason === "refusal") {
-    const category = message.stop_details?.category ?? "unspecified";
-    throw new Error(`Claude declined this request (category: ${category}).`);
+    throw new Error(`Claude declined this request (category: ${refusalCategory(message)}).`);
   }
 
   // With web tools, text arrives in several blocks around the tool calls; the answer is all of it.

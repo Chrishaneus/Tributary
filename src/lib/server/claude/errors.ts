@@ -14,6 +14,11 @@ export function fallbacksIn(content: Anthropic.Beta.BetaContentBlock[]): {
     .map((block) => ({ from: block.from.model, to: block.to.model }));
 }
 
+/** What a refused request was declined for, such as "cyber". */
+export function refusalCategory({ stop_details: details }: Anthropic.Beta.BetaMessage): string {
+  return (details?.type === "refusal" && details.category) || "unspecified";
+}
+
 /** Turns SDK errors into short messages for the UI. */
 export function describeClaudeError(error: unknown): string {
   if (error instanceof Anthropic.AuthenticationError) {
