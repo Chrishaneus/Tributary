@@ -6,4 +6,7 @@ export interface SentCall {
   /** The body parsed as JSON, or as a form. */
   json?: Record<string, unknown>;
   form?: Record<string, string>;
+  /** The files in a form, or the body when it's a file by itself. */
+  files?: Record<string, File>;
+  bytes?: Uint8Array;
 }

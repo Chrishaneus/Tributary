@@ -8,7 +8,13 @@ import type { AccountProvider, ProviderStatus } from "#lib/common/types";
 import { PROVIDERS } from "#lib/server/accounts/providers.ts";
 import type { ProviderFetch, ProviderSpec, TokenSet, StoredAccount } from "#lib/server/accounts/types.ts";
 import { accountKey, getAccount, updateAccount } from "#lib/server/accounts/store.ts";
-import { guardedFetch, type NetworkPolicy, ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security";
+import {
+  guardedFetch,
+  type NetworkPolicy,
+  ensureEnvLoaded,
+  SECRET_PREFIX,
+  type RequestBody,
+} from "#lib/server/security";
 
 /** How long a started sign-in may take. */
 const SIGN_IN_MS = 10 * 60 * 1000;
@@ -353,6 +359,8 @@ export async function accountCall({
     headers?: Record<string, string>;
     json?: unknown;
     form?: Record<string, string>;
+    /** A form with a file, or a file by itself. */
+    upload?: FormData | Uint8Array<ArrayBuffer>;
   };
   policy: NetworkPolicy;
   signal: AbortSignal;
@@ -367,7 +375,7 @@ export async function accountCall({
     ...init.headers,
   };
 
-  let body: string | undefined;
+  let body: RequestBody | undefined = init.upload;
   if (init.json !== undefined) {
     headers["content-type"] = "application/json";
     body = JSON.stringify(init.json);

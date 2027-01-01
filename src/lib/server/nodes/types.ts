@@ -15,6 +15,7 @@ export interface EmailRequest {
   subject: string;
   body: string;
   html: boolean;
+  file?: Attachment;
   /** Sender address; empty uses the login name from the SMTP URL. */
   from: string;
   /** Secret holding the SMTP URL, such as smtps://user:password@smtp.example.com:465. */
@@ -40,3 +41,13 @@ export interface SqliteRequest {
 
 /** What scripts/read-sqlite.js answers: the rows, SQLite's error, or that the file couldn't be opened. */
 export type SqliteAnswer = { rows: Record<string, unknown>[] } | { error: string } | { unreadable: true };
+
+/** A file that a node sends, read whole. */
+export interface Attachment {
+  name: string;
+  /** Its MIME type, such as image/png. */
+  type: string;
+  /** What services treat it as. */
+  kind: "image" | "video" | "audio" | "file";
+  bytes: Buffer<ArrayBuffer>;
+}

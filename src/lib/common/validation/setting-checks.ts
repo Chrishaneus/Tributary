@@ -6,6 +6,34 @@ export const filled = (value: string) => value.trim() !== "";
 /** Whether a setting has placeholders, so what it will hold is only known during a run. */
 export const templated = (value: string) => value.includes("{{");
 
+/** Whether a file is given by its address, not as a path in the files folder. */
+export const isAddress = (value: string) => /^https?:\/\//i.test(value.trim());
+
+/** Reports a path that leads out of the files folder. */
+export function checkFolderPath(
+  value: string,
+  at: Report,
+): void {
+  const path = value.trim();
+  if (path.startsWith("/") || /^[a-z]:/i.test(path)) {
+    at("error", "Use a path inside the files folder, not an absolute path.");
+  }
+
+  if (path.replace(/\\/g, "/").split("/").includes("..")) {
+    at("error", 'Paths may not contain "..".');
+  }
+}
+
+/** Checks the file a node sends: a path in the files folder, or an address. */
+export function checkAttachment(
+  value: string,
+  at: Report,
+): void {
+  if (!isAddress(value)) {
+    checkFolderPath(value, at);
+  }
+}
+
 /** Reports `message` when a setting is empty. */
 export function required(
   value: string,

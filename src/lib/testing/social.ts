@@ -33,7 +33,8 @@ export function fakeNetwork() {
     state.calls = [];
     state.routes = {};
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-      const body = init?.body as string | undefined;
+      const sent = init?.body;
+      const body = typeof sent === "string" ? sent : undefined;
       const call: SentCall = {
         url: String(input),
         method: init?.method ?? "GET",
@@ -47,6 +48,19 @@ export function fakeNetwork() {
         } catch {
           call.form = Object.fromEntries(new URLSearchParams(body));
         }
+      }
+
+      if (sent instanceof FormData) {
+        const fields = [...sent.entries()];
+
+        call.form = Object.fromEntries(
+          fields.filter((field): field is [string, string] => typeof field[1] === "string"),
+        );
+        call.files = Object.fromEntries(
+          fields.filter((field): field is [string, File] => typeof field[1] !== "string"),
+        );
+      } else if (sent instanceof Uint8Array) {
+        call.bytes = sent;
       }
 
       state.calls.push(call);

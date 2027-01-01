@@ -11,7 +11,14 @@ import type {
 } from "#lib/common/types";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import { FILE_ENCODINGS, MAX_DB_ROWS, MAX_FEED_ITEMS } from "#lib/common/constants";
-import { filled, wholeNumberInRange, required, secretName, templated } from "#lib/common/validation/setting-checks.ts";
+import {
+  checkFolderPath,
+  filled,
+  wholeNumberInRange,
+  required,
+  secretName,
+  templated,
+} from "#lib/common/validation/setting-checks.ts";
 
 /** What to enter when a Git action needs a number and has none. */
 function missingNumberMessage(
@@ -294,18 +301,11 @@ function checkFile(
   config: FileConfig,
   at: Report,
 ): void {
-  const path = config.path.trim();
-  if (config.action !== "list" && !path) {
-    at("error", "Enter the file path, such as reports/today.txt.");
+  if (config.action !== "list") {
+    required(config.path, "Enter the file path, such as reports/today.txt.", at);
   }
 
-  if (path.startsWith("/") || /^[a-z]:/i.test(path)) {
-    at("error", "Use a path inside the files folder, not an absolute path.");
-  }
-
-  if (path.replace(/\\/g, "/").split("/").includes("..")) {
-    at("error", 'Paths may not contain "..".');
-  }
+  checkFolderPath(config.path, at);
 }
 
 export const connectSpecs: SpecsOf<"http" | "git" | "browser" | "rss" | "database" | "file" | "mcp"> = {
