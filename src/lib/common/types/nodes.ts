@@ -171,7 +171,10 @@ export interface ChatWebhookConfig {
 export type SlackConfig = ChatWebhookConfig;
 
 /** Posts a message to a Discord channel through a webhook. Discord markdown works; at most 2000 characters. */
-export type DiscordConfig = ChatWebhookConfig;
+export interface DiscordConfig extends ChatWebhookConfig {
+  /** A file to send along: a path in the files folder, or an https:// address; placeholders work. */
+  file: string;
+}
 
 /**
  * Posts a message to a Teams channel through a Workflows webhook, as an Adaptive Card (markdown works);
@@ -190,6 +193,8 @@ export interface TeamsConfig extends ChatWebhookConfig {
   chat: string;
   /** reply: the link or id of the channel message to reply to; placeholders work. */
   message: string;
+  /** account: an image to show under the text: a path in the files folder, or an https:// address. */
+  file: string;
   /** account: whether the text is plain or HTML. */
   format: "text" | "html";
   /** Reading: how many messages (1 to 50). */
@@ -255,6 +260,8 @@ export interface EmailConfig {
   to: string;
   subject: string;
   body: string;
+  /** A file to send along: a path in the files folder, or an https:// address; placeholders work. */
+  file: string;
   /** Send the body as HTML (a plain-text copy is added). */
   html: boolean;
   /** Sender address; empty uses the SMTP login. */
@@ -578,6 +585,8 @@ export interface TelegramConfig {
   chatId: string;
   /** The message; placeholders work. */
   text: string;
+  /** A photo or other file, with the text as its caption: a path in the files folder, or an https:// address; placeholders work. */
+  file: string;
   /** How Telegram reads formatting marks in the text. */
   parseMode: "none" | "MarkdownV2" | "HTML";
   /** An optional message id to reply to; placeholders work. */
@@ -600,12 +609,18 @@ export interface WhatsAppConfig {
   mode: "text" | "template";
   /** text: the message; placeholders work. */
   text: string;
+  /** text: a file to send, with the text as its caption; template: its header's picture, video or document. */
+  file: string;
   /** template: the approved template's name. */
   template: string;
   /** template: its language code, such as en_US. */
   language: string;
   /** template: the values of its body placeholders, one per line, in order; placeholders work. */
   params: string;
+  /** template: the value of its text header's placeholder, if it has one. */
+  headerText: string;
+  /** template: one line per button, in order: "url: <ending>", "reply: <payload>", or empty for none. */
+  buttons: string;
 }
 
 /** Sends a Viber message as a bot to people subscribed to it. */
@@ -616,6 +631,8 @@ export interface ViberConfig {
   receivers: string;
   /** The message; placeholders work. */
   text: string;
+  /** A file to send, by its public https:// address, which Viber fetches; placeholders work. */
+  file: string;
   /** The name shown as the sender, up to 28 characters. */
   senderName: string;
 }
@@ -631,6 +648,8 @@ export interface MessengerConfig {
   recipient: string;
   /** send: the message; placeholders work. */
   text: string;
+  /** send: a file, sent as a message of its own before the text. */
+  file: string;
   /**
    * Outside 24 hours since the person last wrote, a message needs a tag saying what it is, and may only be
    * that kind of message.

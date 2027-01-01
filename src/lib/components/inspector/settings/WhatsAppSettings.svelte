@@ -3,6 +3,7 @@
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
+  import AttachmentField from "#lib/components/inspector/AttachmentField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -43,9 +44,12 @@
     value={config.text}
     onchange={(value) => set({ text: value })}
   />
+  <AttachmentField id={inputId("wa-file")} value={config.file} onchange={(file) => set({ file })} />
   <p class="hint">
     Text only reaches people who wrote to this number in the last 24 hours. Later, WhatsApp may accept the message and
-    then fail to deliver it; use a template to start a conversation.
+    then fail to deliver it; use a template to start a conversation. A file is a path in the files folder, or an <code>
+      https://
+    </code> address; the text becomes its caption.
   </p>
 {:else}
   <div class="row">
@@ -72,9 +76,34 @@
     value={config.params}
     onchange={(value) => set({ params: value })}
   />
+  <div class="row">
+    <TextField
+      id={inputId("wa-header")}
+      label="Header text"
+      value={config.headerText}
+      onchange={(value) => set({ headerText: value })}
+    />
+    <AttachmentField
+      id={inputId("wa-header-file")}
+      label="Or header file"
+      value={config.file}
+      onchange={(file) => set({ file })}
+    />
+  </div>
+  <TextareaField
+    id={inputId("wa-buttons")}
+    label="Buttons (one per line)"
+    class="mono"
+    rows={2}
+    value={config.buttons}
+    onchange={(value) => set({ buttons: value })}
+  />
   <p class="hint">
     The template must be approved in WhatsApp Manager. Each line fills the next placeholder in its body:
-    <code>{"{{1}}"}</code>, then <code>{"{{2}}"}</code>, and so on.
+    <code>{"{{1}}"}</code>, then <code>{"{{2}}"}</code>, and so on. Fill in the header and buttons only if the
+    template's have placeholders, or a picture, video or document. Each button line is <code>url: order-12</code> for
+    the end of a link, or
+    <code>reply: YES</code> for what a quick reply sends back; leave a line empty for a button that needs nothing.
   </p>
 {/if}
 <PlaceholderHelp />

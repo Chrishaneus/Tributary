@@ -1,5 +1,8 @@
 // The kinds that send messages.
 import {
+  TELEGRAM_CAPTION_LIMIT,
+  TEMPLATE_BUTTON,
+  WHATSAPP_CAPTION_LIMIT,
   TEMPLATE_LANGUAGE,
   MESSENGER_TEXT_LIMIT,
   TELEGRAM_CHAT,
@@ -22,7 +25,31 @@ import type {
 } from "#lib/common/types";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import { teamsChannel, teamsChat, teamsMessage, viberReceivers, whatsappNumber } from "#lib/common/messaging.ts";
-import { wholeNumberInRange, required, secretName, templated, tooLong } from "#lib/common/validation/setting-checks.ts";
+import {
+  checkAttachment,
+  filled,
+  isAddress,
+  wholeNumberInRange,
+  required,
+  secretName,
+  templated,
+  tooLong,
+} from "#lib/common/validation/setting-checks.ts";
+
+/** A message needs a text, a file, or both. */
+function checkTextOrFile(
+  config: {
+    text: string;
+    file: string;
+  },
+  at: Report,
+): void {
+  if (!filled(config.text) && !filled(config.file)) {
+    at("error", "Enter the message, or a file to send.");
+  }
+
+  checkAttachment(config.file, at);
+}
 
 function checkEmail(
   config: EmailConfig,
@@ -31,6 +58,7 @@ function checkEmail(
   required(config.to, "Enter at least one recipient.", at);
   required(config.subject, "Enter a subject.", at);
   required(config.body, "Enter the message.", at);
+  checkAttachment(config.file, at);
 
   secretName("SMTP", config.smtpSecret, at);
 }
@@ -84,7 +112,7 @@ function checkTeams(
     config.action === "reply" ||
     config.action === "chat"
   ) {
-    required(config.text, "Enter the message.", at);
+    checkTextOrFile(config, at);
   }
 
   if (
@@ -99,7 +127,7 @@ function checkDiscord(
   config: DiscordConfig,
   at: Report,
 ): void {
-  required(config.text, "Enter the message.", at);
+  checkTextOrFile(config, at);
   secretName("webhook", config.webhookSecret, at);
 }
 
@@ -133,10 +161,25 @@ function checkWhatsApp(
     if (!TEMPLATE_LANGUAGE.test(config.language.trim())) {
       at("error", "Enter the template's language code, such as en_US.");
     }
-  } else if (!config.text.trim()) {
-    at("error", "Enter the message.");
-  } else if (tooLong(config.text, WHATSAPP_TEXT_LIMIT)) {
-    at("error", `WhatsApp messages can be at most ${WHATSAPP_TEXT_LIMIT} characters.`);
+
+    checkAttachment(config.file, at);
+    if (filled(config.file) && filled(config.headerText)) {
+      at("error", "A template's header is a file or a text, not both.");
+    }
+
+    const wrong = config.buttons.split("\n").find((line) => filled(line) && !TEMPLATE_BUTTON.test(line.trim()));
+    if (wrong !== undefined && !templated(wrong)) {
+      at("error", `Write each button as "url: <ending>" or "reply: <payload>"; "${wrong.trim()}" is neither.`);
+    }
+
+    return;
+  }
+
+  checkTextOrFile(config, at);
+
+  const limit = filled(config.file) ? WHATSAPP_CAPTION_LIMIT : WHATSAPP_TEXT_LIMIT;
+  if (tooLong(config.text, limit)) {
+    at("error", `WhatsApp ${filled(config.file) ? "captions" : "messages"} can be at most ${limit} characters.`);
   }
 }
 
@@ -158,9 +201,8 @@ function checkMessenger(
       at("error", "The person's id is a number: their id for this Page.");
     }
 
-    if (!config.text.trim()) {
-      at("error", "Enter the message.");
-    } else if (tooLong(config.text, MESSENGER_TEXT_LIMIT)) {
+    checkTextOrFile(config, at);
+    if (tooLong(config.text, MESSENGER_TEXT_LIMIT)) {
       at("error", `Messenger messages can be at most ${MESSENGER_TEXT_LIMIT} characters.`);
     }
   } else if (!wholeNumberInRange(config.limit, 1, 100)) {
@@ -181,9 +223,19 @@ function checkViber(
     at("error", `Viber broadcasts reach at most ${VIBER_BROADCAST_LIMIT} people.`);
   }
 
-  if (!config.text.trim()) {
-    at("error", "Enter the message.");
-  } else if (tooLong(config.text, VIBER_TEXT_LIMIT)) {
+  if (!filled(config.text) && !filled(config.file)) {
+    at("error", "Enter the message, or a file to send.");
+  }
+
+  if (
+    filled(config.file) &&
+    !templated(config.file) &&
+    !isAddress(config.file)
+  ) {
+    at("error", "Viber fetches the file itself, so give a public https:// address.");
+  }
+
+  if (tooLong(config.text, VIBER_TEXT_LIMIT)) {
     at("error", `Viber messages can be at most ${VIBER_TEXT_LIMIT} characters.`);
   }
 
@@ -206,10 +258,11 @@ function checkTelegram(
       at("error", "The chat must be its id (a number) or a public channel's @name.");
     }
 
-    if (!config.text.trim()) {
-      at("error", "Enter the message.");
-    } else if (config.parseMode === "none" && tooLong(config.text, TELEGRAM_TEXT_LIMIT)) {
-      at("error", `Telegram messages can be at most ${TELEGRAM_TEXT_LIMIT} characters.`);
+    checkTextOrFile(config, at);
+
+    const limit = filled(config.file) ? TELEGRAM_CAPTION_LIMIT : TELEGRAM_TEXT_LIMIT;
+    if (config.parseMode === "none" && tooLong(config.text, limit)) {
+      at("error", `Telegram ${filled(config.file) ? "captions" : "messages"} can be at most ${limit} characters.`);
     }
 
     const reply = config.replyTo.trim();
@@ -233,12 +286,14 @@ export const messagingSpecs: SpecsOf<
     check: checkSlack,
   },
   discord: {
-    templated: ["text"],
+    templated: ["text", "file"],
     check: checkDiscord,
   },
   teams: {
     templated: (config) =>
-      config.via === "webhook" ? [config.text] : [config.text, config.channel, config.chat, config.message],
+      config.via === "webhook"
+        ? [config.text]
+        : [config.text, config.file, config.channel, config.chat, config.message],
     choices: {
       via: ["webhook", "account"],
       action: ["channel", "reply", "chat", "read-channel", "read-chat", "list"],
@@ -247,17 +302,17 @@ export const messagingSpecs: SpecsOf<
     check: checkTeams,
   },
   telegram: {
-    templated: ["chatId", "text", "replyTo"],
+    templated: ["chatId", "text", "file", "replyTo"],
     choices: { action: ["send", "updates"], parseMode: ["none", "MarkdownV2", "HTML"] },
     check: checkTelegram,
   },
   whatsapp: {
-    templated: ["to", "text", "params"],
+    templated: ["to", "text", "file", "params", "headerText", "buttons"],
     choices: { mode: ["text", "template"] },
     check: checkWhatsApp,
   },
   messenger: {
-    templated: ["recipient", "text"],
+    templated: ["recipient", "text", "file"],
     choices: {
       action: ["send", "conversations"],
       tag: ["none", "HUMAN_AGENT", "ACCOUNT_UPDATE", "CONFIRMED_EVENT_UPDATE", "POST_PURCHASE_UPDATE"],
@@ -265,11 +320,11 @@ export const messagingSpecs: SpecsOf<
     check: checkMessenger,
   },
   viber: {
-    templated: ["receivers", "text"],
+    templated: ["receivers", "text", "file"],
     check: checkViber,
   },
   email: {
-    templated: ["to", "subject", "body", "from"],
+    templated: ["to", "subject", "body", "file", "from"],
     check: checkEmail,
   },
 };

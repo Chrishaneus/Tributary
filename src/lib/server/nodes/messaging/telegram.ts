@@ -2,13 +2,44 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { botCall, chatName } from "#lib/server/nodes/messaging/telegram-bot.ts";
 import { type NetworkPolicy, requireSecret } from "#lib/server/security";
-import { TELEGRAM_CHAT, TELEGRAM_TEXT_LIMIT } from "#lib/common/constants";
+import { attachmentMeta } from "#lib/server/nodes/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/types.ts";
+import { TELEGRAM_CAPTION_LIMIT, TELEGRAM_CHAT, TELEGRAM_TEXT_LIMIT } from "#lib/common/constants";
 import type { TelegramConfig } from "#lib/common/types";
+
+/** Larger pictures are sent as documents, which keep their quality too. */
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
+/** The Bot API method for each type of file it shows or plays; it sends any other as a document. */
+const METHODS: Record<
+  string,
+  {
+    method: string;
+    field: string;
+  }
+> = {
+  "image/jpeg": { method: "sendPhoto", field: "photo" },
+  "image/png": { method: "sendPhoto", field: "photo" },
+  "image/webp": { method: "sendPhoto", field: "photo" },
+  "image/gif": { method: "sendAnimation", field: "animation" },
+  "video/mp4": { method: "sendVideo", field: "video" },
+  "audio/mpeg": { method: "sendAudio", field: "audio" },
+  "audio/mp4": { method: "sendAudio", field: "audio" },
+  "audio/ogg": { method: "sendVoice", field: "voice" },
+};
+
+function uploadMethod(file: Attachment) {
+  const method = METHODS[file.type];
+  const isLargePhoto = method?.field === "photo" && file.bytes.byteLength > MAX_PHOTO_BYTES;
+
+  return method && !isLargePhoto ? method : { method: "sendDocument", field: "document" };
+}
 
 /** Sends a message as the bot, or reads the messages it has received lately. */
 export async function runTelegram({
   config,
   filled,
+  file,
   signal,
   policy,
 }: {
@@ -18,6 +49,7 @@ export async function runTelegram({
     text: string;
     replyTo: string;
   };
+  file?: Attachment;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
@@ -60,13 +92,14 @@ export async function runTelegram({
   }
 
   const text = filled.text.trim();
-  if (!text) {
+  if (!text && !file) {
     throw new Error("The message is empty.");
   }
 
-  if (config.parseMode === "none" && [...text].length > TELEGRAM_TEXT_LIMIT) {
+  const limit = file ? TELEGRAM_CAPTION_LIMIT : TELEGRAM_TEXT_LIMIT;
+  if (config.parseMode === "none" && [...text].length > limit) {
     throw new Error(
-      `Telegram messages can be at most ${TELEGRAM_TEXT_LIMIT} characters; this one has ${[...text].length}.`,
+      `Telegram ${file ? "captions" : "messages"} can be at most ${limit} characters; this one has ${[...text].length}.`,
     );
   }
 
@@ -75,12 +108,14 @@ export async function runTelegram({
     throw new Error("The message to reply to must be its id, a number.");
   }
 
+  const upload = file ? uploadMethod(file) : undefined;
   const sent = (await botCall({
     token,
-    method: "sendMessage",
+    method: upload?.method ?? "sendMessage",
+    file: upload && file ? { field: upload.field, attachment: file } : undefined,
     params: {
       chat_id: /^-?\d+$/.test(chatId) ? Number(chatId) : chatId,
-      text,
+      ...(file ? { caption: text || undefined } : { text }),
       ...(config.parseMode !== "none" ? { parse_mode: config.parseMode } : {}),
       ...(config.silent ? { disable_notification: true } : {}),
       // If that message is gone, send anyway rather than fail.
@@ -88,7 +123,7 @@ export async function runTelegram({
     },
     policy,
     signal,
-    what: "Sending the message",
+    what: file ? "Sending the file" : "Sending the message",
   })) as Record<string, unknown>;
 
   const chat = sent.chat as Record<string, unknown>;
@@ -103,6 +138,6 @@ export async function runTelegram({
       null,
       2,
     ),
-    meta: { chat: chatName(chat), messageId: sent.message_id },
+    meta: { chat: chatName(chat), messageId: sent.message_id, ...attachmentMeta(file) },
   };
 }

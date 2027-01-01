@@ -3,6 +3,7 @@
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
+  import AttachmentField from "#lib/components/inspector/AttachmentField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import type { EmailConfig } from "#lib/common/types";
@@ -42,6 +43,12 @@
   value={email.body}
   onchange={(value) => set({ body: value })}
 />
+<AttachmentField
+  id={inputId("email-file")}
+  label="Attachment (optional)"
+  value={email.file}
+  onchange={(file) => set({ file })}
+/>
 <CheckField
   id={inputId("email-html")}
   label="The message is HTML"
@@ -67,6 +74,6 @@
 </div>
 <p class="hint">
   Put the mail server in <code>.env</code> as <SecretName name={email.smtpSecret} />, for example
-  <code>smtps://user:password@smtp.example.com:465</code>. Up to 20 recipients, separated by commas. The node passes its
-  input on unchanged.
+  <code>smtps://user:password@smtp.example.com:465</code>. Up to 20 recipients, separated by commas. The attachment is a
+  path in the files folder, or an <code>https://</code> address. The node passes its input on unchanged.
 </p>

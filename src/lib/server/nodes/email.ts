@@ -86,6 +86,11 @@ export async function sendEmail(
       to,
       subject: request.subject.trim(),
       ...(request.html ? { html: request.body, text: htmlToText(request.body) } : { text: request.body }),
+      ...(request.file
+        ? {
+            attachments: [{ filename: request.file.name, contentType: request.file.type, content: request.file.bytes }],
+          }
+        : {}),
     });
     return { to, messageId: info.messageId };
   } catch (error) {

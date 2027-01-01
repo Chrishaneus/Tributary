@@ -99,6 +99,18 @@ describe("Email node", () => {
     expect(received[0].data).toContain("Hello team");
   });
 
+  it("attaches a file", async () => {
+    useServer();
+    await sendEmail(
+      request({ file: { name: "day.csv", type: "text/csv", kind: "file", bytes: Buffer.from("a,b") } }),
+      new AbortController().signal,
+      open,
+    );
+    expect(received[0].data).toMatch(/Content-Type: text\/csv; name=day.csv/);
+    expect(received[0].data).toMatch(/Content-Disposition: attachment; filename=day.csv/);
+    expect(received[0].data).toContain(Buffer.from("a,b").toString("base64"));
+  });
+
   it("passes its input on in a workflow", async () => {
     useServer();
     const recorded = recorder();

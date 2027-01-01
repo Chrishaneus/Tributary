@@ -22,7 +22,7 @@ const run = (
 ) =>
   runViber({
     config: { ...NODE_DEFAULTS.viber.config, ...patch },
-    filled: { receivers: "01234567890A=", text: "Hello", ...filled },
+    filled: { receivers: "01234567890A=", text: "Hello", fileUrl: "", ...filled },
     signal: signal(),
     policy: open,
   });

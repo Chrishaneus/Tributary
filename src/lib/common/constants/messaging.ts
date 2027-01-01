@@ -38,3 +38,15 @@ export const TEST_MESSAGE_KINDS = [
   "viber",
   "email",
 ] as const;
+
+/** Telegram's limit on the text under a photo or other file. */
+export const TELEGRAM_CAPTION_LIMIT = 1024;
+
+/** WhatsApp's limit on the text under a photo, video or document. */
+export const WHATSAPP_CAPTION_LIMIT = 1024;
+
+/** Viber's limit on the text under a picture. */
+export const VIBER_CAPTION_LIMIT = 768;
+
+/** A line that fills in one button of a WhatsApp template. */
+export const TEMPLATE_BUTTON = /^(url|reply):\s*(\S.*)$/i;

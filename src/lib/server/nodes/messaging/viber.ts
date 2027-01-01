@@ -4,7 +4,14 @@ import { readReply } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";
 import { viberReceivers } from "#lib/common/messaging.ts";
-import { VIBER_BROADCAST_LIMIT, VIBER_SENDER_LIMIT, VIBER_TEXT_LIMIT } from "#lib/common/constants";
+import { attachmentMeta } from "#lib/server/nodes/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/types.ts";
+import {
+  VIBER_BROADCAST_LIMIT,
+  VIBER_CAPTION_LIMIT,
+  VIBER_SENDER_LIMIT,
+  VIBER_TEXT_LIMIT,
+} from "#lib/common/constants";
 import type { ViberConfig } from "#lib/common/types";
 
 const API = "https://chatapi.viber.com/pa";
@@ -31,10 +38,42 @@ interface ViberReply {
   failed_list: unknown[];
 }
 
-/** Sends a text message to one subscriber, or broadcasts it to several (up to 300). */
+const PICTURES = ["image/jpeg", "image/png", "image/gif"];
+const MAX_VIDEO_BYTES = 26 * 1024 * 1024;
+
+/** What to send: one message, or two when Viber can't show the text with the file. */
+function viberMessages(
+  text: string,
+  url: string,
+  file: Attachment | undefined,
+): Record<string, unknown>[] {
+  if (!file) {
+    return [{ type: "text", text }];
+  }
+
+  const size = file.bytes.byteLength;
+  if (PICTURES.includes(file.type)) {
+    return [...text].length <= VIBER_CAPTION_LIMIT
+      ? [{ type: "picture", text, media: url }]
+      : [
+          { type: "picture", text: "", media: url },
+          { type: "text", text },
+        ];
+  }
+
+  const message =
+    file.type === "video/mp4" && size <= MAX_VIDEO_BYTES
+      ? { type: "video", media: url, size }
+      : { type: "file", media: url, size, file_name: file.name };
+
+  return text ? [message, { type: "text", text }] : [message];
+}
+
+/** Sends a message to one subscriber, or broadcasts it to several (up to 300). */
 export async function runViber({
   config,
   filled,
+  file,
   signal,
   policy,
 }: {
@@ -42,7 +81,11 @@ export async function runViber({
   filled: {
     receivers: string;
     text: string;
+    /** The file's public address, or nothing. */
+    fileUrl: string;
   };
+  /** The file at that address. */
+  file?: Attachment;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
@@ -59,7 +102,7 @@ export async function runViber({
   }
 
   const text = filled.text.trim();
-  if (!text) {
+  if (!text && !file) {
     throw new Error("The message is empty.");
   }
 
@@ -73,30 +116,38 @@ export async function runViber({
   }
 
   const broadcast = receivers.length > 1;
-  const response = await guardedFetch(
-    `${API}/${broadcast ? "broadcast_message" : "send_message"}`,
-    {
-      method: "POST",
-      headers: { "x-viber-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({
-        ...(broadcast ? { broadcast_list: receivers } : { receiver: receivers[0] }),
-        type: "text",
-        text,
-        sender: { name: sender },
-      }),
-      signal,
-    },
-    policy,
-  );
+  const post = async (message: Record<string, unknown>): Promise<Partial<ViberReply>> => {
+    const response = await guardedFetch(
+      `${API}/${broadcast ? "broadcast_message" : "send_message"}`,
+      {
+        method: "POST",
+        headers: { "x-viber-auth-token": token, "content-type": "application/json" },
+        body: JSON.stringify({
+          ...(broadcast ? { broadcast_list: receivers } : { receiver: receivers[0] }),
+          ...message,
+          sender: { name: sender },
+        }),
+        signal,
+      },
+      policy,
+    );
 
-  const { text: raw, data } = await readReply<ViberReply>(response);
-  if (data.status === undefined) {
-    throw new Error(`Viber answered ${response.status}: ${raw.slice(0, 200)}`);
-  }
+    const { text: raw, data } = await readReply<ViberReply>(response);
+    if (data.status === undefined) {
+      throw new Error(`Viber answered ${response.status}: ${raw.slice(0, 200)}`);
+    }
 
-  // Viber answers 200 even when it refuses; the status says what happened.
-  if (!response.ok || data.status !== 0) {
-    throw new Error(`Viber refused the message: ${reason(data.status, data.status_message ?? "no reason given")}`);
+    // Viber answers 200 even when it refuses; the status says what happened.
+    if (!response.ok || data.status !== 0) {
+      throw new Error(`Viber refused the message: ${reason(data.status, data.status_message ?? "no reason given")}`);
+    }
+
+    return data;
+  };
+
+  let data: Partial<ViberReply> = {};
+  for (const message of viberMessages(text, filled.fileUrl, file)) {
+    data = await post(message);
   }
 
   const failed = (
@@ -112,5 +163,8 @@ export async function runViber({
 
   const result = { messageToken: String(data.message_token), sent: receivers.length - failed.length, failed };
 
-  return { text: JSON.stringify(result, null, 2), meta: { sent: result.sent, failed: failed.length } };
+  return {
+    text: JSON.stringify(result, null, 2),
+    meta: { sent: result.sent, failed: failed.length, ...attachmentMeta(file) },
+  };
 }

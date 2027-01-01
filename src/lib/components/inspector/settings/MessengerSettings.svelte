@@ -4,6 +4,7 @@
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/AccountField.svelte";
+  import AttachmentField from "#lib/components/inspector/AttachmentField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PageField from "#lib/components/inspector/PageField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
@@ -64,6 +65,7 @@
     value={ms.text}
     onchange={(value) => set({ text: value })}
   />
+  <AttachmentField id={inputId("ms-file")} value={ms.file} onchange={(file) => set({ file })} />
   <div class="field">
     <Label for={inputId("ms-tag")}>After 24 hours</Label>
     <Choice
@@ -82,8 +84,9 @@
   <PlaceholderHelp />
   <p class="hint">
     A Page can message only people who wrote to it, within 24 hours of their last message. After that, a tag lets it
-    send only that kind of message; Meta refuses anything promotional, and the Human agent tag needs Meta's approval.
-    The node passes its input on.
+    send only that kind of message; Meta refuses anything promotional, and the Human agent tag needs Meta's approval. A
+    file is a path in the files folder, or an <code>https://</code> address, and arrives as a message before the text. The
+    node passes its input on.
   </p>
 {:else}
   <NumberField

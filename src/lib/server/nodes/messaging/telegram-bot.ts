@@ -1,6 +1,8 @@
 // Calls to Telegram's Bot API, shared by the Telegram node and the message trigger. Checked against its
 // documentation (Bot API 10.5) in December 2026.
 import { readReply } from "#lib/server/http-reply.ts";
+import { uploadForm } from "#lib/server/nodes/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/types.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 
 interface BotReply {
@@ -31,11 +33,20 @@ export class TelegramError extends Error {
   }
 }
 
+/** The parameters as form fields: text as it is, the rest as JSON. */
+const asFields = (params: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(params)
+      .filter(([, value]) => value !== undefined)
+      .map(([name, value]) => [name, typeof value === "string" ? value : JSON.stringify(value)]),
+  );
+
 /** Calls a Bot API method. Errors say what to fix; whoever shows them hides the token, should Telegram quote it. */
 export async function botCall({
   token,
   method,
   params,
+  file,
   policy,
   signal,
   what,
@@ -43,6 +54,11 @@ export async function botCall({
   token: string;
   method: string;
   params: Record<string, unknown>;
+  /** A file to upload, and the parameter it is. */
+  file?: {
+    field: string;
+    attachment: Attachment;
+  };
   policy: NetworkPolicy;
   signal: AbortSignal;
   what: string;
@@ -51,8 +67,8 @@ export async function botCall({
     `https://api.telegram.org/bot${token}/${method}`,
     {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(params),
+      headers: file ? {} : { "content-type": "application/json" },
+      body: file ? uploadForm(asFields(params), file.field, file.attachment) : JSON.stringify(params),
       signal,
     },
     policy,

@@ -1192,7 +1192,7 @@ it("checks Telegram node settings", () => {
   expect(messages(workflow, "bad")).toEqual([
     "error: The bot token secret name may only contain letters, digits and _.",
     "error: The chat must be its id (a number) or a public channel's @name.",
-    "error: Enter the message.",
+    "error: Enter the message, or a file to send.",
     "error: The message to reply to must be its id.",
   ]);
   expect(messages(workflow, "read")).toEqual(["error: Read between 1 and 100 messages."]);
@@ -1227,7 +1227,54 @@ it("checks WhatsApp node settings", () => {
   expect(messages(workflow, "bad")).toEqual([
     "error: Enter the phone number id: a number from the app's WhatsApp › API setup page.",
     "error: Give the recipient's number with its country code, such as +44 7700 900123.",
-    "error: Enter the message.",
+    "error: Enter the message, or a file to send.",
+  ]);
+});
+
+it("checks the files that messages send", () => {
+  const nodes = [
+    node("photo", "telegram", {
+      chatId: "42",
+      text: "",
+      file: "photos/{{input}}.jpg",
+    }),
+    node("caption", "telegram", {
+      chatId: "42",
+      text: "x".repeat(1025),
+      file: "https://example.com/a.jpg",
+    }),
+    node("outside", "telegram", {
+      chatId: "42",
+      file: "../a.jpg",
+    }),
+    node("viber", "viber", {
+      receivers: "a1",
+      file: "a.jpg",
+    }),
+    node("template", "whatsapp", {
+      phoneNumberId: "1065",
+      to: "+14155550100",
+      mode: "template",
+      template: "shipped",
+      file: "a.jpg",
+      headerText: "Hi",
+      buttons: "url: order-{{input}}\n\nSTOP",
+    }),
+  ];
+  const workflow = makeWorkflow(
+    [node("t", "trigger"), ...nodes],
+    nodes.map(({ id }) => edge("t", id)),
+  );
+
+  expect(messages(workflow, "photo")).toEqual([]);
+  expect(messages(workflow, "caption")).toEqual(["error: Telegram captions can be at most 1024 characters."]);
+  expect(messages(workflow, "outside")).toEqual(['error: Paths may not contain "..".']);
+  expect(messages(workflow, "viber")).toEqual([
+    "error: Viber fetches the file itself, so give a public https:// address.",
+  ]);
+  expect(messages(workflow, "template")).toEqual([
+    "error: A template's header is a file or a text, not both.",
+    'error: Write each button as "url: <ending>" or "reply: <payload>"; "STOP" is neither.',
   ]);
 });
 
@@ -1258,7 +1305,7 @@ it("checks Viber node settings", () => {
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "bad")).toEqual([
     "error: Viber broadcasts reach at most 300 people.",
-    "error: Enter the message.",
+    "error: Enter the message, or a file to send.",
     "error: Give the sender a name of 1 to 28 characters.",
   ]);
 });
@@ -1289,7 +1336,7 @@ it("checks Messenger node settings", () => {
   expect(messages(workflow, "bad")).toEqual([
     "error: Choose the Page to send from.",
     "error: The person's id is a number: their id for this Page.",
-    "error: Enter the message.",
+    "error: Enter the message, or a file to send.",
   ]);
   expect(messages(workflow, "list")).toEqual([
     "error: Choose the Facebook account to use (connect one under Settings).",
@@ -1338,7 +1385,7 @@ it("checks Teams node settings when it sends as an account", () => {
   expect(messages(workflow, "bad")).toEqual([
     "error: Choose the Microsoft account to use (connect one under Settings).",
     "error: The chat must be its link or its id (19:…).",
-    "error: Enter the message.",
+    "error: Enter the message, or a file to send.",
   ]);
   expect(messages(workflow, "read")).toEqual([
     "error: The channel must be its link (its ⋯ menu › Get link to channel).",

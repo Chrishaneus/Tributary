@@ -1,5 +1,6 @@
 import { readText } from "#lib/server/http-reply.ts";
-import type { ChatService } from "#lib/server/nodes/types.ts";
+import { uploadForm } from "#lib/server/nodes/attachment.ts";
+import type { Attachment, ChatService } from "#lib/server/nodes/types.ts";
 import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";
 
 interface ServiceInfo {
@@ -43,18 +44,21 @@ const SERVICES: Record<ChatService, ServiceInfo> = {
 export async function postChatMessage({
   service,
   text,
+  file,
   webhookSecret,
   signal,
   policy,
 }: {
   service: ChatService;
   text: string;
+  /** A file to post with the text; only Discord's webhooks take one. */
+  file?: Attachment;
   webhookSecret: string;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<void> {
   const info = SERVICES[service];
-  if (!text.trim()) {
+  if (!text.trim() && !file) {
     throw new Error("The message is empty.");
   }
 
@@ -67,22 +71,29 @@ export async function postChatMessage({
     throw new Error(`SECRET_${webhookSecret} must be an https:// webhook URL.`);
   }
 
+  const payload = JSON.stringify(info.payload(text));
   const response = await guardedFetch(
     url,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(info.payload(text)),
+      headers: file ? {} : { "Content-Type": "application/json" },
+      body: file ? uploadForm({ payload_json: payload }, "files[0]", file) : payload,
       signal,
     },
     policy,
   );
   if (!response.ok) {
     const reply = (await readText(response)).slice(0, 200);
-    const hint =
-      response.status === 401 || response.status === 403 || response.status === 404
-        ? " Check that the webhook URL is still active."
-        : "";
+    let hint = "";
+    if (
+      response.status === 401 ||
+      response.status === 403 ||
+      response.status === 404
+    ) {
+      hint = " Check that the webhook URL is still active.";
+    } else if (response.status === 413) {
+      hint = " The file is too large for this server.";
+    }
 
     throw new Error(`${info.name} answered ${response.status}.${hint} ${reply}`.trim());
   }

@@ -5,6 +5,7 @@
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/AccountField.svelte";
   import ChatWebhookFields from "#lib/components/inspector/ChatWebhookFields.svelte";
+  import AttachmentField from "#lib/components/inspector/AttachmentField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -103,6 +104,12 @@
       value={config.text}
       onchange={(value) => set({ text: value })}
     />
+    <AttachmentField
+      id={inputId("teams-file")}
+      label="Image (optional)"
+      value={config.file}
+      onchange={(file) => set({ file })}
+    />
     <div class="field">
       <Label for={inputId("teams-format")}>Format</Label>
       <Choice
@@ -133,7 +140,8 @@
       Channel or Chat field.
     {:else if sends}
       Posts as the signed-in person. Paste links from Teams: a channel's ⋯ menu › Get link to channel, or a message's ⋯
-      menu › Copy link. The node passes its input on.
+      menu › Copy link. An image is a path in the files folder, or an <code>https://</code> address, up to 4 MB. The node
+      passes its input on.
     {:else if config.action === "read-channel"}
       Outputs a JSON list of the newest messages. Reading channels needs an administrator's consent: connect with
       <strong>Connect with reading channel messages</strong> under Settings.

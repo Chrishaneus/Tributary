@@ -5,6 +5,7 @@
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
+  import AttachmentField from "#lib/components/inspector/AttachmentField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -51,6 +52,7 @@
     value={config.text}
     onchange={(value) => set({ text: value })}
   />
+  <AttachmentField id={inputId("tg-file")} value={config.file} onchange={(file) => set({ file })} />
   <div class="row">
     <div class="field">
       <Label for={inputId("tg-format")}>Formatting</Label>
@@ -82,8 +84,11 @@
   <PlaceholderHelp />
   <p class="hint">
     The chat is its id, such as <code>-1001234567890</code>, or a public channel's <code>@name</code>. A person must
-    have started a chat with the bot first, and the bot must be in the group, or an admin of the channel. The node
-    passes its input on. In a workflow that Telegram messages start (<strong>Messages</strong> in the side panel),
+    have started a chat with the bot first, and the bot must be in the group, or an admin of the channel. A file is a
+    path in the files folder, or an <code>https://</code> address: photos, videos and music show as such, an
+    <code>.ogg</code>
+    recording as a voice message, and the text becomes the caption. The node passes its input on. In a workflow that Telegram
+    messages start (<strong>Messages</strong> in the side panel),
     <code>{"{{message.chat}}"}</code> is the chat and <code>{"{{message.id}}"}</code> the message to reply to.
   </p>
 {:else}

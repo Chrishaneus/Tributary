@@ -5,6 +5,8 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts";
 import { GRAPH, metaPage } from "#lib/server/nodes/social";
 import type { NetworkPolicy } from "#lib/server/security";
+import { attachmentMeta, checkAttachmentSize, uploadForm } from "#lib/server/nodes/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/types.ts";
 import { MESSENGER_TEXT_LIMIT } from "#lib/common/constants";
 import type { MessengerConfig } from "#lib/common/types";
 
@@ -98,6 +100,7 @@ async function sendMessage({
   page,
   config,
   filled,
+  file,
   signal,
   policy,
 }: {
@@ -107,6 +110,7 @@ async function sendMessage({
     recipient: string;
     text: string;
   };
+  file?: Attachment;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
@@ -116,7 +120,7 @@ async function sendMessage({
   }
 
   const text = filled.text.trim();
-  if (!text) {
+  if (!text && !file) {
     throw new Error("The message is empty.");
   }
 
@@ -126,33 +130,56 @@ async function sendMessage({
     );
   }
 
-  const { data } = await accountCall({
-    token: page.accessToken,
-    url: `${GRAPH}/${page.id}/messages`,
-    init: {
-      method: "POST",
-      json: {
-        recipient: { id: recipient },
-        messaging_type: config.tag === "none" ? "RESPONSE" : "MESSAGE_TAG",
-        ...(config.tag === "none" ? {} : { tag: config.tag }),
-        message: { text },
-      },
-    },
-    policy,
-    signal,
-    what: "Sending the message",
-  }).catch(explain);
+  const envelope = {
+    recipient: { id: recipient },
+    messaging_type: config.tag === "none" ? "RESPONSE" : "MESSAGE_TAG",
+    ...(config.tag === "none" ? {} : { tag: config.tag }),
+  };
+  const send = (
+    init: Parameters<typeof accountCall>[0]["init"],
+    what: string,
+  ) =>
+    accountCall({
+      token: page.accessToken,
+      url: `${GRAPH}/${page.id}/messages`,
+      init: { method: "POST", ...init },
+      policy,
+      signal,
+      what,
+    }).then(({ data }) => data, explain);
+
+  // Messenger shows a file as a message of its own, so the text follows in another.
+  const sent: Record<string, unknown>[] = [];
+  if (file) {
+    checkAttachmentSize(file, "Messenger", file.kind === "image" ? 8 : 25);
+    const fields = {
+      recipient: JSON.stringify(envelope.recipient),
+      messaging_type: envelope.messaging_type,
+      ...(config.tag === "none" ? {} : { tag: config.tag }),
+      message: JSON.stringify({ attachment: { type: file.kind, payload: {} } }),
+    };
+
+    sent.push(await send({ upload: uploadForm(fields, "filedata", file) }, "Sending the file"));
+  }
+
+  if (text) {
+    const what = file ? "The file was sent, but sending the text" : "Sending the message";
+
+    sent.push(await send({ json: { ...envelope, message: { text } } }, what));
+  }
+
+  const last = sent[sent.length - 1];
 
   return {
     text: JSON.stringify(
       {
-        messageId: data.message_id,
-        recipient: data.recipient_id,
+        messageId: last.message_id,
+        recipient: last.recipient_id,
       },
       null,
       2,
     ),
-    meta: { page: page.name, messageId: data.message_id },
+    meta: { page: page.name, messageId: last.message_id, ...attachmentMeta(file) },
   };
 }
 
@@ -160,6 +187,7 @@ async function sendMessage({
 export async function runMessenger({
   config,
   filled,
+  file,
   signal,
   policy,
 }: {
@@ -168,6 +196,7 @@ export async function runMessenger({
     recipient: string;
     text: string;
   };
+  file?: Attachment;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
@@ -183,6 +212,7 @@ export async function runMessenger({
         page,
         config,
         filled,
+        file,
         signal,
         policy,
       });

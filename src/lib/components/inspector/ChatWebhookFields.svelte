@@ -13,9 +13,11 @@
     set: (patch: Partial<ChatWebhookConfig>) => void;
     /** How to create the webhook and what formatting works, for this service. */
     help: Snippet;
+    /** Fields of this service's own, after the message. */
+    children?: Snippet;
   }
 
-  let { nodeId, config, set, help }: Props = $props();
+  let { nodeId, config, set, help, children }: Props = $props();
 
   const inputId = (field: string) => fieldId(nodeId, field);
 </script>
@@ -29,6 +31,7 @@
   value={config.text}
   onchange={(value) => set({ text: value })}
 />
+{@render children?.()}
 <PlaceholderHelp />
 <TextField
   id={inputId("webhook")}

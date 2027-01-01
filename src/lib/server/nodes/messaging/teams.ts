@@ -7,6 +7,8 @@ import { accountFor } from "#lib/server/nodes/social";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import type { NetworkPolicy } from "#lib/server/security";
 import { teamsChannel, teamsChat, teamsMessage } from "#lib/common/messaging.ts";
+import { attachmentMeta, checkAttachmentSize } from "#lib/server/nodes/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/types.ts";
 import type { TeamsConfig } from "#lib/common/types";
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
@@ -75,6 +77,7 @@ interface TeamsRun {
   };
   account: StoredAccount;
   call: Call;
+  file?: Attachment;
 }
 
 /** A team or a channel, as Graph lists them. */
@@ -198,10 +201,41 @@ function sendUrl({
   return `${channelUrl(channel)}/messages/${target.messageId}/replies`;
 }
 
+const escapeHtml = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** A message with an image under its text. Graph takes images inside the message, and no other files. */
+function withImage(
+  text: string,
+  format: TeamsConfig["format"],
+  file: Attachment,
+) {
+  if (file.kind !== "image") {
+    throw new Error(`Teams messages can only hold images; "${file.name}" isn't one.`);
+  }
+
+  checkAttachmentSize(file, "Teams", 4);
+  const html = format === "html" ? text : escapeHtml(text).replace(/\n/g, "<br>");
+
+  return {
+    body: {
+      contentType: "html",
+      content: `${html ? `<div>${html}</div>` : ""}<img src="../hostedContents/1/$value" alt="${escapeHtml(file.name)}">`,
+    },
+    hostedContents: [
+      {
+        "@microsoft.graph.temporaryId": "1",
+        contentBytes: file.bytes.toString("base64"),
+        contentType: file.type,
+      },
+    ],
+  };
+}
+
 async function sendMessage(run: TeamsRun): Promise<TextResult> {
-  const { config, filled, account, call } = run;
+  const { filled, file, account, call, config } = run;
   const content = filled.text.trim();
-  if (!content) {
+  if (!content && !file) {
     throw new Error("The message is empty.");
   }
 
@@ -209,7 +243,7 @@ async function sendMessage(run: TeamsRun): Promise<TextResult> {
     sendUrl(run),
     {
       method: "POST",
-      json: { body: { contentType: config.format, content } },
+      json: file ? withImage(content, config.format, file) : { body: { contentType: config.format, content } },
     },
     config.action === "reply" ? "Replying" : "Sending the message",
   )) as unknown as GraphMessage;
@@ -223,7 +257,7 @@ async function sendMessage(run: TeamsRun): Promise<TextResult> {
       null,
       2,
     ),
-    meta: { account: account.name, id: sent.id },
+    meta: { account: account.name, id: sent.id, ...attachmentMeta(file) },
   };
 }
 
@@ -231,6 +265,7 @@ async function sendMessage(run: TeamsRun): Promise<TextResult> {
 export async function runTeams({
   config,
   filled,
+  file,
   signal,
   policy,
 }: {
@@ -241,6 +276,7 @@ export async function runTeams({
     chat: string;
     message: string;
   };
+  file?: Attachment;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
@@ -267,7 +303,7 @@ export async function runTeams({
       (error) => explain(error, config.action),
     );
 
-  const run: TeamsRun = { config, filled, account, call };
+  const run: TeamsRun = { config, filled, file, account, call };
   switch (config.action) {
     case "list":
       return listPlaces(run);

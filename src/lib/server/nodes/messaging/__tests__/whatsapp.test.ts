@@ -24,7 +24,7 @@ const run = (
 ) =>
   runWhatsApp({
     config: { ...NODE_DEFAULTS.whatsapp.config, phoneNumberId: "106540352242922", ...patch },
-    filled: { to: "+44 7700 900123", text: "Hello", params: "", ...filled },
+    filled: { to: "+44 7700 900123", text: "Hello", params: "", headerText: "", buttons: "", ...filled },
     signal: signal(),
     policy: open,
   });
