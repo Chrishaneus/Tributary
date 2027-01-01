@@ -2,8 +2,8 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { botCall, chatName } from "#lib/server/nodes/messaging/telegram-bot.ts";
 import { type NetworkPolicy, requireSecret } from "#lib/server/security";
-import { attachmentMeta } from "#lib/server/nodes/attachment.ts";
-import type { Attachment } from "#lib/server/nodes/types.ts";
+import { attachmentMeta } from "#lib/server/nodes/files/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import { TELEGRAM_CAPTION_LIMIT, TELEGRAM_CHAT, TELEGRAM_TEXT_LIMIT } from "#lib/common/constants";
 import type { TelegramConfig } from "#lib/common/types";
 

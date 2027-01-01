@@ -1,6 +1,6 @@
 import type { NetworkPolicy } from "#lib/server/security";
 import type { RedditConfig } from "#lib/common/types";
-import type { Attachment } from "#lib/server/nodes/types.ts";
+import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import type { StoredAccount, accountCall } from "#lib/server/accounts";
 
 export interface MetaPage {

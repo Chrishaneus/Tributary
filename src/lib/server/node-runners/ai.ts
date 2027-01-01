@@ -6,12 +6,12 @@ import { CHROMIUM_PATH } from "$app/env/private";
 import { categoryHandle } from "#lib/common/nodes";
 import { OTHER_CATEGORY } from "#lib/common/constants";
 import { askPerson } from "#lib/server/node-runners/ask-person.ts";
-import { classify } from "#lib/server/nodes/classify.ts";
+import { classify } from "#lib/server/nodes/ai/classify.ts";
 import { networkPolicy } from "#lib/server/security";
 import { nodeModel } from "#lib/server/claude/node-model.ts";
 import { runAgent } from "#lib/server/agent";
 import { runClaude } from "#lib/server/claude/client.ts";
-import { runEmbeddings } from "#lib/server/nodes/embeddings.ts";
+import { runEmbeddings } from "#lib/server/nodes/ai/embeddings.ts";
 
 /** How long an Agent waits for a person to approve one of its MCP tool calls. */
 const AGENT_APPROVAL_MINUTES = 60;

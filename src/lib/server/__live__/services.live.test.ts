@@ -5,8 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import { toolsFor } from "#lib/server/agent";
-import { runQuery } from "#lib/server/nodes/database.ts";
-import { sendEmail } from "#lib/server/nodes/email.ts";
+import { runQuery } from "#lib/server/nodes/database/database.ts";
+import { sendEmail } from "#lib/server/nodes/messaging/email.ts";
 import { runGit, type GitRequest } from "#lib/server/nodes/git";
 
 // Secrets already in the environment win over the file's.

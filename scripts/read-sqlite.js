@@ -1,11 +1,11 @@
 // Runs one query of a Database node on an SQLite file, in a process of its own (started by
-// src/lib/server/nodes/sqlite.ts). SQLite can't be interrupted from JavaScript, so a slow query is stopped by
+// src/lib/server/nodes/database/sqlite.ts). SQLite can't be interrupted from JavaScript, so a slow query is stopped by
 // ending this process; the app's server goes on meanwhile. Nothing but Node's own modules is used here.
 import { DatabaseSync } from "node:sqlite";
 import { Worker } from "node:worker_threads";
 
-/** @typedef {import("../src/lib/server/nodes/types.ts").SqliteRequest} SqliteRequest */
-/** @typedef {import("../src/lib/server/nodes/types.ts").SqliteAnswer} SqliteAnswer */
+/** @typedef {import("../src/lib/server/nodes/database/types.ts").SqliteRequest} SqliteRequest */
+/** @typedef {import("../src/lib/server/nodes/database/types.ts").SqliteAnswer} SqliteAnswer */
 
 /** How much longer than the time limit this process lives when the server isn't there to end it. */
 const GRACE_MS = 5000;

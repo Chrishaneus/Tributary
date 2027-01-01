@@ -7,8 +7,8 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { GRAPH_VERSION } from "#lib/server/accounts";
 import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";
 import { whatsappRecipient } from "#lib/common/messaging/recipients.ts";
-import { attachmentMeta, checkAttachmentSize, uploadForm } from "#lib/server/nodes/attachment.ts";
-import type { Attachment } from "#lib/server/nodes/types.ts";
+import { attachmentMeta, checkAttachmentSize, uploadForm } from "#lib/server/nodes/files/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import { TEMPLATE_BUTTON, WHATSAPP_CAPTION_LIMIT, WHATSAPP_TEXT_LIMIT } from "#lib/common/constants";
 import type { WhatsAppConfig } from "#lib/common/types";
 

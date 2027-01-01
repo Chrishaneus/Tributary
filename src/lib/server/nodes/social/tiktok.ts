@@ -3,7 +3,7 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
-import type { Attachment } from "#lib/server/nodes/types.ts";
+import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 import type { TikTokConfig } from "#lib/common/types";
 

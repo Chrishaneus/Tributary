@@ -674,7 +674,7 @@ seconds (5 by default) to finish first.
 | Translate and localize | Translates text, then checks the translation in a second pass      |
 
 Open a preset from the sidebar's **Workflows** tab. It loads a copy; save it to keep your changes. Presets are defined in
-[src/lib/server/presets.ts](src/lib/server/presets.ts).
+[src/lib/server/presets/](src/lib/server/presets/).
 
 ## Project structure
 
@@ -687,6 +687,10 @@ src/
   lib/
     common/                   Used by the browser and the server
       types/                  Node, workflow and run types (import them from "#lib/common/types")
+      messaging/              Recipients, message triggers and test messages
+      models/                 Which model and effort a node gets, and what runs cost
+      runs/                   Schedules, what a run records, and why an output was cut
+      providers/              The AI providers, their abilities and checks
       validation/             Checks a workflow before it runs (limits, setting and model checks)
       nodes/                  Everything about nodes and their connections: run order (graph.ts), branches,
                               Tidy up layout, comparing workflows, connection checks
@@ -694,34 +698,36 @@ src/
       constants/              Limits, formats, models, prices, and each node kind's defaults, title,
                               color and icon (node-catalog.ts), one file per topic
     client/                   Browser only
-      api.ts, files.ts        Calls to the API, import and export
-      api/                    Sends the requests and reads streamed replies; the replies' types
+      api/                    Calls to the API (endpoints.ts), streamed replies and the replies' types
       nodes/                  Everything about nodes on the canvas: making them, canvas actions, copy and
                               paste, placeholders that follow renames, the path a run took
       editor/                 The open workflow (open-workflow), opening and saving (documents),
-                              drafts, keyboard shortcuts, and the right-click menus (menu/, with each
-                              node kind's own items in menu/nodes/)
+                              import and export (workflow-files), drafts, keyboard shortcuts, and the
+                              right-click menus (menu/, with each node kind's own items in menu/nodes/)
       state/                  Reactive stores: run state, problems, model list, undo history
     components/
       editor/                 Editor, TopBar, Sidebar, SidePanel, menus and dialogs
       nodes/                  A node and a connection on the canvas
-      inspector/              Node settings: one component per kind in settings/, shared fields
-      run/                    Run panel, schedule, history
+      inspector/              Node settings: one component per kind in settings/, shared ones
+                              in fields/
+      run/                    Run panel and history; what starts a workflow (schedule, messages, MCP) in
+                              triggers/
       settings/               The settings page (MCP servers)
       controls/               Shared controls: labelled fields, Choice, Section, Dialog
       ui/                     shadcn-svelte components (generated; not linted or reformatted)
     server/                   Server only
-      engine/                 Runs workflows: scheduler, retries, per-item runs, templates
+      engine/                 Runs workflows: schedules, approvals, retries, per-item runs, templates
       node-runners/           Calls the code of each node kind with its settings filled in
-      nodes/                  The work each node kind does (HTTP, Git, Browser, data, conditions)
+      nodes/                  The work each node kind does, by topic: ai/, logic/, data/, files/, database/,
+                              web/, git/, cloud/, messaging/, social/
       claude/                 Anthropic SDK client, mock mode, model list, error messages
       mcp/                    MCP servers file (and the settings page's changes to it), MCP client
                               connections, and /mcp's request handling
+      http/                   Reads request bodies and other services' replies; error answers
       security/               Sign-in, network rules, secrets
       storage/                Saved workflows (JSON files) and run history (SQLite)
       presets/                One file per preset workflow
       messages/               Runs workflows for the messages that bots, numbers and Pages get
-      scheduler.ts            Cron schedules
       shutdown.ts             Closes connections and the database when the server stops
       workflow-schema.ts      Checks request bodies
     testing/                  Set-up and builders for the unit tests

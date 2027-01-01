@@ -1,6 +1,6 @@
 import type { accountCall, StoredAccount } from "#lib/server/accounts";
 import type { TeamsConfig, WhatsAppConfig } from "#lib/common/types";
-import type { Attachment } from "#lib/server/nodes/types.ts";
+import type { Attachment } from "#lib/server/nodes/files/types.ts";
 
 /** A conversation as Graph lists it. */
 export interface MessengerConversation {
@@ -91,4 +91,27 @@ export interface WhatsAppRun {
   };
   file?: Attachment;
   call: (path: string, body: string | FormData) => Promise<Record<string, unknown>>;
+}
+
+/** Chat services that take messages through a webhook URL. */
+export type ChatService = "slack" | "discord" | "teams";
+
+export interface EmailRequest {
+  to: string;
+  subject: string;
+  body: string;
+  html: boolean;
+  file?: Attachment;
+  /** Sender address; empty uses the login name from the SMTP URL. */
+  from: string;
+  /** Secret holding the SMTP URL, such as smtps://user:password@smtp.example.com:465. */
+  smtpSecret: string;
+}
+
+export interface ChatServiceInfo {
+  name: string;
+  /** The JSON body the service expects for a plain message. */
+  payload: (text: string) => unknown;
+  /** Longest message the service accepts, if it has a limit. */
+  maxLength?: number;
 }

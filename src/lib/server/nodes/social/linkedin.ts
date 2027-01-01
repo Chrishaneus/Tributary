@@ -1,7 +1,7 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall, LINKEDIN_VERSION, type StoredAccount } from "#lib/server/accounts";
-import { attachmentMeta } from "#lib/server/nodes/attachment.ts";
-import type { Attachment } from "#lib/server/nodes/types.ts";
+import { attachmentMeta } from "#lib/server/nodes/files/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
 import type { NetworkPolicy } from "#lib/server/security";
 import type { LinkedInConfig } from "#lib/common/types";

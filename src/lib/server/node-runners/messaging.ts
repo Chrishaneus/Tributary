@@ -12,11 +12,11 @@ import type {
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import type { MessageRun, MessageRunners } from "#lib/server/node-runners/types.ts";
 import { networkPolicy } from "#lib/server/security";
-import { postChatMessage } from "#lib/server/nodes/chat-webhook.ts";
+import { postChatMessage } from "#lib/server/nodes/messaging/chat-webhook.ts";
 import { runMessenger, runTeams, runTelegram, runViber, runWhatsApp } from "#lib/server/nodes/messaging";
-import { attachmentMeta, optionalAttachment } from "#lib/server/nodes/attachment.ts";
+import { attachmentMeta, optionalAttachment } from "#lib/server/nodes/files/attachment.ts";
 import { isAddress } from "#lib/common/validation/setting-checks.ts";
-import { sendEmail } from "#lib/server/nodes/email.ts";
+import { sendEmail } from "#lib/server/nodes/messaging/email.ts";
 
 /** The file a node sends along, if it has one. */
 const fileToSend = (

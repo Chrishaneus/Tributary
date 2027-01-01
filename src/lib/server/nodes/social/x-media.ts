@@ -2,8 +2,8 @@
 import type { XMediaCall, XUploadedMedia } from "#lib/server/nodes/social/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts";
 import { sleep } from "#lib/server/engine/sleep.ts";
-import { checkAttachmentSize, uploadForm } from "#lib/server/nodes/attachment.ts";
-import type { Attachment } from "#lib/server/nodes/types.ts";
+import { checkAttachmentSize, uploadForm } from "#lib/server/nodes/files/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import type { NetworkPolicy } from "#lib/server/security";
 
 const API = "https://api.x.com/2/media/upload";

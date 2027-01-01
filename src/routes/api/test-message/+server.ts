@@ -1,6 +1,6 @@
 import { json } from "@sveltejs/kit";
 import { readJson } from "#lib/server/http/request-body.ts";
-import { sendTestMessage } from "#lib/server/nodes/test-message.ts";
+import { sendTestMessage } from "#lib/server/nodes/messaging/test-message.ts";
 import { canSendTestMessage } from "#lib/common/messaging/test-message.ts";
 import { errorJson } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";

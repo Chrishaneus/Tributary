@@ -1,7 +1,7 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall, AccountCallError } from "#lib/server/accounts";
-import { attachmentMeta, checkAttachmentSize, uploadForm } from "#lib/server/nodes/attachment.ts";
-import type { Attachment } from "#lib/server/nodes/types.ts";
+import { attachmentMeta, checkAttachmentSize, uploadForm } from "#lib/server/nodes/files/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import { GRAPH, GRAPH_VIDEO, metaPage } from "#lib/server/nodes/social/meta.ts";
 import type { FacebookPageRun } from "#lib/server/nodes/social/types.ts";
 import type { NetworkPolicy } from "#lib/server/security";

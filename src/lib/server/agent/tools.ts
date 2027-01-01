@@ -1,11 +1,11 @@
 import type { ToolContext, AgentTool, GitReadProvider } from "#lib/server/agent/types.ts";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { AgentConfig } from "#lib/common/types";
-import { runBrowser } from "#lib/server/nodes/browser.ts";
+import { runBrowser } from "#lib/server/nodes/web/browser.ts";
 import { mcpAgentTools } from "#lib/server/agent/mcp-tools.ts";
 import { runGit } from "#lib/server/nodes/git";
 import { readTextUpTo } from "#lib/server/http/http-reply.ts";
-import { htmlToText } from "#lib/server/nodes/html-text.ts";
+import { htmlToText } from "#lib/server/nodes/web/html-text.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 
 /** Longer tool results are cut, so one big page doesn't fill Claude's context. */

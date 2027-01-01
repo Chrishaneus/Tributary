@@ -11,10 +11,10 @@ import type { NodeResult } from "#lib/server/engine/types.ts";
 import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
 import { askPerson } from "#lib/server/node-runners/ask-person.ts";
 import { callWorkflow } from "#lib/server/engine/call-workflow.ts";
-import { chooseBranch } from "#lib/server/nodes/switch.ts";
-import { evaluateCondition } from "#lib/server/nodes/condition.ts";
-import { mergeInputs } from "#lib/server/nodes/data.ts";
-import { runCode } from "#lib/server/nodes/code.ts";
+import { chooseBranch } from "#lib/server/nodes/logic/switch.ts";
+import { evaluateCondition } from "#lib/server/nodes/logic/condition.ts";
+import { mergeInputs } from "#lib/server/nodes/data/data.ts";
+import { runCode } from "#lib/server/nodes/logic/code.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 
 function runTriggerNode(

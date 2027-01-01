@@ -5,8 +5,8 @@ import { readReply } from "#lib/server/http/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";
 import { viberReceivers } from "#lib/common/messaging/recipients.ts";
-import { attachmentMeta } from "#lib/server/nodes/attachment.ts";
-import type { Attachment } from "#lib/server/nodes/types.ts";
+import { attachmentMeta } from "#lib/server/nodes/files/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import {
   VIBER_BROADCAST_LIMIT,
   VIBER_CAPTION_LIMIT,

@@ -13,7 +13,7 @@ vi.mock("$app/env/private", async (original) => ({
 
 const { readProviders } = await import("#lib/server/providers/store.ts");
 const { runClaude } = await import("#lib/server/claude/client.ts");
-const { runEmbeddings } = await import("#lib/server/nodes/embeddings.ts");
+const { runEmbeddings } = await import("#lib/server/nodes/ai/embeddings.ts");
 const { generateWorkflow } = await import("#lib/server/generator/generate.ts");
 
 const providers = optedIn ? (await readProviders()).providers : [];
