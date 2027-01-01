@@ -1,13 +1,11 @@
-import type { WorkflowDiff, Workflow } from "#lib/common/types";
-
-type Shape = Pick<Workflow, "name" | "description" | "nodes" | "edges">;
+import type { WorkflowDiff, Workflow, WorkflowShape } from "#lib/common/types";
 
 const edgeKey = (edge: Workflow["edges"][number]) => `${edge.source}|${edge.sourceHandle ?? ""}|${edge.target}`;
 
 /** What a change to a workflow adds, removes and changes, for showing before it's applied. Nodes match by id. */
 export function workflowDiff(
-  before: Shape,
-  after: Shape,
+  before: WorkflowShape,
+  after: WorkflowShape,
 ): WorkflowDiff {
   const old = new Map(before.nodes.map((node) => [node.id, node]));
   const next = new Map(after.nodes.map((node) => [node.id, node]));

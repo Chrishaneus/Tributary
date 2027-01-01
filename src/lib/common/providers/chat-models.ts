@@ -1,9 +1,6 @@
 import { GEMINI_MODELS, MODEL_VERSION, OPENAI_MODELS } from "#lib/common/constants";
-import type { ProviderConfig } from "#lib/common/providers/types.ts";
+import type { ProviderAddress } from "#lib/common/providers/types.ts";
 import type { ChatModelFacts } from "#lib/common/types";
-
-/** The parts of a provider that say whose models it serves. */
-type ProviderAddress = Pick<ProviderConfig, "kind" | "baseUrl">;
 
 /** Whether a provider is OpenAI's own API, and not another server that offers the same one. */
 export const isOpenAIItself = ({

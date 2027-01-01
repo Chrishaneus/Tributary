@@ -1,12 +1,18 @@
 // Checks of the models Claude, Classify and Agent nodes use, against the list of models on offer:
 // models that aren't offered (retired, mistyped, or from an imported workflow) or are being retired,
 // and settings the chosen model doesn't support.
-import type { ModelCheckOptions, ModelList, ModelOption, Workflow, WorkflowNode, Issue } from "#lib/common/types";
+import type {
+  ModelCheckOptions,
+  ModelList,
+  ModelOption,
+  Workflow,
+  WorkflowNode,
+  Issue,
+  Report,
+} from "#lib/common/types";
 import { nearestEffort, resolveModel, suggestReplacement } from "#lib/common/models.ts";
 import { hasModel } from "#lib/common/nodes/specs";
 import type { ProviderSummary } from "#lib/common/providers";
-
-type At = (severity: Issue["severity"], message: string) => void;
 
 const hasPlaceholder = (model: string) => model.includes("{{");
 
@@ -28,7 +34,7 @@ function checkChoice({
 }: {
   id: string;
   list: ModelList;
-  at: At;
+  at: Report;
   what: string;
 }) {
   const { models, source } = list;
@@ -51,7 +57,7 @@ function checkChoice({
 function checkProviderSettings(
   node: WorkflowNode,
   provider: ProviderSummary,
-  at: At,
+  at: Report,
 ) {
   const { data } = node;
   if (data.kind !== "claude" && data.kind !== "agent") {
@@ -90,7 +96,7 @@ function checkSettings({
   node: WorkflowNode;
   info: ModelOption;
   claude: boolean;
-  at: At;
+  at: Report;
 }) {
   const { data } = node;
   if (!hasModel(data)) {
@@ -177,7 +183,7 @@ export function checkModels(
       continue;
     }
 
-    const at: At = (
+    const at: Report = (
       severity,
       message,
     ) =>

@@ -3,21 +3,8 @@
 import { TEST_MESSAGE_KINDS, TEST_MESSAGE_TEXT, TEST_MESSAGE_TITLE } from "#lib/common/constants";
 import { viberReceivers } from "#lib/common/messaging.ts";
 import { messagingSpecs } from "#lib/common/nodes/specs/messaging.ts";
-import type { NodeConfigMap, Report, TestMessageKind, TestMessagePlan } from "#lib/common/types";
+import type { NodeConfigMap, Report, TestMessageKind, TestMessagePlan, TestMessageDraft } from "#lib/common/types";
 import { filled, templated } from "#lib/common/validation/setting-checks.ts";
-
-interface Draft<K extends TestMessageKind> {
-  /** The node's settings with a fixed text, since its own may use placeholders only a run fills in. */
-  config: NodeConfigMap[K];
-  /** Where it goes, for the question and the result. */
-  target: string;
-  /** The settings that say where it goes, which placeholders would leave open. */
-  places?: string[];
-  /** The name of the secret it needs, and what that holds. */
-  secret?: [name: string, holds: string];
-  /** The node is set to read or list instead of send. */
-  reads?: boolean;
-}
 
 const webhook = (
   service: string,
@@ -27,7 +14,7 @@ const webhook = (
   secret: [name, "webhook URL"] as [string, string],
 });
 
-function teamsDraft(config: NodeConfigMap["teams"]): Draft<"teams"> {
+function teamsDraft(config: NodeConfigMap["teams"]): TestMessageDraft<"teams"> {
   const test = { ...config, text: TEST_MESSAGE_TEXT, file: "", format: "text" as const };
   if (config.via === "webhook") {
     return { config: test, ...webhook("Teams", config.webhookSecret) };
@@ -56,7 +43,7 @@ const sampled = (lines: string) =>
     .map((line) => line.replace(/\{\{.*\}\}/, "test"))
     .join("\n");
 
-function whatsappDraft(config: NodeConfigMap["whatsapp"]): Draft<"whatsapp"> {
+function whatsappDraft(config: NodeConfigMap["whatsapp"]): TestMessageDraft<"whatsapp"> {
   // A template may need its header's file; a text message doesn't.
   const file = config.mode === "template" ? config.file : "";
   const template = config.mode === "template" ? ` (the template ${config.template})` : "";
@@ -76,7 +63,7 @@ function whatsappDraft(config: NodeConfigMap["whatsapp"]): Draft<"whatsapp"> {
   };
 }
 
-function viberDraft(config: NodeConfigMap["viber"]): Draft<"viber"> {
+function viberDraft(config: NodeConfigMap["viber"]): TestMessageDraft<"viber"> {
   const receivers = viberReceivers(config.receivers);
 
   return {
@@ -87,7 +74,7 @@ function viberDraft(config: NodeConfigMap["viber"]): Draft<"viber"> {
   };
 }
 
-const DRAFTS: { [K in TestMessageKind]: (config: NodeConfigMap[K]) => Draft<K> } = {
+const DRAFTS: { [K in TestMessageKind]: (config: NodeConfigMap[K]) => TestMessageDraft<K> } = {
   slack: (config) => ({ config: { ...config, text: TEST_MESSAGE_TEXT }, ...webhook("Slack", config.webhookSecret) }),
   discord: (config) => ({
     config: { ...config, text: TEST_MESSAGE_TEXT, file: "" },

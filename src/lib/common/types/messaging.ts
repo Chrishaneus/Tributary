@@ -90,3 +90,25 @@ export type TestMessagePlan<K extends TestMessageKind> =
       target: string;
     }
   | { problem: string };
+
+/** The parts of a link Teams copies ("Copy link"), such as /l/channel/<id>/<name>?groupId=<team>. */
+export type TeamsLink = {
+  kind: string;
+  id: string;
+  rest: string[];
+  params: URLSearchParams;
+};
+
+/** What a node would send as its test message, before checking that it can. */
+export interface TestMessageDraft<K extends TestMessageKind> {
+  /** The node's settings with a fixed text, since its own may use placeholders only a run fills in. */
+  config: NodeConfigMap[K];
+  /** Where it goes, for the question and the result. */
+  target: string;
+  /** The settings that say where it goes, which placeholders would leave open. */
+  places?: string[];
+  /** The name of the secret it needs, and what that holds. */
+  secret?: [name: string, holds: string];
+  /** The node is set to read or list instead of send. */
+  reads?: boolean;
+}

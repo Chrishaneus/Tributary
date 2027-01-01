@@ -1,4 +1,4 @@
-import type { TeamsChannel, TeamsMessage } from "#lib/common/types";
+import type { TeamsChannel, TeamsMessage, TeamsLink } from "#lib/common/types";
 import { TEAMS_ID, TEAMS_THREAD, WHATSAPP_USER_ID } from "#lib/common/constants";
 
 /**
@@ -34,14 +34,6 @@ export const viberReceivers = (raw: string): string[] =>
     .split(/[\n,]/)
     .map((recipient) => recipient.trim())
     .filter(Boolean);
-
-/** The parts of a link Teams copies ("Copy link"), such as /l/channel/<id>/<name>?groupId=<team>. */
-type TeamsLink = {
-  kind: string;
-  id: string;
-  rest: string[];
-  params: URLSearchParams;
-};
 
 function teamsLink(raw: string): TeamsLink | null {
   let url: URL;

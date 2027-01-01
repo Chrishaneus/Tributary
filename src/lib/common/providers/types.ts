@@ -67,3 +67,6 @@ export interface ProviderFeatures {
   /** Text embeddings, for the Embeddings node. */
   embeddings: boolean;
 }
+
+/** The parts of a provider that say whose models it serves. */
+export type ProviderAddress = Pick<ProviderConfig, "kind" | "baseUrl">;

@@ -78,3 +78,6 @@ export interface WorkflowDiff {
     removed: number;
   };
 }
+
+/** The parts of a workflow that two versions of it are compared by. */
+export type WorkflowShape = Pick<Workflow, "name" | "description" | "nodes" | "edges">;
