@@ -4,6 +4,7 @@
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/AccountField.svelte";
+  import AttachmentField from "#lib/components/inspector/AttachmentField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PageField from "#lib/components/inspector/PageField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
@@ -64,7 +65,17 @@
     value={config.link}
     onchange={(value) => set({ link: value })}
   />
-  <p class="hint">Posts publicly as the Page straight away. Outputs the new post's id and address.</p>
+  <AttachmentField
+    id={inputId("fb-file")}
+    label="Or photo or video (optional)"
+    value={config.file}
+    onchange={(file) => set({ file })}
+  />
+  <p class="hint">
+    Posts publicly as the Page straight away. A photo (up to 10 MB) or video is a path in the files folder, or an <code>
+      https://
+    </code> address. Outputs the new post's id and address.
+  </p>
 {:else}
   <div class="row">
     <TextField

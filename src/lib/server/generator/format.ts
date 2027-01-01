@@ -30,9 +30,9 @@ export const NODE_GUIDE: Record<NodeKind, string> = {
   discord: "Posts text to Discord through the webhook URL in webhookSecret. Passes its input on.",
   slack: "Posts text to Slack through the incoming webhook URL in webhookSecret. Passes its input on.",
   telegram:
-    "Sends text to chatId (a number or a public channel's @name) as the bot whose token is in tokenSecret; or reads recent messages (action updates).",
+    "Sends text to chatId (a number or a public channel's @name) as the bot whose token is in tokenSecret; or reads recent messages (action updates). file, here and in the other messaging and social nodes, is a photo or other file to send: a path in the app's files folder or an https:// address; empty for none.",
   whatsapp:
-    "Sends a WhatsApp message to a phone number with its country code: text (only within 24 hours of the person's last message) or an approved template with params, one per line.",
+    "Sends a WhatsApp message to a phone number with its country code: text (only within 24 hours of the person's last message) or an approved template with params, one per line. file as in telegram.",
   messenger:
     "Messages someone who wrote to a Facebook Page (recipient is their id for the Page), as a connected account.",
   viber: "Sends text to Viber subscribers (receivers, one id per line) as the bot in tokenSecret.",
@@ -59,12 +59,15 @@ export const NODE_GUIDE: Record<NodeKind, string> = {
   aws: "S3 (get, put, list), Lambda (invoke) or SQS (send), with the keys in the secrets named.",
   gcp: "Cloud Storage (get, put, list), Cloud Run (call url) or Pub/Sub (publish), with the service account key in keySecret.",
   azure: "Blob Storage (get, put, list), an Azure Function (call url) or Service Bus (send), with the secrets named.",
-  facebook: "Posts to a Facebook Page, or reads a post's comments, as a connected account.",
-  instagram: "Publishes a photo or reel from a public address, or reads comments, as a connected account.",
-  reddit: "Submits a post, comments, or reads a subreddit's newest posts, as a connected account.",
-  linkedin: "Posts text as the connected member or a company page.",
-  tiktok: "Posts a video from a public address, as a connected account.",
-  x: "Posts, replies to a post, or reads mentions, as a connected account.",
+  facebook:
+    "Posts to a Facebook Page (message, with link or file), or reads a post's comments, as a connected account.",
+  instagram:
+    "Publishes a photo (public https:// address in mediaUrl) or reel (address, or path in the files folder), or reads comments, as a connected account.",
+  reddit:
+    "Submits a post (kind self, link, or image with file), comments, or reads a subreddit's newest posts, as a connected account.",
+  linkedin: "Posts text, and an image in file if given, as the connected member or a company page.",
+  tiktok: "Posts a video (videoUrl: a path in the files folder or a public address), as a connected account.",
+  x: "Posts or replies to a post, with an image or video in file if given, or reads mentions, as a connected account.",
   datetime: "Outputs the current time or a date from the input, shifted and formatted.",
   csv: "Turns CSV text into a JSON list of objects (parse), or a JSON list into CSV (format).",
   aggregate: "Counts, sums, averages, or finds min, max or distinct values of a JSON list, optionally by groupBy.",

@@ -1,13 +1,39 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall } from "#lib/server/accounts";
-import { GRAPH, metaPage } from "#lib/server/nodes/social/meta.ts";
+import { attachmentMeta, checkAttachmentSize, uploadForm } from "#lib/server/nodes/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/types.ts";
+import { GRAPH, GRAPH_VIDEO, metaPage } from "#lib/server/nodes/social/meta.ts";
 import type { NetworkPolicy } from "#lib/server/security";
 import type { FacebookConfig } from "#lib/common/types";
+
+/** The request that posts a photo or video, with the message as its description. */
+function uploadRequest(
+  pageId: string,
+  message: string,
+  file: Attachment,
+) {
+  if (file.kind !== "image" && file.kind !== "video") {
+    throw new Error(`Facebook posts take a photo or a video; "${file.name}" is neither.`);
+  }
+
+  const isPhoto = file.kind === "image";
+  if (isPhoto) {
+    checkAttachmentSize(file, "Facebook", 10);
+  }
+
+  const fields: Record<string, string> = message ? { [isPhoto ? "caption" : "description"]: message } : {};
+
+  return {
+    url: isPhoto ? `${GRAPH}/${pageId}/photos` : `${GRAPH_VIDEO}/${pageId}/videos`,
+    init: { method: "POST", upload: uploadForm(fields, "source", file) },
+  };
+}
 
 /** Posts to a Facebook Page, or reads a post's comments. */
 export async function runFacebook({
   config,
   filled,
+  file,
   signal,
   policy,
 }: {
@@ -17,6 +43,7 @@ export async function runFacebook({
     link: string;
     postId: string;
   };
+  file?: Attachment;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
@@ -53,8 +80,16 @@ export async function runFacebook({
 
   const message = filled.message.trim();
   const link = filled.link.trim();
-  if (!message && !link) {
-    throw new Error("The post is empty: give it a message or a link.");
+  if (
+    !message &&
+    !link &&
+    !file
+  ) {
+    throw new Error("The post is empty: give it a message, a link or a file.");
+  }
+
+  if (link && file) {
+    throw new Error("A post has a link or a file, not both.");
   }
 
   if (link && !/^https?:\/\/\S+$/.test(link)) {
@@ -63,14 +98,19 @@ export async function runFacebook({
 
   const { data } = await accountCall({
     token: page.accessToken,
-    url: `${GRAPH}/${page.id}/feed`,
-    init: { method: "POST", form: { ...(message ? { message } : {}), ...(link ? { link } : {}) } },
+    ...(file
+      ? uploadRequest(page.id, message, file)
+      : {
+          url: `${GRAPH}/${page.id}/feed`,
+          init: { method: "POST", form: { ...(message ? { message } : {}), ...(link ? { link } : {}) } },
+        }),
     policy,
     signal,
     what: "Posting to the Page",
   });
 
-  const id = String(data.id);
+  // A photo has an id of its own, besides its post's.
+  const id = String(data.post_id ?? data.id);
 
   return {
     text: JSON.stringify(
@@ -81,6 +121,6 @@ export async function runFacebook({
       null,
       2,
     ),
-    meta: { page: page.name, id },
+    meta: { page: page.name, id, ...attachmentMeta(file) },
   };
 }

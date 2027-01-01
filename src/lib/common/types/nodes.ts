@@ -425,6 +425,8 @@ export interface XConfig {
   action: "post" | "reply" | "mentions";
   /** The post's text; placeholders work. */
   text: string;
+  /** An optional image or video: a path in the files folder, or an https:// address; placeholders work. */
+  file: string;
   /** reply: the post to reply to, by id or address; placeholders work. */
   replyTo: string;
   /** mentions: how many to read (5 to 100). */
@@ -442,6 +444,8 @@ export interface FacebookConfig {
   message: string;
   /** An optional link to share with the post; placeholders work. */
   link: string;
+  /** A photo or video to post instead of a link: a path in the files folder, or an https:// address. */
+  file: string;
   /** comments: the post's id; placeholders work. */
   postId: string;
   /** comments: how many to read. */
@@ -455,7 +459,10 @@ export interface InstagramConfig {
   /** The id of the Page the Instagram account is linked to. */
   page: string;
   action: "image" | "reel" | "comments";
-  /** The photo's or video's public https:// address, which Instagram fetches; placeholders work. */
+  /**
+   * The photo's or video's public https:// address, which Instagram fetches; a reel can also be a path in
+   * the files folder. Placeholders work.
+   */
   mediaUrl: string;
   /** Placeholders work. */
   caption: string;
@@ -472,14 +479,16 @@ export interface RedditConfig {
   action: "post" | "comment" | "new";
   /** The subreddit's name, without r/. */
   subreddit: string;
-  /** post: a text post or a link post. */
-  kind: "self" | "link";
+  /** post: a text, a link or a picture. */
+  kind: "self" | "link" | "image";
   /** Placeholders work in title, text, url and thingId. */
   title: string;
   /** A text post's or comment's text (Markdown). */
   text: string;
   /** A link post's address. */
   url: string;
+  /** A picture post's picture: a path in the files folder, or an https:// address; placeholders work. */
+  file: string;
   /** comment: the post (t3_…) or comment (t1_…) to reply to. */
   thingId: string;
   /** new: how many posts to read (1 to 100). */
@@ -495,6 +504,8 @@ export interface LinkedInConfig {
   organizationId: string;
   /** Placeholders work. */
   text: string;
+  /** An optional image: a path in the files folder, or an https:// address; placeholders work. */
+  file: string;
   /** CONNECTIONS shows a member's post only to their connections. */
   visibility: "PUBLIC" | "CONNECTIONS";
 }
@@ -503,7 +514,10 @@ export interface LinkedInConfig {
 export interface TikTokConfig {
   /** The connected account, as "tiktok:<open id>". */
   account: string;
-  /** The video's public https:// address, on a domain verified for the app; placeholders work. */
+  /**
+   * The video: a path in the files folder, or a public https:// address on a domain verified for the app.
+   * Placeholders work.
+   */
   videoUrl: string;
   /** The caption; placeholders work. */
   title: string;

@@ -256,7 +256,7 @@ export const NODE_DEFAULTS: {
   },
   facebook: {
     label: "Facebook",
-    config: { account: "", page: "", action: "post", message: "{{input}}", link: "", postId: "", limit: 25 },
+    config: { account: "", page: "", action: "post", message: "{{input}}", link: "", file: "", postId: "", limit: 25 },
   },
   instagram: {
     label: "Instagram",
@@ -272,19 +272,20 @@ export const NODE_DEFAULTS: {
       title: "",
       text: "{{input}}",
       url: "",
+      file: "",
       thingId: "",
       limit: 25,
     },
   },
   linkedin: {
     label: "LinkedIn",
-    config: { account: "", author: "person", organizationId: "", text: "{{input}}", visibility: "PUBLIC" },
+    config: { account: "", author: "person", organizationId: "", text: "{{input}}", file: "", visibility: "PUBLIC" },
   },
   tiktok: {
     label: "TikTok",
     config: { account: "", videoUrl: "", title: "{{input}}", privacy: "SELF_ONLY", disableComment: false },
   },
-  x: { label: "X", config: { account: "", action: "post", text: "{{input}}", replyTo: "", maxResults: 20 } },
+  x: { label: "X", config: { account: "", action: "post", text: "{{input}}", file: "", replyTo: "", maxResults: 20 } },
   azure: {
     label: "Azure",
     config: {

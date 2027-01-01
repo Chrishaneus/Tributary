@@ -2,7 +2,8 @@ import type { TextResult } from "#lib/server/engine/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
-import type { NetworkPolicy } from "#lib/server/security";
+import type { Attachment } from "#lib/server/nodes/types.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 import type { TikTokConfig } from "#lib/common/types";
 
 const API = "https://open.tiktokapis.com/v2/post/publish";
@@ -100,18 +101,21 @@ async function checkPrivacy(
   }
 }
 
-/** Asks TikTok to fetch and post the video; returns the post's id, to follow it by. */
+/** Asks TikTok to post the video. Returns the post's id, to follow it by, and where an uploaded video goes. */
 async function startPost({
   config,
   title,
-  videoUrl,
+  source,
   call,
 }: {
   config: TikTokConfig;
   title: string;
-  videoUrl: string;
+  source: Record<string, string | number>;
   call: Call;
-}): Promise<string> {
+}): Promise<{
+  publishId: string;
+  uploadUrl: string;
+}> {
   const init = await call(
     "video/init/",
     {
@@ -124,11 +128,41 @@ async function startPost({
         brand_content_toggle: false,
         brand_organic_toggle: false,
       },
-      source_info: { source: "PULL_FROM_URL", video_url: videoUrl },
+      source_info: source,
     },
     "Posting the video",
   );
-  return String(init.publish_id);
+  return { publishId: String(init.publish_id), uploadUrl: String(init.upload_url) };
+}
+
+/** Uploads the video in one part, which TikTok allows up to 64 MB. The address itself is the permission. */
+async function uploadVideo({
+  file,
+  uploadUrl,
+  signal,
+  policy,
+}: {
+  file: Attachment;
+  uploadUrl: string;
+  signal: AbortSignal;
+  policy: NetworkPolicy;
+}): Promise<void> {
+  const size = file.bytes.byteLength;
+  const response = await guardedFetch(
+    uploadUrl,
+    {
+      method: "PUT",
+      headers: { "content-type": file.type, "content-range": `bytes 0-${size - 1}/${size}` },
+      body: file.bytes,
+      signal,
+    },
+    policy,
+  );
+
+  await response.body?.cancel();
+  if (!response.ok) {
+    throw new Error(`Uploading the video to TikTok failed (${response.status}).`);
+  }
 }
 
 /** Waits while TikTok downloads, processes and publishes the video. */
@@ -187,10 +221,11 @@ async function waitUntilPublished({
   }
 }
 
-/** Posts a video to TikTok from a public address. */
+/** Posts a video to TikTok, from the files folder or a public address. */
 export async function runTikTok({
   config,
   filled,
+  file,
   signal,
   policy,
 }: {
@@ -199,6 +234,8 @@ export async function runTikTok({
     videoUrl: string;
     title: string;
   };
+  /** A video from the files folder; without one, TikTok fetches videoUrl. */
+  file?: Attachment;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
@@ -209,7 +246,11 @@ export async function runTikTok({
     signal,
   });
   const videoUrl = filled.videoUrl.trim();
-  if (!/^https:\/\/\S+$/.test(videoUrl)) {
+  if (file && !["video/mp4", "video/quicktime", "video/webm"].includes(file.type)) {
+    throw new Error(`TikTok takes MP4, MOV and WebM videos; "${file.name}" isn't one.`);
+  }
+
+  if (!file && !/^https:\/\/\S+$/.test(videoUrl)) {
     throw new Error("Give the video as a public https:// address; TikTok fetches it from there.");
   }
 
@@ -217,12 +258,23 @@ export async function runTikTok({
 
   await checkPrivacy(config, account.name, call);
 
-  const publishId = await startPost({
+  const size = file?.bytes.byteLength ?? 0;
+  const { publishId, uploadUrl } = await startPost({
     config,
     title: filled.title,
-    videoUrl,
+    source: file
+      ? { source: "FILE_UPLOAD", video_size: size, chunk_size: size, total_chunk_count: 1 }
+      : { source: "PULL_FROM_URL", video_url: videoUrl },
     call,
   });
+  if (file) {
+    await uploadVideo({
+      file,
+      uploadUrl,
+      signal,
+      policy,
+    });
+  }
 
   return waitUntilPublished({
     publishId,

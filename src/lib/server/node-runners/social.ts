@@ -9,8 +9,16 @@ import type {
 } from "#lib/common/types";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
+import { isAddress } from "#lib/common/validation/setting-checks.ts";
+import { optionalAttachment } from "#lib/server/nodes/attachment.ts";
 import { networkPolicy } from "#lib/server/security";
 import { runFacebook, runInstagram, runLinkedIn, runReddit, runTikTok, runX } from "#lib/server/nodes/social";
+
+/** A video from the files folder, to upload. One with an address is left to the network to fetch. */
+const localVideo = async (
+  place: string,
+  signal: AbortSignal,
+) => (isAddress(place) ? undefined : optionalAttachment(place, signal, networkPolicy()));
 
 async function runFacebookNode(
   config: FacebookConfig,
@@ -21,6 +29,7 @@ async function runFacebookNode(
   const result = await runFacebook({
     config,
     filled,
+    file: config.action === "post" ? await optionalAttachment(fill(config.file), signal, networkPolicy()) : undefined,
     signal,
     policy: networkPolicy(),
   });
@@ -37,6 +46,7 @@ async function runInstagramNode(
   const result = await runInstagram({
     config,
     filled,
+    file: config.action === "reel" ? await localVideo(filled.mediaUrl, signal) : undefined,
     signal,
     policy: networkPolicy(),
   });
@@ -59,6 +69,10 @@ async function runRedditNode(
   const result = await runReddit({
     config,
     filled,
+    file:
+      config.action === "post" && config.kind === "image"
+        ? await optionalAttachment(fill(config.file), signal, networkPolicy())
+        : undefined,
     signal,
     policy: networkPolicy(),
   });
@@ -74,6 +88,7 @@ async function runLinkedInNode(
   const result = await runLinkedIn({
     config,
     filled: { text: fill(config.text) },
+    file: await optionalAttachment(fill(config.file), signal, networkPolicy()),
     signal,
     policy: networkPolicy(),
   });
@@ -89,6 +104,7 @@ async function runTikTokNode(
   const result = await runTikTok({
     config,
     filled: { videoUrl: fill(config.videoUrl), title: fill(config.title) },
+    file: await localVideo(fill(config.videoUrl), signal),
     signal,
     policy: networkPolicy(),
   });
@@ -104,6 +120,8 @@ async function runXNode(
   const result = await runX({
     config,
     filled: { text: fill(config.text), replyTo: fill(config.replyTo) },
+    file:
+      config.action === "mentions" ? undefined : await optionalAttachment(fill(config.file), signal, networkPolicy()),
     signal,
     policy: networkPolicy(),
   });

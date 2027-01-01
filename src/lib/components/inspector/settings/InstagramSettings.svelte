@@ -79,9 +79,9 @@
 {:else}
   <TextField
     id={inputId("ig-url")}
-    label={config.action === "reel" ? "Video address" : "Photo address"}
+    label={config.action === "reel" ? "Video (path or address)" : "Photo address"}
     class="mono"
-    placeholder="https://…"
+    placeholder={config.action === "reel" ? "videos/clip.mp4" : "https://…"}
     value={config.mediaUrl}
     onchange={(value) => set({ mediaUrl: value })}
   />
@@ -93,9 +93,10 @@
     onchange={(value) => set({ caption: value })}
   />
   <p class="hint">
-    Instagram fetches the file from its address, so it must be public: a JPEG photo, or an MP4 video for a reel. The
-    post is published when Instagram has processed it, which can take minutes for a video. Outputs the post's id and
-    address. Instagram allows 100 posts a day through apps.
+    Instagram fetches the file from its address, so it must be public: a JPEG photo, or an MP4 video for a reel. A
+    reel's video can also come from the files folder, up to 50 MB. The post is published when Instagram has processed
+    it, which can take minutes for a video. Outputs the post's id and address. Instagram allows 100 posts a day through
+    apps.
   </p>
 {/if}
 <PlaceholderHelp />

@@ -85,7 +85,7 @@ describe("starting a connection", () => {
       client_id: "x-client-id",
       response_type: "code",
       redirect_uri: REDIRECT,
-      scope: "tweet.read tweet.write users.read offline.access",
+      scope: "tweet.read tweet.write users.read media offline.access",
       code_challenge_method: "S256",
     });
     expect(url.searchParams.get("code_challenge")).toMatch(/^[\w-]{43}$/);

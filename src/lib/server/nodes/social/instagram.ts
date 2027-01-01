@@ -1,6 +1,8 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall } from "#lib/server/accounts";
 import { sleep } from "#lib/server/engine/sleep.ts";
+import { attachmentMeta } from "#lib/server/nodes/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/types.ts";
 import { GRAPH, metaPage } from "#lib/server/nodes/social/meta.ts";
 import type { NetworkPolicy } from "#lib/server/security";
 import type { InstagramConfig } from "#lib/common/types";
@@ -8,10 +10,24 @@ import type { InstagramConfig } from "#lib/common/types";
 /** How often, and how long, to wait for Instagram to finish processing a post before publishing it. */
 export const PROCESSING = { intervalMs: 5000, tries: 60 };
 
+/** What a new post is made from: an address that Instagram fetches, or a video that's uploaded next. */
+function mediaFields(
+  action: InstagramConfig["action"],
+  url: string,
+  file: Attachment | undefined,
+): Record<string, string> {
+  if (action !== "reel") {
+    return { image_url: url };
+  }
+
+  return { media_type: "REELS", ...(file ? { upload_type: "resumable" } : { video_url: url }) };
+}
+
 /** Publishes a photo or a reel on an Instagram account linked to a Page, or reads a post's comments. */
 export async function runInstagram({
   config,
   filled,
+  file,
   signal,
   policy,
 }: {
@@ -21,6 +37,8 @@ export async function runInstagram({
     caption: string;
     mediaId: string;
   };
+  /** A reel's video from the files folder; without one, Instagram fetches mediaUrl. */
+  file?: Attachment;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
@@ -69,7 +87,7 @@ export async function runInstagram({
   }
 
   const mediaUrl = filled.mediaUrl.trim();
-  if (!/^https:\/\/\S+$/.test(mediaUrl)) {
+  if (!file && !/^https:\/\/\S+$/.test(mediaUrl)) {
     throw new Error("Give the photo or video as a public https:// address; Instagram fetches it from there.");
   }
 
@@ -78,15 +96,24 @@ export async function runInstagram({
     `${GRAPH}/${instagram.id}/media`,
     {
       method: "POST",
-      form:
-        config.action === "reel"
-          ? { media_type: "REELS", video_url: mediaUrl, caption }
-          : { image_url: mediaUrl, caption },
+      form: { ...mediaFields(config.action, mediaUrl, file), caption },
     },
     "Uploading to Instagram",
   );
 
   const creationId = String(container.id);
+  if (file) {
+    // The container's answer says where its video goes, which takes the token in a form of its own.
+    await call(
+      String(container.uri),
+      {
+        method: "POST",
+        headers: { authorization: `OAuth ${page.accessToken}`, offset: "0", file_size: String(file.bytes.byteLength) },
+        upload: file.bytes,
+      },
+      "Uploading the video to Instagram",
+    );
+  }
 
   // Instagram fetches and processes the file first; publishing before it's done fails.
   for (let i = 0; ; i++) {
@@ -129,6 +156,6 @@ export async function runInstagram({
       null,
       2,
     ),
-    meta: { account: `@${instagram.username}`, id },
+    meta: { account: `@${instagram.username}`, id, ...attachmentMeta(file) },
   };
 }

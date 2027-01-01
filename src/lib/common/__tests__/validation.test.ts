@@ -1000,7 +1000,7 @@ it("checks X node settings", () => {
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "bad")).toEqual([
     "error: Choose the X account to use (connect one under Settings).",
-    "error: Enter the post's text.",
+    "error: Enter the post's text, or a file.",
   ]);
   expect(messages(workflow, "long")).toEqual(["warning: Posts over 280 characters need X Premium."]);
   expect(messages(workflow, "reply")).toEqual(["error: Enter the post to reply to (its id or address)."]);
@@ -1035,7 +1035,7 @@ it("checks Facebook node settings", () => {
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "nopage")).toEqual([
     "error: Choose the Page.",
-    "error: Enter the post's message or a link.",
+    "error: Enter the post's message, a link or a file.",
   ]);
   expect(messages(workflow, "comments")).toEqual([
     "error: Enter the post's id.",
@@ -1069,7 +1069,7 @@ it("checks Instagram node settings", () => {
 
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "http")).toEqual([
-    "error: Instagram fetches the file itself, so give a public https:// address.",
+    "error: Instagram fetches photos itself, so give a public https:// address.",
   ]);
   expect(messages(workflow, "long")).toEqual([
     "error: Choose the Instagram account.",
@@ -1139,6 +1139,53 @@ it("checks LinkedIn node settings", () => {
   ]);
 });
 
+it("checks the files that posts have", () => {
+  const nodes = [
+    node("reel", "instagram", {
+      account: "meta:1",
+      page: "1",
+      action: "reel",
+      mediaUrl: "videos/clip.mp4",
+    }),
+    node("insecure", "tiktok", {
+      account: "tiktok:1",
+      videoUrl: "http://example.com/clip.mp4",
+    }),
+    node("both", "facebook", {
+      account: "meta:1",
+      page: "1",
+      link: "https://example.com",
+      file: "a.jpg",
+    }),
+    node("picture", "reddit", {
+      account: "reddit:1",
+      subreddit: "cats",
+      title: "Cat",
+      kind: "image",
+    }),
+    node("only", "x", {
+      account: "x:1",
+      text: "",
+      file: "a.jpg",
+    }),
+    node("outside", "linkedin", {
+      account: "linkedin:1",
+      file: "/etc/a.jpg",
+    }),
+  ];
+  const workflow = makeWorkflow(
+    [node("t", "trigger"), ...nodes],
+    nodes.map(({ id }) => edge("t", id)),
+  );
+
+  expect(messages(workflow, "reel")).toEqual([]);
+  expect(messages(workflow, "insecure")).toEqual(["error: The video's address must start with https://."]);
+  expect(messages(workflow, "both")).toEqual(["error: A post has a link or a file, not both."]);
+  expect(messages(workflow, "picture")).toEqual(["error: Enter the picture's path or address."]);
+  expect(messages(workflow, "only")).toEqual([]);
+  expect(messages(workflow, "outside")).toEqual(["error: Use a path inside the files folder, not an absolute path."]);
+});
+
 it("checks TikTok node settings", () => {
   const workflow = makeWorkflow(
     [
@@ -1158,7 +1205,7 @@ it("checks TikTok node settings", () => {
 
   expect(messages(workflow, "ok")).toEqual([]);
   expect(messages(workflow, "public")).toEqual([
-    "error: TikTok fetches the video itself, so give a public https:// address.",
+    "error: Give the file as a path in the files folder, or an https:// address.",
     'warning: Until TikTok has reviewed the app, only "Only me" works; other choices are refused.',
   ]);
 });

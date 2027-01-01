@@ -31,9 +31,9 @@
 />
 <TextField
   id={inputId("tt-url")}
-  label="Video address"
+  label="Video (path or address)"
   class="mono"
-  placeholder="https://…/video.mp4"
+  placeholder="videos/clip.mp4"
   value={config.videoUrl}
   onchange={(value) => set({ videoUrl: value })}
 />
@@ -67,6 +67,7 @@
 <PlaceholderHelp />
 <p class="hint">
   Until TikTok has reviewed the app, videos can only be posted as <strong>Only me</strong>, and the account must be
-  private. TikTok fetches the video from its address, which must be on a domain verified in the TikTok app's settings.
-  The node waits up to 5 minutes for the video to be published, and outputs its publish id and status.
+  private. A video is a path in the files folder, up to 50 MB, or an address that TikTok fetches it from, which must be
+  on a domain verified in the TikTok app's settings. The node waits up to 5 minutes for the video to be published, and
+  outputs its publish id and status.
 </p>

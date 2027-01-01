@@ -1,5 +1,8 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall } from "#lib/server/accounts";
+import { attachmentMeta } from "#lib/server/nodes/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/types.ts";
+import { uploadToX } from "#lib/server/nodes/social/x-media.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
 import type { NetworkPolicy } from "#lib/server/security";
 import type { XConfig } from "#lib/common/types";
@@ -10,6 +13,7 @@ const API = "https://api.x.com/2";
 export async function runX({
   config,
   filled,
+  file,
   signal,
   policy,
 }: {
@@ -18,6 +22,7 @@ export async function runX({
     text: string;
     replyTo: string;
   };
+  file?: Attachment;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
@@ -69,7 +74,7 @@ export async function runX({
   }
 
   const text = filled.text.trim();
-  if (!text) {
+  if (!text && !file) {
     throw new Error("The post is empty.");
   }
 
@@ -78,12 +83,24 @@ export async function runX({
     throw new Error("Give the post to reply to as its id or its address (https://x.com/…/status/123…).");
   }
 
+  const mediaId = file
+    ? await uploadToX({
+        file,
+        token,
+        signal,
+        policy,
+      })
+    : undefined;
   const { data } = await accountCall({
     token,
     url: `${API}/tweets`,
     init: {
       method: "POST",
-      json: { text, ...(config.action === "reply" ? { reply: { in_reply_to_tweet_id: replyTo } } : {}) },
+      json: {
+        ...(text ? { text } : {}),
+        ...(mediaId ? { media: { media_ids: [mediaId] } } : {}),
+        ...(config.action === "reply" ? { reply: { in_reply_to_tweet_id: replyTo } } : {}),
+      },
     },
     policy,
     signal,
@@ -101,6 +118,6 @@ export async function runX({
       null,
       2,
     ),
-    meta: { account: account.name, id },
+    meta: { account: account.name, id, ...attachmentMeta(file) },
   };
 }

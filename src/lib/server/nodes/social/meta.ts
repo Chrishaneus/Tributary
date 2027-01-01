@@ -4,6 +4,8 @@ import type { MetaPage } from "#lib/server/nodes/social/types.ts";
 import { GRAPH_VERSION, getAccount } from "#lib/server/accounts";
 
 export const GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
+/** Where videos are uploaded. */
+export const GRAPH_VIDEO = `https://graph-video.facebook.com/${GRAPH_VERSION}`;
 
 /** The connected Meta account's Page, with its token. Throws saying what to fix. */
 export async function metaPage(

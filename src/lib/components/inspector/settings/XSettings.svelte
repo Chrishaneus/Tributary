@@ -4,6 +4,7 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/AccountField.svelte";
+  import AttachmentField from "#lib/components/inspector/AttachmentField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -64,9 +65,16 @@
     value={x.text}
     onchange={(value) => set({ text: value })}
   />
+  <AttachmentField
+    id={inputId("x-file")}
+    label="Image or video (optional)"
+    value={x.file}
+    onchange={(file) => set({ file })}
+  />
   <PlaceholderHelp />
   <p class="hint">
-    Posts publicly as the account straight away; put an <strong>Ask a person</strong> step before this node to check each
-    one. Outputs the new post's id and address.
+    Posts publicly as the account straight away; put an <strong>Ask a person</strong> step before this node to check
+    each one. An image (up to 5 MB) or MP4 video is a path in the files folder, or an <code>https://</code> address; an account
+    connected before this was possible needs reconnecting under Settings. Outputs the new post's id and address.
   </p>
 {/if}

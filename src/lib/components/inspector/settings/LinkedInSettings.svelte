@@ -3,6 +3,7 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/AccountField.svelte";
+  import AttachmentField from "#lib/components/inspector/AttachmentField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -78,5 +79,14 @@
   value={config.text}
   onchange={(value) => set({ text: value })}
 />
+<AttachmentField
+  id={inputId("li-file")}
+  label="Image (optional)"
+  value={config.file}
+  onchange={(file) => set({ file })}
+/>
 <PlaceholderHelp />
-<p class="hint">Posts straight away. Outputs the new post's id and address.</p>
+<p class="hint">
+  Posts straight away. An image is a JPEG, PNG or GIF: a path in the files folder, or an <code>https://</code> address. Outputs
+  the new post's id and address.
+</p>

@@ -122,7 +122,7 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
     name: "X",
     authorizeUrl: "https://x.com/i/oauth2/authorize",
     tokenUrl: "https://api.x.com/2/oauth2/token",
-    scopes: ["tweet.read", "tweet.write", "users.read", "offline.access"],
+    scopes: ["tweet.read", "tweet.write", "users.read", "media", "offline.access"],
     scopeSeparator: " ",
     clientIdParam: "client_id",
     clientAuth: "basic",

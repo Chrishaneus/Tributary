@@ -29,7 +29,13 @@ export function checkAttachment(
   value: string,
   at: Report,
 ): void {
-  if (!isAddress(value)) {
+  if (isAddress(value)) {
+    return;
+  }
+
+  if (/^\w+:\/\//.test(value.trim())) {
+    at("error", "Give the file as a path in the files folder, or an https:// address.");
+  } else {
     checkFolderPath(value, at);
   }
 }

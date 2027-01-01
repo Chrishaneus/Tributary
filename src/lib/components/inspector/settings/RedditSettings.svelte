@@ -4,6 +4,7 @@
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/AccountField.svelte";
+  import AttachmentField from "#lib/components/inspector/AttachmentField.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -61,6 +62,7 @@
       options={[
         { value: "self", label: "Text post" },
         { value: "link", label: "Link post" },
+        { value: "image", label: "Picture post" },
       ]}
       onchange={(value) => set({ kind: value })}
     />
@@ -79,6 +81,17 @@
       value={config.url}
       onchange={(value) => set({ url: value })}
     />
+  {:else if config.kind === "image"}
+    <AttachmentField
+      id={inputId("reddit-file")}
+      label="Picture"
+      value={config.file}
+      onchange={(file) => set({ file })}
+    />
+    <p class="hint">
+      A picture is a path in the files folder, or an <code>https://</code> address. Reddit makes the post a little later,
+      so the output has no id for it.
+    </p>
   {/if}
 {/if}
 {#if config.action === "comment"}

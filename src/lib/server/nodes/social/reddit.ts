@@ -1,7 +1,9 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall, type StoredAccount } from "#lib/server/accounts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
-import type { NetworkPolicy } from "#lib/server/security";
+import { attachmentMeta, checkAttachmentSize, uploadForm } from "#lib/server/nodes/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/types.ts";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 import type { RedditConfig } from "#lib/common/types";
 
 const API = "https://oauth.reddit.com";
@@ -30,6 +32,8 @@ interface RedditRun {
     url: string;
     thingId: string;
   };
+  /** A picture post's picture. */
+  file?: Attachment;
   account: StoredAccount;
   token: string;
   headers: Record<string, string>;
@@ -123,9 +127,59 @@ async function comment({
   };
 }
 
+/**
+ * Uploads a picture for a post; returns its address. Reddit doesn't document this: it gives out a form for
+ * its storage, which takes the file. It works as in PRAW 8, the usual Python library for Reddit.
+ */
+async function uploadPicture({
+  file,
+  token,
+  headers,
+  signal,
+  policy,
+}: Pick<RedditRun, "token" | "headers" | "signal" | "policy"> & { file: Attachment }): Promise<string> {
+  checkAttachmentSize(file, "Reddit", 20);
+
+  const { data } = await accountCall({
+    token,
+    url: `${API}/api/media/asset.json`,
+    init: { method: "POST", headers, form: { filepath: file.name, mimetype: file.type } },
+    policy,
+    signal,
+    what: "Starting the picture's upload",
+  });
+  const lease = data.args as {
+    action: string;
+    fields: {
+      name: string;
+      value: string;
+    }[];
+  };
+  const fields = Object.fromEntries(lease.fields.map(({ name, value }) => [name, value]));
+  const storage = `https:${lease.action}`;
+  const response = await guardedFetch(
+    storage,
+    {
+      method: "POST",
+      headers: {},
+      body: uploadForm(fields, "file", file),
+      signal,
+    },
+    policy,
+  );
+
+  await response.body?.cancel();
+  if (!response.ok) {
+    throw new Error(`Uploading the picture to Reddit failed (${response.status}).`);
+  }
+
+  return `${storage}/${fields.key}`;
+}
+
 async function submitPost({
   config,
   filled,
+  file,
   account,
   token,
   headers,
@@ -142,6 +196,24 @@ async function submitPost({
     throw new Error("A link post needs an http(s) address.");
   }
 
+  if (config.kind === "image" && file?.kind !== "image") {
+    throw new Error(file ? `"${file.name}" isn't a picture.` : "Give the picture to post.");
+  }
+
+  const contents: Record<string, string> =
+    config.kind === "self"
+      ? { text: filled.text }
+      : {
+          url: file
+            ? await uploadPicture({
+                file,
+                token,
+                headers,
+                signal,
+                policy,
+              })
+            : filled.url.trim(),
+        };
   const { data } = await accountCall({
     token,
     url: `${API}/api/submit`,
@@ -152,7 +224,7 @@ async function submitPost({
         sr: subreddit,
         kind: config.kind,
         title,
-        ...(config.kind === "link" ? { url: filled.url.trim() } : { text: filled.text }),
+        ...contents,
         api_type: "json",
       },
     },
@@ -168,12 +240,13 @@ async function submitPost({
     text: JSON.stringify(
       {
         id: made.name ?? null,
-        url: made.url ?? null,
+        // A picture's post is made a little later: Reddit gives no id, only the account's page with its posts.
+        url: made.url ?? made.user_submitted_page ?? null,
       },
       null,
       2,
     ),
-    meta: { account: account.name, subreddit, id: made.name },
+    meta: { account: account.name, subreddit, id: made.name, ...attachmentMeta(file) },
   };
 }
 
@@ -181,6 +254,7 @@ async function submitPost({
 export async function runReddit({
   config,
   filled,
+  file,
   signal,
   policy,
 }: {
@@ -191,6 +265,7 @@ export async function runReddit({
     url: string;
     thingId: string;
   };
+  file?: Attachment;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
@@ -201,7 +276,7 @@ export async function runReddit({
     signal,
   });
   const headers = { "user-agent": redditAgent(account.name) };
-  const run: RedditRun = { config, filled, account, token, headers, signal, policy };
+  const run: RedditRun = { config, filled, file, account, token, headers, signal, policy };
   switch (config.action) {
     case "new":
       return readNewest(run);

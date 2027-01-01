@@ -18,7 +18,14 @@ import type {
   Report,
 } from "#lib/common/types";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
-import { wholeNumberInRange, required, templated, tooLong } from "#lib/common/validation/setting-checks.ts";
+import {
+  checkAttachment,
+  filled,
+  wholeNumberInRange,
+  required,
+  templated,
+  tooLong,
+} from "#lib/common/validation/setting-checks.ts";
 
 function checkFacebook(
   config: FacebookConfig,
@@ -32,10 +39,18 @@ function checkFacebook(
 
   if (
     config.action === "post" &&
-    !config.message.trim() &&
-    !config.link.trim()
+    !filled(config.message) &&
+    !filled(config.link) &&
+    !filled(config.file)
   ) {
-    at("error", "Enter the post's message or a link.");
+    at("error", "Enter the post's message, a link or a file.");
+  }
+
+  if (config.action === "post") {
+    checkAttachment(config.file, at);
+    if (filled(config.link) && filled(config.file)) {
+      at("error", "A post has a link or a file, not both.");
+    }
   }
 
   if (config.action === "comments") {
@@ -44,6 +59,18 @@ function checkFacebook(
       at("error", "Read between 1 and 100 comments.");
     }
   }
+}
+
+/** Checks a video that's uploaded from the files folder, or fetched by the network from its address. */
+function checkVideo(
+  value: string,
+  at: Report,
+): void {
+  if (/^http:/i.test(value)) {
+    at("error", "The video's address must start with https://.");
+  }
+
+  checkAttachment(value, at);
 }
 
 function checkInstagram(
@@ -59,9 +86,14 @@ function checkInstagram(
   if (config.action !== "comments") {
     const url = config.mediaUrl.trim();
     if (!url) {
-      at("error", `Enter the ${config.action === "reel" ? "video" : "photo"}'s public address.`);
+      at(
+        "error",
+        config.action === "reel" ? "Enter the video's address or path." : "Enter the photo's public address.",
+      );
+    } else if (config.action === "reel") {
+      checkVideo(url, at);
     } else if (!templated(url) && !/^https:\/\/\S+$/.test(url)) {
-      at("error", "Instagram fetches the file itself, so give a public https:// address.");
+      at("error", "Instagram fetches photos itself, so give a public https:// address.");
     }
 
     if ([...config.caption].length > INSTAGRAM_CAPTION_LIMIT) {
@@ -98,6 +130,11 @@ function checkReddit(
     if (config.kind === "link" && !config.url.trim()) {
       at("error", "Enter the link's address.");
     }
+
+    if (config.kind === "image") {
+      required(config.file, "Enter the picture's path or address.", at);
+      checkAttachment(config.file, at);
+    }
   }
 
   if (config.action === "comment") {
@@ -118,6 +155,7 @@ function checkLinkedIn(
     at("error", "Choose the LinkedIn account to use (connect one under Settings).");
   }
 
+  checkAttachment(config.file, at);
   if (!config.text.trim()) {
     at("error", "Enter the post's text.");
   } else if (tooLong(config.text, LINKEDIN_POST_LIMIT)) {
@@ -145,10 +183,10 @@ function checkTikTok(
 
   const url = config.videoUrl.trim();
   if (!url) {
-    at("error", "Enter the video's public address.");
-  } else if (!templated(url) && !/^https:\/\/\S+$/.test(url)) {
-    at("error", "TikTok fetches the video itself, so give a public https:// address.");
+    at("error", "Enter the video's path or address.");
   }
+
+  checkVideo(url, at);
 
   if (tooLong(config.title, TIKTOK_CAPTION_LIMIT)) {
     at("error", `Captions can be at most ${TIKTOK_CAPTION_LIMIT} characters.`);
@@ -168,8 +206,9 @@ function checkX(
   }
 
   if (config.action !== "mentions") {
-    if (!config.text.trim()) {
-      at("error", "Enter the post's text.");
+    checkAttachment(config.file, at);
+    if (!filled(config.text) && !filled(config.file)) {
+      at("error", "Enter the post's text, or a file.");
     } else if (tooLong(config.text, X_POST_LIMIT)) {
       at("warning", `Posts over ${X_POST_LIMIT} characters need X Premium.`);
     }
@@ -186,7 +225,7 @@ function checkX(
 
 export const socialSpecs: SpecsOf<"facebook" | "instagram" | "x" | "reddit" | "linkedin" | "tiktok"> = {
   facebook: {
-    templated: ["message", "link", "postId"],
+    templated: ["message", "link", "file", "postId"],
     choices: { action: ["post", "comments"] },
     check: checkFacebook,
   },
@@ -196,17 +235,17 @@ export const socialSpecs: SpecsOf<"facebook" | "instagram" | "x" | "reddit" | "l
     check: checkInstagram,
   },
   x: {
-    templated: ["text", "replyTo"],
+    templated: ["text", "file", "replyTo"],
     choices: { action: ["post", "reply", "mentions"] },
     check: checkX,
   },
   reddit: {
-    templated: ["title", "text", "url", "thingId"],
-    choices: { action: ["post", "comment", "new"], kind: ["self", "link"] },
+    templated: ["title", "text", "url", "file", "thingId"],
+    choices: { action: ["post", "comment", "new"], kind: ["self", "link", "image"] },
     check: checkReddit,
   },
   linkedin: {
-    templated: ["text"],
+    templated: ["text", "file"],
     choices: { author: ["person", "organization"], visibility: ["PUBLIC", "CONNECTIONS"] },
     check: checkLinkedIn,
   },
