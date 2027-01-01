@@ -43,6 +43,11 @@ export const TEST_MESSAGE_KINDS = [
   "email",
 ] as const;
 
+/** What a test message says, in place of the node's own text. */
+export const TEST_MESSAGE_TITLE = "Test message from Tributary";
+
+export const TEST_MESSAGE_TEXT = `${TEST_MESSAGE_TITLE}. If you can read this, the node's settings work.`;
+
 /** The services whose messages can start a workflow. */
 export const MESSAGE_SERVICES = ["telegram", "whatsapp", "messenger", "viber"] as const;
 

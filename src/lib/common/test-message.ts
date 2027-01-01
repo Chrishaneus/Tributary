@@ -1,13 +1,10 @@
 // "Send a test message…" on messaging nodes, for the editor, which asks first, and the server, which sends:
 // what would be sent and where, or why it can't be yet.
-import { TEST_MESSAGE_KINDS } from "#lib/common/constants";
+import { TEST_MESSAGE_KINDS, TEST_MESSAGE_TEXT, TEST_MESSAGE_TITLE } from "#lib/common/constants";
 import { viberReceivers } from "#lib/common/messaging.ts";
 import { messagingSpecs } from "#lib/common/nodes/specs/messaging.ts";
 import type { NodeConfigMap, Report, TestMessageKind, TestMessagePlan } from "#lib/common/types";
 import { filled, templated } from "#lib/common/validation/setting-checks.ts";
-
-const TITLE = "Test message from Tributary";
-const TEXT = `${TITLE}. If you can read this, the node's settings work.`;
 
 interface Draft<K extends TestMessageKind> {
   /** The node's settings with a fixed text, since its own may use placeholders only a run fills in. */
@@ -31,7 +28,7 @@ const webhook = (
 });
 
 function teamsDraft(config: NodeConfigMap["teams"]): Draft<"teams"> {
-  const test = { ...config, text: TEXT, file: "", format: "text" as const };
+  const test = { ...config, text: TEST_MESSAGE_TEXT, file: "", format: "text" as const };
   if (config.via === "webhook") {
     return { config: test, ...webhook("Teams", config.webhookSecret) };
   }
@@ -67,7 +64,7 @@ function whatsappDraft(config: NodeConfigMap["whatsapp"]): Draft<"whatsapp"> {
   return {
     config: {
       ...config,
-      text: TEXT,
+      text: TEST_MESSAGE_TEXT,
       file,
       params: sampled(config.params),
       headerText: sampled(config.headerText),
@@ -83,7 +80,7 @@ function viberDraft(config: NodeConfigMap["viber"]): Draft<"viber"> {
   const receivers = viberReceivers(config.receivers);
 
   return {
-    config: { ...config, text: TEXT, file: "" },
+    config: { ...config, text: TEST_MESSAGE_TEXT, file: "" },
     target: receivers.length === 1 ? `${receivers[0]} on Viber` : `${receivers.length} people on Viber`,
     places: [config.receivers],
     secret: [config.tokenSecret, "bot token"],
@@ -91,12 +88,15 @@ function viberDraft(config: NodeConfigMap["viber"]): Draft<"viber"> {
 }
 
 const DRAFTS: { [K in TestMessageKind]: (config: NodeConfigMap[K]) => Draft<K> } = {
-  slack: (config) => ({ config: { ...config, text: TEXT }, ...webhook("Slack", config.webhookSecret) }),
-  discord: (config) => ({ config: { ...config, text: TEXT, file: "" }, ...webhook("Discord", config.webhookSecret) }),
+  slack: (config) => ({ config: { ...config, text: TEST_MESSAGE_TEXT }, ...webhook("Slack", config.webhookSecret) }),
+  discord: (config) => ({
+    config: { ...config, text: TEST_MESSAGE_TEXT, file: "" },
+    ...webhook("Discord", config.webhookSecret),
+  }),
   teams: teamsDraft,
   telegram: (config) => ({
     // As plain text: the formats give a meaning to some of its punctuation.
-    config: { ...config, text: TEXT, file: "", parseMode: "none", replyTo: "" },
+    config: { ...config, text: TEST_MESSAGE_TEXT, file: "", parseMode: "none", replyTo: "" },
     target: `the Telegram chat ${config.chatId}`,
     places: [config.chatId],
     secret: [config.tokenSecret, "bot token"],
@@ -104,14 +104,14 @@ const DRAFTS: { [K in TestMessageKind]: (config: NodeConfigMap[K]) => Draft<K> }
   }),
   whatsapp: whatsappDraft,
   messenger: (config) => ({
-    config: { ...config, text: TEXT, file: "" },
+    config: { ...config, text: TEST_MESSAGE_TEXT, file: "" },
     target: `${config.recipient} on Messenger`,
     places: [config.recipient],
     reads: config.action !== "send",
   }),
   viber: viberDraft,
   email: (config) => ({
-    config: { ...config, subject: TITLE, body: TEXT, file: "", html: false },
+    config: { ...config, subject: TEST_MESSAGE_TITLE, body: TEST_MESSAGE_TEXT, file: "", html: false },
     target: config.to,
     places: [config.to, config.from],
     secret: [config.smtpSecret, "SMTP URL"],

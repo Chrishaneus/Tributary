@@ -160,3 +160,6 @@ export const GEMINI_MODELS: Record<string, ChatModelFacts> = {
   "gemini-3-pro-preview": { efforts: ["low", "high"] },
   "gemini-2.5-flash-lite": { efforts: [], price: { input: 0.1, output: 0.4, cacheRead: 0.01 } },
 };
+
+/** What ends the name of a fixed version: a date on OpenAI's models, three digits on Gemini's. */
+export const MODEL_VERSION = /-(\d{4}-\d{2}-\d{2}|\d{3})$/;
