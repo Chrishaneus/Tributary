@@ -1,8 +1,8 @@
 <script lang="ts">
   import SecretName from "#lib/components/controls/SecretName.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
-  import AccountField from "#lib/components/inspector/AccountField.svelte";
-  import PageField from "#lib/components/inspector/PageField.svelte";
+  import AccountField from "#lib/components/inspector/fields/AccountField.svelte";
+  import PageField from "#lib/components/inspector/fields/PageField.svelte";
   import type { MessageTrigger } from "#lib/common/types";
 
   /** What a message trigger needs to get its service's messages. */

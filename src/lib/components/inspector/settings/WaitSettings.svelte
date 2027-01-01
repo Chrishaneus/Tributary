@@ -2,7 +2,7 @@
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import { MAX_WAIT_SECONDS } from "#lib/common/constants";
   import type { WaitConfig } from "#lib/common/types";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
 
   /** Settings fields of Wait nodes. */
   let {

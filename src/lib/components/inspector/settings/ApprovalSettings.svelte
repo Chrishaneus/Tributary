@@ -1,7 +1,7 @@
 <script lang="ts">
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import NumberField from "#lib/components/controls/NumberField.svelte";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import type { ApprovalConfig } from "#lib/common/types";
   import { MAX_APPROVAL_MINUTES } from "#lib/common/constants";

@@ -40,7 +40,7 @@
     RunSession,
   } from "#lib/client/state";
   import { modelOptions } from "#lib/client/editor/menu/nodes/shared.ts";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
   import CanvasMenu from "#lib/components/editor/CanvasMenu.svelte";
   import { shortcutHandler } from "#lib/client/editor/keyboard.ts";

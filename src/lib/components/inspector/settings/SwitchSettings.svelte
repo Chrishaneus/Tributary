@@ -1,8 +1,8 @@
 <script lang="ts">
   import TextField from "#lib/components/controls/TextField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import CheckField from "#lib/components/inspector/CheckField.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
+  import { fieldId, inputValue as value } from "#lib/components/inspector/fields/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { SwitchConfig } from "#lib/common/types";

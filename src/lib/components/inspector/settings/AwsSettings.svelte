@@ -2,8 +2,8 @@
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import EncodingField from "#lib/components/inspector/EncodingField.svelte";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
+  import EncodingField from "#lib/components/inspector/fields/EncodingField.svelte";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { AwsConfig } from "#lib/common/types";

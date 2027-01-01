@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ChatWebhookFields from "#lib/components/inspector/ChatWebhookFields.svelte";
+  import ChatWebhookFields from "#lib/components/inspector/fields/ChatWebhookFields.svelte";
   import type { SlackConfig } from "#lib/common/types";
 
   /** Settings fields of Slack message nodes. */

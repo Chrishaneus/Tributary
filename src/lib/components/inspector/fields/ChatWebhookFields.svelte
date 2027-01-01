@@ -3,7 +3,7 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import type { Snippet } from "svelte";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import type { ChatWebhookConfig } from "#lib/common/types";
 

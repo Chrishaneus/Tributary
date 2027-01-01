@@ -5,7 +5,7 @@
   import { api } from "#lib/client/api/endpoints.ts";
   import { loadProviders, providers } from "#lib/client/state";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { EmbeddingsConfig } from "#lib/common/types";

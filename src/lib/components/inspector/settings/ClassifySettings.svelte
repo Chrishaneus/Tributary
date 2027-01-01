@@ -1,15 +1,15 @@
 <script lang="ts">
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import ModelField from "#lib/components/inspector/ModelField.svelte";
+  import ModelField from "#lib/components/inspector/fields/ModelField.svelte";
   import { effectiveModel, modelInfo, providerOf } from "#lib/client/state";
-  import ProviderField from "#lib/components/inspector/ProviderField.svelte";
+  import ProviderField from "#lib/components/inspector/fields/ProviderField.svelte";
   import { effortOptions, offersEffort } from "#lib/common/models/model-options.ts";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
   import type { ClassifyConfig } from "#lib/common/types";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields.ts";
+  import { fieldId, inputValue as value } from "#lib/components/inspector/fields/fields.ts";
 
   /** Settings fields of Classify nodes. */
   let {

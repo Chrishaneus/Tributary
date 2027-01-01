@@ -1,7 +1,7 @@
 <script lang="ts">
-  import AttachmentField from "#lib/components/inspector/AttachmentField.svelte";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
-  import ChatWebhookFields from "#lib/components/inspector/ChatWebhookFields.svelte";
+  import AttachmentField from "#lib/components/inspector/fields/AttachmentField.svelte";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
+  import ChatWebhookFields from "#lib/components/inspector/fields/ChatWebhookFields.svelte";
   import type { DiscordConfig } from "#lib/common/types";
 
   /** Settings fields of Discord message nodes. */

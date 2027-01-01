@@ -5,9 +5,9 @@
   import { api } from "#lib/client/api/endpoints.ts";
   import type { GenerateResult, ReviewNote, Workflow } from "#lib/common/types";
   import { providerOf } from "#lib/client/state";
-  import CheckField from "#lib/components/inspector/CheckField.svelte";
-  import ModelField from "#lib/components/inspector/ModelField.svelte";
-  import ProviderField from "#lib/components/inspector/ProviderField.svelte";
+  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
+  import ModelField from "#lib/components/inspector/fields/ModelField.svelte";
+  import ProviderField from "#lib/components/inspector/fields/ProviderField.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import type { GeneratorMode } from "#lib/client/editor/types.ts";
   import { changesSomething, workflowDiff } from "#lib/common/nodes";

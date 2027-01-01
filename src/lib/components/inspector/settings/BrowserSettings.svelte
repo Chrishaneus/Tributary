@@ -4,7 +4,7 @@
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { BrowserConfig } from "#lib/common/types";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
 
   /** Settings fields of Browser nodes. */
   let {

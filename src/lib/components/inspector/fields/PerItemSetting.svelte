@@ -1,6 +1,6 @@
 <script lang="ts">
-  import CheckField from "#lib/components/inspector/CheckField.svelte";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
+  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
 
   let {
     nodeId,

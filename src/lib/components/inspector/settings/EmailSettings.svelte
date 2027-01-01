@@ -2,9 +2,9 @@
   import SecretName from "#lib/components/controls/SecretName.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import CheckField from "#lib/components/inspector/CheckField.svelte";
-  import AttachmentField from "#lib/components/inspector/AttachmentField.svelte";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
+  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
+  import AttachmentField from "#lib/components/inspector/fields/AttachmentField.svelte";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import type { EmailConfig } from "#lib/common/types";
 

@@ -1,10 +1,10 @@
 <script lang="ts">
   import TextField from "#lib/components/controls/TextField.svelte";
-  import CheckField from "#lib/components/inspector/CheckField.svelte";
+  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { FilterConfig } from "#lib/common/types";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
 
   /** Settings fields of Filter nodes. */
   let {

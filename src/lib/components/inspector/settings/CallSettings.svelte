@@ -2,7 +2,7 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import { api } from "#lib/client/api/endpoints.ts";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { CallConfig } from "#lib/common/types";

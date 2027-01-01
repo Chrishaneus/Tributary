@@ -2,9 +2,9 @@
   import Choice from "#lib/components/controls/Choice.svelte";
   import Section from "#lib/components/controls/Section.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
-  import MessageServiceFields from "#lib/components/run/MessageServiceFields.svelte";
-  import MessageStatus from "#lib/components/run/MessageStatus.svelte";
-  import CheckField from "#lib/components/inspector/CheckField.svelte";
+  import MessageServiceFields from "#lib/components/run/triggers/MessageServiceFields.svelte";
+  import MessageStatus from "#lib/components/run/triggers/MessageStatus.svelte";
+  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { api } from "#lib/client/api/endpoints.ts";

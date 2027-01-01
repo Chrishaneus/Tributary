@@ -5,9 +5,9 @@
   import Inspector from "#lib/components/inspector/Inspector.svelte";
   import RunHistory from "#lib/components/run/RunHistory.svelte";
   import RunPanel from "#lib/components/run/RunPanel.svelte";
-  import ScheduleSettings from "#lib/components/run/ScheduleSettings.svelte";
-  import MessageSettings from "#lib/components/run/MessageSettings.svelte";
-  import McpServeSettings from "#lib/components/run/McpServeSettings.svelte";
+  import ScheduleSettings from "#lib/components/run/triggers/ScheduleSettings.svelte";
+  import MessageSettings from "#lib/components/run/triggers/MessageSettings.svelte";
+  import McpServeSettings from "#lib/components/run/triggers/McpServeSettings.svelte";
   import type { MenuEntry } from "#lib/client/editor/menu";
   import type { RunSummary, Workflow, WorkflowNodeData, Issue } from "#lib/common/types";
 

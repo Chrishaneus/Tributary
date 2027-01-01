@@ -2,7 +2,7 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Section from "#lib/components/controls/Section.svelte";
   import { modelDefaults, modelLabel, runState } from "#lib/client/state";
-  import ModelField from "#lib/components/inspector/ModelField.svelte";
+  import ModelField from "#lib/components/inspector/fields/ModelField.svelte";
   import ApprovalList from "#lib/components/run/ApprovalList.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import type { Snippet } from "svelte";

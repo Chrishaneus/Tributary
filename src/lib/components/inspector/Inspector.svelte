@@ -2,9 +2,9 @@
   import TextField from "#lib/components/controls/TextField.svelte";
   import type { Component } from "svelte";
   import { nodeIssues, runState } from "#lib/client/state";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
-  import PerItemSetting from "#lib/components/inspector/PerItemSetting.svelte";
-  import CheckField from "#lib/components/inspector/CheckField.svelte";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
+  import PerItemSetting from "#lib/components/inspector/fields/PerItemSetting.svelte";
+  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
   import ReliabilitySettings from "#lib/components/inspector/ReliabilitySettings.svelte";
   import RunResult from "#lib/components/inspector/RunResult.svelte";
   import BrowserSettings from "#lib/components/inspector/settings/BrowserSettings.svelte";

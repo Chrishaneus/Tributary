@@ -3,8 +3,8 @@
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import AttachmentField from "#lib/components/inspector/AttachmentField.svelte";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
+  import AttachmentField from "#lib/components/inspector/fields/AttachmentField.svelte";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { WhatsAppConfig } from "#lib/common/types";

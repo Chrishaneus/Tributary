@@ -3,9 +3,9 @@
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
-  import AccountField from "#lib/components/inspector/AccountField.svelte";
-  import { fieldId } from "#lib/components/inspector/fields.ts";
-  import PageField from "#lib/components/inspector/PageField.svelte";
+  import AccountField from "#lib/components/inspector/fields/AccountField.svelte";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
+  import PageField from "#lib/components/inspector/fields/PageField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { InstagramConfig } from "#lib/common/types";
