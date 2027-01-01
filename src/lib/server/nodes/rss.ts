@@ -1,7 +1,7 @@
 import type { FeedItem } from "#lib/server/nodes/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { MAX_FEED_ITEMS } from "#lib/common/constants";
-import { readTextUpTo } from "#lib/server/http-reply.ts";
+import { readTextUpTo } from "#lib/server/http/http-reply.ts";
 import { decodeEntities, htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 

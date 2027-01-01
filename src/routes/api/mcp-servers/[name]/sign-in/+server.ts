@@ -6,7 +6,7 @@ import { loadServers } from "#lib/server/mcp/config.ts";
 import { signOut, startSignIn } from "#lib/server/mcp/oauth.ts";
 import { refused } from "#lib/server/mcp/settings-responses.ts";
 import { networkPolicy } from "#lib/server/security";
-import { safeMessage } from "#lib/server/error-response.ts";
+import { safeMessage } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 /**

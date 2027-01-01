@@ -1,4 +1,4 @@
-import type { WaitingApproval } from "#lib/server/types.ts";
+import type { WaitingApproval } from "#lib/server/engine/types.ts";
 import type { PendingApproval } from "#lib/common/types";
 
 /**

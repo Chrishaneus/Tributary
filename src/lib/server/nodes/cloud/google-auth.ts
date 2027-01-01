@@ -2,7 +2,7 @@
 // with the key is exchanged at the key's token address for an access token (to call Google's APIs) or
 // an ID token (to call a Cloud Run service or Cloud Function that requires sign-in).
 import type { ServiceAccountKey, GoogleTokenReply } from "#lib/server/nodes/cloud/types.ts";
-import { errorDetail, readReply } from "#lib/server/http-reply.ts";
+import { errorDetail, readReply } from "#lib/server/http/http-reply.ts";
 import { createSign } from "node:crypto";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 

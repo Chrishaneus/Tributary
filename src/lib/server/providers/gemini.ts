@@ -1,6 +1,6 @@
 // Google's Gemini API (generativelanguage.googleapis.com, v1beta), with an API key from Google AI Studio.
 // Request and reply fields checked against Google's API reference in January 2027.
-import { readText } from "#lib/server/http-reply.ts";
+import { readText } from "#lib/server/http/http-reply.ts";
 import { guardedFetch, requireSecret } from "#lib/server/security";
 import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat.ts";
 import type {

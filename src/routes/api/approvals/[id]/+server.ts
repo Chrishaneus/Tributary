@@ -1,6 +1,6 @@
 import { error, json } from "@sveltejs/kit";
-import { decide } from "#lib/server/approvals.ts";
-import { readJson } from "#lib/server/request-body.ts";
+import { decide } from "#lib/server/engine/approvals.ts";
+import { readJson } from "#lib/server/http/request-body.ts";
 import type { RequestHandler } from "./$types";
 
 /** Approves or rejects. Body: {"approved": true | false, "note"?: "…"}. */

@@ -1,6 +1,6 @@
 // Servers that offer OpenAI's Chat Completions API, such as Ollama, LM Studio, vLLM and OpenRouter, and the
 // model list and embeddings they share with OpenAI itself (whose chat goes through openai-responses.ts).
-import { readText } from "#lib/server/http-reply.ts";
+import { readText } from "#lib/server/http/http-reply.ts";
 import { guardedFetch, requireSecret } from "#lib/server/security";
 import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat.ts";
 import type {

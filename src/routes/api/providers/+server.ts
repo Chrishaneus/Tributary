@@ -5,7 +5,7 @@ import { forgetModelLists } from "#lib/server/providers/models.ts";
 import { providerSummaries } from "#lib/server/providers/resolve.ts";
 import { refused } from "#lib/server/providers/responses.ts";
 import { ProvidersConfigError, writeProviders } from "#lib/server/providers/store.ts";
-import { errorJson } from "#lib/server/error-response.ts";
+import { errorJson } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async () => {

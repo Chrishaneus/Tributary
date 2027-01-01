@@ -2,7 +2,7 @@
 // network come from secrets: SECRET_<ID>_CLIENT_ID and SECRET_<ID>_CLIENT_SECRET, such as
 // SECRET_X_CLIENT_ID. Details checked against each network's documentation in December 2026.
 import type { ProviderSpec } from "#lib/server/accounts/types.ts";
-import { errorDetail, readReply } from "#lib/server/http-reply.ts";
+import { errorDetail, readReply } from "#lib/server/http/http-reply.ts";
 import type { AccountProvider } from "#lib/common/types";
 
 /** Meta's Graph API version; Meta keeps each version for about two years. */

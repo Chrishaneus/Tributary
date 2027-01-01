@@ -6,7 +6,7 @@ import { builtinProviders, cleanProvider } from "#lib/server/providers/store.ts"
 import { testProvider } from "#lib/server/providers/test-provider.ts";
 import { providerProblems } from "#lib/common/providers";
 import { refused } from "#lib/server/providers/responses.ts";
-import { errorJson } from "#lib/server/error-response.ts";
+import { errorJson } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 /** Tries a provider's settings, saved or not: { provider }. Unsaved settings can name any secret, hence the rights. */

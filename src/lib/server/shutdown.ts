@@ -1,7 +1,7 @@
 import { runsSettled } from "#lib/server/engine/run-and-record.ts";
 import { stopAllMessageTriggers } from "#lib/server/messages/message-triggers.ts";
 import { closeAll } from "#lib/server/mcp/client.ts";
-import { stopAllSchedules } from "#lib/server/scheduler.ts";
+import { stopAllSchedules } from "#lib/server/engine/scheduler.ts";
 import { closeHistoryDb } from "#lib/server/storage/history-db.ts";
 
 /** What adapter-node's server and this app's own (scripts/start.js, the desktop app) say once they've stopped listening. */

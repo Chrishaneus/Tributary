@@ -3,7 +3,7 @@ import { MAX_FILE_BYTES } from "#lib/common/constants";
 import type { FileEncoding } from "#lib/common/types";
 import { bytesAsText, contentBytes } from "#lib/server/nodes/file-content.ts";
 import { typeOfName } from "#lib/server/nodes/file-types.ts";
-import { readBytesUpTo } from "#lib/server/http-reply.ts";
+import { readBytesUpTo } from "#lib/server/http/http-reply.ts";
 import type { ListEntry } from "#lib/server/nodes/cloud/types.ts";
 import { requireSecret } from "#lib/server/security";
 

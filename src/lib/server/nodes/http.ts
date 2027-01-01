@@ -1,6 +1,6 @@
 import type { TextResult, ItemVariables } from "#lib/server/engine/types.ts";
 import { renderTemplate, renderTemplateWithSecrets } from "#lib/server/engine/template.ts";
-import { readTextUpTo } from "#lib/server/http-reply.ts";
+import { readTextUpTo } from "#lib/server/http/http-reply.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch, networkPolicy } from "#lib/server/security";
 import type { HttpConfig } from "#lib/common/types";

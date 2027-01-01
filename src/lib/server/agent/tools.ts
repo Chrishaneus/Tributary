@@ -4,7 +4,7 @@ import type { AgentConfig } from "#lib/common/types";
 import { runBrowser } from "#lib/server/nodes/browser.ts";
 import { mcpAgentTools } from "#lib/server/agent/mcp-tools.ts";
 import { runGit } from "#lib/server/nodes/git";
-import { readTextUpTo } from "#lib/server/http-reply.ts";
+import { readTextUpTo } from "#lib/server/http/http-reply.ts";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 

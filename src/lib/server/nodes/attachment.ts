@@ -4,7 +4,7 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { MAX_ATTACHMENT_BYTES } from "#lib/common/constants";
 import { isAddress } from "#lib/common/validation/setting-checks.ts";
-import { readBytesUpTo } from "#lib/server/http-reply.ts";
+import { readBytesUpTo } from "#lib/server/http/http-reply.ts";
 import { endingOfType, typeOfName, UNKNOWN_TYPE } from "#lib/server/nodes/file-types.ts";
 import { resolveInside } from "#lib/server/nodes/files.ts";
 import type { Attachment } from "#lib/server/nodes/types.ts";

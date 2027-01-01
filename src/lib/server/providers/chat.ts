@@ -2,7 +2,7 @@
 // streaming, JSON output, tool calls, effort, thinking summaries and token use. Claude's own features (web
 // tools, refusal fallbacks) have no counterpart here.
 import type { ChatReply, ChatRun } from "#lib/server/providers/types.ts";
-import { errorDetail, readReply } from "#lib/server/http-reply.ts";
+import { errorDetail, readReply } from "#lib/server/http/http-reply.ts";
 import type { NetworkPolicy } from "#lib/server/security";
 import { nearestEffort } from "#lib/common/models/model-options.ts";
 import { requestCost } from "#lib/common/models/pricing.ts";

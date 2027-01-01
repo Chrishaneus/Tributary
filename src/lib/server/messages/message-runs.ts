@@ -6,7 +6,7 @@ import { inMessages } from "#lib/server/messages/message-parts.ts";
 import { replyTo } from "#lib/server/messages/telegram-reply.ts";
 import { subscriptions } from "#lib/server/messages/trigger-state.ts";
 import { WEBHOOK_SERVICES } from "#lib/server/messages/webhooks";
-import { automaticRunSignal } from "#lib/server/run-time-limit.ts";
+import { automaticRunSignal } from "#lib/server/engine/run-time-limit.ts";
 import { hideSecrets } from "#lib/server/security";
 import { loadSavedWorkflow } from "#lib/server/storage/load-workflow.ts";
 

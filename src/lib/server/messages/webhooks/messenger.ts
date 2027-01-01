@@ -4,7 +4,7 @@ import type { MessengerNotification } from "#lib/server/messages/webhooks/types.
 import type { WebhookService } from "#lib/server/messages/types.ts";
 import { MESSENGER_TEXT_LIMIT, NODE_DEFAULTS } from "#lib/common/constants";
 import { accountCall, appCredentials, PROVIDERS } from "#lib/server/accounts";
-import { jsonFields } from "#lib/server/http-reply.ts";
+import { jsonFields } from "#lib/server/http/http-reply.ts";
 import { metaVerifyToken } from "#lib/server/messages/webhook-signature.ts";
 import { runMessenger } from "#lib/server/nodes/messaging";
 import { GRAPH, metaPage } from "#lib/server/nodes/social";

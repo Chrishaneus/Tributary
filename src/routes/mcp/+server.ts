@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { MCP_TOKEN } from "$app/env/private";
 import { runAndRecord } from "#lib/server/engine/run-and-record.ts";
 import { handleMcpMessage } from "#lib/server/mcp/server.ts";
-import { workflowOr400 } from "#lib/server/request-body.ts";
+import { workflowOr400 } from "#lib/server/http/request-body.ts";
 import { getRun, listRuns } from "#lib/server/storage/runs.ts";
 import { listWorkflows, saveWorkflow } from "#lib/server/storage/workflows.ts";
 import { workflowFormat } from "#lib/server/generator/format.ts";

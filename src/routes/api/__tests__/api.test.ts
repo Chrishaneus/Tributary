@@ -391,7 +391,7 @@ describe("history of saved workflows", async () => {
 describe("/api/approvals", async () => {
   const listRoute = await import("../approvals/+server");
   const decideRoute = await import("../approvals/[id]/+server");
-  const { waitForApproval } = await import("#lib/server/approvals.ts");
+  const { waitForApproval } = await import("#lib/server/engine/approvals.ts");
 
   it("lists waiting approvals and records a decision", async () => {
     let id = "";

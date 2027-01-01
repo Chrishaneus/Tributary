@@ -1,7 +1,7 @@
 // Phabricator (and Phorge, its community fork) through the Conduit API. Revisions in Differential stand in
 // for pull requests and tasks in Maniphest for issues. A revision is made from a raw diff rather than a
 // branch, and "Read a file" isn't offered here.
-import { hideValue } from "#lib/server/http-reply.ts";
+import { hideValue } from "#lib/server/http/http-reply.ts";
 import { json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts";
 import type { GitProvider, GitRun, GitRequest, Send, Phabricator } from "#lib/server/nodes/git/types.ts";
 

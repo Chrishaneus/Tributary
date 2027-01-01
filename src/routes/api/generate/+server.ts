@@ -1,10 +1,10 @@
-import type { GenerateBody } from "#lib/server/types.ts";
+import type { GenerateBody } from "#lib/server/generator/types.ts";
 import { json } from "@sveltejs/kit";
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { generateWorkflow } from "#lib/server/generator/generate.ts";
-import { readJson, workflowOr400 } from "#lib/server/request-body.ts";
+import { readJson, workflowOr400 } from "#lib/server/http/request-body.ts";
 import { streamed, wantsStream } from "#lib/server/generator/stream.ts";
-import { errorJson } from "#lib/server/error-response.ts";
+import { errorJson } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");

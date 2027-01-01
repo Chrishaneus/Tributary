@@ -1,4 +1,4 @@
-import { readText } from "#lib/server/http-reply.ts";
+import { readText } from "#lib/server/http/http-reply.ts";
 import { uploadForm } from "#lib/server/nodes/attachment.ts";
 import type { Attachment, ChatService, ChatServiceInfo } from "#lib/server/nodes/types.ts";
 import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";

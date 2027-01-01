@@ -1,4 +1,4 @@
-import { hideValue, readText } from "#lib/server/http-reply.ts";
+import { hideValue, readText } from "#lib/server/http/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { github } from "#lib/server/nodes/git/github.ts";
 import { gitlab } from "#lib/server/nodes/git/gitlab.ts";

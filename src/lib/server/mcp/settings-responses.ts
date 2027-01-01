@@ -1,4 +1,4 @@
-import { errorJson } from "#lib/server/error-response.ts";
+import { errorJson } from "#lib/server/http/error-response.ts";
 // Responses the MCP servers settings routes share.
 import { json } from "@sveltejs/kit";
 import { McpConfigError } from "#lib/server/mcp/config.ts";

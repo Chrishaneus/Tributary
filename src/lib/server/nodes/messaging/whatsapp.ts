@@ -2,7 +2,7 @@
 // such as a system user's token, which doesn't expire. Checked against Meta's documentation in December
 // 2026.
 import type { WhatsAppMediaKind, WhatsAppRun } from "#lib/server/nodes/messaging/types.ts";
-import { errorDetail, readReply } from "#lib/server/http-reply.ts";
+import { errorDetail, readReply } from "#lib/server/http/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { GRAPH_VERSION } from "#lib/server/accounts";
 import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";

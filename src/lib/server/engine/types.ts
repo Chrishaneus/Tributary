@@ -1,4 +1,5 @@
-import type { MessageSource, RunEvent, Workflow, RunTrigger } from "#lib/common/types";
+import type { Cron } from "croner";
+import type { PendingApproval, MessageSource, RunEvent, Workflow, RunTrigger } from "#lib/common/types";
 
 export type Emit = (event: RunEvent) => void;
 
@@ -71,4 +72,16 @@ export interface RunOptions {
   signal: AbortSignal;
   /** The ids of the workflows that called this one, outermost first. */
   callStack: string[];
+}
+
+/** An approval waiting for a person, and how to answer it. */
+export interface WaitingApproval {
+  info: PendingApproval;
+  resolve: (decision: { approved: boolean; note: string }) => void;
+}
+
+/** A scheduled workflow's job, and the runs of it under way (so they can be stopped). */
+export interface ScheduledJob {
+  cron: Cron;
+  running: Set<AbortController>;
 }

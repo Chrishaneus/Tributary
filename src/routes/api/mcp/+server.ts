@@ -2,7 +2,7 @@ import { json } from "@sveltejs/kit";
 import { MCP_TOKEN } from "$app/env/private";
 import { listServers } from "#lib/server/mcp/client.ts";
 import { configPath } from "#lib/server/mcp/config.ts";
-import { safeMessage } from "#lib/server/error-response.ts";
+import { safeMessage } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 /**

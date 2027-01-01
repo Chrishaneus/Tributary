@@ -3,7 +3,7 @@
 import type { ViberCallback } from "#lib/server/messages/webhooks/types.ts";
 import type { WebhookService } from "#lib/server/messages/types.ts";
 import { NODE_DEFAULTS, VIBER_SENDER_LIMIT, VIBER_TEXT_LIMIT } from "#lib/common/constants";
-import { jsonFields, readReply } from "#lib/server/http-reply.ts";
+import { jsonFields, readReply } from "#lib/server/http/http-reply.ts";
 import { webhookAddress } from "#lib/server/messages/webhook-address.ts";
 import { runViber } from "#lib/server/nodes/messaging";
 import { guardedFetch, networkPolicy, requireSecret } from "#lib/server/security";

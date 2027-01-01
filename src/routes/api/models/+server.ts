@@ -1,7 +1,7 @@
 import { json } from "@sveltejs/kit";
 import { listModelsFor } from "#lib/server/providers/models.ts";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
-import { errorJson } from "#lib/server/error-response.ts";
+import { errorJson } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 /** The models of a provider (?provider=<id>), or of the default provider. */

@@ -1,9 +1,9 @@
 import { json } from "@sveltejs/kit";
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { explainWorkflow } from "#lib/server/generator/generate.ts";
-import { readJson, workflowOr400 } from "#lib/server/request-body.ts";
+import { readJson, workflowOr400 } from "#lib/server/http/request-body.ts";
 import { streamed, wantsStream } from "#lib/server/generator/stream.ts";
-import { errorJson } from "#lib/server/error-response.ts";
+import { errorJson } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 /** A plain-language summary of a workflow: { workflow, provider?, model? } → { text }. */

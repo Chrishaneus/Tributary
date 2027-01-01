@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createSession, SESSION_COOKIE } from "#lib/server/security";
 
 vi.mock("$app/env/private", () => ({ APP_PASSWORD: "secret", ANTHROPIC_API_KEY: undefined, MOCK_CLAUDE: true }));
-vi.mock("#lib/server/scheduler.ts", () => ({ startScheduler: vi.fn() }));
+vi.mock("#lib/server/engine/scheduler.ts", () => ({ startScheduler: vi.fn() }));
 
 const { handle } = await import("../hooks.server");
 

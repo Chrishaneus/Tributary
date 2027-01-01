@@ -2,7 +2,7 @@ import { error, json } from "@sveltejs/kit";
 import { ACCOUNT_PROVIDERS } from "#lib/common/constants";
 import type { AccountProvider } from "#lib/common/types";
 import { startConnect } from "#lib/server/accounts";
-import { safeMessage } from "#lib/server/error-response.ts";
+import { safeMessage } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 /**

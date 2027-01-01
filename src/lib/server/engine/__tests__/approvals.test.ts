@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { decide, listApprovals, waitForApproval } from "#lib/server/approvals.ts";
+import { decide, listApprovals, waitForApproval } from "#lib/server/engine/approvals.ts";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 

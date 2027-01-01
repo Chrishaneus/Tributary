@@ -1,4 +1,4 @@
-import { errorDetail, hideValue, jsonFields, readText } from "#lib/server/http-reply.ts";
+import { errorDetail, hideValue, jsonFields, readText } from "#lib/server/http/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import {
   checkSize,

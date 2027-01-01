@@ -4,7 +4,7 @@ const order = vi.hoisted(() => [] as string[]);
 
 vi.mock("$app/env/private", () => ({ APP_PASSWORD: "", NO_SCHEDULES: false }));
 vi.mock("$app/env", () => ({ building: false }));
-vi.mock("#lib/server/scheduler.ts", () => ({ startScheduler: vi.fn(async () => order.push("scheduler")) }));
+vi.mock("#lib/server/engine/scheduler.ts", () => ({ startScheduler: vi.fn(async () => order.push("scheduler")) }));
 vi.mock("#lib/server/messages/message-triggers.ts", () => ({
   startMessageTriggers: vi.fn(async () => order.push("messages")),
 }));

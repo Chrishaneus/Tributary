@@ -4,7 +4,7 @@ import { mayChangeServers, readServerSettings, saveServer } from "#lib/server/mc
 import { configPath } from "#lib/server/mcp/config.ts";
 import { isSignedIn } from "#lib/server/mcp/oauth.ts";
 import { failed, refused } from "#lib/server/mcp/settings-responses.ts";
-import { safeMessage } from "#lib/server/error-response.ts";
+import { safeMessage } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";
 
 /**

@@ -2,7 +2,7 @@
 // while the history is being read and the workflow saved at the same time.
 import { describe, expect, it, vi } from "vitest";
 import type { RunEvent, Workflow } from "#lib/common/types";
-import { runScheduled } from "#lib/server/scheduler.ts";
+import { runScheduled } from "#lib/server/engine/scheduler.ts";
 import { historyDb } from "#lib/server/storage/history-db.ts";
 import { getRun, listRuns, MAX_RUNS_PER_WORKFLOW } from "#lib/server/storage/runs.ts";
 import { getWorkflow, saveWorkflow } from "#lib/server/storage/workflows.ts";

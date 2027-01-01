@@ -1,4 +1,4 @@
-import type { Reply } from "#lib/server/types.ts";
+import type { Reply } from "#lib/server/http/types.ts";
 
 /** The fields of a JSON object, or none when `text` isn't one. */
 export function jsonFields<T extends object = Record<string, unknown>>(text: string): Partial<T> {

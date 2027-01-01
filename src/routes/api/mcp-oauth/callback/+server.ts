@@ -1,8 +1,8 @@
 import { disconnect, policedFetch } from "#lib/server/mcp/client.ts";
 import { finishSignIn } from "#lib/server/mcp/oauth.ts";
 import { networkPolicy } from "#lib/server/security";
-import { safeMessage } from "#lib/server/error-response.ts";
-import { signInPage } from "#lib/server/sign-in-page.ts";
+import { safeMessage } from "#lib/server/http/error-response.ts";
+import { signInPage } from "#lib/server/http/sign-in-page.ts";
 import type { RequestHandler } from "./$types";
 
 /**

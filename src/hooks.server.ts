@@ -4,7 +4,7 @@ import { building } from "$app/env";
 import { APP_PASSWORD, NO_SCHEDULES } from "$app/env/private";
 import { ensureEnvLoaded, isOwnHost, isValidSession, SESSION_COOKIE } from "#lib/server/security";
 import { startMessageTriggers } from "#lib/server/messages/message-triggers.ts";
-import { startScheduler } from "#lib/server/scheduler.ts";
+import { startScheduler } from "#lib/server/engine/scheduler.ts";
 import { closeOnShutdown } from "#lib/server/shutdown.ts";
 
 /**

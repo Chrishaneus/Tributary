@@ -1,5 +1,5 @@
 import type { NodeRun } from "#lib/server/node-runners/types.ts";
-import { waitForApproval } from "#lib/server/approvals.ts";
+import { waitForApproval } from "#lib/server/engine/approvals.ts";
 
 /** Asks a person to approve something, and waits for the answer. */
 export function askPerson(

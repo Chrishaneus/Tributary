@@ -2,7 +2,7 @@
 // browser, and it comes back to /api/accounts/callback with a code, which is swapped for tokens here.
 // Tokens are refreshed when they're about to expire; a run that needs the person to sign in again fails
 // with a message saying so, since a run can't open a sign-in page.
-import { errorDetail, hideValue, readReply } from "#lib/server/http-reply.ts";
+import { errorDetail, hideValue, readReply } from "#lib/server/http/http-reply.ts";
 import { createHash, randomBytes } from "node:crypto";
 import type { AccountProvider, ProviderStatus } from "#lib/common/types";
 import { PROVIDERS } from "#lib/server/accounts/providers.ts";
