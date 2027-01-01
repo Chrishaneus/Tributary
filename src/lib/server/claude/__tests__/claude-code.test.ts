@@ -35,6 +35,14 @@ const delta = (text: string) => ({
   event: { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } },
 });
 
+const streamEvent = (event: Record<string, unknown>) => ({ type: "stream_event", parent_tool_use_id: null, event });
+/** The end of a reply that reached max tokens. */
+const cutOff = streamEvent({
+  type: "message_delta",
+  delta: { stop_reason: "max_tokens" },
+  usage: { output_tokens: 1000 },
+});
+
 const assistant = (
   content: unknown[],
   extra: Record<string, unknown> = {},
@@ -125,6 +133,58 @@ describe("runClaudeCode", () => {
       type: "json_schema",
       schema,
     });
+  });
+
+  it("stops at max tokens, before Claude Code asks for the rest, with the tokens used so far", async () => {
+    messages = [
+      init,
+      streamEvent({
+        type: "message_start",
+        message: { usage },
+      }),
+      delta("one\ntw"),
+      assistant([{ type: "text", text: "one\ntw" }]),
+      cutOff,
+      assistant([{ type: "text", text: "o" }]),
+      success(),
+    ];
+    const { text, meta } = await run().result;
+
+    expect(text).toBe("one\ntw");
+    expect(meta).toEqual({
+      model: "claude-opus-5-5",
+      signIn: "claude-login",
+      stopReason: "max_tokens",
+      truncated: true,
+      turns: 1,
+      inputTokens: 3,
+      outputTokens: 1000,
+      cacheReadTokens: 5,
+      cacheWriteTokens: 6,
+    });
+  });
+
+  it("leaves JSON and tool calls that were cut off for Claude Code to have written again", async () => {
+    const start = streamEvent({
+      type: "message_start",
+      message: { usage },
+    });
+
+    messages = [init, start, cutOff, success({ structured_output: { city: "Paris" } })];
+    expect((await run({ schema: { type: "object" } }).result).text).toBe('{"city":"Paris"}');
+    messages = [
+      init,
+      start,
+      streamEvent({
+        type: "content_block_start",
+        index: 0,
+        content_block: { type: "tool_use" },
+      }),
+      cutOff,
+      assistant([{ type: "text", text: "Done" }]),
+      success(),
+    ];
+    expect((await run().result).text).toBe("Done");
   });
 
   it("reports tool calls", async () => {

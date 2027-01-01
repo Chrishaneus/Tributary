@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import type { CanUseTool, SDKResultMessage, SDKResultSuccess } from "@anthropic-ai/claude-agent-sdk";
+import { noUsage, usageMeta } from "#lib/server/claude/usage.ts";
 import { CREDENTIALS_HINT } from "#lib/server/claude/errors.ts";
 import { assertAllowed, type NetworkPolicy } from "#lib/server/security";
 
@@ -116,6 +117,9 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
   let model = run.model;
   const texts: string[] = [];
   let assistantError: string | undefined;
+  const usage = noUsage();
+  let turns = 0;
+  let isCallingTool = false;
 
   try {
     const session = query({
@@ -148,6 +152,39 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
         model = message.model;
       } else if (message.type === "stream_event" && message.parent_tool_use_id === null) {
         const event = message.event;
+        if (event.type === "message_start") {
+          const { input_tokens: input, cache_read_input_tokens, cache_creation_input_tokens } = event.message.usage;
+
+          turns++;
+          isCallingTool = false;
+          usage.input += input;
+          usage.cacheRead += cache_read_input_tokens ?? 0;
+          usage.cacheWrite += cache_creation_input_tokens ?? 0;
+        } else if (event.type === "content_block_start") {
+          isCallingTool ||= event.content_block.type === "tool_use";
+        } else if (event.type === "message_delta") {
+          usage.output += event.usage.output_tokens;
+          // Claude Code would ask for the rest, several times over the limit and without saying so. Only an answer
+          // in a schema and a tool call are left to it: it has those written again whole.
+          if (
+            event.delta.stop_reason === "max_tokens" &&
+            !run.schema &&
+            !isCallingTool
+          ) {
+            return {
+              text: texts.join(""),
+              meta: {
+                model,
+                signIn: "claude-login",
+                stopReason: "max_tokens",
+                truncated: true,
+                turns,
+                ...usageMeta(usage),
+              },
+            };
+          }
+        }
+
         if (event.type !== "content_block_delta") {
           continue;
         }
@@ -186,7 +223,7 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
             run.onText(text);
           }
 
-          return { text, model, result: message, meta: resultMeta(message, model) };
+          return { text, meta: resultMeta(message, model) };
         }
 
         throw new Error(describeFailure(message, run.maxTurns, assistantError));

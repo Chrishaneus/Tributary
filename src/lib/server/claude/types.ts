@@ -1,4 +1,4 @@
-import type { CanUseTool, Options, SDKResultSuccess } from "@anthropic-ai/claude-agent-sdk";
+import type { CanUseTool, Options } from "@anthropic-ai/claude-agent-sdk";
 import type { Effort } from "#lib/common/types";
 
 export interface ClaudeCodeRun {
@@ -25,8 +25,6 @@ export interface ClaudeCodeRun {
 export interface ClaudeCodeResult {
   /** All the text Claude wrote, across turns (the JSON, when there's a schema). */
   text: string;
-  model: string;
-  result: SDKResultSuccess;
   meta: Record<string, unknown>;
 }
 
