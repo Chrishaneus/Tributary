@@ -59,6 +59,11 @@ function checkFacebook(
       at("error", "Read between 1 and 100 comments.");
     }
   }
+
+  if (config.action === "reply") {
+    required(config.commentId, "Enter the id of the comment to reply to.", at);
+    required(config.message, "Enter the reply.", at);
+  }
 }
 
 /** Checks a video that's uploaded from the files folder, or fetched by the network from its address. */
@@ -83,7 +88,10 @@ function checkInstagram(
     at("error", "Choose the Instagram account.");
   }
 
-  if (config.action !== "comments") {
+  if (config.action === "reply") {
+    required(config.commentId, "Enter the id of the comment to reply to.", at);
+    required(config.caption, "Enter the reply.", at);
+  } else if (config.action !== "comments") {
     const url = config.mediaUrl.trim();
     if (!url) {
       at(
@@ -245,13 +253,13 @@ function checkX(
 
 export const socialSpecs: SpecsOf<"facebook" | "instagram" | "x" | "reddit" | "linkedin" | "tiktok"> = {
   facebook: {
-    templated: ["message", "link", "file", "postId"],
-    choices: { action: ["post", "comments"] },
+    templated: ["message", "link", "file", "postId", "commentId"],
+    choices: { action: ["post", "comments", "reply"] },
     check: checkFacebook,
   },
   instagram: {
-    templated: ["mediaUrl", "caption", "mediaId"],
-    choices: { action: ["image", "reel", "comments"] },
+    templated: ["mediaUrl", "caption", "mediaId", "commentId"],
+    choices: { action: ["image", "reel", "comments", "reply"] },
     check: checkInstagram,
   },
   x: {

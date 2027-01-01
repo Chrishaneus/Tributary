@@ -16,11 +16,12 @@ const run = (
     mediaUrl: string;
     caption: string;
     mediaId: string;
+    commentId: string;
   }> = {},
 ) =>
   runInstagram({
     config: { ...NODE_DEFAULTS.instagram.config, page: "p1", ...patch },
-    filled: { mediaUrl: "", caption: "", mediaId: "", ...filled },
+    filled: { mediaUrl: "", caption: "", mediaId: "", commentId: "", ...filled },
     signal: signal(),
     policy: open,
   });
@@ -128,7 +129,18 @@ describe("Instagram node", () => {
     });
 
     net.routes["GET https://graph.facebook.com/v27.0/m1/comments"] = () =>
-      reply({ data: [{ id: "c1", text: "Love it", username: "bo", timestamp: "2026-12-24T10:00:00+0000" }] });
+      reply({
+        data: [
+          { id: "c1", text: "Love it", username: "bo", timestamp: "2026-12-24T10:00:00+0000" },
+          {
+            id: "c2",
+            text: "How much?",
+            username: "cy",
+            timestamp: "2026-12-23T10:00:00+0000",
+            replies: { data: [{ id: "r1" }] },
+          },
+        ],
+      });
     const result = await run(
       {
         account,
@@ -138,7 +150,8 @@ describe("Instagram node", () => {
     );
 
     expect(JSON.parse(result.text)).toEqual([
-      { id: "c1", text: "Love it", username: "bo", createdAt: "2026-12-24T10:00:00+0000" },
+      { id: "c1", text: "Love it", username: "bo", createdAt: "2026-12-24T10:00:00+0000", replies: 0 },
+      { id: "c2", text: "How much?", username: "cy", createdAt: "2026-12-23T10:00:00+0000", replies: 1 },
     ]);
   });
 
@@ -161,5 +174,50 @@ describe("Instagram node", () => {
     ).rejects.toThrow("The Page No IG has no linked Instagram");
     await expect(run({ account }, { mediaUrl: "file:///etc/passwd" })).rejects.toThrow("public https:// address");
     expect(net.calls).toEqual([]);
+  });
+
+  it("replies to a comment", async () => {
+    const account = await connectAccount({
+      provider: "meta",
+      id: "u1",
+      name: "Ada",
+      extra: { pages: PAGES },
+    });
+
+    net.routes["POST https://graph.facebook.com/v27.0/c2/replies"] = () => reply({ id: "r2" });
+    const result = await run(
+      {
+        account,
+        action: "reply",
+      },
+      {
+        commentId: "c2",
+        caption: "It's free",
+      },
+    );
+
+    expect(JSON.parse(result.text)).toEqual({
+      id: "r2",
+      replyTo: "c2",
+    });
+    expect(net.calls.map((call) => call.form)).toEqual([{ message: "It's free" }]);
+    await expect(
+      run(
+        {
+          account,
+          action: "reply",
+        },
+        { caption: "x" },
+      ),
+    ).rejects.toThrow("Enter the id of the comment");
+    await expect(
+      run(
+        {
+          account,
+          action: "reply",
+        },
+        { commentId: "c2" },
+      ),
+    ).rejects.toThrow("The reply is empty");
   });
 });

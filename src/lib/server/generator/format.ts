@@ -60,9 +60,9 @@ export const NODE_GUIDE: Record<NodeKind, string> = {
   gcp: "Cloud Storage (get, put, list), Cloud Run (call url) or Pub/Sub (publish), with the service account key in keySecret.",
   azure: "Blob Storage (get, put, list), an Azure Function (call url) or Service Bus (send), with the secrets named.",
   facebook:
-    "Posts to a Facebook Page (message, with link or file), or reads a post's comments, as a connected account.",
+    "Posts to a Facebook Page (message, with link or file), reads a post's comments, or replies to one (action reply, commentId, message), as a connected account.",
   instagram:
-    "Publishes a photo (public https:// address in mediaUrl) or reel (address, or path in the files folder), or reads comments, as a connected account.",
+    "Publishes a photo (public https:// address in mediaUrl) or reel (address, or path in the files folder), reads a post's comments, or replies to one (action reply, commentId, the reply in caption), as a connected account.",
   reddit:
     "Submits a post (kind self, link, or image with file), comments on thingId, or reads a subreddit's newest posts (new) or a post's comments (comments, thingId), as a connected account.",
   linkedin:

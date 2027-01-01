@@ -1139,6 +1139,59 @@ it("checks LinkedIn node settings", () => {
   ]);
 });
 
+it("checks replies to comments", () => {
+  const nodes = [
+    node("facebook", "facebook", {
+      account: "meta:1",
+      page: "1",
+      action: "reply",
+      message: "",
+    }),
+    node("instagram", "instagram", {
+      account: "meta:1",
+      page: "1",
+      action: "reply",
+      caption: "",
+    }),
+    node("reddit", "reddit", {
+      account: "reddit:1",
+      action: "comments",
+      limit: 0,
+    }),
+    node("linkedin", "linkedin", {
+      account: "linkedin:1",
+      action: "comment",
+      text: "",
+    }),
+    // A post's own settings don't matter to a reply.
+    node("ok", "facebook", {
+      account: "meta:1",
+      page: "1",
+      action: "reply",
+      commentId: "{{input}}",
+      link: "https://example.com",
+      file: "a.jpg",
+    }),
+  ];
+  const workflow = makeWorkflow(
+    [node("t", "trigger"), ...nodes],
+    nodes.map(({ id }) => edge("t", id)),
+  );
+  const noReply = ["error: Enter the id of the comment to reply to.", "error: Enter the reply."];
+
+  expect(messages(workflow, "facebook")).toEqual(noReply);
+  expect(messages(workflow, "instagram")).toEqual(noReply);
+  expect(messages(workflow, "reddit")).toEqual([
+    "error: Enter the post (t3_…, or its address) whose comments to read.",
+    "error: Read between 1 and 100 comments.",
+  ]);
+  expect(messages(workflow, "linkedin")).toEqual([
+    "error: Enter the post or comment to answer (its address or URN).",
+    "error: Enter the comment.",
+  ]);
+  expect(messages(workflow, "ok")).toEqual([]);
+});
+
 it("checks the files that posts have", () => {
   const nodes = [
     node("reel", "instagram", {

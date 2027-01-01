@@ -433,14 +433,14 @@ export interface XConfig {
   maxResults: number;
 }
 
-/** Posts to a Facebook Page as a connected account, or reads a post's comments. */
+/** Posts to a Facebook Page as a connected account, reads a post's comments, or replies to one. */
 export interface FacebookConfig {
   /** The connected Meta account, as "meta:<id>". */
   account: string;
   /** The Page's id, one the account manages. */
   page: string;
-  action: "post" | "comments";
-  /** The post's text; placeholders work. */
+  action: "post" | "comments" | "reply";
+  /** The post's or reply's text; placeholders work. */
   message: string;
   /** An optional link to share with the post; placeholders work. */
   link: string;
@@ -448,26 +448,30 @@ export interface FacebookConfig {
   file: string;
   /** comments: the post's id; placeholders work. */
   postId: string;
+  /** reply: the comment's id, or a post's to comment on it; placeholders work. */
+  commentId: string;
   /** comments: how many to read. */
   limit: number;
 }
 
-/** Publishes a photo or reel on an Instagram account linked to a connected Page, or reads comments. */
+/** Publishes a photo or reel on an Instagram account linked to a connected Page, or reads or answers comments. */
 export interface InstagramConfig {
   /** The connected Meta account, as "meta:<id>". */
   account: string;
   /** The id of the Page the Instagram account is linked to. */
   page: string;
-  action: "image" | "reel" | "comments";
+  action: "image" | "reel" | "comments" | "reply";
   /**
    * The photo's or video's public https:// address, which Instagram fetches; a reel can also be a path in
    * the files folder. Placeholders work.
    */
   mediaUrl: string;
-  /** Placeholders work. */
+  /** The post's caption, or the reply's text; placeholders work. */
   caption: string;
   /** comments: the post's media id; placeholders work. */
   mediaId: string;
+  /** reply: the comment's id; placeholders work. */
+  commentId: string;
   /** comments: how many to read (at most 50). */
   limit: number;
 }

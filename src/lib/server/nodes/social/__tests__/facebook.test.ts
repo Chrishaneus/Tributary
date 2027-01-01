@@ -13,11 +13,12 @@ const run = (
     message: string;
     link: string;
     postId: string;
+    commentId: string;
   }> = {},
 ) =>
   runFacebook({
     config: { ...NODE_DEFAULTS.facebook.config, page: "p1", ...patch },
-    filled: { message: "", link: "", postId: "", ...filled },
+    filled: { message: "", link: "", postId: "", commentId: "", ...filled },
     signal: signal(),
     policy: open,
   });
@@ -60,7 +61,17 @@ describe("Facebook node", () => {
     });
 
     net.routes["GET https://graph.facebook.com/v27.0/p1_99/comments"] = () =>
-      reply({ data: [{ id: "c1", message: "Nice", from: { name: "Bo" }, created_time: "2026-12-24T10:00:00+0000" }] });
+      reply({
+        data: [
+          {
+            id: "c1",
+            message: "Nice",
+            from: { name: "Bo" },
+            created_time: "2026-12-24T10:00:00+0000",
+            comment_count: 2,
+          },
+        ],
+      });
     const result = await run(
       {
         account,
@@ -71,7 +82,7 @@ describe("Facebook node", () => {
     );
 
     expect(JSON.parse(result.text)).toEqual([
-      { id: "c1", message: "Nice", from: "Bo", createdAt: "2026-12-24T10:00:00+0000" },
+      { id: "c1", message: "Nice", from: "Bo", createdAt: "2026-12-24T10:00:00+0000", replies: 2 },
     ]);
 
     const params = new URL(net.calls[0].url).searchParams;
@@ -117,5 +128,76 @@ describe("Facebook node", () => {
     net.routes["POST https://graph.facebook.com/v27.0/p1/feed"] = () => reply({ id: "p1_100" });
     await expect(run({ account }, { message: "Still works" })).resolves.toBeDefined();
     expect(net.calls[0].headers.authorization).toBe("Bearer page-token-1");
+  });
+
+  it("replies to a comment as the Page", async () => {
+    const account = await connectAccount({
+      provider: "meta",
+      id: "u1",
+      name: "Ada",
+      extra: { pages: PAGES },
+    });
+
+    net.routes["POST https://graph.facebook.com/v27.0/99_7/comments"] = () => reply({ id: "99_8" });
+    const result = await run(
+      {
+        account,
+        action: "reply",
+      },
+      {
+        commentId: " 99_7 ",
+        message: "Thank you!",
+      },
+    );
+
+    expect(JSON.parse(result.text)).toEqual({
+      id: "99_8",
+      replyTo: "99_7",
+    });
+    expect(net.calls[0].headers.authorization).toBe("Bearer page-token-1");
+    expect(net.calls[0].form).toEqual({ message: "Thank you!" });
+
+    await expect(
+      run(
+        {
+          account,
+          action: "reply",
+        },
+        { message: "x" },
+      ),
+    ).rejects.toThrow("Enter the id of the comment");
+    await expect(
+      run(
+        {
+          account,
+          action: "reply",
+        },
+        { commentId: "1" },
+      ),
+    ).rejects.toThrow("The reply is empty");
+  });
+
+  it("says to reconnect when the account was connected without the permission to reply", async () => {
+    const account = await connectAccount({
+      provider: "meta",
+      id: "u1",
+      name: "Ada",
+      extra: { pages: PAGES },
+    });
+
+    net.routes["POST https://graph.facebook.com/v27.0/99_7/comments"] = () =>
+      reply({ error: { message: "(#200) Requires pages_manage_engagement permission" } }, 403);
+    await expect(
+      run(
+        {
+          account,
+          action: "reply",
+        },
+        {
+          commentId: "99_7",
+          message: "Hi",
+        },
+      ),
+    ).rejects.toThrow(/pages_manage_engagement.*needs reconnecting under Settings/);
   });
 });

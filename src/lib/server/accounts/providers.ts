@@ -41,6 +41,8 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
       "pages_show_list",
       "pages_read_engagement",
       "pages_manage_posts",
+      // To reply to comments.
+      "pages_manage_engagement",
       "pages_read_user_engagement",
       "instagram_basic",
       "instagram_content_publish",

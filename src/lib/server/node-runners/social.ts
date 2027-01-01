@@ -25,7 +25,12 @@ async function runFacebookNode(
   run: NodeRun,
 ): Promise<NodeResult> {
   const { signal, fill } = run;
-  const filled = { message: fill(config.message), link: fill(config.link), postId: fill(config.postId) };
+  const filled = {
+    message: fill(config.message),
+    link: fill(config.link),
+    postId: fill(config.postId),
+    commentId: fill(config.commentId),
+  };
   const result = await runFacebook({
     config,
     filled,
@@ -42,7 +47,12 @@ async function runInstagramNode(
   run: NodeRun,
 ): Promise<NodeResult> {
   const { signal, fill } = run;
-  const filled = { mediaUrl: fill(config.mediaUrl), caption: fill(config.caption), mediaId: fill(config.mediaId) };
+  const filled = {
+    mediaUrl: fill(config.mediaUrl),
+    caption: fill(config.caption),
+    mediaId: fill(config.mediaId),
+    commentId: fill(config.commentId),
+  };
   const result = await runInstagram({
     config,
     filled,

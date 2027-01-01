@@ -23,7 +23,7 @@ function mediaFields(
   return { media_type: "REELS", ...(file ? { upload_type: "resumable" } : { video_url: url }) };
 }
 
-/** Publishes a photo or a reel on an Instagram account linked to a Page, or reads a post's comments. */
+/** Publishes a photo or a reel on an Instagram account linked to a Page, reads a post's comments, or replies to one. */
 export async function runInstagram({
   config,
   filled,
@@ -36,6 +36,7 @@ export async function runInstagram({
     mediaUrl: string;
     caption: string;
     mediaId: string;
+    commentId: string;
   };
   /** A reel's video from the files folder; without one, Instagram fetches mediaUrl. */
   file?: Attachment;
@@ -69,7 +70,7 @@ export async function runInstagram({
     }
 
     const params = new URLSearchParams({
-      fields: "id,text,username,timestamp",
+      fields: "id,text,username,timestamp,replies{id}",
       limit: String(config.limit),
     });
     const { data } = await call(`${GRAPH}/${encodeURIComponent(mediaId)}/comments?${params}`, {}, "Reading comments");
@@ -78,11 +79,46 @@ export async function runInstagram({
       text: comment.text,
       username: comment.username,
       createdAt: comment.timestamp,
+      replies: (comment.replies as { data?: unknown[] } | undefined)?.data?.length ?? 0,
     }));
 
     return {
       text: JSON.stringify(comments, null, 2),
       meta: { account: `@${instagram.username}`, comments: comments.length },
+    };
+  }
+
+  if (config.action === "reply") {
+    const commentId = filled.commentId.trim();
+    const message = filled.caption.trim();
+    if (!commentId) {
+      throw new Error("Enter the id of the comment to reply to.");
+    }
+
+    if (!message) {
+      throw new Error("The reply is empty.");
+    }
+
+    const { data } = await call(
+      `${GRAPH}/${encodeURIComponent(commentId)}/replies`,
+      {
+        method: "POST",
+        form: { message },
+      },
+      "Replying to the comment",
+    );
+    const id = String(data.id);
+
+    return {
+      text: JSON.stringify(
+        {
+          id,
+          replyTo: commentId,
+        },
+        null,
+        2,
+      ),
+      meta: { account: `@${instagram.username}`, id },
     };
   }
 

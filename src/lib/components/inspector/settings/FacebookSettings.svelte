@@ -46,6 +46,7 @@
     options={[
       { value: "post", label: "Post to the Page" },
       { value: "comments", label: "Read a post's comments" },
+      { value: "reply", label: "Reply to a comment" },
     ]}
     onchange={(value) => set({ action: value })}
   />
@@ -76,6 +77,25 @@
       https://
     </code> address. Outputs the new post's id and address.
   </p>
+{:else if config.action === "reply"}
+  <TextField
+    id={inputId("fb-comment")}
+    label="Comment id"
+    class="mono"
+    value={config.commentId}
+    onchange={(value) => set({ commentId: value })}
+  />
+  <TextareaField
+    id={inputId("fb-message")}
+    label="Reply"
+    rows={4}
+    value={config.message}
+    onchange={(value) => set({ message: value })}
+  />
+  <p class="hint">
+    Replies publicly as the Page straight away; a post's id comments on the post. An account connected before this was
+    possible needs reconnecting under Settings. Outputs the reply's id.
+  </p>
 {:else}
   <div class="row">
     <TextField
@@ -95,6 +115,6 @@
       onchange={(value) => set({ limit: value })}
     />
   </div>
-  <p class="hint">Outputs a JSON list of the top-level comments (id, message, who and when).</p>
+  <p class="hint">Outputs a JSON list of the top-level comments (id, message, who, when and how many replies).</p>
 {/if}
 <PlaceholderHelp />

@@ -48,63 +48,63 @@ result: each node passes its output to the next. Claude is the default AI step.
 
 ## Nodes
 
-| Node               | What it does                                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| **Start**          |                                                                                                                     |
-| Manual trigger     | Starts a run with the run input, or its sample input                                                                |
-| **AI**             |                                                                                                                     |
-| Claude             | Asks Claude; text or JSON output, web search and fetch, thinking summaries                                          |
-| Agent              | Claude works on a task over several turns with tools: HTTP, a browser, read-only git, MCP, web search               |
-| Classify           | Claude picks one of your categories (or "other"); the run takes that category's branch                              |
-| Embeddings         | Finds the items of a list most like a query, with an OpenAI-compatible or Gemini provider                           |
-| **Connect**        |                                                                                                                     |
-| HTTP request       | Calls a URL; can convert HTML to readable text                                                                      |
-| Git                | GitHub, GitLab or Phabricator: files, issues, comments; open, update and merge pull requests                        |
-| Browser            | Opens a page in headless Chromium and reads its text, HTML, matching elements or links                              |
-| RSS feed           | Reads the newest items of an RSS or Atom feed as a JSON list                                                        |
-| MCP tool           | Calls a tool, reads a resource or gets a prompt from an MCP server; arguments can use placeholders                  |
-| Database           | Runs a read-only SQL query on Postgres or SQLite (30 seconds at most) and returns the rows as JSON                  |
-| File               | Reads, writes, appends to or lists files inside the files folder, as text or in base64                              |
-| AWS                | Reads, writes or lists files in S3, calls a Lambda function, or sends an SQS message                                |
-| Google Cloud       | Reads, writes or lists Cloud Storage files, calls a Cloud Run service or function, or publishes to Pub/Sub          |
-| Azure              | Reads, writes or lists Blob Storage files, calls an Azure Function, or sends a Service Bus message                  |
-| **Messaging**      |                                                                                                                     |
-| Slack message      | Posts to a Slack channel through an incoming webhook, then passes its input on                                      |
-| Discord message    | Posts a message, with a file if you like, to a Discord channel through a webhook, then passes its input on          |
-| Teams message      | Posts to a channel through a webhook; or, as a Microsoft account, posts, replies, chats or reads                    |
-| Telegram           | Sends a message, photo, file or voice message as a bot, or reads the messages the bot got lately (to find chat ids) |
-| WhatsApp           | Sends text, a file or an approved template from a business number (Cloud API)                                       |
-| Messenger          | Messages someone who wrote to a Facebook Page, or lists its conversations                                           |
-| Viber              | Sends a message as a bot to one subscriber, or broadcasts it to up to 300                                           |
-| Email              | Sends an email, with an attachment if you like, through the SMTP server in `SECRET_SMTP_URL`                        |
-| **Social**         |                                                                                                                     |
-| Facebook           | Posts to a Page (text with a link, photo or video), or reads a post's comments                                      |
-| Instagram          | Publishes a photo or a reel on a business or creator account, or reads a post's comments                            |
-| X                  | Posts or replies to a post, with an image or video if you like, or reads recent mentions, as a connected account    |
-| Reddit             | Submits a text, link or picture post, comments on a post or comment, or reads a subreddit's newest posts            |
-| LinkedIn           | Posts text, with an image if you like, as the connected member, or as a company page they administer                |
-| TikTok             | Posts a video from the files folder or a public address; only privately until TikTok has reviewed the app           |
-| **Logic**          |                                                                                                                     |
-| If                 | Sends its input down the true or false branch                                                                       |
-| Switch             | Sends its input down the branch of the first matching case, or `default`                                            |
-| Approval           | Pauses the run until a person approves or rejects, then takes that branch                                           |
-| Call workflow      | Runs another saved workflow as one step; its Output results become this step's output                               |
-| Merge              | Combines several inputs into one                                                                                    |
-| Wait               | Pauses before passing its input on                                                                                  |
-| Code               | Runs a JavaScript snippet in a sandbox, with a memory and time limit                                                |
-| Template           | Builds text from placeholders                                                                                       |
-| **Lists and data** |                                                                                                                     |
-| Split              | Turns text into a JSON list                                                                                         |
-| Filter             | Keeps the list items that match                                                                                     |
-| Sort               | Sorts a list, optionally by a field                                                                                 |
-| Limit              | Keeps the first or last items of a list                                                                             |
-| Aggregate          | Counts, sums, averages, finds the minimum or maximum, or lists distinct values, optionally grouped                  |
-| JSON               | Picks a field from JSON                                                                                             |
-| Extract            | Pulls emails, links, numbers or a pattern out of text                                                               |
-| CSV                | Turns CSV into a JSON list, or a list into CSV                                                                      |
-| Date and time      | Takes the current time or a date from the input, shifts it and formats it                                           |
-| **Finish**         |                                                                                                                     |
-| Output             | Collects a result                                                                                                   |
+| Node               | What it does                                                                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Start**          |                                                                                                                                        |
+| Manual trigger     | Starts a run with the run input, or its sample input                                                                                   |
+| **AI**             |                                                                                                                                        |
+| Claude             | Asks Claude; text or JSON output, web search and fetch, thinking summaries                                                             |
+| Agent              | Claude works on a task over several turns with tools: HTTP, a browser, read-only git, MCP, web search                                  |
+| Classify           | Claude picks one of your categories (or "other"); the run takes that category's branch                                                 |
+| Embeddings         | Finds the items of a list most like a query, with an OpenAI-compatible or Gemini provider                                              |
+| **Connect**        |                                                                                                                                        |
+| HTTP request       | Calls a URL; can convert HTML to readable text                                                                                         |
+| Git                | GitHub, GitLab or Phabricator: files, issues, comments; open, update and merge pull requests                                           |
+| Browser            | Opens a page in headless Chromium and reads its text, HTML, matching elements or links                                                 |
+| RSS feed           | Reads the newest items of an RSS or Atom feed as a JSON list                                                                           |
+| MCP tool           | Calls a tool, reads a resource or gets a prompt from an MCP server; arguments can use placeholders                                     |
+| Database           | Runs a read-only SQL query on Postgres or SQLite (30 seconds at most) and returns the rows as JSON                                     |
+| File               | Reads, writes, appends to or lists files inside the files folder, as text or in base64                                                 |
+| AWS                | Reads, writes or lists files in S3, calls a Lambda function, or sends an SQS message                                                   |
+| Google Cloud       | Reads, writes or lists Cloud Storage files, calls a Cloud Run service or function, or publishes to Pub/Sub                             |
+| Azure              | Reads, writes or lists Blob Storage files, calls an Azure Function, or sends a Service Bus message                                     |
+| **Messaging**      |                                                                                                                                        |
+| Slack message      | Posts to a Slack channel through an incoming webhook, then passes its input on                                                         |
+| Discord message    | Posts a message, with a file if you like, to a Discord channel through a webhook, then passes its input on                             |
+| Teams message      | Posts to a channel through a webhook; or, as a Microsoft account, posts, replies, chats or reads                                       |
+| Telegram           | Sends a message, photo, file or voice message as a bot, or reads the messages the bot got lately (to find chat ids)                    |
+| WhatsApp           | Sends text, a file or an approved template from a business number (Cloud API)                                                          |
+| Messenger          | Messages someone who wrote to a Facebook Page, or lists its conversations                                                              |
+| Viber              | Sends a message as a bot to one subscriber, or broadcasts it to up to 300                                                              |
+| Email              | Sends an email, with an attachment if you like, through the SMTP server in `SECRET_SMTP_URL`                                           |
+| **Social**         |                                                                                                                                        |
+| Facebook           | Posts to a Page (text with a link, photo or video), reads a post's comments, or replies to one                                         |
+| Instagram          | Publishes a photo or a reel on a business or creator account, reads a post's comments, or replies to one                               |
+| X                  | Posts or replies to a post, with an image or video if you like, or reads recent mentions, as a connected account                       |
+| Reddit             | Submits a text, link or picture post, comments on a post or comment, or reads a subreddit's newest posts or a post's comments          |
+| LinkedIn           | Posts text, with an image if you like, or comments on a post or comment, as the connected member, or as a company page they administer |
+| TikTok             | Posts a video from the files folder or a public address; only privately until TikTok has reviewed the app                              |
+| **Logic**          |                                                                                                                                        |
+| If                 | Sends its input down the true or false branch                                                                                          |
+| Switch             | Sends its input down the branch of the first matching case, or `default`                                                               |
+| Approval           | Pauses the run until a person approves or rejects, then takes that branch                                                              |
+| Call workflow      | Runs another saved workflow as one step; its Output results become this step's output                                                  |
+| Merge              | Combines several inputs into one                                                                                                       |
+| Wait               | Pauses before passing its input on                                                                                                     |
+| Code               | Runs a JavaScript snippet in a sandbox, with a memory and time limit                                                                   |
+| Template           | Builds text from placeholders                                                                                                          |
+| **Lists and data** |                                                                                                                                        |
+| Split              | Turns text into a JSON list                                                                                                            |
+| Filter             | Keeps the list items that match                                                                                                        |
+| Sort               | Sorts a list, optionally by a field                                                                                                    |
+| Limit              | Keeps the first or last items of a list                                                                                                |
+| Aggregate          | Counts, sums, averages, finds the minimum or maximum, or lists distinct values, optionally grouped                                     |
+| JSON               | Picks a field from JSON                                                                                                                |
+| Extract            | Pulls emails, links, numbers or a pattern out of text                                                                                  |
+| CSV                | Turns CSV into a JSON list, or a list into CSV                                                                                         |
+| Date and time      | Takes the current time or a date from the input, shifts it and formats it                                                              |
+| **Finish**         |                                                                                                                                        |
+| Output             | Collects a result                                                                                                                      |
 
 **Sending files.** Messaging and social media nodes have a **File** setting: a path in the files folder (`photos/today.jpg`) or an
 `https://` address, with placeholders if you like. Files can be up to 50 MB, and each service has lower limits of its
@@ -117,6 +117,18 @@ own. The run's history keeps the file's name and size, not the file.
 - **Messenger** and **Viber** can't always show text with a file, so the text follows as a second message.
 - **X** accounts connected before the app could upload files need reconnecting under Settings.
 - **Reddit** doesn't document its picture uploads; they work as in PRAW, the usual Python library for Reddit.
+
+**Answering comments.** Facebook, Instagram and Reddit nodes read a post's comments as a JSON list, and reply to one by its
+id. To answer each, give the list to a **Call workflow** node set to run once per item, whose workflow writes the reply
+and sends it (with an **Approval** step between, if you like).
+
+- Each comment says how many `replies` it has. **Filter** the list to those with 0 first, or a scheduled workflow answers
+  the same comments again each time.
+- **Facebook** needs the `pages_manage_engagement` permission: add it to your Meta app, then reconnect accounts that were
+  connected before.
+- **LinkedIn** comments on a post or replies to a comment by its address, but can't list comments: LinkedIn gives few
+  apps the permission to read them. It may also ask for more than `w_member_social` to comment.
+- **X** reads mentions and replies to posts. **TikTok** nodes only post videos.
 
 **Git node.** Tokens come from `.env` as secrets (`SECRET_GITHUB_TOKEN`, `SECRET_GITLAB_TOKEN`,
 `SECRET_PHABRICATOR_TOKEN`). Reading public repositories works without a token; anything that changes the

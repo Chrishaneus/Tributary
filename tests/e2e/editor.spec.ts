@@ -961,6 +961,41 @@ test("a social media node asks for a connected account, and is in the Social gro
   ]);
 });
 
+test("social media nodes show the fields a reply to a comment needs", async ({ page }) => {
+  const inspector = page.locator(".inspector");
+  const open = async (
+    title: string,
+    action: string,
+  ) => {
+    await page
+      .locator(".palette-item")
+      .filter({ has: page.locator("strong", { hasText: new RegExp(`^${title}$`) }) })
+      .click();
+    await inspector.getByLabel("Action", { exact: true }).click();
+    await page
+      .getByRole("option", {
+        name: action,
+        exact: true,
+      })
+      .click();
+  };
+
+  for (const title of ["Facebook", "Instagram"]) {
+    await open(title, "Reply to a comment");
+    await inspector.getByLabel("Comment id").fill("99_7");
+    await expect(inspector.getByLabel("Reply", { exact: true })).toHaveValue("{{input}}");
+  }
+
+  await open("Reddit", "Read a post's comments");
+  await expect(inspector.getByLabel("Post (t3_…, or its address)")).toBeVisible();
+  await expect(inspector.getByLabel("Subreddit")).toHaveCount(0);
+
+  await open("LinkedIn", "Comment on a post or comment");
+  await expect(inspector.getByLabel("Post or comment to answer (address or URN)")).toBeVisible();
+  await expect(inspector.getByLabel("Comment as")).toBeVisible();
+  await expect(inspector.getByLabel("Image (optional)")).toHaveCount(0);
+});
+
 test("the Messaging group has the chat services, and Teams can send as a connected account", async ({ page }) => {
   const messaging = page
     .locator(".palette-category", { hasText: /^Messaging$/ })

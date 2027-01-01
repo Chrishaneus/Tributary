@@ -1,8 +1,9 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { accountCall } from "#lib/server/accounts";
+import { accountCall, AccountCallError } from "#lib/server/accounts";
 import { attachmentMeta, checkAttachmentSize, uploadForm } from "#lib/server/nodes/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/types.ts";
 import { GRAPH, GRAPH_VIDEO, metaPage } from "#lib/server/nodes/social/meta.ts";
+import type { MetaPage } from "#lib/server/nodes/social/types.ts";
 import type { NetworkPolicy } from "#lib/server/security";
 import type { FacebookConfig } from "#lib/common/types";
 
@@ -29,7 +30,110 @@ function uploadRequest(
   };
 }
 
-/** Posts to a Facebook Page, or reads a post's comments. */
+/** A Page's run, with its settings filled in. */
+interface PageRun {
+  page: MetaPage;
+  filled: {
+    message: string;
+    link: string;
+    postId: string;
+    commentId: string;
+  };
+  signal: AbortSignal;
+  policy: NetworkPolicy;
+}
+
+async function readComments(
+  {
+    page,
+    filled,
+    signal,
+    policy,
+  }: PageRun,
+  limit: number,
+): Promise<TextResult> {
+  const postId = filled.postId.trim();
+  if (!postId) {
+    throw new Error("Enter the post's id.");
+  }
+
+  const params = new URLSearchParams({
+    fields: "id,message,from,created_time,comment_count",
+    filter: "toplevel",
+    limit: String(limit),
+  });
+  const { data } = await accountCall({
+    token: page.accessToken,
+    url: `${GRAPH}/${encodeURIComponent(postId)}/comments?${params}`,
+    init: {},
+    policy,
+    signal,
+    what: "Reading comments",
+  });
+
+  const comments = ((data.data as Record<string, unknown>[]) ?? []).map((comment) => ({
+    id: comment.id,
+    message: comment.message,
+    from: (comment.from as { name?: string } | undefined)?.name,
+    createdAt: comment.created_time,
+    replies: comment.comment_count ?? 0,
+  }));
+
+  return { text: JSON.stringify(comments, null, 2), meta: { page: page.name, comments: comments.length } };
+}
+
+/** Replies to a comment as the Page; given a post's id, comments on the post. */
+async function replyToComment({
+  page,
+  filled,
+  signal,
+  policy,
+}: PageRun): Promise<TextResult> {
+  const commentId = filled.commentId.trim();
+  const message = filled.message.trim();
+  if (!commentId) {
+    throw new Error("Enter the id of the comment to reply to.");
+  }
+
+  if (!message) {
+    throw new Error("The reply is empty.");
+  }
+
+  try {
+    const { data } = await accountCall({
+      token: page.accessToken,
+      url: `${GRAPH}/${encodeURIComponent(commentId)}/comments`,
+      init: { method: "POST", form: { message } },
+      policy,
+      signal,
+      what: "Replying to the comment",
+    });
+    const id = String(data.id);
+
+    return {
+      text: JSON.stringify(
+        {
+          id,
+          replyTo: commentId,
+        },
+        null,
+        2,
+      ),
+      meta: { page: page.name, id },
+    };
+  } catch (error) {
+    if (error instanceof AccountCallError && error.status === 403) {
+      throw new Error(
+        `${error.message} An account connected before the app could reply to comments needs reconnecting under Settings.`,
+        { cause: error },
+      );
+    }
+
+    throw error;
+  }
+}
+
+/** Posts to a Facebook Page, reads a post's comments, or replies to one. */
 export async function runFacebook({
   config,
   filled,
@@ -38,44 +142,19 @@ export async function runFacebook({
   policy,
 }: {
   config: FacebookConfig;
-  filled: {
-    message: string;
-    link: string;
-    postId: string;
-  };
+  filled: PageRun["filled"];
   file?: Attachment;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
   const page = await metaPage(config.account, config.page);
+  const run: PageRun = { page, filled, signal, policy };
   if (config.action === "comments") {
-    const postId = filled.postId.trim();
-    if (!postId) {
-      throw new Error("Enter the post's id.");
-    }
+    return readComments(run, config.limit);
+  }
 
-    const params = new URLSearchParams({
-      fields: "id,message,from,created_time",
-      filter: "toplevel",
-      limit: String(config.limit),
-    });
-    const { data } = await accountCall({
-      token: page.accessToken,
-      url: `${GRAPH}/${encodeURIComponent(postId)}/comments?${params}`,
-      init: {},
-      policy,
-      signal,
-      what: "Reading comments",
-    });
-
-    const comments = ((data.data as Record<string, unknown>[]) ?? []).map((comment) => ({
-      id: comment.id,
-      message: comment.message,
-      from: (comment.from as { name?: string } | undefined)?.name,
-      createdAt: comment.created_time,
-    }));
-
-    return { text: JSON.stringify(comments, null, 2), meta: { page: page.name, comments: comments.length } };
+  if (config.action === "reply") {
+    return replyToComment(run);
   }
 
   const message = filled.message.trim();
