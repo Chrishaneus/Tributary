@@ -1,3 +1,4 @@
+import type { ScheduledJob } from "#lib/server/types.ts";
 import { Cron } from "croner";
 import type { Workflow } from "#lib/common/types";
 import { runAndRecord } from "#lib/server/engine/run-and-record.ts";
@@ -5,15 +6,10 @@ import { automaticRunSignal } from "#lib/server/run-time-limit.ts";
 import { loadSavedWorkflow } from "#lib/server/storage/load-workflow.ts";
 import { getWorkflow, listWorkflows } from "#lib/server/storage/workflows.ts";
 
-/** A scheduled workflow's job, and the runs of it under way (so they can be stopped). */
-interface Job {
-  cron: Cron;
-  running: Set<AbortController>;
-}
-
 /** One job per scheduled workflow. Kept on globalThis so a dev-server reload doesn't start duplicates. */
-const jobs: Map<string, Job> = ((globalThis as { __workflowSchedules?: Map<string, Job> }).__workflowSchedules ??=
-  new Map());
+const jobs: Map<string, ScheduledJob> = ((
+  globalThis as { __workflowSchedules?: Map<string, ScheduledJob> }
+).__workflowSchedules ??= new Map());
 
 /** Stops a workflow's job and any of its runs under way. */
 function endJob(workflowId: string): void {

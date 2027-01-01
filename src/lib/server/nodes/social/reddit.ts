@@ -1,5 +1,6 @@
+import type { RedditRun, RedditThing } from "#lib/server/nodes/social/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { accountCall, type StoredAccount } from "#lib/server/accounts";
+import { accountCall } from "#lib/server/accounts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
 import { attachmentMeta, checkAttachmentSize, uploadForm } from "#lib/server/nodes/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/types.ts";
@@ -21,24 +22,6 @@ function checkErrors(
   if (errors.length) {
     throw new Error(`${what} failed: ${errors.map((error) => error[1] ?? error[0]).join("; ")}.`);
   }
-}
-
-/** One Reddit node's run as a connected account. */
-interface RedditRun {
-  config: RedditConfig;
-  filled: {
-    title: string;
-    text: string;
-    url: string;
-    thingId: string;
-  };
-  /** A picture post's picture. */
-  file?: Attachment;
-  account: StoredAccount;
-  token: string;
-  headers: Record<string, string>;
-  signal: AbortSignal;
-  policy: NetworkPolicy;
 }
 
 /** The node's subreddit, without the r/ people often write before it. */
@@ -94,14 +77,8 @@ function postIdFrom(post: string): string {
   return id;
 }
 
-/** One entry of a Reddit listing: a comment (t1), or "more" standing for comments left out. */
-interface Thing {
-  kind: string;
-  data: Record<string, unknown>;
-}
-
-const childrenOf = (listing: unknown): Thing[] =>
-  (listing as { data?: { children?: Thing[] } } | undefined)?.data?.children ?? [];
+const childrenOf = (listing: unknown): RedditThing[] =>
+  (listing as { data?: { children?: RedditThing[] } } | undefined)?.data?.children ?? [];
 
 /** How many replies a comment has at the next level, with the ones Reddit left out. */
 const countReplies = (comment: Record<string, unknown>) =>

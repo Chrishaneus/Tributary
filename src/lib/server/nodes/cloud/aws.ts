@@ -1,7 +1,7 @@
 import { jsonFields, readText } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { AwsV4Signer } from "aws4fetch";
-import { guardedFetch, type NetworkPolicy, type RequestBody } from "#lib/server/security";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 import {
   fileToWrite,
   folderPrefix,
@@ -12,17 +12,8 @@ import {
   secretValue as secret,
   sortEntries,
 } from "#lib/server/nodes/cloud/common.ts";
-import type { ListEntry } from "#lib/server/nodes/cloud/types.ts";
+import type { ListEntry, AwsCall, AwsRun } from "#lib/server/nodes/cloud/types.ts";
 import type { AwsConfig } from "#lib/common/types";
-
-/** One signed call to an AWS service. */
-interface Call {
-  service: "s3" | "lambda" | "sqs";
-  method: "GET" | "PUT" | "POST";
-  url: string;
-  headers?: Record<string, string>;
-  body?: RequestBody;
-}
 
 /** The address of a service: the endpoint setting when set (any S3-compatible service), else AWS's. */
 function serviceUrl(
@@ -103,7 +94,7 @@ async function send({
   policy,
 }: {
   config: AwsConfig;
-  call: Call;
+  call: AwsCall;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<Response> {
@@ -157,16 +148,6 @@ const decodeXml = (text: string) =>
     .replace(/&apos;/g, "'")
     .replace(/&#(\d+);/g, (_m, code: string) => String.fromCodePoint(Number(code)))
     .replace(/&amp;/g, "&");
-
-/** One AWS node's run: its settings, with `key` and `content` filled in. */
-interface AwsRun {
-  config: AwsConfig;
-  key: string;
-  content: string;
-  input: string;
-  signal: AbortSignal;
-  policy: NetworkPolicy;
-}
 
 async function getObject(run: AwsRun): Promise<TextResult> {
   const { config, key, signal, policy } = run;

@@ -1,3 +1,4 @@
+import type { TikTokCall } from "#lib/server/nodes/social/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts";
 import { sleep } from "#lib/server/engine/sleep.ts";
@@ -48,15 +49,12 @@ function checkError(
   throw new Error(`${what} failed: ${error.message || error.code}.`);
 }
 
-/** Calls TikTok with the account's token, and returns the reply's data. */
-type Call = (path: string, json: unknown, what: string) => Promise<Record<string, unknown>>;
-
 const caller =
   (
     token: string,
     signal: AbortSignal,
     policy: NetworkPolicy,
-  ): Call =>
+  ): TikTokCall =>
   async (
     path,
     json,
@@ -90,7 +88,7 @@ const caller =
 async function checkPrivacy(
   config: TikTokConfig,
   accountName: string,
-  call: Call,
+  call: TikTokCall,
 ): Promise<void> {
   const creator = await call("creator_info/query/", {}, "Checking the account");
   const allowed = (creator.privacy_level_options as string[] | undefined) ?? [];
@@ -111,7 +109,7 @@ async function startPost({
   config: TikTokConfig;
   title: string;
   source: Record<string, string | number>;
-  call: Call;
+  call: TikTokCall;
 }): Promise<{
   publishId: string;
   uploadUrl: string;
@@ -176,7 +174,7 @@ async function waitUntilPublished({
   publishId: string;
   config: TikTokConfig;
   accountName: string;
-  call: Call;
+  call: TikTokCall;
   signal: AbortSignal;
 }): Promise<TextResult> {
   for (let i = 0; ; i++) {

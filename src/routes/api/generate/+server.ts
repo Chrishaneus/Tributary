@@ -1,3 +1,4 @@
+import type { GenerateBody } from "#lib/server/types.ts";
 import { json } from "@sveltejs/kit";
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { generateWorkflow } from "#lib/server/generator/generate.ts";
@@ -5,15 +6,6 @@ import { readJson, workflowOr400 } from "#lib/server/request-body.ts";
 import { streamed, wantsStream } from "#lib/server/generator/stream.ts";
 import { errorJson } from "#lib/server/error-response.ts";
 import type { RequestHandler } from "./$types";
-
-interface Body {
-  description?: unknown;
-  provider?: unknown;
-  model?: unknown;
-  current?: unknown;
-  answers?: unknown;
-  compact?: unknown;
-}
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
@@ -23,7 +15,7 @@ const text = (value: unknown) => (typeof value === "string" ? value : "");
  * saved. Closing the request stops the model.
  */
 export const POST: RequestHandler = async ({ request }) => {
-  const body = await readJson<Body>(request);
+  const body = await readJson<GenerateBody>(request);
   const description = text(body.description);
   if (!description.trim()) {
     return json({ message: "Describe what the workflow should do." }, { status: 400 });

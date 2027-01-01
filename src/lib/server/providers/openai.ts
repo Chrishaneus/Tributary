@@ -3,7 +3,14 @@
 import { readText } from "#lib/server/http-reply.ts";
 import { guardedFetch, requireSecret } from "#lib/server/security";
 import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat.ts";
-import type { ChatReply, ChatRequest, ChatRun, ChatToolCall } from "#lib/server/providers/types.ts";
+import type {
+  ChatReply,
+  ChatRequest,
+  ChatRun,
+  ChatToolCall,
+  OpenAIChunk,
+  PartialToolCall,
+} from "#lib/server/providers/types.ts";
 import { noUsage } from "#lib/server/claude/usage.ts";
 import { isOpenAIItself, type ProviderConfig } from "#lib/common/providers";
 
@@ -92,41 +99,9 @@ function stopReason(
   return usesTools ? "tool_use" : "end_turn";
 }
 
-/** One event of a streamed reply. */
-interface Chunk {
-  model?: string;
-  choices?: {
-    delta?: {
-      content?: string | null;
-      tool_calls?: {
-        index: number;
-        id?: string;
-        function?: {
-          name?: string;
-          arguments?: string;
-        };
-      }[];
-    };
-    finish_reason?: string | null;
-  }[];
-  usage?: {
-    prompt_tokens?: number;
-    completion_tokens?: number;
-    prompt_tokens_details?: { cached_tokens?: number } | null;
-  } | null;
-  error?: { message?: string };
-}
-
-/** A tool call as it's streamed: its arguments come in pieces. */
-interface PartialCall {
-  id: string;
-  name: string;
-  args: string;
-}
-
-function parseChunk(data: string): Chunk | null {
+function parseChunk(data: string): OpenAIChunk | null {
   try {
-    return JSON.parse(data) as Chunk;
+    return JSON.parse(data) as OpenAIChunk;
   } catch {
     return null;
   }
@@ -173,7 +148,7 @@ export function parseArguments(text: string): Record<string, unknown> {
   }
 }
 
-const toolCallsFrom = (calls: PartialCall[]): ChatToolCall[] =>
+const toolCallsFrom = (calls: PartialToolCall[]): ChatToolCall[] =>
   calls
     .filter(Boolean)
     .map((call, i) => ({ id: call.id || `call_${i}`, name: call.name, input: parseArguments(call.args) }));
@@ -194,7 +169,7 @@ async function readReply({
   let model = requestedModel;
   let finish = "";
   const usage = noUsage();
-  const calls: PartialCall[] = [];
+  const calls: PartialToolCall[] = [];
 
   await readEvents(response, (data) => {
     if (data === "[DONE]") {

@@ -8,11 +8,9 @@ import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 import { HIDDEN_VALUE, MCP_SERVER_NAME } from "#lib/common/constants";
 import type { McpOAuthApp, McpServerSettings } from "#lib/common/types";
 import { configPath, forgetLoadedServers, McpConfigError, parseConfig } from "#lib/server/mcp/config.ts";
-import type { McpServerConfig } from "#lib/server/mcp/types.ts";
+import type { McpServerConfig, JsonObject } from "#lib/server/mcp/types.ts";
 
-type Json = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Json =>
+const isObject = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Env names that usually hold a key or a password. */
@@ -38,7 +36,7 @@ function hide(
 }
 
 /** The file's contents. No file is an empty one; a file that isn't a JSON object throws. */
-async function readRaw(file: string): Promise<Json> {
+async function readRaw(file: string): Promise<JsonObject> {
   let text: string;
   try {
     text = await readFile(file, "utf8");
@@ -67,7 +65,7 @@ async function readRaw(file: string): Promise<Json> {
 /** Writes the file whole, through a temporary file, so a crash can't leave half of it. */
 async function writeRaw(
   file: string,
-  raw: Json,
+  raw: JsonObject,
 ): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFileWhole(file, JSON.stringify(raw, null, 2) + "\n");
@@ -225,7 +223,7 @@ const MANAGED = ["type", "command", "args", "env", "cwd", "url", "headers", "oau
 function oauthEntry(
   app: McpOAuthApp | undefined,
   before: unknown,
-): Json | undefined {
+): JsonObject | undefined {
   const old = isObject(before) ? before : {};
   const kept = Object.fromEntries(
     Object.entries(old).filter(([key]) => !["clientId", "clientSecret", "scope"].includes(key)),
@@ -253,12 +251,12 @@ function oauthEntry(
 }
 
 /** The file's servers object; a file whose "mcpServers" isn't an object can't be changed. */
-function serversOf(raw: Json): Json {
+function serversOf(raw: JsonObject): JsonObject {
   if (raw.mcpServers !== undefined && !isObject(raw.mcpServers)) {
     throw new McpConfigError("The file's \"mcpServers\" isn't an object; fix the file first.");
   }
 
-  return (raw.mcpServers as Json | undefined) ?? {};
+  return (raw.mcpServers as JsonObject | undefined) ?? {};
 }
 
 /**
@@ -267,9 +265,9 @@ function serversOf(raw: Json): Json {
  */
 function entryFor(
   settings: McpServerSettings,
-  servers: Json,
+  servers: JsonObject,
   previousName?: string,
-): Json {
+): JsonObject {
   if (previousName !== undefined && !(previousName in servers)) {
     throw new McpConfigError(`There's no MCP server called "${previousName}" any more.`);
   }
@@ -331,7 +329,7 @@ export async function saveServer(
   const entry = entryFor(settings, servers, previousName);
 
   // A renamed server keeps its place in the file.
-  const next: Json = {};
+  const next: JsonObject = {};
   for (const [name, value] of Object.entries(servers)) {
     if (name === previousName) {
       next[settings.name] = entry;

@@ -51,3 +51,23 @@ export interface Attachment {
   kind: "image" | "video" | "audio" | "file";
   bytes: Buffer<ArrayBuffer>;
 }
+
+export interface ChatServiceInfo {
+  name: string;
+  /** The JSON body the service expects for a plain message. */
+  payload: (text: string) => unknown;
+  /** Longest message the service accepts, if it has a limit. */
+  maxLength?: number;
+}
+
+/** A running scripts/read-sqlite.js. */
+export interface SqliteReader {
+  send: (request: SqliteRequest) => void;
+  /** Ends the process at once, also in the middle of a query. */
+  stop: () => void;
+}
+
+export interface SqliteReaderEvents {
+  onAnswer: (answer: SqliteAnswer) => void;
+  onFailure: (error: Error) => void;
+}

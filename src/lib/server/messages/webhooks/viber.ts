@@ -1,5 +1,6 @@
 // Messages to a Viber bot, which Viber sends to the one address the bot's webhook is set to. Checked against
 // Viber's REST bot API documentation in January 2027.
+import type { ViberCallback } from "#lib/server/messages/webhooks/types.ts";
 import type { WebhookService } from "#lib/server/messages/types.ts";
 import { NODE_DEFAULTS, VIBER_SENDER_LIMIT, VIBER_TEXT_LIMIT } from "#lib/common/constants";
 import { jsonFields, readReply } from "#lib/server/http-reply.ts";
@@ -8,19 +9,6 @@ import { runViber } from "#lib/server/nodes/messaging";
 import { guardedFetch, networkPolicy, requireSecret } from "#lib/server/security";
 
 const API = "https://chatapi.viber.com/pa";
-
-/** The parts of a callback this reads. */
-interface Callback {
-  event?: string;
-  /** In milliseconds since 1970. */
-  timestamp?: number;
-  message_token?: string;
-  sender?: {
-    id?: string;
-    name?: string;
-  };
-  message?: { text?: string };
-}
 
 /** Viber's message ids are longer than JavaScript's numbers can hold, so they're read as text. */
 const withTextIds = (body: string) => body.replace(/"message_token"\s*:\s*(\d+)/g, '"message_token":"$1"');
@@ -67,7 +55,7 @@ export const viberWebhook: WebhookService = {
   signingKey: ({ tokenSecret }) => requireSecret(tokenSecret, "bot token"),
 
   read(body) {
-    const { event, timestamp, message_token: id, sender, message } = jsonFields<Callback>(withTextIds(body));
+    const { event, timestamp, message_token: id, sender, message } = jsonFields<ViberCallback>(withTextIds(body));
     if (
       event !== "message" ||
       !id ||

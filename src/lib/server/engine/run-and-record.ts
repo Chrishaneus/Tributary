@@ -1,17 +1,7 @@
-import type { MessageSource, RunTrigger, Workflow } from "#lib/common/types";
 import { runToCompletion } from "#lib/server/engine/run-workflow.ts";
-import type { RunSummary } from "#lib/server/engine/types.ts";
+import type { RunSummary, RecordedRun } from "#lib/server/engine/types.ts";
 import { createRunRecorder } from "#lib/server/storage/runs.ts";
 import { getWorkflow } from "#lib/server/storage/workflows.ts";
-
-interface RecordedRun {
-  workflow: Workflow;
-  input: string;
-  trigger: RunTrigger;
-  /** The message that started it, for the trigger "message". */
-  message?: MessageSource;
-  signal: AbortSignal;
-}
 
 /** The runs under way whose history is still to be written. */
 const underWay = new Set<Promise<unknown>>();

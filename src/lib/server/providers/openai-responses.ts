@@ -5,41 +5,14 @@ import { guardedFetch } from "#lib/server/security";
 import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat.ts";
 import { base, headers, name, parseArguments, strictable } from "#lib/server/providers/openai.ts";
 import { noUsage } from "#lib/server/claude/usage.ts";
-import type { ChatReply, ChatRequest, ChatRun } from "#lib/server/providers/types.ts";
-
-/** One item of a reply: a message, a function call, or reasoning (encrypted, to send back). */
-interface OutputItem {
-  type: string;
-  call_id?: string;
-  name?: string;
-  arguments?: string;
-  [key: string]: unknown;
-}
-
-/** A reply's state, as the events that end it give it. */
-interface ResponseState {
-  model?: string;
-  incomplete_details?: { reason?: string } | null;
-  error?: { message?: string } | null;
-  usage?: {
-    input_tokens?: number;
-    input_tokens_details?: {
-      cached_tokens?: number;
-      cache_write_tokens?: number;
-    };
-    output_tokens?: number;
-  } | null;
-}
-
-/** One event of a streamed reply. */
-interface StreamEvent {
-  type?: string;
-  delta?: string;
-  summary_index?: number;
-  item?: OutputItem;
-  response?: ResponseState;
-  message?: string;
-}
+import type {
+  ChatReply,
+  ChatRequest,
+  ChatRun,
+  ResponsesStreamEvent,
+  ResponsesState,
+  ResponsesOutputItem,
+} from "#lib/server/providers/types.ts";
 
 /** The conversation as input items. The model's own items go back exactly as they came, reasoning included. */
 function inputFor(request: ChatRequest): unknown[] {
@@ -115,16 +88,16 @@ function requestBody(request: ChatRequest) {
   };
 }
 
-function parseEvent(data: string): StreamEvent | null {
+function parseEvent(data: string): ResponsesStreamEvent | null {
   try {
-    return JSON.parse(data) as StreamEvent;
+    return JSON.parse(data) as ResponsesStreamEvent;
   } catch {
     return null;
   }
 }
 
 /** The reply's tokens, with cached input counted apart (OpenAI's input count includes it). */
-function usageOf(usage: ResponseState["usage"]): ChatReply["usage"] {
+function usageOf(usage: ResponsesState["usage"]): ChatReply["usage"] {
   const cacheRead = usage?.input_tokens_details?.cached_tokens ?? 0;
   const cacheWrite = usage?.input_tokens_details?.cache_write_tokens ?? 0;
 
@@ -162,7 +135,7 @@ async function readReply(
     onThinking,
   }: ChatRun,
 ): Promise<ChatReply> {
-  const items: OutputItem[] = [];
+  const items: ResponsesOutputItem[] = [];
   let text = "";
   let model = request.model;
   let usage = noUsage();
@@ -175,7 +148,7 @@ async function readReply(
     onText(delta);
   };
 
-  const finish = (state: ResponseState = {}) => {
+  const finish = (state: ResponsesState = {}) => {
     model = state.model ?? model;
     usage = usageOf(state.usage);
   };

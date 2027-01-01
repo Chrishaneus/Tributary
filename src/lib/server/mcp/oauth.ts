@@ -15,53 +15,34 @@ import type {
   OAuthTokens,
 } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { configPath, loadServers } from "#lib/server/mcp/config.ts";
-import type { HttpServer } from "#lib/server/mcp/types.ts";
+import type { HttpServer, McpSignIn, McpSignInTarget } from "#lib/server/mcp/types.ts";
 import { fillSecrets } from "#lib/server/security";
 import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
-
-/** What's kept for one server's sign-in. */
-interface SignIn {
-  /** The server address it's for; a sign-in for another address doesn't count. */
-  url: string;
-  redirectUrl: string;
-  /** The client ID from the server's settings it was made with; none when the app registered itself. */
-  clientId?: string;
-  /** A registered client, or for a client ID from the settings only its ID and issuer (never its secret). */
-  client?: OAuthClientInformationMixed;
-  tokens?: OAuthTokens;
-  codeVerifier?: string;
-  /** The state of a sign-in that's under way, and when it started. */
-  state?: string;
-  startedAt?: number;
-}
 
 /** How long a sign-in that's been started may take to finish. */
 const SIGN_IN_MINUTES = 10;
 
 export const oauthFile = () => path.join(path.dirname(configPath()), "mcp-oauth.json");
 
-const signIns = new JsonMapFile<SignIn>(oauthFile, "MCP sign-ins");
+const signIns = new JsonMapFile<McpSignIn>(oauthFile, "MCP sign-ins");
 const readAll = () => signIns.readAll();
 
 /** Changes one server's sign-in (undefined removes it) and writes the file whole. */
 const update = (
   name: string,
-  change: (current: SignIn | undefined) => SignIn | undefined,
+  change: (current: McpSignIn | undefined) => McpSignIn | undefined,
 ) => signIns.update(name, change);
-
-/** What a sign-in is for: a server's address and the client ID from its settings, if any. */
-type SignInTarget = Pick<HttpServer, "url"> & { oauth?: { clientId: string } };
 
 /** Whether a stored sign-in is for the server as it's set up now: its address and client ID. */
 const matches = (
-  entry: SignIn | undefined,
-  server: SignInTarget,
-): entry is SignIn => entry?.url === server.url && entry.clientId === server.oauth?.clientId;
+  entry: McpSignIn | undefined,
+  server: McpSignInTarget,
+): entry is McpSignIn => entry?.url === server.url && entry.clientId === server.oauth?.clientId;
 
 async function entryFor(
   name: string,
-  server: SignInTarget,
-): Promise<SignIn | undefined> {
+  server: McpSignInTarget,
+): Promise<McpSignIn | undefined> {
   const entry = (await readAll())[name];
   return matches(entry, server) ? entry : undefined;
 }
@@ -69,7 +50,7 @@ async function entryFor(
 /** Whether the server has a sign-in with tokens for its address and client ID. */
 export async function isSignedIn(
   name: string,
-  server: SignInTarget,
+  server: McpSignInTarget,
 ): Promise<boolean> {
   return Boolean((await entryFor(name, server))?.tokens);
 }
@@ -86,7 +67,7 @@ class StoredSignIn implements OAuthClientProvider {
     },
   ) {}
 
-  private change(patch: Partial<SignIn>) {
+  private change(patch: Partial<McpSignIn>) {
     return update(this.options.name, (current) => ({
       ...(matches(current, this.options.server) ? current : {}),
       url: this.options.server.url,

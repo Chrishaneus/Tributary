@@ -1,3 +1,4 @@
+import type { RunSummaryRow } from "#lib/server/storage/types.ts";
 import { ERROR_BRANCH, MAX_RUNS_PER_WORKFLOW } from "#lib/common/constants";
 import type { RunEvent, RunRecord, RunSummary, RunTrigger, Workflow } from "#lib/common/types";
 import { historyDb, insertRun } from "#lib/server/storage/history-db.ts";
@@ -120,18 +121,7 @@ export async function saveRun(record: RunRecord): Promise<void> {
   }
 }
 
-interface SummaryRow {
-  id: string;
-  workflow_id: string;
-  workflow_name: string;
-  trigger: string;
-  started_at: string;
-  finished_at: string | null;
-  ok: number | null;
-  error: string | null;
-}
-
-const toSummary = (row: SummaryRow): RunSummary => ({
+const toSummary = (row: RunSummaryRow): RunSummary => ({
   id: row.id,
   workflowId: row.workflow_id,
   workflowName: row.workflow_name,
@@ -149,7 +139,7 @@ export async function listRuns(workflowId: string): Promise<RunSummary[]> {
   checkId(workflowId);
   const rows = historyDb()
     .prepare(`SELECT ${SUMMARY_COLUMNS} FROM runs WHERE workflow_id = ? ORDER BY started_at DESC, id DESC`)
-    .all(workflowId) as unknown as SummaryRow[];
+    .all(workflowId) as unknown as RunSummaryRow[];
 
   return rows.map(toSummary);
 }
@@ -167,7 +157,7 @@ export async function getRun(
   const row = historyDb()
     .prepare(`SELECT ${SUMMARY_COLUMNS}, input, outputs, nodes FROM runs WHERE workflow_id = ? AND id = ?`)
     .get(workflowId, runId) as unknown as
-    | (SummaryRow & {
+    | (RunSummaryRow & {
         input: string;
         outputs: string;
         nodes: string;

@@ -1,17 +1,9 @@
 import { readText } from "#lib/server/http-reply.ts";
 import { uploadForm } from "#lib/server/nodes/attachment.ts";
-import type { Attachment, ChatService } from "#lib/server/nodes/types.ts";
+import type { Attachment, ChatService, ChatServiceInfo } from "#lib/server/nodes/types.ts";
 import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";
 
-interface ServiceInfo {
-  name: string;
-  /** The JSON body the service expects for a plain message. */
-  payload: (text: string) => unknown;
-  /** Longest message the service accepts, if it has a limit. */
-  maxLength?: number;
-}
-
-const SERVICES: Record<ChatService, ServiceInfo> = {
+const SERVICES: Record<ChatService, ChatServiceInfo> = {
   slack: { name: "Slack", payload: (text) => ({ text }) },
   // Discord rejects messages over 2000 characters, so they're refused here with a clearer reason.
   discord: { name: "Discord", payload: (content) => ({ content }), maxLength: 2000 },

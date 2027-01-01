@@ -3,7 +3,7 @@ import { accountCall, AccountCallError } from "#lib/server/accounts";
 import { attachmentMeta, checkAttachmentSize, uploadForm } from "#lib/server/nodes/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/types.ts";
 import { GRAPH, GRAPH_VIDEO, metaPage } from "#lib/server/nodes/social/meta.ts";
-import type { MetaPage } from "#lib/server/nodes/social/types.ts";
+import type { FacebookPageRun } from "#lib/server/nodes/social/types.ts";
 import type { NetworkPolicy } from "#lib/server/security";
 import type { FacebookConfig } from "#lib/common/types";
 
@@ -30,26 +30,13 @@ function uploadRequest(
   };
 }
 
-/** A Page's run, with its settings filled in. */
-interface PageRun {
-  page: MetaPage;
-  filled: {
-    message: string;
-    link: string;
-    postId: string;
-    commentId: string;
-  };
-  signal: AbortSignal;
-  policy: NetworkPolicy;
-}
-
 async function readComments(
   {
     page,
     filled,
     signal,
     policy,
-  }: PageRun,
+  }: FacebookPageRun,
   limit: number,
 ): Promise<TextResult> {
   const postId = filled.postId.trim();
@@ -88,7 +75,7 @@ async function replyToComment({
   filled,
   signal,
   policy,
-}: PageRun): Promise<TextResult> {
+}: FacebookPageRun): Promise<TextResult> {
   const commentId = filled.commentId.trim();
   const message = filled.message.trim();
   if (!commentId) {
@@ -142,13 +129,13 @@ export async function runFacebook({
   policy,
 }: {
   config: FacebookConfig;
-  filled: PageRun["filled"];
+  filled: FacebookPageRun["filled"];
   file?: Attachment;
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<TextResult> {
   const page = await metaPage(config.account, config.page);
-  const run: PageRun = { page, filled, signal, policy };
+  const run: FacebookPageRun = { page, filled, signal, policy };
   if (config.action === "comments") {
     return readComments(run, config.limit);
   }

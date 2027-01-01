@@ -1,5 +1,6 @@
 // Viber, through a bot's REST API with its token kept as a secret. Checked against Viber's REST bot API
 // documentation (7.3.0) in December 2026. Since February 2024, Viber only creates bots on commercial terms.
+import type { ViberReply } from "#lib/server/nodes/messaging/types.ts";
 import { readReply } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";
@@ -30,13 +31,6 @@ const reason = (
   status: number,
   message: string,
 ) => `${message} (status ${status}).${HINTS[status] ? ` ${HINTS[status]}` : ""}`;
-
-interface ViberReply {
-  status: number;
-  status_message: string;
-  message_token: number | string;
-  failed_list: unknown[];
-}
 
 const PICTURES = ["image/jpeg", "image/png", "image/gif"];
 const MAX_VIDEO_BYTES = 26 * 1024 * 1024;

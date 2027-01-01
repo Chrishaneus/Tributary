@@ -12,7 +12,7 @@ import {
   secretValue,
   sortEntries,
 } from "#lib/server/nodes/cloud/common.ts";
-import type { ListEntry } from "#lib/server/nodes/cloud/types.ts";
+import type { ListEntry, StorageAccount, BlobRequest, AzureRun } from "#lib/server/nodes/cloud/types.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 import type { AzureConfig } from "#lib/common/types";
 
@@ -32,16 +32,6 @@ export function parseConnectionString(text: string): Record<string, string> {
   }
 
   return parts;
-}
-
-interface StorageAccount {
-  name: string;
-  /** The blob service's address, such as https://acct.blob.core.windows.net (or an emulator's). */
-  blobEndpoint: string;
-  /** Base64 account key, for SharedKey signing. */
-  key?: string;
-  /** A SAS token, used instead of a key. */
-  sas?: string;
 }
 
 function storageAccount(secretName: string): StorageAccount {
@@ -173,17 +163,6 @@ async function check(
   );
 }
 
-interface BlobRequest {
-  account: StorageAccount;
-  method: "GET" | "PUT";
-  path: string;
-  query?: Record<string, string>;
-  headers?: Record<string, string>;
-  body?: string | Uint8Array<ArrayBuffer>;
-  signal: AbortSignal;
-  policy: NetworkPolicy;
-}
-
 /** Sends a Blob Storage request, signed with the account key or carrying the SAS token. */
 async function blobCall(request: BlobRequest): Promise<Response> {
   const { account, method, path, query = {}, body, signal, policy } = request;
@@ -251,17 +230,6 @@ export function serviceBusToken({
   const itemSignal = createHmac("sha256", key).update(`${encodedResource}\n${expiry}`, "utf8").digest("base64");
 
   return `SharedAccessSignature sr=${encodedResource}&sig=${encodeURIComponent(itemSignal)}&se=${expiry}&skn=${encodeURIComponent(keyName)}`;
-}
-
-/** One Azure node's run: its settings, with `blob`, `content` and `url` filled in. */
-interface AzureRun {
-  config: AzureConfig;
-  blob: string;
-  content: string;
-  url: string;
-  input: string;
-  signal: AbortSignal;
-  policy: NetworkPolicy;
 }
 
 async function getBlob(run: AzureRun): Promise<TextResult> {

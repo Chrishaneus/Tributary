@@ -1,7 +1,7 @@
 // Signs in to Google Cloud as a service account, from its JSON key, without Google's SDK: a JWT signed
 // with the key is exchanged at the key's token address for an access token (to call Google's APIs) or
 // an ID token (to call a Cloud Run service or Cloud Function that requires sign-in).
-import type { ServiceAccountKey } from "#lib/server/nodes/cloud/types.ts";
+import type { ServiceAccountKey, GoogleTokenReply } from "#lib/server/nodes/cloud/types.ts";
 import { errorDetail, readReply } from "#lib/server/http-reply.ts";
 import { createSign } from "node:crypto";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
@@ -58,12 +58,6 @@ export function signedAssertion(
   return `${unsigned}.${base64url(signature)}`;
 }
 
-interface TokenReply {
-  access_token: string;
-  id_token: string;
-  expires_in: number;
-}
-
 /** Tokens by account, kind and scope or audience, kept until a minute before they expire. */
 const cache = new Map<
   string,
@@ -111,7 +105,7 @@ export async function googleToken({
     policy,
   );
 
-  const reply = await readReply<TokenReply>(response);
+  const reply = await readReply<GoogleTokenReply>(response);
   const { data } = reply;
   const token = "scope" in want ? data.access_token : data.id_token;
   if (!response.ok || !token) {

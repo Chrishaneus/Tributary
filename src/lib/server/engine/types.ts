@@ -1,4 +1,4 @@
-import type { MessageSource, RunEvent } from "#lib/common/types";
+import type { MessageSource, RunEvent, Workflow, RunTrigger } from "#lib/common/types";
 
 export type Emit = (event: RunEvent) => void;
 
@@ -53,3 +53,22 @@ export type ItemVariables = {
   item: string;
   index: string;
 };
+
+export interface RecordedRun {
+  workflow: Workflow;
+  input: string;
+  trigger: RunTrigger;
+  /** The message that started it, for the trigger "message". */
+  message?: MessageSource;
+  signal: AbortSignal;
+}
+
+export interface RunOptions {
+  workflow: Workflow;
+  triggerInput?: string;
+  message?: MessageSource;
+  emit: Emit;
+  signal: AbortSignal;
+  /** The ids of the workflows that called this one, outermost first. */
+  callStack: string[];
+}

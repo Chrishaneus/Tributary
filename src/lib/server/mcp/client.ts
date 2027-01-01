@@ -1,6 +1,13 @@
 // Connects to the configured MCP servers, lists their tools and calls them. One connection per server is
 // kept open and reused; it's replaced when the server's settings change or the connection fails.
-import type { McpTool, McpResource, McpPrompt, McpServerConfig } from "#lib/server/mcp/types.ts";
+import type {
+  McpTool,
+  McpResource,
+  McpPrompt,
+  McpServerConfig,
+  McpConnection,
+  McpCallOptions,
+} from "#lib/server/mcp/types.ts";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -42,16 +49,9 @@ export function policedFetch(policy: NetworkPolicy) {
     );
 }
 
-interface Connection {
-  key: string;
-  client: Promise<Client>;
-  /** The server's tools, once listed. */
-  tools?: Promise<McpTool[]>;
-}
-
 /** The open connections, by server name. Kept on globalThis so a dev-server reload doesn't leave their programs running. */
-const connections: Map<string, Connection> = ((
-  globalThis as { __mcpConnections?: Map<string, Connection> }
+const connections: Map<string, McpConnection> = ((
+  globalThis as { __mcpConnections?: Map<string, McpConnection> }
 ).__mcpConnections ??= new Map());
 
 /** How to reach a server: start its command, or call its address (with its OAuth sign-in, if it has one). */
@@ -169,7 +169,7 @@ async function clientFor(
 async function connectionFor(
   name: string,
   policy: NetworkPolicy,
-): Promise<Connection> {
+): Promise<McpConnection> {
   const servers = await loadServers();
   const server = servers[name];
   if (!server) {
@@ -187,7 +187,7 @@ async function connectionFor(
     void open.client.then((client) => client.close()).catch(() => {});
   }
 
-  const connection: Connection = { key, client: connect(name, server, policy) };
+  const connection: McpConnection = { key, client: connect(name, server, policy) };
 
   connections.set(name, connection);
 
@@ -259,7 +259,7 @@ export async function callTool({
   signal,
   policy,
   timeoutMs = CALL_TIMEOUT_MS,
-}: CallOptions & {
+}: McpCallOptions & {
   server: string;
   tool: string;
   args: Record<string, unknown>;
@@ -282,12 +282,6 @@ export async function callTool({
   }
 
   return text;
-}
-
-interface CallOptions {
-  signal: AbortSignal;
-  policy: NetworkPolicy;
-  timeoutMs?: number;
 }
 
 /** Every page of a paginated list. */
@@ -411,7 +405,7 @@ export async function readResource(
     signal,
     policy,
     timeoutMs = CALL_TIMEOUT_MS,
-  }: CallOptions,
+  }: McpCallOptions,
 ) {
   const client = await clientFor(name, policy);
   const result = await client.readResource(
@@ -433,7 +427,7 @@ export async function getPrompt({
   signal,
   policy,
   timeoutMs = CALL_TIMEOUT_MS,
-}: CallOptions & {
+}: McpCallOptions & {
   server: string;
   prompt: string;
   args: Record<string, string>;

@@ -40,3 +40,16 @@ export interface AgentCallbacks {
   /** Each tool call once it's done, with its arguments and result. */
   onToolCall?: (call: ToolCallRecord) => void;
 }
+
+/** One Agent node's run, and the tool calls it has made. */
+export interface AgentRun {
+  config: AgentConfig;
+  task: string;
+  system: string;
+  tools: AgentTool[];
+  toolContext: ToolContext;
+  callbacks: AgentCallbacks;
+  toolCalls: ToolCallRecord[];
+}
+
+export type GitReadProvider = "github" | "gitlab" | "phabricator";

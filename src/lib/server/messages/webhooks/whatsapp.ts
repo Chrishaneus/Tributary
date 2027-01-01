@@ -1,5 +1,6 @@
 // WhatsApp messages, from the webhook of a Meta app that has the WhatsApp product. Checked against Meta's
 // documentation in January 2027.
+import type { WhatsAppMessage, WhatsAppContact, WhatsAppNotification } from "#lib/server/messages/webhooks/types.ts";
 import type { DeliveredMessage, WebhookService } from "#lib/server/messages/types.ts";
 import { NODE_DEFAULTS, WHATSAPP_TEXT_LIMIT } from "#lib/common/constants";
 import type { MessageTrigger } from "#lib/common/types";
@@ -8,46 +9,6 @@ import { errorDetail, hideValue, jsonFields, readReply } from "#lib/server/http-
 import { metaVerifyToken } from "#lib/server/messages/webhook-signature.ts";
 import { runWhatsApp } from "#lib/server/nodes/messaging";
 import { guardedFetch, networkPolicy, requireSecret } from "#lib/server/security";
-
-interface WhatsAppMessage {
-  id: string;
-  /** The sender's number; missing when they hide it behind a username. */
-  from?: string;
-  /** The sender's id for this business. */
-  from_user_id?: string;
-  /** In seconds since 1970. */
-  timestamp: string;
-  text?: { body?: string };
-  image?: { caption?: string };
-  video?: { caption?: string };
-  document?: { caption?: string };
-  button?: { text?: string };
-  interactive?: {
-    button_reply?: { title?: string };
-    list_reply?: { title?: string };
-  };
-}
-
-interface Contact {
-  wa_id?: string;
-  user_id?: string;
-  profile?: { name?: string };
-}
-
-/** The parts of a webhook call this reads. */
-interface Notification {
-  object?: string;
-  entry?: {
-    changes?: {
-      field?: string;
-      value?: {
-        metadata?: { phone_number_id?: string };
-        contacts?: Contact[];
-        messages?: WhatsAppMessage[];
-      };
-    }[];
-  }[];
-}
 
 /** What the person wrote: the text, a file's caption, or the button or list row they chose. */
 const textOf = ({
@@ -66,7 +27,7 @@ const textOf = ({
 
 function delivered(
   message: WhatsAppMessage,
-  contacts: Contact[],
+  contacts: WhatsAppContact[],
 ): Omit<DeliveredMessage, "inbox"> {
   const { from, from_user_id: userId } = message;
   const contact = contacts.find(
@@ -91,7 +52,7 @@ export const whatsappWebhook: WebhookService = {
   inbox: ({ phoneNumberId }) => phoneNumberId.trim(),
 
   read(body) {
-    const { object, entry = [] } = jsonFields<Notification>(body);
+    const { object, entry = [] } = jsonFields<WhatsAppNotification>(body);
     if (object !== "whatsapp_business_account") {
       return [];
     }

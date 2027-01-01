@@ -4,7 +4,7 @@
 // to run it. This is
 // MCP's streamable HTTP transport without sessions or server-sent events: every request gets one JSON
 // answer, which the protocol allows.
-import type { McpServerDependencies } from "#lib/server/mcp/types.ts";
+import type { McpServerDependencies, JsonRpcId, JsonObject, JsonRpcRequest } from "#lib/server/mcp/types.ts";
 import { mcpToolName } from "#lib/common/mcp.ts";
 import type { RunRecord, Workflow } from "#lib/common/types";
 import type { RunSummary } from "#lib/server/engine/types.ts";
@@ -36,15 +36,6 @@ const BUILDER_TOOLS = [
     },
   },
 ];
-
-type JsonRpcId = string | number;
-
-interface JsonRpcRequest {
-  jsonrpc: "2.0";
-  id?: JsonRpcId;
-  method: string;
-  params?: Record<string, unknown>;
-}
 
 /** Errors defined by JSON-RPC. */
 const INVALID_REQUEST = -32600;
@@ -157,8 +148,6 @@ const failure = (
   error: { code, message },
 });
 
-type Params = Record<string, unknown>;
-
 /** A tool's answer as MCP wants it. */
 const textContent = (
   text: string,
@@ -174,7 +163,7 @@ const runsWorkflow = (workflow: Workflow) => workflow.description.trim() || `Run
 
 function initialize(
   id: JsonRpcId,
-  params: Params,
+  params: JsonObject,
   dependencies: McpServerDependencies,
 ) {
   const asked = String(params.protocolVersion ?? "");
@@ -239,7 +228,7 @@ async function callTool({
   signal,
 }: {
   id: JsonRpcId;
-  params: Params;
+  params: JsonObject;
   dependencies: McpServerDependencies;
   signal: AbortSignal;
 }) {
@@ -287,7 +276,7 @@ async function listResources(
 
 async function readResource(
   id: JsonRpcId,
-  params: Params,
+  params: JsonObject,
   dependencies: McpServerDependencies,
 ) {
   const uri = params.uri;
@@ -320,7 +309,7 @@ async function listPrompts(
 
 async function getPrompt(
   id: JsonRpcId,
-  params: Params,
+  params: JsonObject,
   dependencies: McpServerDependencies,
 ) {
   const name = params.name;

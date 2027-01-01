@@ -11,7 +11,7 @@ import {
   secretValue,
   sortEntries,
 } from "#lib/server/nodes/cloud/common.ts";
-import type { ListEntry, ServiceAccountKey } from "#lib/server/nodes/cloud/types.ts";
+import type { ListEntry, ServiceAccountKey, GcpRun } from "#lib/server/nodes/cloud/types.ts";
 import { CLOUD_PLATFORM_SCOPE, googleToken, parseServiceAccountKey } from "#lib/server/nodes/cloud/google-auth.ts";
 import { guardedFetch, type NetworkPolicy, type RequestBody } from "#lib/server/security";
 import type { GcpConfig } from "#lib/common/types";
@@ -108,18 +108,6 @@ function topicPath(
   }
 
   return `projects/${key.project_id}/topics/${trimmed}`;
-}
-
-/** One Google Cloud node's run: its settings, with `object`, `content` and `url` filled in, and its key. */
-interface GcpRun {
-  config: GcpConfig;
-  key: ServiceAccountKey;
-  object: string;
-  content: string;
-  url: string;
-  input: string;
-  signal: AbortSignal;
-  policy: NetworkPolicy;
 }
 
 /** Where a service's calls go: the node's own endpoint if it has one, else Google's address. */

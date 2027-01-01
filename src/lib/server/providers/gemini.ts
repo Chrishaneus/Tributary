@@ -3,7 +3,15 @@
 import { readText } from "#lib/server/http-reply.ts";
 import { guardedFetch, requireSecret } from "#lib/server/security";
 import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat.ts";
-import type { ChatReply, ChatRequest, ChatRun, ChatToolCall } from "#lib/server/providers/types.ts";
+import type {
+  ChatReply,
+  ChatRequest,
+  ChatRun,
+  ChatToolCall,
+  GeminiChunk,
+  GeminiPart,
+  GeminiModel,
+} from "#lib/server/providers/types.ts";
 import { noUsage } from "#lib/server/claude/usage.ts";
 import type { ProviderConfig } from "#lib/common/providers";
 
@@ -16,17 +24,6 @@ function headers(provider: ProviderConfig): Record<string, string> {
     "content-type": "application/json",
     "x-goog-api-key": requireSecret(provider.apiKeySecret, "Gemini API key"),
   };
-}
-
-interface Part {
-  text?: string;
-  thought?: boolean;
-  functionCall?: {
-    id?: string;
-    name: string;
-    args?: Record<string, unknown>;
-  };
-  [key: string]: unknown;
 }
 
 function contentsFor(request: ChatRequest): unknown[] {
@@ -79,27 +76,9 @@ function stopReason(
   return usesTools ? "tool_use" : "end_turn";
 }
 
-/** One event of a streamed reply. */
-interface Chunk {
-  candidates?: {
-    content?: { parts?: Part[] };
-    finishReason?: string;
-  }[];
-  promptFeedback?: { blockReason?: string };
-  usageMetadata?: {
-    /** All of the prompt, its cached part included. */
-    promptTokenCount?: number;
-    cachedContentTokenCount?: number;
-    candidatesTokenCount?: number;
-    thoughtsTokenCount?: number;
-  };
-  modelVersion?: string;
-  error?: { message?: string };
-}
-
-function parseChunk(data: string): Chunk | null {
+function parseChunk(data: string): GeminiChunk | null {
   try {
-    return JSON.parse(data) as Chunk;
+    return JSON.parse(data) as GeminiChunk;
   } catch {
     return null;
   }
@@ -147,7 +126,7 @@ async function readReply(
     onThinking,
   }: ChatRun,
 ): Promise<ChatReply> {
-  const parts: Part[] = [];
+  const parts: GeminiPart[] = [];
   let text = "";
   let finish = "";
   let blocked = "";
@@ -233,15 +212,6 @@ export async function chatGemini(run: ChatRun): Promise<ChatReply> {
   }
 
   return readReply(response, run);
-}
-
-interface GeminiModel {
-  name: string;
-  displayName?: string;
-  outputTokenLimit?: number;
-  supportedGenerationMethods?: string[];
-  /** Whether it can think. */
-  thinking?: boolean;
 }
 
 /** The models the key can use, with the methods each supports. */

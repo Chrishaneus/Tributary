@@ -1,16 +1,13 @@
+import type { WaitingApproval } from "#lib/server/types.ts";
 import type { PendingApproval } from "#lib/common/types";
-
-interface Waiting {
-  info: PendingApproval;
-  resolve: (decision: { approved: boolean; note: string }) => void;
-}
 
 /**
  * Approvals waiting for a person, by id. Kept in memory (on globalThis, so a dev-server reload keeps
  * them): a server restart ends the runs that were waiting.
  */
-const waiting: Map<string, Waiting> = ((globalThis as { __approvals?: Map<string, Waiting> }).__approvals ??=
-  new Map());
+const waiting: Map<string, WaitingApproval> = ((
+  globalThis as { __approvals?: Map<string, WaitingApproval> }
+).__approvals ??= new Map());
 
 /**
  * Waits until someone approves or rejects, the run is cancelled, or `timeoutMinutes` pass.

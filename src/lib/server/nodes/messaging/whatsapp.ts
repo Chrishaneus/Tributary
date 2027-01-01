@@ -1,6 +1,7 @@
 // WhatsApp, through Meta's WhatsApp Business Platform (Cloud API), with an access token kept as a secret,
 // such as a system user's token, which doesn't expire. Checked against Meta's documentation in December
 // 2026.
+import type { WhatsAppMediaKind, WhatsAppRun } from "#lib/server/nodes/messaging/types.ts";
 import { errorDetail, readReply } from "#lib/server/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { GRAPH_VERSION } from "#lib/server/accounts";
@@ -24,15 +25,10 @@ const HINTS: Record<number, string> = {
   190: "Check the access token: it may have expired or been revoked.",
 };
 
-interface MediaKind {
-  type: "image" | "video" | "audio" | "document";
-  megabytes: number;
-}
-
-const DOCUMENT: MediaKind = { type: "document", megabytes: 100 };
+const DOCUMENT: WhatsAppMediaKind = { type: "document", megabytes: 100 };
 
 /** The kind of message each type of file is sent as, and its limit; any other is a document. */
-const MEDIA: Record<string, MediaKind> = {
+const MEDIA: Record<string, WhatsAppMediaKind> = {
   "image/jpeg": { type: "image", megabytes: 5 },
   "image/png": { type: "image", megabytes: 5 },
   "video/mp4": { type: "video", megabytes: 16 },
@@ -43,19 +39,6 @@ const MEDIA: Record<string, MediaKind> = {
   "audio/mp4": { type: "audio", megabytes: 16 },
   "audio/ogg": { type: "audio", megabytes: 16 },
 };
-
-/** One WhatsApp node's run: its settings, filled in, and its way of calling WhatsApp. */
-interface WhatsAppRun {
-  config: WhatsAppConfig;
-  filled: {
-    text: string;
-    params: string;
-    headerText: string;
-    buttons: string;
-  };
-  file?: Attachment;
-  call: (path: string, body: string | FormData) => Promise<Record<string, unknown>>;
-}
 
 /** Calls the Cloud API for the sending number. Errors say what to fix. */
 const caller =

@@ -1,8 +1,8 @@
-import type { AgentCallbacks, AgentTool, ToolContext } from "#lib/server/agent/types.ts";
+import type { AgentCallbacks, ToolContext, AgentRun } from "#lib/server/agent/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import Anthropic from "@anthropic-ai/sdk";
 import { MOCK_CLAUDE } from "$app/env/private";
-import type { AgentConfig, ToolCallRecord } from "#lib/common/types";
+import type { AgentConfig } from "#lib/common/types";
 import { toolCallRecord } from "#lib/common/run-records.ts";
 import { runAgentWithClaudeLogin } from "#lib/server/agent/run-agent-login.ts";
 import { runToolCall, toolsFor } from "#lib/server/agent/tools.ts";
@@ -28,17 +28,6 @@ function describeCall(
     .filter((text) => typeof text === "string" && text)
     .join(" ");
   return `${name}${detail ? ` ${detail}` : ""}`.slice(0, 160);
-}
-
-/** One Agent node's run, and the tool calls it has made. */
-interface AgentRun {
-  config: AgentConfig;
-  task: string;
-  system: string;
-  tools: AgentTool[];
-  toolContext: ToolContext;
-  callbacks: AgentCallbacks;
-  toolCalls: ToolCallRecord[];
 }
 
 /** Sent with the results of the last turn that may call tools. */

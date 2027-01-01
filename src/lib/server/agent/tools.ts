@@ -1,4 +1,4 @@
-import type { ToolContext, AgentTool } from "#lib/server/agent/types.ts";
+import type { ToolContext, AgentTool, GitReadProvider } from "#lib/server/agent/types.ts";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { AgentConfig } from "#lib/common/types";
 import { runBrowser } from "#lib/server/nodes/browser.ts";
@@ -157,8 +157,6 @@ const readPage: AgentTool = {
 };
 
 const GIT_ACTIONS = ["get-file", "list-issues", "get-pr"] as const;
-type GitReadProvider = "github" | "gitlab" | "phabricator";
-
 /**
  * Reads GitHub and GitLab, and the Phabricator server named in the Agent's settings if there is one.
  * The model only picks the provider; the server's address and the tokens come from the settings.

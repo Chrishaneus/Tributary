@@ -1,4 +1,5 @@
 // Uploads an image or video to X, for a post. Checked against X's API v2 documentation in January 2027.
+import type { XMediaCall, XUploadedMedia } from "#lib/server/nodes/social/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import { checkAttachmentSize, uploadForm } from "#lib/server/nodes/attachment.ts";
@@ -11,22 +12,9 @@ const PART_BYTES = 4 * 1024 * 1024;
 /** How long X may take to process a video. */
 const MAX_WAIT_MS = 5 * 60_000;
 
-interface ProcessingInfo {
-  state: "pending" | "in_progress" | "succeeded" | "failed";
-  check_after_secs?: number;
-  error?: { message?: string };
-}
-
-interface UploadedMedia {
-  id: string;
-  processing_info?: ProcessingInfo;
-}
-
-type Call = (path: string, init: Parameters<typeof accountCall>[0]["init"]) => Promise<UploadedMedia>;
-
 async function uploadVideo(
   file: Attachment,
-  call: Call,
+  call: XMediaCall,
   signal: AbortSignal,
 ): Promise<string> {
   const { id } = await call("/initialize", {
@@ -76,7 +64,7 @@ export async function uploadToX({
   signal: AbortSignal;
   policy: NetworkPolicy;
 }): Promise<string> {
-  const call: Call = async (
+  const call: XMediaCall = async (
     path,
     init,
   ) => {
@@ -90,7 +78,7 @@ export async function uploadToX({
         what: "Uploading the file",
       });
 
-      return (data.data ?? {}) as UploadedMedia;
+      return (data.data ?? {}) as XUploadedMedia;
     } catch (error) {
       if (error instanceof AccountCallError && error.status === 403) {
         throw new AccountCallError(

@@ -1,3 +1,4 @@
+import type { TelegramListener } from "#lib/server/messages/telegram-listener.ts";
 import type { MessageSource, MessageTrigger, MessageTriggerStatus } from "#lib/common/types";
 import type { WebhookConnection } from "#lib/server/messages/webhook-connection.ts";
 
@@ -70,3 +71,25 @@ export interface Subscription {
 }
 
 export type ListenerStatus = Omit<MessageTriggerStatus, "ignored" | "webhook" | "service">;
+
+/** The parts of a Bot API Update that are read. */
+export interface TelegramUpdate {
+  update_id: number;
+  message?: {
+    message_id: number;
+    chat: Record<string, unknown>;
+    from?: Record<string, unknown>;
+    text?: string;
+    caption?: string;
+  };
+}
+
+/** The message triggers that are on, and what they have got. */
+export interface TriggerState {
+  /** By workflow id. */
+  subscriptions: Map<string, Subscription>;
+  /** By bot token. */
+  listeners: Map<string, TelegramListener>;
+  /** When each message from a webhook was written, by workflow and message id, to run only once for it. */
+  delivered: Map<string, number>;
+}

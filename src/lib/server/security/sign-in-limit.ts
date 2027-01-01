@@ -1,3 +1,4 @@
+import type { WrongPasswords } from "#lib/server/security/types.ts";
 import { isIPv6 } from "node:net";
 
 /** Wrong passwords one address may send before it has to wait. */
@@ -5,11 +6,6 @@ export const MAX_WRONG_PASSWORDS = 10;
 const WINDOW_MS = 15 * 60 * 1000;
 /** Addresses remembered at once; the oldest are forgotten first. */
 const MAX_ADDRESSES = 10_000;
-
-interface WrongPasswords {
-  count: number;
-  since: number;
-}
 
 const wrongPasswords = new Map<string, WrongPasswords>();
 

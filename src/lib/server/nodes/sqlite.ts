@@ -1,20 +1,8 @@
-import type { SqliteAnswer, SqliteRequest } from "#lib/server/nodes/types.ts";
+import type { SqliteAnswer, SqliteRequest, SqliteReaderEvents, SqliteReader } from "#lib/server/nodes/types.ts";
 import { fork } from "node:child_process";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-
-/** A running scripts/read-sqlite.js. */
-interface Reader {
-  send: (request: SqliteRequest) => void;
-  /** Ends the process at once, also in the middle of a query. */
-  stop: () => void;
-}
-
-interface ReaderEvents {
-  onAnswer: (answer: SqliteAnswer) => void;
-  onFailure: (error: Error) => void;
-}
 
 /** The process gets none of the app's environment, which holds its secrets. */
 const NO_ENVIRONMENT = {};
@@ -25,7 +13,7 @@ const unexpectedEnd = () => new Error("The process that reads the database stopp
 function startInDesktopApp({
   onAnswer,
   onFailure,
-}: ReaderEvents): Reader {
+}: SqliteReaderEvents): SqliteReader {
   const { utilityProcess } = require("electron") as typeof import("electron");
   const child = utilityProcess.fork(require.resolve("#read-sqlite"), [], {
     env: NO_ENVIRONMENT,
@@ -51,7 +39,7 @@ function startInDesktopApp({
 function startWithNode({
   onAnswer,
   onFailure,
-}: ReaderEvents): Reader {
+}: SqliteReaderEvents): SqliteReader {
   const child = fork(require.resolve("#read-sqlite"), {
     env: NO_ENVIRONMENT,
     execArgv: [],

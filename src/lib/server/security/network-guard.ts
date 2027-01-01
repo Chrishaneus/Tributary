@@ -1,4 +1,4 @@
-import type { NetworkPolicy, RequestBody } from "#lib/server/security/types.ts";
+import type { NetworkPolicy, RequestBody, AddressLookup, ResolvedAddress } from "#lib/server/security/types.ts";
 import { lookup as dnsLookup } from "node:dns/promises";
 import { BlockList, isIP, Socket, type LookupFunction } from "node:net";
 import { Agent, Dispatcher1Wrapper } from "undici";
@@ -79,13 +79,7 @@ const hostAllowed = (
   allowed: string[],
 ) => allowed.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
 
-interface Address {
-  address: string;
-  family: number;
-}
-
-type Lookup = (host: string) => Promise<Address[]>;
-const defaultLookup: Lookup = (host) => dnsLookup(host, { all: true });
+const defaultLookup: AddressLookup = (host) => dnsLookup(host, { all: true });
 
 /** A URL's host without the brackets of an IPv6 address or the final dot of a full name. */
 const hostOf = (url: URL) =>
@@ -114,8 +108,8 @@ function checkAddress(
 async function resolveAllowed(
   host: string,
   policy: NetworkPolicy,
-  lookup: Lookup,
-): Promise<Address[]> {
+  lookup: AddressLookup,
+): Promise<ResolvedAddress[]> {
   const found = await lookup(host);
   for (const { address } of found) {
     checkAddress(host, address, policy);
@@ -164,7 +158,7 @@ export function checkUrl(
  */
 export function guardedLookup(
   policy: NetworkPolicy,
-  lookup: Lookup = defaultLookup,
+  lookup: AddressLookup = defaultLookup,
 ): LookupFunction {
   return (
     host,
@@ -185,7 +179,7 @@ export function guardedLookup(
 export async function assertAllowed(
   url: URL,
   policy: NetworkPolicy,
-  lookup: Lookup = defaultLookup,
+  lookup: AddressLookup = defaultLookup,
 ): Promise<void> {
   checkUrl(url, policy);
   const host = hostOf(url);

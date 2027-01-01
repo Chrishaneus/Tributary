@@ -1,20 +1,10 @@
 // Calls to Telegram's Bot API, shared by the Telegram node and the message trigger. Checked against its
 // documentation (Bot API 10.5) in December 2026.
+import type { TelegramReply } from "#lib/server/nodes/messaging/types.ts";
 import { readReply } from "#lib/server/http-reply.ts";
 import { uploadForm } from "#lib/server/nodes/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/types.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
-
-interface BotReply {
-  ok: boolean;
-  result?: unknown;
-  description?: string;
-  error_code?: number;
-  parameters?: {
-    retry_after?: number;
-    migrate_to_chat_id?: number;
-  };
-}
 
 /** A refusal from the Bot API, saying what to fix. */
 export class TelegramError extends Error {
@@ -74,7 +64,7 @@ export async function botCall({
     policy,
   );
 
-  const { text, data } = await readReply<BotReply>(response);
+  const { text, data } = await readReply<TelegramReply>(response);
   if (data.ok) {
     return data.result;
   }

@@ -3,7 +3,7 @@
 // branch, and "Read a file" isn't offered here.
 import { hideValue } from "#lib/server/http-reply.ts";
 import { json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts";
-import type { GitProvider, GitRun, GitRequest, Send } from "#lib/server/nodes/git/types.ts";
+import type { GitProvider, GitRun, GitRequest, Send, Phabricator } from "#lib/server/nodes/git/types.ts";
 
 /** A task or revision as T12 / D34. A bare number counts as `defaultPrefix`. */
 export function objectName(
@@ -78,14 +78,6 @@ const text = (value: unknown) =>
   typeof value === "object" && value !== null ? (value as { raw?: string }).raw : (value as string | undefined);
 
 const status = (fields: Record<string, unknown>) => (fields.status as { value?: string } | undefined)?.value;
-
-/** The server a node works on. */
-interface Phabricator {
-  /** Calls a Conduit method. */
-  call: (method: string, params: Record<string, unknown>) => Promise<Record<string, unknown>>;
-  /** The web address of a task or revision, by its name. */
-  url: (name: string) => string;
-}
 
 async function createRevision(
   request: GitRequest,

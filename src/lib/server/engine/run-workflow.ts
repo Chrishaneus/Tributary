@@ -1,4 +1,4 @@
-import type { RunSummary, Emit, NodeInput, NodeResult, RunContext } from "#lib/server/engine/types.ts";
+import type { RunSummary, Emit, NodeInput, NodeResult, RunContext, RunOptions } from "#lib/server/engine/types.ts";
 import { hasErrorBranch, topologicalOrder } from "#lib/common/nodes";
 import { ERROR_BRANCH } from "#lib/common/constants";
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
@@ -8,16 +8,6 @@ import type { MessageSource, RunEvent, Workflow, WorkflowEdge, WorkflowNode } fr
 import { previewOf } from "#lib/common/run-records.ts";
 import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
 import { hideSecretsIn, secretHider } from "#lib/server/security";
-
-interface RunOptions {
-  workflow: Workflow;
-  triggerInput?: string;
-  message?: MessageSource;
-  emit: Emit;
-  signal: AbortSignal;
-  /** The ids of the workflows that called this one, outermost first. */
-  callStack: string[];
-}
 
 /** One run in progress: which nodes are waiting, running and done, and what they passed on. */
 class WorkflowRun {

@@ -52,3 +52,11 @@ export interface GitProvider {
   /** Runs the action with as many calls as it needs and returns the node's output. */
   run: (run: GitRun) => Promise<string>;
 }
+
+/** The server a node works on. */
+export interface Phabricator {
+  /** Calls a Conduit method. */
+  call: (method: string, params: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  /** The web address of a task or revision, by its name. */
+  url: (name: string) => string;
+}

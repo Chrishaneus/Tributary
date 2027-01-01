@@ -1,4 +1,4 @@
-import type { IncomingMessage, ListenerStatus } from "#lib/server/messages/types.ts";
+import type { IncomingMessage, ListenerStatus, TelegramUpdate } from "#lib/server/messages/types.ts";
 import { botCall, chatName, TelegramError } from "#lib/server/nodes/messaging/telegram-bot.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import { hideSecrets, networkPolicy } from "#lib/server/security";
@@ -9,18 +9,6 @@ const LONG_POLL_SECONDS = 50;
 const REQUEST_LIMIT_MS = (LONG_POLL_SECONDS + 20) * 1000;
 const FIRST_RETRY_MS = 5000;
 const LONGEST_RETRY_MS = 5 * 60_000;
-
-/** The parts of a Bot API Update this reads. */
-interface Update {
-  update_id: number;
-  message?: {
-    message_id: number;
-    chat: Record<string, unknown>;
-    from?: Record<string, unknown>;
-    text?: string;
-    caption?: string;
-  };
-}
 
 /**
  * Listens to one bot's messages by asking Telegram for them, which needs no public address. Telegram gives
@@ -102,7 +90,7 @@ export class TelegramListener {
     this.#status = { state: "listening", bot: this.#status.bot };
   }
 
-  #pass({ message }: Update) {
+  #pass({ message }: TelegramUpdate) {
     if (!message) {
       return;
     }
@@ -116,11 +104,11 @@ export class TelegramListener {
     });
   }
 
-  #updates(params: { offset: number; timeout: number }): Promise<Update[]> {
+  #updates(params: { offset: number; timeout: number }): Promise<TelegramUpdate[]> {
     return this.#call("getUpdates", {
       ...params,
       allowed_updates: ["message"],
-    }) as Promise<Update[]>;
+    }) as Promise<TelegramUpdate[]>;
   }
 
   #call(

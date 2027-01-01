@@ -1,5 +1,6 @@
 // Messages to a Facebook Page, from the webhook of the Meta app its account was connected with. Checked
 // against Meta's documentation in January 2027.
+import type { MessengerNotification } from "#lib/server/messages/webhooks/types.ts";
 import type { WebhookService } from "#lib/server/messages/types.ts";
 import { MESSENGER_TEXT_LIMIT, NODE_DEFAULTS } from "#lib/common/constants";
 import { accountCall, appCredentials, PROVIDERS } from "#lib/server/accounts";
@@ -11,25 +12,6 @@ import { networkPolicy } from "#lib/server/security";
 
 const NAME_LIMIT_MS = 5000;
 
-/** The parts of a webhook call this reads. */
-interface Notification {
-  object?: string;
-  entry?: {
-    messaging?: {
-      sender?: { id?: string };
-      recipient?: { id?: string };
-      /** In milliseconds since 1970. */
-      timestamp?: number;
-      message?: {
-        mid?: string;
-        text?: string;
-        /** Set on what the Page itself wrote. */
-        is_echo?: boolean;
-      };
-    }[];
-  }[];
-}
-
 const appSecret = () => appCredentials(PROVIDERS.meta).clientSecret;
 
 export const messengerWebhook: WebhookService = {
@@ -40,7 +22,7 @@ export const messengerWebhook: WebhookService = {
   inbox: ({ page }) => page,
 
   read(body) {
-    const { object, entry = [] } = jsonFields<Notification>(body);
+    const { object, entry = [] } = jsonFields<MessengerNotification>(body);
     if (object !== "page") {
       return [];
     }

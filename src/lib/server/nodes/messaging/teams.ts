@@ -1,8 +1,9 @@
 // Teams through Microsoft Graph, as a connected Microsoft account: post to a channel, reply in a thread,
 // send to a chat, read messages, or list the teams, channels and chats the account can use. Checked
 // against the Microsoft Graph documentation in December 2026.
+import type { GraphMessage, TeamOrChannel, TeamsCall, TeamsRun } from "#lib/server/nodes/messaging/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { AccountCallError, accountCall, type StoredAccount } from "#lib/server/accounts";
+import { AccountCallError, accountCall } from "#lib/server/accounts";
 import { accountFor } from "#lib/server/nodes/social";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import type { NetworkPolicy } from "#lib/server/security";
@@ -14,12 +15,6 @@ import type { TeamsConfig } from "#lib/common/types";
 const GRAPH = "https://graph.microsoft.com/v1.0";
 /** Graph returns at most 50 messages a page. */
 export const TEAMS_READ_LIMIT = 50;
-
-type Call = (
-  url: string,
-  init: Parameters<typeof accountCall>[0]["init"],
-  what: string,
-) => Promise<Record<string, unknown>>;
 
 /** Adds what a refusal usually means for Teams. */
 function explain(
@@ -43,21 +38,6 @@ function explain(
   throw new AccountCallError(`${error.message}${hint}`, error.status, error.data);
 }
 
-interface GraphMessage {
-  id: string;
-  createdDateTime?: string;
-  webUrl?: string | null;
-  messageType?: string;
-  from?: {
-    user?: { displayName?: string };
-    application?: { displayName?: string };
-  } | null;
-  body?: {
-    contentType?: string;
-    content?: string;
-  };
-}
-
 const readable = (message: GraphMessage) => ({
   id: message.id,
   from: message.from?.user?.displayName ?? message.from?.application?.displayName,
@@ -66,29 +46,9 @@ const readable = (message: GraphMessage) => ({
   ...(message.webUrl ? { url: message.webUrl } : {}),
 });
 
-/** One Teams node's run as a connected account. */
-interface TeamsRun {
-  config: TeamsConfig;
-  filled: {
-    text: string;
-    channel: string;
-    chat: string;
-    message: string;
-  };
-  account: StoredAccount;
-  call: Call;
-  file?: Attachment;
-}
-
-/** A team or a channel, as Graph lists them. */
-interface Named {
-  id: string;
-  displayName: string;
-}
-
 async function withItsChannels(
-  team: Named,
-  call: Call,
+  team: TeamOrChannel,
+  call: TeamsCall,
 ) {
   const channels = ((
     await call(
@@ -96,7 +56,7 @@ async function withItsChannels(
       {},
       `Listing ${team.displayName}'s channels`,
     )
-  ).value ?? []) as Named[];
+  ).value ?? []) as TeamOrChannel[];
   // "<team>/<channel>" is what the node's Channel field takes.
   return {
     name: team.displayName,
@@ -110,7 +70,7 @@ async function listPlaces({
   call,
 }: TeamsRun): Promise<TextResult> {
   const teams = ((await call(`${GRAPH}/me/joinedTeams?$select=id,displayName`, {}, "Listing teams")).value ??
-    []) as Named[];
+    []) as TeamOrChannel[];
   const withChannels = await Promise.all(teams.map((team) => withItsChannels(team, call)));
   const chats = ((
     await call(`${GRAPH}/me/chats?$top=50&$expand=members&$select=id,topic,chatType`, {}, "Listing chats")
@@ -286,7 +246,7 @@ export async function runTeams({
     policy,
     signal,
   });
-  const call: Call = (
+  const call: TeamsCall = (
     url,
     init,
     what,

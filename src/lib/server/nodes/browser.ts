@@ -1,3 +1,4 @@
+import type { Browser, Page } from "playwright-core";
 import type { BrowserRequest } from "#lib/server/nodes/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { checkUrl, type GuardedProxy, type NetworkPolicy, startGuardedProxy } from "#lib/server/security";
@@ -5,9 +6,6 @@ import { checkUrl, type GuardedProxy, type NetworkPolicy, startGuardedProxy } fr
 /** Longer results are cut, like HTTP responses. */
 const MAX_CHARACTERS = 500_000;
 const NAVIGATION_TIMEOUT_MS = 30_000;
-
-type Browser = import("playwright-core").Browser;
-type Page = import("playwright-core").Page;
 
 /** Starts headless Chromium behind the proxy, or says how to install it. */
 async function launchBrowser(

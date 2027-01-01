@@ -1,6 +1,8 @@
 // Messenger, through Meta's Send API with a Page's own token. Sending needs the pages_messaging
 // permission, which the account gets when connected with "Connect with Messenger". Meta's Messenger
 // reference pages couldn't be read in December 2026; the requests follow the long-standing Send API.
+import type { MetaPage } from "#lib/server/nodes/social";
+import type { MessengerConversation } from "#lib/server/nodes/messaging/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts";
 import { GRAPH, metaPage } from "#lib/server/nodes/social";
@@ -40,28 +42,13 @@ function explain(failure: unknown): never {
   throw new AccountCallError(`${failure.message}${hint}`, failure.status, failure.data);
 }
 
-type Page = Awaited<ReturnType<typeof metaPage>>;
-
-/** A conversation as Graph lists it. */
-interface Conversation {
-  id: string;
-  participants?: {
-    data?: {
-      id: string;
-      name?: string;
-    }[];
-  };
-  snippet?: string;
-  updated_time?: string;
-}
-
 async function listConversations({
   page,
   config,
   signal,
   policy,
 }: {
-  page: Page;
+  page: MetaPage;
   config: MessengerConfig;
   signal: AbortSignal;
   policy: NetworkPolicy;
@@ -80,7 +67,7 @@ async function listConversations({
     what: "Reading the Page's conversations",
   }).catch(explain);
 
-  const conversations = ((data.data as Conversation[]) ?? []).map((conversation) => ({
+  const conversations = ((data.data as MessengerConversation[]) ?? []).map((conversation) => ({
     id: conversation.id,
     // The people in it other than the Page: their ids are what sending needs.
     people: (conversation.participants?.data ?? [])
@@ -104,7 +91,7 @@ async function sendMessage({
   signal,
   policy,
 }: {
-  page: Page;
+  page: MetaPage;
   config: MessengerConfig;
   filled: {
     recipient: string;

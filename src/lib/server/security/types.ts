@@ -19,3 +19,15 @@ export interface GuardedProxy {
 
 /** What a request can send. A form with files gets its content type from fetch. */
 export type RequestBody = string | Uint8Array<ArrayBuffer> | FormData;
+
+export interface ResolvedAddress {
+  address: string;
+  family: number;
+}
+
+export type AddressLookup = (host: string) => Promise<ResolvedAddress[]>;
+
+export interface WrongPasswords {
+  count: number;
+  since: number;
+}

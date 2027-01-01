@@ -1,5 +1,6 @@
+import type Anthropic from "@anthropic-ai/sdk";
 import type { CanUseTool, Options } from "@anthropic-ai/claude-agent-sdk";
-import type { Effort } from "#lib/common/types";
+import type { Effort, ClaudeConfig } from "#lib/common/types";
 
 export interface ClaudeCodeRun {
   prompt: string;
@@ -51,4 +52,25 @@ export interface TokenUsage {
   output: number;
   cacheRead: number;
   cacheWrite: number;
+}
+
+/** One Claude step: the node's settings with its prompts filled in, and where its text goes. */
+export interface ClaudeStep {
+  config: ClaudeConfig;
+  prompt: string;
+  system: string;
+  /** For JSON output. */
+  schema: Record<string, unknown> | undefined;
+  onText: (delta: string) => void;
+  onThinking: (delta: string) => void;
+  signal: AbortSignal;
+}
+
+/** What Claude answered: the last message, and the content and usage of every turn it took. */
+export interface ClaudeAnswer {
+  message: Anthropic.Beta.BetaMessage;
+  blocks: Anthropic.Beta.BetaContentBlock[];
+  usage: TokenUsage;
+  webSearches: number;
+  webFetches: number;
 }

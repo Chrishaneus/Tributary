@@ -1,4 +1,4 @@
-import type { ClaudeResult, TokenUsage } from "#lib/server/claude/types.ts";
+import type { ClaudeResult, ClaudeStep, ClaudeAnswer } from "#lib/server/claude/types.ts";
 import Anthropic from "@anthropic-ai/sdk";
 import type { BetaMessageStream } from "@anthropic-ai/sdk/lib/BetaMessageStream";
 import { MOCK_CLAUDE } from "$app/env/private";
@@ -19,18 +19,6 @@ export { getClient } from "#lib/server/claude/client-instance.ts";
 
 /** How many times a paused server-tool turn is resumed before giving up. */
 const MAX_RESUMES = 5;
-
-/** One Claude step: the node's settings with its prompts filled in, and where its text goes. */
-interface ClaudeStep {
-  config: ClaudeConfig;
-  prompt: string;
-  system: string;
-  /** For JSON output. */
-  schema: Record<string, unknown> | undefined;
-  onText: (delta: string) => void;
-  onThinking: (delta: string) => void;
-  signal: AbortSignal;
-}
 
 const providerMeta = (provider: ProviderConfig) => ({ provider: provider.id, providerKind: provider.kind });
 
@@ -178,15 +166,6 @@ async function runWithClaudeApi(
       ...(webFetches ? { webFetches } : {}),
     },
   };
-}
-
-/** What Claude answered: the last message, and the content and usage of every turn it took. */
-interface ClaudeAnswer {
-  message: Anthropic.Beta.BetaMessage;
-  blocks: Anthropic.Beta.BetaContentBlock[];
-  usage: TokenUsage;
-  webSearches: number;
-  webFetches: number;
 }
 
 /** Sends the prompt. A server-tool turn can pause; it's resent unchanged so the server resumes, a few times at most. */
