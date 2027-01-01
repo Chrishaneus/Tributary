@@ -25,6 +25,13 @@ export type TeamsMessage = {
 /** A service whose messages can start a workflow. */
 export type MessageService = (typeof MESSAGE_SERVICES)[number];
 
+/** What a service's ids of chats look like. */
+export interface ChatIdFormat {
+  pattern: RegExp;
+  /** Ends the sentence that says an id is wrong. */
+  hint: string;
+}
+
 /** The services that send messages to a public address; Telegram is asked for them instead. */
 export type WebhookServiceName = Exclude<MessageService, "telegram">;
 

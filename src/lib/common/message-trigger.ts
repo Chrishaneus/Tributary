@@ -1,30 +1,5 @@
-import { MESSAGE_SERVICES, SECRET_NAME, WHATSAPP_USER_ID } from "#lib/common/constants";
+import { MESSAGE_CHAT_IDS, MESSAGE_SERVICES, MESSAGE_TOKEN_SECRETS, SECRET_NAME } from "#lib/common/constants";
 import type { MessageService, MessageTrigger } from "#lib/common/types";
-
-/** The secret each service's token is usually kept in; Messenger uses a connected account instead. */
-const TOKEN_SECRETS: Record<MessageService, string> = {
-  telegram: "TELEGRAM_BOT_TOKEN",
-  whatsapp: "WHATSAPP_TOKEN",
-  messenger: "",
-  viber: "VIBER_TOKEN",
-};
-
-/** What each service's ids of chats look like. */
-const CHAT_IDS: Record<
-  MessageService,
-  {
-    pattern: RegExp;
-    hint: string;
-  }
-> = {
-  telegram: { pattern: /^-?\d+$/, hint: "which is a number such as 123456789 or -1001234567890" },
-  whatsapp: {
-    pattern: new RegExp(`^[1-9]\\d{6,14}$|${WHATSAPP_USER_ID.source}`),
-    hint: "which is a phone number with its country code and only digits, such as 447700900123",
-  },
-  messenger: { pattern: /^\d+$/, hint: "which is a number the Page knows the person by" },
-  viber: { pattern: /^[A-Za-z0-9+/_-]+={0,2}$/, hint: "which looks like 01234567890A=" },
-};
 
 export const isMessageService = (value: unknown): value is MessageService =>
   MESSAGE_SERVICES.some((service) => service === value);
@@ -32,7 +7,7 @@ export const isMessageService = (value: unknown): value is MessageService =>
 export const newMessageTrigger = (service: MessageService = "telegram"): MessageTrigger => ({
   enabled: false,
   service,
-  tokenSecret: TOKEN_SECRETS[service],
+  tokenSecret: MESSAGE_TOKEN_SECRETS[service],
   phoneNumberId: "",
   // The secret that connecting Facebook accounts uses, since it's often the same app.
   appSecret: "META_CLIENT_SECRET",
@@ -85,7 +60,7 @@ export function messageTriggerProblem(trigger: MessageTrigger): string | undefin
   }
 
   // No chats yet is fine: the side panel shows who writes to the bot, to allow them.
-  const { pattern, hint } = CHAT_IDS[trigger.service];
+  const { pattern, hint } = MESSAGE_CHAT_IDS[trigger.service];
   const wrong = listedChats(trigger.chats).find((chat) => !pattern.test(chat));
 
   return wrong ? `"${wrong}" isn't a chat's id, ${hint}.` : undefined;

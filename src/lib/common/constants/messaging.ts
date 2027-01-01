@@ -1,4 +1,5 @@
 // Limits and formats of the messaging services, shared by the node checks and the nodes.
+import type { ChatIdFormat, MessageService } from "#lib/common/types";
 
 /** Telegram refuses longer messages (counted after formatting is parsed). */
 export const TELEGRAM_TEXT_LIMIT = 4096;
@@ -44,6 +45,25 @@ export const TEST_MESSAGE_KINDS = [
 
 /** The services whose messages can start a workflow. */
 export const MESSAGE_SERVICES = ["telegram", "whatsapp", "messenger", "viber"] as const;
+
+/** The secret each service's token is usually kept in; Messenger uses a connected account instead. */
+export const MESSAGE_TOKEN_SECRETS: Record<MessageService, string> = {
+  telegram: "TELEGRAM_BOT_TOKEN",
+  whatsapp: "WHATSAPP_TOKEN",
+  messenger: "",
+  viber: "VIBER_TOKEN",
+};
+
+/** What each service's ids of chats look like. */
+export const MESSAGE_CHAT_IDS: Record<MessageService, ChatIdFormat> = {
+  telegram: { pattern: /^-?\d+$/, hint: "which is a number such as 123456789 or -1001234567890" },
+  whatsapp: {
+    pattern: new RegExp(`^[1-9]\\d{6,14}$|${WHATSAPP_USER_ID.source}`),
+    hint: "which is a phone number with its country code and only digits, such as 447700900123",
+  },
+  messenger: { pattern: /^\d+$/, hint: "which is a number the Page knows the person by" },
+  viber: { pattern: /^[A-Za-z0-9+/_-]+={0,2}$/, hint: "which looks like 01234567890A=" },
+};
 
 /** Telegram's limit on the text under a photo or other file. */
 export const TELEGRAM_CAPTION_LIMIT = 1024;
