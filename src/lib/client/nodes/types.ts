@@ -35,3 +35,11 @@ export interface NodeRun {
 
 /** The arrowhead colors: a connection's own state, or selected, which wins. */
 export type ArrowheadColor = "idle" | "selected" | "flowing" | "taken";
+
+export interface RenamableNode {
+  id: string;
+  data: {
+    label: string;
+    config: unknown;
+  };
+}

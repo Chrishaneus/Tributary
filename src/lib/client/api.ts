@@ -1,4 +1,10 @@
-import type { McpServerInfo, McpToolInfo, McpResourceInfo, McpPromptInfo } from "#lib/client/api/types.ts";
+import type {
+  McpServerInfo,
+  McpToolInfo,
+  McpResourceInfo,
+  McpPromptInfo,
+  StreamedAnswer,
+} from "#lib/client/api/types.ts";
 import { readNdjson, request, send, sendOnly } from "#lib/client/api/request.ts";
 import type {
   MessageTriggerStatus,
@@ -16,17 +22,6 @@ import type {
   Workflow,
 } from "#lib/common/types";
 import type { ProviderConfig, ProvidersFile, ProviderSummary } from "#lib/common/providers";
-
-type StreamedAnswer<T> =
-  | GenerateEvent
-  | {
-      type: "result";
-      result: T;
-    }
-  | {
-      type: "error";
-      message: string;
-    };
 
 /**
  * Posts JSON to a route that streams newline-delimited events, passing them on, and returns the final

@@ -1,3 +1,6 @@
+import type { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
+import type { DraftStore } from "#lib/client/editor/drafts.ts";
+import type { Graph } from "#lib/client/nodes";
 import type { Workflow } from "#lib/common/types";
 
 /**
@@ -34,3 +37,32 @@ export interface ShortcutActions {
 
 /** What the generator dialog does: make a workflow, change the open one, or explain it. */
 export type GeneratorMode = "new" | "change" | "explain";
+
+export interface DocumentsOptions {
+  workflow: OpenWorkflow;
+  /** The saved workflows the page was loaded with. */
+  saved: Workflow[];
+  draftStore: DraftStore;
+  /** Shows a short message. */
+  flash: (text: string) => void;
+  /** Called when another workflow opens, to clear what belonged to the one before. */
+  onopen: () => void;
+  /** Brings the whole workflow into view. */
+  fitView: () => void;
+}
+
+export interface DraftKeeperOptions {
+  store: DraftStore;
+  workflow: OpenWorkflow;
+  /** Whether the open workflow has unsaved changes. */
+  dirty: () => boolean;
+  /** The saved workflows. */
+  saved: () => Workflow[];
+}
+
+/** What undo and redo go back and forth between: everything the user edits on the canvas. */
+export interface EditableWorkflow extends Graph {
+  name: string;
+  description: string;
+  defaultModel: string;
+}

@@ -1,13 +1,11 @@
 import { runWorkflow } from "#lib/client/api.ts";
 import type { RunLogEntry } from "#lib/client/types.ts";
 import { resetRunState, runState } from "#lib/client/state/run-state.svelte.ts";
-import type { NodeRunState } from "#lib/client/state/types.ts";
+import type { NodeRunState, RunEventOf } from "#lib/client/state/types.ts";
 import { ERROR_BRANCH } from "#lib/common/constants";
 import { dateTimeOf, timeOf } from "#lib/common/format.ts";
 import { truncationNote } from "#lib/common/truncation.ts";
 import type { RunEvent, RunRecord, ToolCallRecord, Workflow } from "#lib/common/types";
-
-type EventOf<Type extends RunEvent["type"]> = Extract<RunEvent, { type: Type }>;
 
 const now = () => new Date().toLocaleTimeString();
 
@@ -204,7 +202,7 @@ export class RunSession {
       output,
       meta,
       branch,
-    }: EventOf<"node-end">,
+    }: RunEventOf<"node-end">,
     label: string,
   ) {
     const { input, thinking, toolCalls } = runState[nodeId] ?? {};
@@ -229,7 +227,7 @@ export class RunSession {
       nodeId,
       error,
       handled,
-    }: EventOf<"node-error">,
+    }: RunEventOf<"node-error">,
     label: string,
   ) {
     const { input, toolCalls } = runState[nodeId] ?? {};
@@ -242,7 +240,7 @@ export class RunSession {
     this.#write(`${what}: ${error}`, "error");
   }
 
-  #endRun(event: EventOf<"run-end">) {
+  #endRun(event: RunEventOf<"run-end">) {
     this.outputs = event.outputs;
     if (event.ok) {
       this.#write("Run complete", "success");

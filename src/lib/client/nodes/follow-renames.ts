@@ -1,13 +1,7 @@
 // When a node is renamed, the {{inputs.<name>}} placeholders that named it, in the nodes it's connected
 // into, follow the new name.
 
-interface RenamableNode {
-  id: string;
-  data: {
-    label: string;
-    config: unknown;
-  };
-}
+import type { RenamableNode } from "#lib/client/nodes/types.ts";
 
 const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

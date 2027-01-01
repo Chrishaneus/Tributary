@@ -1,3 +1,5 @@
+import type { GenerateEvent } from "#lib/common/types";
+
 /** An MCP server from the MCP servers file. */
 export interface McpServerInfo {
   name: string;
@@ -42,3 +44,14 @@ export interface McpPromptInfo {
     required?: boolean;
   }[];
 }
+
+export type StreamedAnswer<T> =
+  | GenerateEvent
+  | {
+      type: "result";
+      result: T;
+    }
+  | {
+      type: "error";
+      message: string;
+    };

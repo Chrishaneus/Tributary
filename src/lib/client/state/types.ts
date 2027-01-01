@@ -1,4 +1,4 @@
-import type { NodeStatus, ToolCallRecord } from "#lib/common/types";
+import type { NodeStatus, ToolCallRecord, RunEvent } from "#lib/common/types";
 
 export interface NodeRunState {
   status: NodeStatus;
@@ -14,3 +14,5 @@ export interface NodeRunState {
   /** Tool calls the node made, with their arguments and results. */
   toolCalls?: ToolCallRecord[];
 }
+
+export type RunEventOf<Type extends RunEvent["type"]> = Extract<RunEvent, { type: Type }>;

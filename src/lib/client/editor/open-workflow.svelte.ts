@@ -1,3 +1,4 @@
+import type { EditableWorkflow } from "#lib/client/editor/types.ts";
 import type { Edge } from "@xyflow/svelte";
 import {
   followRenames,
@@ -23,13 +24,6 @@ import { toWorkflow } from "#lib/client/workflow-factory.ts";
 import { autoLayout } from "#lib/common/nodes";
 import { hasModel } from "#lib/common/nodes/specs";
 import type { NodeKind, Point, Workflow, WorkflowNodeData } from "#lib/common/types";
-
-/** What undo and redo go back and forth between: everything the user edits on the canvas. */
-interface Editable extends Graph {
-  name: string;
-  description: string;
-  defaultModel: string;
-}
 
 /** The parts of a node and of a connection that change what a workflow does. */
 const sameNode = (
@@ -85,7 +79,7 @@ export class OpenWorkflow {
     this.selectedIds.size === 1 ? this.nodes.find((node) => node.selected) : undefined,
   );
 
-  #history: UndoHistory<Editable>;
+  #history: UndoHistory<EditableWorkflow>;
   /** Each node's last known name, to tell which nodes were renamed. */
   #lastLabels = knownLabels([]);
 
@@ -345,13 +339,13 @@ export class OpenWorkflow {
     this.#restore(this.#history.redo());
   }
 
-  #editable(): Editable {
+  #editable(): EditableWorkflow {
     const { name, description, defaultModel = "", nodes, edges } = this.current();
     return { name, description, defaultModel, nodes: nodes as FlowNode[], edges: edges as Edge[] };
   }
 
   /** Goes back to a recorded state. What was selected stays selected; the history doesn't hold that. */
-  #restore(state: Editable | undefined) {
+  #restore(state: EditableWorkflow | undefined) {
     if (!state) {
       return;
     }
