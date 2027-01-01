@@ -14,7 +14,7 @@ import type { NodeKind, Preset, Workflow } from "#lib/common/types";
  */
 export const NODE_GUIDE: Record<NodeKind, string> = {
   trigger:
-    "Every workflow starts with exactly one. Its output is the run input (from the Run button, a webhook, a schedule or an MCP call), or sampleInput when there's none.",
+    "Every workflow starts with exactly one. Its output is the run input (from the Run button, a webhook, a schedule, a Telegram message or an MCP call), or sampleInput when there's none.",
   claude:
     "Asks a model. prompt and system take placeholders. outputFormat json with jsonSchema (a JSON Schema, as text) makes the output JSON that If, Switch, JSON and Template nodes can read by field. forEach runs it once per item of a JSON list input, with {{item}}. Leave model empty for the default.",
   agent:
@@ -241,7 +241,8 @@ are joined; a Merge node combines them deliberately).
 - Placeholders in text settings: {{input}} is the node's input (all its connected nodes' outputs,
   joined); {{inputs.<name>}} is one connected node's output, by that node's label (or id), for a node
   with several inputs; {{node.<id>}} is any earlier node's whole output; {{item}} and {{index}} in
-  "once per item" (forEach) mode. To use one field of JSON, pick it with
+  "once per item" (forEach) mode; {{message.chat}}, {{message.id}} and {{message.from}} are the chat, message
+  and sender when a Telegram message started the run (empty otherwise). To use one field of JSON, pick it with
   a json node first, or test it with condition or switch in field mode.
 - Secrets: never write a key, password, token or webhook URL. Settings ending in "Secret" take a secret's
   NAME (such as "SLACK_WEBHOOK_URL", read from SECRET_SLACK_WEBHOOK_URL in the app's .env); other text

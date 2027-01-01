@@ -1,14 +1,16 @@
 import type { ItemVariables } from "#lib/server/engine/types.ts";
+import type { MessageSource } from "#lib/common/types";
 import { fillSecrets } from "#lib/server/security";
 
-const PLACEHOLDER = /\{\{\s*(input|item|index|node\.([\w-]+)|inputs\.([^{}]+?)|secret\.[A-Za-z0-9_]+)\s*\}\}/g;
+const PLACEHOLDER =
+  /\{\{\s*(input|item|index|node\.([\w-]+)|inputs\.([^{}]+?)|message\.(?:chat|id|from)|secret\.[A-Za-z0-9_]+)\s*\}\}/g;
 
 /** The key under which a connected input's output is kept in a node's outputs map. */
 export const inputKey = (name: string) => `inputs:${name.trim().toLowerCase()}`;
 
 /**
  * Replaces `{{input}}`, `{{node.<id>}}`, `{{inputs.<name>}}` (a connected input, by its node's name or
- * id; see withNamedInputs), and (in "once per item" mode) `{{item}}` and `{{index}}`.
+ * id; see withNamedInputs), `{{message.chat}}` and the like (see withMessage), and (in "once per item" mode) `{{item}}` and `{{index}}`.
  * Unknown node ids become empty strings; `{{item}}` outside that mode is left as written, and so is
  * `{{secret.NAME}}` (see renderTemplateWithSecrets).
  */
@@ -95,7 +97,7 @@ function render({
       return secret(match);
     }
 
-    return outputs.get(nodeId ?? "") ?? "";
+    return outputs.get(nodeId ?? key) ?? "";
   });
 }
 
@@ -126,4 +128,24 @@ export function withNamedInputs(
   }
 
   return named;
+}
+
+/**
+ * A node's outputs map with the message that started the run added, for `{{message.chat}}`, `{{message.id}}`
+ * and `{{message.from}}`. They're empty in a run that no message started.
+ */
+export function withMessage(
+  outputs: Map<string, string>,
+  message: MessageSource | undefined,
+): Map<string, string> {
+  if (!message) {
+    return outputs;
+  }
+
+  return new Map([
+    ...outputs,
+    ["message.chat", message.chat],
+    ["message.id", message.id],
+    ["message.from", message.from],
+  ]);
 }

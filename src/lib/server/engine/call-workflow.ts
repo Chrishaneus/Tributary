@@ -56,6 +56,7 @@ export async function callWorkflow({
   const summary = await runToCompletion({
     workflow,
     input,
+    message: context.message,
     signal,
     observe: report,
     callStack: stack,

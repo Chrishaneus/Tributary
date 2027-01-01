@@ -89,13 +89,14 @@ describe("Documents", () => {
     expect(messages).toEqual(['Loaded preset "Triage". Save to keep your changes.']);
   });
 
-  it("copies a workflow without its webhook and MCP offer, with its schedule off", async () => {
+  it("copies a workflow without its webhook and MCP offer, with its schedule and message trigger off", async () => {
     const { workflow, saved, documents } = setup();
     const source = {
       ...saved,
       webhook: { token: "t" },
       mcp: { enabled: true },
       schedule: { enabled: true, cron: "0 9 * * *" },
+      messages: { enabled: true, chats: "42" },
     } as unknown as Workflow;
 
     await documents.duplicate(source);
@@ -103,6 +104,10 @@ describe("Documents", () => {
     expect(workflow.meta.id).not.toBe(saved.id);
     expect(workflow.meta.webhook).toBeUndefined();
     expect(workflow.meta.mcp).toBeUndefined();
+    expect(workflow.meta.messages).toEqual({
+      enabled: false,
+      chats: "42",
+    });
     expect(workflow.meta.schedule).toMatchObject({
       enabled: false,
       cron: "0 9 * * *",

@@ -1,4 +1,4 @@
-import { renderTemplate, withNamedInputs } from "#lib/server/engine/template.ts";
+import { renderTemplate, withMessage, withNamedInputs } from "#lib/server/engine/template.ts";
 import type { ItemVariables, NodeInput, NodeResult, RunContext } from "#lib/server/engine/types.ts";
 import { NODE_RUNNERS } from "#lib/server/node-runners";
 import type { NodeRunner } from "#lib/server/node-runners/types.ts";
@@ -21,7 +21,7 @@ export async function executeNode({
   variables?: ItemVariables;
 }): Promise<NodeResult> {
   // Placeholders see the node's connected inputs by name too: {{inputs.<name>}}.
-  const outputs = withNamedInputs(context.outputs, inputs);
+  const outputs = withNamedInputs(withMessage(context.outputs, context.message), inputs);
   const fill = (text: string) =>
     renderTemplate({
       template: text,

@@ -28,7 +28,7 @@ const BUILDER_TOOLS = [
     name: CREATE_TOOL,
     title: "Create a Tributary workflow",
     description:
-      "Checks a workflow written in the format get_workflow_format describes, and saves it in Tributary for the person to review and run. It is never switched on for webhooks, schedules or MCP. If it has problems, they're returned to fix; call again with the fixed workflow.",
+      "Checks a workflow written in the format get_workflow_format describes, and saves it in Tributary for the person to review and run. It is never switched on for webhooks, schedules, messages or MCP. If it has problems, they're returned to fix; call again with the fixed workflow.",
     inputSchema: {
       type: "object",
       properties: { workflow: { type: "object", description: "The workflow: { name, description, nodes, edges }." } },
@@ -227,7 +227,7 @@ async function createWorkflow(
   const { name, id } = created.workflow;
 
   return textContent(
-    `Saved the workflow "${name}" (${id}) in Tributary. The person can open it from the sidebar's saved workflows, review it and run it; it isn't switched on for webhooks, schedules or MCP.`,
+    `Saved the workflow "${name}" (${id}) in Tributary. The person can open it from the sidebar's saved workflows, review it and run it; it isn't switched on for webhooks, schedules, messages or MCP.`,
     false,
   );
 }

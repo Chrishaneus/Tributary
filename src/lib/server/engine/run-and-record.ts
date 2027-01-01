@@ -1,4 +1,4 @@
-import type { RunTrigger, Workflow } from "#lib/common/types";
+import type { MessageSource, RunTrigger, Workflow } from "#lib/common/types";
 import { runToCompletion } from "#lib/server/engine/run-workflow.ts";
 import type { RunSummary } from "#lib/server/engine/types.ts";
 import { createRunRecorder } from "#lib/server/storage/runs.ts";
@@ -8,6 +8,8 @@ interface RecordedRun {
   workflow: Workflow;
   input: string;
   trigger: RunTrigger;
+  /** The message that started it, for the trigger "message". */
+  message?: MessageSource;
   signal: AbortSignal;
 }
 
@@ -53,12 +55,14 @@ async function runThenKeep({
   workflow,
   input,
   trigger,
+  message,
   signal,
 }: RecordedRun): Promise<RunSummary> {
   const recorder = createRunRecorder(workflow, input, trigger);
   const summary = await runToCompletion({
     workflow,
     input,
+    message,
     signal,
     observe: recorder.observe,
   });

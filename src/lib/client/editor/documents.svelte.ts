@@ -161,9 +161,9 @@ export class Documents {
     }
   }
 
-  /** Opens a copy without the webhook or the MCP offer, and with the schedule off. */
+  /** Opens a copy without the webhook or the MCP offer, and with the schedule and message trigger off. */
   async #openCopy(workflow: Workflow) {
-    const { webhook: _token, mcp: _mcp, schedule, ...content } = workflow;
+    const { webhook: _token, mcp: _mcp, schedule, messages, ...content } = workflow;
 
     this.#flash("Opened a copy. Save to keep it.");
     await this.#load({
@@ -171,6 +171,7 @@ export class Documents {
       id: newWorkflowId(),
       name: `${content.name} (copy)`,
       ...(schedule ? { schedule: { ...schedule, enabled: false } } : {}),
+      ...(messages ? { messages: { ...messages, enabled: false } } : {}),
     });
   }
 

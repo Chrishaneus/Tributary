@@ -1,3 +1,4 @@
+import type { MessageTrigger } from "#lib/common/types/messaging.ts";
 import type { WorkflowNodeData } from "#lib/common/types/nodes.ts";
 
 /** A place on the canvas. */
@@ -46,6 +47,8 @@ export interface Workflow {
     cron: string;
     input: string;
   };
+  /** Runs the saved workflow for each message a bot gets, while the server is running. */
+  messages?: MessageTrigger;
   /** Offers the saved workflow as a tool to MCP clients through /mcp. */
   mcp?: { enabled: boolean };
   /** The model of Claude, Classify and Agent nodes that don't choose their own; empty or missing for the server's. */

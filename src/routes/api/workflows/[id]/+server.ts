@@ -1,4 +1,5 @@
 import { error, json } from "@sveltejs/kit";
+import { stopMessageTrigger, syncMessageTrigger } from "#lib/server/messages/message-triggers.ts";
 import { readJson, workflowOr400 } from "#lib/server/request-body.ts";
 import { deleteRuns } from "#lib/server/storage/runs.ts";
 import { stopSchedule, syncSchedule } from "#lib/server/scheduler.ts";
@@ -44,6 +45,7 @@ export const PUT: RequestHandler = async ({
     });
 
     syncSchedule(saved);
+    syncMessageTrigger(saved);
 
     return json(saved);
   });
@@ -52,6 +54,7 @@ export const PUT: RequestHandler = async ({
 export const DELETE: RequestHandler = ({ params }) =>
   withValidId(async () => {
     stopSchedule(params.id);
+    stopMessageTrigger(params.id);
     await deleteWorkflow(params.id);
     await deleteRuns(params.id);
     return new Response(null, { status: 204 });

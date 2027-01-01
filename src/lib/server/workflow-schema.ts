@@ -1,5 +1,6 @@
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import { choicesOf } from "#lib/common/nodes/specs";
+import { messageTriggerProblem, newMessageTrigger } from "#lib/common/message-trigger.ts";
 import { describeSchedule } from "#lib/common/schedule.ts";
 import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/common/types";
 
@@ -180,6 +181,41 @@ function parseSchedule(raw: unknown): NonNullable<Workflow["schedule"]> {
   return { enabled: raw.enabled, cron, input: readString(raw.input, "schedule.input", "") };
 }
 
+function parseMessages(raw: unknown): NonNullable<Workflow["messages"]> {
+  if (!isObject(raw)) {
+    throw new SchemaError("messages must be an object.");
+  }
+
+  const { enabled, service = "telegram", from = "listed", reply = true } = raw;
+  if (typeof enabled !== "boolean" || typeof reply !== "boolean") {
+    throw new SchemaError("messages.enabled and messages.reply must be true or false.");
+  }
+
+  if (service !== "telegram") {
+    throw new SchemaError("messages.service must be telegram.");
+  }
+
+  if (from !== "listed" && from !== "anyone") {
+    throw new SchemaError("messages.from must be listed or anyone.");
+  }
+
+  const defaults = newMessageTrigger();
+  const trigger: NonNullable<Workflow["messages"]> = {
+    enabled,
+    service,
+    tokenSecret: readString(raw.tokenSecret, "messages.tokenSecret", defaults.tokenSecret),
+    from,
+    chats: readString(raw.chats, "messages.chats", defaults.chats),
+    reply,
+  };
+  const problem = enabled ? messageTriggerProblem(trigger) : undefined;
+  if (problem) {
+    throw new SchemaError(`Messages: ${problem}`);
+  }
+
+  return trigger;
+}
+
 /** Parses an untrusted request body into a Workflow, or throws SchemaError. */
 export function parseWorkflow(raw: unknown): Workflow {
   if (!isObject(raw)) {
@@ -210,6 +246,7 @@ export function parseWorkflow(raw: unknown): Workflow {
     nodes: raw.nodes.map(parseNode),
     edges: raw.edges.map(parseEdge),
     ...(raw.schedule === undefined || raw.schedule === null ? {} : { schedule: parseSchedule(raw.schedule) }),
+    ...(raw.messages === undefined || raw.messages === null ? {} : { messages: parseMessages(raw.messages) }),
     ...(raw.mcp === undefined || raw.mcp === null ? {} : { mcp: parseMcp(raw.mcp) }),
     ...(raw.defaultModel === undefined || raw.defaultModel === null || raw.defaultModel === ""
       ? {}

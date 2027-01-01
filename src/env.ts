@@ -35,7 +35,7 @@ export const variables = defineEnvVars({
   },
   NO_SCHEDULES: {
     description:
-      "Set to 1 to not run schedules in this process, for example when it serves MCP over stdio next to the open app.",
+      "Set to 1 to not run schedules or listen for messages in this process, for example when it serves MCP over stdio next to the open app.",
     schema: (value) => value === "1" || value === "true",
   },
   MCP_TOKEN: {

@@ -490,7 +490,7 @@ export async function generateWorkflow(
     throw new Error(`The model didn't return a workflow this app can open: ${last.problems.join(" ")}`);
   }
 
-  const { schedule: _s, mcp: _m, webhook: _w, id: _id, ...workflow } = last.workflow;
+  const { schedule: _s, messages: _t, mcp: _m, webhook: _w, id: _id, ...workflow } = last.workflow;
   const nodes = layOut(last.workflow, request.current);
   const known = new Set(secretNames());
 
@@ -552,7 +552,7 @@ export async function explainWorkflow({
 
 /**
  * Checks a workflow an MCP client's model wrote, lays it out and saves it as a new workflow, switched
- * off: no webhook, schedule or MCP offer. A reply in the generator's form ({ workflow, … }) works too.
+ * off: no webhook, schedule, message trigger or MCP offer. A reply in the generator's form ({ workflow, … }) works too.
  */
 export async function createFromClient(
   raw: unknown,
@@ -573,7 +573,7 @@ export async function createFromClient(
     return { ok: false, problems };
   }
 
-  const { schedule: _s, mcp: _m, webhook: _w, ...rest } = workflow;
+  const { schedule: _s, messages: _t, mcp: _m, webhook: _w, ...rest } = workflow;
   const id = `wf-${Date.now().toString(36)}${randomBytes(3).toString("hex")}`;
   const saved = await save({
     ...rest,

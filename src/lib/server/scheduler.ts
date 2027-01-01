@@ -1,6 +1,7 @@
 import { Cron } from "croner";
 import type { Workflow } from "#lib/common/types";
 import { runAndRecord } from "#lib/server/engine/run-and-record.ts";
+import { automaticRunSignal } from "#lib/server/run-time-limit.ts";
 import { loadSavedWorkflow } from "#lib/server/storage/load-workflow.ts";
 import { getWorkflow, listWorkflows } from "#lib/server/storage/workflows.ts";
 
@@ -13,15 +14,6 @@ interface Job {
 /** One job per scheduled workflow. Kept on globalThis so a dev-server reload doesn't start duplicates. */
 const jobs: Map<string, Job> = ((globalThis as { __workflowSchedules?: Map<string, Job> }).__workflowSchedules ??=
   new Map());
-
-/**
- * How long a scheduled run may take, from SCHEDULED_RUN_TIMEOUT_MINUTES; none when unset, since a run
- * can wait days for an Approval.
- */
-function runTimeLimit(): number | undefined {
-  const minutes = Number(process.env.SCHEDULED_RUN_TIMEOUT_MINUTES);
-  return Number.isFinite(minutes) && minutes > 0 ? minutes * 60_000 : undefined;
-}
 
 /** Stops a workflow's job and any of its runs under way. */
 function endJob(workflowId: string): void {
@@ -109,13 +101,11 @@ export async function runScheduled(
 
   const workflow = await loadSavedWorkflow(workflowId);
   const input = saved.schedule.input;
-  const limit = runTimeLimit();
-  const runSignal = limit ? AbortSignal.any([signal, AbortSignal.timeout(limit)]) : signal;
   const summary = await runAndRecord({
     workflow,
     input,
     trigger: "schedule",
-    signal: runSignal,
+    signal: automaticRunSignal(signal),
   });
   if (!summary.ok) {
     console.error(`Scheduled run of "${workflow.name}" failed: ${summary.error}`);

@@ -1,4 +1,4 @@
-import type { RunEvent } from "#lib/common/types";
+import type { MessageSource, RunEvent } from "#lib/common/types";
 
 export type Emit = (event: RunEvent) => void;
 
@@ -28,6 +28,8 @@ export interface RunContext {
   outputs: Map<string, string>;
   /** The run input given when the run started, if any. */
   triggerInput: string | undefined;
+  /** The message that started the run, if one did. */
+  message?: MessageSource;
   emit: Emit;
   /** defaultModel: the workflow's model for nodes that don't choose one. */
   workflow: {

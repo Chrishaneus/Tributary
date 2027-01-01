@@ -90,7 +90,7 @@ export type RunEvent =
     };
 
 /** What started a run. */
-export type RunTrigger = "editor" | "webhook" | "schedule" | "mcp";
+export type RunTrigger = "editor" | "webhook" | "schedule" | "message" | "mcp";
 
 export interface NodeRecord {
   status: NodeStatus;

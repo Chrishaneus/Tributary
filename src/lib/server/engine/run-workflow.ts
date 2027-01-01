@@ -4,7 +4,7 @@ import { ERROR_BRANCH } from "#lib/common/constants";
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { executeForEach, runsPerItem } from "#lib/server/engine/for-each.ts";
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
-import type { RunEvent, Workflow, WorkflowEdge, WorkflowNode } from "#lib/common/types";
+import type { MessageSource, RunEvent, Workflow, WorkflowEdge, WorkflowNode } from "#lib/common/types";
 import { previewOf } from "#lib/common/run-records.ts";
 import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
 import { hideSecretsIn, secretHider } from "#lib/server/security";
@@ -12,6 +12,7 @@ import { hideSecretsIn, secretHider } from "#lib/server/security";
 interface RunOptions {
   workflow: Workflow;
   triggerInput?: string;
+  message?: MessageSource;
   emit: Emit;
   signal: AbortSignal;
   /** The ids of the workflows that called this one, outermost first. */
@@ -42,6 +43,7 @@ class WorkflowRun {
   constructor({
     workflow,
     triggerInput,
+    message,
     emit,
     signal,
     callStack,
@@ -56,6 +58,7 @@ class WorkflowRun {
     this.#context = {
       outputs: this.#outputs,
       triggerInput,
+      message,
       emit,
       workflow: { id: workflow.id, name: workflow.name, defaultModel: workflow.defaultModel },
       callStack,
@@ -279,12 +282,14 @@ class WorkflowRun {
 export async function runWorkflow({
   workflow,
   triggerInput,
+  message,
   report,
   signal,
   callStack = [],
 }: {
   workflow: Workflow;
   triggerInput?: string;
+  message?: MessageSource;
   report: Emit;
   signal: AbortSignal;
   callStack?: string[];
@@ -312,22 +317,25 @@ export async function runWorkflow({
   await new WorkflowRun({
     workflow,
     triggerInput,
+    message,
     emit,
     signal,
     callStack,
   }).run();
 }
 
-/** Runs a workflow without streaming and returns the final results, for webhooks, schedules and Call workflow. */
+/** Runs a workflow without streaming and returns the final results, for webhooks, schedules, messages and Call workflow. */
 export async function runToCompletion({
   workflow,
   input,
+  message,
   signal,
   observe = () => {},
   callStack = [],
 }: {
   workflow: Workflow;
   input: string;
+  message?: MessageSource;
   signal: AbortSignal;
   observe?: Emit;
   callStack?: string[];
@@ -337,6 +345,7 @@ export async function runToCompletion({
   await runWorkflow({
     workflow,
     triggerInput: input,
+    message,
     report: (event) => {
       observe(event);
       if (event.type === "run-end") {

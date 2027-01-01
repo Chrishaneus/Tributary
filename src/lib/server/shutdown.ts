@@ -1,4 +1,5 @@
 import { runsSettled } from "#lib/server/engine/run-and-record.ts";
+import { stopAllMessageTriggers } from "#lib/server/messages/message-triggers.ts";
 import { closeAll } from "#lib/server/mcp/client.ts";
 import { stopAllSchedules } from "#lib/server/scheduler.ts";
 import { closeHistoryDb } from "#lib/server/storage/history-db.ts";
@@ -20,9 +21,10 @@ async function withinLimit(work: Promise<unknown>): Promise<void> {
   clearTimeout(timer);
 }
 
-/** Stops scheduled runs, then closes the MCP connections (and the programs started for them) and the database. */
+/** Stops the runs that schedules and messages started, then closes the MCP connections (and the programs started for them) and the database. */
 export async function closeApp(): Promise<void> {
   stopAllSchedules();
+  stopAllMessageTriggers();
   await withinLimit(runsSettled());
   await withinLimit(closeAll());
   closeHistoryDb();
