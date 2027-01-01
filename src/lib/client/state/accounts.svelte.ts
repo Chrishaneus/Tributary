@@ -1,4 +1,4 @@
-import { api } from "#lib/client/api.ts";
+import { api } from "#lib/client/api/endpoints.ts";
 import type { AccountSummary, ProviderStatus } from "#lib/common/types";
 
 /** Connected social accounts, for the settings page and the social nodes' account lists. */

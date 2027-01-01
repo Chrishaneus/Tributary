@@ -1,4 +1,4 @@
-import { api } from "#lib/client/api.ts";
+import { api } from "#lib/client/api/endpoints.ts";
 import type { McpServerInfo } from "#lib/client/api/types.ts";
 
 /** How long the list is used before it's read again: the servers file can also be edited by hand. */

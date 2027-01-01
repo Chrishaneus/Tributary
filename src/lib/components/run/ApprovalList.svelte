@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { api } from "#lib/client/api.ts";
+  import { api } from "#lib/client/api/endpoints.ts";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import type { PendingApproval } from "#lib/common/types";

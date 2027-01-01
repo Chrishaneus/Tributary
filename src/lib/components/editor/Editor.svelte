@@ -5,7 +5,7 @@
   import { pushState } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
-  import { api } from "#lib/client/api.ts";
+  import { api } from "#lib/client/api/endpoints.ts";
   import { NodeClipboard, type Graph, type FlowNode, DRAG_TYPE } from "#lib/client/nodes";
   import {
     edgeMenu,
@@ -71,7 +71,7 @@
   import WorkflowNodeView from "#lib/components/nodes/WorkflowNode.svelte";
   import { NODE_META } from "#lib/common/constants";
   import { hasErrors, validateWorkflow } from "#lib/common/validation/validate-workflow.ts";
-  import { starterWorkflow } from "#lib/client/workflow-factory.ts";
+  import { starterWorkflow } from "#lib/client/editor/workflow-factory.ts";
 
   interface Props {
     presets: Preset[];

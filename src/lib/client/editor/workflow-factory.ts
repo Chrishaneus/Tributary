@@ -1,5 +1,5 @@
 import { type FlowNode, makeNode, shortId } from "#lib/client/nodes";
-import type { WorkflowMeta } from "#lib/client/types.ts";
+import type { WorkflowMeta } from "#lib/client/editor/types.ts";
 import type { Edge } from "@xyflow/svelte";
 import type { Workflow, WorkflowEdge, WorkflowNode } from "#lib/common/types";
 

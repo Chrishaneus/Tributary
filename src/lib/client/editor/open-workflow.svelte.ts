@@ -18,9 +18,9 @@ import {
   type Clip,
   withDefaultSettings,
 } from "#lib/client/nodes";
-import type { WorkflowMeta } from "#lib/client/types.ts";
+import type { WorkflowMeta } from "#lib/client/editor/types.ts";
 import { UndoHistory } from "#lib/client/state";
-import { toWorkflow } from "#lib/client/workflow-factory.ts";
+import { toWorkflow } from "#lib/client/editor/workflow-factory.ts";
 import { autoLayout } from "#lib/common/nodes";
 import { hasModel } from "#lib/common/nodes/specs";
 import type { NodeKind, Point, Workflow, WorkflowNodeData } from "#lib/common/types";

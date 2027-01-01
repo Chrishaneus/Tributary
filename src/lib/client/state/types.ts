@@ -16,3 +16,11 @@ export interface NodeRunState {
 }
 
 export type RunEventOf<Type extends RunEvent["type"]> = Extract<RunEvent, { type: Type }>;
+
+export interface RunLogEntry {
+  time: string;
+  text: string;
+  kind: "info" | "error" | "success";
+  /** More to show when the entry is opened, such as a tool call's arguments and result. */
+  details?: string;
+}

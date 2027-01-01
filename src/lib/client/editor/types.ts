@@ -66,3 +66,5 @@ export interface EditableWorkflow extends Graph {
   description: string;
   defaultModel: string;
 }
+
+export type WorkflowMeta = Omit<Workflow, "nodes" | "edges" | "updatedAt">;

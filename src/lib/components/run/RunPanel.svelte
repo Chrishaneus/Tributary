@@ -7,7 +7,7 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import type { Snippet } from "svelte";
   import type { NodeDataOf, WorkflowNodeData, Issue } from "#lib/common/types";
-  import type { RunLogEntry } from "#lib/client/types.ts";
+  import type { RunLogEntry } from "#lib/client/state";
   import { formatDollars, totalUsage } from "#lib/common/models/pricing.ts";
 
   interface Props {

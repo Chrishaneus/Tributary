@@ -1,6 +1,6 @@
 <script lang="ts">
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import { api } from "#lib/client/api.ts";
+  import { api } from "#lib/client/api/endpoints.ts";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";

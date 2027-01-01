@@ -1,5 +1,5 @@
-import { runWorkflow } from "#lib/client/api.ts";
-import type { RunLogEntry } from "#lib/client/types.ts";
+import { runWorkflow } from "#lib/client/api/endpoints.ts";
+import type { RunLogEntry } from "#lib/client/state/types.ts";
 import { resetRunState, runState } from "#lib/client/state/run-state.svelte.ts";
 import type { NodeRunState, RunEventOf } from "#lib/client/state/types.ts";
 import { ERROR_BRANCH } from "#lib/common/constants";

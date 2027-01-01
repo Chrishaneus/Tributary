@@ -2,7 +2,7 @@
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import NumberField from "#lib/components/controls/NumberField.svelte";
-  import { api } from "#lib/client/api.ts";
+  import { api } from "#lib/client/api/endpoints.ts";
   import { loadProviders, providers } from "#lib/client/state";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { fieldId } from "#lib/components/inspector/fields.ts";

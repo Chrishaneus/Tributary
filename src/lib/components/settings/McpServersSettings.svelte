@@ -3,9 +3,10 @@
   import { onDestroy } from "svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import McpServerForm from "#lib/components/settings/McpServerForm.svelte";
-  import { api } from "#lib/client/api.ts";
-  import { emptyForm, formFrom, parseServerSnippet, serverFrom, serverSummary } from "#lib/client/mcp-settings.ts";
   import type { McpServerForm as Form } from "#lib/client/types.ts";
+  import { api } from "#lib/client/api/endpoints.ts";
+  import { emptyForm, formFrom, parseServerSnippet, serverFrom, serverSummary } from "#lib/client/mcp-settings.ts";
+
   import { mcpServersChanged } from "#lib/client/state";
   import type { McpServerSettings } from "#lib/common/types";
 
