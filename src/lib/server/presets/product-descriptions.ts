@@ -33,7 +33,7 @@ export const productDescriptions: Preset = {
       label: "Describe each",
       config: {
         system: "You write concise, honest product copy. No superlatives you can't back up.",
-        prompt: "Write a two-sentence product description for: {{item}}",
+        prompt: "Write a two-sentence product description for: {{item}}\n\nReturn only the description.",
         effort: "low",
         forEach: true,
       },
