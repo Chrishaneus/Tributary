@@ -107,6 +107,7 @@
     "#lib/common/types": "./src/lib/common/types/index.ts",
     "#lib/server/accounts": "./src/lib/server/accounts/index.ts",
     "#lib/server/agent": "./src/lib/server/agent/index.ts",
+    "#lib/server/messages/webhooks": "./src/lib/server/messages/webhooks/index.ts",
     "#lib/server/node-runners": "./src/lib/server/node-runners/index.ts",
     "#lib/server/nodes/git": "./src/lib/server/nodes/git/index.ts",
     "#lib/server/nodes/messaging": "./src/lib/server/nodes/messaging/index.ts",

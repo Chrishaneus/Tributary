@@ -1,6 +1,6 @@
-import { NODE_DEFAULTS } from "#lib/common/constants";
+import { MESSAGE_SERVICES, NODE_DEFAULTS } from "#lib/common/constants";
 import { choicesOf } from "#lib/common/nodes/specs";
-import { messageTriggerProblem, newMessageTrigger } from "#lib/common/message-trigger.ts";
+import { isMessageService, messageTriggerProblem, newMessageTrigger } from "#lib/common/message-trigger.ts";
 import { describeSchedule } from "#lib/common/schedule.ts";
 import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/common/types";
 
@@ -191,19 +191,23 @@ function parseMessages(raw: unknown): NonNullable<Workflow["messages"]> {
     throw new SchemaError("messages.enabled and messages.reply must be true or false.");
   }
 
-  if (service !== "telegram") {
-    throw new SchemaError("messages.service must be telegram.");
+  if (!isMessageService(service)) {
+    throw new SchemaError(`messages.service must be one of ${MESSAGE_SERVICES.join(", ")}.`);
   }
 
   if (from !== "listed" && from !== "anyone") {
     throw new SchemaError("messages.from must be listed or anyone.");
   }
 
-  const defaults = newMessageTrigger();
+  const defaults = newMessageTrigger(service);
   const trigger: NonNullable<Workflow["messages"]> = {
     enabled,
     service,
     tokenSecret: readString(raw.tokenSecret, "messages.tokenSecret", defaults.tokenSecret),
+    phoneNumberId: readString(raw.phoneNumberId, "messages.phoneNumberId", defaults.phoneNumberId),
+    appSecret: readString(raw.appSecret, "messages.appSecret", defaults.appSecret),
+    account: readString(raw.account, "messages.account", defaults.account),
+    page: readString(raw.page, "messages.page", defaults.page),
     from,
     chats: readString(raw.chats, "messages.chats", defaults.chats),
     reply,

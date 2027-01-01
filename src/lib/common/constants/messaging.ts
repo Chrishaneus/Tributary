@@ -42,6 +42,9 @@ export const TEST_MESSAGE_KINDS = [
   "email",
 ] as const;
 
+/** The services whose messages can start a workflow. */
+export const MESSAGE_SERVICES = ["telegram", "whatsapp", "messenger", "viber"] as const;
+
 /** Telegram's limit on the text under a photo or other file. */
 export const TELEGRAM_CAPTION_LIMIT = 1024;
 

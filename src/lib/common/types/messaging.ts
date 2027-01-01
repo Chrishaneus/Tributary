@@ -1,4 +1,4 @@
-import type { TEST_MESSAGE_KINDS } from "#lib/common/constants";
+import type { MESSAGE_SERVICES, TEST_MESSAGE_KINDS } from "#lib/common/constants";
 import type { NodeConfigMap } from "#lib/common/types/nodes.ts";
 
 /** The message that started a run: where it came from, for {{message.chat}} and the like. */
@@ -22,12 +22,25 @@ export type TeamsMessage = {
   channel?: TeamsChannel;
 };
 
+/** A service whose messages can start a workflow. */
+export type MessageService = (typeof MESSAGE_SERVICES)[number];
+
+/** The services that send messages to a public address; Telegram is asked for them instead. */
+export type WebhookServiceName = Exclude<MessageService, "telegram">;
+
 /** Starts a saved workflow for each message a bot gets, with the message's text as the run input. */
 export interface MessageTrigger {
   enabled: boolean;
-  service: "telegram";
-  /** The secret that holds the bot's token. */
+  service: MessageService;
+  /** The secret that holds the bot's token, or WhatsApp's access token. */
   tokenSecret: string;
+  /** WhatsApp: the number that gets the messages. */
+  phoneNumberId: string;
+  /** WhatsApp: the secret that holds the Meta app's own secret, which signs the messages. */
+  appSecret: string;
+  /** Messenger: the connected Meta account, and its Page that gets the messages. */
+  account: string;
+  page: string;
   /** Whose messages start runs: the listed chats', or anyone's who finds the bot. */
   from: "listed" | "anyone";
   /** The ids of the chats that may start runs, separated by commas, spaces or lines. */
@@ -39,9 +52,20 @@ export interface MessageTrigger {
 /** How a workflow's message trigger is doing, for the side panel. */
 export interface MessageTriggerStatus {
   state: "off" | "connecting" | "listening" | "failed";
-  /** The bot's @name, once it has answered. */
+  /** The saved trigger's service, unless it's off. */
+  service?: MessageService;
+  /** The name of the bot, number or Page, once the service has answered. */
   bot?: string;
   error?: string;
+  /** For the services that send messages here. */
+  webhook?: {
+    /** Where they send them: a whole address, or only its path when the public address isn't set. */
+    address: string;
+    /** What Meta asks for next to the address. */
+    verifyToken?: string;
+    /** Whether anything has arrived since the trigger was saved or the server started. */
+    received: boolean;
+  };
   /** Chats that wrote lately but aren't listed. */
   ignored: {
     chat: string;

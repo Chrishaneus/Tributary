@@ -85,8 +85,9 @@
   <p class="hint">
     A Page can message only people who wrote to it, within 24 hours of their last message. After that, a tag lets it
     send only that kind of message; Meta refuses anything promotional, and the Human agent tag needs Meta's approval. A
-    file is a path in the files folder, or an <code>https://</code> address, and arrives as a message before the text. The
-    node passes its input on.
+    file is a path in the files folder, or an <code>https://</code> address, and arrives as a message before the text.
+    The node passes its input on. In a workflow that the Page's messages start (<strong>Messages</strong> in the side
+    panel), <code>{"{{message.chat}}"}</code> is who wrote.
   </p>
 {:else}
   <NumberField

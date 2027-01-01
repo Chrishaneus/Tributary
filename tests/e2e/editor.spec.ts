@@ -278,7 +278,7 @@ test("message triggers check the chats, and say when the bot's token is missing"
     .click();
   const messages = page.locator(".messages");
 
-  await messages.getByLabel("Run for each Telegram message").click();
+  await messages.getByLabel("Run for each message").click();
   await expect(messages).toContainText("No chats are listed yet");
   await page.locator("#messages-chats").fill("@ada");
   await expect(messages.locator(".error-text")).toContainText("isn't a chat's id");
@@ -286,6 +286,21 @@ test("message triggers check the chats, and say when the bot's token is missing"
   await page.locator("#messages-token").fill("E2E_NO_SUCH_BOT");
   await page.keyboard.press("Control+s");
   await expect(messages.getByRole("status")).toContainText("SECRET_E2E_NO_SUCH_BOT");
+
+  // Another service asks for other things, and starts with no chats.
+  await page.locator("#messages-service").click();
+  await page.getByRole("option", { name: "WhatsApp" }).click();
+  await expect(page.locator("#messages-chats")).toHaveValue("");
+  await expect(messages.locator(".error-text")).toContainText("phone number id");
+  await page.locator("#messages-number").fill("106540352242922");
+  await page.locator("#messages-app-secret").fill("E2E_NO_SUCH_APP");
+  await page.keyboard.press("Control+s");
+  await expect(messages.getByRole("status")).toContainText("SECRET_E2E_NO_SUCH_APP");
+
+  // Nothing unsigned gets in.
+  const unsigned = await page.request.post("/api/hooks/messages/whatsapp", { data: { object: "page" } });
+
+  expect(unsigned.status()).toBe(403);
 
   page.once("dialog", (dialog) => dialog.accept());
   await showTab(page, "Workflows");

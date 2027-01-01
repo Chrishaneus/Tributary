@@ -1,8 +1,9 @@
 <script lang="ts">
   import Choice from "#lib/components/controls/Choice.svelte";
-  import SecretName from "#lib/components/controls/SecretName.svelte";
   import Section from "#lib/components/controls/Section.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
+  import MessageServiceFields from "#lib/components/run/MessageServiceFields.svelte";
+  import MessageStatus from "#lib/components/run/MessageStatus.svelte";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -22,6 +23,13 @@
 
   /** How often to ask how the bot is doing while the section is open. */
   const POLL_MS = 3000;
+
+  const CHAT_EXAMPLES: Record<MessageTrigger["service"], string> = {
+    telegram: "123456789, -1001234567890",
+    whatsapp: "447700900123",
+    messenger: "24680135792468013",
+    viber: "01234567890A=",
+  };
 
   let open = $state(false);
   let status = $state<MessageTriggerStatus>();
@@ -58,6 +66,12 @@
     };
   });
 
+  /** The secrets, number and chats of one service mean nothing to another. */
+  function changeService(service: MessageTrigger["service"]) {
+    const { enabled, from, reply } = current;
+    messages = { ...newMessageTrigger(service), enabled, from, reply };
+  }
+
   function update(patch: Partial<MessageTrigger>) {
     messages = { ...current, ...patch };
   }
@@ -66,22 +80,25 @@
 <Section title="Messages" class="messages" bind:open>
   <CheckField
     id="messages-enabled"
-    label="Run for each Telegram message"
+    label="Run for each message"
     checked={current.enabled}
     onchange={(value) => update({ enabled: value })}
   />
-  <TextField
-    id="messages-token"
-    label="Bot token secret"
-    class="mono"
-    value={current.tokenSecret}
-    onchange={(value) => update({ tokenSecret: value })}
-  />
-  <p class="hint">
-    Create a bot by messaging <code>@BotFather</code> on Telegram, and put the token it gives you in <code>.env</code>
-    as
-    <SecretName name={current.tokenSecret} />.
-  </p>
+  <div class="field">
+    <Label for="messages-service">Service</Label>
+    <Choice
+      id="messages-service"
+      value={current.service}
+      options={[
+        { value: "telegram", label: "Telegram" },
+        { value: "whatsapp", label: "WhatsApp" },
+        { value: "messenger", label: "Messenger" },
+        { value: "viber", label: "Viber" },
+      ]}
+      onchange={changeService}
+    />
+  </div>
+  <MessageServiceFields trigger={current} {update} />
   <div class="field">
     <Label for="messages-from">Who can start runs</Label>
     <Choice
@@ -89,7 +106,7 @@
       value={current.from}
       options={[
         { value: "listed", label: "Only these chats" },
-        { value: "anyone", label: "Anyone who finds the bot" },
+        { value: "anyone", label: "Anyone who writes" },
       ]}
       onchange={(value) => update({ from: value })}
     />
@@ -99,14 +116,14 @@
       id="messages-chats"
       label="Chat ids"
       class="mono"
-      placeholder="123456789, -1001234567890"
+      placeholder={CHAT_EXAMPLES[current.service]}
       value={current.chats}
       onchange={(value) => update({ chats: value })}
     />
   {:else}
     <p class="hint">
-      Anyone on Telegram can then run this workflow as often as they like, with its model costs and everything its nodes
-      can do.
+      Anyone who finds the bot, number or Page can then run this workflow as often as they like, with its model costs
+      and everything its nodes can do.
     </p>
   {/if}
   <CheckField
@@ -120,13 +137,7 @@
   {/if}
   {#if problem}<p class="hint error-text">{problem}</p>{/if}
 
-  {#if status?.state === "listening"}
-    <p class="hint" role="status">Listening as {status.bot}.</p>
-  {:else if status?.state === "connecting"}
-    <p class="hint" role="status">Connecting to Telegram…</p>
-  {:else if status?.state === "failed"}
-    <p class="hint error-text" role="status">{status.error}</p>
-  {/if}
+  {#if status?.service === current.service}<MessageStatus service={current.service} {status} />{/if}
   {#if ignored.length > 0}
     <p class="hint">Ignored lately:</p>
     {#each ignored as { chat, name } (chat)}
@@ -142,7 +153,7 @@
   <p class="hint">
     The message's text is the run input, and <code>{"{{message.chat}}"}</code>, <code>{"{{message.id}}"}</code> and
     <code>{"{{message.from}}"}</code> tell nodes where it came from. To find a chat's id, turn this on, save, and write
-    to the bot: the chat shows up here to allow. Messages are only answered while the server is running.
+    a message: the chat shows up here to allow. Messages are only answered while the server is running.
     {#if !isSaved}Save the workflow to start listening.{:else}Save to apply changes.{/if}
   </p>
 </Section>

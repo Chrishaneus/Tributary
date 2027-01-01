@@ -126,5 +126,6 @@
 <p class="hint">
   In the Meta app's <strong>WhatsApp › API setup</strong>, copy the phone number id. Put an access token in
   <code>.env</code> as <SecretName name={config.tokenSecret} />: a system user's token from Business settings doesn't
-  expire. The node passes its input on.
+  expire. The node passes its input on. In a workflow that WhatsApp messages start (<strong>Messages</strong> in the
+  side panel), <code>{"{{message.chat}}"}</code> is who wrote.
 </p>

@@ -53,7 +53,8 @@ export function passwordMatches(
   return timingSafeEqual(digest(password), digest(attempt));
 }
 
-function safeEqual(
+/** Compares two texts in constant time, so how long it takes doesn't tell how much was right. */
+export function safeEqual(
   first: string,
   second: string,
 ): boolean {

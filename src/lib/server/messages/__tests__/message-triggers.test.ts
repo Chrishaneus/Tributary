@@ -109,6 +109,7 @@ describe("message triggers", () => {
     await listen(answering("wf-answer"));
     expect(messageTriggerStatus("wf-answer")).toEqual({
       state: "listening",
+      service: "telegram",
       bot: "@acme_bot",
       ignored: [],
     });

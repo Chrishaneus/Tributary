@@ -62,5 +62,6 @@
   Receivers are the Viber user ids of people subscribed to the bot; Viber sends them to the bot's webhook when someone
   messages it. More than one receiver sends a broadcast (up to 300). Put the bot's token in <code>.env</code> as
   <SecretName name={config.tokenSecret} />. Since February 2024, Viber only creates bots on commercial terms. Viber
-  fetches a file itself, so its address must be public. The node passes its input on.
+  fetches a file itself, so its address must be public. The node passes its input on. In a workflow that the bot's
+  messages start (<strong>Messages</strong> in the side panel), <code>{"{{message.chat}}"}</code> is who wrote.
 </p>

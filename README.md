@@ -458,22 +458,48 @@ when the run finishes, with each output's result under its label. **New token** 
 
 ## Messages
 
-A saved workflow can run for every message a Telegram bot gets, and answer it. Create a bot by messaging `@BotFather` on
-Telegram and put its token in `.env` as `SECRET_TELEGRAM_BOT_TOKEN`. Then open **Messages** in the side panel, tick
-**Run for each Telegram message** and save. It works on a local machine too: the app asks Telegram for new messages, so
-it needs no public address.
+A saved workflow can run for every message a Telegram bot, a WhatsApp number, a Facebook Page (Messenger) or a Viber bot
+gets, and answer it. Open **Messages** in the side panel, tick **Run for each message**, choose the service, fill in
+what it asks for and save. The panel then says whether it's connected.
 
-- **Who can start runs.** Only the chats you list. Write to the bot, and your chat shows up in the panel to allow. The
-  other choice, anyone who finds the bot, lets strangers run the workflow as often as they like.
+- **Who can start runs.** Only the chats you list. Write a message, and your chat shows up in the panel to allow. The
+  other choice, anyone who writes, lets strangers run the workflow as often as they like.
 - **The run.** The message's text (or a photo's caption) is the run input. `{{message.chat}}`, `{{message.id}}` and
   `{{message.from}}` hold the chat's id, the message's id and the sender's name, for a Telegram node for example.
-- **The answer.** The run's result goes back as a reply, in up to five messages when it's long. When a run fails, the
+- **The answer.** The run's result goes back to the chat, in up to five messages when it's long. When a run fails, the
   chat only hears that something went wrong; **History** has the reason.
 
-Messages sent while the server is off are passed over, and so are new ones while 20 runs of the workflow are still
-going. Workflows can share a bot, but only one running copy of the app can listen to it, and not while the bot has a
-webhook set. In a group, a bot only sees commands and replies to it unless you turn off its privacy mode at
-`@BotFather`. `SCHEDULED_RUN_TIMEOUT_MINUTES` limits these runs too.
+New messages are passed over while 20 runs of the workflow are still going. `SCHEDULED_RUN_TIMEOUT_MINUTES` limits these
+runs too.
+
+### Telegram
+
+Create a bot by messaging `@BotFather` on Telegram and put its token in `.env` as `SECRET_TELEGRAM_BOT_TOKEN`. It works
+on a local machine too: the app asks Telegram for new messages, so it needs no public address.
+
+Messages sent while the server is off are passed over. Workflows can share a bot, but only one running copy of the app
+can listen to it, and not while the bot has a webhook set. In a group, a bot only sees commands and replies to it unless
+you turn off its privacy mode at `@BotFather`.
+
+### WhatsApp, Messenger and Viber
+
+These send their messages to the app, so it needs a public address that starts with `https://`, with a certificate that
+isn't self-signed. Set `WEBHOOK_ORIGIN` in `.env` to that address, such as a tunnel's, or leave it out when `ORIGIN` is
+already right. Only `/api/hooks/` has to be reachable there. If the rest of the app is too, set `APP_PASSWORD`.
+
+- **WhatsApp.** Put the access token in `.env` as `SECRET_WHATSAPP_TOKEN` and the Meta app's secret (**App settings ›
+  Basic**) as `SECRET_META_CLIENT_SECRET`, and enter the phone number id in the panel. Save, then copy the callback URL
+  and verify token that the panel shows to the app's **WhatsApp › Configuration**, and subscribe to `messages` there.
+- **Messenger.** Connect the Facebook account **with Messenger** (see [Connected accounts](#connected-accounts)), and choose it and the Page. Save,
+  then copy the callback URL and verify token to the app's Messenger webhook settings, and subscribe to `messages`.
+  The app asks for the Page's messages itself.
+- **Viber.** Put the bot's token in `.env` as `SECRET_VIBER_TOKEN`. On saving, the app points the bot at its own address,
+  so the bot's messages no longer go to another program that had them.
+
+Each message is only taken with the service's signature, made with the Meta app's secret or the bot's token. The
+services send a message again when the app couldn't be reached; each runs a workflow once, and one that is more than ten
+minutes old is passed over. Meta lets a business answer freely for 24 hours after a person wrote. Turning a trigger off
+doesn't change anything at the service: what it still sends is refused.
 
 ## MCP
 
@@ -694,7 +720,7 @@ src/
       security/               Sign-in, network rules, secrets
       storage/                Saved workflows (JSON files) and run history (SQLite)
       presets/                One file per preset workflow
-      messages/               Runs workflows for the messages a Telegram bot gets
+      messages/               Runs workflows for the messages that bots, numbers and Pages get
       scheduler.ts            Cron schedules
       shutdown.ts             Closes connections and the database when the server stops
       workflow-schema.ts      Checks request bodies

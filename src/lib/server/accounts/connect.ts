@@ -27,7 +27,7 @@ const secretNames = (provider: AccountProvider): [string, string] => {
 };
 
 /** The app's ID and secret for a network, from the environment; throws naming what's missing. */
-function appCredentials(spec: ProviderSpec): {
+export function appCredentials(spec: ProviderSpec): {
   clientId: string;
   clientSecret: string;
 } {
