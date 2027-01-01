@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { hasCredentials, optedIn } from "../../playwright.real-claude.config.ts";
+import { MODEL, open, output, result, run, trigger } from "./workflows";
 
 // Each test makes one to a few real Claude requests at low effort.
 test.skip(!optedIn, "These tests call real Claude. Run them with REAL_CLAUDE=1 npm run test:real-claude.");
@@ -7,58 +8,6 @@ test.skip(
   !hasCredentials,
   "No Claude credentials: sign in to Claude Code (`claude`, then /login), set ANTHROPIC_API_KEY in .env, or run `ant auth login`.",
 );
-
-const MODEL = "claude-opus-5-5";
-
-/** Opens a workflow in the editor by importing it, as a person would. */
-async function open(
-  page: Page,
-  workflow: object,
-) {
-  await page.goto("/");
-  await page.locator('input[type="file"]').setInputFiles({
-    name: "workflow.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(workflow)),
-  });
-  await expect(page.locator(".wf-name")).toHaveValue((workflow as { name: string }).name);
-}
-
-/** Runs the open workflow and waits for it to end; fails with the run's error if it didn't complete. */
-async function run(page: Page) {
-  await page
-    .getByRole("button", {
-      name: "▶ Run",
-      exact: true,
-    })
-    .click();
-  const last = page.locator(".log li").last();
-
-  await expect(last).toHaveText(/Run complete|Run stopped/, { timeout: 170_000 });
-  const text = await last.textContent();
-
-  expect(text, (await page.locator(".log").textContent()) ?? "").toMatch(/Run complete/);
-}
-
-const result = (
-  page: Page,
-  label: string,
-) => page.locator(".result", { hasText: label }).locator("pre");
-
-const trigger = (sampleInput: string) => ({
-  id: "t",
-  position: { x: 0, y: 0 },
-  data: { kind: "trigger", label: "Start", config: { sampleInput } },
-});
-
-const output = (
-  id: string,
-  y = 0,
-) => ({
-  id,
-  position: { x: 600, y },
-  data: { kind: "output", label: id, config: { label: id } },
-});
 
 test("a Claude node answers, and the run shows its token use and cost", async ({ page }) => {
   await open(page, {
@@ -199,4 +148,67 @@ test("an Agent node calls its HTTP tool and answers from the result", async ({ p
   await run(page);
   await expect(page.locator(".log")).toContainText("Reader: http_request");
   await expect(result(page, "Heading")).toHaveText(/Example Domain/);
+});
+
+/** Trigger → one Claude node → output, with these settings on the Claude node. */
+const claudeWorkflow = (
+  name: string,
+  input: string,
+  config: object,
+) => ({
+  name,
+  nodes: [
+    trigger(input),
+    {
+      id: "c",
+      position: { x: 300, y: 0 },
+      data: { kind: "claude", label: "Claude", config: { model: MODEL, effort: "low", maxTokens: 4000, ...config } },
+    },
+    output("Answer"),
+  ],
+  edges: [
+    { id: "e1", source: "t", target: "c" },
+    { id: "e2", source: "c", target: "Answer" },
+  ],
+});
+
+test("a reply that reaches max tokens is kept, and the log says it was cut off", async ({ page }) => {
+  await open(
+    page,
+    claudeWorkflow("Real cut-off", "300", {
+      maxTokens: 300,
+      prompt: "Write the whole numbers from 1 to {{input}} as English words, one per line, and nothing else.",
+    }),
+  );
+
+  await run(page);
+  await expect(page.locator(".log")).toContainText("cut off at the node's max tokens");
+  await expect(result(page, "Answer")).toContainText(/one/i);
+});
+
+test("a Claude node searches the web", async ({ page }) => {
+  await open(
+    page,
+    claudeWorkflow("Real web search", "Svelte", {
+      webSearch: true,
+      prompt:
+        "Search the web for the official website of the {{input}} JavaScript framework. Reply with its address only.",
+    }),
+  );
+
+  await run(page);
+  await expect(result(page, "Answer")).toContainText("svelte.dev");
+});
+
+test("a Claude node fetches a page", async ({ page }) => {
+  await open(
+    page,
+    claudeWorkflow("Real web fetch", "https://example.com", {
+      webFetch: true,
+      prompt: "Fetch {{input}} and reply with only the page's main heading.",
+    }),
+  );
+
+  await run(page);
+  await expect(result(page, "Answer")).toContainText("Example Domain");
 });

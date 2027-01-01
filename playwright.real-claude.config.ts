@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { cpSync, existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { defineConfig } from "@playwright/test";
@@ -45,6 +45,13 @@ export const hasCredentials = Boolean(
   (!externalUrl && (hasProfile() || hasClaudeLogin() || process.env.CLAUDE_SIGN_IN === "claude-login")),
 );
 
+const data = temporaryData();
+
+// The MCP server of the approval test. Only the first load, before the server starts, copies.
+if (!process.env.TEST_WORKER_INDEX) {
+  cpSync("tests/fixtures/mcp.json", path.join(data, "mcp.json"));
+}
+
 const base = suite("real-claude");
 
 export default defineConfig({
@@ -57,7 +64,7 @@ export default defineConfig({
     optedIn && hasCredentials && !externalUrl
       ? appServer({
           port: PORTS.realClaude,
-          folder: temporaryData(),
+          folder: data,
           env: { MOCK_CLAUDE: "" },
         })
       : undefined,
