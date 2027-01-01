@@ -233,13 +233,16 @@ const blankLines = {
   },
 };
 
-/** Exported types belong in a types file. Types worked out from a value (`typeof`) stay beside it. */
+/**
+ * Types belong in a types file, also those only one file uses. Types worked out from a value (`typeof`) stay beside
+ * it, and so do a component's or a test's own.
+ */
 const typesInTypesFiles = {
   meta: {
     type: "suggestion",
     schema: [],
     messages: {
-      move: "Move this type to the types.ts beside this file, or to src/lib/common/types/ when both sides use it.",
+      move: "Move this type to the types.ts of this folder, or to src/lib/common/types/ when both sides use it.",
     },
   },
   /** @param {any} context */
@@ -254,9 +257,19 @@ const typesInTypesFiles = {
       }
     };
 
-    return {
+    /** @type {Record<string, typeof check>} */
+    const exported = {
       "ExportNamedDeclaration > TSInterfaceDeclaration": check,
       "ExportNamedDeclaration > TSTypeAliasDeclaration": check,
+    };
+    if (context.filename.endsWith(".svelte") || /[\\/](__tests__|tests)[\\/]/.test(context.filename)) {
+      return exported;
+    }
+
+    return {
+      ...exported,
+      "Program > TSInterfaceDeclaration": check,
+      "Program > TSTypeAliasDeclaration": check,
     };
   },
 };

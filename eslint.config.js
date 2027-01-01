@@ -100,7 +100,7 @@ export default ts.config(
     files: ["**/*.svelte", "**/*.svelte.ts"],
     languageOptions: { parserOptions: { parser: ts.parser, extraFileExtensions: [".svelte"] } },
   },
-  // Where exported types belong, and shadcn-svelte's own helpers.
+  // Where types belong, and shadcn-svelte's own helpers.
   {
     files: ["**/types.ts", "src/lib/common/types/*.ts", "src/lib/utils.ts"],
     rules: { "local/types-in-types-files": "off" },
