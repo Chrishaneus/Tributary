@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { expect, test, type Page } from "@playwright/test";
+import { CREATE_SAMPLE, runDatabaseNode } from "../database-run.ts";
 
 const CONTAINER = process.env.DOCKER_SMOKE_CONTAINER!;
 const PASSWORD = process.env.DOCKER_SMOKE_PASSWORD!;
@@ -71,6 +72,15 @@ test("signs in, runs a preset and saves it", async ({ page }) => {
     })
     .click();
   await expect(page.locator(".log li").last()).toHaveText(/Run complete/);
+});
+
+test("reads an SQLite file", async ({ page }) => {
+  const sample = "/app/data/files/sample.db";
+
+  execFileSync("docker", ["exec", CONTAINER, "mkdir", "-p", "/app/data/files"]);
+  execFileSync("docker", ["exec", CONTAINER, "node", "-e", CREATE_SAMPLE, sample]);
+  await signIn(page);
+  expect(await runDatabaseNode(page, "sample.db")).toContain("apple+pear");
 });
 
 test("serves MCP over stdio", async () => {

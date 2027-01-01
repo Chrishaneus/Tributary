@@ -1,11 +1,12 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { DatabaseSync } from "node:sqlite";
 import pg from "pg";
 import type { DatabaseConfig } from "#lib/common/types";
 import { MAX_DB_ROWS } from "#lib/common/constants";
 import { resolveInside } from "#lib/server/nodes/files.ts";
+import { readSqlite } from "#lib/server/nodes/sqlite.ts";
 import { assertAllowed, type NetworkPolicy, requireSecret } from "#lib/server/security";
 
+/** How long a query may take, on both engines. */
 const STATEMENT_TIMEOUT_MS = 30_000;
 
 /** One parameter per line; blank lines at the end are ignored. */
@@ -85,39 +86,44 @@ const FIRST_WORD = /^(?:\s|--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*([a-z]+)/i;
 const READING_STATEMENTS = new Set(["select", "with", "values", "explain", "pragma"]);
 
 /** SQLite: open the file read-only, so the database itself refuses any change. */
-async function querySqlite(
-  config: DatabaseConfig,
-  params: string[],
-  maxRows: number,
-): Promise<Record<string, unknown>[]> {
+async function querySqlite({
+  config,
+  params,
+  maxRows,
+  signal,
+}: {
+  config: DatabaseConfig;
+  params: string[];
+  maxRows: number;
+  signal: AbortSignal;
+}): Promise<Record<string, unknown>[]> {
   const [, firstWord = ""] = FIRST_WORD.exec(config.query) ?? [];
   if (!READING_STATEMENTS.has(firstWord.toLowerCase())) {
     throw new Error("The query must start with SELECT, WITH, VALUES, EXPLAIN or PRAGMA: this node only reads.");
   }
 
   const file = await resolveInside(config.sqlitePath);
-  let db: DatabaseSync;
-  try {
-    db = new DatabaseSync(file, { readOnly: true });
-  } catch (error) {
-    throw new Error(`Couldn't open "${config.sqlitePath}" as an SQLite database.`, { cause: error });
+  const answer = await readSqlite(
+    {
+      file,
+      query: config.query,
+      params,
+      maxRows,
+      timeoutMs: STATEMENT_TIMEOUT_MS,
+    },
+    signal,
+  ).catch((error) => {
+    throw signal.aborted ? new Error("Run cancelled.", { cause: error }) : error;
+  });
+  if ("unreadable" in answer) {
+    throw new Error(`Couldn't open "${config.sqlitePath}" as an SQLite database.`);
   }
 
-  try {
-    const rows: Record<string, unknown>[] = [];
-    for (const row of db.prepare(config.query).iterate(...params)) {
-      rows.push({ ...(row as Record<string, unknown>) });
-      if (rows.length > maxRows) {
-        break;
-      }
-    }
-
-    return rows;
-  } catch (error) {
-    throw new Error(`The database answered: ${(error as Error).message}`, { cause: error });
-  } finally {
-    db.close();
+  if ("error" in answer) {
+    throw new Error(`The database answered: ${answer.error}`);
   }
+
+  return answer.rows;
 }
 
 /** Runs a read-only query and outputs the rows as a JSON list. */
@@ -146,7 +152,12 @@ export async function runQuery({
           signal,
           policy,
         })
-      : await querySqlite(config, params, maxRows);
+      : await querySqlite({
+          config,
+          params,
+          maxRows,
+          signal,
+        });
   const truncated = rows.length > maxRows;
   const kept = rows.slice(0, maxRows);
   // bigint values (large SQLite integers, Postgres int8) aren't JSON; send them as text.

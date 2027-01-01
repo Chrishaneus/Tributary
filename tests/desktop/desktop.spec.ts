@@ -1,4 +1,5 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -6,6 +7,7 @@ import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from "@playwright/test";
+import { CREATE_SAMPLE, runDatabaseNode } from "../database-run.ts";
 
 let app: ElectronApplication;
 let page: Page;
@@ -71,6 +73,14 @@ test("saves workflows in the user-data folder", async () => {
   await page.locator(".wf-name").fill("Desktop saved");
   await page.keyboard.press("Control+s");
   await expect.poll(async () => readdir(path.join(userData, "data", "workflows")).catch(() => [])).toHaveLength(1);
+});
+
+test("reads an SQLite file", async () => {
+  const files = path.join(userData, "data", "files");
+
+  await mkdir(files, { recursive: true });
+  execFileSync(process.execPath, ["-e", CREATE_SAMPLE, path.join(files, "sample.db")]);
+  expect(await runDatabaseNode(page, "sample.db")).toContain("apple+pear");
 });
 
 test("the server refuses requests that don't come from the window", async () => {

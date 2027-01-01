@@ -63,7 +63,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | Browser            | Opens a page in headless Chromium and reads its text, HTML, matching elements or links                     |
 | RSS feed           | Reads the newest items of an RSS or Atom feed as a JSON list                                               |
 | MCP tool           | Calls a tool, reads a resource or gets a prompt from an MCP server; arguments can use placeholders         |
-| Database           | Runs a read-only SQL query on Postgres or SQLite and returns the rows as JSON                              |
+| Database           | Runs a read-only SQL query on Postgres or SQLite (30 seconds at most) and returns the rows as JSON         |
 | File               | Reads, writes, appends to or lists files inside the files folder                                           |
 | AWS                | Reads, writes or lists files in S3, calls a Lambda function, or sends an SQS message                       |
 | Google Cloud       | Reads, writes or lists Cloud Storage files, calls a Cloud Run service or function, or publishes to Pub/Sub |
@@ -654,6 +654,7 @@ src/
 tests/                        Browser, desktop, Docker and screenshot tests (Playwright)
 tools/                        The project's own ESLint rules and Prettier plugin
 scripts/start.js              Production start with local-only defaults
+scripts/read-sqlite.js        Runs a Database node's SQLite query in a process of its own, so a slow one can be stopped
 electron/main.js              The desktop app: starts the server inside Electron and opens the window
 forge.config.js               Desktop packaging (Electron Forge)
 data/workflows/, data/runs/   Saved workflows, and the run history database (git-ignored)

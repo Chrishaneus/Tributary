@@ -94,6 +94,7 @@
     "vitest": "^5.1.2"
   },
   "imports": {
+    "#read-sqlite": "./scripts/read-sqlite.js",
     "#lib": "./src/lib",
     "#lib/client/editor/menu": "./src/lib/client/editor/menu/index.ts",
     "#lib/client/editor/menu/nodes": "./src/lib/client/editor/menu/nodes/index.ts",

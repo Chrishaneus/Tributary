@@ -5,7 +5,7 @@ import { FusesPlugin } from "@electron-forge/plugin-fuses";
 import { FuseV1Options, FuseVersion } from "@electron/fuses";
 
 /** Paths (from the app root) that go into the package: the built app and the server's dependencies. */
-const keep = ["/package.json", "/electron", "/build", "/node_modules"];
+const keep = ["/package.json", "/electron", "/scripts/read-sqlite.js", "/build", "/node_modules"];
 
 /** @type {import('@electron-forge/shared-types').ForgeConfig} */
 const config = {

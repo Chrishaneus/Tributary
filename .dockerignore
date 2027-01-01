@@ -10,6 +10,7 @@
 !src
 !scripts/start.js
 !scripts/mcp-stdio.js
+!scripts/read-sqlite.js
 !electron/mcp-stdio.js
 
 **/__tests__
