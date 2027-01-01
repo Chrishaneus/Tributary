@@ -4,7 +4,7 @@ import type { DatabaseConfig } from "#lib/common/types";
 import { MAX_DB_ROWS } from "#lib/common/constants";
 import { resolveInside } from "#lib/server/nodes/files.ts";
 import { readSqlite } from "#lib/server/nodes/sqlite.ts";
-import { assertAllowed, type NetworkPolicy, requireSecret } from "#lib/server/security";
+import { BlockedUrlError, GuardedSocket, type NetworkPolicy, requireSecret } from "#lib/server/security";
 
 /** How long a query may take, on both engines. */
 const STATEMENT_TIMEOUT_MS = 30_000;
@@ -31,27 +31,27 @@ async function queryPostgres({
   policy: NetworkPolicy;
 }): Promise<Record<string, unknown>[]> {
   const connectionString = requireSecret(config.connectionSecret, "connection URL");
-  let host: string;
-  try {
-    host = new URL(connectionString).hostname;
-  } catch {
+  if (!URL.canParse(connectionString)) {
     throw new Error(
       `SECRET_${config.connectionSecret} must be a connection URL, such as postgres://user:password@host:5432/db.`,
     );
   }
 
-  await assertAllowed(new URL(`https://${host || "localhost"}`), policy);
-
   const client = new pg.Client({
     connectionString,
     connectionTimeoutMillis: 10_000,
+    // The same rules as HTTP nodes decide which servers may be reached.
+    stream: () => new GuardedSocket(policy),
   });
   const stop = () => client.end().catch(() => {});
 
   signal.addEventListener("abort", stop, { once: true });
 
+  let connected = false;
+
   try {
     await client.connect();
+    connected = true;
     await client.query("BEGIN READ ONLY");
     await client.query(`SET LOCAL statement_timeout = ${STATEMENT_TIMEOUT_MS}`);
 
@@ -72,10 +72,18 @@ async function queryPostgres({
       throw new Error("Run cancelled.", { cause: error });
     }
 
+    if (error instanceof BlockedUrlError) {
+      throw error;
+    }
+
     throw new Error(`The database answered: ${(error as Error).message}`, { cause: error });
   } finally {
     signal.removeEventListener("abort", stop);
-    await client.query("ROLLBACK").catch(() => {});
+    // On a connection that was never made, a query can wait forever.
+    if (connected) {
+      await client.query("ROLLBACK").catch(() => {});
+    }
+
     await client.end().catch(() => {});
   }
 }

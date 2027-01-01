@@ -90,6 +90,11 @@ function fakePostgres() {
     let started = false;
 
     socket.on("data", (data) => {
+      // After the refusal, the client says goodbye.
+      if (socket.writableEnded) {
+        return;
+      }
+
       buffer = Buffer.concat([buffer, Buffer.from(data)]);
 
       if (!started) {

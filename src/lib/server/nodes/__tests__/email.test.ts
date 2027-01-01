@@ -150,4 +150,42 @@ describe("Email node", () => {
     ).rejects.toThrow(/private or local/);
     expect(received).toHaveLength(0);
   });
+
+  it("checks the address that the server's name stands for", async () => {
+    process.env.SECRET_SMTP_URL = `smtp://user:pw@localhost:${port}`;
+    await expect(
+      sendEmail(request({ from: "me@example.com" }), new AbortController().signal, {
+        blockPrivate: true,
+        allowedHosts: [],
+      }),
+    ).rejects.toThrow(/private or local/);
+    expect(received).toHaveLength(0);
+  });
+
+  it("asks a server with TLS for the certificate of its name", async () => {
+    const names: string[] = [];
+    const secure = new SMTPServer({
+      secure: true,
+      authOptional: true,
+      SNICallback: (
+        name,
+        done,
+      ) => {
+        names.push(name);
+        done(null);
+      },
+    });
+
+    // It reports that the client hung up.
+    secure.on("error", () => {});
+    await new Promise<void>((resolve) => secure.listen(0, "127.0.0.1", resolve));
+    process.env.SECRET_SMTP_URL = `smtps://localhost:${(secure.server.address() as AddressInfo).port}`;
+
+    // The server's certificate is a self-signed one.
+    await expect(sendEmail(request({ from: "me@example.com" }), new AbortController().signal, open)).rejects.toThrow(
+      /certificate/,
+    );
+    expect(names).toEqual(["localhost"]);
+    await new Promise<void>((resolve) => secure.close(() => resolve()));
+  });
 });

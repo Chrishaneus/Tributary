@@ -1,6 +1,6 @@
 import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { lookup as dnsLookup } from "node:dns/promises";
-import { BlockList, isIP, type LookupFunction } from "node:net";
+import { BlockList, isIP, Socket, type LookupFunction } from "node:net";
 import { Agent, Dispatcher1Wrapper } from "undici";
 
 export class BlockedUrlError extends Error {}
@@ -124,6 +124,24 @@ async function resolveAllowed(
   return found;
 }
 
+/** Checks a hostname, or an address that's written out. What a name resolves to is up to guardedLookup. */
+function checkHost(
+  host: string,
+  policy: NetworkPolicy,
+) {
+  if (policy.allowedHosts.length && !hostAllowed(host, policy.allowedHosts)) {
+    throw new BlockedUrlError(`${host} isn't in HTTP_ALLOWED_HOSTS.`);
+  }
+
+  if (METADATA_HOSTS.has(host)) {
+    throw new BlockedUrlError(`${host} is a cloud metadata address and can't be called.`);
+  }
+
+  if (isIP(host)) {
+    checkAddress(host, host, policy);
+  }
+}
+
 /**
  * Checks what a URL itself says: its protocol, its hostname, and its address when that's written out.
  * Throws BlockedUrlError. What a hostname resolves to is checked when connecting, by guardedLookup.
@@ -136,18 +154,7 @@ export function checkUrl(
     throw new BlockedUrlError(`Only http and https URLs can be called (got ${url.protocol}).`);
   }
 
-  const host = hostOf(url);
-  if (policy.allowedHosts.length && !hostAllowed(host, policy.allowedHosts)) {
-    throw new BlockedUrlError(`${host} isn't in HTTP_ALLOWED_HOSTS.`);
-  }
-
-  if (METADATA_HOSTS.has(host)) {
-    throw new BlockedUrlError(`${host} is a cloud metadata address and can't be called.`);
-  }
-
-  if (isIP(host)) {
-    checkAddress(host, host, policy);
-  }
+  checkHost(hostOf(url), policy);
 }
 
 /**
@@ -184,6 +191,53 @@ export async function assertAllowed(
   const host = hostOf(url);
   if (!isIP(host)) {
     await resolveAllowed(host, policy, lookup);
+  }
+}
+
+/** A name as `hostOf` writes it: no final dot, lower case. */
+const plainHost = (host: string) => host.replace(/\.$/, "").toLowerCase();
+
+/**
+ * A connection for libraries that take a socket and connect it themselves, such as those for Postgres and
+ * email. It fails with BlockedUrlError when the policy doesn't allow the server, and goes to the address
+ * that was checked.
+ */
+export class GuardedSocket extends Socket {
+  readonly #policy: NetworkPolicy;
+
+  constructor(policy: NetworkPolicy) {
+    super();
+    this.#policy = policy;
+  }
+
+  /** Connects to a port of a server, or to a Unix socket on this computer. */
+  override connect(...options: unknown[]): this {
+    const [target, host, whenConnected] = options;
+    const isPort = typeof target === "number" || /^\d+$/.test(String(target));
+
+    try {
+      if (!isPort && typeof target !== "string") {
+        throw new TypeError("A guarded socket connects to a port and host, or to the path of a Unix socket.");
+      }
+
+      const server = isPort && typeof host === "string" ? host : "127.0.0.1";
+
+      checkHost(plainHost(server), this.#policy);
+      if (!isPort) {
+        return super.connect({ path: target as string });
+      }
+
+      return super.connect(
+        {
+          port: Number(target),
+          host: server,
+          lookup: guardedLookup(this.#policy),
+        },
+        typeof whenConnected === "function" ? (whenConnected as () => void) : undefined,
+      );
+    } catch (error) {
+      return this.destroy(error as Error);
+    }
   }
 }
 

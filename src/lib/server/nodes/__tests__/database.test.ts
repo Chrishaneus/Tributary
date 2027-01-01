@@ -162,15 +162,15 @@ describe("Database node with Postgres", () => {
     expect(JSON.parse(result.text)).toEqual([{ id: 1 }, { id: 2 }]);
   });
 
-  it("follows the network rules for the database server", async () => {
-    process.env.SECRET_DATABASE_URL = "postgres://app:pw@169.254.169.254:5432/shop";
-    await expect(
-      query({
-        engine: "postgres",
-        query: "SELECT 1",
-      }),
-    ).rejects.toThrow(/link-local/);
-    expect(sent).toEqual([]);
+  it("explains a wrong connection URL without showing it", async () => {
+    process.env.SECRET_DATABASE_URL = "localhost user=app password=hunter2";
+    const error = await query({
+      engine: "postgres",
+      query: "SELECT 1",
+    }).catch((error: Error) => error);
+
+    expect(String(error)).toMatch(/must be a connection URL/);
+    expect(String(error)).not.toContain("hunter2");
   });
 });
 

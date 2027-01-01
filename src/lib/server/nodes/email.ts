@@ -1,7 +1,7 @@
 import type { EmailRequest } from "#lib/server/nodes/types.ts";
 import nodemailer from "nodemailer";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
-import { assertAllowed, type NetworkPolicy, requireSecret } from "#lib/server/security";
+import { assertAllowed, BlockedUrlError, GuardedSocket, type NetworkPolicy, requireSecret } from "#lib/server/security";
 
 const MAX_RECIPIENTS = 20;
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
@@ -59,7 +59,8 @@ export async function sendEmail(
     throw new Error(`SECRET_${request.smtpSecret} must start with smtp:// or smtps://.`);
   }
 
-  // The same rules as HTTP nodes decide which mail servers may be reached.
+  // The same rules as HTTP nodes decide which mail servers may be reached. The socket below checks the address it
+  // connects to; this check is for a URL with a proxy (?proxy=…), which connects without that socket.
   await assertAllowed(new URL(`https://${server.hostname}`), policy);
 
   const from = request.from.trim() || decodeURIComponent(server.username);
@@ -69,6 +70,7 @@ export async function sendEmail(
 
   const transport = nodemailer.createTransport({
     url: smtpUrl,
+    socket: new GuardedSocket(policy),
     connectionTimeout: 15_000,
     greetingTimeout: 15_000,
     socketTimeout: 30_000,
@@ -89,6 +91,10 @@ export async function sendEmail(
   } catch (error) {
     if (signal.aborted) {
       throw new Error("Run cancelled.", { cause: error });
+    }
+
+    if (error instanceof BlockedUrlError) {
+      throw error;
     }
 
     // nodemailer's messages name the server and the SMTP reply, never the password.

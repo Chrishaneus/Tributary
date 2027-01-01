@@ -696,7 +696,8 @@ The app sends a Content Security Policy that only allows its own scripts and con
 sites from framing it. When a redirect leaves the original site, only harmless headers (such as `Accept`) go along, never a token.
 Everything a Browser node's page loads follows the same rules as HTTP nodes, redirects and WebSockets included.
 Hostnames are checked by the address they resolve to, and the request goes to that same address, so a name can't
-pass the check and then point somewhere else (DNS rebinding). Keep API keys in `.env`, which is git-ignored, as are
+pass the check and then point somewhere else (DNS rebinding). The mail and Postgres servers that
+Email and Database nodes connect to are checked the same way. Keep API keys in `.env`, which is git-ignored, as are
 `data/mcp.json` and `data/mcp-oauth.json`.
 
 MCP servers in `mcp.json` with a `command` run as programs on the server's machine, with the server's
