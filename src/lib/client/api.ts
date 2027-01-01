@@ -64,7 +64,7 @@ async function streamedPost<T>({
 }
 
 export const api = {
-  /** Sends a fixed test message with a Slack, Discord, Teams or Email node's settings. */
+  /** Sends a fixed test message with a messaging node's settings. */
   sendTestMessage: (
     kind: string,
     config: unknown,

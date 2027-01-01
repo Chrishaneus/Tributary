@@ -307,7 +307,7 @@ describe("repositoryUrl", () => {
     ).toBe("");
   });
 
-  it("sends a test message from Slack, Discord, Teams and Email nodes after asking where it goes", async () => {
+  it("sends a test message from messaging nodes after asking where it goes", async () => {
     const slack = fakeContext("slack", { webhookSecret: "SLACK_WEBHOOK_URL" });
     const send = find(ownEntries(slack), "Send a test message…");
     if (send?.type !== "action") {
@@ -360,5 +360,17 @@ describe("repositoryUrl", () => {
     });
 
     expect(ok).toMatchObject({ disabled: false });
+
+    const telegram = (config: object) => find(ownEntries(fakeContext("telegram", config)), "Send a test message…");
+
+    expect(telegram({ chatId: "42" })).toMatchObject({ disabled: false });
+    expect(
+      telegram({
+        chatId: "42",
+        action: "updates",
+      }),
+    ).toMatchObject({
+      disabled: "This node is set to read, not to send",
+    });
   });
 });

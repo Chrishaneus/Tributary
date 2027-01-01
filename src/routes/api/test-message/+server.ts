@@ -1,7 +1,7 @@
 import { json } from "@sveltejs/kit";
 import { readJson } from "#lib/server/request-body.ts";
-import { sendTestMessage, TEST_MESSAGE_KINDS, type TestMessageKind } from "#lib/server/nodes/test-message.ts";
-import { networkPolicy } from "#lib/server/security";
+import { sendTestMessage } from "#lib/server/nodes/test-message.ts";
+import { canSendTestMessage } from "#lib/common/test-message.ts";
 import { errorJson } from "#lib/server/error-response.ts";
 import type { RequestHandler } from "./$types";
 
@@ -17,17 +17,13 @@ export const POST: RequestHandler = async ({ request }) => {
     kind?: unknown;
     config?: unknown;
   }>(request);
-  if (!TEST_MESSAGE_KINDS.includes(body?.kind as TestMessageKind)) {
-    return json({ message: "Only Slack, Discord, Teams and Email nodes can send a test message." }, { status: 400 });
+  const { kind, config } = body ?? {};
+  if (!canSendTestMessage(kind)) {
+    return json({ message: "Only messaging nodes can send a test message." }, { status: 400 });
   }
 
   try {
-    const message = await sendTestMessage({
-      kind: body.kind as TestMessageKind,
-      config: body.config,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      policy: networkPolicy(),
-    });
+    const message = await sendTestMessage(kind, config, AbortSignal.timeout(TIMEOUT_MS));
     return json({ message });
   } catch (error) {
     // A server's reply can quote what it was sent, secrets included.

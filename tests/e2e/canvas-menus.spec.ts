@@ -216,6 +216,10 @@ const WITH_OWN_ITEMS = [
   "Slack message",
   "Discord message",
   "Teams message",
+  "Telegram",
+  "WhatsApp",
+  "Messenger",
+  "Viber",
   "Email",
 ];
 
@@ -317,6 +321,27 @@ test("a messaging node sends a test message after asking where it goes", async (
   await item(page, "Send a test message…").click();
   await expect(menu(page)).toHaveCount(0);
   expect(requests).toBe(0);
+});
+
+test("a Telegram node sends a test message once it says which chat", async ({ page }) => {
+  await paletteItem(page, "Telegram").click();
+  await page.getByLabel("Bot token secret").fill("E2E_UNSET_BOT");
+  await node(page, "Telegram").click({ button: "right" });
+  await expect(item(page, "Send a test message…")).toBeDisabled();
+  await page.keyboard.press("Escape");
+
+  await page.getByLabel("Chat", { exact: true }).fill("42");
+  await node(page, "Telegram").click({ button: "right" });
+  const asked = page.waitForEvent("dialog").then(async (dialog) => {
+    const text = dialog.message();
+
+    await dialog.accept();
+    return text;
+  });
+
+  await item(page, "Send a test message…").click();
+  expect(await asked).toContain("the Telegram chat 42");
+  await expect(page.locator(".status-text")).toContainText("The secret E2E_UNSET_BOT isn't set");
 });
 
 test("Edit code opens the Code node's settings at the code", async ({ page }) => {
