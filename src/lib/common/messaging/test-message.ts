@@ -1,7 +1,7 @@
 // "Send a test message…" on messaging nodes, for the editor, which asks first, and the server, which sends:
 // what would be sent and where, or why it can't be yet.
 import { TEST_MESSAGE_KINDS, TEST_MESSAGE_TEXT, TEST_MESSAGE_TITLE } from "#lib/common/constants";
-import { viberReceivers } from "#lib/common/messaging.ts";
+import { viberReceivers } from "#lib/common/messaging/recipients.ts";
 import { messagingSpecs } from "#lib/common/nodes/specs/messaging.ts";
 import type { NodeConfigMap, Report, TestMessageKind, TestMessagePlan, TestMessageDraft } from "#lib/common/types";
 import { filled, templated } from "#lib/common/validation/setting-checks.ts";

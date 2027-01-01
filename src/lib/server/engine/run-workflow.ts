@@ -5,8 +5,8 @@ import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { executeForEach, runsPerItem } from "#lib/server/engine/for-each.ts";
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
 import type { MessageSource, RunEvent, Workflow, WorkflowEdge, WorkflowNode } from "#lib/common/types";
-import { previewOf } from "#lib/common/run-records.ts";
-import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
+import { previewOf } from "#lib/common/runs/run-records.ts";
+import { hasErrors, validateWorkflow } from "#lib/common/validation/validate-workflow.ts";
 import { hideSecretsIn, secretHider } from "#lib/server/security";
 
 /** One run in progress: which nodes are waiting, running and done, and what they passed on. */

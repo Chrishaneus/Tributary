@@ -70,7 +70,7 @@
   import WorkflowEdgeView from "#lib/components/nodes/WorkflowEdge.svelte";
   import WorkflowNodeView from "#lib/components/nodes/WorkflowNode.svelte";
   import { NODE_META } from "#lib/common/constants";
-  import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
+  import { hasErrors, validateWorkflow } from "#lib/common/validation/validate-workflow.ts";
   import { starterWorkflow } from "#lib/client/workflow-factory.ts";
 
   interface Props {

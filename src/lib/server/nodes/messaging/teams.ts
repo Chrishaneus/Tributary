@@ -7,7 +7,7 @@ import { AccountCallError, accountCall } from "#lib/server/accounts";
 import { accountFor } from "#lib/server/nodes/social";
 import { htmlToText } from "#lib/server/nodes/html-text.ts";
 import type { NetworkPolicy } from "#lib/server/security";
-import { teamsChannel, teamsChat, teamsMessage } from "#lib/common/messaging.ts";
+import { teamsChannel, teamsChat, teamsMessage } from "#lib/common/messaging/recipients.ts";
 import { attachmentMeta, checkAttachmentSize } from "#lib/server/nodes/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/types.ts";
 import type { TeamsConfig } from "#lib/common/types";

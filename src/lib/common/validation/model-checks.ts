@@ -10,7 +10,7 @@ import type {
   Issue,
   Report,
 } from "#lib/common/types";
-import { nearestEffort, resolveModel, suggestReplacement } from "#lib/common/models.ts";
+import { nearestEffort, resolveModel, suggestReplacement } from "#lib/common/models/model-options.ts";
 import { hasModel } from "#lib/common/nodes/specs";
 import type { ProviderSummary } from "#lib/common/providers";
 

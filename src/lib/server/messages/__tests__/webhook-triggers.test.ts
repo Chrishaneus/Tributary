@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { newMessageTrigger } from "#lib/common/message-trigger.ts";
+import { newMessageTrigger } from "#lib/common/messaging/message-trigger.ts";
 import type { MessageTrigger, Workflow } from "#lib/common/types";
 import {
   messageTriggerStatus,

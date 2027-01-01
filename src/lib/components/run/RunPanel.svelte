@@ -8,7 +8,7 @@
   import type { Snippet } from "svelte";
   import type { NodeDataOf, WorkflowNodeData, Issue } from "#lib/common/types";
   import type { RunLogEntry } from "#lib/client/types.ts";
-  import { formatDollars, totalUsage } from "#lib/common/pricing.ts";
+  import { formatDollars, totalUsage } from "#lib/common/models/pricing.ts";
 
   interface Props {
     input: string;

@@ -1,5 +1,5 @@
 import type { NodeMenuItems } from "#lib/client/editor/menu/types.ts";
-import { planTestMessage } from "#lib/common/test-message.ts";
+import { planTestMessage } from "#lib/common/messaging/test-message.ts";
 import type { TestMessageKind } from "#lib/common/types";
 
 /**

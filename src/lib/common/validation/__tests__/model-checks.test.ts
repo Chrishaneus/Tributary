@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { effortOptions, maxTokensFor, suggestReplacement } from "#lib/common/models.ts";
+import { effortOptions, maxTokensFor, suggestReplacement } from "#lib/common/models/model-options.ts";
 import type { ModelList, ModelOption } from "#lib/common/types";
-import { validateWorkflow } from "#lib/common/validation.ts";
+import { validateWorkflow } from "#lib/common/validation/validate-workflow.ts";
 import { edge, node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 
 const MODELS: ModelOption[] = [

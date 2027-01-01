@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { edge, node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
-import { hasErrors, validateWorkflow } from "#lib/common/validation.ts";
+import { hasErrors, validateWorkflow } from "#lib/common/validation/validate-workflow.ts";
 
 const messages = (
   workflow: ReturnType<typeof makeWorkflow>,
@@ -1379,7 +1379,7 @@ it("checks the files that messages send", () => {
 });
 
 it("reads WhatsApp numbers the way people write them", async () => {
-  const { whatsappNumber } = await import("#lib/common/messaging.ts");
+  const { whatsappNumber } = await import("#lib/common/messaging/recipients.ts");
 
   expect(whatsappNumber("+44 7700 900123")).toBe("447700900123");
   expect(whatsappNumber("0044-7700-900123")).toBe("447700900123");

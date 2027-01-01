@@ -4,8 +4,8 @@
 import type { ChatReply, ChatRun } from "#lib/server/providers/types.ts";
 import { errorDetail, readReply } from "#lib/server/http-reply.ts";
 import type { NetworkPolicy } from "#lib/server/security";
-import { nearestEffort } from "#lib/common/models.ts";
-import { requestCost } from "#lib/common/pricing.ts";
+import { nearestEffort } from "#lib/common/models/model-options.ts";
+import { requestCost } from "#lib/common/models/pricing.ts";
 import { chatModelFacts, isOpenAIItself } from "#lib/common/providers";
 import { usageMeta } from "#lib/server/claude/usage.ts";
 

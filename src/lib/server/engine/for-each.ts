@@ -1,6 +1,6 @@
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
 import type { RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
-import { totalEstimate } from "#lib/common/pricing.ts";
+import { totalEstimate } from "#lib/common/models/pricing.ts";
 import { canRunPerItem } from "#lib/common/nodes/specs";
 import type { WorkflowNode } from "#lib/common/types";
 

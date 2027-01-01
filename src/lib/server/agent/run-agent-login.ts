@@ -3,7 +3,7 @@ import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { AgentConfig, ToolCallRecord } from "#lib/common/types";
-import { toolCallRecord } from "#lib/common/run-records.ts";
+import { toolCallRecord } from "#lib/common/runs/run-records.ts";
 import type { AgentCallbacks, AgentTool, ToolContext } from "#lib/server/agent/types.ts";
 import { runToolCall } from "#lib/server/agent/tools.ts";
 import { allowOnly, runClaudeCode } from "#lib/server/claude/claude-code.ts";

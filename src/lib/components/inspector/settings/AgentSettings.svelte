@@ -5,7 +5,7 @@
   import ModelField from "#lib/components/inspector/ModelField.svelte";
   import { effectiveModel, modelInfo, providerOf, loadMcpServers, mcpServers } from "#lib/client/state";
   import ProviderField from "#lib/components/inspector/ProviderField.svelte";
-  import { effortOptions, maxTokensFor, offersEffort } from "#lib/common/models.ts";
+  import { effortOptions, maxTokensFor, offersEffort } from "#lib/common/models/model-options.ts";
   import CheckField from "#lib/components/inspector/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";

@@ -21,9 +21,9 @@ import { ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 import { connectionsOf, upstreamOf, autoLayout } from "#lib/common/nodes";
 import { NODE_DEFAULTS } from "#lib/common/constants";
-import { totalEstimate } from "#lib/common/pricing.ts";
+import { totalEstimate } from "#lib/common/models/pricing.ts";
 import { isClaudeKind } from "#lib/common/providers";
-import { validateWorkflow } from "#lib/common/validation.ts";
+import { validateWorkflow } from "#lib/common/validation/validate-workflow.ts";
 
 /** How many times problems are sent back to the model before the result is shown as it is. */
 export const MAX_FIXES = 2;

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { estimateCost, formatDollars, hasPrice, requestCost, totalEstimate, totalUsage } from "#lib/common/pricing.ts";
+import {
+  estimateCost,
+  formatDollars,
+  hasPrice,
+  requestCost,
+  totalEstimate,
+  totalUsage,
+} from "#lib/common/models/pricing.ts";
 import { BUILTIN_MODELS } from "#lib/common/constants";
 
 describe("pricing", () => {

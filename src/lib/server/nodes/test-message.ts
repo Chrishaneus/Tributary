@@ -1,6 +1,6 @@
 // "Send a test message" from a messaging node's menu: sends a fixed message with the node's settings, so
 // they can be checked without running the workflow. It really sends, so the editor asks first.
-import { planTestMessage } from "#lib/common/test-message.ts";
+import { planTestMessage } from "#lib/common/messaging/test-message.ts";
 import type { NodeConfigMap, TestMessageKind } from "#lib/common/types";
 import { messagingRunners } from "#lib/server/node-runners/messaging.ts";
 import { parseConfig } from "#lib/server/workflow-schema.ts";

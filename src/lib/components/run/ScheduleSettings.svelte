@@ -4,7 +4,7 @@
   import Section from "#lib/components/controls/Section.svelte";
   import { Checkbox } from "#lib/components/ui/checkbox/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { describeSchedule } from "#lib/common/schedule.ts";
+  import { describeSchedule } from "#lib/common/runs/schedule.ts";
   import type { Workflow } from "#lib/common/types";
 
   type Schedule = NonNullable<Workflow["schedule"]>;

@@ -24,7 +24,13 @@ import type {
   Report,
 } from "#lib/common/types";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
-import { teamsChannel, teamsChat, teamsMessage, viberReceivers, whatsappRecipient } from "#lib/common/messaging.ts";
+import {
+  teamsChannel,
+  teamsChat,
+  teamsMessage,
+  viberReceivers,
+  whatsappRecipient,
+} from "#lib/common/messaging/recipients.ts";
 import {
   checkAttachment,
   filled,
