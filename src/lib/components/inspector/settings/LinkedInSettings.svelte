@@ -30,7 +30,19 @@
   onchange={(account) => set({ account })}
 />
 <div class="field">
-  <Label for={inputId("li-author")}>Post as</Label>
+  <Label for={inputId("li-action")}>Action</Label>
+  <Choice
+    id={inputId("li-action")}
+    value={config.action}
+    options={[
+      { value: "post", label: "Post" },
+      { value: "comment", label: "Comment on a post or comment" },
+    ]}
+    onchange={(value) => set({ action: value })}
+  />
+</div>
+<div class="field">
+  <Label for={inputId("li-author")}>{config.action === "comment" ? "Comment as" : "Post as"}</Label>
   <Choice
     id={inputId("li-author")}
     value={config.author}
@@ -58,7 +70,7 @@
     Needs the account connected with <strong>Connect with company pages</strong> in Settings (LinkedIn must have approved
     the app for it), and an admin or content admin role on the page.
   </p>
-{:else}
+{:else if config.action === "post"}
   <div class="field">
     <Label for={inputId("li-visibility")}>Who sees it</Label>
     <Choice
@@ -72,6 +84,15 @@
     />
   </div>
 {/if}
+{#if config.action === "comment"}
+  <TextField
+    id={inputId("li-reply-to")}
+    label="Post or comment to answer (address or URN)"
+    class="mono"
+    value={config.replyTo}
+    onchange={(value) => set({ replyTo: value })}
+  />
+{/if}
 <TextareaField
   id={inputId("li-text")}
   label="Text"
@@ -79,14 +100,21 @@
   value={config.text}
   onchange={(value) => set({ text: value })}
 />
-<AttachmentField
-  id={inputId("li-file")}
-  label="Image (optional)"
-  value={config.file}
-  onchange={(file) => set({ file })}
-/>
 <PlaceholderHelp />
-<p class="hint">
-  Posts straight away. An image is a JPEG, PNG or GIF: a path in the files folder, or an <code>https://</code> address. Outputs
-  the new post's id and address.
-</p>
+{#if config.action === "post"}
+  <AttachmentField
+    id={inputId("li-file")}
+    label="Image (optional)"
+    value={config.file}
+    onchange={(file) => set({ file })}
+  />
+  <p class="hint">
+    Posts straight away. An image is a JPEG, PNG or GIF: a path in the files folder, or an <code>https://</code> address.
+    Outputs the new post's id and address.
+  </p>
+{:else}
+  <p class="hint">
+    Comments publicly straight away. To answer a comment, choose <strong>Copy link to comment</strong> in its menu on LinkedIn.
+    Outputs the new comment's id and the post's address.
+  </p>
+{/if}

@@ -87,8 +87,8 @@ async function runLinkedInNode(
   const { signal, fill } = run;
   const result = await runLinkedIn({
     config,
-    filled: { text: fill(config.text) },
-    file: await optionalAttachment(fill(config.file), signal, networkPolicy()),
+    filled: { text: fill(config.text), replyTo: fill(config.replyTo) },
+    file: config.action === "post" ? await optionalAttachment(fill(config.file), signal, networkPolicy()) : undefined,
     signal,
     policy: networkPolicy(),
   });

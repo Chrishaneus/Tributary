@@ -495,18 +495,21 @@ export interface RedditConfig {
   limit: number;
 }
 
-/** Posts text to LinkedIn as a connected member, or as a company page they administer. */
+/** Posts or comments on LinkedIn as a connected member, or as a company page they administer. */
 export interface LinkedInConfig {
   /** The connected account, as "linkedin:<id>". */
   account: string;
+  action: "post" | "comment";
   author: "person" | "organization";
   /** organization: the company page's numeric id. */
   organizationId: string;
   /** Placeholders work. */
   text: string;
-  /** An optional image: a path in the files folder, or an https:// address; placeholders work. */
+  /** post: an optional image: a path in the files folder, or an https:// address; placeholders work. */
   file: string;
-  /** CONNECTIONS shows a member's post only to their connections. */
+  /** comment: the post or comment to answer, by its address or URN; placeholders work. */
+  replyTo: string;
+  /** post: CONNECTIONS shows a member's post only to their connections. */
   visibility: "PUBLIC" | "CONNECTIONS";
 }
 

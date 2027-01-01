@@ -279,7 +279,16 @@ export const NODE_DEFAULTS: {
   },
   linkedin: {
     label: "LinkedIn",
-    config: { account: "", author: "person", organizationId: "", text: "{{input}}", file: "", visibility: "PUBLIC" },
+    config: {
+      account: "",
+      action: "post",
+      author: "person",
+      organizationId: "",
+      text: "{{input}}",
+      file: "",
+      replyTo: "",
+      visibility: "PUBLIC",
+    },
   },
   tiktok: {
     label: "TikTok",

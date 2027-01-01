@@ -1,5 +1,5 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { accountCall, LINKEDIN_VERSION } from "#lib/server/accounts";
+import { accountCall, LINKEDIN_VERSION, type StoredAccount } from "#lib/server/accounts";
 import { attachmentMeta } from "#lib/server/nodes/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/types.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
@@ -58,7 +58,92 @@ async function uploadImage({
   return image;
 }
 
-/** Posts text to LinkedIn as the connected member, or as a company page they administer. */
+const THREAD = /urn:li:(?:activity|share|ugcPost):\d+/;
+const COMMENT = /urn:li:comment:\((?:urn:li:)?(activity|share|ugcPost):(\d+),(\d+)\)/;
+
+/**
+ * What to comment on, from a URN or an address copied from LinkedIn: a post's thread, and the comment in it
+ * to reply to if there is one.
+ */
+export function commentTarget(place: string): {
+  thread: string;
+  parent?: string;
+} {
+  let text = place.trim();
+  try {
+    text = decodeURIComponent(text);
+  } catch {
+    // Not encoded.
+  }
+
+  const comment = COMMENT.exec(text);
+  if (comment) {
+    const thread = `urn:li:${comment[1]}:${comment[2]}`;
+    return { thread, parent: `urn:li:comment:(${thread},${comment[3]})` };
+  }
+
+  // A post's address ends in …-activity-7123456789-AbCd.
+  const inAddress = /-(activity|share|ugcPost)-(\d+)/.exec(text);
+  const thread = THREAD.exec(text)?.[0] ?? (inAddress && `urn:li:${inAddress[1]}:${inAddress[2]}`);
+  if (!thread) {
+    throw new Error("Give the post or comment to answer by its LinkedIn address or its urn:li:… id.");
+  }
+
+  return { thread };
+}
+
+/** A URN as part of an address: LinkedIn wants its brackets encoded too. */
+const encodeUrn = (urn: string) => encodeURIComponent(urn).replace(/\(/g, "%28").replace(/\)/g, "%29");
+
+/** Comments on a post, or replies to a comment. Comments are plain text, unlike posts. */
+async function commentAs({
+  actor,
+  text,
+  replyTo,
+  account,
+  token,
+  signal,
+  policy,
+}: {
+  actor: string;
+  text: string;
+  replyTo: string;
+  account: StoredAccount;
+  token: string;
+  signal: AbortSignal;
+  policy: NetworkPolicy;
+}): Promise<TextResult> {
+  const { thread, parent } = commentTarget(replyTo);
+  const { response, data } = await accountCall({
+    token,
+    url: `${API}/socialActions/${encodeUrn(parent ?? thread)}/comments`,
+    init: {
+      method: "POST",
+      headers: VERSION_HEADERS,
+      json: { actor, object: thread, message: { text }, ...(parent ? { parentComment: parent } : {}) },
+    },
+    policy,
+    signal,
+    what: "Commenting",
+  });
+
+  const number = response.headers.get("x-restli-id");
+  const id = data.commentUrn ?? (number ? `urn:li:comment:(${thread},${number})` : null);
+
+  return {
+    text: JSON.stringify(
+      {
+        id,
+        url: `https://www.linkedin.com/feed/update/${thread}/`,
+      },
+      null,
+      2,
+    ),
+    meta: { account: account.name, id },
+  };
+}
+
+/** Posts or comments on LinkedIn as the connected member, or as a company page they administer. */
 export async function runLinkedIn({
   config,
   filled,
@@ -67,7 +152,10 @@ export async function runLinkedIn({
   policy,
 }: {
   config: LinkedInConfig;
-  filled: { text: string };
+  filled: {
+    text: string;
+    replyTo: string;
+  };
   file?: Attachment;
   signal: AbortSignal;
   policy: NetworkPolicy;
@@ -80,7 +168,7 @@ export async function runLinkedIn({
   });
   const text = filled.text.trim();
   if (!text) {
-    throw new Error("The post is empty.");
+    throw new Error(`The ${config.action} is empty.`);
   }
 
   const organization = config.organizationId.trim().replace(/^urn:li:organization:/, "");
@@ -90,6 +178,18 @@ export async function runLinkedIn({
 
   const author =
     config.author === "organization" ? `urn:li:organization:${organization}` : String(account.extra?.personUrn);
+  if (config.action === "comment") {
+    return commentAs({
+      actor: author,
+      text,
+      replyTo: filled.replyTo,
+      account,
+      token,
+      signal,
+      policy,
+    });
+  }
+
   const image = file
     ? await uploadImage({
         file,

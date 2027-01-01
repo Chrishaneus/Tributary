@@ -192,7 +192,7 @@ export const PROVIDERS: Record<AccountProvider, ProviderSpec> = {
       );
       return { id: String(me.sub), name: String(me.name ?? me.sub), extra: { personUrn: `urn:li:person:${me.sub}` } };
     },
-    note: "Needs a LinkedIn app with Sign In with LinkedIn and Share on LinkedIn. Tokens last 60 days; reconnect after that. Posting as a company page needs LinkedIn's approval for w_organization_social.",
+    note: "Needs a LinkedIn app with Sign In with LinkedIn and Share on LinkedIn. Tokens last 60 days; reconnect after that. Posting and commenting as a company page need LinkedIn's approval for w_organization_social.",
   },
   tiktok: {
     id: "tiktok",

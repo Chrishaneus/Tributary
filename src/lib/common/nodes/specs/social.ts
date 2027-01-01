@@ -165,6 +165,22 @@ function checkLinkedIn(
     at("error", "Choose the LinkedIn account to use (connect one under Settings).");
   }
 
+  if (config.author === "organization" && !LINKEDIN_ORGANIZATION.test(config.organizationId.trim())) {
+    at("error", "Enter the company page's organization id (the number in its admin address).");
+  }
+
+  if (config.action === "comment") {
+    required(config.replyTo, "Enter the post or comment to answer (its address or URN).", at);
+    required(config.text, "Enter the comment.", at);
+  } else {
+    checkLinkedInPost(config, at);
+  }
+}
+
+function checkLinkedInPost(
+  config: LinkedInConfig,
+  at: Report,
+): void {
   checkAttachment(config.file, at);
   if (!config.text.trim()) {
     at("error", "Enter the post's text.");
@@ -172,14 +188,8 @@ function checkLinkedIn(
     at("error", `LinkedIn posts can be at most ${LINKEDIN_POST_LIMIT} characters.`);
   }
 
-  if (config.author === "organization") {
-    if (!LINKEDIN_ORGANIZATION.test(config.organizationId.trim())) {
-      at("error", "Enter the company page's organization id (the number in its admin address).");
-    }
-
-    if (config.visibility === "CONNECTIONS") {
-      at("error", "Company page posts can only be public.");
-    }
+  if (config.author === "organization" && config.visibility === "CONNECTIONS") {
+    at("error", "Company page posts can only be public.");
   }
 }
 
@@ -255,8 +265,8 @@ export const socialSpecs: SpecsOf<"facebook" | "instagram" | "x" | "reddit" | "l
     check: checkReddit,
   },
   linkedin: {
-    templated: ["text", "file"],
-    choices: { author: ["person", "organization"], visibility: ["PUBLIC", "CONNECTIONS"] },
+    templated: ["text", "file", "replyTo"],
+    choices: { action: ["post", "comment"], author: ["person", "organization"], visibility: ["PUBLIC", "CONNECTIONS"] },
     check: checkLinkedIn,
   },
   tiktok: {
