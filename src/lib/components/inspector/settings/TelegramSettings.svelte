@@ -83,7 +83,8 @@
   <p class="hint">
     The chat is its id, such as <code>-1001234567890</code>, or a public channel's <code>@name</code>. A person must
     have started a chat with the bot first, and the bot must be in the group, or an admin of the channel. The node
-    passes its input on.
+    passes its input on. In a workflow that Telegram messages start (<strong>Messages</strong> in the side panel),
+    <code>{"{{message.chat}}"}</code> is the chat and <code>{"{{message.id}}"}</code> the message to reply to.
   </p>
 {:else}
   <NumberField
@@ -97,7 +98,8 @@
   />
   <p class="hint">
     Outputs a JSON list of the messages the bot got in the last 24 hours, with each chat's id: send the bot a message,
-    then run this to find a chat's id. It doesn't work while the bot has a webhook set.
+    then run this to find a chat's id. It doesn't work while the bot has a webhook set, or while a workflow listens to
+    its messages.
   </p>
 {/if}
 <TextField

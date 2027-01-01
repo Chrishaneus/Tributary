@@ -40,7 +40,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 - **MCP**: use the tools, resources and prompts of any MCP server in workflows (an MCP tool node, or an
   Agent's tools), and run saved workflows from MCP clients such as Claude Code and Claude Desktop, over
   HTTP or stdio. See [MCP](#mcp).
-- **Run history**: the last 200 runs of each saved workflow (from the editor, webhooks, schedules or MCP;
+- **Run history**: the last 200 runs of each saved workflow (from the editor, webhooks, schedules, messages or MCP;
   `RUNS_KEEP_PER_WORKFLOW` changes how many) are kept in an SQLite database, `data/runs/history.sqlite`.
   Open one from **History** to see its results, and the path it took, on the canvas. History kept as JSON
   files by earlier versions is moved into the database the first time it opens, and the old files are
@@ -407,7 +407,7 @@ Any model can do it, inside the app or outside it:
   The same text is at `GET /api/workflow-format`.
 - With `MCP_TOKEN` set, the app's MCP server also offers `get_workflow_format` and `create_workflow`, so an
   MCP client (Claude Code, Claude Desktop, Cursor…) builds a workflow with its own model. It's checked and
-  saved, never switched on for webhooks, schedules or MCP; problems go back to the client to fix.
+  saved, never switched on for webhooks, schedules, messages or MCP; problems go back to the client to fix.
 
 ## Webhooks
 
@@ -424,6 +424,25 @@ curl -X POST http://localhost:5173/api/hooks/<workflow-id> \
 The `input` field becomes the run input; a body without one is passed in as JSON text. The reply comes
 when the run finishes, with each output's result under its label. **New token** replaces the token, and
 **Turn off** disables the URL.
+
+## Messages
+
+A saved workflow can run for every message a Telegram bot gets, and answer it. Create a bot by messaging `@BotFather` on
+Telegram and put its token in `.env` as `SECRET_TELEGRAM_BOT_TOKEN`. Then open **Messages** in the side panel, tick
+**Run for each Telegram message** and save. It works on a local machine too: the app asks Telegram for new messages, so
+it needs no public address.
+
+- **Who can start runs.** Only the chats you list. Write to the bot, and your chat shows up in the panel to allow. The
+  other choice, anyone who finds the bot, lets strangers run the workflow as often as they like.
+- **The run.** The message's text (or a photo's caption) is the run input. `{{message.chat}}`, `{{message.id}}` and
+  `{{message.from}}` hold the chat's id, the message's id and the sender's name, for a Telegram node for example.
+- **The answer.** The run's result goes back as a reply, in up to five messages when it's long. When a run fails, the
+  chat only hears that something went wrong; **History** has the reason.
+
+Messages sent while the server is off are passed over, and so are new ones while 20 runs of the workflow are still
+going. Workflows can share a bot, but only one running copy of the app can listen to it, and not while the bot has a
+webhook set. In a group, a bot only sees commands and replies to it unless you turn off its privacy mode at
+`@BotFather`. `SCHEDULED_RUN_TIMEOUT_MINUTES` limits these runs too.
 
 ## MCP
 
@@ -644,6 +663,7 @@ src/
       security/               Sign-in, network rules, secrets
       storage/                Saved workflows (JSON files) and run history (SQLite)
       presets/                One file per preset workflow
+      messages/               Runs workflows for the messages a Telegram bot gets
       scheduler.ts            Cron schedules
       shutdown.ts             Closes connections and the database when the server stops
       workflow-schema.ts      Checks request bodies

@@ -6,6 +6,7 @@
   import RunHistory from "#lib/components/run/RunHistory.svelte";
   import RunPanel from "#lib/components/run/RunPanel.svelte";
   import ScheduleSettings from "#lib/components/run/ScheduleSettings.svelte";
+  import MessageSettings from "#lib/components/run/MessageSettings.svelte";
   import McpServeSettings from "#lib/components/run/McpServeSettings.svelte";
   import type { MenuEntry } from "#lib/client/editor/menu";
   import type { RunSummary, Workflow, WorkflowNodeData, Issue } from "#lib/common/types";
@@ -23,6 +24,7 @@
     /** The workflow's default model; empty for the server's. */
     defaultModel: string;
     schedule: Workflow["schedule"];
+    messages: Workflow["messages"];
     mcp: Workflow["mcp"];
     onnodechange: (id: string, data: WorkflowNodeData) => void;
     /** The selected node's own menu items, for the "⋯" button in its settings. */
@@ -47,6 +49,7 @@
     description = $bindable(),
     defaultModel = $bindable(),
     schedule = $bindable(),
+    messages = $bindable(),
     mcp = $bindable(),
     onnodechange,
     nodeMenu,
@@ -92,6 +95,7 @@
       approvalsKey={session.waitingVersion}
     >
       <ScheduleSettings bind:schedule {isSaved} />
+      <MessageSettings bind:messages workflowId={meta.id} {isSaved} />
       <McpServeSettings bind:mcp name={meta.name} {isSaved} />
       <RunHistory workflowId={meta.id} {isSaved} refreshKey={session.version} onopen={onshowrun} onmenu={onrunmenu} />
     </RunPanel>

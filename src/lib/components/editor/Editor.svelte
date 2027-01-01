@@ -783,6 +783,7 @@
       bind:description={workflow.meta.description}
       bind:defaultModel={() => workflow.meta.defaultModel ?? "", (model) => (workflow.meta.defaultModel = model)}
       bind:schedule={workflow.meta.schedule}
+      bind:messages={workflow.meta.messages}
       bind:mcp={workflow.meta.mcp}
       onnodechange={(
         id,

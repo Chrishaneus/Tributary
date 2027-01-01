@@ -269,6 +269,30 @@ test("checks the schedule pattern as you type", async ({ page }) => {
   await expect(page.locator(".schedule")).toContainText("Save the workflow to start the schedule.");
 });
 
+test("message triggers check the chats, and say when the bot's token is missing", async ({ page }) => {
+  await page
+    .getByRole("button", {
+      name: "Messages",
+      exact: true,
+    })
+    .click();
+  const messages = page.locator(".messages");
+
+  await messages.getByLabel("Run for each Telegram message").click();
+  await expect(messages).toContainText("No chats are listed yet");
+  await page.locator("#messages-chats").fill("@ada");
+  await expect(messages.locator(".error-text")).toContainText("isn't a chat's id");
+  await page.locator("#messages-chats").fill("42");
+  await page.locator("#messages-token").fill("E2E_NO_SUCH_BOT");
+  await page.keyboard.press("Control+s");
+  await expect(messages.getByRole("status")).toContainText("SECRET_E2E_NO_SUCH_BOT");
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await showTab(page, "Workflows");
+  await page.locator(".list li .delete-saved").click();
+  await expect(page.locator(".list li")).toHaveCount(0);
+});
+
 test("exports a workflow and imports it back as a new workflow", async ({ page }) => {
   await openPreset(page, "Code review");
   const downloadPromise = page.waitForEvent("download");

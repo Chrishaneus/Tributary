@@ -1,6 +1,7 @@
 import type { McpServerInfo, McpToolInfo, McpResourceInfo, McpPromptInfo } from "#lib/client/api/types.ts";
 import { readNdjson, request, send, sendOnly } from "#lib/client/api/request.ts";
 import type {
+  MessageTriggerStatus,
   AccountProvider,
   AccountSummary,
   ProviderStatus,
@@ -142,6 +143,9 @@ export const api = {
       webhook: { token: string } | null;
       updatedAt?: string;
     }>("POST", `/api/workflows/${encodeURIComponent(id)}/webhook`, { enabled }),
+  /** How a saved workflow's message trigger is doing. */
+  messageTriggerStatus: (id: string) =>
+    send<MessageTriggerStatus>("GET", `/api/workflows/${encodeURIComponent(id)}/messages`),
   listRuns: (id: string) => send<RunSummary[]>("GET", `/api/workflows/${encodeURIComponent(id)}/runs`),
   getRun: (
     id: string,
