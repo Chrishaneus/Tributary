@@ -2,7 +2,7 @@
 // that uses one reads it, so a new value works at once. What the environment or .env sets wins: a saved value never
 // replaces it.
 import { readFileSync } from "node:fs";
-import { canEncrypt, isEncrypted, seal, unseal } from "#lib/server/security/cipher.ts";
+import { canEncrypt, isSealed, unseal } from "#lib/server/storage/cipher.ts";
 import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
 
 /**
@@ -49,7 +49,7 @@ export class SavedVariables {
     this.#what = what;
     this.#isAllowed = isAllowed;
     this.#isSecret = isSecret;
-    this.#saved = new JsonMapFile(file, what);
+    this.#saved = new JsonMapFile(file, what, isSecret);
   }
 
   /** Puts the saved ones into the environment. Called once, after .env is loaded. */
@@ -66,12 +66,8 @@ export class SavedVariables {
       return;
     }
 
-    for (const [variable, stored] of Object.entries(all ?? {})) {
-      if (
-        this.#isAllowed(variable) &&
-        typeof stored === "string" &&
-        stored
-      ) {
+    for (const [variable, stored] of Object.entries((all ?? {}) as Record<string, unknown>)) {
+      if (this.#isAllowed(variable)) {
         this.#loadOne(variable, stored);
       }
     }
@@ -79,23 +75,28 @@ export class SavedVariables {
 
   #loadOne(
     variable: string,
-    stored: string,
+    stored: unknown,
   ): void {
     try {
-      use(variable, unseal(stored));
+      const value = unseal(stored);
+      if (typeof value !== "string" || !value) {
+        return;
+      }
+
+      use(variable, value);
     } catch {
       console.error(`Couldn't decrypt the saved ${variable}, so it isn't set. Enter it again in the app.`);
       return;
     }
 
-    // Saved before there was a keychain to use.
+    // Saved before there was a keychain to use: writing it again encrypts it.
     if (
       this.#isSecret &&
       canEncrypt() &&
-      !isEncrypted(stored)
+      !isSealed(stored)
     ) {
       this.#saved
-        .update(variable, (current) => (current && !isEncrypted(current) ? seal(current) : current))
+        .update(variable, (current) => current)
         .catch((error: Error) => console.error(`Couldn't encrypt the saved ${variable}:`, error.message));
     }
   }
@@ -105,7 +106,7 @@ export class SavedVariables {
     variable: string,
     value: string,
   ): Promise<void> {
-    await this.#saved.update(variable, () => (this.#isSecret ? seal(value) : value));
+    await this.#saved.update(variable, () => value);
     use(variable, value);
   }
 

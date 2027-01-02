@@ -4,7 +4,6 @@ export * from "#lib/server/security/hide-secrets.ts";
 export * from "#lib/server/security/hosts.ts";
 export * from "#lib/server/security/network-guard.ts";
 export * from "#lib/server/security/network-policy.ts";
-export { canEncrypt } from "#lib/server/security/cipher.ts";
 export * from "#lib/server/security/saved-secrets.ts";
 export * from "#lib/server/security/saved-settings.ts";
 export * from "#lib/server/security/secrets.ts";

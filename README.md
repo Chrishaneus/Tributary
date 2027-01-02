@@ -709,7 +709,7 @@ for Facebook, Instagram and Messenger; X; Reddit; LinkedIn; TikTok; Microsoft En
    approved the app for it). For Messenger, use **Connect with Messenger** on the Meta row, which also
    asks for `pages_messaging` (again only once Meta has approved the app).
 
-Tokens are kept in `data/accounts.json` (readable only by its owner) and never sent to the browser.
+Tokens are kept in `data/accounts.json` (readable only by its owner, and encrypted in the desktop app like [secrets](#secrets)) and never sent to the browser.
 They're renewed by themselves where the network allows it (X, Reddit, TikTok, Microsoft); Meta's last about 60 days
 (Page tokens don't expire) and LinkedIn's 60 days, after which the settings ask you to reconnect. A run
 that needs a new sign-in fails saying so.

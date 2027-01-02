@@ -1,24 +1,44 @@
 // A JSON file holding entries by key (connected accounts, MCP sign-ins), readable only by its owner and
-// changed one entry at a time, so two token refreshes can't lose each other's writes.
+// changed one entry at a time, so two token refreshes can't lose each other's writes. Entries are encrypted in the
+// desktop app, when the system has a keychain.
 import { mkdir, readFile, rename } from "node:fs/promises";
 import path from "node:path";
+import { seal, unseal } from "#lib/server/storage/cipher.ts";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 
 export class JsonMapFile<T> {
   private queue: Promise<unknown> = Promise.resolve();
 
-  /** `file` is read on each use, so a test can point it elsewhere; `what` names it in messages. */
+  /**
+   * `file` is read on each use, so a test can point it elsewhere; `what` names it in messages. `isSecret` is whether
+   * entries are encrypted where that's possible.
+   */
   constructor(
     private readonly file: () => string,
     private readonly what: string,
+    private readonly isSecret = true,
   ) {}
 
+  /** Every entry. One that can't be decrypted here is left out, and reported; it stays in the file. */
+  async readAll(): Promise<Record<string, T>> {
+    const entries = Object.entries(await this.readStored()).flatMap(([key, stored]) => {
+      try {
+        return [[key, unseal(stored) as T] as const];
+      } catch {
+        console.error(`Couldn't decrypt ${key} in the ${this.what} file, so it isn't used. Enter it again in the app.`);
+        return [];
+      }
+    });
+
+    return Object.fromEntries(entries);
+  }
+
   /**
-   * Every entry. A missing file has none. A file that isn't a JSON object is moved aside (to
+   * Every entry as it's stored. A missing file has none. A file that isn't a JSON object is moved aside (to
    * <name>.broken-<time>) and reported, so the next change doesn't write over the entries in it; any
    * other read failure, such as a permission problem, throws rather than pass for an empty file.
    */
-  async readAll(): Promise<Record<string, T>> {
+  private async readStored(): Promise<Record<string, unknown>> {
     const file = this.file();
     let text: string;
     try {
@@ -38,7 +58,7 @@ export class JsonMapFile<T> {
         raw !== null &&
         !Array.isArray(raw)
       ) {
-        return raw as Record<string, T>;
+        return raw as Record<string, unknown>;
       }
     } catch {
       // Not JSON: moved aside below.
@@ -62,18 +82,24 @@ export class JsonMapFile<T> {
     change: (current: T | undefined) => T | undefined,
   ): Promise<void> {
     const next = this.queue.then(async () => {
-      const all = await this.readAll();
-      const changed = change(all[key]);
+      const current = (await this.readAll())[key];
+      const all = await this.readStored();
+      const changed = change(current);
       if (changed) {
         all[key] = changed;
       } else {
         delete all[key];
       }
 
+      // Also those from before there was a keychain to use.
+      const stored = this.isSecret
+        ? Object.fromEntries(Object.entries(all).map(([key, entry]) => [key, seal(entry)]))
+        : all;
+
       const file = this.file();
 
       await mkdir(path.dirname(file), { recursive: true });
-      await writeFileWhole(file, JSON.stringify(all, null, 2) + "\n");
+      await writeFileWhole(file, JSON.stringify(stored, null, 2) + "\n");
     });
 
     this.queue = next.catch(() => {});

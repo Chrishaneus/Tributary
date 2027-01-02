@@ -55,3 +55,40 @@ describe("JSON map files", () => {
     expect(JSON.parse(await readFile(file, "utf8"))).toEqual({ kept: { n: 1 } });
   });
 });
+
+describe("with a keychain", () => {
+  const reverse = (text: string) => [...text].reverse().join("");
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("encrypts entries, also those from before, and keeps what it can't decrypt", async () => {
+    const entries = new JsonMapFile<string>(() => file, "things");
+    const stored = async () => JSON.parse(await readFile(file, "utf8")) as Record<string, string>;
+
+    await entries.update("before", () => "one");
+    vi.stubGlobal("__secretCipher", {
+      encrypt: reverse,
+      decrypt: reverse,
+    });
+    await entries.update("after", () => "two");
+
+    const sealed = { before: 'keychain:v1:"eno"', after: 'keychain:v1:"owt"' };
+
+    expect(await stored()).toEqual(sealed);
+    expect(await entries.readAll()).toEqual({
+      before: "one",
+      after: "two",
+    });
+
+    vi.unstubAllGlobals();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(await entries.readAll()).toEqual({});
+    expect(String(log.mock.calls[0])).toContain("Couldn't decrypt before");
+    await entries.update("plain", () => "three");
+    expect(await stored()).toEqual({
+      ...sealed,
+      plain: "three",
+    });
+  });
+});

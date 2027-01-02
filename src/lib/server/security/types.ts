@@ -35,9 +35,3 @@ export interface WrongPasswords {
   count: number;
   since: number;
 }
-
-/** Encrypts text with a key that only this person's system account can use. Both sides of it are plain strings. */
-export interface SecretCipher {
-  encrypt: (text: string) => string;
-  decrypt: (text: string) => string;
-}

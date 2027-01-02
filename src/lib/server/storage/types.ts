@@ -9,3 +9,9 @@ export interface RunSummaryRow {
   ok: number | null;
   error: string | null;
 }
+
+/** Encrypts text with a key that only this person's system account can use. Both sides of it are plain strings. */
+export interface SecretCipher {
+  encrypt: (text: string) => string;
+  decrypt: (text: string) => string;
+}
