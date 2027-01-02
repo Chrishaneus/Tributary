@@ -4,6 +4,7 @@ import { ERROR_BRANCH } from "#lib/common/constants";
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { executeForEach, runsPerItem } from "#lib/server/engine/for-each.ts";
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
+import { stopReason } from "#lib/server/engine/run-time-limit.ts";
 import type { MessageSource, RunEvent, Workflow, WorkflowEdge, WorkflowNode } from "#lib/common/types";
 import { previewOf } from "#lib/common/runs/run-records.ts";
 import { hasErrors, validateWorkflow } from "#lib/common/validation/validate-workflow.ts";
@@ -196,7 +197,7 @@ class WorkflowRun {
     failure: unknown,
   ) {
     if (this.signal.aborted) {
-      return this.#stop(node, "Run cancelled.");
+      return this.#stop(node, stopReason(this.signal));
     }
 
     if (this.#failure !== undefined) {
@@ -248,7 +249,7 @@ class WorkflowRun {
 
   #reportEnd() {
     if (this.#failure || this.signal.aborted) {
-      const error = this.#failure ?? "Run cancelled.";
+      const error = this.#failure ?? stopReason(this.signal);
 
       this.emit({
         type: "run-end",

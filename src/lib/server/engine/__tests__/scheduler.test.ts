@@ -133,7 +133,10 @@ describe("scheduled runs under way", () => {
     try {
       await saveWorkflow(waiting("wf-slow"));
       await runScheduled("wf-slow");
-      expect((await listRuns("wf-slow"))[0]).toMatchObject({ ok: false });
+      expect((await listRuns("wf-slow"))[0]).toMatchObject({
+        ok: false,
+        error: expect.stringContaining("longer than its limit of 0.002 minutes"),
+      });
     } finally {
       delete process.env.SCHEDULED_RUN_TIMEOUT_MINUTES;
     }
