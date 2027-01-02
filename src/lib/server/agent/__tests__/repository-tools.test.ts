@@ -73,6 +73,24 @@ describe("an Agent's repository tools", () => {
     expect(existsSync(inWorktree("src/new.js"))).toBe(false);
   });
 
+  it("refresh the lock files with the repository's own commands, and keep what those change", async () => {
+    expect(await call("update_dependencies")).toContain("no update commands");
+
+    const updateCommands = [`node -e "require('fs').writeFileSync('lock.txt', 'new'); console.log('locked')"`];
+
+    await writeRepositories({
+      repositories: [
+        repositorySettings({
+          folder: workspace.repositoryFolder,
+          updateCommands,
+        }),
+      ],
+    });
+
+    expect(await call("update_dependencies")).toMatch(/^\$ node -e [^]*\nlocked$/);
+    expect(await readFile(inWorktree("lock.txt"), "utf8")).toBe("new");
+  });
+
   it("make edits that arrive together one after the other", async () => {
     await call("write_file", {
       path: "a.txt",

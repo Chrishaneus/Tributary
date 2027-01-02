@@ -157,7 +157,7 @@ server needs one.
 
 **Local repository node.** Works on a copy of a repository on this machine, where the Git node only talks to a
 server. It needs `git`, which the Docker image doesn't have. Add repositories under **Settings → Repositories** first: a name,
-a folder you already have or an address to clone (or both), and the commands that set it up and test it. **Check** tries
+a folder you already have or an address to clone (or both), and the commands that set it up, test it and, for dependency updates, refresh its lock files. **Check** tries
 the address and suggests commands from the repository's files. They are kept in `data/repositories.json`.
 
 - **List the repositories** gives the ones that are set up, for a model or a later step to choose from.

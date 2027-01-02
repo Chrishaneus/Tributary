@@ -14,12 +14,14 @@ export interface RepositorySettings {
   setupCommands: string[];
   /** Run to test a change, in order, such as "npm test". */
   testCommands: string[];
+  /** An Agent may run these after it changes dependencies, to install them and refresh the lock files. */
+  updateCommands: string[];
   /** Minutes each command may take. */
   timeoutMinutes: number;
 }
 
 /** Commands that fit the files a repository has. */
-export type SuggestedCommands = Pick<RepositorySettings, "setupCommands" | "testCommands">;
+export type SuggestedCommands = Pick<RepositorySettings, "setupCommands" | "testCommands" | "updateCommands">;
 
 /** What checking a repository's settings found. */
 export interface RepositoryCheck {

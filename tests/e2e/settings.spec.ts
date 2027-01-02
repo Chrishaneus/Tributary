@@ -386,6 +386,7 @@ test("a repository can be added with the commands found in it, used by a node, a
   await expect(form.getByRole("status")).toHaveText("The remote answers. Its default branch is main.");
   await form.getByRole("button", { name: "Use these commands" }).click();
   await expect(form.getByLabel("Setup commands, one per line (optional)")).toHaveValue("npm ci");
+  await expect(form.getByLabel("Update commands, one per line (optional)")).toHaveValue("npm install --ignore-scripts");
   await form.getByLabel("Test commands, one per line").fill("npm test | tee log");
   await expect(form.getByText(/shell syntax/)).toBeVisible();
   await form.getByLabel("Test commands, one per line").fill("npm test");

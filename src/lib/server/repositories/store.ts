@@ -35,6 +35,7 @@ export function cleanRepository(raw: unknown): RepositorySettings {
     tokenSecret: text(fields.tokenSecret),
     setupCommands: lines(fields.setupCommands),
     testCommands: lines(fields.testCommands),
+    updateCommands: lines(fields.updateCommands),
     timeoutMinutes: fields.timeoutMinutes === undefined ? DEFAULT_TIMEOUT_MINUTES : Number(fields.timeoutMinutes),
   };
 }

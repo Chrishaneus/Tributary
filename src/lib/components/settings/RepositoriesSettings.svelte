@@ -19,6 +19,7 @@
     tokenSecret: "",
     setupCommands: [],
     testCommands: [],
+    updateCommands: [],
     timeoutMinutes: 20,
   };
 
@@ -32,6 +33,7 @@
   let editing = $state("");
   let setupText = $state("");
   let testText = $state("");
+  let updateText = $state("");
 
   let isChecking = $state(false);
   let result = $state<{
@@ -48,7 +50,14 @@
     (failure: Error) => (error = failure.message),
   );
 
-  const finished = $derived(draft && { ...draft, setupCommands: linesOf(setupText), testCommands: linesOf(testText) });
+  const finished = $derived(
+    draft && {
+      ...draft,
+      setupCommands: linesOf(setupText),
+      testCommands: linesOf(testText),
+      updateCommands: linesOf(updateText),
+    },
+  );
   const others = $derived(repositories.filter((repository) => repository.name !== editing));
   const problems = $derived(finished ? repositoryProblems(finished, others) : []);
 
@@ -57,6 +66,7 @@
     editing = repository?.name ?? "";
     setupText = draft.setupCommands.join("\n");
     testText = draft.testCommands.join("\n");
+    updateText = draft.updateCommands.join("\n");
     result = null;
     suggested = null;
   }
@@ -98,15 +108,11 @@
     suggested = null;
     try {
       const answer = await api.checkRepository(finished);
-      const isNew = ({
-        setupCommands,
-        testCommands,
-      }: SuggestedCommands) =>
-        (setupCommands.length > 0 && !finished?.setupCommands.length) ||
-        (testCommands.length > 0 && !finished?.testCommands.length);
+      const kinds = ["setupCommands", "testCommands", "updateCommands"] as const;
+      const isNew = kinds.some((kind) => answer.suggested[kind].length > 0 && !finished?.[kind].length);
 
       result = { ok: true, text: answer.message };
-      suggested = isNew(answer.suggested) ? answer.suggested : null;
+      suggested = isNew ? answer.suggested : null;
     } catch (failure) {
       result = { ok: false, text: (failure as Error).message };
     } finally {
@@ -119,6 +125,7 @@
     if (suggested) {
       setupText ||= suggested.setupCommands.join("\n");
       testText ||= suggested.testCommands.join("\n");
+      updateText ||= suggested.updateCommands.join("\n");
       suggested = null;
     }
   }
@@ -247,6 +254,18 @@
         placeholder="npm test"
         bind:value={testText}
       />
+      <TextareaField
+        id="repository-update"
+        label="Update commands, one per line (optional)"
+        class="mono"
+        rows={2}
+        placeholder="npm install --ignore-scripts"
+        bind:value={updateText}
+      />
+      <p class="hint">
+        An Agent that may run tests can run these after changing dependencies, to install them and refresh the lock
+        file.
+      </p>
       <NumberField
         id="repository-timeout"
         label="Minutes each command may take"
@@ -263,7 +282,9 @@
       {#if result}<p class={result.ok ? "hint" : "error-text"} role="status">{result.text}</p>{/if}
       {#if suggested}
         <p class="hint">
-          From its files: {[...suggested.setupCommands, ...suggested.testCommands].join(", ")}.
+          From its files: {[...suggested.setupCommands, ...suggested.testCommands, ...suggested.updateCommands].join(
+            ", ",
+          )}.
           <Button type="button" variant="outline" size="sm" onclick={useSuggested}>Use these commands</Button>
         </p>
       {/if}

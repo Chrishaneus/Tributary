@@ -65,8 +65,8 @@ export function repositoryProblems(
   repository: RepositorySettings,
   others: RepositorySettings[],
 ): string[] {
-  const { name, folder, defaultBranch, setupCommands, testCommands, timeoutMinutes } = repository;
-  const commandProblems = [...setupCommands, ...testCommands].map(commandProblem);
+  const { name, folder, defaultBranch, setupCommands, testCommands, updateCommands, timeoutMinutes } = repository;
+  const commandProblems = [...setupCommands, ...testCommands, ...updateCommands].map(commandProblem);
 
   return [
     ...nameProblems(name, others),

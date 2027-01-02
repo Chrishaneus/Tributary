@@ -5,8 +5,8 @@ import { checkFields } from "#lib/server/agent/check-fields.ts";
 import type { AgentTool, ToolContext } from "#lib/server/agent/types.ts";
 import { resolveWithin } from "#lib/server/nodes/files/files.ts";
 import { git } from "#lib/server/repositories/git.ts";
-import type { Workspace } from "#lib/server/repositories/types.ts";
-import { testWorkspace } from "#lib/server/repositories/workspaces.ts";
+import type { CommandResult, Workspace } from "#lib/server/repositories/types.ts";
+import { testWorkspace, updateDependencies } from "#lib/server/repositories/workspaces.ts";
 
 /** A file's place in the worktree. Git's own files are off limits: its settings can name programs to run. */
 async function fileIn(
@@ -59,6 +59,13 @@ async function write(
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, content);
 }
+
+/** What commands wrote, each under its command line; the end of it when it's long. */
+const outputOf = (commands: CommandResult[]) =>
+  commands
+    .map(({ command, passed, output }) => `$ ${command}${passed ? "" : " (failed)"}\n${output.trim()}`)
+    .join("\n\n")
+    .slice(-30_000);
 
 const string = (description: string) => ({ type: "string", description });
 
@@ -276,13 +283,31 @@ export function repositoryTools(
               },
             ) => {
               const { passed, commands } = await testWorkspace(workspace, signal, onProgress);
-              const outputs = commands.map((command) => `$ ${command.command}\n${command.output.trim()}`);
-
+              return `${passed ? "All tests passed." : "The tests failed."}\n\n${outputOf(commands)}`;
+            },
+          }),
+        ]
+      : []),
+    ...(canEdit && canTest
+      ? [
+          tool({
+            name: "update_dependencies",
+            description:
+              "Installs the dependencies named in the manifests as you changed them, and refreshes the lock files. Run it after changing a manifest, and never edit a lock file by hand.",
+            properties: {},
+            run: async (
+              _input,
+              {
+                signal,
+                onProgress = () => {},
+              },
+            ) => {
+              const commands = await updateDependencies(workspace, signal, onProgress);
               if (!commands.length) {
-                return "This repository has no test commands set up.";
+                return "This repository has no update commands set up, so its lock files can't be refreshed.";
               }
 
-              return `${passed ? "All tests passed." : "The tests failed."}\n\n${outputs.join("\n\n")}`.slice(-30_000);
+              return outputOf(commands);
             },
           }),
         ]

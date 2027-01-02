@@ -2,12 +2,15 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import type { SuggestedCommands } from "#lib/common/types";
 
-/** How each package manager installs exactly what its lock file says. */
-const INSTALL: [lockFile: string, program: string, install: string][] = [
-  ["pnpm-lock.yaml", "pnpm", "pnpm install --frozen-lockfile"],
-  ["yarn.lock", "yarn", "yarn install --immutable"],
-  ["bun.lock", "bun", "bun install --frozen-lockfile"],
-  ["package-lock.json", "npm", "npm ci"],
+/**
+ * How each package manager installs exactly what its lock file says, and how it takes in changed dependencies. The
+ * latter without their install scripts, since nobody has looked at the new versions yet.
+ */
+const INSTALL: [lockFile: string, program: string, install: string, update: string][] = [
+  ["pnpm-lock.yaml", "pnpm", "pnpm install --frozen-lockfile", "pnpm install --no-frozen-lockfile --ignore-scripts"],
+  ["yarn.lock", "yarn", "yarn install --immutable", "yarn install --mode=skip-build"],
+  ["bun.lock", "bun", "bun install --frozen-lockfile", "bun install --ignore-scripts"],
+  ["package-lock.json", "npm", "npm ci", "npm install --ignore-scripts"],
 ];
 
 /** What `npm init` puts in as the test script. */
@@ -21,13 +24,15 @@ export async function suggestCommands(folder: string): Promise<SuggestedCommands
       () => false,
     );
   const read = (file: string) => readFile(path.join(folder, file), "utf8").catch(() => "");
-  const suggested: SuggestedCommands = { setupCommands: [], testCommands: [] };
+  const suggested: SuggestedCommands = { setupCommands: [], testCommands: [], updateCommands: [] };
   const add = (
     setup: string,
     test: string,
+    update = "",
   ) => {
     suggested.setupCommands.push(...(setup ? [setup] : []));
     suggested.testCommands.push(...(test ? [test] : []));
+    suggested.updateCommands.push(...(update ? [update] : []));
   };
 
   const packageFile = await read("package.json");
@@ -40,13 +45,18 @@ export async function suggestCommands(folder: string): Promise<SuggestedCommands
     }
 
     const locks = await Promise.all(INSTALL.map(([lockFile]) => has(lockFile)));
-    const [, program, install] = INSTALL[locks.indexOf(true)] ?? ["", "npm", "npm install"];
+    const [, program, install, update] = INSTALL[locks.indexOf(true)] ?? [
+      "",
+      "npm",
+      "npm install",
+      "npm install --ignore-scripts",
+    ];
 
-    add(install, test && !NO_TESTS.test(test) ? `${program} test` : "");
+    add(install, test && !NO_TESTS.test(test) ? `${program} test` : "", update);
   }
 
   if (await has("go.mod")) {
-    add("", "go test ./...");
+    add("", "go test ./...", "go mod tidy");
   }
 
   if (await has("Cargo.toml")) {
@@ -54,13 +64,17 @@ export async function suggestCommands(folder: string): Promise<SuggestedCommands
   }
 
   if (await has("composer.json")) {
-    add("composer install --no-interaction", (await has("phpunit.xml.dist")) ? "vendor/bin/phpunit" : "");
+    add(
+      "composer install --no-interaction",
+      (await has("phpunit.xml.dist")) ? "vendor/bin/phpunit" : "",
+      "composer update --no-interaction --no-scripts",
+    );
   }
 
   if (await has("uv.lock")) {
-    add("uv sync", "uv run pytest");
+    add("uv sync", "uv run pytest", "uv lock");
   } else if (await has("poetry.lock")) {
-    add("poetry install", "poetry run pytest");
+    add("poetry install", "poetry run pytest", "poetry lock");
   }
 
   if (!suggested.testCommands.length && /^test:/m.test(await read("Makefile"))) {

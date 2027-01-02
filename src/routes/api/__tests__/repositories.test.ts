@@ -80,7 +80,11 @@ describe("/api/repositories/check", () => {
       ).body,
     ).toEqual({
       message: "The remote answers. Its default branch is main.",
-      suggested: { setupCommands: ["pnpm install --frozen-lockfile"], testCommands: ["pnpm test"] },
+      suggested: {
+        setupCommands: ["pnpm install --frozen-lockfile"],
+        testCommands: ["pnpm test"],
+        updateCommands: ["pnpm install --no-frozen-lockfile --ignore-scripts"],
+      },
     });
   });
 

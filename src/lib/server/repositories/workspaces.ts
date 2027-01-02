@@ -580,6 +580,23 @@ export async function testWorkspace(
   }
 }
 
+/** Runs the repository's update commands, which install changed dependencies and refresh the lock files. */
+export async function updateDependencies(
+  workspace: Workspace,
+  signal: AbortSignal,
+  onProgress: (line: string) => void,
+): Promise<CommandResult[]> {
+  const { updateCommands, timeoutMinutes } = await findRepository(workspace.repository);
+
+  return runCommands({
+    commands: updateCommands,
+    folder: workspace.folder,
+    timeoutMinutes,
+    signal,
+    onProgress,
+  });
+}
+
 /** Everything that changed since the worktree was made, committed or not, as a diff; and how much of it there is. */
 export async function diffOf(
   workspace: Workspace,

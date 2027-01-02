@@ -57,6 +57,7 @@ export const repositorySettings = (settings: Partial<RepositorySettings>): Repos
   tokenSecret: "",
   setupCommands: [],
   testCommands: ["node test.cjs"],
+  updateCommands: [],
   timeoutMinutes: 1,
   ...settings,
 });

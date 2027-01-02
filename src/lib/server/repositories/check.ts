@@ -21,6 +21,8 @@ export async function checkRepository(
 
   return {
     message: `${where}. Its default branch is ${branch}.`,
-    suggested: settings.folder ? await suggestCommands(cwd) : { setupCommands: [], testCommands: [] },
+    suggested: settings.folder
+      ? await suggestCommands(cwd)
+      : { setupCommands: [], testCommands: [], updateCommands: [] },
   };
 }
