@@ -135,6 +135,19 @@ and sends it (with an **Approval** step between, if you like).
 `SECRET_PHABRICATOR_TOKEN`). Reading public repositories works without a token; anything that changes the
 server needs one.
 
+- **Provider: From the address** works with any of them: enter the address of a repository, issue, pull request or CI run,
+  and the node finds the provider, server, number and token. It knows github.com and gitlab.com; list your own servers in
+  `GIT_SERVERS`, separated by `;`, each with its address, its provider, and optionally its token secret (without
+  `SECRET_`) and API address:
+
+  ```
+  GIT_SERVERS="git.example.com gitlab WORK_GITLAB_TOKEN; phab.example.com phabricator"
+  ```
+
+  Any other server is refused, so an address in a run's input can't send a token somewhere else. `owner/name` without a
+  server is on the first one listed, or else on github.com. If SSH addresses use another host name, list that too, with the
+  API address of the real one: `ssh.phab.example.com phabricator https://phab.example.com`.
+
 - **Create a pull request** (a merge request on GitLab) opens one from a branch that already exists. Leave
   **Merge into** empty for the default branch. Its output has the new request's `number` and `url`, for
   later nodes such as a Slack message.
@@ -147,12 +160,17 @@ server needs one.
   onto the target, with an optional commit message. On GitLab the project's merge method decides between a
   merge commit, semi-linear or fast-forward. Put an **Ask a person** step before it to approve each merge.
   A request that can't be merged yet (conflicts, a draft, checks or approvals still due) fails the node.
+- **List merged pull requests** gives up to 100 that were merged after a day, with their text. Phabricator only tells when a
+  revision last changed, so older ones that changed since are listed too.
+- **Get a CI run** reads a GitHub Actions run or GitLab pipeline: its result, branch, and failed jobs with the end of the first
+  three logs.
+- **Create a release** makes one for a tag, as a draft if you like. GitLab has no drafts, and its tag must exist already.
 - **Phabricator** (and Phorge, its community fork) needs the server's address and a Conduit API token.
   Revisions stand in for pull requests and tasks for issues: list open tasks, get a revision with its
   diff, create a task, comment on a task or revision (`T12`, `D34`), create a revision, and update one
   (abandon or reclaim it). Phabricator makes revisions from a raw diff rather than a branch: give
   **Create a revision** the output of `git diff` (for example `{{input}}`), a test plan (servers require
-  one unless `differential.require-test-plan-field` is off), and optionally the repository's PHID. It can't read files or merge: revisions are landed from a working copy with
+  one unless `differential.require-test-plan-field` is off), and optionally the repository's short name, callsign or PHID. It can't read files, CI runs or releases, or merge: revisions are landed from a working copy with
   `arc land`.
 
 **Local repository node.** Works on a copy of a repository on this machine, where the Git node only talks to a
@@ -168,6 +186,7 @@ the address and suggests commands from the repository's files. They are kept in 
   don't fail the node, so a later step can decide. Files the tests leave behind are put back.
 - **Show its changes**, **Commit its changes** and **Push its branch** do what they say. Pushing never forces, never
   goes to the default branch, and never overwrites a branch someone else made. Open the pull request with a Git node.
+  For Phabricator, which takes a diff instead, it can leave out the push.
 - **Remove its worktree** deletes the folder, and the branch too when everything on it was pushed.
 - **To let an Agent change the code**, give the worktree to its **Work in a repository** setting. It can then list, search and read
   files there, change them and run the tests if you allow it, and commit when it's done.
@@ -693,39 +712,52 @@ seconds (5 by default) to finish first.
 
 ## Presets
 
-| Preset                   | What it does                                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| Summarize text           | Text → summary with key points and action items                                                              |
-| Blog post pipeline       | Topic → outline → draft → social posts                                                                       |
-| Product descriptions     | One product per line → a description for each, written in parallel                                           |
-| Support ticket triage    | Classifies a ticket, then drafts a reply or an escalation note                                               |
-| Web page digest          | Fetches a URL and extracts the main points                                                                   |
-| Code review              | Reviews a snippet for bugs, then suggests fixed code                                                         |
-| Pull request review      | Checks a GitHub pull request for bugs, security and compatibility, then posts a comment once approved        |
-| Issue triage             | Rates open GitHub issues, suggests labels and likely duplicates, then posts a digest to Slack                |
-| Ticket to pull requests  | Reads a GitHub issue, plans, makes and tests the changes on this machine, and opens draft pull requests      |
-| Fix failing CI           | Reads a failed GitHub Actions run, fixes and tests the cause on this machine, and opens a draft pull request |
-| Dependency updates       | Opens tested draft pull requests for outdated or unsafe dependencies, the risky ones apart                   |
-| Docs check               | Finds documentation that no longer matches the code, and opens a draft pull request that corrects it         |
-| Add missing tests        | Opens draft pull requests with tests for important code that has none                                        |
-| Code security review     | Reviews a repository for security problems, rechecks each finding, and writes a report                       |
-| Penetration test         | Tests a web app you're authorized to test, in four areas and within a checked scope, and writes a report     |
-| Security advisory watch  | Posts GitHub's newest security advisories that affect what you use to Slack                                  |
-| Release notes            | Turns merged pull requests into a changelog, and saves it as a draft release once approved                   |
-| Meeting notes to tickets | Finds action items in meeting notes, and opens a GitHub issue for each once approved                         |
-| Weekly data report       | Runs a SQL query, explains what changed, and emails the report                                               |
-| Translate and localize   | Translates text, then checks the translation in a second pass                                                |
+| Preset                   | What it does                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Summarize text           | Text → summary with key points and action items                                                           |
+| Blog post pipeline       | Topic → outline → draft → social posts                                                                    |
+| Product descriptions     | One product per line → a description for each, written in parallel                                        |
+| Support ticket triage    | Classifies a ticket, then drafts a reply or an escalation note                                            |
+| Web page digest          | Fetches a URL and extracts the main points                                                                |
+| Code review              | Reviews a snippet for bugs, then suggests fixed code                                                      |
+| Pull request review      | Checks a pull request for bugs, security and compatibility, then posts a comment once approved            |
+| Issue triage             | Rates open issues, suggests labels and likely duplicates, then posts a digest to Slack                    |
+| Ticket to pull requests  | Reads an issue or task, plans, makes and tests the changes on this machine, and opens draft pull requests |
+| Fix failing CI           | Reads a failed CI run, fixes and tests the cause on this machine, and opens a draft pull request          |
+| Dependency updates       | Opens tested draft pull requests for outdated or unsafe dependencies, the risky ones apart                |
+| Docs check               | Finds documentation that no longer matches the code, and opens a draft pull request that corrects it      |
+| Add missing tests        | Opens draft pull requests with tests for important code that has none                                     |
+| Code security review     | Reviews a repository for security problems, rechecks each finding, and writes a report                    |
+| Penetration test         | Tests a web app you're authorized to test, in four areas and within a checked scope, and writes a report  |
+| Security advisory watch  | Posts GitHub's newest security advisories that affect what you use to Slack                               |
+| Release notes            | Turns merged pull requests into a changelog, and saves it as a release once approved                      |
+| Meeting notes to tickets | Finds action items in meeting notes, and opens an issue for each once approved                            |
+| Weekly data report       | Runs a SQL query, explains what changed, and emails the report                                            |
+| Translate and localize   | Translates text, then checks the translation in a second pass                                             |
+
+The presets that work with a Git server take addresses from GitHub, GitLab and Phabricator alike, with the server's own token
+(`SECRET_GITHUB_TOKEN`, `SECRET_GITLAB_TOKEN` or `SECRET_PHABRICATOR_TOKEN`). For your own servers, set `GIT_SERVERS` (see **Git
+node** under [Nodes](#nodes)). "Pull request" also means a merge request on GitLab and a revision on Phabricator. What differs:
+
+- **On Phabricator**, changes are sent for review as a diff. Nothing is pushed, and the branch stays on this machine. Revisions
+  aren't drafts: reviewers see them right away.
+- **Fix failing CI** reads GitHub Actions and GitLab pipelines. Phabricator keeps no CI logs.
+- **Release notes** saves a draft on GitHub. On GitLab the release is published once you approve it, and its tag must exist
+  already. Phabricator has no releases, so there the notes stay in the run.
+- **Issue triage** on Phabricator takes the server's address, and looks at its newest open tasks, which aren't kept by
+  repository.
+- **Security advisory watch** reads GitHub's public advisory database, wherever your code is. It needs no token.
 
 **Pull request review** takes a pull request's address. Public repositories can be read without a token; posting the
-comment needs `SECRET_GITHUB_TOKEN`. It sees the diff, not the rest of the repository.
+comment needs the token. It sees the diff, not the rest of the repository.
 
-**Issue triage** takes a repository (`owner/name`) and posts through `SECRET_SLACK_WEBHOOK_URL`. It looks at the 30 newest
+**Issue triage** takes a repository's address (or `owner/name`) and posts through `SECRET_SLACK_WEBHOOK_URL`. It looks at the 30 newest
 open entries, which on GitHub include pull requests (left out of the digest), and rates issues by title and labels, not
 their text. It only suggests labels. To get it every week, put the repository in the trigger's sample input, save, and add
 a [schedule](#schedules).
 
-**Ticket to pull requests** takes an issue's address. Before the first run, add the repositories it may work on under
-**Settings → Repositories**, with their test commands, and set `SECRET_GITHUB_TOKEN`. It uses your own copy of a repository when
+**Ticket to pull requests** takes the address of an issue or task. The code may be on another server than the ticket. Before the first run, add the repositories it may work on under
+**Settings → Repositories**, with their test commands, and set the token. It uses your own copy of a repository when
 the settings have its folder, and otherwise clones it. To choose the repositories yourself, add their names or folders
 below the address, one per line.
 
@@ -753,12 +785,12 @@ written down. Only test what you have written permission for.
   sample input points at it.
 - It's a first look, not a replacement for a tester: finding nothing doesn't mean there's nothing.
 
-**Fix failing CI** takes the address of a failed GitHub Actions run, and **Dependency updates**, **Docs check** and **Add missing
+**Fix failing CI** takes the address of a failed run, pipeline or job, and **Dependency updates**, **Docs check** and **Add missing
 tests** take a repository's name, folder or `owner/name`. They need the same settings as Ticket to pull requests, and work the
 same way from there: you approve the diffs before anything is pushed, and the same warning about tests applies.
 
 - Fix failing CI only explains the failure when the code isn't the cause. It refuses runs of a fork's branch, because its
-  logs and code can come from anyone. Reading logs needs `SECRET_GITHUB_TOKEN`.
+  logs and code can come from anyone. Reading logs needs the token.
 - Dependency updates needs the repository's **update commands** in its settings. Its pull requests may conflict in the lock
   file: after you merge one, the others may need an update.
 - Add missing tests and Docs check are told not to change other files, but nothing stops them, so look at the diff.
@@ -771,15 +803,12 @@ dependencies to [osv.dev](https://osv.dev), as Dependency updates also does, alo
 newest advisories of the last two days, so one may be posted twice. It doesn't replace a scanner that reads your lock files.
 
 **Release notes** takes three lines: the repository, the day of the last release and the new version. It reads up to 100 pull
-requests merged after that day, and needs `SECRET_GITHUB_TOKEN`. You publish the draft on GitHub.
+requests merged after that day, and needs the token.
 
-**Meeting notes to tickets** takes the repository on the first line and the notes below it, and needs `SECRET_GITHUB_TOKEN`.
+**Meeting notes to tickets** takes the repository on the first line and the notes below it, and needs the token.
 
 **Weekly data report** takes the addresses to send to. Its query is an example for an `orders` table: put your own in the
 **Your numbers** node. It uses the Database and Email nodes' secrets. The rows go to the model, so leave personal data out.
-
-For GitLab, change the provider and token secret in the Git nodes of these presets. Fix failing CI, Release notes and Security
-advisory watch call GitHub's own API, so they only work with GitHub.
 
 Open a preset from the sidebar's **Workflows** tab. It loads a copy; save it to keep your changes. Presets are defined in
 [src/lib/server/presets/](src/lib/server/presets/).

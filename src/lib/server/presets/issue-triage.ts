@@ -1,16 +1,5 @@
 import type { Preset } from "#lib/common/types";
-import { node, edge, COLUMN_WIDTH } from "#lib/server/presets/builders.ts";
-
-const READ_REPOSITORY = String.raw`const repo = input
-  .trim()
-  .replace(/^https?:\/\/[^\/]+\//, "")
-  .replace(/(?:\/-)?\/issues\/?(?:[?#].*)?$/, "")
-  .replace(/(?:\.git)?\/?$/, "");
-if (!/^[\w.-]+(?:\/[\w.-]+)+$/.test(repo)) {
-  throw new Error("Enter a repository as owner/name, or its address.");
-}
-
-return repo;`;
+import { BY_ADDRESS, node, edge, COLUMN_WIDTH, firstLineAddress } from "#lib/server/presets/builders.ts";
 
 // GitHub lists pull requests among the issues.
 const ONLY_ISSUES = "return data.filter((issue) => !issue.pullRequest);";
@@ -18,12 +7,14 @@ const ONLY_ISSUES = "return data.filter((issue) => !issue.pullRequest);";
 // Numbers, titles and links come from the repository's own list, so the model can't make up an issue, and one
 // it left out still shows.
 const WRITE_DIGEST = String.raw`const escape = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const ratings = new Map(data.ratings.issues.map((rating) => [rating.number, rating]));
-const byNumber = new Map(data.issues.map((issue) => [issue.number, issue]));
-const link = (issue) => "<" + escape(issue.url) + "|#" + issue.number + ">";
+const ratings = new Map(data.ratings.issues.map((rating) => [String(rating.number), rating]));
+const byNumber = new Map(data.issues.map((issue) => [String(issue.number), issue]));
+// Phabricator's have a letter of their own, such as T12.
+const name = (number) => (/^\d/.test(number) ? "#" + number : String(number));
+const link = (issue) => "<" + escape(issue.url) + "|" + name(issue.number) + ">";
 
 function line(issue) {
-  const rating = ratings.get(issue.number);
+  const rating = ratings.get(String(issue.number));
   const text = "• " + link(issue) + " " + escape(issue.title);
   if (!rating) {
     return text;
@@ -31,7 +22,8 @@ function line(issue) {
 
   const labels = rating.suggestedLabels.filter((label) => !issue.labels.includes(label));
   const duplicates = rating.possibleDuplicates
-    .filter((number) => number !== issue.number && byNumber.has(number))
+    .map(String)
+    .filter((number) => number !== String(issue.number) && byNumber.has(number))
     .map((number) => link(byNumber.get(number)));
   return [
     text,
@@ -43,18 +35,20 @@ function line(issue) {
 
 const groups = [["high", "High priority"], ["medium", "Medium priority"], ["low", "Low priority"], [undefined, "Not rated"]];
 const sections = groups.flatMap(([priority, title]) => {
-  const issues = data.issues.filter((issue) => ratings.get(issue.number)?.priority === priority);
+  const issues = data.issues.filter((issue) => ratings.get(String(issue.number))?.priority === priority);
   return issues.length ? ["*" + title + "*\n" + issues.map(line).join("\n")] : [];
 });
 
-return ["*Open issues in " + data.repo + "* (" + data.issues.length + ")", ...sections].join("\n\n");`;
+// A server's own address has no repository in it to name.
+const shown = data.repo.replace(/^https?:\/\/[^\/]+\//, "").replace(/(?:\/-)?\/issues.*$/, "") || data.repo;
+return ["*Open issues in " + escape(shown) + "* (" + data.issues.length + ")", ...sections].join("\n\n");`;
 
 export const issueTriage: Preset = {
   id: "preset-issue-triage",
   name: "Issue triage",
   category: "Engineering",
   description:
-    "Rates a GitHub repository's newest open issues, suggests labels, spots likely duplicates, and posts a digest to Slack.",
+    "Rates a repository's newest open issues, suggests labels, spots likely duplicates, and posts a digest to Slack.",
   nodes: [
     node({
       id: "trigger",
@@ -68,8 +62,8 @@ export const issueTriage: Preset = {
       kind: "code",
       x: COLUMN_WIDTH,
       y: 100,
-      label: "Check the name",
-      config: { code: READ_REPOSITORY },
+      label: "Check the address",
+      config: { code: firstLineAddress("a repository's address, or owner/name") },
     }),
     node({
       id: "list",
@@ -77,7 +71,7 @@ export const issueTriage: Preset = {
       x: COLUMN_WIDTH * 2,
       y: 100,
       label: "List open issues",
-      config: { action: "list-issues", repo: "{{node.repo}}" },
+      config: { ...BY_ADDRESS, action: "list-issues", repo: "{{node.repo}}" },
     }),
     node({
       id: "issues",
@@ -131,11 +125,11 @@ export const issueTriage: Preset = {
                 items: {
                   type: "object",
                   properties: {
-                    number: { type: "integer" },
+                    number: { type: "string", description: "As in the list, such as 42 or T42." },
                     priority: { type: "string", enum: ["high", "medium", "low"] },
                     reason: { type: "string", description: "One short sentence." },
                     suggestedLabels: { type: "array", items: { type: "string" } },
-                    possibleDuplicates: { type: "array", items: { type: "integer" } },
+                    possibleDuplicates: { type: "array", items: { type: "string" } },
                   },
                   required: ["number", "priority", "reason", "suggestedLabels", "possibleDuplicates"],
                   additionalProperties: false,

@@ -1,4 +1,4 @@
-// Runs presets against a stand-in for GitHub, answering their approvals.
+// Runs presets against a stand-in for GitHub or another Git server, answering their approvals.
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Preset, RunEvent, Workflow } from "#lib/common/types";
@@ -13,9 +13,12 @@ export async function startGithub(replies: Record<string, unknown>): Promise<Git
     const path = request.url!.split("?")[0];
     const body = (await request.toArray()).join("");
     if (body) {
+      // Phabricator's calls are forms, with the parameters as JSON.
+      const json = body.startsWith("{") ? body : (new URLSearchParams(body).get("params") ?? "{}");
+
       posted.push({
         path,
-        body: JSON.parse(body) as Record<string, unknown>,
+        body: JSON.parse(json) as Record<string, unknown>,
       });
     }
 
@@ -43,21 +46,24 @@ export async function runPreset({
   preset,
   input,
   githubUrl,
+  gitServers = `github.com github ${githubUrl}`,
   approve = () => true,
 }: {
   preset: Preset;
   input: string;
   githubUrl: string;
+  /** GIT_SERVERS for the run, when it isn't about github.com. */
+  gitServers?: string;
   approve?: (message: string) => boolean;
 }): Promise<PresetRun> {
   const { category: _category, ...workflow } = structuredClone(preset);
   for (const { data } of workflow.nodes) {
-    if (data.kind === "git") {
-      data.config.baseUrl = githubUrl;
-    } else if (data.kind === "http") {
+    if (data.kind === "http") {
       data.config.url = data.config.url.replace("https://api.github.com", githubUrl);
     }
   }
+
+  process.env.GIT_SERVERS = gitServers;
 
   const outputs: Record<string, string> = {};
   const asked: string[] = [];

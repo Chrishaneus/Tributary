@@ -71,7 +71,8 @@ const RUN = {
   id: 5,
   head_branch: "main",
   conclusion: "failure",
-  repository: { full_name: "acme/shop" },
+  html_url: "https://github.com/acme/shop/actions/runs/5",
+  repository: { full_name: "acme/shop", html_url: "https://github.com/acme/shop" },
   head_repository: { full_name: "acme/shop" },
 };
 
@@ -134,6 +135,8 @@ beforeAll(async () => {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   pageUrl = `${baseUrl}/rivers`;
+  // The stand-in takes the place of every server the presets' addresses name.
+  vi.stubEnv("GIT_SERVERS", `github.com github ${baseUrl}; gitlab.com gitlab GITHUB_TOKEN ${baseUrl}`);
 });
 
 beforeEach(async () => {
@@ -155,9 +158,7 @@ const presetCalled = (id: string) => PRESETS.find((preset) => preset.id === id)!
 function workflowOf(preset: Preset): Workflow {
   const { category: _category, ...workflow } = structuredClone(preset);
   for (const { data } of workflow.nodes) {
-    if (data.kind === "git") {
-      data.config.baseUrl = baseUrl;
-    } else if (data.kind === "http") {
+    if (data.kind === "http") {
       data.config.url = data.config.url.replace("https://api.github.com", baseUrl);
     }
   }
@@ -287,17 +288,34 @@ describe("Pull request review", () => {
     expect(outputOf(events, "out-rejected")).toBe(outputOf(events, "comment"));
   });
 
-  it("finds a GitLab merge request's project, subgroups included", async () => {
+  it("reads and answers a GitLab merge request in a subgroup", async () => {
+    const project = "/projects/group%2Fsub%2Fshop/merge_requests/3";
+
+    GITHUB[`GET ${project}/changes`] = {
+      iid: 3,
+      title: "Round prices",
+      changes: [{ new_path: "price.js", diff: "+round" }],
+    };
+    GITHUB[`POST ${project}/notes`] = { id: 1 };
+
     const events = await runPreset(preset, "https://gitlab.com/group/sub/shop/-/merge_requests/3#note_1");
 
-    expect(outputOf(events, "repo")).toBe("group/sub/shop");
-    expect(outputOf(events, "number")).toBe("3");
+    expect(errorsIn(events)).toEqual([]);
+    expect(outputOf(events, "change")).toContain("--- price.js\n+round");
+    expect(comments).toEqual([outputOf(events, "comment")]);
   });
 
   it("says what to enter when the address is missing or something else", async () => {
-    for (const input of ["", "https://github.com/acme/shop/issues/42"]) {
-      expect(errorsIn(await runPreset(preset, input))[0]).toContain("Enter a pull request's address");
-    }
+    expect(errorsIn(await runPreset(preset, ""))[0]).toContain("Enter a pull request's address");
+    expect(errorsIn(await runPreset(preset, "https://github.com/acme/shop/issues/42"))[0]).toContain(
+      "isn't the address of a pull request",
+    );
+  });
+
+  it("sends nothing to a server that isn't known", async () => {
+    expect(errorsIn(await runPreset(preset, "https://git.example.com/acme/shop/pull/42"))[0]).toContain(
+      "git.example.com isn't a Git server this app knows",
+    );
   });
 });
 

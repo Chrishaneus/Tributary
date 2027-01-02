@@ -53,6 +53,9 @@ return {
     + changes.map((change) => "- " + change.branch + " [" + change.repository + "]").join("\n"),
   changes: changes.map(({ diff, ...change }) => ({
     ...change,
+    // Phabricator gets the diff itself, and wants a test plan; elsewhere the branch is enough.
+    sentDiff: change.provider === "phabricator" ? diff : "",
+    sentTestPlan: change.provider === "phabricator" ? [change.testPlan, "Tests: " + change.result].filter(Boolean).join("\n") : "",
     prBody: quiet([
       data.origin,
       change.summary,
@@ -69,6 +72,10 @@ export const checkChanges = (
   prefix: string,
   most: number,
 ) => String.raw`const { copy, plan } = data;
+if (!copy.provider) {
+  throw new Error("No pull request can be opened for " + copy.repository + ": " + (copy.address ? "its server isn't known. Add it to GIT_SERVERS in .env." : "it has no remote."));
+}
+
 const changes = plan.changes.slice(0, ${most});
 const run = Math.random().toString(36).slice(2, 6);
 const words = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40).replace(/^-+|-+$/g, "");

@@ -31,7 +31,8 @@ const RUN = {
   id: 5,
   head_branch: "main",
   conclusion: "failure",
-  repository: { full_name: "acme/shop" },
+  html_url: "https://github.com/acme/shop/actions/runs/5",
+  repository: { full_name: "acme/shop", html_url: "https://github.com/acme/shop" },
   head_repository: { full_name: "acme/shop" },
 };
 const JOBS = {
@@ -80,6 +81,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  delete process.env.GIT_SERVERS;
   github.close();
 });
 
@@ -97,6 +99,19 @@ const run = (
   });
 };
 
+/** Runs a preset for a repository on another kind of server, which the stand-in plays. */
+const runOn = (
+  kind: "gitlab" | "phabricator",
+  id: string,
+  input: string,
+) =>
+  runPreset({
+    preset: PRESETS.find((candidate) => candidate.id === `preset-${id}`)!,
+    input,
+    githubUrl: github.url,
+    gitServers: `git.example.com ${kind} GITHUB_TOKEN ${github.url}`,
+  });
+
 const branches = () => gitIn(shop.folder, "branch", "--format=%(refname:short)");
 
 describe("Fix failing CI", () => {
@@ -110,7 +125,7 @@ describe("Fix failing CI", () => {
     const { outputs, error, asked } = await run("fix-failing-ci", ADDRESS);
 
     expect(error).toBeUndefined();
-    expect(outputs["log-ends"]).toBe("expected 42, got 41\n");
+    expect(outputs.logs).toBe("expected 42, got 41\n");
     expect(asked).toHaveLength(1);
 
     const [{ body }] = github.posted;
@@ -121,7 +136,7 @@ describe("Fix failing CI", () => {
       draft: true,
     });
     expect(body.head).toMatch(/^fix-ci-5-/);
-    expect(body.body).toContain("Fixes https://github.com/acme/shop/actions/runs/5.");
+    expect(body.body).toContain(`Fixes ${ADDRESS}.`);
     expect(outputs["out-links"]).toContain("[Fix the answer](https://github.com/acme/shop/pull/8)");
     expect(branches()).toBe("main");
   });
@@ -249,5 +264,90 @@ describe("Meeting notes to tickets", () => {
   it("opens none when the list is rejected", async () => {
     await run("meeting-tickets", "acme/shop\nAnn fixes rounding.", () => false);
     expect(github.posted).toEqual([]);
+  });
+});
+
+describe("repositories on other servers", () => {
+  const change = { title: "First", instructions: "Do it.", testPlan: "Unit tests." };
+
+  const useRepository = async (path: string) => {
+    shop = newGithubRepository(path, "https://git.example.com");
+    await writeRepositories({ repositories: [repositorySettings({ folder: shop.folder })] });
+  };
+
+  it("fixes a GitLab pipeline from a job's address, with a merge request", async () => {
+    const project = "/projects/group%2Fsub%2Fshop";
+
+    await useRepository("group/sub/shop");
+    Object.assign(replies, {
+      [`GET ${project}/jobs/6`]: { id: 6, pipeline: { id: 5 } },
+      [`GET ${project}/pipelines/5`]: {
+        id: 5,
+        status: "failed",
+        ref: "main",
+        web_url: "https://git.example.com/group/sub/shop/-/pipelines/5",
+      },
+      [`GET ${project}/pipelines/5/jobs`]: [
+        { id: 6, name: "test", stage: "check", allow_failure: false },
+        { id: 7, name: "maybe", stage: "check", allow_failure: true },
+      ],
+      [`GET ${project}/jobs/6/trace`]: "section_start:1:step\r\x1b[0K\x1b[31mexpected 42, got 41\x1b[0m\n",
+      [`POST ${project}/merge_requests`]: {
+        iid: 8,
+        web_url: "https://git.example.com/group/sub/shop/-/merge_requests/8",
+      },
+    });
+    answer = { fixable: true, cause: "Off by one.", title: "Fix the answer", instructions: "Make it 42." };
+
+    const { outputs, error } = await runOn(
+      "gitlab",
+      "fix-failing-ci",
+      "https://git.example.com/group/sub/shop/-/jobs/6",
+    );
+
+    expect(error).toBeUndefined();
+    expect(outputs.jobs).toBe('[\n  "test: check"\n]');
+    expect(outputs.logs).toBe("expected 42, got 41\n");
+    expect(github.posted).toMatchObject([
+      { path: `${project}/merge_requests`, body: { title: "Draft: Fix the answer", target_branch: "main" } },
+    ]);
+    expect(outputs["out-links"]).toContain("/-/merge_requests/8)");
+  });
+
+  it("sends Phabricator the diff, and keeps the branch here instead of pushing it", async () => {
+    await useRepository("source/shop");
+    Object.assign(replies, {
+      "POST /api/diffusion.repository.search": { result: { data: [{ phid: "PHID-REPO-1" }] } },
+      "POST /api/differential.createrawdiff": { result: { id: 3, phid: "PHID-DIFF-3" } },
+      "POST /api/differential.revision.edit": { result: { object: { id: 34 } } },
+    });
+    answer = { summary: "One thing.", changes: [change] };
+
+    const { outputs, error } = await runOn("phabricator", "docs-check", "shop");
+
+    expect(error).toBeUndefined();
+
+    const [, diff, revision] = github.posted.map(({ body }) => body);
+
+    expect(diff).toMatchObject({ repositoryPHID: "PHID-REPO-1" });
+    expect(diff.diff).toContain("mock-agent.txt");
+    expect(revision.transactions).toContainEqual({
+      type: "title",
+      value: "First",
+    });
+    expect(JSON.stringify(revision.transactions)).toContain("Unit tests.");
+    expect(outputs["out-links"]).toContain(`(${github.url}/D34)`);
+    expect(gitIn(shop.remote, "branch", "--format=%(refname:short)")).toBe("main");
+    expect(branches()).toMatch(/^docs-\w+\/1-first\nmain$/);
+  });
+
+  it("stops before any work for a repository on a server it doesn't know", async () => {
+    await useRepository("acme/shop");
+    answer = { summary: "One thing.", changes: [change] };
+
+    const { error, asked } = await run("docs-check", "shop");
+
+    expect(error).toContain("its server isn't known. Add it to GIT_SERVERS");
+    expect(asked).toEqual([]);
   });
 });

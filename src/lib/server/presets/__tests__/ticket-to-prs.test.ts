@@ -86,6 +86,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  delete process.env.GIT_SERVERS;
   github.close();
 });
 
@@ -211,7 +212,7 @@ describe("Ticket to pull requests", () => {
 
     expect(JSON.parse(outputs.items)).toMatchObject([{ repository: "shop" }, { repository: "api" }]);
     expect((await run(undefined, `${TICKET}\nelsewhere`)).error).toContain("Not set up under Settings");
-    expect((await run(undefined, "acme/shop")).error).toContain("Enter an issue's address");
+    expect((await run(undefined, "acme/shop")).error).toContain("isn't the address of an issue");
   });
 });
 

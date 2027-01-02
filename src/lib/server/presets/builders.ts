@@ -25,12 +25,19 @@ export function node<K extends NodeKind>({
   };
 }
 
-/** Headers for HTTP nodes that call GitHub's API. */
-export const GITHUB_HEADERS = JSON.stringify({
-  Accept: "application/vnd.github+json",
-  Authorization: "Bearer {{secret.GITHUB_TOKEN}}",
-  "Content-Type": "application/json",
-});
+/** Settings of Git nodes that find the provider, server and token from the address in `repo`. */
+export const BY_ADDRESS = { provider: "auto", tokenSecret: "" } as const;
+
+/**
+ * Code that takes the address on the input's first line. The Git node finds out what it's the address of; here it only
+ * has to be one word that fits into a JSON text.
+ */
+export const firstLineAddress = (example: string) => String.raw`const [address] = input.trim().split("\n");
+if (!/^[^\s"\\{}]*\/[^\s"\\{}]*$/.test(address.trim())) {
+  throw new Error("Enter ${example}.");
+}
+
+return address.trim();`;
 
 const ROW_HEIGHT = 130; // vertical spacing between rows
 

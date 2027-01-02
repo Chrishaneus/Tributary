@@ -1,7 +1,7 @@
 // The part that presets with code changes share: make each change in a worktree, test and review it, ask a person,
 // then push it and open a draft pull request.
 import type { AgentConfig, Preset } from "#lib/common/types";
-import { edge, gridNode } from "#lib/server/presets/builders.ts";
+import { BY_ADDRESS, edge, gridNode } from "#lib/server/presets/builders.ts";
 import { checkChanges, LIST_PULL_REQUESTS, WRITE_UP } from "#lib/server/presets/repository-changes-code.ts";
 import type { Delivery, Improvement } from "#lib/server/presets/types.ts";
 
@@ -101,14 +101,19 @@ This is the change "{{item.title}}". ${about}
     gridNode("push", "repository", [6, row + 2], "Push the branches", {
       action: "push",
       ...EACH,
+      skipPhabricator: true,
     }),
     gridNode("open", "git", [7, row + 2], "Open pull requests", {
+      ...BY_ADDRESS,
       action: "create-pr",
-      repo: "{{item.project}}",
+      repo: "{{item.address}}",
       sourceBranch: "{{item.branch}}",
       targetBranch: "{{item.base}}",
       title: "{{item.title}}",
       body: "{{item.prBody}}",
+      // Only Phabricator takes these two; for the others they're empty.
+      diff: "{{item.sentDiff}}",
+      testPlan: "{{item.sentTestPlan}}",
       draft: true,
       forEach: true,
     }),

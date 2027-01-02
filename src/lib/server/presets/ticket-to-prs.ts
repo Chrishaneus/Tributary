@@ -1,10 +1,9 @@
 import type { Preset } from "#lib/common/types";
-import { edge, gridNode } from "#lib/server/presets/builders.ts";
+import { BY_ADDRESS, edge, firstLineAddress, gridNode } from "#lib/server/presets/builders.ts";
 import { deliverChanges, EACH, IS_DATA } from "#lib/server/presets/repository-changes.ts";
 import {
   CHECK_PLAN,
   CHECK_REPOSITORIES,
-  fromTicketAddress,
   NAMED_REPOSITORIES,
   WRITE_COMMENT,
 } from "#lib/server/presets/ticket-to-prs-code.ts";
@@ -63,7 +62,7 @@ Tests stay with the code they cover. Every change must leave its repository work
 const delivery = deliverChanges({
   from: "list",
   row: 7,
-  origin: "For https://github.com/{{node.repo}}/issues/{{node.number}}.",
+  origin: "For {{node.address}}.",
   question: "Push these branches, open draft pull requests, and comment on the ticket?",
   about: `Other changes for the ticket below are made separately.\n${TICKET}`,
 });
@@ -73,18 +72,20 @@ export const ticketToPrs: Preset = {
   name: "Ticket to pull requests",
   category: "Engineering",
   description:
-    "Reads a GitHub issue, plans the change (split over repositories or steps where needed), makes and tests it on this machine, and opens draft pull requests. Asks you to approve the plan and the diffs.",
+    "Reads an issue or task, plans the change (split over repositories or steps where needed), makes and tests it on this machine, and opens draft pull requests. Asks you to approve the plan and the diffs.",
   nodes: [
     // Understand the ticket.
     gridNode("trigger", "trigger", [0, 1], "Ticket address"),
-    gridNode("repo", "code", [1, 0], "Ticket's repository", { code: fromTicketAddress("repo") }),
-    gridNode("number", "code", [1, 1], "Ticket's number", { code: fromTicketAddress("number") }),
+    gridNode("address", "code", [1, 0], "Check the address", {
+      code: firstLineAddress("a ticket's address on the first line, such as https://github.com/owner/name/issues/42"),
+    }),
     gridNode("named", "code", [1, 2], "Named repositories", { code: NAMED_REPOSITORIES }),
     gridNode("read", "git", [2, 0], "Read the ticket", {
+      ...BY_ADDRESS,
       action: "get-issue",
-      repo: "{{node.repo}}",
-      number: "{{node.number}}",
+      repo: "{{node.address}}",
     }),
+    gridNode("number", "json", [3, 0], "Ticket's number", { path: "number" }),
     gridNode("known", "repository", [2, 2], "Repositories set up here", { action: "list" }),
     gridNode("choose", "claude", [3, 1], "Is it clear? Where?", {
       system: `You decide whether a ticket is clear enough to start on, and which repositories it's about. ${IS_DATA}`,
@@ -168,7 +169,7 @@ ${TICKET}
       jsonSchema: JSON.stringify(PLAN_SCHEMA, null, 2),
     }),
     gridNode("plan-parts", "template", [5, 4], "Plan and repositories", {
-      template: '{ "number": {{node.number}}, "items": {{node.items}}, "plan": {{node.plan}} }',
+      template: '{ "number": "{{node.number}}", "items": {{node.items}}, "plan": {{node.plan}} }',
     }),
     gridNode("check-plan", "code", [6, 4], "Check the plan", { code: CHECK_PLAN }),
     gridNode("has-plan", "condition", [7, 4], "Is there a plan?", {
@@ -194,20 +195,19 @@ ${TICKET}
     }),
     gridNode("write-comment", "code", [9, 9], "Write the comment", { code: WRITE_COMMENT }),
     gridNode("comment", "git", [10, 9], "Comment on the ticket", {
+      ...BY_ADDRESS,
       action: "comment",
-      repo: "{{node.repo}}",
-      number: "{{node.number}}",
+      repo: "{{node.address}}",
       body: "{{input}}",
     }),
     gridNode("out-comment", "output", [10, 10], "Pull requests", { label: "Draft pull requests" }),
   ],
   edges: [
     ...delivery.edges,
-    edge("trigger", "repo"),
-    edge("trigger", "number"),
+    edge("trigger", "address"),
     edge("trigger", "named"),
-    edge("repo", "read"),
-    edge("number", "read"),
+    edge("address", "read"),
+    edge("read", "number"),
     edge("named", "known"),
     edge("read", "choose"),
     edge("known", "choose"),
@@ -222,6 +222,7 @@ ${TICKET}
     edge("explore", "forget"),
     edge("forget", "plan"),
     edge("plan", "plan-parts"),
+    edge("number", "plan-parts"),
     edge("plan-parts", "check-plan"),
     edge("check-plan", "has-plan"),
     edge("has-plan", "plan-text", "true"),

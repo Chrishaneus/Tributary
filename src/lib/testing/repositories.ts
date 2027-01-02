@@ -63,16 +63,19 @@ export const repositorySettings = (settings: Partial<RepositorySettings>): Repos
 });
 
 /**
- * Like newRepository, but git takes it for one on GitHub: its address is https://github.com/<project>.git, and the
- * folder's settings send git to the local remote instead.
+ * Like newRepository, but git takes it for one on GitHub (or another server): its address is
+ * https://github.com/<project>.git, and the folder's settings send git to the local remote instead.
  */
-export function newGithubRepository(project: string): {
+export function newGithubRepository(
+  project: string,
+  server = "https://github.com",
+): {
   folder: string;
   remote: string;
   address: string;
 } {
   const { folder, remote } = newRepository();
-  const address = `https://github.com/${project}.git`;
+  const address = `${server}/${project}.git`;
 
   gitIn(folder, "remote", "set-url", "origin", address);
   gitIn(folder, "config", `url.${remote}.insteadOf`, address);

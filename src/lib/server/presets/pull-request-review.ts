@@ -1,17 +1,5 @@
 import type { Preset } from "#lib/common/types";
-import { node, edge, COLUMN_WIDTH } from "#lib/server/presets/builders.ts";
-
-/** Code that reads a pull request's address (GitHub) or a merge request's (GitLab), and returns one part of it. */
-const fromAddress = (
-  part: "repo" | "number",
-) => String.raw`const ADDRESS = /^https?:\/\/[^\/\s]+\/([\w.-]+(?:\/[\w.-]+)+?)\/(?:-\/)?(?:pull|merge_requests)\/(\d+)(?:[\/?#].*)?$/;
-const match = input.trim().match(ADDRESS);
-if (!match) {
-  throw new Error("Enter a pull request's address, such as https://github.com/owner/name/pull/42.");
-}
-
-const [, repo, number] = match;
-return ${part};`;
+import { BY_ADDRESS, node, edge, COLUMN_WIDTH, firstLineAddress } from "#lib/server/presets/builders.ts";
 
 const LAY_OUT_CHANGE = String.raw`const MAX_DIFF_CHARACTERS = 400000;
 if (!data.diff || !data.diff.trim()) {
@@ -36,7 +24,7 @@ export const pullRequestReview: Preset = {
   name: "Pull request review",
   category: "Engineering",
   description:
-    "Reads a GitHub pull request, checks it for bugs, security and compatibility, and posts one comment after you approve it.",
+    "Reads a pull request, merge request or revision, checks it for bugs, security and compatibility, and posts one comment after you approve it.",
   nodes: [
     node({
       id: "trigger",
@@ -46,20 +34,12 @@ export const pullRequestReview: Preset = {
       label: "Pull request address",
     }),
     node({
-      id: "repo",
+      id: "address",
       kind: "code",
       x: COLUMN_WIDTH,
-      y: 90,
-      label: "Repository",
-      config: { code: fromAddress("repo") },
-    }),
-    node({
-      id: "number",
-      kind: "code",
-      x: COLUMN_WIDTH,
-      y: 270,
-      label: "Number",
-      config: { code: fromAddress("number") },
+      y: 180,
+      label: "Check the address",
+      config: { code: firstLineAddress("a pull request's address, such as https://github.com/owner/name/pull/42") },
     }),
     node({
       id: "read",
@@ -67,7 +47,7 @@ export const pullRequestReview: Preset = {
       x: COLUMN_WIDTH * 2,
       y: 180,
       label: "Read pull request",
-      config: { action: "get-pr", repo: "{{node.repo}}", number: "{{node.number}}" },
+      config: { ...BY_ADDRESS, action: "get-pr", repo: "{{input}}" },
     }),
     node({
       id: "change",
@@ -160,7 +140,7 @@ export const pullRequestReview: Preset = {
       y: 180,
       label: "Post it?",
       config: {
-        message: "Post this comment on {{node.repo}} #{{node.number}}?\n\n{{input}}",
+        message: "Post this comment on {{node.address}}?\n\n{{input}}",
         timeoutMinutes: 24 * 60,
       },
     }),
@@ -170,7 +150,7 @@ export const pullRequestReview: Preset = {
       x: COLUMN_WIDTH * 7,
       y: 90,
       label: "Post comment",
-      config: { action: "comment-pr", repo: "{{node.repo}}", number: "{{node.number}}", body: "{{input}}" },
+      config: { ...BY_ADDRESS, action: "comment-pr", repo: "{{node.address}}", body: "{{input}}" },
     }),
     node({
       id: "out-posted",
@@ -190,10 +170,8 @@ export const pullRequestReview: Preset = {
     }),
   ],
   edges: [
-    edge("trigger", "repo"),
-    edge("trigger", "number"),
-    edge("repo", "read"),
-    edge("number", "read"),
+    edge("trigger", "address"),
+    edge("address", "read"),
     edge("read", "change"),
     edge("change", "bugs"),
     edge("change", "security"),

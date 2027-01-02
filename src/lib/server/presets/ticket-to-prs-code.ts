@@ -1,16 +1,6 @@
 // The Code nodes of the Ticket to pull requests preset. What decides where code goes is checked here, not by a model:
 // repositories that exist, an order without loops, and branch names.
 
-/** Reads the first line, an issue's address on GitHub, and returns one part of it. */
-export const fromTicketAddress = (part: "repo" | "number") => String.raw`const [address] = input.trim().split("\n");
-const match = address.trim().match(/^https?:\/\/[^\/\s]+\/([\w.-]+\/[\w.-]+)\/issues\/(\d+)(?:[\/?#].*)?$/);
-if (!match) {
-  throw new Error("Enter an issue's address on the first line, such as https://github.com/owner/name/issues/42.");
-}
-
-const [, repo, number] = match;
-return ${part};`;
-
 /** The repositories to work on, when the person names any: one per line after the address. */
 export const NAMED_REPOSITORIES = String.raw`const [, ...lines] = input.trim().split("\n");
 return lines.map((line) => line.trim()).filter(Boolean);`;
@@ -38,9 +28,11 @@ if (!found.length && !questions.length) {
   questions.push("Which repository is this for? None of those under Settings › Repositories seems to fit.");
 }
 
-const away = found.find((repository) => !repository.project);
+const away = found.find((repository) => !repository.provider);
 if (away) {
-  throw new Error(away.repository + " has no address on a server, so no pull request can be opened for it.");
+  throw new Error(away.address
+    ? away.repository + " is on a Git server this app doesn't know. Add it to GIT_SERVERS in .env."
+    : away.repository + " has no address on a server, so no pull request can be opened for it.");
 }
 
 return {
@@ -144,7 +136,7 @@ export const WRITE_COMMENT = String.raw`const quiet = (text) => String(text).rep
 const line = (change, index) =>
   (index + 1) + ". [" + quiet(change.title) + "](" + change.pullRequest.url + ") in " + change.repository + ". Tests: " + change.result;
 return [
-  data.changes.length === 1 ? "A draft pull request is ready for review:" : "Draft pull requests are ready for review. Merge them in this order:",
+  data.changes.length === 1 ? "The change is ready for review:" : "The changes are ready for review. Merge them in this order:",
   data.changes.map(line).join("\n"),
   ...(data.plan.followUps.length ? ["Left for later:\n" + data.plan.followUps.map((text) => "- " + quiet(text)).join("\n")] : []),
 ].join("\n\n");`;
