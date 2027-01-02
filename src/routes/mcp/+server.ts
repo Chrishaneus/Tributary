@@ -7,7 +7,7 @@ import { workflowOr400 } from "#lib/server/http/request-body.ts";
 import { getRun, listRuns } from "#lib/server/storage/runs.ts";
 import { listWorkflows, saveWorkflow } from "#lib/server/storage/workflows.ts";
 import { workflowFormat } from "#lib/server/generator/format.ts";
-import { createFromClient } from "#lib/server/generator/generate.ts";
+import { createFromClient } from "#lib/server/generator/create-from-client.ts";
 import type { RequestHandler } from "./$types";
 
 function tokenMatches(header: string | null): boolean {

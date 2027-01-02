@@ -34,7 +34,9 @@ vi.mock("#lib/server/claude/client.ts", () => ({
   ),
 }));
 
-const { extractJson, generateWorkflow, explainWorkflow } = await import("#lib/server/generator/generate.ts");
+const { explainWorkflow } = await import("#lib/server/generator/explain.ts");
+const { generateWorkflow } = await import("#lib/server/generator/generate.ts");
+const { extractJson } = await import("#lib/server/generator/reply.ts");
 const { likelyKinds, NODE_GUIDE, workflowFormat } = await import("#lib/server/generator/format.ts");
 const { streamed } = await import("#lib/server/generator/stream.ts");
 
@@ -283,7 +285,7 @@ describe("generating a workflow", () => {
 });
 
 describe("workflows from MCP clients", async () => {
-  const { createFromClient } = await import("#lib/server/generator/generate.ts");
+  const { createFromClient } = await import("#lib/server/generator/create-from-client.ts");
   const saved: Workflow[] = [];
   const save = async (workflow: Workflow) => (saved.push(workflow), workflow);
 
