@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Button } from "#lib/components/ui/button/index.js";
-  import { draftTime } from "#lib/client/editor/drafts.ts";
+  import { shortTime } from "#lib/client/format.ts";
   import type { Draft } from "#lib/client/editor/types.ts";
 
   interface Props {
@@ -19,9 +19,9 @@
 <div class="draft-bar" role="region" aria-label="Unsaved draft">
   <p>
     {#if current}
-      This workflow has unsaved changes from {draftTime(draft.savedAt)}.
+      This workflow has unsaved changes from {shortTime(draft.savedAt)}.
     {:else}
-      Unsaved changes to "{draft.workflow.name}" from {draftTime(draft.savedAt)}.
+      Unsaved changes to "{draft.workflow.name}" from {shortTime(draft.savedAt)}.
     {/if}
     {#if savedSince}
       <span class="draft-warning">

@@ -194,22 +194,3 @@ export function savedSinceDraft(
   const copy = saved.find((workflow) => workflow.id === draft.workflow.id);
   return copy !== undefined && copy.updatedAt !== draft.baseUpdatedAt;
 }
-
-/** "14:05" for today, otherwise the date and time, in the user's locale. */
-export function draftTime(
-  savedAt: number,
-  now = Date.now(),
-): string {
-  const at = new Date(savedAt);
-  const sameDay = at.toDateString() === new Date(now).toDateString();
-
-  return sameDay
-    ? at.toLocaleTimeString(undefined, {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : at.toLocaleString(undefined, {
-        dateStyle: "medium",
-        timeStyle: "short",
-      });
-}

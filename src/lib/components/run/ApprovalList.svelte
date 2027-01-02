@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api } from "#lib/client/api/endpoints.ts";
+  import { shortTime } from "#lib/client/format.ts";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import type { PendingApproval } from "#lib/common/types";
@@ -55,9 +56,7 @@
     {#each approvals as approval (approval.id)}
       <li>
         <div class="hint">
-          <strong>{approval.workflowName}</strong> · {approval.nodeLabel} · until {new Date(
-            approval.expiresAt,
-          ).toLocaleTimeString()}
+          <strong>{approval.workflowName}</strong> · {approval.nodeLabel} · until {shortTime(approval.expiresAt)}
         </div>
         <pre>{approval.message}</pre>
         <Input

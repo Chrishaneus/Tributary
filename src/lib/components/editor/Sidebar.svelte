@@ -11,7 +11,7 @@
   import { NODE_META, PALETTE } from "#lib/common/constants";
   import type { NodeKind, Preset, Workflow } from "#lib/common/types";
   import { DRAG_TYPE } from "#lib/client/nodes";
-  import { draftTime } from "#lib/client/editor/drafts.ts";
+  import { shortTime } from "#lib/client/format.ts";
   import type { Draft } from "#lib/client/editor/types.ts";
 
   interface Props {
@@ -188,7 +188,7 @@
                 title="Never saved. Open it to keep working on it, then save it."
               >
                 <span class="truncate">{draft.workflow.name}</span>
-                <small class="draft-time">{draftTime(draft.savedAt)}</small>
+                <small class="draft-time">{shortTime(draft.savedAt)}</small>
               </Button>
               <Button
                 variant="ghost"
@@ -227,7 +227,7 @@
               {#if draftOf.has(workflow.id)}
                 <span
                   class="draft-badge"
-                  title="Has unsaved changes from {draftTime(
+                  title="Has unsaved changes from {shortTime(
                     draftOf.get(workflow.id)!.savedAt,
                   )}. Open it to restore or discard them."
                 >
