@@ -278,4 +278,20 @@ describe("Documents", () => {
     await documents.importFile(new File(["not json"], "a.json"));
     expect(messages).toEqual(["Import failed: the file isn't JSON"]);
   });
+
+  it("keeps the unsaved changes and their draft when a file can't be imported", async () => {
+    const { workflow, store, documents } = setup();
+
+    workflow.meta.name = "Edited";
+    documents.drafts.write();
+    expect(store.list()).toHaveLength(1);
+
+    await documents.importFile(new File(["not json"], "a.json"));
+    vi.spyOn(api, "importWorkflow").mockRejectedValue(new Error("nodes must be a list."));
+    await documents.importFile(new File(["{}"], "b.json"));
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(workflow.meta.name).toBe("Edited");
+    expect(store.list()).toHaveLength(1);
+  });
 });

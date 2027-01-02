@@ -100,11 +100,11 @@ export class Documents {
   /** Opens a workflow file as a new, unsaved workflow. */
   async importFile(file: File) {
     try {
+      // Read first: a file that can't be imported leaves the unsaved changes and their draft alone.
+      const workflow = await api.importWorkflow(await readJsonFile(file));
       if (!this.#confirmDiscard()) {
         return;
       }
-
-      const workflow = await api.importWorkflow(await readJsonFile(file));
 
       await this.#load({
         ...workflow,
