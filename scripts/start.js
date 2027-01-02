@@ -9,6 +9,8 @@ if (existsSync(".env")) {
 
 process.env.HOST ||= "127.0.0.1"; // HTTP nodes can reach anything this machine can: stay local.
 process.env.PORT ||= "3000";
+// The largest request, such as a big workflow or a long run input. The web server's own limit is 512K.
+process.env.BODY_SIZE_LIMIT ||= "10M";
 // Seconds that requests under way (such as a streaming run) get to finish when the server stops. Docker ends the
 // process 10 seconds after asking.
 process.env.SHUTDOWN_TIMEOUT ||= "5";

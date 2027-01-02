@@ -1,7 +1,11 @@
 import { runAndRecord } from "#lib/server/engine/run-and-record.ts";
 import { createFromClient } from "#lib/server/generator/create-from-client.ts";
 import { workflowFormat } from "#lib/server/generator/format.ts";
-import { workflowOr400 } from "#lib/server/http/request-body.ts";
+import {
+  isTooLarge,
+  TOO_LARGE,
+  workflowOr400,
+} from "#lib/server/http/request-body.ts";
 import { handleMcpMessage } from "#lib/server/mcp/server.ts";
 import { mcpToken } from "#lib/server/security";
 import { getRun, listRuns } from "#lib/server/storage/runs.ts";
@@ -55,14 +59,16 @@ export const POST: RequestHandler = async ({
   let message: unknown;
   try {
     message = await request.json();
-  } catch {
+  } catch (failure) {
+    const message = isTooLarge(failure) ? TOO_LARGE : "The body isn't valid JSON.";
+
     return json(
       {
         jsonrpc: "2.0",
         id: null,
-        error: { code: -32700, message: "The body isn't valid JSON." },
+        error: { code: -32700, message },
       },
-      { status: 400 },
+      { status: isTooLarge(failure) ? 413 : 400 },
     );
   }
 

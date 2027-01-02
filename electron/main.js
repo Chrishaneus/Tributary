@@ -171,6 +171,8 @@ async function startServer() {
     PROTOCOL_HEADER: "x-forwarded-proto",
     HOST_HEADER: "host",
   });
+  // As in scripts/start.js.
+  process.env.BODY_SIZE_LIMIT ||= "10M";
 
   // Imported only now: the server reads its settings when it loads.
   const { handler } = await loadHandler();

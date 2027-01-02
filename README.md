@@ -306,7 +306,8 @@ Open <http://localhost:5173>.
 
 `npm start` reads `.env` and defaults to `HOST=127.0.0.1` and `PORT=3000`. The app works under whichever
 address you open it at, such as `localhost` or `127.0.0.1`. Behind a reverse proxy, set `ORIGIN` to the
-public address (for example `https://workflows.example.com`).
+public address (for example `https://workflows.example.com`). A request, such as a run's input, can be up to 10 MB;
+`BODY_SIZE_LIMIT` changes that.
 
 ## Secrets
 

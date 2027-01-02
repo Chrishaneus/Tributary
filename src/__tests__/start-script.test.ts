@@ -33,6 +33,7 @@ export function handler(request, response) {
     hostHeader: process.env.HOST_HEADER,
     fromEnvFile: process.env.FROM_ENV_FILE,
     chosenTwice: process.env.CHOSEN_TWICE,
+    sizeLimit: process.env.BODY_SIZE_LIMIT,
   }));
 }
 `;
@@ -110,6 +111,7 @@ describe("npm start", () => {
       hostHeader: "host",
       fromEnvFile: "yes",
       chosenTwice: "environment",
+      sizeLimit: "10M",
     });
   });
 

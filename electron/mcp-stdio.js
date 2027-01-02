@@ -3,13 +3,73 @@
 // made up here, and each JSON-RPC message from stdin goes to its /mcp; the answers go to stdout, one
 // per line. Used by `npm run mcp:stdio` and by the desktop app's --mcp-stdio.
 import { randomBytes } from "node:crypto";
-import { createServer } from "node:http";
+import { createServer, request } from "node:http";
 import { createInterface } from "node:readline";
 
 /**
- * Sends one message to /mcp and writes its answer; notifications get none.
+ * Posts a message to /mcp. Not with fetch, which gives up on an answer that takes longer than 5 minutes, as a workflow can.
+ * @param {string} body
+ * @param {{ url: string; token: string; signal: AbortSignal }} server
+ * @returns {Promise<{ status: number; text: string }>}
+ */
+const post = (
+  body,
+  {
+    url,
+    token,
+    signal,
+  },
+) =>
+  new Promise((resolve, reject) => {
+    const headers = {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+      "content-length": Buffer.byteLength(body),
+      accept: "application/json, text/event-stream",
+    };
+
+    request(
+      url,
+      {
+        method: "POST",
+        headers,
+        signal,
+      },
+      (response) => {
+        let text = "";
+
+        response.setEncoding("utf8");
+        response.on("data", (piece) => (text += piece));
+        response.once("end", () =>
+          resolve({
+            status: response.statusCode ?? 0,
+            text,
+          }),
+        );
+        response.once("error", reject);
+      },
+    )
+      .once("error", reject)
+      .end(body);
+  });
+
+/**
+ * @param {string} text
+ * @returns {any} What the JSON says, or undefined when it isn't JSON.
+ */
+function parsed(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Sends one message to /mcp and writes its answer; notifications get none. A client that cancels a call expects no answer
+ * to it either: closing its request stops the workflow.
  * @param {string} line
- * @param {{ url: string; token: string; write: (message: unknown) => void }} server
+ * @param {{ url: string; token: string; write: (message: unknown) => void; calls: Map<unknown, AbortController> }} server
  */
 async function relay(
   line,
@@ -17,12 +77,11 @@ async function relay(
     url,
     token,
     write,
+    calls,
   },
 ) {
-  let id;
-  try {
-    id = JSON.parse(line)?.id ?? null;
-  } catch {
+  const message = parsed(line);
+  if (message === undefined) {
     return write({
       jsonrpc: "2.0",
       id: null,
@@ -30,21 +89,28 @@ async function relay(
     });
   }
 
+  if (message?.method === "notifications/cancelled") {
+    calls.get(message.params?.requestId)?.abort();
+    return;
+  }
+
+  const id = message?.id ?? null;
+  const controller = new AbortController();
+  if (id !== null) {
+    calls.set(id, controller);
+  }
+
   try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${token}`,
-        "content-type": "application/json",
-        accept: "application/json, text/event-stream",
-      },
-      body: line,
+    const { status, text } = await post(line, {
+      url,
+      token,
+      signal: controller.signal,
     });
-    if (response.status === 202) {
+    if (status === 202) {
       return;
     }
 
-    const body = await response.json().catch(() => null);
+    const body = parsed(text);
     if (
       body &&
       ("result" in body || "error" in body)
@@ -56,17 +122,19 @@ async function relay(
       write({
         jsonrpc: "2.0",
         id,
-        error: { code: -32603, message: body?.message ?? `HTTP ${response.status}` },
+        error: { code: -32603, message: body?.message ?? `HTTP ${status}` },
       });
     }
   } catch (error) {
-    if (id !== null) {
+    if (id !== null && !controller.signal.aborted) {
       write({
         jsonrpc: "2.0",
         id,
         error: { code: -32603, message: String(error) },
       });
     }
+  } finally {
+    calls.delete(id);
   }
 }
 
@@ -97,6 +165,8 @@ export async function serveMcpOverStdio(
     PROTOCOL_HEADER: "x-forwarded-proto",
     HOST_HEADER: "host",
   });
+  // As in scripts/start.js.
+  process.env.BODY_SIZE_LIMIT ||= "10M";
 
   const { handler } = await loadHandler();
   const server = createServer((request, response) => {
@@ -115,6 +185,7 @@ export async function serveMcpOverStdio(
   const write = (/** @type {unknown} */ message) => output.write(`${JSON.stringify(message)}\n`);
   // Messages are handled as they come, so a long tool call doesn't hold up a ping.
   const pending = new Set();
+  const calls = new Map();
   const lines = createInterface({
     input,
     crlfDelay: Infinity,
@@ -129,6 +200,7 @@ export async function serveMcpOverStdio(
       url,
       token,
       write,
+      calls,
     }).finally(() => pending.delete(done));
 
     pending.add(done);
