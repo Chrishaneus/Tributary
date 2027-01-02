@@ -1,7 +1,7 @@
 // Connects to the configured MCP servers, lists their tools and calls them. One connection per server is
 // kept open and reused; it's replaced when the server's settings change or the connection fails.
 import { loadServers } from "#lib/server/mcp/config.ts";
-import { signInFor } from "#lib/server/mcp/oauth.ts";
+import { sharingRenewals, signInFor } from "#lib/server/mcp/oauth.ts";
 import type {
   McpTool,
   McpResource,
@@ -85,7 +85,7 @@ async function transportFor(
       })
     : new StreamableHTTPClientTransport(new URL(server.url), {
         requestInit: { headers: fillAll(server.headers) },
-        fetch: policedFetch(policy),
+        fetch: authProvider ? sharingRenewals(policedFetch(policy)) : policedFetch(policy),
         ...(authProvider ? { authProvider } : {}),
       });
 }
@@ -157,7 +157,11 @@ function connect(
     .then((transport) => client.connect(transport, { timeout: CONNECT_TIMEOUT_MS }))
     .then(() => client)
     .catch(async (error: Error) => {
-      connections.delete(name);
+      // Changed settings may have made a newer one meanwhile, which stays.
+      if (connections.get(name)?.client === pending) {
+        connections.delete(name);
+      }
+
       await client.close().catch(() => {});
       throw connectError(name, error);
     });

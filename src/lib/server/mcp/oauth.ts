@@ -59,8 +59,59 @@ export async function isSignedIn(
   return Boolean((await entryFor(name, server))?.tokens);
 }
 
+/** How long the answer to a renewal is kept, for calls that read the old token just before the new one was saved. */
+const RENEWAL_KEPT_MS = 60_000;
+
+/** Renewals under way or just done, by sign-in service and token. */
+const renewals = new Map<
+  string,
+  Promise<{
+    status: number;
+    headers: [string, string][];
+    body: string;
+  }>
+>();
+
+/**
+ * A fetch that renews a token once, however many calls find it expired at the same moment. Many sign-in services take
+ * each refresh token only once, so a second renewal would fail, and can even end the whole sign-in.
+ */
+export const sharingRenewals =
+  (fetchFn: FetchLike): FetchLike =>
+  async (
+    url,
+    init,
+  ) => {
+    const form = init?.body instanceof URLSearchParams ? init.body : undefined;
+    if (form?.get("grant_type") !== "refresh_token") {
+      return fetchFn(url, init);
+    }
+
+    const key = JSON.stringify([String(url), form.get("refresh_token")]);
+    let renewal = renewals.get(key);
+    if (!renewal) {
+      renewal = fetchFn(url, init).then(async (response) => ({
+        status: response.status,
+        headers: [...response.headers],
+        body: await response.text(),
+      }));
+      renewals.set(key, renewal);
+      void renewal.then(
+        ({ status }) => setTimeout(() => renewals.delete(key), status < 400 ? RENEWAL_KEPT_MS : 0).unref(),
+        () => renewals.delete(key),
+      );
+    }
+
+    const { body, ...answer } = await renewal;
+
+    return new Response(body, answer);
+  };
+
 /** The SDK's view of one server's stored sign-in. */
 class StoredSignIn implements OAuthClientProvider {
+  /** The refresh token the SDK got last, to tell whether that's the one that was refused. */
+  private given: string | undefined;
+
   constructor(
     private readonly options: {
       name: string;
@@ -129,7 +180,11 @@ class StoredSignIn implements OAuthClientProvider {
   }
 
   async tokens() {
-    return (await entryFor(this.options.name, this.options.server))?.tokens;
+    const tokens = (await entryFor(this.options.name, this.options.server))?.tokens;
+
+    this.given = tokens?.refresh_token;
+
+    return tokens;
   }
 
   async saveTokens(tokens: OAuthTokens) {
@@ -170,7 +225,11 @@ class StoredSignIn implements OAuthClientProvider {
     }
 
     if (scope === "tokens") {
-      return this.change({ tokens: undefined });
+      // Another process of the app, such as the MCP server, may have renewed them meanwhile: those still work.
+      const current = (await entryFor(this.options.name, this.options.server))?.tokens;
+      const isNewer = this.given !== undefined && current !== undefined && current.refresh_token !== this.given;
+
+      return isNewer ? undefined : this.change({ tokens: undefined });
     }
 
     if (scope === "verifier") {

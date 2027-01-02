@@ -3,11 +3,13 @@ import {
   isSignedIn,
   moveSignIn,
   oauthFile,
+  sharingRenewals,
   signInFor,
   signOut,
 } from "#lib/server/mcp/oauth.ts";
 import type { HttpServer } from "#lib/server/mcp/types.ts";
 import { testFolder } from "#lib/testing/test-folder.ts";
+import { auth } from "@modelcontextprotocol/sdk/client/auth.js";
 import {
   readFile,
   stat,
@@ -129,6 +131,91 @@ describe("MCP OAuth sign-ins", () => {
       issuer: "https://as.example",
     });
     delete process.env.SECRET_TEST_OAUTH_CLIENT;
+  });
+
+  it("renews an expired token once for calls made at the same moment, and keeps the new one", async () => {
+    const url = "https://renew.example/mcp";
+    const json = (
+      body: object,
+      status = 200,
+    ) => Response.json(body, { status });
+    let valid = "r1";
+    let renewed = 0;
+    // Like many sign-in services, it takes each refresh token once.
+    const service = async (
+      address: string | URL,
+      init?: RequestInit,
+    ) => {
+      const { pathname } = new URL(address);
+      if (pathname === "/token") {
+        const given = new URLSearchParams(String(init?.body)).get("refresh_token");
+
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        if (given !== valid) {
+          return json({ error: "invalid_grant" }, 400);
+        }
+
+        valid = `r${++renewed + 1}`;
+        return json({
+          access_token: `a${renewed + 1}`,
+          token_type: "bearer",
+          refresh_token: valid,
+        });
+      }
+
+      if (pathname.startsWith("/.well-known/oauth-authorization-server")) {
+        return json({
+          issuer: "https://renew.example",
+          authorization_endpoint: "https://renew.example/authorize",
+          token_endpoint: "https://renew.example/token",
+          response_types_supported: ["code"],
+        });
+      }
+
+      return json({}, 404);
+    };
+
+    await writeFile(
+      oauthFile(),
+      JSON.stringify({
+        r: {
+          url,
+          redirectUrl: "http://x/cb",
+          client: { client_id: "c" },
+          tokens: { access_token: "a1", token_type: "bearer", refresh_token: "r1" },
+        },
+      }),
+    );
+
+    const provider = (await signInFor("r", server(url)))!;
+    const renew = async (delay: number) => {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+
+      return auth(provider, {
+        serverUrl: url,
+        fetchFn: sharingRenewals(service),
+      });
+    };
+
+    expect(await Promise.all([0, 0, 5, 10].map(renew))).toEqual(Array(4).fill("AUTHORIZED"));
+    expect(renewed).toBe(1);
+    expect((await provider.tokens())?.access_token).toBe("a2");
+  });
+
+  it("keeps tokens that another process renewed when its own renewal is refused", async () => {
+    const provider = (await signInFor("r", server("https://renew.example/mcp")))!;
+    const stored = JSON.parse(await readFile(oauthFile(), "utf8"));
+
+    await provider.tokens();
+    stored.r.tokens = { access_token: "theirs", token_type: "bearer", refresh_token: "r9" };
+    await writeFile(oauthFile(), JSON.stringify(stored));
+
+    await provider.invalidateCredentials?.("tokens");
+    expect((await provider.tokens())?.access_token).toBe("theirs");
+
+    // Refused again, so it's these that don't work.
+    await provider.invalidateCredentials?.("tokens");
+    expect(await provider.tokens()).toBeUndefined();
   });
 
   it("refuses to finish a sign-in it didn't start", async () => {

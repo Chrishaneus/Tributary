@@ -10,7 +10,11 @@ import {
   probeServer,
   resultText,
 } from "#lib/server/mcp/client.ts";
-import { McpConfigError, parseConfig } from "#lib/server/mcp/config.ts";
+import {
+  forgetLoadedServers,
+  McpConfigError,
+  parseConfig,
+} from "#lib/server/mcp/config.ts";
 import { fillArguments, runMcpTool } from "#lib/server/nodes/mcp.ts";
 import { testFolder } from "#lib/testing/test-folder.ts";
 import { writeFile } from "node:fs/promises";
@@ -52,6 +56,48 @@ describe("MCP client", () => {
       { name: "test", type: "stdio" },
       { name: "remote", type: "http" },
     ]);
+  });
+
+  it("keeps the newer connection when an older one fails after it was made", async () => {
+    const file = path.join(testFolder, "replaced.json");
+    const use = (server: object) => writeFile(file, JSON.stringify({ mcpServers: { replaced: server } }));
+    const before = process.env.MCP_CONFIG;
+    const ask = () =>
+      callTool({
+        server: "replaced",
+        tool: "env",
+        args: {},
+        signal: signal(),
+        policy: open,
+      });
+
+    process.env.MCP_CONFIG = file;
+    forgetLoadedServers();
+
+    // Ends by itself after a while, without ever answering.
+    await use({
+      command: process.execPath,
+      args: ["-e", "setTimeout(() => process.exit(1), 1500)"],
+    });
+    const failing = listTools("replaced", open).catch((error: Error) => error);
+
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await use({
+      command: process.execPath,
+      args: [testServer],
+      env: { TEST_VALUE: "newer" },
+    });
+    forgetLoadedServers();
+    await ask();
+    const { __mcpConnections: connections } = globalThis as unknown as { __mcpConnections: Map<string, unknown> };
+    const newer = connections.get("replaced");
+
+    expect(await failing).toBeInstanceOf(Error);
+    expect(newer).toBeDefined();
+    expect(connections.get("replaced")).toBe(newer);
+
+    process.env.MCP_CONFIG = before;
+    forgetLoadedServers();
   });
 
   it("lists a local server's tools", async () => {
