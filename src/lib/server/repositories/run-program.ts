@@ -10,6 +10,9 @@ const IS_WINDOWS = process.platform === "win32";
 /** How long a stopped program gets to clean up after itself before it's ended. */
 const STOP_GRACE_MS = 2000;
 
+/** How long the last output gets to arrive after a program has ended. */
+const OUTPUT_GRACE_MS = 1000;
+
 /** Signals a program and everything it started. */
 function signalTree(
   { pid }: ChildProcess,
@@ -92,6 +95,7 @@ export async function runProgram({
 
   let timedOut = false;
   let killTimer: NodeJS.Timeout | undefined;
+  let outputTimer: NodeJS.Timeout | undefined;
   const stop = () => {
     signalTree(child, "SIGTERM");
     killTimer = setTimeout(() => signalTree(child, "SIGKILL"), STOP_GRACE_MS);
@@ -106,8 +110,15 @@ export async function runProgram({
   try {
     const exitCode = await new Promise<number | null>((resolve, reject) => {
       child.once("error", reject);
-      // What it left running could keep its output open, and "close" from coming.
-      child.once("exit", () => signalTree(child, "SIGKILL"));
+      // What it left running could keep its output open, and "close" from coming. A server that moved to a process group
+      // of its own isn't reached by the signal, so the output is closed on this side too.
+      child.once("exit", () => {
+        signalTree(child, "SIGKILL");
+        outputTimer = setTimeout(() => {
+          child.stdout.destroy();
+          child.stderr.destroy();
+        }, OUTPUT_GRACE_MS);
+      });
       child.once("close", resolve);
     });
 
@@ -123,6 +134,7 @@ export async function runProgram({
   } finally {
     clearTimeout(timer);
     clearTimeout(killTimer);
+    clearTimeout(outputTimer);
     signal.removeEventListener("abort", stop);
   }
 }
