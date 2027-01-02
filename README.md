@@ -672,12 +672,18 @@ seconds (5 by default) to finish first.
 | Web page digest        | Fetches a URL and extracts the main points                                                            |
 | Code review            | Reviews a snippet for bugs, then suggests fixed code                                                  |
 | Pull request review    | Checks a GitHub pull request for bugs, security and compatibility, then posts a comment once approved |
+| Issue triage           | Rates open GitHub issues, suggests labels and likely duplicates, then posts a digest to Slack         |
 | Translate and localize | Translates text, then checks the translation in a second pass                                         |
 
 **Pull request review** takes a pull request's address. Public repositories can be read without a token; posting the
 comment needs `SECRET_GITHUB_TOKEN`. It sees the diff, not the rest of the repository.
 
-For GitLab, change the provider and token secret in its Git nodes.
+**Issue triage** takes a repository (`owner/name`) and posts through `SECRET_SLACK_WEBHOOK_URL`. It looks at the 30 newest
+open entries, which on GitHub include pull requests (left out of the digest), and rates issues by title and labels, not
+their text. It only suggests labels. To get it every week, put the repository in the trigger's sample input, save, and add
+a [schedule](#schedules).
+
+For GitLab, change the provider and token secret in these presets' Git nodes.
 
 Open a preset from the sidebar's **Workflows** tab. It loads a copy; save it to keep your changes. Presets are defined in
 [src/lib/server/presets/](src/lib/server/presets/).

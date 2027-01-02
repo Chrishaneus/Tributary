@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Preset, RunEvent, Workflow } from "#lib/common/types";
 import { decide } from "#lib/server/engine/approvals.ts";
+import { runCode } from "#lib/server/nodes/logic/code.ts";
 import { PRESETS } from "#lib/server/presets";
 import * as run from "../run/+server";
 
@@ -24,19 +25,42 @@ vi.mock("$app/env/private", () => ({
   DEFAULT_CLAUDE_MODEL: "claude-opus-5-5",
 }));
 
+// Slack's webhooks must be https://, so the message is caught here instead of by the stand-in server.
+const slackMessages = vi.hoisted(() => [] as string[]);
+
+vi.mock("#lib/server/nodes/messaging/chat-webhook.ts", () => ({
+  postChatMessage: async ({ text }: { text: string }) => {
+    slackMessages.push(text);
+  },
+}));
+
 const PAGE =
   "<html><head><title>Rivers</title></head><body><nav>Menu</nav><p>Tributaries feed rivers.</p></body></html>";
+
+const ISSUES = [
+  { number: 7, title: "Crash <!channel> on save", html_url: "https://github.com/acme/shop/issues/7", labels: [] },
+  {
+    number: 8,
+    title: "Add a button",
+    html_url: "https://github.com/acme/shop/pull/8",
+    labels: [],
+    pull_request: {},
+  },
+];
 
 /** What the stand-in for GitHub answers, by method and path. */
 const GITHUB: Record<string, unknown> = {
   "GET /repos/acme/shop/pulls/42": { number: 42, title: "Round prices", body: null, state: "open" },
   "POST /repos/acme/shop/issues/42/comments": { html_url: "https://github.com/acme/shop/pull/42#issuecomment-1" },
+  "GET /repos/acme/shop/issues": ISSUES,
+  "GET /repos/acme/empty/issues": [],
 };
 
 /** The preset's inputs here, for those without a sample input that works offline. */
 const INPUTS: Record<string, () => string> = {
   "preset-web-summary": () => pageUrl,
   "preset-pull-request-review": () => "https://github.com/acme/shop/pull/42/files",
+  "preset-issue-triage": () => "acme/shop",
 };
 
 let server: Server;
@@ -76,6 +100,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   comments.length = 0;
+  slackMessages.length = 0;
 });
 
 afterAll(async () => {
@@ -230,5 +255,57 @@ describe("Pull request review", () => {
     for (const input of ["", "https://github.com/acme/shop/issues/42"]) {
       expect(errorsIn(await runPreset(preset, input))[0]).toContain("Enter a pull request's address");
     }
+  });
+});
+
+describe("Issue triage", () => {
+  const preset = presetCalled("preset-issue-triage");
+
+  /** Runs the digest step on its own, with ratings as a model would give them. */
+  const digestOf = async (ratings: unknown[]) => {
+    const { code } = preset.nodes.find((node) => node.id === "digest")!.data.config as { code: string };
+    const issues = [
+      { number: 7, title: "Crash on save", url: "https://example.com/7", labels: ["bug"] },
+      { number: 9, title: "Saving crashes", url: "https://example.com/9", labels: [] },
+    ];
+    const input = JSON.stringify({
+      repo: "acme/shop",
+      issues,
+      ratings: { issues: ratings },
+    });
+
+    return (await runCode(code, input, 5)).text;
+  };
+
+  it("lists issues the model left out, without pull requests or Slack mentions from titles", async () => {
+    await runPreset(preset, "https://github.com/acme/shop/issues");
+
+    // The mocked model rates nothing.
+    expect(slackMessages).toEqual([
+      "*Open issues in acme/shop* (1)\n\n*Not rated*\n• <https://github.com/acme/shop/issues/7|#7> Crash &lt;!channel&gt; on save",
+    ]);
+  });
+
+  it("groups by priority, and drops issues and duplicates that don't exist", async () => {
+    const rating = { priority: "high", reason: "Loses work.", suggestedLabels: ["bug", "editor"] };
+    const digest = await digestOf([
+      { ...rating, number: 7, possibleDuplicates: [7, 9, 404] },
+      { ...rating, number: 404, possibleDuplicates: [] },
+    ]);
+
+    expect(digest).toBe(
+      [
+        "*Open issues in acme/shop* (2)",
+        "*High priority*\n• <https://example.com/7|#7> Crash on save\n    Loses work.\n    Suggested labels: editor\n    May repeat: <https://example.com/9|#9>",
+        "*Not rated*\n• <https://example.com/9|#9> Saving crashes",
+      ].join("\n\n"),
+    );
+  });
+
+  it("posts nothing when there are no open issues", async () => {
+    const events = await runPreset(preset, "acme/empty");
+
+    expect(slackMessages).toEqual([]);
+    expect(outputOf(events, "out-none")).toBe("[]");
   });
 });

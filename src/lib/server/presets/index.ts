@@ -1,6 +1,7 @@
 import type { Preset } from "#lib/common/types";
 import { blogPipeline } from "#lib/server/presets/blog-pipeline.ts";
 import { codeReview } from "#lib/server/presets/code-review.ts";
+import { issueTriage } from "#lib/server/presets/issue-triage.ts";
 import { productDescriptions } from "#lib/server/presets/product-descriptions.ts";
 import { pullRequestReview } from "#lib/server/presets/pull-request-review.ts";
 import { summarize } from "#lib/server/presets/summarize.ts";
@@ -17,5 +18,6 @@ export const PRESETS: Preset[] = [
   webDigest,
   codeReview,
   pullRequestReview,
+  issueTriage,
   translate,
 ];

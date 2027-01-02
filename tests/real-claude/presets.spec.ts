@@ -4,7 +4,7 @@ import { openPreset } from "../e2e/sidebar";
 import { result, run } from "./workflows";
 
 // Every preset with a sample input, as someone trying the app would run it: one to three requests each. Pull request
-// review has none: it needs a repository, and posts what it writes.
+// review and Issue triage have none: they need a repository, and post what they write.
 test.skip(!optedIn, "These tests call real Claude. Run them with REAL_CLAUDE=1 npm run test:real-claude.");
 test.skip(!hasCredentials, "No Claude credentials: see claude-nodes.spec.ts.");
 

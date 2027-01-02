@@ -754,9 +754,9 @@ test("the sidebar has a Nodes tab and a Workflows tab with the saved workflows a
   // The search filters both the saved workflows and the presets.
   const search = page.getByRole("searchbox", { name: "Search workflows" });
 
-  await search.fill("triage");
+  await search.fill("ticket triage");
   await expect(page.locator(".list li")).toHaveCount(0);
-  await expect(page.getByText('No saved workflow matches "triage".')).toBeVisible();
+  await expect(page.getByText('No saved workflow matches "ticket triage".')).toBeVisible();
   await expect(page.locator(".preset strong")).toHaveText(["Support ticket triage"]);
   await search.fill("tabs");
   await expect(page.locator(".list li")).toHaveText([/Tabs test/]);
