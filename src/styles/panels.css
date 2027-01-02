@@ -357,6 +357,12 @@
 
 /* Approvals waiting for a decision */
 @layer components {
+  .approval-error {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-sm);
+  }
   .approvals {
     list-style: none;
     margin: 0;

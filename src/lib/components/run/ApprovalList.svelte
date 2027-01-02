@@ -13,15 +13,17 @@
 
   let approvals = $state<PendingApproval[]>([]);
   let notes = $state<Record<string, string>>({});
-  let error = $state("");
+  let loadError = $state("");
+  /** Why an answer didn't arrive. It stays until the next answer or Dismiss: the list reloads all the time. */
+  let answerError = $state("");
   let busy = $state<string | null>(null);
 
   async function load() {
     try {
       approvals = await api.listApprovals();
-      error = "";
+      loadError = "";
     } catch (failure) {
-      error = (failure as Error).message;
+      loadError = (failure as Error).message;
     }
   }
 
@@ -38,10 +40,11 @@
     approved: boolean,
   ) {
     busy = approval.id;
+    answerError = "";
     try {
       await api.decideApproval(approval.id, approved, notes[approval.id] ?? "");
     } catch (failure) {
-      error = (failure as Error).message;
+      answerError = `${approval.nodeLabel}: your answer didn't arrive. ${(failure as Error).message}`;
     } finally {
       busy = null;
       await load();
@@ -49,9 +52,15 @@
   }
 </script>
 
-{#if approvals.length > 0 || error}
+{#if approvals.length > 0 || loadError || answerError}
   <div class="section-title">Approvals ({approvals.length})</div>
-  {#if error}<p class="hint error-text">{error}</p>{/if}
+  {#if loadError}<p class="hint error-text">{loadError}</p>{/if}
+  {#if answerError}
+    <div class="approval-error" role="alert">
+      <p class="hint error-text">{answerError}</p>
+      <Button size="xs" variant="ghost" onclick={() => (answerError = "")}>Dismiss</Button>
+    </div>
+  {/if}
   <ul class="approvals">
     {#each approvals as approval (approval.id)}
       <li>
