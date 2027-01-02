@@ -222,7 +222,8 @@ ${TICKET}
     edge("explore", "forget"),
     edge("forget", "plan"),
     edge("plan", "plan-parts"),
-    edge("number", "plan-parts"),
+    // The number comes through here, so that the plan's steps are skipped when the ticket needs answers.
+    edge("number", "where"),
     edge("plan-parts", "check-plan"),
     edge("check-plan", "has-plan"),
     edge("has-plan", "plan-text", "true"),

@@ -177,8 +177,9 @@ describe("Ticket to pull requests", () => {
   it("asks instead of guessing when the ticket is vague", async () => {
     choice = { questions: ["Round to what?"], repositories: [] };
 
-    const { outputs, asked } = await run();
+    const { outputs, asked, error } = await run();
 
+    expect(error).toBeUndefined();
     expect(outputs["out-questions"]).toContain("- Round to what?");
     expect(asked).toEqual([]);
     expect(github.posted).toEqual([]);
