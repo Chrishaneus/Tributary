@@ -37,6 +37,8 @@ async function openPreset(
   await page.getByRole("button", { name: new RegExp(name) }).click();
   await expect(page.locator(".wf-node")).toHaveCount(nodes);
   await fitted(page);
+  // "Loaded preset …" goes after a moment, and would otherwise be in some pictures and not in others.
+  await expect(page.locator(".status-text")).toBeEmpty();
 }
 
 test("a new workflow in the editor", async ({ page }) => {
