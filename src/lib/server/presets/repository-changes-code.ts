@@ -68,15 +68,18 @@ return {
   })),
 };`}`;
 
+/** Stops before a model does any work when a repository's server isn't one that changes can be sent to. */
+export const CHECK_SERVER = String.raw`if (!data.provider) {
+  throw new Error("No pull request can be opened for " + data.repository + ": " + (data.address ? "its server isn't known. Add it under Settings › Git servers." : "it has no remote."));
+}
+
+return data;`;
+
 /** Gives each planned change of one repository a branch of its own, or says why there are none. */
 export const checkChanges = (
   prefix: string,
   most: number,
 ) => String.raw`const { copy, plan } = data;
-if (!copy.provider) {
-  throw new Error("No pull request can be opened for " + copy.repository + ": " + (copy.address ? "its server isn't known. Add it under Settings › Git servers." : "it has no remote."));
-}
-
 const changes = plan.changes.slice(0, ${most});
 const run = Math.random().toString(36).slice(2, 6);
 const words = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40).replace(/^-+|-+$/g, "");

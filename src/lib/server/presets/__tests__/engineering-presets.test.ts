@@ -363,9 +363,10 @@ describe("repositories on other servers", () => {
     await useRepository("acme/shop");
     answer = { summary: "One thing.", changes: [change] };
 
-    const { error, asked } = await run("docs-check", "shop");
+    const { error, asked, outputs } = await run("docs-check", "shop");
 
     expect(error).toContain("its server isn't known. Add it under Settings › Git servers");
+    expect(outputs).not.toHaveProperty("look");
     expect(asked).toEqual([]);
   });
 });

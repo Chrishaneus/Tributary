@@ -2,7 +2,12 @@
 // then push it and open a draft pull request.
 import type { AgentConfig, Preset } from "#lib/common/types";
 import { BY_ADDRESS, edge, gridNode } from "#lib/server/presets/builders.ts";
-import { checkChanges, LIST_PULL_REQUESTS, WRITE_UP } from "#lib/server/presets/repository-changes-code.ts";
+import {
+  CHECK_SERVER,
+  checkChanges,
+  LIST_PULL_REQUESTS,
+  WRITE_UP,
+} from "#lib/server/presets/repository-changes-code.ts";
 import type { Delivery, Improvement } from "#lib/server/presets/types.ts";
 
 const DAY_MINUTES = 24 * 60;
@@ -207,18 +212,19 @@ export function improveRepository({
     nodes: [
       gridNode("trigger", "trigger", [0, 0], "Repository"),
       gridNode("copy", "repository", [1, 0], "Copy to read", { repository: "{{input}}" }),
-      gridNode("look", "agent", [2, 0], "Look through it", {
+      gridNode("can-open", "code", [2, 0], "Can it get pull requests?", { code: CHECK_SERVER }),
+      gridNode("look", "agent", [3, 0], "Look through it", {
         ...READER,
         effort: "high",
         system: `You are a senior engineer who examines a repository without changing it. ${IS_DATA}`,
         workspace: "{{node.copy}}",
         ...look,
       }),
-      gridNode("forget", "repository", [3, 0], "Delete the copy", {
+      gridNode("forget", "repository", [4, 0], "Delete the copy", {
         action: "remove",
         workspace: "{{node.copy}}",
       }),
-      gridNode("plan", "claude", [4, 0], "Plan the changes", {
+      gridNode("plan", "claude", [5, 0], "Plan the changes", {
         system: `You plan changes to a repository for an engineer who sees only your instructions and the repository. ${IS_DATA}`,
         prompt: `${plan}
 
@@ -231,24 +237,25 @@ Plan at most ${mostChanges} changes, each of which works when it's merged alone.
         outputFormat: "json",
         jsonSchema: JSON.stringify(CHANGES_SCHEMA, null, 2),
       }),
-      gridNode("plan-parts", "template", [5, 0], "Plan and repository", {
+      gridNode("plan-parts", "template", [6, 0], "Plan and repository", {
         template: '{ "copy": {{node.copy}}, "plan": {{node.plan}} }',
       }),
-      gridNode("check", "code", [6, 0], "Name the branches", { code: checkChanges(prefix, mostChanges) }),
-      gridNode("has-changes", "condition", [7, 0], "Anything to do?", {
+      gridNode("check", "code", [7, 0], "Name the branches", { code: checkChanges(prefix, mostChanges) }),
+      gridNode("has-changes", "condition", [8, 0], "Anything to do?", {
         mode: "field",
         field: "ready",
         value: "true",
       }),
-      gridNode("nothing", "json", [8, 1], "Why not", { path: "text" }),
-      gridNode("out-nothing", "output", [9, 1], "Nothing to do", { label: "Nothing to change" }),
-      gridNode("list", "json", [8, 0], "Changes", { path: "changes" }),
+      gridNode("nothing", "json", [9, 1], "Why not", { path: "text" }),
+      gridNode("out-nothing", "output", [10, 1], "Nothing to do", { label: "Nothing to change" }),
+      gridNode("list", "json", [9, 0], "Changes", { path: "changes" }),
       ...delivery.nodes,
       ...links.nodes,
     ],
     edges: [
       edge("trigger", "copy"),
-      edge("copy", "look"),
+      edge("copy", "can-open"),
+      edge("can-open", "look"),
       edge("look", "forget"),
       edge("forget", "plan"),
       edge("plan", "plan-parts"),
