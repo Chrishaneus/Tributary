@@ -147,16 +147,150 @@ function checkSettings({
   }
 }
 
+/** The provider a node's settings name and its models, or nothing when it isn't set up. */
+function providerOf(
+  providerId: string,
+  {
+    providers,
+    models,
+    modelsFor,
+  }: ModelCheckOptions,
+):
+  | {
+      provider?: ProviderSummary;
+      list?: ModelList;
+    }
+  | undefined {
+  if (!providerId || !providers) {
+    return { provider: defaultProviderOf(providers), list: models };
+  }
+
+  const provider = providers.list.find((provider) => provider.id === providerId);
+
+  return provider && { provider, list: providerId === providers.resolvedDefault ? models : modelsFor?.(providerId) };
+}
+
+const defaultProviderOf = (providers: ModelCheckOptions["providers"]) =>
+  providers?.list.find((provider) => provider.id === providers.resolvedDefault);
+
+function checkFallback({
+  fallback,
+  model,
+  list,
+  at,
+}: {
+  fallback: string;
+  model: string;
+  list?: ModelList;
+  at: Report;
+}) {
+  if (fallback === model) {
+    at("warning", "The fallback model is the same as the model, so it won't help.");
+  } else if (fallback && list) {
+    checkChoice({
+      id: fallback,
+      list,
+      at,
+      what: "The fallback model",
+    });
+  }
+}
+
+/** The problems with one node's provider, model and settings. */
+function checkNodeModel({
+  node,
+  workflowDefault,
+  options,
+  at,
+}: {
+  node: WorkflowNode;
+  workflowDefault: string;
+  options: ModelCheckOptions;
+  at: Report;
+}) {
+  if (!hasModel(node.data)) {
+    return;
+  }
+
+  const { config } = node.data;
+  // Workflows saved by older versions may lack some settings.
+  const providerId = (config.provider ?? "").trim();
+  const found = providerOf(providerId, options);
+  if (!found) {
+    at("error", `The provider "${providerId}" isn't set up. Add it under Settings › Providers, or choose another.`);
+    return;
+  }
+
+  const { provider, list } = found;
+  if (provider) {
+    checkProviderSettings(node, provider, at);
+  }
+
+  const own = String(config.model).trim();
+  // A model from a placeholder is checked when the node runs.
+  if (hasPlaceholder(own)) {
+    return;
+  }
+
+  const claude = !provider || provider.claude;
+  const model = claude
+    ? resolveModel(own, workflowDefault, options.serverDefault)
+    : own || provider?.defaultModel || "";
+  if (!model) {
+    at("error", "Choose the model to use.");
+    return;
+  }
+
+  // A node on the default model is covered by the default's own check.
+  if (
+    list &&
+    (own || !claude)
+  ) {
+    checkChoice({
+      id: model,
+      list,
+      at,
+      what: "The model",
+    });
+  }
+
+  const info = list?.models.find((option) => option.id === model);
+  if (info) {
+    checkSettings({
+      node,
+      info,
+      claude,
+      at,
+    });
+  }
+
+  checkFallback({
+    fallback: String(config.fallbackModel ?? "").trim(),
+    model,
+    list,
+    at,
+  });
+}
+
 /** Adds the model problems of the workflow and its nodes to `issues`. */
 export function checkModels(
   workflow: Pick<Workflow, "nodes" | "defaultModel">,
   options: ModelCheckOptions,
   issues: Issue[],
 ) {
+  const report =
+    (place: Pick<Issue, "nodeId">): Report =>
+    (
+      severity,
+      message,
+    ) =>
+      issues.push({
+        ...place,
+        severity,
+        message,
+      });
   const workflowDefault = workflow.defaultModel?.trim() ?? "";
-  const defaultProvider = options.providers?.list.find(
-    (provider) => provider.id === options.providers?.resolvedDefault,
-  );
+  const defaultProvider = defaultProviderOf(options.providers);
   // The workflow's default model is a Claude model; it's checked against the default provider's list only
   // when that provider runs Claude.
   if (
@@ -166,101 +300,17 @@ export function checkModels(
     checkChoice({
       id: workflowDefault,
       list: options.models,
-      at: (
-        severity,
-        message,
-      ) =>
-        issues.push({
-          severity,
-          message,
-        }),
+      at: report({}),
       what: "The default model",
     });
   }
 
   for (const node of workflow.nodes) {
-    if (!hasModel(node.data)) {
-      continue;
-    }
-
-    const at: Report = (
-      severity,
-      message,
-    ) =>
-      issues.push({
-        nodeId: node.id,
-        severity,
-        message,
-      });
-    const { config } = node.data;
-    // Workflows saved by older versions may lack some settings.
-    const providerId = (config.provider ?? "").trim();
-    let provider = defaultProvider;
-    let list: ModelList | undefined = options.models;
-    if (providerId && options.providers) {
-      provider = options.providers.list.find((provider) => provider.id === providerId);
-      if (!provider) {
-        at("error", `The provider "${providerId}" isn't set up. Add it under Settings › Providers, or choose another.`);
-        continue;
-      }
-
-      list = providerId === options.providers.resolvedDefault ? options.models : options.modelsFor?.(providerId);
-    }
-
-    if (provider) {
-      checkProviderSettings(node, provider, at);
-    }
-
-    const own = String(config.model).trim();
-    // A model from a placeholder is checked when the node runs.
-    if (hasPlaceholder(own)) {
-      continue;
-    }
-
-    const claude = !provider || provider.claude;
-    const effective = claude
-      ? resolveModel(own, workflowDefault, options.serverDefault)
-      : own || provider?.defaultModel || "";
-    if (!effective) {
-      at("error", "Choose the model to use.");
-      continue;
-    }
-
-    // A node on the default model is covered by the default's own check.
-    if (
-      list &&
-      (own || !claude)
-    ) {
-      checkChoice({
-        id: effective,
-        list,
-        at,
-        what: "The model",
-      });
-    }
-
-    const info = list?.models.find((model) => model.id === effective);
-    if (info) {
-      checkSettings({
-        node,
-        info,
-        claude,
-        at,
-      });
-    }
-
-    const fallback = String(config.fallbackModel ?? "").trim();
-    if (fallback) {
-      if (fallback === effective) {
-        at("warning", "The fallback model is the same as the model, so it won't help.");
-      } else if (list) {
-        checkChoice({
-          id: fallback,
-          list,
-          at,
-          what: "The fallback model",
-        });
-      }
-    }
+    checkNodeModel({
+      node,
+      workflowDefault,
+      options,
+      at: report({ nodeId: node.id }),
+    });
   }
 }
