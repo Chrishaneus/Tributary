@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import Section from "#lib/components/controls/Section.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import ModelField from "#lib/components/inspector/fields/ModelField.svelte";
@@ -120,8 +121,7 @@
   onchange={(value) => set({ pageTool: value })}
 />
 {#if agent.httpTool || agent.pageTool}
-  <details class="agent-limits" open={hasLimits}>
-    <summary>Limits on HTTP requests and pages</summary>
+  <Section title="Limits on HTTP requests and pages" open={hasLimits} setting>
     <TextareaField
       id={inputId("allowed-hosts")}
       label="Only these hosts, one per line"
@@ -182,7 +182,7 @@
       Each secret is a whole header, such as <code>Authorization: Bearer …</code> or <code>Cookie: …</code>. The agent
       picks an account by name and doesn't see its value. Accounts whose secret isn't set are left out.
     </p>
-  </details>
+  </Section>
 {/if}
 <CheckField
   id={inputId("git-tool")}
@@ -202,25 +202,23 @@
   <p class="hint">
     "GITHUB_TOKEN" reads the SECRET_GITHUB_TOKEN environment variable. Leave empty for public repositories.
   </p>
-  <div class="row">
+  <TextField
+    id={inputId("phab-url")}
+    label="Phabricator server (optional)"
+    placeholder="https://phabricator.example.com"
+    value={agent.phabricatorUrl}
+    onchange={(value) => set({ phabricatorUrl: value })}
+  />
+  {#if agent.phabricatorUrl.trim()}
     <TextField
-      id={inputId("phab-url")}
-      label="Phabricator server (optional)"
-      placeholder="https://phabricator.example.com"
-      value={agent.phabricatorUrl}
-      onchange={(value) => set({ phabricatorUrl: value })}
+      id={inputId("phab-token")}
+      label="Phabricator token secret"
+      class="mono"
+      placeholder="PHABRICATOR_TOKEN"
+      value={agent.phabricatorTokenSecret}
+      onchange={(value) => set({ phabricatorTokenSecret: value })}
     />
-    {#if agent.phabricatorUrl.trim()}
-      <TextField
-        id={inputId("phab-token")}
-        label="Phabricator token secret"
-        class="mono"
-        placeholder="PHABRICATOR_TOKEN"
-        value={agent.phabricatorTokenSecret}
-        onchange={(value) => set({ phabricatorTokenSecret: value })}
-      />
-    {/if}
-  </div>
+  {/if}
   <p class="hint">
     With a server, the agent can also list its open tasks and read revisions (D34) with their diffs, using a Conduit API
     token. Phorge works too.
@@ -297,7 +295,7 @@
     />
   {/if}
 {/each}
-<p class="hint">
+<p class="hint general-hint">
   The browser and git tools only read. HTTP requests can also POST, PUT and DELETE, so switch them off if the agent
   shouldn't change anything. MCP tools can do whatever their server allows, so only switch on servers you trust. A
   server set to ask first pauses the run at each call, with its arguments, until someone approves or rejects it under

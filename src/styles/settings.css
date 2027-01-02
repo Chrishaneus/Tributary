@@ -14,42 +14,41 @@
     z-index: 1;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: var(--space-lg);
     height: 52px;
-    padding: 0 16px;
+    padding: 0 var(--space-lg);
     border-bottom: 1px solid var(--border);
     background: var(--surface);
   }
   .settings-body {
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    gap: var(--space-2xl);
     max-width: 760px;
     margin: 0 auto;
-    padding: 28px 20px 60px;
+    padding: var(--space-2xl) var(--space-xl);
   }
   .settings-body h1 {
-    font-size: 22px;
+    font-size: var(--font-size-title);
     font-weight: 600;
-  }
-  .settings-section {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
   }
   .settings-section h2 {
-    font-size: 16px;
+    font-size: var(--font-size-heading);
     font-weight: 600;
-    margin-bottom: 4px;
+    margin-bottom: var(--space-xs);
+  }
+  /* A section whose heading has nothing beside it keeps its text as close as the others. */
+  .settings-section > h2 + .hint {
+    margin-top: calc(-1 * var(--stack));
   }
   .settings-section-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 16px;
+    gap: var(--space-lg);
   }
   .settings-note {
-    padding: 8px 10px;
+    padding: var(--space-sm) var(--space-md);
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--surface);
@@ -67,15 +66,16 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-md);
   }
   .mcp-servers > li,
   .account-providers > li,
   .provider-list > li {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 12px;
+    --stack: var(--space-sm);
+    gap: var(--stack);
+    padding: var(--space-md);
     border: 1px solid var(--border);
     border-radius: 10px;
     background: var(--surface);
@@ -83,7 +83,7 @@
   .mcp-server-row {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-md);
   }
   .mcp-server-about {
     flex: 1;
@@ -92,15 +92,15 @@
   .mcp-server-name {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-sm);
     font-weight: 600;
   }
   .mcp-server-name .badge {
-    padding: 1px 7px;
+    padding: var(--space-2xs) var(--space-sm);
     border-radius: 999px;
     background: var(--surface-2);
     color: var(--muted-text);
-    font-size: 11px;
+    font-size: var(--font-size-small);
     font-weight: 500;
   }
   .mcp-server-name .badge.signed-in {
@@ -114,11 +114,11 @@
   }
   .mcp-server-actions {
     display: flex;
-    gap: 6px;
+    gap: var(--space-sm);
   }
   .mcp-test {
     margin: 0;
-    font-size: 12.5px;
+    font-size: var(--font-size-label);
     overflow-wrap: anywhere;
   }
   .mcp-test.ok {
@@ -127,10 +127,7 @@
 
   /* The server form */
   .mcp-server-form {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 14px;
+    padding: var(--space-md);
     border: 1px solid var(--border);
     border-radius: 10px;
     background: var(--surface);
@@ -140,21 +137,18 @@
     border: 0;
   }
   .mcp-oauth-app {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
     margin: 0;
-    padding: 10px 12px 12px;
+    padding: var(--space-sm) var(--space-md) var(--space-md);
     border: 1px solid var(--border);
     border-radius: 8px;
   }
   .mcp-oauth-app legend {
-    padding: 0 4px;
-    font-size: 12px;
+    padding: 0 var(--space-xs);
+    font-size: var(--font-size-label);
     font-weight: 600;
   }
   .mcp-form-actions {
     display: flex;
-    gap: 8px;
+    gap: var(--space-sm);
   }
 }

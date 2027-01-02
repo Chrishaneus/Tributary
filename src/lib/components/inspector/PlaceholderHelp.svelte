@@ -18,7 +18,7 @@
   }
 </script>
 
-<p class="hint">
+<p class="hint general-hint">
   Use <code>{"{{input}}"}</code> for the output of connected nodes, or <code>{"{{node.<id>}}"}</code> for any earlier
   node.
   {#if names.length > 1}

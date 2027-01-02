@@ -50,7 +50,39 @@
   --err: var(--destructive);
   --warn: #f59e0b;
 
+  /* The only distances between and around things. src/styles/__tests__/scale.test.ts checks that the styles
+     use nothing else. */
+  --space-2xs: 2px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+
+  /* The only text sizes, besides code inside a sentence. */
+  --font-size-small: 11px;
+  --font-size-label: 12px;
+  --font-size-normal: 14px;
+  --font-size-heading: 16px;
+  --font-size-title: 22px;
+
+  /* Scroll bars: 3:1 or more against the panels, so they stay easy to see. */
+  --scrollbar: #6b6b6b;
+  --scrollbar-hover: #8f8f8f;
+  --scrollbar-size: 10px;
+  /* The right edge inside a panel that keeps room for its scroll bar (scrollbar-gutter): with that room it's
+     as wide as the left one. */
+  --space-beside-scrollbar: var(--space-lg);
+
   color-scheme: dark;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  :root,
+  .dark {
+    --space-beside-scrollbar: calc(var(--space-lg) - var(--scrollbar-size));
+  }
 }
 
 @theme inline {
@@ -86,7 +118,7 @@
   }
   body {
     @apply bg-background text-foreground font-sans;
-    font-size: 14px;
+    font-size: var(--font-size-normal);
   }
   code {
     font-family: var(--font-mono);
@@ -100,14 +132,48 @@
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 7px;
-    padding: 10px;
+    padding: var(--space-sm);
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: var(--font-size-label);
     max-height: 320px;
     overflow: auto;
   }
   pre.error {
     color: #fca5a5;
     border-color: #7f1d1d;
+  }
+
+  /* Thin, rounded scroll bars without arrows, wherever something scrolls. The transparent border keeps the
+     bar slim while the part to grab stays wider. Browsers without ::-webkit-scrollbar (Firefox) have the
+     standard properties instead; setting those too would turn the others off. */
+  ::-webkit-scrollbar {
+    width: var(--scrollbar-size);
+    height: var(--scrollbar-size);
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+  ::-webkit-scrollbar-thumb {
+    min-height: 32px;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: var(--scrollbar) content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--scrollbar-hover);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar) transparent;
+    }
+    *:hover {
+      scrollbar-color: var(--scrollbar-hover) transparent;
+    }
   }
 }

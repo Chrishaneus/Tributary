@@ -1,31 +1,69 @@
 /* Forms, the settings panel, the run panel, presets, problems and history. */
 
 @layer components {
-  /* Form layout */
-  .field {
+  /* Settings below each other. --stack is their distance, which hints and checkboxes need to move closer. A
+     hint about several settings (.general-hint) keeps it. */
+  .inspector,
+  .run-panel,
+  .collapsible-content,
+  .settings-section,
+  .mcp-server-form,
+  .mcp-oauth-app,
+  .dialog {
+    --stack: var(--space-lg);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--stack);
+  }
+  .field > .hint,
+  .field + .hint:not(.general-hint),
+  .row + .hint:not(.general-hint),
+  .check + .hint:not(.general-hint),
+  .collapsible-content > .hint + .hint {
+    margin-top: calc(var(--space-xs) - var(--stack, 0px));
+  }
+  .check + .check,
+  .check + .fold-setting,
+  .fold-setting + .check {
+    margin-top: calc(var(--space-md) - var(--stack, 0px));
+  }
+
+  /* Form layout */
+  .field {
+    --stack: var(--space-sm);
+    display: flex;
+    flex-direction: column;
+    gap: var(--stack);
   }
   .field > label,
   .field-label {
     color: var(--muted-text);
-    font-size: 12px;
+    font-size: var(--font-size-label);
     font-weight: 500;
+    line-height: 1.25;
   }
+  /* The box stays on the label's first line when the label has more. */
   .check {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    line-height: 20px;
+  }
+  .check > [data-slot="checkbox"] {
+    margin-top: var(--space-2xs);
+  }
+  .check > label {
+    line-height: inherit;
   }
   /* A setting that belongs to the checkbox above it. */
   .nested-check {
-    margin-left: 24px;
+    margin-left: var(--space-xl);
   }
+  /* Labels can wrap; the inputs below them stay on one line. */
   .row {
     display: flex;
-    gap: 10px;
+    align-items: flex-end;
+    gap: var(--space-md);
   }
   .row > .field {
     flex: 1;
@@ -33,50 +71,51 @@
   }
   .mono {
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: var(--font-size-label);
     line-height: 1.45;
   }
   .hint {
     color: var(--muted-text);
-    font-size: 12px;
+    font-size: var(--font-size-label);
     margin: 0;
     line-height: 1.45;
     font-weight: 400;
   }
   .section-title {
-    font-size: 11px;
+    font-size: var(--font-size-small);
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--muted-text);
     font-weight: 600;
-    margin-top: 8px;
   }
   .collapsible-trigger {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-sm);
     width: 100%;
     text-align: left;
     cursor: pointer;
   }
+  .collapsible-trigger:hover {
+    color: var(--text);
+  }
   .collapsible-content {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 8px;
+    margin-top: var(--space-md);
+  }
+  /* A folding part among the settings looks like the checkboxes around it. */
+  .fold-setting > .collapsible-trigger {
+    line-height: 20px;
   }
 
   /* Panel contents */
   .inspector,
   .run-panel {
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    padding: var(--space-lg);
+    padding-right: var(--space-beside-scrollbar);
   }
   .inspector-head {
     display: flex;
-    gap: 10px;
+    gap: var(--space-md);
     align-items: center;
   }
   .inspector-kind {
@@ -85,12 +124,14 @@
   .inspector-output {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    --stack: var(--space-sm);
+    gap: var(--stack);
   }
   .result {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    --stack: var(--space-sm);
+    gap: var(--stack);
   }
   .result-head {
     display: flex;
@@ -101,15 +142,15 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    font-size: 12px;
+    font-size: var(--font-size-label);
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: var(--space-2xs);
   }
   .log span {
     color: var(--muted-text);
     font-variant-numeric: tabular-nums;
-    margin-right: 6px;
+    margin-right: var(--space-xs);
   }
   .log .error {
     color: #fca5a5;
@@ -118,64 +159,49 @@
     color: #86efac;
   }
   /* Tool calls in the log and in a node's last run open to their arguments and result. */
-  .agent-limits summary,
   .log-details summary,
   .tool-calls summary {
     cursor: pointer;
   }
   .log-details pre,
   .tool-calls pre {
-    margin: 4px 0 6px;
-    padding: 6px 8px;
+    margin: var(--space-xs) 0 var(--space-xs);
+    padding: var(--space-xs) var(--space-sm);
     border-radius: 6px;
     background: var(--surface-2);
     color: var(--text);
-    font-size: 11.5px;
+    font-size: var(--font-size-small);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     max-height: 240px;
     overflow-y: auto;
   }
   .tool-calls {
-    margin: 4px 0 0;
-    padding-left: 18px;
-    font-size: 12.5px;
+    margin: var(--space-xs) 0 0;
+    padding-left: var(--space-lg);
+    font-size: var(--font-size-label);
   }
 
-  /* Presets */
+  /* Folding groups of cards: the kinds of nodes, and the categories of presets */
+  .card-groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+  }
+  .card-count {
+    margin-left: auto;
+    font-weight: 400;
+  }
   .presets {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-  }
-  .preset-category {
-    font-size: 11.5px;
-    color: var(--muted-text);
-    margin: 2px 0 4px;
-    padding: 2px 0;
-  }
-  .preset-category:hover {
-    color: var(--text);
-  }
-  .preset-count {
-    margin-left: auto;
-    font-size: 11px;
-  }
-  .preset-category-items {
-    margin-top: 4px;
-  }
-  .preset {
-    display: block;
-    width: 100%;
-    text-align: left;
-    padding: 8px 10px;
-    margin-bottom: 4px;
+    gap: var(--space-sm);
+    padding-top: var(--space-sm);
   }
   .preset small {
     display: block;
     color: var(--muted-text);
-    font-size: 11.5px;
-    margin-top: 2px;
+    font-size: var(--font-size-small);
     line-height: 1.35;
   }
 
@@ -186,11 +212,11 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    font-size: 12.5px;
+    gap: var(--space-xs);
+    font-size: var(--font-size-label);
   }
   .issues li {
-    padding: 6px 8px;
+    padding: var(--space-xs) var(--space-sm);
     border-radius: 6px;
     border-left: 3px solid;
     background: var(--bg);
@@ -210,7 +236,7 @@
     border-radius: 50%;
     display: grid;
     place-items: center;
-    font-size: 11px;
+    font-size: var(--font-size-small);
     font-weight: 800;
     color: #111;
   }
@@ -225,18 +251,13 @@
     color: var(--muted-text);
   }
   .usage {
-    font-size: 12px;
+    font-size: var(--font-size-label);
     color: var(--muted-text);
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 7px;
-    padding: 8px 10px;
+    padding: var(--space-sm) var(--space-sm);
     line-height: 1.5;
-  }
-  .webhook {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
   }
   .runs {
     list-style: none;
@@ -244,15 +265,15 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    font-size: 12.5px;
+    gap: var(--space-2xs);
+    font-size: var(--font-size-label);
   }
   .runs li {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
-    padding: 4px 6px;
+    gap: var(--space-sm);
+    padding: var(--space-xs) var(--space-xs);
     border-radius: 6px;
   }
   .runs li:hover {
@@ -273,16 +294,12 @@
   .run-status.failed {
     color: var(--err);
   }
-  .schedule {
-    display: flex;
-    flex-direction: column;
-  }
   .error-text {
     color: #fca5a5;
   }
   .dirty {
     color: var(--warn);
-    font-size: 12.5px;
+    font-size: var(--font-size-label);
     white-space: nowrap;
   }
 }
@@ -295,10 +312,6 @@
   [data-state="open"] > .chevron {
     rotate: 90deg;
   }
-  .palette-item small,
-  .preset small {
-    white-space: normal;
-  }
 }
 
 /* Approvals waiting for a decision */
@@ -309,46 +322,40 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-md);
   }
   .approvals li {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 10px;
+    --stack: var(--space-sm);
+    gap: var(--stack);
+    padding: var(--space-sm);
     border: 1px solid color-mix(in srgb, #f43f5e 45%, var(--border));
     border-radius: 8px;
     background: color-mix(in srgb, #f43f5e 6%, var(--bg));
   }
 }
 
-/* Palette categories */
 @layer components {
-  .palette-category {
-    font-size: 11.5px;
-    color: var(--muted-text);
-    margin: 6px 0 -2px;
-  }
-
   /* MCP tool node settings */
   .label-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--space-sm);
   }
   .mcp-example {
     margin: 0;
-    padding: 8px;
+    padding: var(--space-sm);
     border-radius: 6px;
     background: var(--surface-2);
-    font-size: 11.5px;
+    font-size: var(--font-size-small);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
   .mcp-params {
     margin: 0;
-    padding-left: 16px;
+    padding-left: var(--space-lg);
   }
 }
 
@@ -361,36 +368,33 @@
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding: 8vh 16px;
+    padding: 8vh var(--space-lg);
     overflow-y: auto;
     background: rgb(0 0 0 / 0.55);
   }
   .dialog {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
     width: min(640px, 100%);
-    padding: 20px;
+    padding: var(--space-xl);
     border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--surface);
   }
   .dialog h2 {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--font-size-heading);
     font-weight: 600;
   }
   .dialog-actions {
     display: flex;
     justify-content: flex-end;
-    gap: 8px;
+    gap: var(--space-sm);
   }
   .generator-list {
     margin: 0;
-    padding-left: 18px;
+    padding-left: var(--space-lg);
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .generator-list .added {
     color: var(--ok);
@@ -407,12 +411,12 @@
 @layer components {
   .generator-stream pre {
     max-height: 240px;
-    margin: 6px 0 0;
-    padding: 8px;
+    margin: var(--space-xs) 0 0;
+    padding: var(--space-sm);
     overflow: auto;
     border-radius: 6px;
     background: var(--surface-2);
-    font-size: 12px;
+    font-size: var(--font-size-label);
     white-space: pre-wrap;
     word-break: break-word;
   }

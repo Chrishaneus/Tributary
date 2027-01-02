@@ -2,7 +2,7 @@
 
 @layer components {
   .app {
-    --sidebar-width: 250px;
+    --sidebar-width: 272px;
     --panel-width: 360px;
     display: grid;
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--panel-width);
@@ -16,8 +16,8 @@
     grid-area: top;
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 0 16px;
+    gap: var(--space-lg);
+    padding: 0 var(--space-lg);
     border-bottom: 1px solid var(--border);
     background: var(--surface);
   }
@@ -25,21 +25,21 @@
     font-weight: 600;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-sm);
     white-space: nowrap;
   }
   .brand-mark {
     color: var(--brand);
-    font-size: 18px;
+    font-size: var(--font-size-heading);
   }
   .wf-name {
     width: 300px;
     font-weight: 500;
-    font-size: 15px;
+    font-size: var(--font-size-normal);
   }
   .status-text {
     color: var(--muted-text);
-    font-size: 13px;
+    font-size: var(--font-size-normal);
     flex: 1;
     min-width: 0;
     white-space: nowrap;
@@ -49,7 +49,7 @@
   .topbar-actions {
     margin-left: auto;
     display: flex;
-    gap: 8px;
+    gap: var(--space-sm);
     align-items: center;
   }
 
@@ -71,15 +71,17 @@
   }
   .sidebar-tab-list {
     flex-shrink: 0;
-    margin: 12px 14px 4px;
+    margin: var(--space-lg) var(--space-lg) 0;
   }
   .sidebar-tab {
     min-height: 0;
     overflow-y: auto;
-    padding: 10px 14px 14px;
+    scrollbar-gutter: stable;
+    padding: var(--space-lg);
+    padding-right: var(--space-beside-scrollbar);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-md);
     font-size: inherit;
   }
   .sidebar-tab[hidden] {
@@ -87,32 +89,37 @@
   }
   .tab-count {
     min-width: 18px;
-    padding: 0 5px;
+    padding: 0 var(--space-xs);
     border-radius: 9px;
     background: var(--surface-2);
     color: var(--muted-text);
-    font-size: 11px;
+    font-size: var(--font-size-small);
     line-height: 18px;
     text-align: center;
   }
+  /* Every card has one line of title and one of description, so they're all as high. */
   .palette {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-sm);
+    padding-top: var(--space-sm);
   }
   .palette-item {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    text-align: left;
-    padding: 8px;
     cursor: grab;
   }
-  .palette-item small {
+  .palette-text {
+    min-width: 0;
+  }
+  .palette-text strong,
+  .palette-text small {
     display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .palette-text small {
     color: var(--muted-text);
-    font-size: 11.5px;
-    margin-top: 1px;
+    font-size: var(--font-size-small);
   }
   .list {
     list-style: none;
@@ -120,13 +127,16 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-2xs);
+  }
+  .list:empty {
+    display: none;
   }
   .list li {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 5px 8px;
+    padding: var(--space-xs) var(--space-sm);
     border-radius: 6px;
   }
   .list li:hover {
@@ -134,18 +144,18 @@
   }
   .draft-badge {
     flex-shrink: 0;
-    padding: 0 6px;
+    padding: 0 var(--space-xs);
     border-radius: 999px;
     background: color-mix(in srgb, var(--warn) 18%, transparent);
     color: var(--warn);
-    font-size: 10.5px;
+    font-size: var(--font-size-small);
     line-height: 16px;
   }
   .draft-time {
     flex-shrink: 0;
     margin-left: auto;
     color: var(--muted-text);
-    font-size: 11px;
+    font-size: var(--font-size-small);
   }
   .list li.active {
     background: var(--surface-2);
@@ -158,6 +168,7 @@
     border-left: 1px solid var(--border);
     background: var(--surface);
     overflow-y: auto;
+    scrollbar-gutter: stable;
   }
 }
 
@@ -179,10 +190,7 @@
     width: 180px;
   }
   .topbar {
-    gap: 10px;
-  }
-  .topbar-actions {
-    gap: 6px;
+    gap: var(--space-md);
   }
 }
 @media (max-width: 800px) {
