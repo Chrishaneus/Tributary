@@ -1,5 +1,6 @@
 // Worktrees for changes: making, catching up and removing them. Each has its own folder and branch, so the files and
 // uncommitted changes in a person's own copy of the repository aren't touched; the repository itself does gain the branch.
+import { inTurn } from "#lib/server/in-turn.ts";
 import { containerHome } from "#lib/server/repositories/container.ts";
 import {
   CLEAN_UP_TIMEOUT_MS,
@@ -33,26 +34,6 @@ import path from "node:path";
 
 /** How long a copy made only for reading is kept, in case the run that made it stopped before removing it. */
 const READING_COPY_MS = 24 * 60 * 60 * 1000;
-
-/** Changes to one repository's branches and worktrees happen one after the other. */
-const queues = new Map<string, Promise<unknown>>();
-
-function inTurn<T>(
-  folder: string,
-  work: () => Promise<T>,
-): Promise<T> {
-  const turn = (queues.get(folder) ?? Promise.resolve()).then(work, work);
-  const settled = turn.catch(() => {});
-
-  queues.set(folder, settled);
-  void settled.then(() => {
-    if (queues.get(folder) === settled) {
-      queues.delete(folder);
-    }
-  });
-
-  return turn;
-}
 
 /** The commit to start from: another worktree's branch, so changes can build on each other, or the remote's newest. */
 async function startingCommit({

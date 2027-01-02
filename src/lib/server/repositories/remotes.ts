@@ -1,5 +1,6 @@
 // Where a repository is: its folder on this machine, its remote, and the branches there.
 import type { RepositorySettings } from "#lib/common/types";
+import { inTurn } from "#lib/server/in-turn.ts";
 import { serverOf } from "#lib/server/nodes/git";
 import { git, gitSucceeds } from "#lib/server/repositories/git.ts";
 import {
@@ -43,14 +44,30 @@ export async function repositoryFolder(
 
   const clone = path.join(repositoriesRoot(), "clones", `${name.toLowerCase()}.git`);
 
-  await mkdir(clone, { recursive: true });
-  await git({
-    args: ["init", "--quiet", "--bare"],
-    cwd: clone,
-    signal,
-  });
+  await inTurn(`making ${clone}`, () => makeClone(clone, signal));
 
   return clone;
+}
+
+/** Makes an empty clone, once: git locks the clone's settings to do so, and a second run would fail on that. */
+async function makeClone(
+  cwd: string,
+  signal: AbortSignal,
+): Promise<void> {
+  await mkdir(cwd, { recursive: true });
+  // This folder itself, not a repository that it's inside of.
+  const isMade = await gitSucceeds({
+    args: ["--git-dir=.", "rev-parse", "--git-dir"],
+    cwd,
+    signal,
+  });
+  if (!isMade) {
+    await git({
+      args: ["init", "--quiet", "--bare"],
+      cwd,
+      signal,
+    });
+  }
 }
 
 /** The address of a folder's "origin", or nothing when it has none. */
