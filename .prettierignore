@@ -1,7 +1,7 @@
 build/
 .svelte-kit/
 node_modules/
-data/
+/data/
 test-results/
 playwright-report/
 coverage/
