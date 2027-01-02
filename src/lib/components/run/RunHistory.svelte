@@ -46,6 +46,15 @@
     return () => (current = false);
   });
 
+  /** A finished run that went on without some of its steps is neither a plain success nor a failure. */
+  function statusOf(run: RunSummary) {
+    if (!run.ok) {
+      return { name: "failed", sign: "✕" };
+    }
+
+    return run.failedSteps ? { name: "partial", sign: "!" } : { name: "ok", sign: "✓" };
+  }
+
   const when = (time: string) => new Date(time).toLocaleString();
   const seconds = (run: RunSummary) =>
     run.finishedAt ? `${((Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000).toFixed(1)} s` : "";
@@ -61,6 +70,7 @@
   {:else}
     <ul class="runs">
       {#each runs as run (run.id)}
+        {const status = $derived(statusOf(run))}
         <li>
           <Button
             variant="ghost"
@@ -69,10 +79,13 @@
             onclick={() => onopen(run.id)}
             oncontextmenu={(event) => onmenu(event, run)}
           >
-            <span class="run-status {run.ok ? 'ok' : 'failed'}">{run.ok ? "✓" : "✕"}</span>
+            <span class="run-status {status.name}">{status.sign}</span>
             {when(run.startedAt)}
           </Button>
           <small>{run.trigger} · {seconds(run)}</small>
+          {#if status.name === "partial"}
+            <small class="run-without">Without: {run.failedSteps?.join(", ")}</small>
+          {/if}
         </li>
       {/each}
     </ul>

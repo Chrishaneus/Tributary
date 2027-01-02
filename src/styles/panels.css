@@ -270,9 +270,10 @@
   }
   .runs li {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: var(--space-sm);
+    gap: 0 var(--space-sm);
     padding: var(--space-xs) var(--space-xs);
     border-radius: 6px;
   }
@@ -283,6 +284,13 @@
     color: var(--muted-text);
     white-space: nowrap;
   }
+  .runs .run-without {
+    flex-basis: 100%;
+    /* In line with the time above: past the button's padding and the status sign. */
+    padding-inline-start: var(--space-xl);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .run-status {
     display: inline-block;
     width: 14px;
@@ -290,6 +298,9 @@
   }
   .run-status.ok {
     color: var(--ok);
+  }
+  .run-status.partial {
+    color: var(--warn);
   }
   .run-status.failed {
     color: var(--err);

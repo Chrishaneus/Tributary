@@ -42,7 +42,8 @@ result: each node passes its output to the next. Claude is the default AI step.
   HTTP or stdio. See [MCP](#mcp).
 - **Run history**: the last 200 runs of each saved workflow (from the editor, webhooks, schedules, messages or MCP;
   `RUNS_KEEP_PER_WORKFLOW` changes how many) are kept in an SQLite database, `data/runs/history.sqlite`.
-  Open one from **History** to see its results, and the path it took, on the canvas. History kept as JSON
+  Open one from **History** to see its results, and the path it took, on the canvas. A run that went on without a
+  failed step has a "!" and the step's name. History kept as JSON
   files by earlier versions is moved into the database the first time it opens, and the old files are
   kept in `data/runs/before-sqlite/`.
 

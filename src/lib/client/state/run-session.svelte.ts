@@ -114,6 +114,9 @@ export class RunSession {
         kind: "info",
       },
       ...(record.error ? [{ time: "", text: `It stopped: ${record.error}`, kind: "error" as const }] : []),
+      ...(record.failedSteps
+        ? [{ time: "", text: `It went on without: ${record.failedSteps.join(", ")}`, kind: "error" as const }]
+        : []),
       ...(missing
         ? [{ time: "", text: `${missing} node(s) from that run no longer exist.`, kind: "info" as const }]
         : []),

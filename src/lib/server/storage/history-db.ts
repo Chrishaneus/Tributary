@@ -34,6 +34,7 @@ const MIGRATIONS = [
    );
    CREATE INDEX runs_by_workflow ON runs (workflow_id, started_at DESC, id DESC);
    CREATE INDEX runs_by_time ON runs (started_at DESC, id DESC);`,
+  "ALTER TABLE runs ADD COLUMN failed_steps TEXT;",
 ];
 
 let opened:
@@ -105,8 +106,8 @@ export function insertRun(
 ): void {
   db.prepare(
     `INSERT ${ignoreExisting ? "OR IGNORE" : "OR REPLACE"} INTO runs
-       (id, workflow_id, workflow_name, trigger, started_at, finished_at, ok, error, input, outputs, nodes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, workflow_id, workflow_name, trigger, started_at, finished_at, ok, error, failed_steps, input, outputs, nodes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     record.id,
     record.workflowId,
@@ -116,6 +117,7 @@ export function insertRun(
     record.finishedAt ?? null,
     okColumn(record.ok),
     record.error ?? null,
+    record.failedSteps?.length ? JSON.stringify(record.failedSteps) : null,
     record.input,
     JSON.stringify(record.outputs),
     JSON.stringify(record.nodes),

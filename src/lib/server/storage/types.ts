@@ -8,6 +8,8 @@ export interface RunSummaryRow {
   finished_at: string | null;
   ok: number | null;
   error: string | null;
+  /** A JSON list, or null when there are none. */
+  failed_steps: string | null;
 }
 
 /** Encrypts text with a key that only this person's system account can use. Both sides of it are plain strings. */

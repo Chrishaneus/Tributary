@@ -9,7 +9,7 @@ import {
   listRuns,
   MAX_RUNS_PER_WORKFLOW,
 } from "#lib/server/storage/runs.ts";
-import { closeHistoryDb, JSON_BACKUP } from "#lib/server/storage/history-db.ts";
+import { closeHistoryDb, historyDb, JSON_BACKUP } from "#lib/server/storage/history-db.ts";
 import { node, makeWorkflow } from "#lib/testing/workflow-builders.ts";
 import { newFolder } from "#lib/testing/test-folder.ts";
 
@@ -201,6 +201,50 @@ describe("run history", () => {
     } finally {
       delete process.env.RUNS_KEEP_PER_WORKFLOW;
     }
+  });
+
+  it("lists the steps a run went on without, also in a history from before they were kept", async () => {
+    const db = historyDb();
+
+    // As the first version left it.
+    db.exec("ALTER TABLE runs DROP COLUMN failed_steps; PRAGMA user_version = 1;");
+    closeHistoryDb();
+
+    const [before] = await listRuns("wf-runs");
+    const recorder = createRunRecorder(
+      {
+        ...workflow,
+        id: "wf-partial",
+      },
+      "in",
+      "editor",
+    );
+
+    expect(before).not.toHaveProperty("failedSteps");
+    recorder.observe({
+      type: "node-error",
+      nodeId: "t",
+      error: "declined",
+      handled: true,
+      wentOn: true,
+    });
+    recorder.observe({
+      type: "node-end",
+      nodeId: "o",
+      output: "[]",
+      meta: { items: 4, failedItems: 1 },
+    });
+    recorder.observe({
+      type: "run-end",
+      ok: true,
+      outputs: {},
+    });
+    await recorder.save();
+
+    const [{ failedSteps }] = await listRuns("wf-partial");
+    const [first, second] = workflow.nodes.map((node) => node.data.label);
+
+    expect(failedSteps).toEqual([first, `${second} (1 of 4 items)`]);
   });
 
   it("keeps the history when the database is opened again", async () => {

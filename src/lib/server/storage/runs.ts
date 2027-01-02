@@ -54,6 +54,16 @@ export function createRunRecorder(
     return toolCalls?.length ? { toolCalls } : {};
   };
 
+  /** Notes that the run went on without a step's result, or `part` of it. */
+  const wentOnWithout = (
+    nodeId: string,
+    part = "",
+  ) => {
+    const name = workflow.nodes.find((node) => node.id === nodeId)?.data.label ?? nodeId;
+
+    record.failedSteps = [...(record.failedSteps ?? []), name + part];
+  };
+
   return {
     record,
     observe(event: RunEvent) {
@@ -76,6 +86,10 @@ export function createRunRecorder(
             meta: event.meta,
             ...(event.branch ? { branch: event.branch } : {}),
           };
+          if (event.meta?.failedItems) {
+            wentOnWithout(event.nodeId, ` (${event.meta.failedItems} of ${event.meta.items} items)`);
+          }
+
           break;
         case "node-skip":
           record.nodes[event.nodeId] = { status: "skipped" };
@@ -89,6 +103,10 @@ export function createRunRecorder(
             ...(event.handled && !event.wentOn ? { branch: ERROR_BRANCH } : {}),
             ...(event.wentOn ? { wentOn: true } : {}),
           };
+          if (event.wentOn) {
+            wentOnWithout(event.nodeId);
+          }
+
           break;
         case "run-end":
           record.ok = event.ok;
@@ -131,9 +149,10 @@ const toSummary = (row: RunSummaryRow): RunSummary => ({
   ...(row.finished_at !== null ? { finishedAt: row.finished_at } : {}),
   ...(row.ok !== null ? { ok: row.ok === 1 } : {}),
   ...(row.error !== null ? { error: row.error } : {}),
+  ...(row.failed_steps !== null ? { failedSteps: JSON.parse(row.failed_steps) as string[] } : {}),
 });
 
-const SUMMARY_COLUMNS = "id, workflow_id, workflow_name, trigger, started_at, finished_at, ok, error";
+const SUMMARY_COLUMNS = "id, workflow_id, workflow_name, trigger, started_at, finished_at, ok, error, failed_steps";
 
 /** The workflow's runs, newest first, without node details. */
 export async function listRuns(workflowId: string): Promise<RunSummary[]> {

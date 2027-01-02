@@ -685,6 +685,12 @@ test("sends a failure down the error branch and finishes the run", async ({ page
     buffer: Buffer.from(JSON.stringify(workflow)),
   });
   await expect(page.locator(".wf-name")).toHaveValue("Error branch test");
+  await page
+    .getByRole("button", {
+      name: "Save",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".wf-handle-label")).toHaveText(["ok", "error"]);
 
   await page
@@ -721,6 +727,27 @@ test("sends a failure down the error branch and finishes the run", async ({ page
   await expect(page.locator(".log li").last()).toHaveText(/Run complete, without: Fails/);
   await expect(page.locator(".result")).toContainText('"Fails" failed: ');
   await expect(page.locator(".result strong")).toHaveText(["Done"]);
+
+  // History marks the run, apart from the one before, which ran as planned.
+  await page
+    .getByRole("button", {
+      name: "History",
+      exact: true,
+    })
+    .click();
+  const runs = page.locator(".runs li");
+
+  await expect(runs).toHaveCount(2);
+  await expect(runs.first().locator(".run-status")).toHaveText("!");
+  await expect(runs.first()).toContainText("Without: Fails");
+  await expect(runs.last().locator(".run-status")).toHaveText("✓");
+  await runs.first().locator(".run-link").click();
+  await expect(page.locator(".log")).toContainText("It went on without: Fails");
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await showTab(page, "Workflows");
+  await page.locator(".list li .delete-saved").click();
+  await expect(page.locator(".list li")).toHaveCount(0);
 });
 
 test("preset categories collapse, stay collapsed after a reload, and open while searching", async ({ page }) => {

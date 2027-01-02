@@ -120,6 +120,8 @@ export interface RunRecord {
   input: string;
   ok?: boolean;
   error?: string;
+  /** The steps the run went on without, by name: failed ones, and those some of whose items failed. */
+  failedSteps?: string[];
   outputs: Record<string, string>;
   nodes: Record<string, NodeRecord>;
 }
