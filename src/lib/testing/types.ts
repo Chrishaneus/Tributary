@@ -10,3 +10,20 @@ export interface SentCall {
   files?: Record<string, File>;
   bytes?: Uint8Array;
 }
+
+/** A stand-in for GitHub's API, and what was posted to it. */
+export interface GithubStandIn {
+  url: string;
+  posted: {
+    path: string;
+    body: Record<string, unknown>;
+  }[];
+  close: () => void;
+}
+
+/** A finished run of a preset: each node's output, what its approvals asked, and why it failed, if it did. */
+export interface PresetRun {
+  outputs: Record<string, string>;
+  asked: string[];
+  error?: string;
+}

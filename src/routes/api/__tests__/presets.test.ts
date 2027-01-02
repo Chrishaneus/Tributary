@@ -7,6 +7,8 @@ import type { Preset, RunEvent, Workflow } from "#lib/common/types";
 import { decide } from "#lib/server/engine/approvals.ts";
 import { runCode } from "#lib/server/nodes/logic/code.ts";
 import { PRESETS } from "#lib/server/presets";
+import { writeRepositories } from "#lib/server/repositories/store.ts";
+import { newGithubRepository, repositorySettings } from "#lib/testing/repositories.ts";
 import * as run from "../run/+server";
 
 // Claude is mocked: it quotes the start of its prompt, or returns sample JSON matching the schema
@@ -54,6 +56,8 @@ const GITHUB: Record<string, unknown> = {
   "POST /repos/acme/shop/issues/42/comments": { html_url: "https://github.com/acme/shop/pull/42#issuecomment-1" },
   "GET /repos/acme/shop/issues": ISSUES,
   "GET /repos/acme/empty/issues": [],
+  "GET /repos/acme/shop/issues/7": { ...ISSUES[0], body: "It crashes." },
+  "GET /repos/acme/shop/issues/7/comments": [],
 };
 
 /** The preset's inputs here, for those without a sample input that works offline. */
@@ -61,6 +65,8 @@ const INPUTS: Record<string, () => string> = {
   "preset-web-summary": () => pageUrl,
   "preset-pull-request-review": () => "https://github.com/acme/shop/pull/42/files",
   "preset-issue-triage": () => "acme/shop",
+  // The mocked plan has no changes, so this stops after planning; ticket-to-prs.test.ts goes further.
+  "preset-ticket-to-prs": () => "https://github.com/acme/shop/issues/7\nshop",
 };
 
 let server: Server;
@@ -98,7 +104,10 @@ beforeAll(async () => {
   pageUrl = `${baseUrl}/rivers`;
 });
 
-beforeEach(() => {
+beforeEach(async () => {
+  await writeRepositories({
+    repositories: [repositorySettings({ folder: newGithubRepository("acme/shop").folder })],
+  });
   comments.length = 0;
   slackMessages.length = 0;
 });

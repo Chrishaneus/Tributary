@@ -6,6 +6,7 @@ import { productDescriptions } from "#lib/server/presets/product-descriptions.ts
 import { pullRequestReview } from "#lib/server/presets/pull-request-review.ts";
 import { summarize } from "#lib/server/presets/summarize.ts";
 import { supportTriage } from "#lib/server/presets/support-triage.ts";
+import { ticketToPrs } from "#lib/server/presets/ticket-to-prs.ts";
 import { translate } from "#lib/server/presets/translate.ts";
 import { webDigest } from "#lib/server/presets/web-digest.ts";
 
@@ -19,5 +20,6 @@ export const PRESETS: Preset[] = [
   codeReview,
   pullRequestReview,
   issueTriage,
+  ticketToPrs,
   translate,
 ];

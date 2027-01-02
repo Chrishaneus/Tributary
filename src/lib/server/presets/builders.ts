@@ -25,6 +25,27 @@ export function node<K extends NodeKind>({
   };
 }
 
+const ROW_HEIGHT = 130; // vertical spacing between rows
+
+/** A preset node at a column and row, for large presets that run over several lines. */
+// eslint-disable-next-line max-params -- One line per node keeps a preset of many nodes readable.
+export function gridNode<K extends NodeKind>(
+  id: string,
+  kind: K,
+  [column, row]: [number, number],
+  label: string,
+  config: Partial<NodeConfigMap[K]> = {},
+): WorkflowNode {
+  return node({
+    id,
+    kind,
+    x: column * COLUMN_WIDTH,
+    y: row * ROW_HEIGHT,
+    label,
+    config,
+  });
+}
+
 export function edge(
   source: string,
   target: string,

@@ -138,6 +138,7 @@ server needs one.
 - **Create a pull request** (a merge request on GitLab) opens one from a branch that already exists. Leave
   **Merge into** empty for the default branch. Its output has the new request's `number` and `url`, for
   later nodes such as a Slack message.
+- **Get an issue** reads its text, labels and up to 100 comments.
 - **Update a pull request** changes the title, description, target branch, or closes or reopens it.
   Fields left empty stay as they are.
 - **Comment on a pull request** posts to its conversation. On GitLab this is a merge request's own
@@ -159,16 +160,17 @@ server. It needs `git`, which the Docker image doesn't have. Add repositories un
 a folder you already have or an address to clone (or both), and the commands that set it up and test it. **Check** tries
 the address and suggests commands from the repository's files. They are kept in `data/repositories.json`.
 
+- **List the repositories** gives the ones that are set up, for a model or a later step to choose from.
 - **Prepare a branch** makes a new branch in a folder of its own (a git worktree), from the newest commit of the
   default branch or of **Start from**, and runs the setup commands. Your own folder's files, branch and uncommitted
-  changes stay as they are. Its output has the `workspace`, which the other actions take.
+  changes stay as they are. Without a branch name it makes a copy to read, which can't be committed. Its output has the `workspace`, which the other actions take.
 - **Run its tests** runs the test commands and reports whether they `passed`, with their output. Failing tests
   don't fail the node, so a later step can decide. Files the tests leave behind are put back.
 - **Show its changes**, **Commit its changes** and **Push its branch** do what they say. Pushing never forces, never
   goes to the default branch, and never overwrites a branch someone else made. Open the pull request with a Git node.
 - **Remove its worktree** deletes the folder, and the branch too when everything on it was pushed.
-- **To let an Agent change the code**, give the worktree to its **Work in a repository** setting. It can then list, search, read,
-  change and delete files there, run the tests if you allow it, and commit when it's done.
+- **To let an Agent change the code**, give the worktree to its **Work in a repository** setting. It can then list, search and read
+  files there, change them and run the tests if you allow it, and commit when it's done.
 - **With several repositories**, run the nodes once per item: each item goes on with what the node found added to it, such as
   `workspace`, `tests` or `commit`. These nodes take one item at a time, in the list's order, so a branch can start
   from an earlier one.
@@ -343,9 +345,9 @@ and the run goes on. Text fields accept placeholders:
   shows an error until the placeholder matches again; the settings list the selected node's inputs.
 - `{{node.<id>}}`: the output of a specific earlier node. A node's id is shown in its settings panel.
 
-Claude, Agent, HTTP, Template and Local repository nodes can **run once per item** of a JSON list, such as the output of
+Claude, Agent, HTTP, Git, Template and Local repository nodes can **run once per item** of a JSON list, such as the output of
 a Split node. Inside such a node, `{{item}}` is the current item, `{{item.title}}` one of its fields and `{{index}}`
-its position. Up to three items run at a time, and the node outputs a JSON list of the results. Agent and Local repository
+its position. Up to three items run at a time, and the node outputs a JSON list of the results. Agent, Git and Local repository
 nodes run one item at a time, and output the items with their results added as fields.
 
 An **If** node sends its input to either the `true` or the `false` handle. It can test the text
@@ -684,17 +686,18 @@ seconds (5 by default) to finish first.
 
 ## Presets
 
-| Preset                 | What it does                                                                                          |
-| ---------------------- | ----------------------------------------------------------------------------------------------------- |
-| Summarize text         | Text → summary with key points and action items                                                       |
-| Blog post pipeline     | Topic → outline → draft → social posts                                                                |
-| Product descriptions   | One product per line → a description for each, written in parallel                                    |
-| Support ticket triage  | Classifies a ticket, then drafts a reply or an escalation note                                        |
-| Web page digest        | Fetches a URL and extracts the main points                                                            |
-| Code review            | Reviews a snippet for bugs, then suggests fixed code                                                  |
-| Pull request review    | Checks a GitHub pull request for bugs, security and compatibility, then posts a comment once approved |
-| Issue triage           | Rates open GitHub issues, suggests labels and likely duplicates, then posts a digest to Slack         |
-| Translate and localize | Translates text, then checks the translation in a second pass                                         |
+| Preset                  | What it does                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------- |
+| Summarize text          | Text → summary with key points and action items                                                         |
+| Blog post pipeline      | Topic → outline → draft → social posts                                                                  |
+| Product descriptions    | One product per line → a description for each, written in parallel                                      |
+| Support ticket triage   | Classifies a ticket, then drafts a reply or an escalation note                                          |
+| Web page digest         | Fetches a URL and extracts the main points                                                              |
+| Code review             | Reviews a snippet for bugs, then suggests fixed code                                                    |
+| Pull request review     | Checks a GitHub pull request for bugs, security and compatibility, then posts a comment once approved   |
+| Issue triage            | Rates open GitHub issues, suggests labels and likely duplicates, then posts a digest to Slack           |
+| Ticket to pull requests | Reads a GitHub issue, plans, makes and tests the changes on this machine, and opens draft pull requests |
+| Translate and localize  | Translates text, then checks the translation in a second pass                                           |
 
 **Pull request review** takes a pull request's address. Public repositories can be read without a token; posting the
 comment needs `SECRET_GITHUB_TOKEN`. It sees the diff, not the rest of the repository.
@@ -703,6 +706,21 @@ comment needs `SECRET_GITHUB_TOKEN`. It sees the diff, not the rest of the repos
 open entries, which on GitHub include pull requests (left out of the digest), and rates issues by title and labels, not
 their text. It only suggests labels. To get it every week, put the repository in the trigger's sample input, save, and add
 a [schedule](#schedules).
+
+**Ticket to pull requests** takes an issue's address. Before the first run, add the repositories it may work on under
+**Settings → Repositories**, with their test commands, and set `SECRET_GITHUB_TOKEN`. It uses your own copy of a repository when
+the settings have its folder, and otherwise clones it. To choose the repositories yourself, add their names or folders
+below the address, one per line.
+
+- It stops with questions when the ticket doesn't say what should change.
+- The plan is one change unless there's a reason to split it: code in several repositories, backwards compatibility,
+  database steps, deploy order, refactoring, generated files, risk, owners or size. Changes that build on each other get
+  stacked branches, and steps that must wait for a release are listed for later.
+- You approve the plan before anything is changed, and the diffs, with reviews and test results, before anything is pushed.
+  Failed and missing tests come first, and failures that were there before are marked.
+- It opens draft pull requests and comments on the ticket with the order to merge them. It never merges.
+- The tests run code that the Agent wrote before you've seen it. Only use tickets from people you trust (see
+  [Security notes](#security-notes)).
 
 For GitLab, change the provider and token secret in these presets' Git nodes.
 
