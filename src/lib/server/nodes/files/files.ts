@@ -10,22 +10,22 @@ import { dataPath } from "#lib/server/storage/data-path.ts";
 export const filesRoot = () => dataPath("FILES_DIR", "data/files");
 
 /**
- * Resolves a path inside the files folder, refusing anything that would leave it: absolute paths, "..",
- * and symbolic links that point elsewhere.
+ * Resolves a path inside a folder, refusing anything that would leave it: absolute paths, "..", and symbolic
+ * links that point elsewhere. `what` names the folder in messages.
  */
-export async function resolveInside(relative: string): Promise<string> {
+export async function resolveWithin(
+  root: string,
+  relative: string,
+  what: string,
+): Promise<string> {
   const cleaned = relative.trim().replace(/\\/g, "/");
   if (path.isAbsolute(cleaned) || /^[a-z]:/i.test(cleaned)) {
-    throw new Error("Use a path inside the files folder, not an absolute path.");
+    throw new Error(`Use a path inside ${what}, not an absolute path.`);
   }
 
   if (cleaned.split("/").includes("..")) {
     throw new Error('Paths may not contain "..".');
   }
-
-  const root = filesRoot();
-
-  await mkdir(root, { recursive: true });
 
   const realRoot = await realpath(root);
   const target = path.resolve(realRoot, cleaned || ".");
@@ -43,10 +43,19 @@ export async function resolveInside(relative: string): Promise<string> {
 
   const real = await realpath(existing);
   if (real !== realRoot && !real.startsWith(realRoot + path.sep)) {
-    throw new Error("That path leads outside the files folder.");
+    throw new Error(`That path leads outside ${what}.`);
   }
 
   return target;
+}
+
+/** Resolves a path inside the files folder. */
+export async function resolveInside(relative: string): Promise<string> {
+  const root = filesRoot();
+
+  await mkdir(root, { recursive: true });
+
+  return resolveWithin(root, relative, "the files folder");
 }
 
 const label = (target: string) => path.relative(filesRoot(), target) || ".";

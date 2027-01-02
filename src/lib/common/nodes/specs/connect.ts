@@ -6,6 +6,7 @@ import type {
   GitConfig,
   HttpConfig,
   McpConfig,
+  RepositoryConfig,
   RssConfig,
   Report,
 } from "#lib/common/types";
@@ -308,7 +309,27 @@ function checkFile(
   checkFolderPath(config.path, at);
 }
 
-export const connectSpecs: SpecsOf<"http" | "git" | "browser" | "rss" | "database" | "file" | "mcp"> = {
+function checkRepository(
+  config: RepositoryConfig,
+  at: Report,
+): void {
+  if (config.action === "prepare") {
+    required(config.repository, "Enter the repository, as it's named under Settings › Repositories.", at);
+    required(config.branch, "Enter a name for the new branch.", at);
+    return;
+  }
+
+  required(
+    config.workspace,
+    "Enter the output of the node that prepared the repository, such as {{node.prepare}}.",
+    at,
+  );
+  if (config.action === "commit") {
+    required(config.message, "Enter the commit message.", at);
+  }
+}
+
+export const connectSpecs: SpecsOf<"http" | "git" | "repository" | "browser" | "rss" | "database" | "file" | "mcp"> = {
   http: {
     canRetry: true,
     canRunPerItem: true,
@@ -347,6 +368,12 @@ export const connectSpecs: SpecsOf<"http" | "git" | "browser" | "rss" | "databas
       mergeMethod: ["merge", "squash", "rebase"],
     },
     check: checkGit,
+  },
+  repository: {
+    canRunPerItem: true,
+    templated: ["repository", "branch", "base", "workspace", "message"],
+    choices: { action: ["prepare", "test", "diff", "commit", "push", "remove"] },
+    check: checkRepository,
   },
   browser: {
     canRetry: true,

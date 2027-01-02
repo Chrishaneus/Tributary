@@ -12,6 +12,7 @@
   import ConditionSettings from "#lib/components/inspector/settings/ConditionSettings.svelte";
   import FilterSettings from "#lib/components/inspector/settings/FilterSettings.svelte";
   import GitSettings from "#lib/components/inspector/settings/GitSettings.svelte";
+  import RepositorySettings from "#lib/components/inspector/settings/RepositorySettings.svelte";
   import HttpSettings from "#lib/components/inspector/settings/HttpSettings.svelte";
   import JsonSettings from "#lib/components/inspector/settings/JsonSettings.svelte";
   import MergeSettings from "#lib/components/inspector/settings/MergeSettings.svelte";
@@ -86,6 +87,9 @@
     set: (patch: Partial<NodeConfigMap[K]>) => void;
   };
 
+  /** Kinds whose "once per item" result is added to the item. */
+  const ADDS_TO_ITEMS = new Set<NodeKind>(["agent", "repository"]);
+
   /** The settings fields of each node kind. */
   const SETTINGS: { [K in NodeKind]: Component<SettingsProps<K>> } = {
     trigger: TriggerSettings,
@@ -98,6 +102,7 @@
     discord: DiscordSettings,
     slack: SlackSettings,
     git: GitSettings,
+    repository: RepositorySettings,
     rss: RssSettings,
     mcp: McpSettings,
     browser: BrowserSettings,
@@ -195,7 +200,7 @@
   <Settings {nodeId} config={data.config} {set} />
 
   {#if canRunPerItem(data)}
-    <PerItemSetting {nodeId} forEach={data.config.forEach ?? false} {set} />
+    <PerItemSetting addsToItems={ADDS_TO_ITEMS.has(data.kind)} {nodeId} forEach={data.config.forEach ?? false} {set} />
   {/if}
 
   {#if canRetry(data)}

@@ -76,7 +76,7 @@ function checkItemPlaceholders(
 ): void {
   // {{item}} only means something when the node runs once per list item.
   const perItem = canRunPerItem(data) && data.config.forEach;
-  const usesItem = texts.some((text) => /\{\{\s*(item|index)\s*\}\}/.test(text));
+  const usesItem = texts.some((text) => /\{\{\s*(item(\.[\w.-]+)?|index)\s*\}\}/.test(text));
   if (perItem && !usesItem) {
     at("warning", "Runs once per item but never uses {{item}}, so every item gets the same request.");
   }

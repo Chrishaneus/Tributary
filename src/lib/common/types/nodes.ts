@@ -108,6 +108,23 @@ export interface GitConfig {
   tokenSecret: string;
 }
 
+/** Works on a repository on this machine: in a worktree of its own, with the commands from the settings. */
+export interface RepositoryConfig {
+  action: "prepare" | "test" | "diff" | "commit" | "push" | "remove";
+  /** prepare: its name under Settings › Repositories, its address, or owner/name. */
+  repository: string;
+  /** prepare: the new branch for the change. */
+  branch: string;
+  /** prepare: the branch to start from, which may be another worktree's; empty for the default branch. */
+  base: string;
+  /** All others: the worktree, as the output of the node that prepared it. */
+  workspace: string;
+  /** commit: the message. */
+  message: string;
+  /** Run once per item of a JSON list input, one at a time. */
+  forEach: boolean;
+}
+
 export interface BrowserConfig {
   url: string;
   /** text: rendered page text; html: the page's HTML; selector: text of matching elements; links: the page's links. */
@@ -579,6 +596,14 @@ export interface AgentConfig {
   /** Anthropic-hosted tools. */
   webSearch: boolean;
   webFetch: boolean;
+  /** A worktree to work in, as the output of the Local repository node that prepared it; empty for none. */
+  workspace: string;
+  /** Whether it may run the repository's test commands, on the code as it changed it. */
+  runTests: boolean;
+  /** Commits its changes with this message when it's done; empty leaves them uncommitted. */
+  commitMessage: string;
+  /** Run once per item of a JSON list input, one at a time. */
+  forEach: boolean;
 }
 
 /** Claude sorts the input into one of the listed categories, and the run takes that category's branch. */
@@ -716,6 +741,7 @@ export interface NodeConfigMap {
   discord: DiscordConfig;
   slack: SlackConfig;
   git: GitConfig;
+  repository: RepositoryConfig;
   rss: RssConfig;
   mcp: McpConfig;
   browser: BrowserConfig;

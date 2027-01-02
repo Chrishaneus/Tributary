@@ -7,6 +7,8 @@ export interface ToolContext {
   policy: NetworkPolicy;
   config: AgentConfig;
   chromiumPath?: string;
+  /** One line for the run log, from a tool that takes a while. */
+  onProgress?: (line: string) => void;
   /**
    * Waits for a person to approve or reject a step (as an Ask a person node does). Without it, steps
    * that need approval fail.

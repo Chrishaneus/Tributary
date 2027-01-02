@@ -148,6 +148,36 @@
     token. Phorge works too.
   </p>
 {/if}
+<TextField
+  id={inputId("workspace")}
+  label="Work in a repository (optional)"
+  class="mono"
+  placeholder={"{{node.prepare}}"}
+  value={agent.workspace}
+  onchange={(value) => set({ workspace: value })}
+/>
+<p class="hint">
+  The output of a Local repository node that prepared one. The agent can then list, search, read, change and delete
+  files in that worktree, and nothing outside it.
+</p>
+{#if agent.workspace.trim()}
+  <CheckField
+    id={inputId("run-tests")}
+    label="Run the repository's tests"
+    checked={agent.runTests}
+    onchange={(value) => set({ runTests: value })}
+  />
+  <p class="hint">
+    Tests run code the agent has just written, with your permissions on this machine. Switch this off when the task
+    comes from people you don't trust.
+  </p>
+  <TextField
+    id={inputId("commit-message")}
+    label="Commit its changes with this message (optional)"
+    value={agent.commitMessage}
+    onchange={(value) => set({ commitMessage: value })}
+  />
+{/if}
 <!-- Hidden when the model can't use them, unless one is still on (so it can be switched off). -->
 {#if (info?.webTools !== false && features?.webSearch !== false) || agent.webSearch}
   <CheckField

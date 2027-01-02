@@ -2,10 +2,13 @@ import { executeWithRetries } from "#lib/server/engine/retries.ts";
 import type { RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
 import { totalEstimate } from "#lib/common/models/pricing.ts";
 import { canRunPerItem } from "#lib/common/nodes/specs";
-import type { WorkflowNode } from "#lib/common/types";
+import type { NodeKind, WorkflowNode } from "#lib/common/types";
 
 /** How many list items a "once per item" node processes at the same time. */
 export const ITEM_CONCURRENCY = 3;
+
+/** Kinds that take the items one at a time, in order: a change can build on the one before it. */
+const IN_ORDER = new Set<NodeKind>(["agent", "repository"]);
 
 /** Whether a node is set to run once per item of a JSON list input. */
 export const runsPerItem = ({ data }: WorkflowNode): boolean => canRunPerItem(data) && Boolean(data.config.forEach);
@@ -62,7 +65,7 @@ export async function executeForEach({
           variables,
         });
 
-        results[index] = parseIfJson(node, result.output);
+        results[index] = result.itemFields ? withFields(item, result.itemFields) : parseIfJson(node, result.output);
         metas.push(result.meta);
       } catch (error) {
         failed.abort();
@@ -78,7 +81,9 @@ export async function executeForEach({
     }
   };
 
-  await Promise.all(Array.from({ length: Math.min(ITEM_CONCURRENCY, items.length) }, worker));
+  const workers = IN_ORDER.has(node.data.kind) ? 1 : ITEM_CONCURRENCY;
+
+  await Promise.all(Array.from({ length: Math.min(workers, items.length) }, worker));
 
   const sum = (key: string) =>
     metas.reduce((total, meta) => total + (typeof meta?.[key] === "number" ? (meta[key] as number) : 0), 0);
@@ -102,6 +107,15 @@ export async function executeForEach({
         : {}),
     },
   };
+}
+
+/** An item with what a node found out about it. One that isn't an object is kept as "item". */
+function withFields(
+  item: unknown,
+  fields: Record<string, unknown>,
+): Record<string, unknown> {
+  const isObject = typeof item === "object" && item !== null && !Array.isArray(item);
+  return { ...(isObject ? item : { item }), ...fields };
 }
 
 /** Claude JSON replies go into the result list as objects, not as quoted strings. */

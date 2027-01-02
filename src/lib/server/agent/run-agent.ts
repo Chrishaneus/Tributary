@@ -24,7 +24,17 @@ function describeCall(
   name: string,
   input: Record<string, unknown>,
 ): string {
-  const detail = [input.method, input.url, input.action, input.repo, input.path, input.number, input.selector]
+  const detail = [
+    input.method,
+    input.url,
+    input.action,
+    input.repo,
+    input.path,
+    input.number,
+    input.selector,
+    input.folder,
+    input.text,
+  ]
     .filter((text) => typeof text === "string" && text)
     .join(" ");
   return `${name}${detail ? ` ${detail}` : ""}`.slice(0, 160);
@@ -82,15 +92,27 @@ export async function runAgent({
   return runClaudeAgent(run, provider);
 }
 
-function runMockAgent({
+async function runMockAgent({
   config,
   task,
   tools,
+  toolContext,
   callbacks,
-}: AgentRun): TextResult {
+}: AgentRun): Promise<TextResult> {
   const names = [...tools.map((tool) => tool.definition.name), ...(config.webSearch ? ["web_search"] : [])];
 
   callbacks.onProgress(`mock agent: would use ${names.join(", ") || "no tools"}`);
+  // With a repository it changes something, so the steps after it have a change to work on.
+  await tools
+    .find((tool) => tool.definition.name === "write_file")
+    ?.run(
+      {
+        path: "mock-agent.txt",
+        content: `${task.slice(0, 200)}\n`,
+      },
+      toolContext,
+    );
+
   const text = `[mock agent ${config.model}] ${task.slice(0, 200)}`;
 
   callbacks.onText(text);

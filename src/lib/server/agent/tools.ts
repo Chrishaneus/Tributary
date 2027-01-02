@@ -2,6 +2,9 @@ import type { ToolContext, AgentTool, GitReadProvider } from "#lib/server/agent/
 import type Anthropic from "@anthropic-ai/sdk";
 import type { AgentConfig } from "#lib/common/types";
 import { runBrowser } from "#lib/server/nodes/web/browser.ts";
+import { checkFields } from "#lib/server/agent/check-fields.ts";
+import { repositoryTools } from "#lib/server/agent/repository-tools.ts";
+import { findWorkspace } from "#lib/server/repositories/workspaces.ts";
 import { mcpAgentTools } from "#lib/server/agent/mcp-tools.ts";
 import { runGit } from "#lib/server/nodes/git";
 import { readTextUpTo } from "#lib/server/http/http-reply.ts";
@@ -18,50 +21,6 @@ export const clip = (text: string) =>
   text.length > MAX_RESULT_CHARACTERS
     ? `${text.slice(0, MAX_RESULT_CHARACTERS)}\n… (cut at ${MAX_RESULT_CHARACTERS} of ${text.length} characters)`
     : text;
-
-/** Checks that `input` is an object whose fields have the expected types; optional fields may be missing. */
-function checkFields(
-  input: unknown,
-  fields: Record<
-    string,
-    {
-      type: "string" | "object";
-      required?: boolean;
-      oneOf?: readonly string[];
-    }
-  >,
-) {
-  if (
-    typeof input !== "object" ||
-    input === null ||
-    Array.isArray(input)
-  ) {
-    return { ok: false as const, error: "The input must be a JSON object." };
-  }
-
-  const value = input as Record<string, unknown>;
-  for (const [name, rule] of Object.entries(fields)) {
-    const entry = value[name];
-    if (entry === undefined || entry === null) {
-      if (rule.required) {
-        return { ok: false as const, error: `"${name}" is required.` };
-      }
-
-      continue;
-    }
-
-    const actual = Array.isArray(entry) ? "array" : typeof entry;
-    if (actual !== rule.type) {
-      return { ok: false as const, error: `"${name}" must be a ${rule.type}.` };
-    }
-
-    if (rule.oneOf && !rule.oneOf.includes(entry as string)) {
-      return { ok: false as const, error: `"${name}" must be one of: ${rule.oneOf.join(", ")}.` };
-    }
-  }
-
-  return { ok: true as const, value };
-}
 
 const METHODS = ["GET", "POST", "PUT", "DELETE"] as const;
 
@@ -263,6 +222,12 @@ export async function toolsFor(
     ...(config.httpTool ? [httpRequest] : []),
     ...(config.pageTool ? [readPage] : []),
     ...(config.gitTool ? [gitRead(config)] : []),
+    ...(config.workspace.trim()
+      ? repositoryTools(await findWorkspace(config.workspace), {
+          clip,
+          canTest: config.runTests,
+        })
+      : []),
     ...(config.mcpServers.length ? await mcpAgentTools(config.mcpServers, policy, clip) : []),
   ];
 }

@@ -3,14 +3,39 @@ import type { MessageSource } from "#lib/common/types";
 import { fillSecrets } from "#lib/server/security";
 
 const PLACEHOLDER =
-  /\{\{\s*(input|item|index|node\.([\w-]+)|inputs\.([^{}]+?)|message\.(?:chat|id|from)|secret\.[A-Za-z0-9_]+)\s*\}\}/g;
+  /\{\{\s*(input|item\.[\w.-]+|item|index|node\.([\w-]+)|inputs\.([^{}]+?)|message\.(?:chat|id|from)|secret\.[A-Za-z0-9_]+)\s*\}\}/g;
 
 /** The key under which a connected input's output is kept in a node's outputs map. */
 export const inputKey = (name: string) => `inputs:${name.trim().toLowerCase()}`;
 
+/** A field of an item that's a JSON object, by its path with dots: text as it is, anything else as JSON. */
+function fieldOf(
+  item: string,
+  field: string,
+): string {
+  let value: unknown;
+  try {
+    value = JSON.parse(item);
+  } catch {
+    return "";
+  }
+
+  for (const name of field.split(".")) {
+    const isOwn = typeof value === "object" && value !== null && Object.hasOwn(value, name);
+
+    value = isOwn ? (value as Record<string, unknown>)[name] : undefined;
+  }
+
+  if (value === undefined || value === null) {
+    return "";
+  }
+
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
 /**
  * Replaces `{{input}}`, `{{node.<id>}}`, `{{inputs.<name>}}` (a connected input, by its node's name or
- * id; see withNamedInputs), `{{message.chat}}` and the like (see withMessage), and (in "once per item" mode) `{{item}}` and `{{index}}`.
+ * id; see withNamedInputs), `{{message.chat}}` and the like (see withMessage), and (in "once per item" mode) `{{item}}`, `{{item.field}}` and `{{index}}`.
  * Unknown node ids become empty strings; `{{item}}` outside that mode is left as written, and so is
  * `{{secret.NAME}}` (see renderTemplateWithSecrets).
  */
@@ -87,6 +112,10 @@ function render({
 
     if (inputName !== undefined) {
       return outputs.get(inputKey(inputName)) ?? "";
+    }
+
+    if (key.startsWith("item.")) {
+      return variables ? fieldOf(variables.item, key.slice("item.".length)) : match;
     }
 
     if (key === "item" || key === "index") {

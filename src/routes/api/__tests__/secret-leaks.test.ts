@@ -15,6 +15,8 @@ import * as mcpTools from "../mcp/[server]/tools/+server";
 import * as run from "../run/+server";
 import * as testMessage from "../test-message/+server";
 import * as testProvider from "../providers/test/+server";
+import { writeRepositories } from "#lib/server/repositories/store.ts";
+import { repositorySettings } from "#lib/testing/repositories.ts";
 import { writeProviders } from "#lib/server/providers/store.ts";
 import { getRun, listRuns } from "#lib/server/storage/runs.ts";
 import { testFolder } from "#lib/testing/test-folder.ts";
@@ -75,7 +77,11 @@ async function quoteBack(
       }),
     );
   } else {
-    response.writeHead(request.url!.startsWith("/mcp") ? 500 : 401, { "content-type": "text/plain" });
+    response.writeHead(request.url!.startsWith("/mcp") ? 500 : 401, {
+      "content-type": "text/plain",
+      // Git sends its token only to a server that asks for a sign-in.
+      "www-authenticate": "Basic",
+    });
     response.end(`Refused: ${quoted}`);
   }
 }
@@ -168,6 +174,7 @@ beforeAll(async () => {
     SECRET_LEAK_DISCORD: `https://127.0.0.1:${port(echo)}/discord/${secret("discord")}`,
     SECRET_LEAK_TEAMS: `https://127.0.0.1:${port(echo)}/teams/${secret("teams")}`,
     SECRET_LEAK_MCP: secret("mcp"),
+    SECRET_LEAK_REPOSITORY: secret("repository"),
     SECRET_LEAK_WHATSAPP: secret("whatsapp"),
     SECRET_LEAK_VIBER: secret("viber"),
     SECRET_LEAK_OPENAI: secret("openai"),
@@ -195,6 +202,15 @@ beforeAll(async () => {
 
   // Providers whose keys are secrets, at the quoting server.
   process.env.PROVIDERS_CONFIG = path.join(testFolder, "providers.json");
+  await writeRepositories({
+    repositories: [
+      repositorySettings({
+        name: "leaky",
+        remote: `${echoUrl}/acme/leaky.git`,
+        tokenSecret: "LEAK_REPOSITORY",
+      }),
+    ],
+  });
   await writeProviders({
     default: "",
     providers: [
@@ -305,6 +321,13 @@ const CASES: {
     kind: "database",
     config: { engine: "postgres", connectionSecret: "LEAK_DB", query: "SELECT 1" },
     quoted: "LEAK_DB",
+  },
+  // The repository is set up in repositories.json, which names the secret; git sends it to the remote.
+  {
+    name: "Local repository",
+    kind: "repository",
+    config: { action: "prepare", repository: "leaky", branch: "x" },
+    quoted: "LEAK_REPOSITORY",
   },
   { name: "Slack", kind: "slack", config: { webhookSecret: "LEAK_SLACK" }, quoted: null },
   { name: "Discord", kind: "discord", config: { webhookSecret: "LEAK_DISCORD" }, quoted: null },
@@ -466,7 +489,7 @@ describe("secrets never leave a run", () => {
     // "[the signature]".)
     if (quoted) {
       const label = () => {
-        if (kind === "git") {
+        if (kind === "git" || kind === "repository") {
           return "[the token]";
         }
 

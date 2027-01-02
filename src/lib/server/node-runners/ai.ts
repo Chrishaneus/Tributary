@@ -11,6 +11,8 @@ import { networkPolicy } from "#lib/server/security";
 import { nodeModel } from "#lib/server/claude/node-model.ts";
 import { runAgent } from "#lib/server/agent";
 import { runClaude } from "#lib/server/claude/client.ts";
+import type { Workspace } from "#lib/server/repositories/types.ts";
+import { catchUp, commitWorkspace, diffOf, findWorkspace } from "#lib/server/repositories/workspaces.ts";
 import { runEmbeddings } from "#lib/server/nodes/ai/embeddings.ts";
 
 /** How long an Agent waits for a person to approve one of its MCP tool calls. */
@@ -61,7 +63,20 @@ async function runAgentNode(
   run: NodeRun,
 ): Promise<NodeResult> {
   const { node, context, signal, variables, fill } = run;
-  const settings = await withModel(config, run);
+  const settings = {
+    ...(await withModel(config, run)),
+    workspace: fill(config.workspace),
+    commitMessage: fill(config.commitMessage),
+  };
+  const onProgress = (text: string) =>
+    context.emit({
+      type: "node-progress",
+      nodeId: node.id,
+      text,
+    });
+  const workspace = settings.workspace.trim()
+    ? await catchUp(await findWorkspace(settings.workspace), signal, onProgress)
+    : undefined;
   const result = await runAgent({
     config: settings,
     task: fill(config.task),
@@ -70,6 +85,7 @@ async function runAgentNode(
       signal,
       policy: networkPolicy(),
       chromiumPath: CHROMIUM_PATH,
+      onProgress,
       askApproval: async (message) => {
         const decision = await askPerson(run, message, AGENT_APPROVAL_MINUTES);
 
@@ -90,12 +106,7 @@ async function runAgentNode(
               nodeId: node.id,
               text,
             }),
-      onProgress: (text) =>
-        context.emit({
-          type: "node-progress",
-          nodeId: node.id,
-          text,
-        }),
+      onProgress,
       onToolCall: (call) =>
         context.emit({
           type: "node-tool-call",
@@ -105,7 +116,42 @@ async function runAgentNode(
     },
   });
 
-  return { output: result.text, meta: result.meta };
+  const commit =
+    workspace &&
+    (await commitAgentWork(workspace, settings.commitMessage, {
+      signal,
+      answer: result.text,
+    }));
+
+  return {
+    output: result.text,
+    meta: { ...result.meta, ...(commit ? { commit } : {}) },
+    itemFields: { summary: result.text, ...(commit ? { commit } : {}) },
+  };
+}
+
+/** Commits what an Agent changed, when its node has a message for it. */
+async function commitAgentWork(
+  workspace: Workspace,
+  message: string,
+  {
+    signal,
+    answer,
+  }: {
+    signal: AbortSignal;
+    answer: string;
+  },
+): Promise<string | undefined> {
+  if (!message.trim()) {
+    return undefined;
+  }
+
+  const { files } = await diffOf(workspace, signal);
+  if (!files.length) {
+    throw new Error(`The agent changed no files. It said: ${answer.slice(0, 1000)}`);
+  }
+
+  return commitWorkspace(workspace, message, signal);
 }
 
 async function runClaudeNode(

@@ -60,6 +60,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | **Connect**        |                                                                                                                                        |
 | HTTP request       | Calls a URL; can convert HTML to readable text                                                                                         |
 | Git                | GitHub, GitLab or Phabricator: files, issues, comments; open, update and merge pull requests                                           |
+| Local repository   | Changes code on this machine: prepares a branch in a worktree, tests, shows the diff, commits and pushes                               |
 | Browser            | Opens a page in headless Chromium and reads its text, HTML, matching elements or links                                                 |
 | RSS feed           | Reads the newest items of an RSS or Atom feed as a JSON list                                                                           |
 | MCP tool           | Calls a tool, reads a resource or gets a prompt from an MCP server; arguments can use placeholders                                     |
@@ -152,6 +153,25 @@ server needs one.
   **Create a revision** the output of `git diff` (for example `{{input}}`), a test plan (servers require
   one unless `differential.require-test-plan-field` is off), and optionally the repository's PHID. It can't read files or merge: revisions are landed from a working copy with
   `arc land`.
+
+**Local repository node.** Works on a copy of a repository on this machine, where the Git node only talks to a
+server. It needs `git`, which the Docker image doesn't have. Add repositories under **Settings → Repositories** first: a name,
+a folder you already have or an address to clone (or both), and the commands that set it up and test it. **Check** tries
+the address and suggests commands from the repository's files. They are kept in `data/repositories.json`.
+
+- **Prepare a branch** makes a new branch in a folder of its own (a git worktree), from the newest commit of the
+  default branch or of **Start from**, and runs the setup commands. Your own folder's files, branch and uncommitted
+  changes stay as they are. Its output has the `workspace`, which the other actions take.
+- **Run its tests** runs the test commands and reports whether they `passed`, with their output. Failing tests
+  don't fail the node, so a later step can decide. Files the tests leave behind are put back.
+- **Show its changes**, **Commit its changes** and **Push its branch** do what they say. Pushing never forces, never
+  goes to the default branch, and never overwrites a branch someone else made. Open the pull request with a Git node.
+- **Remove its worktree** deletes the folder, and the branch too when everything on it was pushed.
+- **To let an Agent change the code**, give the worktree to its **Work in a repository** setting. It can then list, search, read,
+  change and delete files there, run the tests if you allow it, and commit when it's done.
+- **With several repositories**, run the nodes once per item: each item goes on with what the node found added to it, such as
+  `workspace`, `tests` or `commit`. These nodes take one item at a time, in the list's order, so a branch can start
+  from an earlier one.
 
 **AWS node.** The keys come from `.env` as secrets: `SECRET_AWS_ACCESS_KEY_ID` and
 `SECRET_AWS_SECRET_ACCESS_KEY` by default, or other names set in the node, plus an optional session token
@@ -323,9 +343,10 @@ and the run goes on. Text fields accept placeholders:
   shows an error until the placeholder matches again; the settings list the selected node's inputs.
 - `{{node.<id>}}`: the output of a specific earlier node. A node's id is shown in its settings panel.
 
-Claude, HTTP and Template nodes can **run once per item** of a JSON list, such as the output of a Split
-node. Inside such a node, `{{item}}` is the current item and `{{index}}` its position. Up to three
-items run at a time, and the node outputs a JSON list of the results.
+Claude, Agent, HTTP, Template and Local repository nodes can **run once per item** of a JSON list, such as the output of
+a Split node. Inside such a node, `{{item}}` is the current item, `{{item.title}}` one of its fields and `{{index}}`
+its position. Up to three items run at a time, and the node outputs a JSON list of the results. Agent and Local repository
+nodes run one item at a time, and output the items with their results added as fields.
 
 An **If** node sends its input to either the `true` or the `false` handle. It can test the text
 (contains, equals, regex) or one field of a JSON input, for example `urgency` from a Claude node with JSON
@@ -701,6 +722,7 @@ src/
       types/                  Node, workflow and run types (import them from "#lib/common/types")
       messaging/              Recipients, message triggers and test messages
       models/                 Which model and effort a node gets, and what runs cost
+      repositories/           Checks of repository settings and their commands
       runs/                   Schedules, what a run records, and why an output was cut
       providers/              The AI providers, their abilities and checks
       validation/             Checks a workflow before it runs (limits, setting and model checks)
@@ -724,7 +746,7 @@ src/
                               in fields/
       run/                    Run panel and history; what starts a workflow (schedule, messages, MCP) in
                               triggers/
-      settings/               The settings page (MCP servers)
+      settings/               The settings page (MCP servers, providers, repositories, accounts)
       controls/               Shared controls: labelled fields, Choice, Section, Dialog
       ui/                     shadcn-svelte components (generated; not linted or reformatted)
     server/                   Server only
@@ -732,6 +754,7 @@ src/
       node-runners/           Calls the code of each node kind with its settings filled in
       nodes/                  The work each node kind does, by topic: ai/, logic/, data/, files/, database/,
                               web/, git/, cloud/, messaging/, social/
+      repositories/           Repositories on this machine: their settings, worktrees, git and test commands
       claude/                 Anthropic SDK client, mock mode, model list, error messages
       mcp/                    MCP servers file (and the settings page's changes to it), MCP client
                               connections, and /mcp's request handling
@@ -793,7 +816,7 @@ Everything a Browser node's page loads follows the same rules as HTTP nodes, red
 Hostnames are checked by the address they resolve to, and the request goes to that same address, so a name can't
 pass the check and then point somewhere else (DNS rebinding). The mail and Postgres servers that
 Email and Database nodes connect to are checked the same way. Keep API keys in `.env`, which is git-ignored, as are
-`data/mcp.json` and `data/mcp-oauth.json`.
+`data/mcp.json`, `data/mcp-oauth.json` and `data/repositories.json`.
 
 MCP servers in `mcp.json` with a `command` run as programs on the server's machine, with the server's
 permissions, so only add ones you trust. Without `APP_PASSWORD`, the settings page only changes servers
@@ -808,6 +831,14 @@ allow; tick **Ask a person before each call** for servers whose tools shouldn't 
 server's tools return is passed to Claude as data. `/mcp` is off until `MCP_TOKEN` is set, only offers
 workflows that are switched on, and refuses cross-site requests from browsers. Over stdio, the app's
 server listens on a random loopback port, with a token and a password made up for that run.
+
+Setup and test commands of repositories also run as programs with the server's permissions, on code that an Agent may
+have just written: reading the diff afterwards doesn't undo what the tests already did. Use repositories you trust, and
+tasks (such as tickets) from people you trust; otherwise switch off the Agent's **Run the repository's tests** and leave testing
+to the repository's CI. Commands only come from `repositories.json`, never from a workflow, and the settings page follows
+the same rule as for MCP servers. They run without a shell, and don't get the app's secrets or API keys, but can read what you can
+read on this machine. Git runs without the repository's hooks, commits aren't signed, and a token is only sent to the
+repository's own server.
 
 Unsaved drafts are kept in the browser's `localStorage`, in plain text, with the same content a saved
 workflow has (but not its webhook token). Values passed as `{{secret.NAME}}` stay placeholders there, but a

@@ -49,7 +49,8 @@ function checkAgent(
     !config.gitTool &&
     !config.webSearch &&
     !config.webFetch &&
-    !config.mcpServers.length
+    !config.mcpServers.length &&
+    !config.workspace.trim()
   ) {
     at("warning", "No tools are switched on, so a Claude node would do the same.");
   }
@@ -60,6 +61,10 @@ function checkAgent(
     }
 
     required(config.phabricatorTokenSecret, "Phabricator needs a token secret (a Conduit API token).", at);
+  }
+
+  if (config.commitMessage.trim() && !config.workspace.trim()) {
+    at("error", "A commit message needs a repository: enter the output of the node that prepared it.");
   }
 
   for (const secret of [config.gitTokenSecret, config.phabricatorTokenSecret]) {
@@ -117,7 +122,8 @@ export const aiSpecs: SpecsOf<"claude" | "agent" | "classify" | "embeddings"> = 
   },
   agent: {
     hasModel: true,
-    templated: ["task", "system", "model"],
+    canRunPerItem: true,
+    templated: ["task", "system", "model", "workspace", "commitMessage"],
     choices: { effort: ["low", "medium", "high", "xhigh", "max"] },
     check: checkAgent,
   },

@@ -6,6 +6,7 @@ import type {
   GitConfig,
   HttpConfig,
   McpConfig,
+  RepositoryConfig,
   RssConfig,
 } from "#lib/common/types";
 import type { NodeResult } from "#lib/server/engine/types.ts";
@@ -18,6 +19,7 @@ import { runBrowser } from "#lib/server/nodes/web/browser.ts";
 import { runFile } from "#lib/server/nodes/files/files.ts";
 import { runGit } from "#lib/server/nodes/git";
 import { runHttp } from "#lib/server/nodes/web/http.ts";
+import { runRepository } from "#lib/server/nodes/repository.ts";
 import { runMcpTool } from "#lib/server/nodes/mcp.ts";
 
 async function runHttpNode(
@@ -155,9 +157,36 @@ async function runFileNode(
   return { output: result.text, meta: result.meta };
 }
 
-export const connectRunners: RunnersOf<"http" | "git" | "browser" | "rss" | "database" | "file" | "mcp"> = {
+async function runRepositoryNode(
+  config: RepositoryConfig,
+  run: NodeRun,
+): Promise<NodeResult> {
+  const { node, context, signal, fill } = run;
+  const settings = {
+    ...config,
+    repository: fill(config.repository),
+    branch: fill(config.branch),
+    base: fill(config.base),
+    workspace: fill(config.workspace),
+    message: fill(config.message),
+  };
+  const result = await runRepository(settings, signal, (text) =>
+    context.emit({
+      type: "node-progress",
+      nodeId: node.id,
+      text,
+    }),
+  );
+
+  return { output: result.text, meta: result.meta, itemFields: result.itemFields };
+}
+
+export const connectRunners: RunnersOf<
+  "http" | "git" | "repository" | "browser" | "rss" | "database" | "file" | "mcp"
+> = {
   http: runHttpNode,
   git: runGitNode,
+  repository: runRepositoryNode,
   browser: runBrowserNode,
   rss: runRssNode,
   database: runDatabaseNode,

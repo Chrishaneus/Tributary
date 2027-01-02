@@ -1,4 +1,7 @@
-import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { MCP_FILE, PASSWORD_PORT } from "../../playwright.config";
 
@@ -359,4 +362,45 @@ test.describe("providers", () => {
     await section.getByRole("button", { name: "Remove OpenAI" }).click();
     await expect(section.locator(".provider-list > li")).toHaveCount(2);
   });
+});
+
+test("a repository can be added with the commands found in it, used by a node, and removed", async ({ page }) => {
+  const folder = await mkdtemp(path.join(tmpdir(), "tributary-repository-"));
+  const git = (...args: string[]) => execFileSync("git", ["-C", folder, ...args], { stdio: "ignore" });
+
+  await writeFile(path.join(folder, "package.json"), JSON.stringify({ scripts: { test: "node --test" } }));
+  await writeFile(path.join(folder, "package-lock.json"), "{}");
+  git("init", "--initial-branch=main");
+  git("add", ".");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--no-gpg-sign", "-m", "First");
+  git("remote", "add", "origin", folder);
+
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Add a repository" }).click();
+  const form = page.getByRole("form", { name: "Repository settings" });
+
+  await expect(form.getByRole("button", { name: "Save" })).toBeDisabled();
+  await form.getByLabel("Name", { exact: true }).fill("shop");
+  await form.getByLabel("Folder on this machine (optional)").fill(folder);
+  await form.getByRole("button", { name: "Check" }).click();
+  await expect(form.getByRole("status")).toHaveText("The remote answers. Its default branch is main.");
+  await form.getByRole("button", { name: "Use these commands" }).click();
+  await expect(form.getByLabel("Setup commands, one per line (optional)")).toHaveValue("npm ci");
+  await form.getByLabel("Test commands, one per line").fill("npm test | tee log");
+  await expect(form.getByText(/shell syntax/)).toBeVisible();
+  await form.getByLabel("Test commands, one per line").fill("npm test");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.locator(".repositories > li")).toContainText("Tests: npm test");
+
+  // A node offers it by name.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Local repository" }).click();
+  await expect(page.getByText("Set up: shop.")).toBeVisible();
+
+  await page.goto("/settings");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Remove shop" }).click();
+  await expect(page.locator(".repositories > li")).toHaveCount(0);
+  await rm(folder, { recursive: true });
 });
