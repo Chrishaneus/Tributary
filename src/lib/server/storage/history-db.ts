@@ -41,6 +41,8 @@ const MIGRATIONS = [
    CREATE INDEX runs_by_workflow ON runs (workflow_id, started_at DESC, id DESC);
    CREATE INDEX runs_by_time ON runs (started_at DESC, id DESC);`,
   "ALTER TABLE runs ADD COLUMN failed_steps TEXT;",
+  // The process a run is under way in, until it ends.
+  "ALTER TABLE runs ADD COLUMN process_id INTEGER;",
 ];
 
 let opened:
@@ -104,16 +106,27 @@ function okColumn(ok: boolean | undefined): number | null {
   return ok ? 1 : 0;
 }
 
+export const failedStepsColumn = ({ failedSteps }: RunRecord) =>
+  failedSteps?.length ? JSON.stringify(failedSteps) : null;
+
 /** Adds a run, or replaces the one with its id. */
 export function insertRun(
   db: DatabaseSync,
   record: RunRecord,
-  ignoreExisting = false,
+  {
+    ignoreExisting = false,
+    processId,
+  }: {
+    ignoreExisting?: boolean;
+    /** The process the run is under way in; left out for a run that ended. */
+    processId?: number;
+  } = {},
 ): void {
   db.prepare(
     `INSERT ${ignoreExisting ? "OR IGNORE" : "OR REPLACE"} INTO runs
-       (id, workflow_id, workflow_name, trigger, started_at, finished_at, ok, error, failed_steps, input, outputs, nodes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, workflow_id, workflow_name, trigger, started_at, finished_at, ok, error, failed_steps, input, outputs, nodes,
+        process_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     record.id,
     record.workflowId,
@@ -123,10 +136,11 @@ export function insertRun(
     record.finishedAt ?? null,
     okColumn(record.ok),
     record.error ?? null,
-    record.failedSteps?.length ? JSON.stringify(record.failedSteps) : null,
+    failedStepsColumn(record),
     record.input,
     JSON.stringify(record.outputs),
     JSON.stringify(record.nodes),
+    processId ?? null,
   );
 }
 
@@ -173,7 +187,7 @@ function importJsonHistory(
               outputs: record.outputs ?? {},
               nodes: record.nodes ?? {},
             },
-            true,
+            { ignoreExisting: true },
           );
 
           imported++;

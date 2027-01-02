@@ -8,10 +8,27 @@ import {
   SESSION_COOKIE,
 } from "#lib/server/security";
 import { closeOnShutdown } from "#lib/server/shutdown.ts";
+import { markInterruptedRuns } from "#lib/server/storage/interrupted-runs.ts";
 import { building } from "$app/env";
 import { APP_PASSWORD, NO_SCHEDULES } from "$app/env/private";
 import { json, redirect } from "@sveltejs/kit";
 import type { Handle, ServerInit } from "@sveltejs/kit/hooks";
+
+/** Marks the runs a crash cut off, once for each process: reloading the development server doesn't end its runs. */
+function noteInterruptedRuns() {
+  const started = globalThis as { __interruptedRunsNoted?: boolean };
+  if (started.__interruptedRunsNoted) {
+    return;
+  }
+
+  started.__interruptedRunsNoted = true;
+
+  try {
+    markInterruptedRuns();
+  } catch (error) {
+    console.error("Couldn't check the run history for runs that were cut off:", error);
+  }
+}
 
 /**
  * When the server starts: loads .env into the environment first (in `npm run dev` nothing else does, and
@@ -26,6 +43,7 @@ export const init: ServerInit = async () => {
   }
 
   closeOnShutdown();
+  noteInterruptedRuns();
   if (!NO_SCHEDULES) {
     await startScheduler();
     await startMessageTriggers();

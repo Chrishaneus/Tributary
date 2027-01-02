@@ -21,19 +21,33 @@ export async function runsSettled(): Promise<void> {
   await Promise.allSettled(underWay);
 }
 
+const isSaved = async (workflowId: string) => Boolean(await getWorkflow(workflowId).catch(() => null));
+
+/** Adds a run that's about to start to its workflow's history. A failure is logged, not thrown, as in keepRun. */
+export async function startRecord(recorder: ReturnType<typeof createRunRecorder>): Promise<void> {
+  const { workflowId, workflowName } = recorder.record;
+  if (!(await isSaved(workflowId))) {
+    return;
+  }
+
+  try {
+    recorder.start();
+  } catch (error) {
+    console.error(`Couldn't add the run of "${workflowName}" to history:`, error);
+  }
+}
+
 /**
  * Adds a finished run to its workflow's history. A failure is logged, not thrown: the run itself has
  * happened, and its results still matter. A workflow deleted while it ran gets no history.
  */
 export async function keepRun(recorder: ReturnType<typeof createRunRecorder>): Promise<void> {
   const { workflowId, workflowName } = recorder.record;
-  if (!(await getWorkflow(workflowId).catch(() => null))) {
-    return;
+  try {
+    await ((await isSaved(workflowId)) ? recorder.save() : recorder.forget());
+  } catch (error) {
+    console.error(`Couldn't save the run of "${workflowName}" to history:`, error);
   }
-
-  await recorder
-    .save()
-    .catch((error) => console.error(`Couldn't save the run of "${workflowName}" to history:`, error));
 }
 
 /** Runs a saved workflow to its end without streaming, and adds the run to its history. */
@@ -49,6 +63,9 @@ async function runThenKeep({
   signal,
 }: RecordedRun): Promise<RunSummary> {
   const recorder = createRunRecorder(workflow, input, trigger);
+
+  await startRecord(recorder);
+
   const summary = await runToCompletion({
     workflow,
     input,

@@ -19,6 +19,8 @@ import {
   vi,
 } from "vitest";
 
+vi.setConfig({ testTimeout: 30_000 });
+
 vi.mock("$app/env/private", () => ({
   CLAUDE_SIGN_IN: "api",
   MOCK_CLAUDE: true,

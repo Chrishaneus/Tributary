@@ -1,5 +1,9 @@
 import type { RunEvent } from "#lib/common/types";
-import { keepRun, trackRun } from "#lib/server/engine/run-and-record.ts";
+import {
+  keepRun,
+  startRecord,
+  trackRun,
+} from "#lib/server/engine/run-and-record.ts";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { safeMessage } from "#lib/server/http/error-response.ts";
 import { readJson, workflowOr400 } from "#lib/server/http/request-body.ts";
@@ -44,6 +48,10 @@ export const POST: RequestHandler = async ({ request }) => {
         stream.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
       }
     };
+
+    if (recorder) {
+      await startRecord(recorder);
+    }
 
     emit({
       type: "run-start",

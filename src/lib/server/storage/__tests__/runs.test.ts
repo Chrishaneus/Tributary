@@ -3,6 +3,7 @@ import {
   historyDb,
   JSON_BACKUP,
 } from "#lib/server/storage/history-db.ts";
+import { markInterruptedRuns } from "#lib/server/storage/interrupted-runs.ts";
 import {
   createRunRecorder,
   deleteRuns,
@@ -236,7 +237,9 @@ describe("run history", () => {
     const db = historyDb();
 
     // As the first version left it.
-    db.exec("ALTER TABLE runs DROP COLUMN failed_steps; PRAGMA user_version = 1;");
+    db.exec(
+      "ALTER TABLE runs DROP COLUMN failed_steps; ALTER TABLE runs DROP COLUMN process_id; PRAGMA user_version = 1;",
+    );
     closeHistoryDb();
 
     const [before] = await listRuns("wf-runs");
@@ -289,6 +292,77 @@ describe("run history", () => {
     await expect(listRuns("../etc")).rejects.toThrow(/Invalid/);
     await deleteRuns("wf-runs");
     expect(await listRuns("wf-runs")).toEqual([]);
+  });
+});
+
+describe("runs cut off by a crash", () => {
+  /** A run whose first step ended and whose second was running, in the given process. */
+  function unfinished(processId: number) {
+    const recorder = createRunRecorder(
+      {
+        ...workflow,
+        id: "wf-cut",
+      },
+      "in",
+      "schedule",
+    );
+
+    recorder.start();
+    recorder.observe({
+      type: "node-start",
+      nodeId: "o",
+    });
+    recorder.observe({
+      type: "node-end",
+      nodeId: "t",
+      output: "posted",
+    });
+    historyDb().prepare("UPDATE runs SET process_id = ? WHERE id = ?").run(processId, recorder.record.id);
+
+    return recorder;
+  }
+
+  it("are in the history while they run, and marked as cut off when the app starts again", async () => {
+    const { record } = unfinished(process.pid);
+
+    expect((await listRuns("wf-cut"))[0]).not.toHaveProperty("ok");
+    markInterruptedRuns();
+
+    expect(await getRun("wf-cut", record.id)).toMatchObject({
+      ok: false,
+      error: "The app stopped during this run.",
+      nodes: {
+        t: { status: "success", output: "posted" },
+        o: { status: "error", error: "The app stopped during this run." },
+      },
+    });
+  });
+
+  it("leaves a run of another process that's still there, and keeps its end", async () => {
+    const recorder = unfinished(process.ppid);
+
+    markInterruptedRuns();
+    expect((await getRun("wf-cut", recorder.record.id))?.ok).toBeUndefined();
+
+    recorder.observe({
+      type: "run-end",
+      ok: true,
+      outputs: {},
+    });
+    await recorder.save();
+    expect((await getRun("wf-cut", recorder.record.id))?.ok).toBe(true);
+  });
+
+  it("doesn't bring back a run whose history was deleted", async () => {
+    const recorder = unfinished(process.pid);
+
+    await deleteRuns("wf-cut");
+    recorder.observe({
+      type: "node-end",
+      nodeId: "o",
+      output: "late",
+    });
+    expect(await listRuns("wf-cut")).toEqual([]);
   });
 });
 

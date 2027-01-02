@@ -48,6 +48,10 @@
 
   /** A finished run that went on without some of its steps is neither a plain success nor a failure. */
   function statusOf(run: RunSummary) {
+    if (run.ok === undefined) {
+      return { name: "running", sign: "…" };
+    }
+
     if (!run.ok) {
       return { name: "failed", sign: "✕" };
     }
@@ -79,7 +83,9 @@
             onclick={() => onopen(run.id)}
             oncontextmenu={(event) => onmenu(event, run)}
           >
-            <span class="run-status {status.name}">{status.sign}</span>
+            <span class="run-status {status.name}" title={status.name === "running" ? "Still running" : undefined}>
+              {status.sign}
+            </span>
             {when(run.startedAt)}
           </Button>
           <small>{run.trigger} · {seconds(run)}</small>

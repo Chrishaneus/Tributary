@@ -17,3 +17,12 @@ export interface SecretCipher {
   encrypt: (text: string) => string;
   decrypt: (text: string) => string;
 }
+
+/** A run that hasn't ended, as far as the history knows. */
+export interface UnfinishedRunRow {
+  id: string;
+  /** The process it's under way in. */
+  process_id: number | null;
+  started_at: string;
+  nodes: string;
+}

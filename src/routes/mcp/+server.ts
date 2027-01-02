@@ -82,7 +82,7 @@ export const POST: RequestHandler = async ({
           signal,
         }),
       lastRun: async (workflowId) => {
-        const [newest] = await listRuns(workflowId);
+        const newest = (await listRuns(workflowId)).find((run) => run.ok !== undefined);
         return newest ? getRun(workflowId, newest.id) : null;
       },
       // The client's model writes the workflow; the format leaves out this server's secret names.

@@ -6,7 +6,11 @@ import type {
   RunTrigger,
   Workflow,
 } from "#lib/common/types";
-import { historyDb, insertRun } from "#lib/server/storage/history-db.ts";
+import {
+  failedStepsColumn,
+  historyDb,
+  insertRun,
+} from "#lib/server/storage/history-db.ts";
 import type { RunSummaryRow } from "#lib/server/storage/types.ts";
 
 export type { RunRecord, RunSummary, RunTrigger };
@@ -35,8 +39,28 @@ const clip = (text: string) =>
     ? `${text.slice(0, MAX_STORED_OUTPUT_CHARACTERS)}\n… (cut for history)`
     : text;
 
+/** The tool calls a node made so far, kept when the node finishes or fails. */
+function callsOf(
+  { nodes }: RunRecord,
+  nodeId: string,
+) {
+  const toolCalls = nodes[nodeId]?.toolCalls;
+  return toolCalls?.length ? { toolCalls } : {};
+}
+
+const outcomeOf = ({
+  ok,
+  error,
+  outputs,
+}: Extract<RunEvent, { type: "run-end" }>) => ({
+  ok,
+  error,
+  outputs: Object.fromEntries(Object.entries(outputs).map(([key, value]) => [key, clip(value)])),
+  finishedAt: new Date().toISOString(),
+});
+
 /**
- * Builds a run record from the events of a run. Feed it every event, then call save() once the run ends.
+ * Builds a run record from the events of a run. Call start(), feed it every event, then call save() once the run ends.
  */
 export function createRunRecorder(
   workflow: Workflow,
@@ -54,11 +78,7 @@ export function createRunRecorder(
     nodes: {},
   };
 
-  /** The tool calls a node made so far, kept when the node finishes or fails. */
-  const calls = (nodeId: string) => {
-    const toolCalls = record.nodes[nodeId]?.toolCalls;
-    return toolCalls?.length ? { toolCalls } : {};
-  };
+  const calls = (nodeId: string) => callsOf(record, nodeId);
 
   /** Notes that the run went on without a step's result, or `part` of it. */
   const wentOnWithout = (
@@ -72,6 +92,11 @@ export function createRunRecorder(
 
   return {
     record,
+    /** Adds the run to the history as one under way, so a crash or power loss leaves a trace of it. */
+    start() {
+      checkId(workflow.id);
+      insertRun(historyDb(), record, { processId: process.pid });
+    },
     observe(event: RunEvent) {
       switch (event.type) {
         case "node-start":
@@ -115,15 +140,29 @@ export function createRunRecorder(
 
           break;
         case "run-end":
-          record.ok = event.ok;
-          record.error = event.error;
-          record.outputs = Object.fromEntries(Object.entries(event.outputs).map(([key, value]) => [key, clip(value)]));
-          record.finishedAt = new Date().toISOString();
+          Object.assign(record, outcomeOf(event));
           break;
+      }
+
+      if (event.type === "node-end" || event.type === "node-error") {
+        saveProgress(record);
       }
     },
     save: () => saveRun(record),
+    /** Takes out what start() added, for a workflow that was deleted during the run. */
+    forget: () => historyDb().prepare("DELETE FROM runs WHERE id = ?").run(record.id),
   };
+}
+
+/** Notes what a run under way has done so far. Nothing happens when start() didn't add it, or it's been deleted. */
+function saveProgress(record: RunRecord): void {
+  try {
+    historyDb()
+      .prepare("UPDATE runs SET nodes = ?, failed_steps = ? WHERE id = ? AND process_id = ?")
+      .run(JSON.stringify(record.nodes), failedStepsColumn(record), record.id, process.pid);
+  } catch {
+    // The run matters more than its history; saving it at the end says what's wrong.
+  }
 }
 
 /**
@@ -139,8 +178,8 @@ export async function saveRun(record: RunRecord): Promise<void> {
   try {
     insertRun(db, record);
     db.prepare(
-      `DELETE FROM runs WHERE workflow_id = ? AND id NOT IN
-         (SELECT id FROM runs WHERE workflow_id = ? 
+      `DELETE FROM runs WHERE workflow_id = ? AND ok IS NOT NULL AND id NOT IN
+         (SELECT id FROM runs WHERE workflow_id = ? AND ok IS NOT NULL
           ORDER BY COALESCE(finished_at, started_at) DESC, started_at DESC, id DESC LIMIT ?)`,
     ).run(record.workflowId, record.workflowId, keepPerWorkflow());
     db.exec("COMMIT");
