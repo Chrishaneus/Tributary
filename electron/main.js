@@ -49,9 +49,8 @@ const ENV_TEMPLATE = `# Settings for ${APP_NAME}. Restart the app after changing
 # (run \`claude\`, then /login). CLAUDE_SIGN_IN=api or claude-login picks one of them.
 ANTHROPIC_API_KEY=
 
-# Secrets that nodes use, for example:
+# Secrets that nodes use are easier to enter in the app, under Settings › Secrets. They work here too:
 # SECRET_GITHUB_TOKEN=
-# SECRET_SLACK_WEBHOOK=
 `;
 
 /** The port of the last launch, if one was recorded. */

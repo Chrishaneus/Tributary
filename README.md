@@ -77,7 +77,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 | WhatsApp           | Sends text, a file or an approved template from a business number (Cloud API)                                                          |
 | Messenger          | Messages someone who wrote to a Facebook Page, or lists its conversations                                                              |
 | Viber              | Sends a message as a bot to one subscriber, or broadcasts it to up to 300                                                              |
-| Email              | Sends an email, with an attachment if you like, through the SMTP server in `SECRET_SMTP_URL`                                           |
+| Email              | Sends an email, with an attachment if you like, through the SMTP server in the secret `SMTP_URL`                                       |
 | **Social**         |                                                                                                                                        |
 | Facebook           | Posts to a Page (text with a link, photo or video), reads a post's comments, or replies to one                                         |
 | Instagram          | Publishes a photo or a reel on a business or creator account, reads a post's comments, or replies to one                               |
@@ -131,14 +131,12 @@ and sends it (with an **Approval** step between, if you like).
   apps the permission to read them. It may also ask for more than `w_member_social` to comment.
 - **X** reads mentions and replies to posts. **TikTok** nodes only post videos.
 
-**Git node.** Tokens come from `.env` as secrets (`SECRET_GITHUB_TOKEN`, `SECRET_GITLAB_TOKEN`,
-`SECRET_PHABRICATOR_TOKEN`). Reading public repositories works without a token; anything that changes the
+**Git node.** Tokens are [secrets](#secrets): `GITHUB_TOKEN`, `GITLAB_TOKEN` and `PHABRICATOR_TOKEN` by default. Reading public repositories works without a token; anything that changes the
 server needs one.
 
 - **Provider: From the address** works with any of them: enter the address of a repository, issue, pull request or CI run,
   and the node finds the provider, server, number and token. It knows github.com and gitlab.com; list your own servers in
-  `GIT_SERVERS`, separated by `;`, each with its address, its provider, and optionally its token secret (without
-  `SECRET_`) and API address:
+  `GIT_SERVERS`, separated by `;`, each with its address, its provider, and optionally its token secret's name and API address:
 
   ```
   GIT_SERVERS="git.example.com gitlab WORK_GITLAB_TOKEN; phab.example.com phabricator"
@@ -194,8 +192,7 @@ the address and suggests commands from the repository's files. They are kept in 
   `workspace`, `tests` or `commit`. These nodes take one item at a time, in the list's order, so a branch can start
   from an earlier one.
 
-**AWS node.** The keys come from `.env` as secrets: `SECRET_AWS_ACCESS_KEY_ID` and
-`SECRET_AWS_SECRET_ACCESS_KEY` by default, or other names set in the node, plus an optional session token
+**AWS node.** The keys are [secrets](#secrets): `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` by default, or other names set in the node, plus an optional session token
 for temporary credentials. Make a key for the workflow alone, allowed only what it does: for example an
 IAM user whose policy allows `s3:GetObject` on one bucket, or `sqs:SendMessage` on one queue. Every call
 goes through the same network rules as HTTP nodes.
@@ -209,8 +206,7 @@ goes through the same network rules as HTTP nodes.
 - **Endpoint** sends every call to another address instead, such as an S3-compatible service (MinIO,
   Cloudflare R2) or a local test server.
 
-**Google Cloud node.** It signs in as a service account, with the account's JSON key in `.env` as
-`SECRET_GCP_SERVICE_ACCOUNT` (or another name set in the node): the file's text on one line, or the file
+**Google Cloud node.** It signs in as a service account, with the account's JSON key as the [secret](#secrets) `GCP_SERVICE_ACCOUNT` (or another name set in the node): the file's text, or the file
 in base64 (`base64 -w0 key.json`). Make an account for the workflow alone and give it only the roles it
 needs on the resources it uses, such as Storage Object Viewer on one bucket, Pub/Sub Publisher on one
 topic, or Cloud Run Invoker on one service. Every call goes through the same network rules as HTTP nodes.
@@ -223,10 +219,9 @@ topic, or Cloud Run Invoker on one service. Every call goes through the same net
   the key's project; otherwise give `projects/<project>/topics/<name>`.
 - **Endpoint** sends Cloud Storage and Pub/Sub calls to another address, such as an emulator.
 
-**Azure node.** Each service reads its own secret from `.env`:
+**Azure node.** Each service has its own [secret](#secrets):
 
-- **Blob Storage** uses the storage account's connection string (`SECRET_AZURE_STORAGE_CONNECTION_STRING`
-  by default). With an account key, requests are signed with it and the key never leaves the app; a
+- **Blob Storage** uses the storage account's connection string (`AZURE_STORAGE_CONNECTION_STRING` by default). With an account key, requests are signed with it and the key never leaves the app; a
   connection string with a SAS token (`BlobEndpoint=…;SharedAccessSignature=…`) is better, since it can be
   limited to one container, to reading, and to a time. Files can be up to 5 MB, as text or in base64, and **List a
   folder** works like the File node's. A `BlobEndpoint` such as `http://127.0.0.1:10000/devstoreaccount1`
@@ -234,7 +229,7 @@ topic, or Cloud Run Invoker on one service. Every call goes through the same net
 - **Call an Azure Function** sends a GET or POST to the function's URL, with its function key from a
   secret when one is set, and returns the reply.
 - **Service Bus** sends the content to a queue or topic, using the namespace's connection string
-  (`SECRET_AZURE_SERVICEBUS_CONNECTION_STRING`); use a shared access policy that can only send. It passes
+  (`AZURE_SERVICEBUS_CONNECTION_STRING`); use a shared access policy that can only send. It passes
   the input on.
 
 Secret parts of connection strings and keys (an account key, a SAS signature, a private key) are hidden
@@ -262,7 +257,8 @@ cp .env.example .env
 Connect Claude with **one** of these:
 
 - `ant auth login`: browser sign-in to a Claude Console account (no key needed),
-- set `ANTHROPIC_API_KEY` in `.env` (create a key at <https://platform.claude.com>), or
+- enter an API key under **Settings › Providers**, or set `ANTHROPIC_API_KEY` in `.env` (create a key at
+  <https://platform.claude.com>), or
 - sign in to Claude Code on this machine (run `claude`, then `/login`). Without API credentials, Claude
   nodes run through the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk) and that login,
   so they count against your Claude plan instead of an API bill.
@@ -302,6 +298,19 @@ Open <http://localhost:5173>.
 address you open it at, such as `localhost` or `127.0.0.1`. Behind a reverse proxy, set `ORIGIN` to the
 public address (for example `https://workflows.example.com`).
 
+## Secrets
+
+Tokens, keys and passwords are kept apart from workflows, which only hold their names, so a workflow can be exported or
+shared. Enter a value where it's used (a node's settings, a provider, a connected account, a message trigger), or under
+**Settings › Secrets**, which lists them all. It works from the next run on, without a restart.
+
+- A value can be replaced or deleted, but not shown again. In run logs and errors it's replaced by its name.
+- They're kept in `secrets.json` next to the workflows folder (`data/secrets.json`; `SECRETS_FILE` picks another place).
+  Only your user can read the file, but it isn't encrypted, so keep it out of backups that others can open.
+- Secrets in the environment or `.env` work too, with `SECRET_` in front: `SECRET_GITHUB_TOKEN` is the secret
+  `GITHUB_TOKEN`. Where both have a value, the environment's is used, and the settings say so.
+- They can only be changed at a localhost address, or with `APP_PASSWORD` set.
+
 ## Desktop app
 
 The same app runs as an Electron desktop app, with its server inside the app:
@@ -313,7 +322,7 @@ The same app runs as an Electron desktop app, with its server inside the app:
 | `npm run desktop:make`    | Builds installable packages in `out/make`: a zip, a .deb on Linux, and an installer on Windows |
 
 - **Settings:** File → Open Settings File creates and opens a `.env` in the app's user-data folder.
-  Put `ANTHROPIC_API_KEY` and any `SECRET_*` values there, then restart the app. An `ant auth login`
+  It's for settings such as `HTTP_ALLOWED_HOSTS`; restart the app after changing them. Keys and tokens go under **Settings** in the app. An `ant auth login`
   profile works too, and without either the app uses the Claude Code login on the computer.
 - **Data:** workflows, run history and the File node's folder live in the user-data folder (File →
   Open Data Folder), not in the project. The folder is named `Tributary`; a folder from before the
@@ -429,8 +438,7 @@ add others with **Add a provider** and check them with **Test**:
 | OpenAI-compatible API       | Address (such as `http://localhost:11434/v1` for Ollama), optional API key, default model | OpenAI, Ollama, LM Studio, vLLM, OpenRouter. Text, JSON output and the Agent's tools; effort and thinking summaries on OpenAI itself |
 | Google Gemini               | API key (Google AI Studio), default model                                                 | Text, JSON output, the Agent's tools, effort and thinking summaries                                                                  |
 
-Keys stay in `.env`: the settings only name the secret that holds each one (`OPENAI_API_KEY` reads
-`SECRET_OPENAI_API_KEY`). Providers are kept in `data/providers.json` (`PROVIDERS_CONFIG`), never in a
+Keys are [secrets](#secrets): a provider only names the one that holds its key, and has a field for the value. Providers are kept in `data/providers.json` (`PROVIDERS_CONFIG`), never in a
 workflow, and can only be changed at a localhost address or with `APP_PASSWORD` set, since a provider
 decides where prompts and its key are sent. A server you set up there on this machine or network, such as
 Ollama, is allowed even with `HTTP_BLOCK_PRIVATE`.
@@ -523,7 +531,7 @@ runs too.
 
 ### Telegram
 
-Create a bot by messaging `@BotFather` on Telegram and put its token in `.env` as `SECRET_TELEGRAM_BOT_TOKEN`. It works
+Create a bot by messaging `@BotFather` on Telegram and enter its token under the bot token's name in the panel. It works
 on a local machine too: the app asks Telegram for new messages, so it needs no public address.
 
 Messages sent while the server is off are passed over. Workflows can share a bot, but only one running copy of the app
@@ -536,13 +544,12 @@ These send their messages to the app, so it needs a public address that starts w
 isn't self-signed. Set `WEBHOOK_ORIGIN` in `.env` to that address, such as a tunnel's, or leave it out when `ORIGIN` is
 already right. Only `/api/hooks/` has to be reachable there. If the rest of the app is too, set `APP_PASSWORD`.
 
-- **WhatsApp.** Put the access token in `.env` as `SECRET_WHATSAPP_TOKEN` and the Meta app's secret (**App settings ›
-  Basic**) as `SECRET_META_CLIENT_SECRET`, and enter the phone number id in the panel. Save, then copy the callback URL
+- **WhatsApp.** Enter the access token, the Meta app's secret (**App settings › Basic**) and the phone number id in the panel. Save, then copy the callback URL
   and verify token that the panel shows to the app's **WhatsApp › Configuration**, and subscribe to `messages` there.
 - **Messenger.** Connect the Facebook account **with Messenger** (see [Connected accounts](#connected-accounts)), and choose it and the Page. Save,
   then copy the callback URL and verify token to the app's Messenger webhook settings, and subscribe to `messages`.
   The app asks for the Page's messages itself.
-- **Viber.** Put the bot's token in `.env` as `SECRET_VIBER_TOKEN`. On saving, the app points the bot at its own address,
+- **Viber.** Enter the bot's token in the panel. On saving, the app points the bot at its own address,
   so the bot's messages no longer go to another program that had them.
 
 Each message is only taken with the service's signature, made with the Meta app's secret or the bot's token. The
@@ -683,7 +690,7 @@ for Facebook, Instagram and Messenger; X; Reddit; LinkedIn; TikTok; Microsoft En
 
 1. Register an app with the network, and add `<this app's address>/api/accounts/callback` (shown in the
    settings) as its redirect address.
-2. Put the app's ID and secret in `.env` as `SECRET_<NETWORK>_CLIENT_ID` and
+2. Enter the app's ID and secret beside the network, or set them in `.env` as `SECRET_<NETWORK>_CLIENT_ID` and
    `SECRET_<NETWORK>_CLIENT_SECRET` (`META`, `X`, `REDDIT`, `LINKEDIN`, `TIKTOK`, `MICROSOFT`), and
    restart. For Microsoft, also set `MICROSOFT_TENANT` to your directory's id or domain; otherwise any
    work or school account can sign in.
