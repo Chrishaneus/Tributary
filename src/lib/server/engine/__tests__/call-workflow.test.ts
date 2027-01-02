@@ -24,6 +24,40 @@ const caller = (
   );
 
 describe("Call workflow", () => {
+  it("runs the saved workflow once per item of a list", async () => {
+    await saveWorkflow(
+      named(
+        "greet",
+        makeWorkflow(
+          [node("t", "trigger"), node("tpl", "template", { template: "Hi {{input}}" }), node("o", "output")],
+          [edge("t", "tpl"), edge("tpl", "o")],
+        ),
+      ),
+    );
+
+    const recorded = recorder();
+
+    await runWorkflow({
+      workflow: makeWorkflow(
+        [
+          node("t", "trigger"),
+          node("c", "call", {
+            workflowId: "greet",
+            input: "{{item}}",
+            forEach: true,
+          }),
+          node("o", "output"),
+        ],
+        [edge("t", "c"), edge("c", "o")],
+      ),
+      triggerInput: '["Ann", "Bo"]',
+      report: recorded.emit,
+      signal: signal(),
+    });
+
+    expect(JSON.parse(recorded.end().outputs.o)).toEqual(["Hi Ann", "Hi Bo"]);
+  });
+
   it("runs the saved workflow with the input and passes on its output", async () => {
     await saveWorkflow(
       named(

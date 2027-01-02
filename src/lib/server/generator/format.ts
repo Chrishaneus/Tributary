@@ -44,7 +44,7 @@ export const NODE_GUIDE: Record<NodeKind, string> = {
   browser: "Opens url in a headless browser and outputs its text, HTML, the elements matching selector, or its links.",
   code: "Runs JavaScript in a sandbox: `input` is the input as text, `data` the same parsed as JSON (or null); what the code returns is the output.",
   template: "Outputs template with placeholders filled, such as a message built from several nodes' outputs.",
-  call: "Runs another saved workflow (workflowId) with input, and outputs its results.",
+  call: "Runs another saved workflow (workflowId) with input, and outputs its results. In forEach mode, set input to {{item}}.",
   approval:
     "Pauses the run until a person approves or rejects in the app. Branches: handles approved and rejected. message says what to check. Put one before anything that posts, sends, merges or writes, unless told otherwise.",
   switch:

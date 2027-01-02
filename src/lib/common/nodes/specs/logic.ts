@@ -101,6 +101,7 @@ export const logicSpecs: SpecsOf<
     check: checkApproval,
   },
   call: {
+    canRunPerItem: true,
     templated: ["input"],
     check: checkCall,
   },

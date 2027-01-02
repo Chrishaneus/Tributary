@@ -120,7 +120,7 @@ own. The run's history keeps the file's name and size, not the file.
 - **Reddit** doesn't document its picture uploads; they work as in PRAW, the usual Python library for Reddit.
 
 **Answering comments.** Facebook, Instagram and Reddit nodes read a post's comments as a JSON list, and reply to one by its
-id. To answer each, give the list to a **Call workflow** node set to run once per item, whose workflow writes the reply
+id. To answer each, give the list to a **Call workflow** node set to run once per item with the input `{{item}}`, whose workflow writes the reply
 and sends it (with an **Approval** step between, if you like).
 
 - Each comment says how many `replies` it has. **Filter** the list to those with 0 first, or a scheduled workflow answers
@@ -345,7 +345,7 @@ and the run goes on. Text fields accept placeholders:
   shows an error until the placeholder matches again; the settings list the selected node's inputs.
 - `{{node.<id>}}`: the output of a specific earlier node. A node's id is shown in its settings panel.
 
-Claude, Agent, HTTP, Git, Template and Local repository nodes can **run once per item** of a JSON list, such as the output of
+Claude, Agent, HTTP, Git, Template, Call workflow and Local repository nodes can **run once per item** of a JSON list, such as the output of
 a Split node. Inside such a node, `{{item}}` is the current item, `{{item.title}}` one of its fields and `{{index}}`
 its position. Up to three items run at a time, and the node outputs a JSON list of the results. Agent, Git and Local repository
 nodes run one item at a time, and output the items with their results added as fields.

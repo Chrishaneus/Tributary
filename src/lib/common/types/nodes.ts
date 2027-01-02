@@ -732,6 +732,8 @@ export interface CallConfig {
   workflowId: string;
   /** Its run input; placeholders work. */
   input: string;
+  /** Run once per item of a JSON list input. */
+  forEach: boolean;
 }
 
 export interface NodeConfigMap {

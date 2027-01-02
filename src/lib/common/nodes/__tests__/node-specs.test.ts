@@ -11,7 +11,7 @@ describe("node specs", () => {
   it("know which kinds have a model, retries and once per item", () => {
     expect(kindsThat(hasModel)).toEqual(["agent", "classify", "claude"]);
     expect(kindsThat(canRetry)).toEqual(["browser", "claude", "http"]);
-    expect(kindsThat(canRunPerItem)).toEqual(["agent", "claude", "git", "http", "repository", "template"]);
+    expect(kindsThat(canRunPerItem)).toEqual(["agent", "call", "claude", "git", "http", "repository", "template"]);
   });
 
   it.each(kinds)("%s: placeholders are in text settings, and the defaults are allowed choices", (kind) => {

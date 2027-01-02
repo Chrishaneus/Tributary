@@ -211,7 +211,7 @@ export const NODE_DEFAULTS: {
     },
   },
   template: { label: "Template", config: { template: "{{input}}", forEach: false } },
-  call: { label: "Call workflow", config: { workflowId: "", input: "{{input}}" } },
+  call: { label: "Call workflow", config: { workflowId: "", input: "{{input}}", forEach: false } },
   approval: {
     label: "Approval",
     config: { message: "Approve this?\n\n{{input}}", timeoutMinutes: 60 },
