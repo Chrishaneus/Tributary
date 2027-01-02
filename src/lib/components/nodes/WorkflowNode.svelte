@@ -4,7 +4,7 @@
   import { branchesOf, hasErrorBranch } from "#lib/common/nodes";
   import { ERROR_BRANCH, NODE_META } from "#lib/common/constants";
   import { nodeIssues, notesFor, renaming, runState, effectiveModel, providerOf } from "#lib/client/state";
-  import type { FlowNode } from "#lib/client/nodes";
+  import { actionLabel, type FlowNode } from "#lib/client/nodes";
 
   let { id, data, selected }: NodeProps<FlowNode> = $props();
 
@@ -80,7 +80,10 @@
       return `${config.method} ${config.url}${perItem}`;
     }
 
-    return meta.title + perItem;
+    // What it does, or else its type, unless that's already its name.
+    const type = data.label.trim() === meta.title ? meta.description : meta.title;
+
+    return (actionLabel(data) ?? type) + perItem;
   });
 </script>
 

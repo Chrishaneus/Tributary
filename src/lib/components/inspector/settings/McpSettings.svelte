@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import TextField from "#lib/components/controls/TextField.svelte";
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
@@ -26,15 +27,6 @@
   const inputId = (field: string) => fieldId(nodeId, field);
 
   $effect(() => void loadMcpServers());
-
-  const ACTIONS: {
-    value: McpConfig["action"];
-    label: string;
-  }[] = [
-    { value: "tool", label: "Call a tool" },
-    { value: "resource", label: "Read a resource" },
-    { value: "prompt", label: "Get a prompt" },
-  ];
 
   // What the picked server offers for the picked action. Listing connects to the server (and starts a
   // local one), so only once a server is picked.
@@ -180,7 +172,12 @@
     </div>
     <div class="field">
       <Label for={inputId("mcp-action")}>Action</Label>
-      <Choice id={inputId("mcp-action")} value={mcp.action} options={ACTIONS} onchange={(action) => set({ action })} />
+      <Choice
+        id={inputId("mcp-action")}
+        value={mcp.action}
+        options={ACTION_OPTIONS.mcp}
+        onchange={(action) => set({ action })}
+      />
     </div>
   </div>
   {#if mcp.action === "tool"}

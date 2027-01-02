@@ -5,6 +5,7 @@
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/fields/AccountField.svelte";
   import AttachmentField from "#lib/components/inspector/fields/AttachmentField.svelte";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -35,12 +36,7 @@
   <Choice
     id={inputId("reddit-action")}
     value={config.action}
-    options={[
-      { value: "post", label: "Submit a post" },
-      { value: "comment", label: "Comment on a post or comment" },
-      { value: "new", label: "Read a subreddit's new posts" },
-      { value: "comments", label: "Read a post's comments" },
-    ]}
+    options={ACTION_OPTIONS.reddit}
     onchange={(value) => set({ action: value })}
   />
 </div>

@@ -6,6 +6,7 @@
   import Choice from "#lib/components/controls/Choice.svelte";
   import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
   import AttachmentField from "#lib/components/inspector/fields/AttachmentField.svelte";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -30,10 +31,7 @@
   <Choice
     id={inputId("tg-action")}
     value={config.action}
-    options={[
-      { value: "send", label: "Send a message" },
-      { value: "updates", label: "Read recent messages" },
-    ]}
+    options={ACTION_OPTIONS.telegram}
     onchange={(value) => set({ action: value })}
   />
 </div>

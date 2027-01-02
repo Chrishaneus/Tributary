@@ -3,6 +3,7 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import EncodingField from "#lib/components/inspector/fields/EncodingField.svelte";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -27,12 +28,7 @@
   <Choice
     id={inputId("file-action")}
     value={file.action}
-    options={[
-      { value: "read", label: "Read a file" },
-      { value: "write", label: "Write a file (replace it)" },
-      { value: "append", label: "Add to the end of a file" },
-      { value: "list", label: "List a folder" },
-    ]}
+    options={ACTION_OPTIONS.file}
     onchange={(value) => set({ action: value })}
   />
 </div>

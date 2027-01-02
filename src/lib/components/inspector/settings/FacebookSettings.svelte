@@ -5,6 +5,7 @@
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/fields/AccountField.svelte";
   import AttachmentField from "#lib/components/inspector/fields/AttachmentField.svelte";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PageField from "#lib/components/inspector/fields/PageField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
@@ -43,11 +44,7 @@
   <Choice
     id={inputId("fb-action")}
     value={config.action}
-    options={[
-      { value: "post", label: "Post to the Page" },
-      { value: "comments", label: "Read a post's comments" },
-      { value: "reply", label: "Reply to a comment" },
-    ]}
+    options={ACTION_OPTIONS.facebook}
     onchange={(value) => set({ action: value })}
   />
 </div>

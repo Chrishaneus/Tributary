@@ -1,3 +1,4 @@
+export * from "#lib/client/nodes/action-options.ts";
 export * from "#lib/client/nodes/clipboard.ts";
 export * from "#lib/client/nodes/drag.ts";
 export * from "#lib/client/nodes/follow-renames.ts";

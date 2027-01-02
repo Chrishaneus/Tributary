@@ -3,6 +3,7 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import EncodingField from "#lib/components/inspector/fields/EncodingField.svelte";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -35,13 +36,7 @@
   <Choice
     id={inputId("aws-action")}
     value={aws.action}
-    options={[
-      { value: "s3-get", label: "S3: read a file" },
-      { value: "s3-put", label: "S3: write a file (replace it)" },
-      { value: "s3-list", label: "S3: list a folder" },
-      { value: "lambda-invoke", label: "Lambda: call a function" },
-      { value: "sqs-send", label: "SQS: send a message" },
-    ]}
+    options={ACTION_OPTIONS.aws}
     onchange={(value) => set({ action: value })}
   />
 </div>
@@ -128,9 +123,9 @@
 />
 <TextField
   id={inputId("aws-endpoint")}
-  label="Endpoint (optional)"
+  label="Endpoint of another S3 service (optional)"
   class="mono"
-  placeholder="Empty for AWS; or an S3-compatible service"
+  placeholder="https://s3.example.com"
   value={aws.endpoint}
   onchange={(value) => set({ endpoint: value })}
 />

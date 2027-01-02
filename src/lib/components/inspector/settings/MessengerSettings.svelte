@@ -5,6 +5,7 @@
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/fields/AccountField.svelte";
   import AttachmentField from "#lib/components/inspector/fields/AttachmentField.svelte";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PageField from "#lib/components/inspector/fields/PageField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
@@ -43,10 +44,7 @@
   <Choice
     id={inputId("ms-action")}
     value={ms.action}
-    options={[
-      { value: "send", label: "Send a message" },
-      { value: "conversations", label: "List the Page's conversations" },
-    ]}
+    options={ACTION_OPTIONS.messenger}
     onchange={(value) => set({ action: value })}
   />
 </div>

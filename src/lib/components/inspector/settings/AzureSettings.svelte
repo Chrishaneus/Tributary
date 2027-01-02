@@ -3,6 +3,7 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import EncodingField from "#lib/components/inspector/fields/EncodingField.svelte";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -40,13 +41,7 @@
   <Choice
     id={inputId("azure-action")}
     value={azure.action}
-    options={[
-      { value: "blob-get", label: "Blob Storage: read a file" },
-      { value: "blob-put", label: "Blob Storage: write a file (replace it)" },
-      { value: "blob-list", label: "Blob Storage: list a folder" },
-      { value: "function-call", label: "Call an Azure Function" },
-      { value: "servicebus-send", label: "Service Bus: send a message" },
-    ]}
+    options={ACTION_OPTIONS.azure}
     onchange={(value) => set({ action: value })}
   />
 </div>

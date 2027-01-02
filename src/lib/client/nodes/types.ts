@@ -1,4 +1,4 @@
-import type { NodeStatus, WorkflowNodeData } from "#lib/common/types";
+import type { NodeConfigMap, NodeStatus, WorkflowNodeData } from "#lib/common/types";
 import type { Edge, Node } from "@xyflow/svelte";
 
 /** A node as the canvas holds it. */
@@ -42,4 +42,15 @@ export interface RenamableNode {
     label: string;
     config: unknown;
   };
+}
+
+/** The kinds of nodes that do one of several things, chosen with their Action setting. */
+export type ActionKind = {
+  [K in keyof NodeConfigMap]: NodeConfigMap[K] extends { action: string } ? K : never;
+}[keyof NodeConfigMap];
+
+/** A choice of an Action setting. */
+export interface ActionOption<Action extends string> {
+  value: Action;
+  label: string;
 }

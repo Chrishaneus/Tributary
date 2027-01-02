@@ -5,6 +5,7 @@
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/fields/AccountField.svelte";
   import AttachmentField from "#lib/components/inspector/fields/AttachmentField.svelte";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -30,11 +31,7 @@
   <Choice
     id={inputId("x-action")}
     value={x.action}
-    options={[
-      { value: "post", label: "Post" },
-      { value: "reply", label: "Reply to a post" },
-      { value: "mentions", label: "Read recent mentions" },
-    ]}
+    options={ACTION_OPTIONS.x}
     onchange={(value) => set({ action: value })}
   />
 </div>

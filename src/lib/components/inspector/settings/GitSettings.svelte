@@ -7,6 +7,7 @@
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { GitConfig } from "#lib/common/types";
+  import { GIT_REQUEST, gitActions } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
 
   /** Settings fields of Git nodes. */
@@ -39,14 +40,6 @@
     auto: "",
   };
 
-  /** What a pull request is called on each provider. */
-  const REQUEST: Record<Provider, string> = {
-    github: "pull request",
-    gitlab: "merge request",
-    phabricator: "revision",
-    auto: "pull request",
-  };
-
   const REPOSITORY_LABEL: Record<Provider, string> = {
     github: "Repository (owner/name)",
     gitlab: "Project (group/name)",
@@ -56,40 +49,7 @@
 
   const phabricator = $derived(git.provider === "phabricator");
   const byAddress = $derived(git.provider === "auto");
-  const request = $derived(REQUEST[git.provider]);
-
-  const actions = $derived.by(
-    (): {
-      value: Action;
-      label: string;
-    }[] =>
-      phabricator
-        ? [
-            { value: "list-issues", label: "List open tasks" },
-            { value: "get-issue", label: "Get a task" },
-            { value: "get-pr", label: "Get a revision" },
-            { value: "create-issue", label: "Create a task" },
-            { value: "comment", label: "Comment on a task or revision" },
-            { value: "create-pr", label: "Create a revision" },
-            { value: "update-pr", label: "Update a revision" },
-            { value: "list-merged", label: "List landed revisions" },
-          ]
-        : [
-            { value: "get-file", label: "Read a file" },
-            { value: "list-issues", label: "List open issues" },
-            { value: "get-issue", label: "Get an issue" },
-            { value: "get-pr", label: `Get a ${request}` },
-            { value: "create-issue", label: "Create an issue" },
-            { value: "comment", label: "Comment on an issue" },
-            { value: "comment-pr", label: `Comment on a ${request}` },
-            { value: "create-pr", label: `Create a ${request}` },
-            { value: "update-pr", label: `Update a ${request}` },
-            { value: "merge-pr", label: `Merge a ${request}` },
-            { value: "list-merged", label: `List merged ${request}s` },
-            { value: "get-run", label: "Get a CI run" },
-            { value: "create-release", label: "Create a release" },
-          ],
-  );
+  const request = $derived(GIT_REQUEST[git.provider]);
 
   /** The closest action Phabricator has to each one it lacks. */
   const PHABRICATOR_ACTION: Partial<Record<Action, Action>> = {
@@ -210,7 +170,7 @@
     <Choice
       id={inputId("git-action")}
       value={git.action}
-      options={actions}
+      options={gitActions(git.provider)}
       onchange={(value) => set({ action: value })}
     />
   </div>
@@ -413,22 +373,13 @@
     or else on github.com.
   </p>
 {:else}
-  <div class="row">
-    <TextField
-      id={inputId("token")}
-      label="Token secret"
-      class="mono"
-      value={git.tokenSecret}
-      onchange={(value) => set({ tokenSecret: value })}
-    />
-    <TextField
-      id={inputId("base")}
-      label={phabricator ? "Server URL" : "API URL (self-hosted)"}
-      placeholder={API_URL_EXAMPLES[git.provider]}
-      value={git.baseUrl}
-      onchange={(value) => set({ baseUrl: value })}
-    />
-  </div>
+  <TextField
+    id={inputId("token")}
+    label="Token secret"
+    class="mono"
+    value={git.tokenSecret}
+    onchange={(value) => set({ tokenSecret: value })}
+  />
   <p class="hint">
     The token comes from <SecretName name={git.tokenSecret} /> in <code>.env</code>.
     {#if phabricator}
@@ -440,5 +391,12 @@
       Public repositories can be read without one.
     {/if}
   </p>
+  <TextField
+    id={inputId("base")}
+    label={phabricator ? "Server URL" : "API URL (self-hosted)"}
+    placeholder={API_URL_EXAMPLES[git.provider]}
+    value={git.baseUrl}
+    onchange={(value) => set({ baseUrl: value })}
+  />
 {/if}
 <PlaceholderHelp />

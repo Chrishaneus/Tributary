@@ -4,6 +4,7 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import AccountField from "#lib/components/inspector/fields/AccountField.svelte";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PageField from "#lib/components/inspector/fields/PageField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
@@ -48,12 +49,7 @@
   <Choice
     id={inputId("ig-action")}
     value={config.action}
-    options={[
-      { value: "image", label: "Publish a photo" },
-      { value: "reel", label: "Publish a reel (video)" },
-      { value: "comments", label: "Read a post's comments" },
-      { value: "reply", label: "Reply to a comment" },
-    ]}
+    options={ACTION_OPTIONS.instagram}
     onchange={(value) => set({ action: value })}
   />
 </div>

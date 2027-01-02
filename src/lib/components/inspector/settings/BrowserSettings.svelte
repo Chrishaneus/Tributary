@@ -4,6 +4,7 @@
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { BrowserConfig } from "#lib/common/types";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
 
   /** Settings fields of Browser nodes. */
@@ -26,12 +27,7 @@
   <Choice
     id={inputId("browser-action")}
     value={browser.action}
-    options={[
-      { value: "text", label: "The page's text" },
-      { value: "html", label: "The page's HTML" },
-      { value: "selector", label: "Text of matching elements" },
-      { value: "links", label: "The page's links" },
-    ]}
+    options={ACTION_OPTIONS.browser}
     onchange={(value) => set({ action: value })}
   />
 </div>

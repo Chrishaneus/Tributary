@@ -6,6 +6,7 @@
   import AccountField from "#lib/components/inspector/fields/AccountField.svelte";
   import ChatWebhookFields from "#lib/components/inspector/fields/ChatWebhookFields.svelte";
   import AttachmentField from "#lib/components/inspector/fields/AttachmentField.svelte";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -58,14 +59,7 @@
     <Choice
       id={inputId("teams-action")}
       value={config.action}
-      options={[
-        { value: "channel", label: "Post to a channel" },
-        { value: "reply", label: "Reply in a channel thread" },
-        { value: "chat", label: "Send to a chat" },
-        { value: "read-channel", label: "Read a channel's messages" },
-        { value: "read-chat", label: "Read a chat's messages" },
-        { value: "list", label: "List teams, channels and chats" },
-      ]}
+      options={ACTION_OPTIONS.teams}
       onchange={(value) => set({ action: value })}
     />
   </div>

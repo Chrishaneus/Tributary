@@ -2,6 +2,7 @@
   import Choice from "#lib/components/controls/Choice.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
@@ -22,49 +23,16 @@
 
   const inputId = (field: string) => fieldId(nodeId, field);
 
-  const ACTIONS: {
-    value: RepositoryConfig["action"];
-    label: string;
-    hint: string;
-  }[] = [
-    {
-      value: "list",
-      label: "List the repositories",
-      hint: "Outputs the repositories under Settings › Repositories as a JSON list, for a model or a later step to choose from.",
-    },
-    {
-      value: "prepare",
-      label: "Prepare a branch",
-      hint: "Makes a separate working copy (a git worktree) with a new branch, and runs the repository's setup commands in it. Your own copy's files and uncommitted changes aren't touched, or included. Without a branch name it's a copy to read: nothing is set up, and it can't be committed.",
-    },
-    {
-      value: "test",
-      label: "Run the tests",
-      hint: "Runs the repository's test commands. Failed tests don't fail the node: the output says passed true or false, with the end of each command's output.",
-    },
-    {
-      value: "diff",
-      label: "Get the changes",
-      hint: "Outputs everything that changed since the branch was made, as a diff.",
-    },
-    {
-      value: "commit",
-      label: "Commit",
-      hint: "Commits everything that changed. Git hooks don't run, and commits aren't signed.",
-    },
-    {
-      value: "push",
-      label: "Push the branch",
-      hint: "Pushes the new branch: never the default branch, by force, or over someone else's. Put an Approval before it, and a Git node after it to open the pull request.",
-    },
-    {
-      value: "remove",
-      label: "Remove the worktree",
-      hint: "Deletes the working copy. Its branch is kept only if it has commits that weren't pushed.",
-    },
-  ];
-
-  const action = $derived(ACTIONS.find((entry) => entry.value === repository.action)!);
+  const HINTS: Record<RepositoryConfig["action"], string> = {
+    list: "Outputs the repositories under Settings › Repositories as a JSON list, for a model or a later step to choose from.",
+    prepare:
+      "Makes a separate working copy (a git worktree) with a new branch, and runs the repository's setup commands in it. Your own copy's files and uncommitted changes aren't touched, or included. Without a branch name it's a copy to read: nothing is set up, and it can't be committed.",
+    test: "Runs the repository's test commands. Failed tests don't fail the node: the output says passed true or false, with the end of each command's output.",
+    diff: "Outputs everything that changed since the branch was made, as a diff.",
+    commit: "Commits everything that changed. Git hooks don't run, and commits aren't signed.",
+    push: "Pushes the new branch: never the default branch, by force, or over someone else's. Put an Approval before it, and a Git node after it to open the pull request.",
+    remove: "Deletes the working copy. Its branch is kept only if it has commits that weren't pushed.",
+  };
 
   let names = $state<string[] | null>(null);
   let listError = $state("");
@@ -83,11 +51,11 @@
   <Choice
     id={inputId("repository-action")}
     value={repository.action}
-    options={ACTIONS}
+    options={ACTION_OPTIONS.repository}
     onchange={(value) => set({ action: value })}
   />
 </div>
-<p class="hint">{action.hint}</p>
+<p class="hint">{HINTS[repository.action]}</p>
 
 {#if repository.action === "prepare"}
   <TextField
@@ -122,7 +90,7 @@
       id={inputId("repository-base")}
       label="Start from (optional)"
       class="mono"
-      placeholder="default branch"
+      placeholder="main"
       value={repository.base}
       onchange={(value) => set({ base: value })}
     />

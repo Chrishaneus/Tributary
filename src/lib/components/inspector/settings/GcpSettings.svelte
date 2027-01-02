@@ -3,6 +3,7 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import EncodingField from "#lib/components/inspector/fields/EncodingField.svelte";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -38,13 +39,7 @@
   <Choice
     id={inputId("gcp-action")}
     value={gcp.action}
-    options={[
-      { value: "gcs-get", label: "Cloud Storage: read a file" },
-      { value: "gcs-put", label: "Cloud Storage: write a file (replace it)" },
-      { value: "gcs-list", label: "Cloud Storage: list a folder" },
-      { value: "run-call", label: "Call a Cloud Run service or function" },
-      { value: "pubsub-publish", label: "Pub/Sub: publish a message" },
-    ]}
+    options={ACTION_OPTIONS.gcp}
     onchange={(value) => set({ action: value })}
   />
 </div>
