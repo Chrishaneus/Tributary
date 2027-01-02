@@ -1,5 +1,7 @@
 import { api } from "#lib/client/api/endpoints.ts";
 import type { SecretsAnswer } from "#lib/client/api/types.ts";
+import { accounts, loadAccounts } from "#lib/client/state/accounts.svelte.ts";
+import { loadProviders, providers } from "#lib/client/state/model-list.svelte.ts";
 
 /** Which secrets are set, for the settings page and every field that names one. Never their values. */
 export const secrets = $state<
@@ -34,10 +36,16 @@ function show(answer: SecretsAnswer) {
   });
 }
 
+/** Shows what a change left, here and in the providers and accounts that depend on it. */
+async function afterChange(answer: SecretsAnswer) {
+  show(answer);
+  await Promise.all([...(accounts.loaded ? [loadAccounts()] : []), ...(providers.loaded ? [loadProviders(true)] : [])]);
+}
+
 /** Saves a secret in the app; throws with the reason when it can't. */
 export const saveSecret = async (
   variable: string,
   value: string,
-) => show(await api.saveSecret(variable, value));
+) => afterChange(await api.saveSecret(variable, value));
 
-export const deleteSecret = async (variable: string) => show(await api.deleteSecret(variable));
+export const deleteSecret = async (variable: string) => afterChange(await api.deleteSecret(variable));

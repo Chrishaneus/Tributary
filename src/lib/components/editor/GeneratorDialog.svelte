@@ -268,8 +268,9 @@
     {/if}
     {#if result.missingSecrets.length}
       <p class="hint">
-        Add these to <code>.env</code> before running:
-        {#each result.missingSecrets as secret, i (secret)}{i ? ", " : ""}<code>SECRET_{secret}</code>{/each}.
+        It needs these secrets, which you can enter once it's open: {#each result.missingSecrets as secret, i (secret)}{i
+            ? ", "
+            : ""}<code>{secret}</code>{/each}.
       </p>
     {/if}
     {#if result.problems.length}

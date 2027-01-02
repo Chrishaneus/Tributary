@@ -1,5 +1,5 @@
 <script lang="ts">
-  import SecretName from "#lib/components/controls/SecretName.svelte";
+  import SecretField from "#lib/components/controls/SecretField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import NumberField from "#lib/components/controls/NumberField.svelte";
@@ -38,10 +38,9 @@
     />
   </div>
   {#if db.engine === "postgres"}
-    <TextField
+    <SecretField
       id={inputId("connection")}
       label="Connection secret"
-      class="mono"
       value={db.connectionSecret}
       onchange={(value) => set({ connectionSecret: value })}
     />
@@ -85,7 +84,7 @@
   Queries are read-only: Postgres runs them in a read-only transaction that's rolled back, and SQLite files are opened
   read-only. Put values from the input under Parameters, for example <code>{"{{input}}"}</code>, and refer to them as
   {marker} in the SQL. They never become part of the SQL text, so they can't change the query.
-  {#if db.engine === "postgres"}Set <SecretName name={db.connectionSecret} /> in <code>.env</code> to a URL such as
+  {#if db.engine === "postgres"}The secret is a URL such as
     <code>postgres://user:password@host:5432/db</code>.{:else}The file must be inside the files folder (<code>
       data/files
     </code>).{/if} The output is a JSON list of rows.

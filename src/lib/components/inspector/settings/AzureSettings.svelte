@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SecretField from "#lib/components/controls/SecretField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
@@ -61,10 +62,9 @@
     value={azure.blob}
     onchange={(value) => set({ blob: value })}
   />
-  <TextField
+  <SecretField
     id={inputId("azure-storage-secret")}
     label="Connection string secret"
-    class="mono"
     value={azure.storageSecret}
     onchange={(value) => set({ storageSecret: value })}
   />
@@ -91,10 +91,9 @@
       onchange={(value) => set({ url: value })}
     />
   </div>
-  <TextField
+  <SecretField
     id={inputId("azure-function-key")}
     label="Function key secret (optional)"
-    class="mono"
     placeholder="Empty for an anonymous function"
     value={azure.functionKeySecret}
     onchange={(value) => set({ functionKeySecret: value })}
@@ -107,10 +106,9 @@
     value={azure.queue}
     onchange={(value) => set({ queue: value })}
   />
-  <TextField
+  <SecretField
     id={inputId("azure-sb-secret")}
     label="Connection string secret"
-    class="mono"
     value={azure.serviceBusSecret}
     onchange={(value) => set({ serviceBusSecret: value })}
   />
@@ -130,8 +128,6 @@
 {/if}
 <PlaceholderHelp />
 <p class="hint">
-  Connection strings and keys are read from <code>.env</code> as secrets, such as
-  <code>SECRET_AZURE_STORAGE_CONNECTION_STRING</code>. A storage connection string can hold an account key or a SAS
-  token; prefer a SAS token limited to one container. Files can be up to 5 MB. Writing and sending pass the input on;
-  listing outputs a JSON list of names, sizes and dates.
+  A storage connection string can hold an account key or a SAS token; prefer a SAS token limited to one container. Files
+  can be up to 5 MB. Writing and sending pass the input on; listing outputs a JSON list of names, sizes and dates.
 </p>

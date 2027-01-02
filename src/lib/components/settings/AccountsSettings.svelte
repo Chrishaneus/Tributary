@@ -2,6 +2,7 @@
   import { onDestroy } from "svelte";
   import { api } from "#lib/client/api/endpoints.ts";
   import { accounts, loadAccounts } from "#lib/client/state";
+  import SecretValue from "#lib/components/controls/SecretValue.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import type { AccountProvider } from "#lib/common/types";
 
@@ -101,8 +102,8 @@
     <div>
       <h2 id="accounts-title">Connected accounts</h2>
       <p class="hint">
-        Accounts the social media nodes, Messenger and Teams act as. Each service needs an app you register with it: put
-        its ID and secret in <code>.env</code> as the secrets shown, and register
+        Accounts the social media nodes, Messenger and Teams act as. Each service needs an app you register with it:
+        enter its ID and secret here, and register
         <code class="mcp-file">{callback}</code> as the app's redirect address. Tokens stay on this server.
       </p>
     </div>
@@ -124,9 +125,7 @@
               </div>
               <p class="hint">{provider.note}</p>
               {#if !provider.configured}
-                <p class="hint">
-                  Set <code>{provider.secrets[0]}</code> and <code>{provider.secrets[1]}</code> to connect.
-                </p>
+                <p class="hint">Enter your app's ID and secret to connect.</p>
               {/if}
             </div>
             <div class="mcp-server-actions">
@@ -152,6 +151,10 @@
               {/if}
             </div>
           </div>
+          {#if !provider.configured}
+            <SecretValue variable={provider.secrets[0]} label={`${provider.name} app ID`} optional />
+            <SecretValue variable={provider.secrets[1]} label={`${provider.name} app secret`} optional />
+          {/if}
           {#if message}
             <p class={message.ok ? "hint" : "error-text"} role="status">{message.text}</p>
           {/if}

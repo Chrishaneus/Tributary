@@ -1,5 +1,5 @@
 <script lang="ts">
-  import SecretName from "#lib/components/controls/SecretName.svelte";
+  import SecretField from "#lib/components/controls/SecretField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
@@ -373,15 +373,13 @@
     or else on github.com.
   </p>
 {:else}
-  <TextField
+  <SecretField
     id={inputId("token")}
     label="Token secret"
-    class="mono"
     value={git.tokenSecret}
     onchange={(value) => set({ tokenSecret: value })}
   />
   <p class="hint">
-    The token comes from <SecretName name={git.tokenSecret} /> in <code>.env</code>.
     {#if phabricator}
       Use a Conduit API token (Settings → Conduit API Tokens on your server). Phorge, Phabricator's community fork,
       works too.

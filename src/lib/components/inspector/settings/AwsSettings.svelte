@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SecretField from "#lib/components/controls/SecretField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
@@ -98,25 +99,22 @@
 <PlaceholderHelp />
 
 <div class="row">
-  <TextField
+  <SecretField
     id={inputId("aws-access-key")}
     label="Access key secret"
-    class="mono"
     value={aws.accessKeySecret}
     onchange={(value) => set({ accessKeySecret: value })}
   />
-  <TextField
+  <SecretField
     id={inputId("aws-secret-key")}
     label="Secret key secret"
-    class="mono"
     value={aws.secretKeySecret}
     onchange={(value) => set({ secretKeySecret: value })}
   />
 </div>
-<TextField
+<SecretField
   id={inputId("aws-session-token")}
   label="Session token secret (optional)"
-  class="mono"
   placeholder="For temporary credentials"
   value={aws.sessionTokenSecret}
   onchange={(value) => set({ sessionTokenSecret: value })}
@@ -130,8 +128,7 @@
   onchange={(value) => set({ endpoint: value })}
 />
 <p class="hint">
-  The keys are read from <code>SECRET_AWS_ACCESS_KEY_ID</code> and <code>SECRET_AWS_SECRET_ACCESS_KEY</code> (or the
-  names above) in <code>.env</code>. Give the key only what the workflow needs, such as reading one bucket. Files can be
-  up to 5 MB. Writing and sending pass the input on; listing outputs a JSON list of names, sizes and dates. A Lambda
-  event that isn't JSON is sent as a JSON string.
+  Give the key only what the workflow needs, such as reading one bucket. Files can be up to 5 MB. Writing and sending
+  pass the input on; listing outputs a JSON list of names, sizes and dates. A Lambda event that isn't JSON is sent as a
+  JSON string.
 </p>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SecretField from "#lib/components/controls/SecretField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
@@ -107,10 +108,9 @@
 {/if}
 <PlaceholderHelp />
 
-<TextField
+<SecretField
   id={inputId("gcp-key")}
   label="Service account key secret"
-  class="mono"
   value={gcp.keySecret}
   onchange={(value) => set({ keySecret: value })}
 />
@@ -123,9 +123,8 @@
   onchange={(value) => set({ endpoint: value })}
 />
 <p class="hint">
-  The service account's JSON key is read from <code>SECRET_GCP_SERVICE_ACCOUNT</code> (or the name above) in
-  <code>.env</code>, as the file's text or in base64. Give the account only the roles the workflow needs, such as
-  Storage Object Viewer on one bucket. Files can be up to 5 MB. Writing and publishing pass the input on; listing
-  outputs a JSON list of names, sizes and dates. Cloud Run services and functions are called with the account's ID
-  token, so ones that require sign-in work.
+  The secret is the service account's JSON key: the file's text, or that in base64. Give the account only the roles the
+  workflow needs, such as Storage Object Viewer on one bucket. Files can be up to 5 MB. Writing and publishing pass the
+  input on; listing outputs a JSON list of names, sizes and dates. Cloud Run services and functions are called with the
+  account's ID token, so ones that require sign-in work.
 </p>

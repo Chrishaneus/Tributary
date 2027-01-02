@@ -1,5 +1,5 @@
 <script lang="ts">
-  import SecretName from "#lib/components/controls/SecretName.svelte";
+  import SecretField from "#lib/components/controls/SecretField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import AttachmentField from "#lib/components/inspector/fields/AttachmentField.svelte";
@@ -50,18 +50,17 @@
     value={config.senderName}
     onchange={(value) => set({ senderName: value })}
   />
-  <TextField
+  <SecretField
     id={inputId("vb-token")}
     label="Bot token secret"
-    class="mono"
     value={config.tokenSecret}
     onchange={(value) => set({ tokenSecret: value })}
   />
 </div>
 <p class="hint">
   Receivers are the Viber user ids of people subscribed to the bot; Viber sends them to the bot's webhook when someone
-  messages it. More than one receiver sends a broadcast (up to 300). Put the bot's token in <code>.env</code> as
-  <SecretName name={config.tokenSecret} />. Since February 2024, Viber only creates bots on commercial terms. Viber
-  fetches a file itself, so its address must be public. The node passes its input on. In a workflow that the bot's
-  messages start (<strong>Messages</strong> in the side panel), <code>{"{{message.chat}}"}</code> is who wrote.
+  messages it. More than one receiver sends a broadcast (up to 300). Since February 2024, Viber only creates bots on
+  commercial terms. Viber fetches a file itself, so its address must be public. The node passes its input on. In a
+  workflow that the bot's messages start (<strong>Messages</strong> in the side panel),
+  <code>{"{{message.chat}}"}</code> is who wrote.
 </p>

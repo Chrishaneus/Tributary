@@ -1,5 +1,5 @@
 <script lang="ts">
-  import SecretName from "#lib/components/controls/SecretName.svelte";
+  import SecretField from "#lib/components/controls/SecretField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
@@ -115,17 +115,15 @@
     value={config.phoneNumberId}
     onchange={(value) => set({ phoneNumberId: value })}
   />
-  <TextField
+  <SecretField
     id={inputId("wa-token")}
     label="Access token secret"
-    class="mono"
     value={config.tokenSecret}
     onchange={(value) => set({ tokenSecret: value })}
   />
 </div>
 <p class="hint">
-  In the Meta app's <strong>WhatsApp › API setup</strong>, copy the phone number id. Put an access token in
-  <code>.env</code> as <SecretName name={config.tokenSecret} />: a system user's token from Business settings doesn't
-  expire. The node passes its input on. In a workflow that WhatsApp messages start (<strong>Messages</strong> in the
-  side panel), <code>{"{{message.chat}}"}</code> is who wrote.
+  In the Meta app's <strong>WhatsApp › API setup</strong>, copy the phone number id. The secret is an access token: a
+  system user's from Business settings doesn't expire. The node passes its input on. In a workflow that WhatsApp
+  messages start (<strong>Messages</strong> in the side panel), <code>{"{{message.chat}}"}</code> is who wrote.
 </p>

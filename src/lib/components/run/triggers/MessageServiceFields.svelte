@@ -1,5 +1,5 @@
 <script lang="ts">
-  import SecretName from "#lib/components/controls/SecretName.svelte";
+  import SecretField from "#lib/components/controls/SecretField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import AccountField from "#lib/components/inspector/fields/AccountField.svelte";
   import PageField from "#lib/components/inspector/fields/PageField.svelte";
@@ -38,22 +38,20 @@
     The account has to be connected <strong>with Messenger</strong>, which Meta must approve the app for.
   </p>
 {:else}
-  <TextField
+  <SecretField
     id="messages-token"
     label={trigger.service === "whatsapp" ? "Access token secret" : "Bot token secret"}
-    class="mono"
     value={trigger.tokenSecret}
     onchange={(value) => update({ tokenSecret: value })}
   />
   {#if trigger.service === "telegram"}
     <p class="hint">
-      Create a bot by messaging <code>@BotFather</code> on Telegram, and put the token it gives you in
-      <code>.env</code> as <SecretName name={trigger.tokenSecret} />.
+      Create a bot by messaging <code>@BotFather</code> on Telegram, and enter the token it gives you here.
     </p>
   {:else if trigger.service === "viber"}
     <p class="hint">
-      Put the bot's token, from <code>partners.viber.com</code>, in <code>.env</code> as
-      <SecretName name={trigger.tokenSecret} />. The bot then sends its messages here, and no longer to another program.
+      The bot's token is on <code>partners.viber.com</code>. The bot then sends its messages here, and no longer to
+      another program.
     </p>
   {:else}
     <TextField
@@ -64,17 +62,15 @@
       value={trigger.phoneNumberId}
       onchange={(value) => update({ phoneNumberId: value })}
     />
-    <TextField
+    <SecretField
       id="messages-app-secret"
       label="Meta app secret"
-      class="mono"
       value={trigger.appSecret}
       onchange={(value) => update({ appSecret: value })}
     />
     <p class="hint">
-      In <code>.env</code>, put the access token as <SecretName name={trigger.tokenSecret} /> and the Meta app's secret (<strong>
-        App settings › Basic
-      </strong>) as <SecretName name={trigger.appSecret} />. Meta signs each message with the app's secret.
+      The Meta app's secret is under <strong>App settings › Basic</strong>. Meta signs each message with the app's
+      secret.
     </p>
   {/if}
 {/if}

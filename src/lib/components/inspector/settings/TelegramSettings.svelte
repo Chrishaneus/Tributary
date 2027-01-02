@@ -1,5 +1,5 @@
 <script lang="ts">
-  import SecretName from "#lib/components/controls/SecretName.svelte";
+  import SecretField from "#lib/components/controls/SecretField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import NumberField from "#lib/components/controls/NumberField.svelte";
@@ -105,14 +105,12 @@
     its messages.
   </p>
 {/if}
-<TextField
+<SecretField
   id={inputId("tg-token")}
   label="Bot token secret"
-  class="mono"
   value={config.tokenSecret}
   onchange={(value) => set({ tokenSecret: value })}
 />
 <p class="hint">
-  Create a bot by messaging <code>@BotFather</code> on Telegram, and put the token it gives you in <code>.env</code> as
-  <SecretName name={config.tokenSecret} />.
+  Create a bot by messaging <code>@BotFather</code> on Telegram, and enter the token it gives you here.
 </p>

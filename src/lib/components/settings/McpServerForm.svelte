@@ -160,8 +160,9 @@
     <p class="hint">Remote servers follow the same network rules as HTTP request nodes.</p>
   {/if}
   <p class="hint">
-    Keep keys out of this file: <code>{"{{secret.NAME}}"}</code> reads <code>SECRET_NAME</code> from
-    <code>.env</code>.
+    Keep keys out of this file: <code>{"{{secret.NAME}}"}</code> is filled with the secret <code>NAME</code> from
+    <strong>Secrets</strong>
+    below.
     {#if hasHidden}
       <code>{HIDDEN_VALUE}</code> keeps a value that's already saved without showing it.
     {/if}

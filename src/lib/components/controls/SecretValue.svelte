@@ -7,13 +7,14 @@
   let {
     variable,
     label = "",
-    onsaved = () => {},
+    optional = false,
   }: {
     /** Such as SECRET_GITHUB_TOKEN. */
     variable: string;
     /** What it is, when no field beside it says so. */
     label?: string;
-    onsaved?: () => void;
+    /** Whether things work without it, so that a missing one is nothing to look into. */
+    optional?: boolean;
   } = $props();
 
   loadSecrets();
@@ -43,7 +44,6 @@
     try {
       await saveSecret(variable, value);
       close();
-      onsaved();
     } catch (failure) {
       error = (failure as Error).message;
     } finally {
@@ -78,7 +78,7 @@
       <Button type="button" size="sm" disabled={busy || !value.trim()} onclick={save}>Save</Button>
       <Button type="button" size="sm" variant="outline" onclick={close}>Cancel</Button>
     {:else}
-      <span class={["secret-status", { set: secret }]}>
+      <span class={["secret-status", { set: secret || optional }]}>
         {#if label}<strong>{label}:</strong>{/if}
         {status}
       </span>
@@ -87,7 +87,7 @@
           type="button"
           size="sm"
           variant="outline"
-          aria-label={`${secret ? "Replace" : "Enter"} ${label || variable}`}
+          aria-label={`${secret ? "Replace" : "Enter value:"} ${label || variable}`}
           onclick={() => (editing = true)}
         >
           {secret ? "Replace" : "Enter value"}

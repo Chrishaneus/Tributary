@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SecretField from "#lib/components/controls/SecretField.svelte";
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
@@ -219,10 +220,9 @@
         Without one, the app keeps a clone of its own.
       </p>
       <div class="row">
-        <TextField
+        <SecretField
           id="repository-token"
           label="Token secret (optional)"
-          class="mono"
           placeholder="GITHUB_TOKEN"
           bind:value={draft.tokenSecret}
         />
@@ -235,8 +235,8 @@
         />
       </div>
       <p class="hint">
-        A token is for <code>https://</code> addresses, and "GITHUB_TOKEN" reads <code>SECRET_GITHUB_TOKEN</code> from
-        <code>.env</code>. Without one, git signs in as it does for you: an SSH key, or its saved login.
+        A token is for <code>https://</code> addresses. Without one, git signs in as it does for you: an SSH key, or its saved
+        login.
       </p>
       <TextareaField
         id="repository-setup"

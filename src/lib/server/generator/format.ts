@@ -253,7 +253,7 @@ are joined; a Merge node combines them deliberately).
   and sender when a Telegram message started the run (empty otherwise). To use one field of JSON, pick it with
   a json node first, or test it with condition or switch in field mode.
 - Secrets: never write a key, password, token or webhook URL. Settings ending in "Secret" take a secret's
-  NAME (such as "SLACK_WEBHOOK_URL", read from SECRET_SLACK_WEBHOOK_URL in the app's .env); other text
+  NAME (such as "SLACK_WEBHOOK_URL"; the person enters its value in the app); other text
   can use {{secret.NAME}}.${secrets.length ? ` Secrets that exist: ${secrets.join(", ")}.` : " No secrets exist yet; choose clear names, and say which ones the person must add."}
 - Put an approval node before anything that posts, sends, merges or writes (email, chat messages,
   social posts, Git changes, file and cloud writes), unless the description says not to.

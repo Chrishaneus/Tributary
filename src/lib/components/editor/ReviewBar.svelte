@@ -1,5 +1,7 @@
 <script lang="ts">
   import { review } from "#lib/client/state";
+  import SecretValue from "#lib/components/controls/SecretValue.svelte";
+  import { SECRET_PREFIX } from "#lib/common/constants";
   import { Button } from "#lib/components/ui/button/index.js";
 
   /** What to check in a generated workflow before running it. Each note leads to its node. */
@@ -38,9 +40,10 @@
         {/each}
         {#if review.missingSecrets.length}
           <li>
-            Add to <code>.env</code>: {#each review.missingSecrets as secret, i (secret)}{i ? ", " : ""}<code>
-                SECRET_{secret}
-              </code>{/each}
+            Secrets it needs:
+            {#each review.missingSecrets as secret (secret)}
+              <SecretValue variable={SECRET_PREFIX + secret} label={secret} />
+            {/each}
           </li>
         {/if}
       </ul>

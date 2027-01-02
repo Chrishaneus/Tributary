@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SecretField from "#lib/components/controls/SecretField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import { api } from "#lib/client/api/endpoints.ts";
@@ -13,11 +14,18 @@
     type ProviderKind,
     type ProviderSummary,
   } from "#lib/common/providers";
-  import { DEFAULT_REFUSAL_FALLBACK, REFUSAL_FALLBACK_OFF, PROVIDER_KINDS } from "#lib/common/constants";
+  import {
+    CLAUDE_KEY_VARIABLE,
+    DEFAULT_REFUSAL_FALLBACK,
+    REFUSAL_FALLBACK_OFF,
+    PROVIDER_KINDS,
+    SECRET_PREFIX,
+  } from "#lib/common/constants";
+  import SecretValue from "#lib/components/controls/SecretValue.svelte";
 
   /**
    * Where Claude, Classify and Agent nodes send their requests: list, add, change and remove providers,
-   * choose the default, and test one. Keys stay in .env; this only names the secrets that hold them.
+   * choose the default, and test one. Keys are secrets: this only names the ones that hold them.
    */
 
   loadProviders();
@@ -89,7 +97,7 @@
   const secretsOf = (provider: ProviderConfig) =>
     [provider.apiKeySecret, provider.awsAccessKeySecret, provider.awsSecretKeySecret, provider.keySecret]
       .filter(Boolean)
-      .map((suffix) => `SECRET_${suffix}`);
+      .map((name) => SECRET_PREFIX + name);
 
   async function save(
     next: ProviderConfig[],
@@ -220,8 +228,8 @@
       <p class="hint">
         Where Claude, Classify and Agent nodes send their requests: Claude through the Claude API, the Claude Code
         login, Amazon Bedrock, Google Vertex AI or Microsoft Foundry, or other models through an OpenAI-compatible API
-        (OpenAI, Ollama, LM Studio, vLLM, OpenRouter) or Google Gemini. Keys stay in <code>.env</code>, in the secrets
-        named here.
+        (OpenAI, Ollama, LM Studio, vLLM, OpenRouter) or Google Gemini. Keys are kept as secrets; a provider only names
+        them.
       </p>
     </div>
     {#if !draft}
@@ -263,11 +271,6 @@
               {#if provider.id === providers.resolvedDefault}<span class="badge signed-in">default</span>{/if}
             </div>
             <p class="hint">{provider.builtin ? `id ${provider.id}` : `${provider.id} · ${details(provider)}`}</p>
-            {#if secretsOf(provider).length}
-              <p class="hint">
-                Secrets: {#each secretsOf(provider) as secret, i (secret)}{i ? ", " : ""}<code>{secret}</code>{/each}
-              </p>
-            {/if}
           </div>
           <div class="mcp-server-actions">
             <Button
@@ -299,6 +302,13 @@
             {/if}
           </div>
         </div>
+        {#each secretsOf(provider) as variable (variable)}
+          <SecretValue {variable} label={variable.slice(SECRET_PREFIX.length)} />
+        {/each}
+        {#if provider.kind === "anthropic"}
+          <SecretValue variable={CLAUDE_KEY_VARIABLE} label="Claude API key" optional />
+          <p class="hint">Requests with a key are billed to it. An <code>ant auth login</code> works without one.</p>
+        {/if}
         {#if result}<p class={result.ok ? "hint" : "error-text"} role="status">{result.text}</p>{/if}
       </li>
     {/each}
@@ -357,10 +367,9 @@
           value={text("projectId")}
           onchange={(value) => setField("projectId", value)}
         />
-        <TextField
+        <SecretField
           id="provider-key"
           label="Service account key secret (optional)"
-          class="mono"
           value={text("keySecret")}
           onchange={(value) => setField("keySecret", value)}
         />
@@ -407,27 +416,24 @@
         </p>
       {/if}
       {#if draft.kind !== "vertex"}
-        <TextField
+        <SecretField
           id="provider-api-key"
           label={`API key secret${draft.kind === "bedrock" || draft.kind === "openai" ? " (optional)" : ""}`}
-          class="mono"
           value={text("apiKeySecret")}
           onchange={(value) => setField("apiKeySecret", value)}
         />
       {/if}
       {#if draft.kind === "bedrock"}
         <div class="row">
-          <TextField
+          <SecretField
             id="provider-aws-access"
             label="AWS access key secret (optional)"
-            class="mono"
             value={text("awsAccessKeySecret")}
             onchange={(value) => setField("awsAccessKeySecret", value)}
           />
-          <TextField
+          <SecretField
             id="provider-aws-secret"
             label="AWS secret key secret (optional)"
-            class="mono"
             value={text("awsSecretKeySecret")}
             onchange={(value) => setField("awsSecretKeySecret", value)}
           />

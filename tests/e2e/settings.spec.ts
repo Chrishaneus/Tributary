@@ -216,7 +216,7 @@ test("servers can be pasted as JSON", async ({ page }) => {
   expect(Object.keys(await fileServers())).toEqual(["test"]);
 });
 
-test("connected accounts list each network, and say which secrets a network's app needs", async ({ page }) => {
+test("connected accounts list each network, and ask for what a network's app needs", async ({ page }) => {
   await page.goto("/settings");
   const section = page.getByRole("region", { name: "Connected accounts" });
 
@@ -225,7 +225,7 @@ test("connected accounts list each network, and say which secrets a network's ap
 
   // The test server has no apps set up, so nothing can be connected yet.
   await expect(section.getByRole("button", { name: "Connect an account on X" })).toBeDisabled();
-  await expect(section.getByText("SECRET_X_CLIENT_ID")).toBeVisible();
+  await expect(section.getByRole("button", { name: "Enter value: X app ID" })).toBeVisible();
   await expect(section.locator("code", { hasText: "/api/accounts/callback" })).toBeVisible();
 });
 
@@ -404,4 +404,78 @@ test("a repository can be added with the commands found in it, used by a node, a
   await page.getByRole("button", { name: "Remove shop" }).click();
   await expect(page.locator(".repositories > li")).toHaveCount(0);
   await rm(folder, { recursive: true });
+});
+
+test("a secret is entered where it's used, replaced and deleted in the settings, and never shown", async ({ page }) => {
+  const answers: string[] = [];
+
+  page.on("response", async (response) => {
+    if (response.url().includes("/api/secrets")) {
+      answers.push(await response.text().catch(() => ""));
+    }
+  });
+
+  // In a node's settings.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Slack" }).first().click();
+  const inspector = page.locator(".inspector");
+
+  await inspector.getByLabel("Webhook URL secret").fill("E2E_HOOK");
+  await expect(inspector.getByText("Not set yet.")).toBeVisible();
+  await inspector.getByRole("button", { name: "Enter value: SECRET_E2E_HOOK" }).click();
+  await inspector.getByLabel("Value of SECRET_E2E_HOOK").fill("https://hooks.example/first-value");
+  await page.keyboard.press("Enter");
+  await expect(inspector.getByText("Saved in the app.")).toBeVisible();
+
+  // For a network's app, which can then be connected.
+  await page.goto("/settings");
+  const network = page.locator(".account-providers > li", { hasText: "Reddit" });
+
+  await expect(network.getByRole("button", { name: "Connect an account on Reddit" })).toBeDisabled();
+  for (const part of ["Reddit app ID", "Reddit app secret"]) {
+    await network.getByRole("button", { name: `Enter value: ${part}` }).click();
+    await network.getByLabel(`Value of ${part}`).fill("first-value");
+    await network.getByRole("button", { name: "Save" }).click();
+  }
+
+  await expect(network.getByRole("button", { name: "Connect an account on Reddit" })).toBeEnabled();
+
+  // In the list of all of them.
+  const section = page.locator("section", {
+    has: page.getByRole("heading", {
+      name: "Secrets",
+      exact: true,
+    }),
+  });
+  const rows = section.locator(".secret-list > li");
+
+  await expect(rows).toHaveCount(3);
+  await section.getByRole("button", { name: "Add a secret" }).click();
+  await section.getByLabel("Name").fill("SECRET_E2E_HOOK");
+  await expect(section.getByText("E2E_HOOK is set already")).toBeVisible();
+  await section.getByLabel("Name").fill("E2E_OTHER");
+  await section.getByLabel("Value", { exact: true }).fill("first-value");
+  await section.getByRole("button", { name: "Save" }).click();
+  await expect(rows).toHaveCount(4);
+
+  await section.getByRole("button", { name: "Replace SECRET_E2E_OTHER" }).click();
+  await section.getByLabel("Value of SECRET_E2E_OTHER").fill("second-value");
+  await section.getByRole("button", { name: "Save" }).click();
+  await expect(section.getByLabel("Value of SECRET_E2E_OTHER")).toHaveCount(0);
+
+  page.on("dialog", (dialog) => dialog.accept());
+  for (const name of ["E2E_HOOK", "E2E_OTHER", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"]) {
+    await section
+      .getByRole("button", {
+        name: `Delete ${name}`,
+        exact: true,
+      })
+      .click();
+    await expect(rows.filter({ hasText: name })).toHaveCount(0);
+  }
+
+  await expect(section.getByText("No secrets are set yet.")).toBeVisible();
+  await expect(network.getByRole("button", { name: "Connect an account on Reddit" })).toBeDisabled();
+  expect(answers.length).toBeGreaterThan(6);
+  expect(answers.join()).not.toContain("-value");
 });

@@ -108,7 +108,7 @@
             <Button
               variant="outline"
               size="sm"
-              aria-label={shadowed ? `Delete the saved ${shown(variable)}` : `Delete ${shown(variable)}`}
+              aria-label={shadowed ? `Delete the unused copy of ${shown(variable)}` : `Delete ${shown(variable)}`}
               title={shadowed ? "Also saved in the app, where it isn't used" : undefined}
               onclick={() => remove(variable)}
             >

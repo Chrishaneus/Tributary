@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SecretField from "#lib/components/controls/SecretField.svelte";
   import { untrack } from "svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import Section from "#lib/components/controls/Section.svelte";
@@ -180,7 +181,8 @@
     />
     <p class="hint">
       Each secret is a whole header, such as <code>Authorization: Bearer …</code> or <code>Cookie: …</code>. The agent
-      picks an account by name and doesn't see its value. Accounts whose secret isn't set are left out.
+      picks an account by name and doesn't see its value. Add them under <strong>Settings › Secrets</strong>; accounts
+      that aren't set are left out.
     </p>
   </Section>
 {/if}
@@ -191,17 +193,14 @@
   onchange={(value) => set({ gitTool: value })}
 />
 {#if agent.gitTool}
-  <TextField
+  <SecretField
     id={inputId("git-token")}
     label="Git token secret"
-    class="mono"
     placeholder="GITHUB_TOKEN"
     value={agent.gitTokenSecret}
     onchange={(value) => set({ gitTokenSecret: value })}
   />
-  <p class="hint">
-    "GITHUB_TOKEN" reads the SECRET_GITHUB_TOKEN environment variable. Leave empty for public repositories.
-  </p>
+  <p class="hint">Leave empty for public repositories.</p>
   <TextField
     id={inputId("phab-url")}
     label="Phabricator server (optional)"
@@ -210,10 +209,9 @@
     onchange={(value) => set({ phabricatorUrl: value })}
   />
   {#if agent.phabricatorUrl.trim()}
-    <TextField
+    <SecretField
       id={inputId("phab-token")}
       label="Phabricator token secret"
-      class="mono"
       placeholder="PHABRICATOR_TOKEN"
       value={agent.phabricatorTokenSecret}
       onchange={(value) => set({ phabricatorTokenSecret: value })}

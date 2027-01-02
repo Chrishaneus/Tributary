@@ -60,6 +60,6 @@
 />
 <PlaceholderHelp />
 <p class="hint">
-  For API keys and tokens, write <code>{"{{secret.NAME}}"}</code> and set <code>SECRET_NAME</code> in
-  <code>.env</code>. The value never appears in the workflow, the browser, or run history.
+  For API keys and tokens, write <code>{"{{secret.NAME}}"}</code> and add <code>NAME</code> under
+  <strong>Settings › Secrets</strong>. The value never appears in the workflow, the browser, or run history.
 </p>
