@@ -163,8 +163,8 @@ function gitRead(config: AgentConfig): AgentTool {
     definition: {
       name: "git_read",
       description: phabricatorUrl
-        ? "Reads from GitHub, GitLab or Phabricator: a file's contents (get-file, GitHub and GitLab only), the open issues or Phabricator tasks (list-issues), one of them with its text and comments (get-issue), or a pull/merge request or Phabricator revision with its diff (get-pr). Read-only."
-        : "Reads from GitHub or GitLab: a file's contents (get-file), the open issues (list-issues), one issue with its text and comments (get-issue), or a pull/merge request with its diff (get-pr). Read-only.",
+        ? "Reads from GitHub, GitLab or Phabricator: a file's contents (get-file, GitHub and GitLab only), the open issues or Phabricator tasks (list-issues), one of them with its text, comments and the revisions or pull requests that go with it (get-issue), or a pull/merge request or Phabricator revision with its diff (get-pr). Read-only."
+        : "Reads from GitHub or GitLab: a file's contents (get-file), the open issues (list-issues), one issue with its text, comments and the pull requests that mention it (get-issue), or a pull/merge request with its diff (get-pr). Read-only.",
       eager_input_streaming: true,
       input_schema: {
         type: "object",

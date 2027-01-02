@@ -2,13 +2,22 @@ import {
   MAX_COMMENTS,
   issueNumber,
   json,
+  linkedOrNull,
   need,
   needSomeChange,
   out,
   sinceDay,
   withLogs,
 } from "#lib/server/nodes/git/common.ts";
-import type { CiRun, GitProvider, GitRun, GitRequest, ResolvedGitRequest, Send } from "#lib/server/nodes/git/types.ts";
+import type {
+  CiRun,
+  GitProvider,
+  GitRun,
+  GitRequest,
+  LinkedRequest,
+  ResolvedGitRequest,
+  Send,
+} from "#lib/server/nodes/git/types.ts";
 
 /** A merge request in the node's output, with the same fields as a GitHub pull request. */
 function mergeRequest(data: Record<string, unknown>) {
@@ -87,6 +96,29 @@ async function listIssues(
   );
 }
 
+/** The merge requests that mention an issue. */
+async function linkedMergeRequests(
+  issuePath: string,
+  send: Send,
+): Promise<LinkedRequest[]> {
+  const requests = json(
+    await send({
+      method: "GET",
+      path: `${issuePath}/related_merge_requests?per_page=100`,
+    }),
+  ) as unknown as Record<string, unknown>[];
+  // A "locked" one is being merged.
+  const states: Record<string, LinkedRequest["state"]> = { merged: "merged", closed: "closed" };
+
+  return requests.map((data) => ({
+    number: data.iid,
+    title: data.title,
+    url: data.web_url,
+    state: states[String(data.state)] ?? "open",
+    draft: Boolean(data.draft),
+  }));
+}
+
 async function getIssue(
   request: GitRequest,
   project: string,
@@ -117,6 +149,7 @@ async function getIssue(
     labels: data.labels,
     // GitLab also notes what happened to the issue, such as a changed label.
     comments: notes.filter((note) => !note.system).map((note) => ({ author: author(note), body: note.body })),
+    pullRequests: await linkedOrNull(() => linkedMergeRequests(path, send)),
   });
 }
 

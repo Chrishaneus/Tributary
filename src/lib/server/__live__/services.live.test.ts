@@ -297,6 +297,33 @@ describe("Phorge (Git node, Phabricator)", () => {
       testPlan: "Ran it",
     });
 
+    await byAddress(task.url, {
+      action: "comment",
+      body: `Ready for review: ${revision.url}`,
+    });
+    const attached = await byAddress(repository, {
+      action: "create-pr",
+      diff: DIFF,
+      title: `Attached ${runId}`,
+      body: `Ref ${task.number}`,
+      testPlan: "Ran it",
+    });
+    const { pullRequests } = await byAddress(task.url, { action: "get-issue" });
+
+    expect(pullRequests).toHaveLength(2);
+    expect(pullRequests).toContainEqual(
+      expect.objectContaining({
+        number: revision.number,
+        state: "open",
+      }),
+    );
+    expect(pullRequests).toContainEqual(
+      expect.objectContaining({
+        number: attached.number,
+        state: "open",
+      }),
+    );
+
     await byAddress(revision.url, {
       action: "comment-pr",
       body: "Looks good",
@@ -488,6 +515,37 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab (Git node)"
       number: issue.number,
       comments: [{ body: "First" }],
     });
+
+    // A merge request that gives the issue's address, as the presets write it.
+    const sourceBranch = `linked-${runId}`;
+
+    await api("/repository/branches", {
+      branch: sourceBranch,
+      ref: "main",
+    });
+    const mergeRequest = await byAddress(project, {
+      action: "create-pr",
+      title: `For the ticket ${runId}`,
+      body: `For ${issue.url}.`,
+      sourceBranch,
+      targetBranch: "main",
+      draft: true,
+    });
+
+    // GitLab links them in the background.
+    await expect
+      .poll(async () => (await byAddress(issue.url, { action: "get-issue" })).pullRequests, {
+        timeout: 30_000,
+        interval: 1000,
+      })
+      .toEqual([
+        expect.objectContaining({
+          number: mergeRequest.number,
+          state: "open",
+          draft: true,
+        }),
+      ]);
+
     // The merge request that the test before this one merged.
     expect(
       await byAddress(project, {
@@ -495,7 +553,7 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab (Git node)"
         since: yesterday,
       }),
     ).toContainEqual(expect.objectContaining({ title: `MR ${runId}` }));
-  });
+  }, 60_000);
 
   it("makes a release for a tag that exists, and no tag of its own", async () => {
     const project = `${GITLAB}/root/sandbox`;

@@ -1030,6 +1030,15 @@ describe("Git node on Phabricator", () => {
 });
 
 describe("Get an issue", () => {
+  /** An event in a GitHub issue's history: a pull request mentions it. */
+  const mention = ({
+    number,
+    ...rest
+  }: { number: number } & Record<string, unknown>) => ({
+    event: "cross-referenced",
+    source: { issue: { number, title: "Fix it", html_url: `p${number}`, pull_request: { merged_at: null }, ...rest } },
+  });
+
   const issue = (
     provider: GitRequest["provider"],
     number: string,
@@ -1055,6 +1064,31 @@ describe("Get an issue", () => {
         labels: [{ name: "bug" }],
       },
       [{ user: { login: "bo" }, body: "Here too." }],
+      [
+        { event: "labeled" },
+        {
+          event: "cross-referenced",
+          source: { issue: { number: 3, title: "An issue", html_url: "i3", state: "open" } },
+        },
+        mention({
+          number: 8,
+          state: "open",
+          draft: true,
+        }),
+        mention({
+          number: 9,
+          state: "closed",
+          pull_request: { merged_at: "2027-01-01T10:00:00Z" },
+        }),
+        mention({
+          number: 10,
+          state: "closed",
+        }),
+        mention({
+          number: 10,
+          state: "closed",
+        }),
+      ],
     );
 
     expect(await issue("github", "7")).toEqual({
@@ -1066,8 +1100,42 @@ describe("Get an issue", () => {
       state: "open",
       labels: ["bug"],
       comments: [{ author: "bo", body: "Here too." }],
+      pullRequests: [
+        { number: 8, title: "Fix it", url: "p8", state: "open", draft: true },
+        { number: 9, title: "Fix it", url: "p9", state: "merged", draft: false },
+        { number: 10, title: "Fix it", url: "p10", state: "closed", draft: false },
+      ],
     });
     expect(sent(api, 1)).toBe("GET https://api.github.com/repos/octo/repo/issues/7/comments?per_page=100");
+    expect(sent(api, 2)).toBe("GET https://api.github.com/repos/octo/repo/issues/7/timeline?per_page=100&page=1");
+  });
+
+  it("finds a pull request at the end of a long history", async () => {
+    const api = fakeApi({ number: 7 }, [], Array(100).fill({ event: "labeled" }), [
+      mention({
+        number: 8,
+        state: "open",
+      }),
+    ]);
+
+    expect((await issue("github", "7")).pullRequests).toMatchObject([{ number: 8 }]);
+    expect(sent(api, 3)).toContain("&page=2");
+  });
+
+  it("still reads the issue when the server doesn't tell its pull requests", async () => {
+    fakeApi(
+      {
+        number: 7,
+        title: "Bug",
+      },
+      [],
+      { message: "Not Found" },
+    );
+
+    expect(await issue("github", "7")).toMatchObject({
+      title: "Bug",
+      pullRequests: null,
+    });
   });
 
   it("leaves out GitLab's own notes", async () => {
@@ -1082,12 +1150,20 @@ describe("Get an issue", () => {
         { system: true, body: "added ~bug label" },
         { system: false, author: { username: "bo" }, body: "Here too." },
       ],
+      [
+        { iid: 8, title: "Fix it", web_url: "m8", state: "opened", draft: true },
+        { iid: 9, title: "Fix it", web_url: "m9", state: "merged" },
+      ],
     );
 
     expect(await issue("gitlab", "7")).toMatchObject({
       number: 7,
       body: "It fails.",
       comments: [{ author: "bo", body: "Here too." }],
+      pullRequests: [
+        { number: 8, title: "Fix it", url: "m8", state: "open", draft: true },
+        { number: 9, title: "Fix it", url: "m9", state: "merged", draft: false },
+      ],
     });
   });
 
@@ -1113,5 +1189,28 @@ describe("Get an issue", () => {
       comments: [{ body: "First" }, { body: "Second, edited" }],
     });
     await expect(issue("phabricator", "D12")).rejects.toThrow("isn't a task (T12)");
+  });
+
+  it("finds a Phabricator task's revisions, attached or named in a comment", async () => {
+    process.env.SECRET_GH = "api-token";
+
+    const revision = (
+      id: number,
+      value: string,
+    ) => ({ id, fields: { title: "Fix it", status: { value }, isDraft: false } });
+    const comment = "Ready: https://phab.example.com/D34, https://phab.example.com/D35 and https://other.example/D36";
+    const api = fakeApi(
+      { result: { data: [{ id: 12, phid: "PHID-TASK-1", fields: { name: "Bug" } }] } },
+      { result: { data: [{ type: "comment", comments: [{ content: { raw: comment } }] }] } },
+      { result: { data: [{ destinationPHID: "PHID-DREV-1" }] } },
+      { result: { data: [revision(34, "needs-review")] } },
+      { result: { data: [revision(34, "needs-review"), revision(35, "published")] } },
+    );
+
+    expect((await issue("phabricator", "T12")).pullRequests).toEqual([
+      { number: "D34", title: "Fix it", url: "https://phab.example.com/D34", state: "open", draft: false },
+      { number: "D35", title: "Fix it", url: "https://phab.example.com/D35", state: "merged", draft: false },
+    ]);
+    expect(decodeURIComponent(String(api.mock.calls[4][1]!.body))).toContain('"ids":[34,35]');
   });
 });

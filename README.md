@@ -151,7 +151,7 @@ server needs one.
 - **Create a pull request** (a merge request on GitLab) opens one from a branch that already exists. Leave
   **Merge into** empty for the default branch. Its output has the new request's `number` and `url`, for
   later nodes such as a Slack message.
-- **Get an issue** reads its text, labels and up to 100 comments.
+- **Get an issue** reads its text, labels, up to 100 comments, and the pull requests that mention it.
 - **Update a pull request** changes the title, description, target branch, or closes or reopens it.
   Fields left empty stay as they are.
 - **Comment on a pull request** posts to its conversation. On GitLab this is a merge request's own

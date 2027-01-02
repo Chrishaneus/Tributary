@@ -48,6 +48,15 @@ export interface GitPlace {
 /** What an address is about, apart from its server. */
 export type GitTarget = Omit<GitPlace, "server">;
 
+/** A pull request, merge request or revision that mentions an issue. */
+export interface LinkedRequest {
+  number: unknown;
+  title: unknown;
+  url: unknown;
+  state: "open" | "merged" | "closed";
+  draft: boolean;
+}
+
 /** A CI run in the node's output. */
 export interface CiRun {
   number: unknown;

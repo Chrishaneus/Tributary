@@ -2,13 +2,14 @@ import {
   MAX_COMMENTS,
   issueNumber,
   json,
+  linkedOrNull,
   need,
   needSomeChange,
   out,
   sinceDay,
   withLogs,
 } from "#lib/server/nodes/git/common.ts";
-import type { CiRun, GitProvider, GitRequest, GitRun, Send } from "#lib/server/nodes/git/types.ts";
+import type { CiRun, GitProvider, GitRequest, GitRun, LinkedRequest, Send } from "#lib/server/nodes/git/types.ts";
 
 /** A pull request in the node's output. */
 function pullRequest(data: Record<string, unknown>) {
@@ -21,6 +22,57 @@ function pullRequest(data: Record<string, unknown>) {
     sourceBranch: (data.head as { ref?: string } | null)?.ref,
     targetBranch: (data.base as { ref?: string } | null)?.ref,
   };
+}
+
+/** How much of an issue's history is read: the oldest events come first, and a new pull request is among the last. */
+const TIMELINE_PAGE = 100;
+const MAX_TIMELINE_PAGES = 10;
+
+/** The pull requests that mention an issue, from any repository the token can see. */
+async function linkedPulls(
+  issuePath: string,
+  send: Send,
+): Promise<LinkedRequest[]> {
+  const linked = new Map<unknown, LinkedRequest>();
+  for (let page = 1; page <= MAX_TIMELINE_PAGES; page++) {
+    const events = json(
+      await send({
+        method: "GET",
+        path: `${issuePath}/timeline?per_page=${TIMELINE_PAGE}&page=${page}`,
+      }),
+    ) as unknown as {
+      event: string;
+      source?: { issue?: Record<string, unknown> };
+    }[];
+
+    for (const { event, source } of events) {
+      const pull = source?.issue?.pull_request as { merged_at?: string | null } | undefined;
+      if (
+        event !== "cross-referenced" ||
+        !source?.issue ||
+        !pull
+      ) {
+        continue;
+      }
+
+      const { number, title, html_url: url, state, draft } = source.issue;
+      const ended = pull.merged_at ? "merged" : "closed";
+
+      linked.set(url, {
+        number,
+        title,
+        url,
+        state: state === "open" ? "open" : ended,
+        draft: Boolean(draft),
+      });
+    }
+
+    if (events.length < TIMELINE_PAGE) {
+      break;
+    }
+  }
+
+  return [...linked.values()];
 }
 
 /** The pull requests merged after a day, newest first, at most as many as one request gives. */
@@ -190,6 +242,7 @@ async function run({
         state: data.state,
         labels: ((data.labels as { name: string }[]) ?? []).map((label) => label.name),
         comments: comments.map((comment) => ({ author: author(comment), body: comment.body })),
+        pullRequests: await linkedOrNull(() => linkedPulls(path, send)),
       });
     }
     case "get-pr": {

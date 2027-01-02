@@ -1,4 +1,4 @@
-import type { CiRun, GitRequest } from "#lib/server/nodes/git/types.ts";
+import type { CiRun, GitRequest, LinkedRequest } from "#lib/server/nodes/git/types.ts";
 
 /** The actions that change something, and so need a token. */
 export const WRITES = new Set<GitRequest["action"]>([
@@ -13,6 +13,15 @@ export const WRITES = new Set<GitRequest["action"]>([
 
 /** The most comments read with an issue: as many as one request gives. */
 export const MAX_COMMENTS = 100;
+
+/** The requests that mention an issue, or null when the server doesn't say: the issue itself is worth reading anyway. */
+export async function linkedOrNull(find: () => Promise<LinkedRequest[]>): Promise<LinkedRequest[] | null> {
+  try {
+    return await find();
+  } catch {
+    return null;
+  }
+}
 
 /** Returns the trimmed value, or throws asking for `what`. */
 export function need(

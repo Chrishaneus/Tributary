@@ -2,8 +2,8 @@
 // for pull requests and tasks in Maniphest for issues. A revision is made from a raw diff rather than a
 // branch, and "Read a file" isn't offered here.
 import { hideValue } from "#lib/server/http/http-reply.ts";
-import { MAX_COMMENTS, json, need, needSomeChange, out, sinceDay } from "#lib/server/nodes/git/common.ts";
-import type { GitProvider, GitRun, GitRequest, Send, Phabricator } from "#lib/server/nodes/git/types.ts";
+import { MAX_COMMENTS, json, linkedOrNull, need, needSomeChange, out, sinceDay } from "#lib/server/nodes/git/common.ts";
+import type { GitProvider, GitRun, LinkedRequest, GitRequest, Send, Phabricator } from "#lib/server/nodes/git/types.ts";
 
 /** A task or revision as T12 / D34. A bare number counts as `defaultPrefix`. */
 export function objectName(
@@ -213,14 +213,62 @@ async function listTasks({
   );
 }
 
-/** A task with its comments. Their authors are left out: Phabricator gives ids, not names. */
-async function getTask(
-  request: GitRequest,
+/**
+ * The revisions that go with a task: those attached to it ("Ref T12" in their summary), and those whose address is in
+ * its comments, as Tributary writes them.
+ */
+async function linkedRevisions(
+  task: {
+    phid: unknown;
+    comments: string;
+  },
   {
     call,
     url,
   }: Phabricator,
+): Promise<LinkedRequest[]> {
+  const attached = found(
+    await call("edge.search", {
+      sourcePHIDs: [task.phid],
+      types: ["task.revision"],
+    }),
+  ).map((edge) => edge.destinationPHID);
+  const mentioned = task.comments
+    .split(url("D"))
+    .slice(1)
+    .map((rest) => Number.parseInt(rest, 10))
+    .filter(Number.isInteger);
+  const constraints = [
+    ...(attached.length ? [{ phids: attached }] : []),
+    ...(mentioned.length ? [{ ids: [...new Set(mentioned)] }] : []),
+  ];
+  const linked = new Map<unknown, LinkedRequest>();
+  const ended: Record<string, LinkedRequest["state"]> = { published: "merged", abandoned: "closed" };
+
+  for (const constraint of constraints) {
+    for (const revision of found(await call("differential.revision.search", { constraints: constraint }))) {
+      const fields = (revision.fields ?? {}) as Record<string, unknown>;
+      const number = `D${revision.id}`;
+
+      linked.set(number, {
+        number,
+        title: fields.title,
+        url: url(number),
+        state: ended[String(status(fields))] ?? "open",
+        draft: Boolean(fields.isDraft),
+      });
+    }
+  }
+
+  return [...linked.values()];
+}
+
+/** A task with its comments. Their authors are left out: Phabricator gives ids, not names. */
+async function getTask(
+  request: GitRequest,
+  server: Phabricator,
 ): Promise<string> {
+  const { call, url } = server;
   const name = objectName(request.number, "T", "the task (T12)");
   const [task] = found(await call("maniphest.search", { constraints: { ids: [Number(name.slice(1))] } }));
   if (!task) {
@@ -237,7 +285,7 @@ async function getTask(
   // The newest comes first, and an edited comment has its newest text first.
   const comments = events
     .filter((event) => event.type === "comment")
-    .map((event) => (event.comments as { content?: unknown }[] | undefined)?.[0])
+    .map((event) => text((event.comments as { content?: unknown }[] | undefined)?.[0]?.content))
     .reverse();
 
   return out({
@@ -247,7 +295,16 @@ async function getTask(
     url: url(name),
     state: status(fields),
     labels: [],
-    comments: comments.map((comment) => ({ body: text(comment?.content) })),
+    comments: comments.map((body) => ({ body })),
+    pullRequests: await linkedOrNull(() =>
+      linkedRevisions(
+        {
+          phid: task.phid,
+          comments: comments.join("\n"),
+        },
+        server,
+      ),
+    ),
   });
 }
 
