@@ -15,6 +15,7 @@ import { AnthropicBedrock, AnthropicBedrockMantle } from "@anthropic-ai/bedrock-
 import AnthropicFoundry from "@anthropic-ai/foundry-sdk";
 import Anthropic, { betaRefusalFallbackMiddleware } from "@anthropic-ai/sdk";
 import { AnthropicVertex } from "@anthropic-ai/vertex-sdk";
+import { OAuth2Client } from "google-auth-library";
 
 /** Models Amazon Bedrock serves only on bedrock-runtime (not the Mantle endpoint), with a global. prefix. */
 const BEDROCK_RUNTIME_ONLY = new Set(["claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2", "claude-mythos-5-2"]);
@@ -141,19 +142,29 @@ async function vertexClient({
   fallbacks: Fallbacks;
 }): Promise<ClaudeClient> {
   const keyText = secret(provider.keySecret);
-  const accessToken = keyText
-    ? await googleToken({
-        key: parseServiceAccountKey(keyText, provider.keySecret!),
+  let authClient: OAuth2Client | undefined;
+  if (keyText) {
+    const key = parseServiceAccountKey(keyText, provider.keySecret!);
+
+    authClient = new OAuth2Client();
+    // Asked at every request, since a token lasts an hour and an Agent can run for longer. googleToken keeps it until then.
+    authClient.refreshHandler = async () => ({
+      access_token: await googleToken({
+        key,
         want: { scope: CLOUD_PLATFORM_SCOPE },
         signal,
         policy: policy(),
-      })
-    : undefined;
+      }),
+      expiry_date: Date.now(),
+    });
+    // A wrong key is said here, in Google's words, rather than as a failed connection.
+    await authClient.getRequestHeaders();
+  }
 
   return new AnthropicVertex({
     projectId: provider.projectId,
     region: provider.region,
-    ...(accessToken ? { accessToken } : {}),
+    ...(authClient ? { authClient } : {}),
     ...fallbacks,
   });
 }
