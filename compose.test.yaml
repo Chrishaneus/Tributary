@@ -4,6 +4,7 @@
 #
 #   docker compose -f compose.test.yaml up -d --wait          Postgres, Mailpit, Phorge, AWS, Google Cloud Storage, Azurite and a web server
 #   docker compose -f compose.test.yaml --profile gitlab up -d --wait    … and GitLab (slow, ~4 GB RAM)
+#   docker compose -f compose.test.yaml --profile pentest up -d --wait   … and OWASP Juice Shop, a web shop full of holes
 #   docker compose -f compose.test.yaml down -v               stop and delete their data
 #
 # docker/test-services/secrets.env has the SECRET_ values that point the app's nodes at them.
@@ -155,6 +156,26 @@ services:
         - 'curl -fsS -o /dev/null -H "PRIVATE-TOKEN: $$GITLAB_API_TOKEN" http://localhost:8929/api/v4/projects/root%2Fsandbox'
       interval: 10s
       start_period: 600s
+      retries: 30
+
+  # The Penetration test preset's practice target: http://127.0.0.1:3001. OWASP Juice Shop is insecure on
+  # purpose, so never expose it. Only with --profile pentest. It keeps nothing: restarting it starts over.
+  juice-shop:
+    image: bkimminich/juice-shop:v20.5.0
+    profiles: [pentest]
+    ports:
+      - "127.0.0.1:3001:3000"
+    healthcheck:
+      # The image has Node.js, but no shell.
+      test:
+        [
+          "CMD",
+          "/nodejs/bin/node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then((reply) => process.exit(reply.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 5s
+      start_period: 60s
       retries: 30
 
 volumes:

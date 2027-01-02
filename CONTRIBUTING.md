@@ -68,20 +68,22 @@ upgrading that may need new screenshots.
 
 `compose.test.yaml` runs real servers to try nodes against, on `127.0.0.1` only:
 
-| Service  | Address                                                              | For                                                                                                     |
-| -------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Postgres | `127.0.0.1:5433`                                                     | Database nodes; sample `customers` and `orders` tables, a read-only role                                |
-| Mailpit  | SMTP `127.0.0.1:1025`, inbox [127.0.0.1:8025](http://127.0.0.1:8025) | Email nodes; catches every message                                                                      |
-| Phorge   | [127.0.0.1:8090](http://127.0.0.1:8090)                              | Git nodes with the Phabricator provider; user `tester` with an API token                                |
-| GitLab   | [127.0.0.1:8929](http://127.0.0.1:8929)                              | Git nodes with the GitLab provider; project `root/sandbox`, with `--profile gitlab`                     |
-| AWS      | `127.0.0.1:5005`                                                     | AWS nodes with the Endpoint setting: S3 and SQS (moto, which takes any keys)                            |
-| GCS      | `127.0.0.1:4443`                                                     | Google Cloud nodes with the Endpoint setting: Cloud Storage (fake-gcs-server)                           |
-| Azurite  | `127.0.0.1:10000`                                                    | Azure nodes: Blob Storage, with the development account in `secrets.env` (it checks request signatures) |
-| Web      | [127.0.0.1:8091](http://127.0.0.1:8091), HTTPS `127.0.0.1:8443`      | HTTP, RSS and Browser nodes (a sample site and feed); Slack, Discord and Teams nodes                    |
+| Service    | Address                                                              | For                                                                                                     |
+| ---------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Postgres   | `127.0.0.1:5433`                                                     | Database nodes; sample `customers` and `orders` tables, a read-only role                                |
+| Mailpit    | SMTP `127.0.0.1:1025`, inbox [127.0.0.1:8025](http://127.0.0.1:8025) | Email nodes; catches every message                                                                      |
+| Phorge     | [127.0.0.1:8090](http://127.0.0.1:8090)                              | Git nodes with the Phabricator provider; user `tester` with an API token                                |
+| GitLab     | [127.0.0.1:8929](http://127.0.0.1:8929)                              | Git nodes with the GitLab provider; project `root/sandbox`, with `--profile gitlab`                     |
+| AWS        | `127.0.0.1:5005`                                                     | AWS nodes with the Endpoint setting: S3 and SQS (moto, which takes any keys)                            |
+| GCS        | `127.0.0.1:4443`                                                     | Google Cloud nodes with the Endpoint setting: Cloud Storage (fake-gcs-server)                           |
+| Azurite    | `127.0.0.1:10000`                                                    | Azure nodes: Blob Storage, with the development account in `secrets.env` (it checks request signatures) |
+| Web        | [127.0.0.1:8091](http://127.0.0.1:8091), HTTPS `127.0.0.1:8443`      | HTTP, RSS and Browser nodes (a sample site and feed); Slack, Discord and Teams nodes                    |
+| Juice Shop | [127.0.0.1:3001](http://127.0.0.1:3001)                              | The Penetration test preset's practice target, insecure on purpose, with `--profile pentest`            |
 
 ```bash
 docker compose -f compose.test.yaml up -d --wait                  # Postgres, Mailpit, Phorge, AWS, GCS, Azurite, web
 docker compose -f compose.test.yaml --profile gitlab up -d --wait # and GitLab: ~4 GB of memory, minutes to start
+docker compose -f compose.test.yaml --profile pentest up -d --wait juice-shop # only the practice target
 npm run test:live
 docker compose -f compose.test.yaml --profile gitlab down -v      # stop them and delete their data
 ```

@@ -224,6 +224,13 @@ on their own too, wherever a run reports text.
 An **Agent** node's read-only Git tool reads GitHub and GitLab, and also a Phabricator server when one is
 set in its settings (open tasks, and revisions with their diffs), with its own Conduit token secret.
 
+**An Agent's limits.** Under **Limits on HTTP requests and pages**, an Agent's HTTP and page tools can be held to certain hosts
+(exact names and ports, or `*.example.com`), kept off paths, and limited to some methods, a number of requests in total,
+and a number per second. They apply to redirects and to everything a page loads, and only narrow `HTTP_ALLOWED_HOSTS`. Pages that
+redirect aren't followed then; the agent opens the new address itself. **Test accounts** are secrets that hold a whole sign-in header:
+the agent names one and the app adds the header, without showing it to the model. Web search, web fetch, the Git tool and MCP
+servers aren't covered.
+
 ## Getting started
 
 Requires Node.js 22 or newer.
@@ -686,18 +693,19 @@ seconds (5 by default) to finish first.
 
 ## Presets
 
-| Preset                  | What it does                                                                                            |
-| ----------------------- | ------------------------------------------------------------------------------------------------------- |
-| Summarize text          | Text → summary with key points and action items                                                         |
-| Blog post pipeline      | Topic → outline → draft → social posts                                                                  |
-| Product descriptions    | One product per line → a description for each, written in parallel                                      |
-| Support ticket triage   | Classifies a ticket, then drafts a reply or an escalation note                                          |
-| Web page digest         | Fetches a URL and extracts the main points                                                              |
-| Code review             | Reviews a snippet for bugs, then suggests fixed code                                                    |
-| Pull request review     | Checks a GitHub pull request for bugs, security and compatibility, then posts a comment once approved   |
-| Issue triage            | Rates open GitHub issues, suggests labels and likely duplicates, then posts a digest to Slack           |
-| Ticket to pull requests | Reads a GitHub issue, plans, makes and tests the changes on this machine, and opens draft pull requests |
-| Translate and localize  | Translates text, then checks the translation in a second pass                                           |
+| Preset                  | What it does                                                                                             |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| Summarize text          | Text → summary with key points and action items                                                          |
+| Blog post pipeline      | Topic → outline → draft → social posts                                                                   |
+| Product descriptions    | One product per line → a description for each, written in parallel                                       |
+| Support ticket triage   | Classifies a ticket, then drafts a reply or an escalation note                                           |
+| Web page digest         | Fetches a URL and extracts the main points                                                               |
+| Code review             | Reviews a snippet for bugs, then suggests fixed code                                                     |
+| Pull request review     | Checks a GitHub pull request for bugs, security and compatibility, then posts a comment once approved    |
+| Issue triage            | Rates open GitHub issues, suggests labels and likely duplicates, then posts a digest to Slack            |
+| Ticket to pull requests | Reads a GitHub issue, plans, makes and tests the changes on this machine, and opens draft pull requests  |
+| Penetration test        | Tests a web app you're authorized to test, in four areas and within a checked scope, and writes a report |
+| Translate and localize  | Translates text, then checks the translation in a second pass                                            |
 
 **Pull request review** takes a pull request's address. Public repositories can be read without a token; posting the
 comment needs `SECRET_GITHUB_TOKEN`. It sees the diff, not the rest of the repository.
@@ -721,6 +729,20 @@ below the address, one per line.
 - It opens draft pull requests and comments on the ticket with the order to merge them. It never merges.
 - The tests run code that the Agent wrote before you've seen it. Only use tickets from people you trust (see
   [Security notes](#security-notes)).
+
+**Penetration test** takes the scope as JSON: exact targets, excluded paths, dates, who authorized the test and where that's
+written down. Only test what you have written permission for.
+
+- A missing authorization, a date outside the test window or a target with `*` stops it before anything is sent. You then
+  confirm the authorization, and later approve the test plan before anything active is sent. Both answers stay in the history.
+- The app holds the agents to the targets, excluded paths, 5 requests per second each, and a total each (see **An
+  Agent's limits** under [Nodes](#nodes)). That they do no denial of service, guess no passwords and stop at the smallest
+  proof is only in their instructions, so it isn't guaranteed: prefer a staging system, and watch the run.
+- For tests between two accounts, set `SECRET_PENTEST_USER_A` and `SECRET_PENTEST_USER_B` to each account's whole sign-in
+  header, such as `Authorization: Bearer …`. Use test accounts only.
+- To try it, start the practice target: `docker compose -f compose.test.yaml --profile pentest up -d --wait juice-shop`. The
+  sample input points at it.
+- It's a first look, not a replacement for a tester: finding nothing doesn't mean there's nothing.
 
 For GitLab, change the provider and token secret in these presets' Git nodes.
 
