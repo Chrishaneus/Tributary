@@ -693,19 +693,28 @@ seconds (5 by default) to finish first.
 
 ## Presets
 
-| Preset                  | What it does                                                                                             |
-| ----------------------- | -------------------------------------------------------------------------------------------------------- |
-| Summarize text          | Text → summary with key points and action items                                                          |
-| Blog post pipeline      | Topic → outline → draft → social posts                                                                   |
-| Product descriptions    | One product per line → a description for each, written in parallel                                       |
-| Support ticket triage   | Classifies a ticket, then drafts a reply or an escalation note                                           |
-| Web page digest         | Fetches a URL and extracts the main points                                                               |
-| Code review             | Reviews a snippet for bugs, then suggests fixed code                                                     |
-| Pull request review     | Checks a GitHub pull request for bugs, security and compatibility, then posts a comment once approved    |
-| Issue triage            | Rates open GitHub issues, suggests labels and likely duplicates, then posts a digest to Slack            |
-| Ticket to pull requests | Reads a GitHub issue, plans, makes and tests the changes on this machine, and opens draft pull requests  |
-| Penetration test        | Tests a web app you're authorized to test, in four areas and within a checked scope, and writes a report |
-| Translate and localize  | Translates text, then checks the translation in a second pass                                            |
+| Preset                   | What it does                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Summarize text           | Text → summary with key points and action items                                                              |
+| Blog post pipeline       | Topic → outline → draft → social posts                                                                       |
+| Product descriptions     | One product per line → a description for each, written in parallel                                           |
+| Support ticket triage    | Classifies a ticket, then drafts a reply or an escalation note                                               |
+| Web page digest          | Fetches a URL and extracts the main points                                                                   |
+| Code review              | Reviews a snippet for bugs, then suggests fixed code                                                         |
+| Pull request review      | Checks a GitHub pull request for bugs, security and compatibility, then posts a comment once approved        |
+| Issue triage             | Rates open GitHub issues, suggests labels and likely duplicates, then posts a digest to Slack                |
+| Ticket to pull requests  | Reads a GitHub issue, plans, makes and tests the changes on this machine, and opens draft pull requests      |
+| Fix failing CI           | Reads a failed GitHub Actions run, fixes and tests the cause on this machine, and opens a draft pull request |
+| Dependency updates       | Opens tested draft pull requests for outdated or unsafe dependencies, the risky ones apart                   |
+| Docs check               | Finds documentation that no longer matches the code, and opens a draft pull request that corrects it         |
+| Add missing tests        | Opens draft pull requests with tests for important code that has none                                        |
+| Code security review     | Reviews a repository for security problems, rechecks each finding, and writes a report                       |
+| Penetration test         | Tests a web app you're authorized to test, in four areas and within a checked scope, and writes a report     |
+| Security advisory watch  | Posts GitHub's newest security advisories that affect what you use to Slack                                  |
+| Release notes            | Turns merged pull requests into a changelog, and saves it as a draft release once approved                   |
+| Meeting notes to tickets | Finds action items in meeting notes, and opens a GitHub issue for each once approved                         |
+| Weekly data report       | Runs a SQL query, explains what changed, and emails the report                                               |
+| Translate and localize   | Translates text, then checks the translation in a second pass                                                |
 
 **Pull request review** takes a pull request's address. Public repositories can be read without a token; posting the
 comment needs `SECRET_GITHUB_TOKEN`. It sees the diff, not the rest of the repository.
@@ -744,7 +753,33 @@ written down. Only test what you have written permission for.
   sample input points at it.
 - It's a first look, not a replacement for a tester: finding nothing doesn't mean there's nothing.
 
-For GitLab, change the provider and token secret in these presets' Git nodes.
+**Fix failing CI** takes the address of a failed GitHub Actions run, and **Dependency updates**, **Docs check** and **Add missing
+tests** take a repository's name, folder or `owner/name`. They need the same settings as Ticket to pull requests, and work the
+same way from there: you approve the diffs before anything is pushed, and the same warning about tests applies.
+
+- Fix failing CI only explains the failure when the code isn't the cause. It refuses runs of a fork's branch, because its
+  logs and code can come from anyone. Reading logs needs `SECRET_GITHUB_TOKEN`.
+- Dependency updates needs the repository's **update commands** in its settings. Its pull requests may conflict in the lock
+  file: after you merge one, the others may need an update.
+- Add missing tests and Docs check are told not to change other files, but nothing stops them, so look at the diff.
+
+**Code security review** takes a repository the same way, and changes nothing. It sends the names and versions of the
+dependencies to [osv.dev](https://osv.dev), as Dependency updates also does, along with the package registries.
+
+**Security advisory watch** takes the packages and software you use, in any form, and posts through
+`SECRET_SLACK_WEBHOOK_URL`. Put your list in the trigger's sample input and [schedule](#schedules) it daily. It looks at the 90
+newest advisories of the last two days, so one may be posted twice. It doesn't replace a scanner that reads your lock files.
+
+**Release notes** takes three lines: the repository, the day of the last release and the new version. It reads up to 100 pull
+requests merged after that day, and needs `SECRET_GITHUB_TOKEN`. You publish the draft on GitHub.
+
+**Meeting notes to tickets** takes the repository on the first line and the notes below it, and needs `SECRET_GITHUB_TOKEN`.
+
+**Weekly data report** takes the addresses to send to. Its query is an example for an `orders` table: put your own in the
+**Your numbers** node. It uses the Database and Email nodes' secrets. The rows go to the model, so leave personal data out.
+
+For GitLab, change the provider and token secret in the Git nodes of these presets. Fix failing CI, Release notes and Security
+advisory watch call GitHub's own API, so they only work with GitHub.
 
 Open a preset from the sidebar's **Workflows** tab. It loads a copy; save it to keep your changes. Presets are defined in
 [src/lib/server/presets/](src/lib/server/presets/).

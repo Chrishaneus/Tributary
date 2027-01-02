@@ -54,6 +54,8 @@ export async function runPreset({
   for (const { data } of workflow.nodes) {
     if (data.kind === "git") {
       data.config.baseUrl = githubUrl;
+    } else if (data.kind === "http") {
+      data.config.url = data.config.url.replace("https://api.github.com", githubUrl);
     }
   }
 

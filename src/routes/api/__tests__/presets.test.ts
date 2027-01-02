@@ -36,6 +36,13 @@ vi.mock("#lib/server/nodes/messaging/chat-webhook.ts", () => ({
   },
 }));
 
+// No database or mail server here.
+vi.mock("#lib/server/nodes/database/database.ts", () => ({
+  parseParams: () => [],
+  runQuery: async () => ({ text: '[{ "week": "2027-01-04", "orders": 3 }]', meta: {} }),
+}));
+vi.mock("#lib/server/nodes/messaging/email.ts", () => ({ sendEmail: async () => ({ recipients: 2 }) }));
+
 const PAGE =
   "<html><head><title>Rivers</title></head><body><nav>Menu</nav><p>Tributaries feed rivers.</p></body></html>";
 
@@ -60,6 +67,23 @@ const GITHUB: Record<string, unknown> = {
   "GET /repos/acme/shop/issues/7/comments": [],
 };
 
+const RUN = {
+  id: 5,
+  head_branch: "main",
+  conclusion: "failure",
+  repository: { full_name: "acme/shop" },
+  head_repository: { full_name: "acme/shop" },
+};
+
+Object.assign(GITHUB, {
+  "GET /repos/acme/shop/actions/runs/5": RUN,
+  "GET /repos/acme/shop/actions/runs/5/jobs": { jobs: [{ id: 6, name: "test", conclusion: "failure", steps: [] }] },
+  "GET /repos/acme/shop/actions/jobs/6/logs": "2027-01-01T10:00:00.1234567Z boom",
+  "GET /advisories": [{ ghsa_id: "GHSA-1", severity: "high", summary: "Bad", html_url: "https://example.com/1" }],
+  "GET /search/issues": { items: [{ number: 3, title: "Round prices", labels: [], body: null }] },
+  "POST /repos/acme/shop/releases": { html_url: "https://github.com/acme/shop/releases/untagged-1" },
+});
+
 /** The preset's inputs here, for those without a sample input that works offline. */
 const INPUTS: Record<string, () => string> = {
   "preset-web-summary": () => pageUrl,
@@ -67,6 +91,14 @@ const INPUTS: Record<string, () => string> = {
   "preset-issue-triage": () => "acme/shop",
   // The mocked plan has no changes, so this stops after planning; ticket-to-prs.test.ts goes further.
   "preset-ticket-to-prs": () => "https://github.com/acme/shop/issues/7\nshop",
+  "preset-fix-failing-ci": () => "https://github.com/acme/shop/actions/runs/5/job/6",
+  "preset-dependency-updates": () => "shop",
+  "preset-docs-check": () => "shop",
+  "preset-missing-tests": () => "acme/shop",
+  "preset-code-security-review": () => "shop",
+  "preset-release-notes": () => "acme/shop\n2027-01-01\nv1.2.0",
+  "preset-meeting-tickets": () => "acme/shop\nAnn will fix the rounding by Friday.",
+  "preset-weekly-data-report": () => "ann@example.com, bo@example.com",
 };
 
 let server: Server;
@@ -125,6 +157,8 @@ function workflowOf(preset: Preset): Workflow {
   for (const { data } of workflow.nodes) {
     if (data.kind === "git") {
       data.config.baseUrl = baseUrl;
+    } else if (data.kind === "http") {
+      data.config.url = data.config.url.replace("https://api.github.com", baseUrl);
     }
   }
 

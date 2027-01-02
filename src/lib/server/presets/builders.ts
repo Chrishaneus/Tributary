@@ -25,6 +25,13 @@ export function node<K extends NodeKind>({
   };
 }
 
+/** Headers for HTTP nodes that call GitHub's API. */
+export const GITHUB_HEADERS = JSON.stringify({
+  Accept: "application/vnd.github+json",
+  Authorization: "Bearer {{secret.GITHUB_TOKEN}}",
+  "Content-Type": "application/json",
+});
+
 const ROW_HEIGHT = 130; // vertical spacing between rows
 
 /** A preset node at a column and row, for large presets that run over several lines. */
