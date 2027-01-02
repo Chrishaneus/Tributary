@@ -1,3 +1,6 @@
+import { placeOf } from "#lib/server/nodes/git/address.ts";
+import { runGit, type GitRequest } from "#lib/server/nodes/git/index.ts";
+import { gitServers } from "#lib/server/nodes/git/servers.ts";
 import {
   afterEach,
   beforeEach,
@@ -6,9 +9,6 @@ import {
   it,
   vi,
 } from "vitest";
-import { placeOf } from "#lib/server/nodes/git/address.ts";
-import { runGit, type GitRequest } from "#lib/server/nodes/git/index.ts";
-import { gitServers } from "#lib/server/nodes/git/servers.ts";
 
 const SERVERS = `git.example.com gitlab WORK_TOKEN; http://phab.example.com:8080 phabricator;
   acme.ghe.com github SECRET_GHE https://api.acme.ghe.com/`;

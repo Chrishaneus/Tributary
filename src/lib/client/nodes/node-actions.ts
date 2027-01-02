@@ -1,12 +1,3 @@
-import type {
-  Graph,
-  Alignment,
-  FlowNode,
-} from "#lib/client/nodes/types.ts";
-import type { Edge } from "@xyflow/svelte";
-import { branchesOf, hasErrorBranch } from "#lib/common/nodes";
-import { ERROR_BRANCH } from "#lib/common/constants";
-import type { NodeKind, Point } from "#lib/common/types";
 import {
   COLUMN_GAP,
   copyNodes,
@@ -15,6 +6,15 @@ import {
   pasteClip,
   shortId,
 } from "#lib/client/nodes/node-factory.ts";
+import type {
+  Graph,
+  Alignment,
+  FlowNode,
+} from "#lib/client/nodes/types.ts";
+import { ERROR_BRANCH } from "#lib/common/constants";
+import { branchesOf, hasErrorBranch } from "#lib/common/nodes";
+import type { NodeKind, Point } from "#lib/common/types";
+import type { Edge } from "@xyflow/svelte";
 
 /*
  * Editing actions behind the canvas menus. Each takes the current nodes and edges and returns new ones,

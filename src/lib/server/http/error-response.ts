@@ -1,5 +1,5 @@
-import { json } from "@sveltejs/kit";
 import { hideSecrets } from "#lib/server/security";
+import { json } from "@sveltejs/kit";
 
 /** What an error says, with secrets hidden: a server's error can quote what it was sent. */
 export const safeMessage = (error: unknown) => hideSecrets(error instanceof Error ? error.message : String(error));

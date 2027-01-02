@@ -1,8 +1,3 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { FacebookConfig } from "#lib/common/types";
 import { updateAccount } from "#lib/server/accounts";
@@ -14,6 +9,11 @@ import {
   reply,
   signal,
 } from "#lib/testing/social.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const net = fakeNetwork();
 const PAGES = [{ id: "p1", name: "Acme", accessToken: "page-token-1" }];

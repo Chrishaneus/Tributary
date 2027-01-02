@@ -1,12 +1,12 @@
-import type { TextResult } from "#lib/server/engine/types.ts";
+import type { InstagramConfig } from "#lib/common/types";
 import { accountCall } from "#lib/server/accounts";
 import { sleep } from "#lib/server/engine/sleep.ts";
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { attachmentMeta } from "#lib/server/nodes/files/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import { GRAPH, metaPage } from "#lib/server/nodes/social/meta.ts";
 import type { InstagramAccount, NewPost } from "#lib/server/nodes/social/types.ts";
 import type { NetworkPolicy } from "#lib/server/security";
-import type { InstagramConfig } from "#lib/common/types";
 
 /** How often, and how long, to wait for Instagram to finish processing a post before publishing it. */
 export const PROCESSING = { intervalMs: 5000, tries: 60 };

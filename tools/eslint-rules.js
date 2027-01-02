@@ -188,6 +188,101 @@ const multilineImports = {
   },
 };
 
+/**
+ * Groups of imports that can change places. An import without names, such as a stylesheet, runs for its effects,
+ * so it stays where it is and nothing moves past it.
+ * @param {any[]} statements
+ * @returns {any[][]}
+ */
+function importGroups(statements) {
+  /** @type {any[][]} */
+  const groups = [[]];
+  for (const statement of statements) {
+    const canMove = statement.type === "ImportDeclaration" && statement.specifiers.length > 0;
+    if (canMove) {
+      groups[groups.length - 1].push(statement);
+    } else {
+      groups.push([]);
+    }
+  }
+
+  return groups.filter((group) => group.length > 1);
+}
+
+/**
+ * By path, the same on every computer and in every language. Imports of the same path keep their order.
+ * @param {any} first
+ * @param {any} second
+ */
+function byPath(
+  first,
+  second,
+) {
+  const [firstPath, secondPath] = [first.source.value.toLowerCase(), second.source.value.toLowerCase()];
+  if (firstPath === secondPath) {
+    return 0;
+  }
+
+  return firstPath < secondPath ? -1 : 1;
+}
+
+/**
+ * Imports are in alphabetical order of the package or path they come from. A comment above an import moves with it,
+ * except above the first one, where it's about the file.
+ * @type {import("eslint").Rule.RuleModule}
+ */
+const sortedImports = {
+  meta: {
+    type: "layout",
+    fixable: "code",
+    schema: [],
+    messages: { order: 'Sort imports by path: "{{path}}" comes earlier.' },
+  },
+  create(context) {
+    const { text } = context.sourceCode;
+
+    /**
+     * Where the line an import ends on ends, so a comment after it moves with it.
+     * @param {any} node
+     */
+    const lineEnd = (node) => {
+      const end = text.indexOf("\n", node.range[1]);
+      return end === -1 ? text.length : end;
+    };
+
+    /** @param {any[]} group */
+    const check = (group) => {
+      const sorted = group.toSorted(byPath);
+      const misplaced = group.findIndex((node, i) => node !== sorted[i]);
+      if (misplaced === -1) {
+        return;
+      }
+
+      const start = group[0].range[0];
+      const indent = " ".repeat(group[0].loc.start.column);
+      const textOf = new Map(
+        group.map((node, i) => [node, text.slice(i ? lineEnd(group[i - 1]) : start, lineEnd(node)).trim()]),
+      );
+
+      context.report({
+        node: sorted[misplaced],
+        messageId: "order",
+        data: { path: sorted[misplaced].source.value },
+        fix: (fixer) =>
+          fixer.replaceTextRange(
+            [start, lineEnd(group[group.length - 1])],
+            sorted.map((node) => textOf.get(node)).join(`\n${indent}`),
+          ),
+      });
+    };
+
+    /** @param {any} node */
+    const checkBody = (node) => importGroups(node.body).forEach(check);
+
+    return { Program: checkBody, SvelteScriptElement: checkBody };
+  },
+};
+
 const BLOCKS = new Set([
   "IfStatement",
   "ForStatement",
@@ -385,5 +480,6 @@ export const localRules = {
   "blank-lines": blankLines,
   "folder-imports": folderImports,
   "short-names": shortNames,
+  "sorted-imports": sortedImports,
   "types-in-types-files": typesInTypesFiles,
 };

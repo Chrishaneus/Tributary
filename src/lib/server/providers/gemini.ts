@@ -1,7 +1,8 @@
 // Google's Gemini API (generativelanguage.googleapis.com, v1beta), with an API key from Google AI Studio.
 // Request and reply fields checked against Google's API reference in January 2027.
+import type { ProviderConfig } from "#lib/common/providers";
+import { noUsage } from "#lib/server/claude/usage.ts";
 import { readText } from "#lib/server/http/http-reply.ts";
-import { guardedFetch, requireSecret } from "#lib/server/security";
 import {
   failure,
   PROVIDER_POLICY,
@@ -16,8 +17,7 @@ import type {
   GeminiPart,
   GeminiModel,
 } from "#lib/server/providers/types.ts";
-import { noUsage } from "#lib/server/claude/usage.ts";
-import type { ProviderConfig } from "#lib/common/providers";
+import { guardedFetch, requireSecret } from "#lib/server/security";
 
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const name = (provider: ProviderConfig) => provider.label || provider.id;

@@ -1,10 +1,10 @@
-import { DEFAULT_CLAUDE_MODEL } from "$app/env/private";
-import { listModelsFor } from "#lib/server/providers/models.ts";
-import { resolveProvider } from "#lib/server/providers/resolve.ts";
+import { resolveModel } from "#lib/common/models/model-options.ts";
 import { isClaudeKind } from "#lib/common/providers";
 import { renderTemplate } from "#lib/server/engine/template.ts";
 import type { ItemVariables, RunContext } from "#lib/server/engine/types.ts";
-import { resolveModel } from "#lib/common/models/model-options.ts";
+import { listModelsFor } from "#lib/server/providers/models.ts";
+import { resolveProvider } from "#lib/server/providers/resolve.ts";
+import { DEFAULT_CLAUDE_MODEL } from "$app/env/private";
 
 /** A model id as Anthropic writes them; used when only the built-in model list is known. */
 const MODEL_ID = /^claude-[a-z0-9][a-z0-9.-]*$/;

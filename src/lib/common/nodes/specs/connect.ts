@@ -1,4 +1,10 @@
 // The kinds that reach the web, code hosts, databases, files and MCP servers.
+import {
+  FILE_ENCODINGS,
+  MAX_DB_ROWS,
+  MAX_FEED_ITEMS,
+} from "#lib/common/constants";
+import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import type {
   BrowserConfig,
   DatabaseConfig,
@@ -10,12 +16,6 @@ import type {
   RssConfig,
   Report,
 } from "#lib/common/types";
-import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
-import {
-  FILE_ENCODINGS,
-  MAX_DB_ROWS,
-  MAX_FEED_ITEMS,
-} from "#lib/common/constants";
 import {
   checkFolderPath,
   filled,

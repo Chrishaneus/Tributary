@@ -1,7 +1,7 @@
 // Smoke test of the Docker image, started by scripts/docker-smoke.js with Claude mocked and a
 // password: sign in, run and save a workflow, serve MCP over stdio, then restart the container and find
 // the workflow and its run again.
-import { execFileSync } from "node:child_process";
+import { CREATE_SAMPLE, runDatabaseNode } from "../database-run.ts";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import {
@@ -9,7 +9,7 @@ import {
   test,
   type Page,
 } from "@playwright/test";
-import { CREATE_SAMPLE, runDatabaseNode } from "../database-run.ts";
+import { execFileSync } from "node:child_process";
 
 const CONTAINER = process.env.DOCKER_SMOKE_CONTAINER!;
 const PASSWORD = process.env.DOCKER_SMOKE_PASSWORD!;

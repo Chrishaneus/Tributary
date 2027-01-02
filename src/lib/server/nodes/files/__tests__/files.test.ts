@@ -1,3 +1,6 @@
+import type { FileConfig } from "#lib/common/types";
+import { runFile } from "#lib/server/nodes/files/files.ts";
+import { testFolder } from "#lib/testing/test-folder.ts";
 import {
   mkdir,
   readFile,
@@ -12,9 +15,6 @@ import {
   expect,
   it,
 } from "vitest";
-import { runFile } from "#lib/server/nodes/files/files.ts";
-import type { FileConfig } from "#lib/common/types";
-import { testFolder } from "#lib/testing/test-folder.ts";
 
 beforeAll(async () => {
   await mkdir(path.join(testFolder, "outside"), { recursive: true });

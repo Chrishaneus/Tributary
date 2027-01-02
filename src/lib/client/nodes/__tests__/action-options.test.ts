@@ -1,4 +1,3 @@
-import { expect, test } from "vitest";
 import {
   ACTION_OPTIONS,
   actionLabel,
@@ -7,6 +6,7 @@ import {
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import { choicesOf } from "#lib/common/nodes/specs";
 import type { NodeKind, WorkflowNodeData } from "#lib/common/types";
+import { expect, test } from "vitest";
 
 const dataOf = (
   kind: NodeKind,

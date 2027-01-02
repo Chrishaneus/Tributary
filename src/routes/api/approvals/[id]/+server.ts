@@ -1,7 +1,7 @@
-import { error, json } from "@sveltejs/kit";
 import { decide } from "#lib/server/engine/approvals.ts";
 import { readJson } from "#lib/server/http/request-body.ts";
 import type { RequestHandler } from "./$types";
+import { error, json } from "@sveltejs/kit";
 
 /** Approves or rejects. Body: {"approved": true | false, "note"?: "…"}. */
 export const POST: RequestHandler = async ({

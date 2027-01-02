@@ -1,15 +1,15 @@
 import {
+  readNdjson,
+  request,
+  send,
+} from "#lib/client/api/request.ts";
+import {
   afterEach,
   describe,
   expect,
   it,
   vi,
 } from "vitest";
-import {
-  readNdjson,
-  request,
-  send,
-} from "#lib/client/api/request.ts";
 
 afterEach(() => void vi.restoreAllMocks());
 

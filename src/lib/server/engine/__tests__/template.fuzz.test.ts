@@ -1,6 +1,7 @@
 // Random-input tests for the placeholder renderer. Input and node outputs come from outside (webhooks,
 // fetched pages, Claude), so whatever they hold must come out as plain text: never re-expanded, and
 // never able to pull in a secret.
+import { renderTemplate, renderTemplateWithSecrets } from "#lib/server/engine/template.ts";
 import * as fc from "fast-check";
 import {
   afterAll,
@@ -9,7 +10,6 @@ import {
   expect,
   it,
 } from "vitest";
-import { renderTemplate, renderTemplateWithSecrets } from "#lib/server/engine/template.ts";
 
 const SECRET = "fuzz-secret-value-7Q";
 

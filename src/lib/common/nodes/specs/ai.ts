@@ -1,13 +1,4 @@
 // The kinds that ask a model.
-import type {
-  AgentConfig,
-  ClassifyConfig,
-  ClaudeConfig,
-  EmbeddingsConfig,
-  Report,
-} from "#lib/common/types";
-import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
-import { linesOf, namesOf } from "#lib/common/lists.ts";
 import {
   MAX_AGENT_REQUESTS,
   MAX_REQUESTS_PER_SECOND,
@@ -16,6 +7,15 @@ import {
   OTHER_CATEGORY,
 } from "#lib/common/constants";
 import { checkJsonSchema } from "#lib/common/json.ts";
+import { linesOf, namesOf } from "#lib/common/lists.ts";
+import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
+import type {
+  AgentConfig,
+  ClassifyConfig,
+  ClaudeConfig,
+  EmbeddingsConfig,
+  Report,
+} from "#lib/common/types";
 import {
   wholeNumberInRange,
   required,

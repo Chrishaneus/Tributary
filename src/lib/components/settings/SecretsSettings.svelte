@@ -1,5 +1,4 @@
 <script lang="ts">
-  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
   import { searchSection } from "#lib/client/settings-search.ts";
   import {
     deleteSecret,
@@ -8,15 +7,16 @@
     secrets,
     settingsSearch,
   } from "#lib/client/state";
-  import SecretValue from "#lib/components/controls/SecretValue.svelte";
-  import TextField from "#lib/components/controls/TextField.svelte";
-  import { Button } from "#lib/components/ui/button/index.js";
   import {
     CLAUDE_KEY_VARIABLE,
     MCP_TOKEN_VARIABLE,
     SECRET_NAME,
     SECRET_PREFIX,
   } from "#lib/common/constants";
+  import SecretValue from "#lib/components/controls/SecretValue.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
 
   /** Every secret that's set: add, replace or delete one. Values go to the server and never come back. */
 

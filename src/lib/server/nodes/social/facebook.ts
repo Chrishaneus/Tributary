@@ -1,5 +1,6 @@
-import type { TextResult } from "#lib/server/engine/types.ts";
+import type { FacebookConfig } from "#lib/common/types";
 import { accountCall, AccountCallError } from "#lib/server/accounts";
+import type { TextResult } from "#lib/server/engine/types.ts";
 import {
   attachmentMeta,
   checkAttachmentSize,
@@ -13,7 +14,6 @@ import {
 } from "#lib/server/nodes/social/meta.ts";
 import type { FacebookPageRun } from "#lib/server/nodes/social/types.ts";
 import type { NetworkPolicy } from "#lib/server/security";
-import type { FacebookConfig } from "#lib/common/types";
 
 /** The request that posts a photo or video, with the message as its description. */
 function uploadRequest(

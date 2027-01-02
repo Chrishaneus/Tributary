@@ -1,4 +1,3 @@
-import { expect, test } from "@playwright/test";
 import { hasCredentials, optedIn } from "../../playwright.real-claude.config.ts";
 import {
   MODEL,
@@ -7,6 +6,7 @@ import {
   result,
   trigger,
 } from "./workflows";
+import { expect, test } from "@playwright/test";
 
 test.skip(!optedIn, "These tests call real Claude. Run them with REAL_CLAUDE=1 npm run test:real-claude.");
 test.skip(!hasCredentials, "No Claude credentials: see claude-nodes.spec.ts.");

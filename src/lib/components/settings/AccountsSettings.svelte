@@ -1,16 +1,16 @@
 <script lang="ts">
-  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
-  import { searchSection } from "#lib/client/settings-search.ts";
-  import { onDestroy } from "svelte";
   import { api } from "#lib/client/api/endpoints.ts";
+  import { searchSection } from "#lib/client/settings-search.ts";
   import {
     accounts,
     loadAccounts,
     settingsSearch,
   } from "#lib/client/state";
-  import SecretValue from "#lib/components/controls/SecretValue.svelte";
-  import { Button } from "#lib/components/ui/button/index.js";
   import type { AccountProvider } from "#lib/common/types";
+  import SecretValue from "#lib/components/controls/SecretValue.svelte";
+  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { onDestroy } from "svelte";
 
   /** Connected social accounts: connect one through the network's sign-in page, or disconnect it. */
 

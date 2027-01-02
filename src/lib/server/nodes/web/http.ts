@@ -1,9 +1,9 @@
-import type { TextResult, ItemVariables } from "#lib/server/engine/types.ts";
+import type { HttpConfig } from "#lib/common/types";
 import { renderTemplate, renderTemplateWithSecrets } from "#lib/server/engine/template.ts";
+import type { TextResult, ItemVariables } from "#lib/server/engine/types.ts";
 import { readTextUpTo } from "#lib/server/http/http-reply.ts";
 import { htmlToText } from "#lib/server/nodes/web/html-text.ts";
 import { guardedFetch, networkPolicy } from "#lib/server/security";
-import type { HttpConfig } from "#lib/common/types";
 
 const HTTP_DEFAULT_TIMEOUT_MS = 30_000;
 const HTTP_MAX_CHARACTERS = 500_000;

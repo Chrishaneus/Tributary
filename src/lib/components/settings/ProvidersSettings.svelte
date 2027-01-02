@@ -1,25 +1,11 @@
 <script lang="ts">
-  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
-  import { searchSection } from "#lib/client/settings-search.ts";
-  import SecretField from "#lib/components/controls/SecretField.svelte";
-  import TextField from "#lib/components/controls/TextField.svelte";
-  import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import { api } from "#lib/client/api/endpoints.ts";
+  import { searchSection } from "#lib/client/settings-search.ts";
   import {
     loadProviders,
     providers,
     settingsSearch,
   } from "#lib/client/state";
-  import Choice from "#lib/components/controls/Choice.svelte";
-  import { Button } from "#lib/components/ui/button/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
-  import {
-    providerProblems,
-    kindName,
-    type ProviderConfig,
-    type ProviderKind,
-    type ProviderSummary,
-  } from "#lib/common/providers";
   import {
     CLAUDE_KEY_VARIABLE,
     DEFAULT_REFUSAL_FALLBACK,
@@ -27,7 +13,21 @@
     PROVIDER_KINDS,
     SECRET_PREFIX,
   } from "#lib/common/constants";
+  import {
+    providerProblems,
+    kindName,
+    type ProviderConfig,
+    type ProviderKind,
+    type ProviderSummary,
+  } from "#lib/common/providers";
+  import Choice from "#lib/components/controls/Choice.svelte";
+  import SecretField from "#lib/components/controls/SecretField.svelte";
   import SecretValue from "#lib/components/controls/SecretValue.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { Label } from "#lib/components/ui/label/index.js";
 
   /**
    * Where Claude, Classify and Agent nodes send their requests: list, add, change and remove providers,

@@ -1,12 +1,12 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
   import {
     appSettings,
     loadAppSettings,
     saveAppSettings,
   } from "#lib/client/state";
-  import { Button } from "#lib/components/ui/button/index.js";
   import type { AppSettingName } from "#lib/common/types";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import type { Snippet } from "svelte";
 
   /** A form for some of the app's own settings. Those that the environment sets are shown but can't be changed. */
   let {

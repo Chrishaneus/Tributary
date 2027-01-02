@@ -1,9 +1,4 @@
 import {
-  describe,
-  expect,
-  it,
-} from "vitest";
-import {
   connectionsOf,
   inputNodes,
   topologicalOrder,
@@ -15,6 +10,11 @@ import {
   makeWorkflow,
   node,
 } from "#lib/testing/workflow-builders.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 /** t → a → c → d, t → b → c, and x on its own. */
 const diamond = makeWorkflow(

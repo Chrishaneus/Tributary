@@ -9,10 +9,10 @@ import type {
   ViberConfig,
   WhatsAppConfig,
 } from "#lib/common/types";
+import { isAddress } from "#lib/common/validation/setting-checks.ts";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import type { MessageRun, MessageRunners } from "#lib/server/node-runners/types.ts";
-import { networkPolicy } from "#lib/server/security";
-import { postChatMessage } from "#lib/server/nodes/messaging/chat-webhook.ts";
+import { attachmentMeta, optionalAttachment } from "#lib/server/nodes/files/attachment.ts";
 import {
   runMessenger,
   runTeams,
@@ -20,9 +20,9 @@ import {
   runViber,
   runWhatsApp,
 } from "#lib/server/nodes/messaging";
-import { attachmentMeta, optionalAttachment } from "#lib/server/nodes/files/attachment.ts";
-import { isAddress } from "#lib/common/validation/setting-checks.ts";
+import { postChatMessage } from "#lib/server/nodes/messaging/chat-webhook.ts";
 import { sendEmail } from "#lib/server/nodes/messaging/email.ts";
+import { networkPolicy } from "#lib/server/security";
 
 /** The file a node sends along, if it has one. */
 const fileToSend = (

@@ -1,3 +1,10 @@
+import { NODE_DEFAULTS } from "#lib/common/constants";
+import { toolsFor } from "#lib/server/agent/tools.ts";
+import type { AgentTool, ToolContext } from "#lib/server/agent/types.ts";
+import { writeRepositories } from "#lib/server/repositories/store.ts";
+import type { Workspace } from "#lib/server/repositories/types.ts";
+import { prepareWorkspace } from "#lib/server/repositories/workspaces.ts";
+import { newRepository, repositorySettings } from "#lib/testing/repositories.ts";
 import { existsSync } from "node:fs";
 import {
   readFile,
@@ -11,13 +18,6 @@ import {
   expect,
   it,
 } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants";
-import { toolsFor } from "#lib/server/agent/tools.ts";
-import type { AgentTool, ToolContext } from "#lib/server/agent/types.ts";
-import { writeRepositories } from "#lib/server/repositories/store.ts";
-import type { Workspace } from "#lib/server/repositories/types.ts";
-import { prepareWorkspace } from "#lib/server/repositories/workspaces.ts";
-import { newRepository, repositorySettings } from "#lib/testing/repositories.ts";
 
 const signal = new AbortController().signal;
 const policy = { blockPrivate: false, allowedHosts: [] };

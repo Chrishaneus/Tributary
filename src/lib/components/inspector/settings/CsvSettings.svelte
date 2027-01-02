@@ -1,10 +1,10 @@
 <script lang="ts">
-  import TextField from "#lib/components/controls/TextField.svelte";
+  import type { CsvConfig } from "#lib/common/types";
   import Choice from "#lib/components/controls/Choice.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
   import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { CsvConfig } from "#lib/common/types";
 
   /** Settings fields of CSV nodes. */
   let {

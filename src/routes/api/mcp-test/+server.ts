@@ -1,12 +1,12 @@
-import { json } from "@sveltejs/kit";
-import { APP_PASSWORD } from "$app/env/private";
+import { errorJson } from "#lib/server/http/error-response.ts";
 import { probeServer } from "#lib/server/mcp/client.ts";
 import { draftServer, mayChangeServers } from "#lib/server/mcp/config-file.ts";
 import { McpConfigError } from "#lib/server/mcp/config.ts";
 import { refused } from "#lib/server/mcp/settings-responses.ts";
 import { networkPolicy } from "#lib/server/security";
-import { errorJson } from "#lib/server/http/error-response.ts";
+import { APP_PASSWORD } from "$app/env/private";
 import type { RequestHandler } from "./$types";
+import { json } from "@sveltejs/kit";
 
 /**
  * Tests a server's settings before they're saved: connects, lists the tools, disconnects. The body is

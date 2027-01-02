@@ -1,10 +1,10 @@
 // Removes the worktrees that failed, rejected and stopped runs leave behind. Nothing that was changed is lost.
-import { existsSync } from "node:fs";
 import { git } from "#lib/server/repositories/git.ts";
 import type { Workspace } from "#lib/server/repositories/types.ts";
 import { commitWorkspace, hasUncommitted } from "#lib/server/repositories/workspace-changes.ts";
-import { isOldCopy, removeWorkspace } from "#lib/server/repositories/workspaces.ts";
 import { lastUsed, workspaces } from "#lib/server/repositories/workspace-records.ts";
+import { isOldCopy, removeWorkspace } from "#lib/server/repositories/workspaces.ts";
+import { existsSync } from "node:fs";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Longer than a run can wait for an approval (MAX_APPROVAL_MINUTES), so none still needs it. */

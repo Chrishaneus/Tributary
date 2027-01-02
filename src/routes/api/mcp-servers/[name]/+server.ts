@@ -1,5 +1,3 @@
-import { json } from "@sveltejs/kit";
-import { APP_PASSWORD } from "$app/env/private";
 import { disconnect } from "#lib/server/mcp/client.ts";
 import {
   mayChangeServers,
@@ -8,7 +6,9 @@ import {
 } from "#lib/server/mcp/config-file.ts";
 import { moveSignIn } from "#lib/server/mcp/oauth.ts";
 import { failed, refused } from "#lib/server/mcp/settings-responses.ts";
+import { APP_PASSWORD } from "$app/env/private";
 import type { RequestHandler } from "./$types";
+import { json } from "@sveltejs/kit";
 
 /** Changes a server, possibly renaming it (the new name is in the body). */
 export const PUT: RequestHandler = async ({

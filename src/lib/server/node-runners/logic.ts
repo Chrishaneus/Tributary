@@ -7,15 +7,15 @@ import type {
   SwitchConfig,
   TriggerConfig,
 } from "#lib/common/types";
-import type { NodeResult } from "#lib/server/engine/types.ts";
-import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
-import { askPerson } from "#lib/server/node-runners/ask-person.ts";
 import { callWorkflow } from "#lib/server/engine/call-workflow.ts";
-import { chooseBranch } from "#lib/server/nodes/logic/switch.ts";
-import { evaluateCondition } from "#lib/server/nodes/logic/condition.ts";
+import { sleep } from "#lib/server/engine/sleep.ts";
+import type { NodeResult } from "#lib/server/engine/types.ts";
+import { askPerson } from "#lib/server/node-runners/ask-person.ts";
+import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
 import { mergeInputs } from "#lib/server/nodes/data/data.ts";
 import { runCode } from "#lib/server/nodes/logic/code.ts";
-import { sleep } from "#lib/server/engine/sleep.ts";
+import { evaluateCondition } from "#lib/server/nodes/logic/condition.ts";
+import { chooseBranch } from "#lib/server/nodes/logic/switch.ts";
 
 function runTriggerNode(
   config: TriggerConfig,

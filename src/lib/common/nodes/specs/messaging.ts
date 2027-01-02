@@ -12,6 +12,14 @@ import {
   VIBER_TEXT_LIMIT,
   WHATSAPP_TEXT_LIMIT,
 } from "#lib/common/constants";
+import {
+  teamsChannel,
+  teamsChat,
+  teamsMessage,
+  viberReceivers,
+  whatsappRecipient,
+} from "#lib/common/messaging/recipients.ts";
+import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import type {
   DiscordConfig,
   EmailConfig,
@@ -23,14 +31,6 @@ import type {
   WhatsAppConfig,
   Report,
 } from "#lib/common/types";
-import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
-import {
-  teamsChannel,
-  teamsChat,
-  teamsMessage,
-  viberReceivers,
-  whatsappRecipient,
-} from "#lib/common/messaging/recipients.ts";
 import {
   checkAttachment,
   filled,

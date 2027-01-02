@@ -2,12 +2,6 @@
 // compose.test.yaml, with Claude mocked. Start the services first (see services.live.test.ts):
 //   docker compose -f compose.test.yaml up -d --wait            (add --profile gitlab for GitLab)
 //   npm run test:live
-import {
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
 import type { GitConfig, Workflow } from "#lib/common/types";
 import { getRun, listRuns } from "#lib/server/storage/runs.ts";
 import { node } from "#lib/testing/workflow-builders.ts";
@@ -18,6 +12,12 @@ import {
   ranNodes,
   runWorkflow,
 } from "./run-helpers";
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 // Claude is mocked (it repeats the start of its prompt), and the services are on 127.0.0.1.
 vi.mock("$app/env/private", () => ({

@@ -1,13 +1,13 @@
 // Variables saved in the app instead of .env, such as secrets. They're put into the environment, where everything
 // that uses one reads it, so a new value works at once. What the environment or .env sets wins: a saved value never
 // replaces it.
-import { readFileSync } from "node:fs";
 import {
   canEncrypt,
   isSealed,
   unseal,
 } from "#lib/server/storage/cipher.ts";
 import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
+import { readFileSync } from "node:fs";
 
 /**
  * The variables this app put into the environment itself. Kept on globalThis, like the environment, so that a

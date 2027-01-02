@@ -1,10 +1,10 @@
+import { makeNode } from "#lib/client/nodes/node-factory.ts";
+import { edgeRunState } from "#lib/client/nodes/run-path.ts";
 import {
   describe,
   expect,
   it,
 } from "vitest";
-import { edgeRunState } from "#lib/client/nodes/run-path.ts";
-import { makeNode } from "#lib/client/nodes/node-factory.ts";
 
 const data = (kind: Parameters<typeof makeNode>[0]) =>
   makeNode(kind, {

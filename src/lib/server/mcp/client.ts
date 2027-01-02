@@ -1,5 +1,7 @@
 // Connects to the configured MCP servers, lists their tools and calls them. One connection per server is
 // kept open and reused; it's replaced when the server's settings change or the connection fails.
+import { loadServers } from "#lib/server/mcp/config.ts";
+import { signInFor } from "#lib/server/mcp/oauth.ts";
 import type {
   McpTool,
   McpResource,
@@ -8,16 +10,14 @@ import type {
   McpConnection,
   McpCallOptions,
 } from "#lib/server/mcp/types.ts";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { loadServers } from "#lib/server/mcp/config.ts";
 import {
   guardedFetch,
   type NetworkPolicy,
   fillSecrets,
 } from "#lib/server/security";
-import { signInFor } from "#lib/server/mcp/oauth.ts";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 const CONNECT_TIMEOUT_MS = 30_000;
 /** How long one tool call may take, unless the node says otherwise. */

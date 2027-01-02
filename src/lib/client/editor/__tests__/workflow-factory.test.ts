@@ -1,10 +1,10 @@
+import { starterWorkflow, toWorkflow } from "#lib/client/editor/workflow-factory.ts";
+import { makeNode } from "#lib/client/nodes";
 import {
   describe,
   expect,
   it,
 } from "vitest";
-import { makeNode } from "#lib/client/nodes";
-import { starterWorkflow, toWorkflow } from "#lib/client/editor/workflow-factory.ts";
 
 describe("workflow factory", () => {
   it("starts new workflows as trigger → Claude → output, on the workflow's default model", () => {

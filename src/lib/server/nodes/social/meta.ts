@@ -1,7 +1,7 @@
 // Facebook Pages and Instagram accounts, through Meta's Graph API with the Page's own token (kept when the
 // account was connected; Page tokens made from a long-lived sign-in don't expire).
-import type { MetaPage } from "#lib/server/nodes/social/types.ts";
 import { GRAPH_VERSION, getAccount } from "#lib/server/accounts";
+import type { MetaPage } from "#lib/server/nodes/social/types.ts";
 
 export const GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
 /** Where videos are uploaded. */

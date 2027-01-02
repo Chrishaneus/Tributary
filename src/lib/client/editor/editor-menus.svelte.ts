@@ -1,4 +1,3 @@
-import type { Edge } from "@xyflow/svelte";
 import {
   draftMenu,
   edgeMenu,
@@ -25,6 +24,7 @@ import type {
   RunSummary,
   Workflow,
 } from "#lib/common/types";
+import type { Edge } from "@xyflow/svelte";
 
 /** How far from an element's left edge its menu opens. */
 const MENU_INDENT = 8;

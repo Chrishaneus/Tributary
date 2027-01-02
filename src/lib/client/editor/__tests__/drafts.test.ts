@@ -1,8 +1,4 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { memoryStorage } from "#lib/client/editor/__tests__/memory-storage.ts";
 import {
   DRAFT_MAX_AGE_MS,
   DraftStore,
@@ -10,9 +6,13 @@ import {
   sameContent,
   savedSinceDraft,
 } from "#lib/client/editor/drafts.ts";
-import { memoryStorage } from "#lib/client/editor/__tests__/memory-storage.ts";
 import type { Workflow } from "#lib/common/types";
 import { namedWorkflow } from "#lib/testing/editor-builders.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 function setup(start = 1_000_000) {
   let time = start;

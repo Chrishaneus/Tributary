@@ -1,9 +1,9 @@
 // Calls to Telegram's Bot API, shared by the Telegram node and the message trigger. Checked against its
 // documentation (Bot API 10.5) in December 2026.
-import type { TelegramReply } from "#lib/server/nodes/messaging/types.ts";
 import { readReply } from "#lib/server/http/http-reply.ts";
 import { uploadForm } from "#lib/server/nodes/files/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/files/types.ts";
+import type { TelegramReply } from "#lib/server/nodes/messaging/types.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 
 /** A refusal from the Bot API, saying what to fix. */

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
   import { settingsSearch } from "#lib/client/state";
+  import type { Snippet } from "svelte";
 
   /** One section of the settings page, hidden while a search finds nothing in it. Its heading's id is `<id>-title`. */
   let {

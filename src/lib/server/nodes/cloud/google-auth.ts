@@ -1,10 +1,10 @@
 // Signs in to Google Cloud as a service account, from its JSON key, without Google's SDK: a JWT signed
 // with the key is exchanged at the key's token address for an access token (to call Google's APIs) or
 // an ID token (to call a Cloud Run service or Cloud Function that requires sign-in).
-import type { ServiceAccountKey, GoogleTokenReply } from "#lib/server/nodes/cloud/types.ts";
 import { errorDetail, readReply } from "#lib/server/http/http-reply.ts";
-import { createSign } from "node:crypto";
+import type { ServiceAccountKey, GoogleTokenReply } from "#lib/server/nodes/cloud/types.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
+import { createSign } from "node:crypto";
 
 export const CLOUD_PLATFORM_SCOPE = "https://www.googleapis.com/auth/cloud-platform";
 

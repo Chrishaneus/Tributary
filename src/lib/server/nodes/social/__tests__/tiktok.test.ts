@@ -1,10 +1,3 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { TikTokConfig } from "#lib/common/types";
 import { PUBLISHING, runTikTok } from "#lib/server/nodes/social/tiktok.ts";
@@ -15,6 +8,13 @@ import {
   reply,
   signal,
 } from "#lib/testing/social.ts";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const net = fakeNetwork();
 const API = "https://open.tiktokapis.com/v2/post/publish";

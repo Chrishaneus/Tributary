@@ -1,3 +1,11 @@
+import { MAX_ATTACHMENT_BYTES } from "#lib/common/constants";
+import { checkAttachmentSize, loadAttachment } from "#lib/server/nodes/files/attachment.ts";
+import {
+  fakeNetwork,
+  open,
+  signal,
+} from "#lib/testing/social.ts";
+import { testFolder } from "#lib/testing/test-folder.ts";
 import {
   mkdir,
   truncate,
@@ -10,14 +18,6 @@ import {
   expect,
   it,
 } from "vitest";
-import { MAX_ATTACHMENT_BYTES } from "#lib/common/constants";
-import { checkAttachmentSize, loadAttachment } from "#lib/server/nodes/files/attachment.ts";
-import {
-  fakeNetwork,
-  open,
-  signal,
-} from "#lib/testing/social.ts";
-import { testFolder } from "#lib/testing/test-folder.ts";
 
 const net = fakeNetwork();
 const inFolder = (name: string) => path.join(testFolder, "files", name);

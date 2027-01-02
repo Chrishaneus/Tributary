@@ -1,14 +1,14 @@
 <script lang="ts">
+  import { api } from "#lib/client/api/endpoints.ts";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
+  import type { RepositoryConfig } from "#lib/common/types";
   import Choice from "#lib/components/controls/Choice.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
-  import { ACTION_OPTIONS } from "#lib/client/nodes";
-  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import { api } from "#lib/client/api/endpoints.ts";
-  import type { RepositoryConfig } from "#lib/common/types";
 
   /** Settings fields of Local repository nodes. */
   let {

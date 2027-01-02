@@ -1,9 +1,4 @@
 import {
-  describe,
-  expect,
-  it,
-} from "vitest";
-import {
   emptyForm,
   formFrom,
   parsePairs,
@@ -11,6 +6,11 @@ import {
   serverFrom,
   serverSummary,
 } from "#lib/client/mcp-settings.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 describe("MCP server form", () => {
   it("turns a local server into a form and back", () => {

@@ -1,6 +1,6 @@
+import type { SuggestedCommands } from "#lib/common/types";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import type { SuggestedCommands } from "#lib/common/types";
 
 /**
  * How each package manager installs exactly what its lock file says, and how it takes in changed dependencies. The

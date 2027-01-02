@@ -1,9 +1,9 @@
-import os from "node:os";
 import { MAX_FILE_BYTES } from "#lib/common/constants";
 import { isHttpRemote } from "#lib/common/repositories/checks.ts";
 import { gitEnvironment } from "#lib/server/repositories/environment.ts";
 import { runProgram } from "#lib/server/repositories/run-program.ts";
 import type { ProgramResult, Remote } from "#lib/server/repositories/types.ts";
+import os from "node:os";
 
 /** For tidying up, which has a limit of its own, since the run it's for may have been stopped. */
 export const CLEAN_UP_TIMEOUT_MS = 60_000;

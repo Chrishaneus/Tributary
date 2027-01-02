@@ -1,9 +1,4 @@
 import {
-  describe,
-  expect,
-  it,
-} from "vitest";
-import {
   addFromPalette,
   addNodeAfter,
   alignNodes,
@@ -18,6 +13,11 @@ import type { FlowNode } from "#lib/client/nodes/types.ts";
 import type { NodeKind } from "#lib/common/types";
 import { flowNode } from "#lib/testing/editor-builders.ts";
 import { edge } from "#lib/testing/workflow-builders.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const graph = () => ({
   nodes: [

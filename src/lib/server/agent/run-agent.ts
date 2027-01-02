@@ -1,15 +1,14 @@
+import { totalEstimate } from "#lib/common/models/pricing.ts";
+import type { ProviderConfig } from "#lib/common/providers";
+import { toolCallRecord } from "#lib/common/runs/run-records.ts";
+import type { AgentConfig } from "#lib/common/types";
+import { runAgentWithClaudeLogin } from "#lib/server/agent/run-agent-login.ts";
+import { runToolCall, toolsFor } from "#lib/server/agent/tools.ts";
 import type {
   AgentCallbacks,
   ToolContext,
   AgentRun,
 } from "#lib/server/agent/types.ts";
-import type { TextResult } from "#lib/server/engine/types.ts";
-import Anthropic from "@anthropic-ai/sdk";
-import { MOCK_CLAUDE } from "$app/env/private";
-import type { AgentConfig } from "#lib/common/types";
-import { toolCallRecord } from "#lib/common/runs/run-records.ts";
-import { runAgentWithClaudeLogin } from "#lib/server/agent/run-agent-login.ts";
-import { runToolCall, toolsFor } from "#lib/server/agent/tools.ts";
 import { CREDENTIALS_HINT, refusalCategory } from "#lib/server/claude/errors.ts";
 import { baseRequest } from "#lib/server/claude/request.ts";
 import {
@@ -18,17 +17,18 @@ import {
   noUsage,
   usageMeta,
 } from "#lib/server/claude/usage.ts";
+import type { TextResult } from "#lib/server/engine/types.ts";
+import { runChatModel } from "#lib/server/providers/chat.ts";
 import {
   anthropicModelId,
   claudeClient,
   platformModelId,
   webToolsFor,
 } from "#lib/server/providers/claude-clients.ts";
-import { runChatModel } from "#lib/server/providers/chat.ts";
-import type { ChatMessage } from "#lib/server/providers/types.ts";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
-import { totalEstimate } from "#lib/common/models/pricing.ts";
-import type { ProviderConfig } from "#lib/common/providers";
+import type { ChatMessage } from "#lib/server/providers/types.ts";
+import { MOCK_CLAUDE } from "$app/env/private";
+import Anthropic from "@anthropic-ai/sdk";
 
 /** How many times one turn is re-sent when a tool input couldn't be parsed or the connection dropped. */
 const MAX_TURN_RETRIES = 2;

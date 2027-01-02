@@ -1,10 +1,10 @@
 // Helpers shared by the cloud provider nodes (AWS, Google Cloud, Azure).
 import { MAX_FILE_BYTES } from "#lib/common/constants";
 import type { FileEncoding } from "#lib/common/types";
-import { bytesAsText, contentBytes } from "#lib/server/nodes/files/file-content.ts";
-import { typeOfName } from "#lib/server/nodes/files/file-types.ts";
 import { readBytesUpTo } from "#lib/server/http/http-reply.ts";
 import type { ListEntry } from "#lib/server/nodes/cloud/types.ts";
+import { bytesAsText, contentBytes } from "#lib/server/nodes/files/file-content.ts";
+import { typeOfName } from "#lib/server/nodes/files/file-types.ts";
 import { requireSecret } from "#lib/server/security";
 
 /** Most files listed at once. */

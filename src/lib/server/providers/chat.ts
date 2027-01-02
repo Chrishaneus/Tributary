@@ -1,13 +1,13 @@
 // A small interface for other model makers' chat APIs (OpenAI-compatible servers and Gemini): text,
 // streaming, JSON output, tool calls, effort, thinking summaries and token use. Claude's own features (web
 // tools, refusal fallbacks) have no counterpart here.
-import type { ChatReply, ChatRun } from "#lib/server/providers/types.ts";
-import { errorDetail, readReply } from "#lib/server/http/http-reply.ts";
-import type { NetworkPolicy } from "#lib/server/security";
 import { nearestEffort } from "#lib/common/models/model-options.ts";
 import { requestCost } from "#lib/common/models/pricing.ts";
 import { chatModelFacts, isOpenAIItself } from "#lib/common/providers";
 import { usageMeta } from "#lib/server/claude/usage.ts";
+import { errorDetail, readReply } from "#lib/server/http/http-reply.ts";
+import type { ChatReply, ChatRun } from "#lib/server/providers/types.ts";
+import type { NetworkPolicy } from "#lib/server/security";
 
 /** A provider's refusal of a request, with its HTTP status (404 for an unknown model, 503 when overloaded). */
 export class ProviderError extends Error {

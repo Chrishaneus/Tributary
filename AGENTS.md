@@ -49,6 +49,7 @@ The linter checks these:
 - At most three parameters; beyond that, one options object.
 - Two or more parameters each on their own line, and one field per line in object types.
 - An import of three or more things has each on its own line.
+- Imports in alphabetical order of the package or path they come from.
 - Braces on every `if` and loop. No nested ternaries.
 - Names written out: `response`, not `res`, also in short callbacks. `id`, `url`, `max` and the like are fine.
 - Regex groups with names: `const [, kind, id] = match`.

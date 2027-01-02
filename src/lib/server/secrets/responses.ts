@@ -1,8 +1,8 @@
-import { json } from "@sveltejs/kit";
-import { APP_PASSWORD } from "$app/env/private";
 import { mayChangeServers } from "#lib/server/mcp/config-file.ts";
 import { listSecrets, secretsFile } from "#lib/server/security";
 import { canEncrypt } from "#lib/server/storage/cipher.ts";
+import { APP_PASSWORD } from "$app/env/private";
+import { json } from "@sveltejs/kit";
 
 /** Whether this request may change secrets: the same rights as for MCP servers and providers. */
 export const mayChangeSecrets = (request: Request) =>

@@ -1,9 +1,9 @@
+import { inMessages } from "#lib/server/messages/message-parts.ts";
 import {
   describe,
   expect,
   it,
 } from "vitest";
-import { inMessages } from "#lib/server/messages/message-parts.ts";
 
 describe("inMessages", () => {
   it("keeps a short text whole, and sends nothing for an empty one", () => {

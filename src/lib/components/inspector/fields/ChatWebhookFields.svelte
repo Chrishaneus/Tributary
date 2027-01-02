@@ -1,10 +1,10 @@
 <script lang="ts">
+  import type { ChatWebhookConfig } from "#lib/common/types";
   import SecretField from "#lib/components/controls/SecretField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import type { Snippet } from "svelte";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import type { ChatWebhookConfig } from "#lib/common/types";
+  import type { Snippet } from "svelte";
 
   interface Props {
     nodeId: string;

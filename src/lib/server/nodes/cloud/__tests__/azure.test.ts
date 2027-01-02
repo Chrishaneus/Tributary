@@ -1,3 +1,11 @@
+import { NODE_DEFAULTS } from "#lib/common/constants";
+import type { AzureConfig } from "#lib/common/types";
+import {
+  parseConnectionString,
+  runAzure,
+  serviceBusToken,
+  sharedKeyAuthorization,
+} from "#lib/server/nodes/cloud/azure.ts";
 import { createHmac } from "node:crypto";
 import {
   createServer,
@@ -14,14 +22,6 @@ import {
   it,
   vi,
 } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants";
-import type { AzureConfig } from "#lib/common/types";
-import {
-  parseConnectionString,
-  runAzure,
-  serviceBusToken,
-  sharedKeyAuthorization,
-} from "#lib/server/nodes/cloud/azure.ts";
 
 const open = { blockPrivate: false, allowedHosts: [] };
 const signal = () => AbortSignal.timeout(10_000);

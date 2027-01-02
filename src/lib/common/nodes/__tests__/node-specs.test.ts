@@ -1,8 +1,3 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import {
   canRetry,
@@ -12,6 +7,11 @@ import {
   NODE_SPECS,
 } from "#lib/common/nodes/specs";
 import type { NodeKind, WorkflowNodeData } from "#lib/common/types";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const kinds = Object.keys(NODE_DEFAULTS) as NodeKind[];
 const dataOf = (kind: NodeKind) => ({ kind, ...NODE_DEFAULTS[kind] }) as WorkflowNodeData;

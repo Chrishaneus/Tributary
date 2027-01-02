@@ -1,16 +1,16 @@
 <script lang="ts">
-  import SecretField from "#lib/components/controls/SecretField.svelte";
-  import TextField from "#lib/components/controls/TextField.svelte";
-  import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import NumberField from "#lib/components/controls/NumberField.svelte";
-  import Choice from "#lib/components/controls/Choice.svelte";
-  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
-  import AttachmentField from "#lib/components/inspector/fields/AttachmentField.svelte";
   import { ACTION_OPTIONS } from "#lib/client/nodes";
+  import type { TelegramConfig } from "#lib/common/types";
+  import Choice from "#lib/components/controls/Choice.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
+  import SecretField from "#lib/components/controls/SecretField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import AttachmentField from "#lib/components/inspector/fields/AttachmentField.svelte";
+  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { TelegramConfig } from "#lib/common/types";
 
   /** Settings fields of Telegram nodes. */
   let {

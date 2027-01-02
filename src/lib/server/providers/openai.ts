@@ -1,7 +1,8 @@
 // Servers that offer OpenAI's Chat Completions API, such as Ollama, LM Studio, vLLM and OpenRouter, and the
 // model list and embeddings they share with OpenAI itself (whose chat goes through openai-responses.ts).
+import { isOpenAIItself, type ProviderConfig } from "#lib/common/providers";
+import { noUsage } from "#lib/server/claude/usage.ts";
 import { readText } from "#lib/server/http/http-reply.ts";
-import { guardedFetch, requireSecret } from "#lib/server/security";
 import {
   failure,
   PROVIDER_POLICY,
@@ -15,8 +16,7 @@ import type {
   OpenAIChunk,
   PartialToolCall,
 } from "#lib/server/providers/types.ts";
-import { noUsage } from "#lib/server/claude/usage.ts";
-import { isOpenAIItself, type ProviderConfig } from "#lib/common/providers";
+import { guardedFetch, requireSecret } from "#lib/server/security";
 
 export const base = (provider: ProviderConfig) => (provider.baseUrl ?? "").trim().replace(/\/+$/, "");
 export const name = (provider: ProviderConfig) => provider.label || provider.id;

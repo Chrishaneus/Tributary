@@ -1,6 +1,6 @@
 // Test helpers for the editor: nodes on the canvas, and workflows to open.
-import { type FlowNode, makeNode } from "#lib/client/nodes";
 import { starterWorkflow } from "#lib/client/editor/workflow-factory.ts";
+import { type FlowNode, makeNode } from "#lib/client/nodes";
 import type {
   NodeConfigMap,
   NodeKind,

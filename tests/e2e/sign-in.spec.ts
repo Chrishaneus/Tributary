@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { PASSWORD_PORT } from "../../playwright.config";
+import { expect, test } from "@playwright/test";
 
 const BASE = `http://localhost:${PASSWORD_PORT}`;
 

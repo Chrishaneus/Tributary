@@ -1,5 +1,7 @@
 // Test helpers for the social media nodes: a temporary accounts file with a connected account, and a fake
 // network that answers by URL and records what it was sent.
+import type { AccountProvider } from "#lib/common/types";
+import { accountKey, updateAccount } from "#lib/server/accounts";
 import type { SentCall } from "#lib/testing/types.ts";
 import { rm } from "node:fs/promises";
 import {
@@ -7,8 +9,6 @@ import {
   beforeEach,
   vi,
 } from "vitest";
-import type { AccountProvider } from "#lib/common/types";
-import { accountKey, updateAccount } from "#lib/server/accounts";
 
 export const reply = (
   data: unknown,

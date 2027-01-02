@@ -1,10 +1,10 @@
-import { json } from "@sveltejs/kit";
 import { APP_SETTINGS } from "#lib/common/constants";
 import { errorJson } from "#lib/server/http/error-response.ts";
-import { checkSetting, SettingError } from "#lib/server/settings/check-setting.ts";
 import { mayChangeSecrets } from "#lib/server/secrets";
 import { changeSetting, readSettings } from "#lib/server/security";
+import { checkSetting, SettingError } from "#lib/server/settings/check-setting.ts";
 import type { RequestHandler } from "./$types";
+import { json } from "@sveltejs/kit";
 
 const answer = (request: Request) =>
   json({

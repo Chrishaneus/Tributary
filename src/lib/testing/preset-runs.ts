@@ -1,6 +1,4 @@
 // Runs presets against a stand-in for GitHub or another Git server, answering their approvals.
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import type {
   Preset,
   RunEvent,
@@ -9,6 +7,8 @@ import type {
 import { decide } from "#lib/server/engine/approvals.ts";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import type { GithubStandIn, PresetRun } from "#lib/testing/types.ts";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 
 /** A server that answers from `replies`, by method and path, and keeps what was posted to it. */
 export async function startGithub(replies: Record<string, unknown>): Promise<GithubStandIn> {

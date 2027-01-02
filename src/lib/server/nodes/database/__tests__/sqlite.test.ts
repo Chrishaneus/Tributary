@@ -1,13 +1,13 @@
-import { DatabaseSync } from "node:sqlite";
+import { readSqlite } from "#lib/server/nodes/database/sqlite.ts";
+import { newFolder } from "#lib/testing/test-folder.ts";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import {
   beforeAll,
   describe,
   expect,
   it,
 } from "vitest";
-import { readSqlite } from "#lib/server/nodes/database/sqlite.ts";
-import { newFolder } from "#lib/testing/test-folder.ts";
 
 /** Counts without an end, so only stopping the process ends it. */
 const ENDLESS =

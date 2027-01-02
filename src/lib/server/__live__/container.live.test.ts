@@ -1,4 +1,12 @@
 // Runs a repository's commands in real containers. Needs Docker, like the other live tests.
+import type { RepositorySettings } from "#lib/common/types";
+import { containerHome } from "#lib/server/repositories/container.ts";
+import { writeRepositories } from "#lib/server/repositories/store.ts";
+import type { Workspace } from "#lib/server/repositories/types.ts";
+import { diffOf } from "#lib/server/repositories/workspace-changes.ts";
+import { testWorkspace } from "#lib/server/repositories/workspace-commands.ts";
+import { prepareWorkspace, removeWorkspace } from "#lib/server/repositories/workspaces.ts";
+import { newRepository, repositorySettings } from "#lib/testing/repositories.ts";
 import { execFileSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
@@ -8,14 +16,6 @@ import {
   it,
   vi,
 } from "vitest";
-import type { RepositorySettings } from "#lib/common/types";
-import { containerHome } from "#lib/server/repositories/container.ts";
-import { writeRepositories } from "#lib/server/repositories/store.ts";
-import type { Workspace } from "#lib/server/repositories/types.ts";
-import { diffOf } from "#lib/server/repositories/workspace-changes.ts";
-import { prepareWorkspace, removeWorkspace } from "#lib/server/repositories/workspaces.ts";
-import { testWorkspace } from "#lib/server/repositories/workspace-commands.ts";
-import { newRepository, repositorySettings } from "#lib/testing/repositories.ts";
 
 // Starting containers takes a while on a busy machine, and one test waits 3 seconds for a blocked request.
 vi.setConfig({ testTimeout: 30_000 });

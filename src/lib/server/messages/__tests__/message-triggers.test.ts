@@ -1,11 +1,3 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
 import { newMessageTrigger } from "#lib/common/messaging/message-trigger.ts";
 import type { MessageTrigger, Workflow } from "#lib/common/types";
 import {
@@ -22,6 +14,14 @@ import {
   makeWorkflow,
   node,
 } from "#lib/testing/workflow-builders.ts";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const TOKEN = "123:secret-token";
 const API = `https://api.telegram.org/bot${TOKEN}`;

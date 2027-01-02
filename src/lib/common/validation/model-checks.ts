@@ -1,6 +1,13 @@
 // Checks of the models Claude, Classify and Agent nodes use, against the list of models on offer:
 // models that aren't offered (retired, mistyped, or from an imported workflow) or are being retired,
 // and settings the chosen model doesn't support.
+import {
+  nearestEffort,
+  resolveModel,
+  suggestReplacement,
+} from "#lib/common/models/model-options.ts";
+import { hasModel } from "#lib/common/nodes/specs";
+import type { ProviderSummary } from "#lib/common/providers";
 import type {
   ModelCheckOptions,
   ModelList,
@@ -10,13 +17,6 @@ import type {
   Issue,
   Report,
 } from "#lib/common/types";
-import {
-  nearestEffort,
-  resolveModel,
-  suggestReplacement,
-} from "#lib/common/models/model-options.ts";
-import { hasModel } from "#lib/common/nodes/specs";
-import type { ProviderSummary } from "#lib/common/providers";
 
 const hasPlaceholder = (model: string) => model.includes("{{");
 

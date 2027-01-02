@@ -1,19 +1,19 @@
 <script lang="ts">
-  import { onMount, tick } from "svelte";
-  import ArrowLeft from "@lucide/svelte/icons/arrow-left";
-  import Search from "@lucide/svelte/icons/search";
-  import { resolve } from "$app/paths";
   import { settingsSearch } from "#lib/client/state";
   import AccountsSettings from "#lib/components/settings/AccountsSettings.svelte";
   import GitServersSettings from "#lib/components/settings/GitServersSettings.svelte";
   import McpAccessSettings from "#lib/components/settings/McpAccessSettings.svelte";
-  import NetworkSettings from "#lib/components/settings/NetworkSettings.svelte";
   import McpServersSettings from "#lib/components/settings/McpServersSettings.svelte";
+  import NetworkSettings from "#lib/components/settings/NetworkSettings.svelte";
   import ProvidersSettings from "#lib/components/settings/ProvidersSettings.svelte";
   import RepositoriesSettings from "#lib/components/settings/RepositoriesSettings.svelte";
   import SecretsSettings from "#lib/components/settings/SecretsSettings.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
+  import { resolve } from "$app/paths";
+  import ArrowLeft from "@lucide/svelte/icons/arrow-left";
+  import Search from "@lucide/svelte/icons/search";
+  import { onMount, tick } from "svelte";
 
   /**
    * The settings page: a search, the groups on the left, and every section in one list. Over the editor it closes with

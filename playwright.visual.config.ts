@@ -2,8 +2,6 @@
 // show up in review. Fonts and rendering differ between machines, so these run only in Playwright's
 // Docker image, locally (npm run test:visual:docker) and in CI, and the screenshots have no platform
 // suffix. Update them after an intended change with: npm run test:visual:docker -- --update-snapshots
-import { cpSync } from "node:fs";
-import { defineConfig } from "@playwright/test";
 import {
   appServer,
   chromium,
@@ -11,6 +9,8 @@ import {
   suite,
   temporaryData,
 } from "./tests/suite";
+import { defineConfig } from "@playwright/test";
+import { cpSync } from "node:fs";
 
 // The settings page shows these files' full paths, so unlike the other data they're in the same place every time.
 const MCP_FILE = "/tmp/tributary-visual/mcp.json";

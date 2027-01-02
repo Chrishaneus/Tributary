@@ -1,10 +1,4 @@
 import {
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
-import {
   draftMenu,
   runMenu,
   workflowMenu,
@@ -12,6 +6,12 @@ import {
   type MenuEntry,
 } from "#lib/client/editor/menu";
 import type { RunSummary, Workflow } from "#lib/common/types";
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const commands = (running = false): ListCommands => ({
   openWorkflow: vi.fn(),

@@ -1,10 +1,4 @@
 import {
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
-import {
   selectionMenu,
   type EditorCommands,
   type MenuEntry,
@@ -12,6 +6,12 @@ import {
   type SubmenuEntry,
 } from "#lib/client/editor/menu";
 import { flowNode } from "#lib/testing/editor-builders.ts";
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 function commands() {
   return {

@@ -1,15 +1,15 @@
 import type {
-  ItemVariables,
-  NodeInput,
-  NodeResult,
-  RunContext,
-} from "#lib/server/engine/types.ts";
-import type {
   NodeConfigMap,
   NodeKind,
   TestMessageKind,
   WorkflowNode,
 } from "#lib/common/types";
+import type {
+  ItemVariables,
+  NodeInput,
+  NodeResult,
+  RunContext,
+} from "#lib/server/engine/types.ts";
 
 /** One node's run: what it works on, and what its run shares. */
 export interface NodeRun {

@@ -1,9 +1,9 @@
 <script lang="ts">
-  import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import NumberField from "#lib/components/controls/NumberField.svelte";
-  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
-  import type { CodeConfig } from "#lib/common/types";
   import { MAX_CODE_SECONDS } from "#lib/common/constants";
+  import type { CodeConfig } from "#lib/common/types";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
 
   /** Settings fields of Code nodes. */
   let {

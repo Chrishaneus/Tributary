@@ -1,7 +1,7 @@
-import type Anthropic from "@anthropic-ai/sdk";
 import type { ToolCallRecord, AgentConfig } from "#lib/common/types";
 import type { Workspace } from "#lib/server/repositories/types.ts";
 import type { NetworkPolicy } from "#lib/server/security";
+import type Anthropic from "@anthropic-ai/sdk";
 
 export interface ToolContext {
   signal: AbortSignal;

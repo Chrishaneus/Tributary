@@ -1,8 +1,8 @@
-import { json } from "@sveltejs/kit";
+import { errorJson } from "#lib/server/http/error-response.ts";
 import { disconnect, listTools } from "#lib/server/mcp/client.ts";
 import { networkPolicy } from "#lib/server/security";
-import { errorJson } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";
+import { json } from "@sveltejs/kit";
 
 /**
  * Connects to a saved server afresh and lists its tools, to check its settings. Like listing tools in the

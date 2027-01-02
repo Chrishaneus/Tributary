@@ -1,6 +1,6 @@
 import { BUILTIN_MODELS, DEFAULT_MODEL } from "#lib/common/constants";
-import type { ModelList, ModelOption } from "#lib/common/types";
 import { featuresOf, type ProviderSummary } from "#lib/common/providers";
+import type { ModelList, ModelOption } from "#lib/common/types";
 
 const builtin = (
   id: string,

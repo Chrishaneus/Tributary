@@ -1,7 +1,7 @@
 <script lang="ts">
+  import * as Collapsible from "#lib/components/ui/collapsible/index.js";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import type { Snippet } from "svelte";
-  import * as Collapsible from "#lib/components/ui/collapsible/index.js";
 
   interface Props {
     title: string;

@@ -1,11 +1,11 @@
 <script lang="ts">
-  import TextField from "#lib/components/controls/TextField.svelte";
-  import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import Section from "#lib/components/controls/Section.svelte";
-  import { Checkbox } from "#lib/components/ui/checkbox/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
   import { describeSchedule } from "#lib/common/runs/schedule.ts";
   import type { Workflow } from "#lib/common/types";
+  import Section from "#lib/components/controls/Section.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import { Checkbox } from "#lib/components/ui/checkbox/index.js";
+  import { Label } from "#lib/components/ui/label/index.js";
 
   type Schedule = NonNullable<Workflow["schedule"]>;
 

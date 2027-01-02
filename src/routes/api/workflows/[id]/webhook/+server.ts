@@ -1,7 +1,7 @@
-import { error, json } from "@sveltejs/kit";
 import { readJson } from "#lib/server/http/request-body.ts";
 import { InvalidIdError, setWebhook } from "#lib/server/storage/workflows.ts";
 import type { RequestHandler } from "./$types";
+import { error, json } from "@sveltejs/kit";
 
 /**
  * Turns a saved workflow's webhook on (with a new token) or off. Body: {"enabled": true | false}.

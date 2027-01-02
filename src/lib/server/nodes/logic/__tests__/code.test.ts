@@ -1,8 +1,3 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { runCode } from "#lib/server/nodes/logic/code.ts";
 import {
@@ -11,6 +6,11 @@ import {
   recorder,
   makeWorkflow,
 } from "#lib/testing/workflow-builders.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 describe("Code node", () => {
   it("returns text as it is, and other values as JSON", async () => {

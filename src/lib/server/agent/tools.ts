@@ -1,24 +1,24 @@
-import type {
-  ToolContext,
-  AgentTool,
-  GitReadProvider,
-} from "#lib/server/agent/types.ts";
-import type Anthropic from "@anthropic-ai/sdk";
 import type { AgentConfig } from "#lib/common/types";
-import { runBrowser } from "#lib/server/nodes/web/browser.ts";
 import { checkFields } from "#lib/server/agent/check-fields.ts";
-import { repositoryTools } from "#lib/server/agent/repository-tools.ts";
-import { findWorkspace } from "#lib/server/repositories/workspace-records.ts";
 import { mcpAgentTools } from "#lib/server/agent/mcp-tools.ts";
-import { runGit } from "#lib/server/nodes/git";
+import { repositoryTools } from "#lib/server/agent/repository-tools.ts";
 import {
   accountHeader,
   accountNames,
   limitedPolicy,
 } from "#lib/server/agent/request-limits.ts";
+import type {
+  ToolContext,
+  AgentTool,
+  GitReadProvider,
+} from "#lib/server/agent/types.ts";
 import { hideValue, readTextUpTo } from "#lib/server/http/http-reply.ts";
+import { runGit } from "#lib/server/nodes/git";
+import { runBrowser } from "#lib/server/nodes/web/browser.ts";
 import { htmlToText } from "#lib/server/nodes/web/html-text.ts";
+import { findWorkspace } from "#lib/server/repositories/workspace-records.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
+import type Anthropic from "@anthropic-ai/sdk";
 
 /** Longer tool results are cut, so one big page doesn't fill Claude's context. */
 const MAX_RESULT_CHARACTERS = 30_000;

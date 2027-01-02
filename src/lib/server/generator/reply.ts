@@ -1,7 +1,7 @@
 // Reading the model's reply: finding its JSON, forgiving small slips, and listing what's wrong with the workflow.
 import type { Workflow } from "#lib/common/types";
-import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 import { validateWorkflow } from "#lib/common/validation/validate-workflow.ts";
+import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 
 /**
  * The first JSON object in a reply: the whole reply, a fenced block, or an object inside prose. Throws

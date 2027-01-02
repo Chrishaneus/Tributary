@@ -1,9 +1,9 @@
+import type { ProgramResult, ProgramRun } from "#lib/server/repositories/types.ts";
 import {
   execFile,
   spawn,
   type ChildProcess,
 } from "node:child_process";
-import type { ProgramResult, ProgramRun } from "#lib/server/repositories/types.ts";
 
 const IS_WINDOWS = process.platform === "win32";
 

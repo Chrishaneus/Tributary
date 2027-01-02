@@ -1,7 +1,5 @@
 // A file that a node sends: from the files folder, or from an address. Its content doesn't go through the
 // run, so it can be larger than what a File node reads, and never ends up in the run's history.
-import { readFile, stat } from "node:fs/promises";
-import path from "node:path";
 import { MAX_ATTACHMENT_BYTES } from "#lib/common/constants";
 import { isAddress } from "#lib/common/validation/setting-checks.ts";
 import { readBytesUpTo } from "#lib/server/http/http-reply.ts";
@@ -13,6 +11,8 @@ import {
 import { resolveInside } from "#lib/server/nodes/files/files.ts";
 import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
+import { readFile, stat } from "node:fs/promises";
+import path from "node:path";
 
 const inMegabytes = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 

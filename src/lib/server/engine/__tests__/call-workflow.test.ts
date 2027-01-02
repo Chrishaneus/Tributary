@@ -1,8 +1,4 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
+import type { Workflow } from "#lib/common/types";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { saveWorkflow } from "#lib/server/storage/workflows.ts";
 import {
@@ -11,7 +7,11 @@ import {
   recorder,
   makeWorkflow,
 } from "#lib/testing/workflow-builders.ts";
-import type { Workflow } from "#lib/common/types";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const signal = () => new AbortController().signal;
 const named = (

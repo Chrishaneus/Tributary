@@ -1,8 +1,3 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { LinkedInConfig } from "#lib/common/types";
 import {
@@ -17,6 +12,11 @@ import {
   reply,
   signal,
 } from "#lib/testing/social.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const net = fakeNetwork();
 const run = (

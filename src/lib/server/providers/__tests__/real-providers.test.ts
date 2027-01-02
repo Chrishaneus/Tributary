@@ -1,13 +1,13 @@
 // Calls each provider set up in providers.json for real: `REAL_PROVIDERS=1 npm run test:real-providers`.
 // Each test sends a request of a few tokens, billed by the provider (or free on a local server). The
 // opt-in is read from the command line, not .env, so a line in .env can't switch them on for every run.
+import { NODE_DEFAULTS } from "#lib/common/constants";
 import {
   describe,
   expect,
   it,
   vi,
 } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants";
 
 const optedIn = process.env.REAL_PROVIDERS === "1";
 

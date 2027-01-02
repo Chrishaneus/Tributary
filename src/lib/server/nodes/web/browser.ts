@@ -1,11 +1,5 @@
-import type {
-  Browser,
-  BrowserContext,
-  Page,
-  Route,
-} from "playwright-core";
-import type { BrowserRequest } from "#lib/server/nodes/web/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
+import type { BrowserRequest } from "#lib/server/nodes/web/types.ts";
 import {
   BlockedUrlError,
   checkUrl,
@@ -14,6 +8,12 @@ import {
   type NetworkPolicy,
   startGuardedProxy,
 } from "#lib/server/security";
+import type {
+  Browser,
+  BrowserContext,
+  Page,
+  Route,
+} from "playwright-core";
 
 /** Longer results are cut, like HTTP responses. */
 const MAX_CHARACTERS = 500_000;

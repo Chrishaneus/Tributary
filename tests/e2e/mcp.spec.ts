@@ -1,7 +1,7 @@
+import { openPreset } from "./sidebar";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { expect, test } from "@playwright/test";
-import { openPreset } from "./sidebar";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");

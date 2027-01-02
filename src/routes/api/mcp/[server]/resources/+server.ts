@@ -1,8 +1,8 @@
-import { json } from "@sveltejs/kit";
+import { errorJson } from "#lib/server/http/error-response.ts";
 import { listResources } from "#lib/server/mcp/client.ts";
 import { networkPolicy } from "#lib/server/security";
-import { errorJson } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";
+import { json } from "@sveltejs/kit";
 
 /** One MCP server's resources and resource templates (none when it doesn't offer resources). */
 export const GET: RequestHandler = async ({ params }) => {

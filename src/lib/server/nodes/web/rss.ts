@@ -1,8 +1,8 @@
-import type { FeedItem } from "#lib/server/nodes/web/types.ts";
-import type { TextResult } from "#lib/server/engine/types.ts";
 import { MAX_FEED_ITEMS } from "#lib/common/constants";
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { readTextUpTo } from "#lib/server/http/http-reply.ts";
 import { decodeEntities, htmlToText } from "#lib/server/nodes/web/html-text.ts";
+import type { FeedItem } from "#lib/server/nodes/web/types.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 
 const FETCH_TIMEOUT_MS = 30_000;

@@ -1,16 +1,16 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
-import { commandProblem, splitCommand } from "#lib/common/repositories/commands.ts";
 import { repositoryProblems } from "#lib/common/repositories/checks.ts";
+import { commandProblem, splitCommand } from "#lib/common/repositories/commands.ts";
 import {
   findRepository,
   readRepositories,
   writeRepositories,
 } from "#lib/server/repositories/store.ts";
 import { repositorySettings } from "#lib/testing/repositories.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 describe("repositories.json", () => {
   it("is empty until something is saved, and refuses settings with problems", async () => {

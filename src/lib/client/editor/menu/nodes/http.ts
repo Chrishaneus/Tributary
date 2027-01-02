@@ -1,5 +1,5 @@
-import type { NodeMenuItems } from "#lib/client/editor/menu/types.ts";
 import { openUrlEntry } from "#lib/client/editor/menu/nodes/shared.ts";
+import type { NodeMenuItems } from "#lib/client/editor/menu/types.ts";
 import type { HttpConfig } from "#lib/common/types";
 
 const quote = (text: string) => `'${text.replace(/'/g, `'\\''`)}'`;

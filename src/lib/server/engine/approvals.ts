@@ -1,5 +1,5 @@
-import type { WaitingApproval } from "#lib/server/engine/types.ts";
 import type { PendingApproval } from "#lib/common/types";
+import type { WaitingApproval } from "#lib/server/engine/types.ts";
 
 /**
  * Approvals waiting for a person, by id. Kept in memory (on globalThis, so a dev-server reload keeps

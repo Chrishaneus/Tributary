@@ -1,19 +1,19 @@
 <script lang="ts">
-  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
-  import { searchSection } from "#lib/client/settings-search.ts";
-  import Choice from "#lib/components/controls/Choice.svelte";
-  import { Label } from "#lib/components/ui/label/index.js";
-  import SecretField from "#lib/components/controls/SecretField.svelte";
-  import NumberField from "#lib/components/controls/NumberField.svelte";
-  import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import TextField from "#lib/components/controls/TextField.svelte";
-  import { Button } from "#lib/components/ui/button/index.js";
-  import { settingsSearch } from "#lib/client/state";
   import { api } from "#lib/client/api/endpoints.ts";
+  import { searchSection } from "#lib/client/settings-search.ts";
+  import { settingsSearch } from "#lib/client/state";
   import { MAX_COMMAND_MINUTES } from "#lib/common/constants";
   import { linesOf } from "#lib/common/lists.ts";
   import { repositoryProblems } from "#lib/common/repositories/checks.ts";
   import type { RepositorySettings, SuggestedCommands } from "#lib/common/types";
+  import Choice from "#lib/components/controls/Choice.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
+  import SecretField from "#lib/components/controls/SecretField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { Label } from "#lib/components/ui/label/index.js";
 
   /** The repositories Local repository nodes may work on: list, add, change, check and remove them. */
 

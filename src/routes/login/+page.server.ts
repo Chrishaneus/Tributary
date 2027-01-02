@@ -1,5 +1,3 @@
-import { fail, redirect } from "@sveltejs/kit";
-import { APP_PASSWORD } from "$app/env/private";
 import {
   countWrongPassword,
   createSession,
@@ -9,7 +7,9 @@ import {
   safeNext,
   SESSION_COOKIE,
 } from "#lib/server/security";
+import { APP_PASSWORD } from "$app/env/private";
 import type { Actions, PageServerLoad } from "./$types";
+import { fail, redirect } from "@sveltejs/kit";
 
 export const load: PageServerLoad = ({ url }) => {
   if (!APP_PASSWORD) {

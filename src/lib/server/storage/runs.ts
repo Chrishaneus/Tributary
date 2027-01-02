@@ -1,4 +1,3 @@
-import type { RunSummaryRow } from "#lib/server/storage/types.ts";
 import { ERROR_BRANCH, MAX_RUNS_PER_WORKFLOW } from "#lib/common/constants";
 import type {
   RunEvent,
@@ -8,6 +7,7 @@ import type {
   Workflow,
 } from "#lib/common/types";
 import { historyDb, insertRun } from "#lib/server/storage/history-db.ts";
+import type { RunSummaryRow } from "#lib/server/storage/types.ts";
 
 export type { RunRecord, RunSummary, RunTrigger };
 

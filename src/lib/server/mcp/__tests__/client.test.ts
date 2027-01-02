@@ -1,12 +1,3 @@
-import { writeFile } from "node:fs/promises";
-import path from "node:path";
-import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  it,
-} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { McpConfig } from "#lib/common/types";
 import {
@@ -22,6 +13,15 @@ import {
 import { McpConfigError, parseConfig } from "#lib/server/mcp/config.ts";
 import { fillArguments, runMcpTool } from "#lib/server/nodes/mcp.ts";
 import { testFolder } from "#lib/testing/test-folder.ts";
+import { writeFile } from "node:fs/promises";
+import path from "node:path";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const open = { blockPrivate: false, allowedHosts: [] };
 const signal = () => new AbortController().signal;

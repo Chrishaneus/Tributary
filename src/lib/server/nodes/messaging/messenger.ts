@@ -1,24 +1,24 @@
 // Messenger, through Meta's Send API with a Page's own token. Sending needs the pages_messaging
 // permission, which the account gets when connected with "Connect with Messenger". Meta's Messenger
 // reference pages couldn't be read in December 2026; the requests follow the long-standing Send API.
-import type { MetaPage } from "#lib/server/nodes/social";
-import type { MessengerConversation } from "#lib/server/nodes/messaging/types.ts";
-import type { TextResult } from "#lib/server/engine/types.ts";
+import { MESSENGER_TEXT_LIMIT } from "#lib/common/constants";
+import type { MessengerConfig } from "#lib/common/types";
 import {
   AccountCallError,
   accountCall,
   type AccountRequest,
 } from "#lib/server/accounts";
-import { GRAPH, metaPage } from "#lib/server/nodes/social";
-import type { NetworkPolicy } from "#lib/server/security";
+import type { TextResult } from "#lib/server/engine/types.ts";
 import {
   attachmentMeta,
   checkAttachmentSize,
   uploadForm,
 } from "#lib/server/nodes/files/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/files/types.ts";
-import { MESSENGER_TEXT_LIMIT } from "#lib/common/constants";
-import type { MessengerConfig } from "#lib/common/types";
+import type { MessengerConversation } from "#lib/server/nodes/messaging/types.ts";
+import type { MetaPage } from "#lib/server/nodes/social";
+import { GRAPH, metaPage } from "#lib/server/nodes/social";
+import type { NetworkPolicy } from "#lib/server/security";
 
 /** Says what a Send API refusal means, by Graph error code and subcode. */
 function explain(failure: unknown): never {

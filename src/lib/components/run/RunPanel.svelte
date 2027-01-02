@@ -1,22 +1,22 @@
 <script lang="ts">
-  import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import Section from "#lib/components/controls/Section.svelte";
   import {
     modelDefaults,
     modelLabel,
     runState,
   } from "#lib/client/state";
-  import ModelField from "#lib/components/inspector/fields/ModelField.svelte";
-  import ApprovalList from "#lib/components/run/ApprovalList.svelte";
-  import { Button } from "#lib/components/ui/button/index.js";
-  import type { Snippet } from "svelte";
+  import type { RunLogEntry } from "#lib/client/state";
+  import { formatDollars, totalUsage } from "#lib/common/models/pricing.ts";
   import type {
     NodeDataOf,
     WorkflowNodeData,
     Issue,
   } from "#lib/common/types";
-  import type { RunLogEntry } from "#lib/client/state";
-  import { formatDollars, totalUsage } from "#lib/common/models/pricing.ts";
+  import Section from "#lib/components/controls/Section.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import ModelField from "#lib/components/inspector/fields/ModelField.svelte";
+  import ApprovalList from "#lib/components/run/ApprovalList.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import type { Snippet } from "svelte";
 
   interface Props {
     input: string;

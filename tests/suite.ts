@@ -1,14 +1,14 @@
 // What the Playwright configs share: a port and an output folder per suite, the browser, and servers that
 // keep their data in a temporary folder.
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { PORTS } from "./ports.js";
 import {
   devices,
   type PlaywrightTestConfig,
   type Project,
 } from "@playwright/test";
-import { PORTS } from "./ports.js";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 type Server = Extract<NonNullable<PlaywrightTestConfig["webServer"]>, { url?: string }>;
 

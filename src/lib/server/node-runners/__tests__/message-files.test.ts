@@ -1,13 +1,4 @@
 // Files sent by the messaging nodes: from the node's settings to the requests each service gets.
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
-import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  it,
-} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { NodeConfigMap, TestMessageKind } from "#lib/common/types";
 import { messagingRunners } from "#lib/server/node-runners/messaging.ts";
@@ -18,6 +9,15 @@ import {
   signal,
 } from "#lib/testing/social.ts";
 import { testFolder } from "#lib/testing/test-folder.ts";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const net = fakeNetwork();
 

@@ -3,12 +3,12 @@
 // Its sign-in page approves at once and sends the browser back with a code (the SDK's demo provider).
 // Apps may register themselves; given a redirect URL, it also knows an app registered by hand, with the
 // client ID "hand-made" and the secret "hand-made-secret". It has one tool, whoami.
-import express from "express";
 import { DemoInMemoryAuthProvider } from "@modelcontextprotocol/sdk/examples/server/demoInMemoryOAuthProvider.js";
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
 import { getOAuthProtectedResourceMetadataUrl, mcpAuthRouter } from "@modelcontextprotocol/sdk/server/auth/router.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import express from "express";
 
 const port = Number(process.argv[2]);
 const base = new URL(`http://127.0.0.1:${port}`);

@@ -1,5 +1,4 @@
-import { json } from "@sveltejs/kit";
-import { APP_PASSWORD } from "$app/env/private";
+import { safeMessage } from "#lib/server/http/error-response.ts";
 import {
   mayChangeServers,
   readServerSettings,
@@ -9,8 +8,9 @@ import { configPath } from "#lib/server/mcp/config.ts";
 import { isSignedIn } from "#lib/server/mcp/oauth.ts";
 import { failed, refused } from "#lib/server/mcp/settings-responses.ts";
 import { mcpToken } from "#lib/server/security";
-import { safeMessage } from "#lib/server/http/error-response.ts";
+import { APP_PASSWORD } from "$app/env/private";
 import type { RequestHandler } from "./$types";
+import { json } from "@sveltejs/kit";
 
 /**
  * The settings page's view of the MCP servers file: the servers (key-like values hidden), where the

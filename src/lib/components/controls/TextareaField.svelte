@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
-  import type { HTMLTextareaAttributes } from "svelte/elements";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
+  import type { Snippet } from "svelte";
+  import type { HTMLTextareaAttributes } from "svelte/elements";
 
   let {
     id,

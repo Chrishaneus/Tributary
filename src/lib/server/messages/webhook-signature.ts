@@ -1,6 +1,6 @@
 import type { Delivery } from "#lib/server/messages/types.ts";
-import { createHmac } from "node:crypto";
 import { safeEqual } from "#lib/server/security";
+import { createHmac } from "node:crypto";
 
 /** Whether whoever sent this knows the key: both Meta and Viber sign with HMAC-SHA256, and Meta puts "sha256=" before it. */
 export function isSigned(

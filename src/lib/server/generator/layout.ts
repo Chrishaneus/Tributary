@@ -1,6 +1,6 @@
 // Where a generated workflow's nodes go on the canvas.
-import type { Workflow, WorkflowNode } from "#lib/common/types";
 import { autoLayout } from "#lib/common/nodes";
+import type { Workflow, WorkflowNode } from "#lib/common/types";
 
 /** Positions: kept for nodes the current workflow already has, laid out left to right for the rest. */
 export function layOut(

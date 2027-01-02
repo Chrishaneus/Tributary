@@ -1,7 +1,5 @@
 // Messages to a Facebook Page, from the webhook of the Meta app its account was connected with. Checked
 // against Meta's documentation in January 2027.
-import type { MessengerNotification } from "#lib/server/messages/webhooks/types.ts";
-import type { WebhookService } from "#lib/server/messages/types.ts";
 import { MESSENGER_TEXT_LIMIT, NODE_DEFAULTS } from "#lib/common/constants";
 import {
   accountCall,
@@ -10,7 +8,9 @@ import {
   PROVIDERS,
 } from "#lib/server/accounts";
 import { jsonFields } from "#lib/server/http/http-reply.ts";
+import type { WebhookService } from "#lib/server/messages/types.ts";
 import { metaVerifyToken } from "#lib/server/messages/webhook-signature.ts";
+import type { MessengerNotification } from "#lib/server/messages/webhooks/types.ts";
 import { runMessenger } from "#lib/server/nodes/messaging";
 import { GRAPH, metaPage } from "#lib/server/nodes/social";
 import { networkPolicy } from "#lib/server/security";

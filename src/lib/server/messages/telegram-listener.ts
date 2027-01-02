@@ -1,3 +1,4 @@
+import { sleep } from "#lib/server/engine/sleep.ts";
 import type {
   IncomingMessage,
   ListenerStatus,
@@ -8,7 +9,6 @@ import {
   chatName,
   TelegramError,
 } from "#lib/server/nodes/messaging/telegram-bot.ts";
-import { sleep } from "#lib/server/engine/sleep.ts";
 import { hideSecrets, networkPolicy } from "#lib/server/security";
 
 /** How long Telegram holds a request open until a message arrives. */

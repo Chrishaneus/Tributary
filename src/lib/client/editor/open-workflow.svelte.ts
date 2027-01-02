@@ -1,5 +1,6 @@
 import type { EditableWorkflow } from "#lib/client/editor/types.ts";
-import type { Edge } from "@xyflow/svelte";
+import type { WorkflowMeta } from "#lib/client/editor/types.ts";
+import { toWorkflow } from "#lib/client/editor/workflow-factory.ts";
 import {
   followRenames,
   knownLabels,
@@ -18,10 +19,8 @@ import {
   type Clip,
   withDefaultSettings,
 } from "#lib/client/nodes";
-import { withFailureChoice } from "#lib/common/nodes";
-import type { WorkflowMeta } from "#lib/client/editor/types.ts";
 import { UndoHistory } from "#lib/client/state";
-import { toWorkflow } from "#lib/client/editor/workflow-factory.ts";
+import { withFailureChoice } from "#lib/common/nodes";
 import { autoLayout } from "#lib/common/nodes";
 import { hasModel } from "#lib/common/nodes/specs";
 import type {
@@ -31,6 +30,7 @@ import type {
   Workflow,
   WorkflowNodeData,
 } from "#lib/common/types";
+import type { Edge } from "@xyflow/svelte";
 
 /** The parts of a node and of a connection that change what a workflow does. */
 const sameNode = (

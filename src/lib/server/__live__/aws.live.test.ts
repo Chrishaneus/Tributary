@@ -3,6 +3,9 @@
 //   docker compose -f compose.test.yaml up -d --wait
 //   npm run test:live
 // moto accepts any keys and doesn't check signatures; the unit tests check the signing.
+import { NODE_DEFAULTS } from "#lib/common/constants";
+import type { AwsConfig } from "#lib/common/types";
+import { runAws } from "#lib/server/nodes/cloud/aws.ts";
 import { AwsClient } from "aws4fetch";
 import {
   beforeAll,
@@ -10,9 +13,6 @@ import {
   expect,
   it,
 } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants";
-import type { AwsConfig } from "#lib/common/types";
-import { runAws } from "#lib/server/nodes/cloud/aws.ts";
 
 process.loadEnvFile("docker/test-services/secrets.env");
 

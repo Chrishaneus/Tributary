@@ -1,9 +1,9 @@
 // Settings of the whole app that can be changed in it, kept in settings.json next to the workflows folder.
-import path from "node:path";
 import { APP_SETTINGS } from "#lib/common/constants";
 import type { AppSettingName, AppSettings } from "#lib/common/types";
 import { isFromEnvironment, SavedVariables } from "#lib/server/security/saved-variables.ts";
 import { dataPath } from "#lib/server/storage/data-path.ts";
+import path from "node:path";
 
 export const settingsFile = () => path.join(path.dirname(dataPath("WORKFLOWS_DIR", "data/workflows")), "settings.json");
 

@@ -1,5 +1,5 @@
-import type { NodeMenuItems } from "#lib/client/editor/menu/types.ts";
 import { effortSubmenu, modelSubmenu } from "#lib/client/editor/menu/nodes/shared.ts";
+import type { NodeMenuItems } from "#lib/client/editor/menu/types.ts";
 
 export const classifyItems: NodeMenuItems<"classify"> = (context) => [
   { type: "action", label: "Edit categories", run: () => context.openSettings("categories") },

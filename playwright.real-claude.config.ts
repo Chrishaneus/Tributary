@@ -1,18 +1,18 @@
 import {
-  cpSync,
-  existsSync,
-  readdirSync,
-} from "node:fs";
-import { homedir } from "node:os";
-import path from "node:path";
-import { defineConfig } from "@playwright/test";
-import {
   appServer,
   chromium,
   PORTS,
   suite,
   temporaryData,
 } from "./tests/suite";
+import { defineConfig } from "@playwright/test";
+import {
+  cpSync,
+  existsSync,
+  readdirSync,
+} from "node:fs";
+import { homedir } from "node:os";
+import path from "node:path";
 
 // Runs the real-Claude tests: `REAL_CLAUDE=1 npm run test:real-claude`. These call Claude for real: billed to the API key
 // (a few cents a run), or counted against the plan of the Claude Code login on this machine. So they're

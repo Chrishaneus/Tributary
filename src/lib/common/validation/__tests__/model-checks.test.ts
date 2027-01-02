@@ -1,9 +1,4 @@
 import {
-  describe,
-  expect,
-  it,
-} from "vitest";
-import {
   effortOptions,
   maxTokensFor,
   suggestReplacement,
@@ -15,6 +10,11 @@ import {
   node,
   makeWorkflow,
 } from "#lib/testing/workflow-builders.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const MODELS: ModelOption[] = [
   {

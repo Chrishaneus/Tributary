@@ -1,3 +1,4 @@
+import { newFolder } from "#lib/testing/test-folder.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
@@ -6,7 +7,6 @@ import {
   it,
   vi,
 } from "vitest";
-import { newFolder } from "#lib/testing/test-folder.ts";
 
 const env = vi.hoisted(() => ({ ANTHROPIC_API_KEY: undefined as string | undefined, CLAUDE_SIGN_IN: "auto" }));
 

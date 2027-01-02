@@ -1,8 +1,3 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { RedditConfig } from "#lib/common/types";
 import { runReddit } from "#lib/server/nodes/social/reddit.ts";
@@ -13,6 +8,11 @@ import {
   reply,
   signal,
 } from "#lib/testing/social.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const net = fakeNetwork();
 const run = (

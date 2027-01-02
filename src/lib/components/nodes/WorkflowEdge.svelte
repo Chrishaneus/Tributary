@@ -1,14 +1,14 @@
 <script lang="ts">
+  import { edgeRunState } from "#lib/client/nodes";
+  import { runState } from "#lib/client/state";
+  import type { WorkflowNodeData } from "#lib/common/types";
+  import { arrowheadUrl } from "#lib/components/nodes/EdgeArrowheads.svelte";
   import {
     BaseEdge,
     getBezierPath,
     useNodesData,
     type EdgeProps,
   } from "@xyflow/svelte";
-  import { arrowheadUrl } from "#lib/components/nodes/EdgeArrowheads.svelte";
-  import { edgeRunState } from "#lib/client/nodes";
-  import { runState } from "#lib/client/state";
-  import type { WorkflowNodeData } from "#lib/common/types";
 
   // A connection on the canvas: Svelte Flow's curved edge, marked with what it did in the run shown
   // (see run-path.ts), so the path a run took stands out. Its arrowhead is drawn in its line's color.

@@ -1,20 +1,20 @@
 <script lang="ts">
+  import type { MenuEntry } from "#lib/client/editor/menu";
   import type { WorkflowMeta } from "#lib/client/editor/types.ts";
   import type { FlowNode } from "#lib/client/nodes";
   import type { RunSession } from "#lib/client/state";
-  import Inspector from "#lib/components/inspector/Inspector.svelte";
-  import RunHistory from "#lib/components/run/RunHistory.svelte";
-  import RunPanel from "#lib/components/run/RunPanel.svelte";
-  import ScheduleSettings from "#lib/components/run/triggers/ScheduleSettings.svelte";
-  import MessageSettings from "#lib/components/run/triggers/MessageSettings.svelte";
-  import McpServeSettings from "#lib/components/run/triggers/McpServeSettings.svelte";
-  import type { MenuEntry } from "#lib/client/editor/menu";
   import type {
     RunSummary,
     Workflow,
     WorkflowNodeData,
     Issue,
   } from "#lib/common/types";
+  import Inspector from "#lib/components/inspector/Inspector.svelte";
+  import RunHistory from "#lib/components/run/RunHistory.svelte";
+  import RunPanel from "#lib/components/run/RunPanel.svelte";
+  import McpServeSettings from "#lib/components/run/triggers/McpServeSettings.svelte";
+  import MessageSettings from "#lib/components/run/triggers/MessageSettings.svelte";
+  import ScheduleSettings from "#lib/components/run/triggers/ScheduleSettings.svelte";
 
   interface Props {
     /** The selected node, if any: its settings are shown instead of the run panel. */

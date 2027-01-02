@@ -1,6 +1,6 @@
-import { error } from "@sveltejs/kit";
 import type { Workflow } from "#lib/common/types";
 import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
+import { error } from "@sveltejs/kit";
 
 /**
  * Reads a JSON request body. Requiring the JSON content type means a cross-site page

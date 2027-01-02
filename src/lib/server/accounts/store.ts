@@ -1,7 +1,7 @@
 // Connected social accounts, kept in accounts.json in the data folder (readable only by its owner). Tokens
 // stay on the server: the browser only ever gets summaries.
-import type { StoredAccount } from "#lib/server/accounts/types.ts";
 import type { AccountProvider, AccountSummary } from "#lib/common/types";
+import type { StoredAccount } from "#lib/server/accounts/types.ts";
 import { dataPath } from "#lib/server/storage/data-path.ts";
 import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
 

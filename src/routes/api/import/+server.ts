@@ -1,6 +1,6 @@
-import { json } from "@sveltejs/kit";
 import { readJson, workflowOr400 } from "#lib/server/http/request-body.ts";
 import type { RequestHandler } from "./$types";
+import { json } from "@sveltejs/kit";
 
 /**
  * Checks an imported workflow file and returns it in normal form, with missing settings filled in.

@@ -1,10 +1,10 @@
 <script lang="ts">
-  import TextField from "#lib/components/controls/TextField.svelte";
+  import { MAX_FEED_ITEMS } from "#lib/common/constants";
+  import type { RssConfig } from "#lib/common/types";
   import NumberField from "#lib/components/controls/NumberField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import type { RssConfig } from "#lib/common/types";
-  import { MAX_FEED_ITEMS } from "#lib/common/constants";
 
   /** Settings fields of RSS feed nodes. */
   let {

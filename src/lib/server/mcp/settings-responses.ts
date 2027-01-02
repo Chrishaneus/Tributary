@@ -1,7 +1,7 @@
-import { errorJson } from "#lib/server/http/error-response.ts";
 // Responses the MCP servers settings routes share.
-import { json } from "@sveltejs/kit";
+import { errorJson } from "#lib/server/http/error-response.ts";
 import { McpConfigError } from "#lib/server/mcp/config.ts";
+import { json } from "@sveltejs/kit";
 
 /** The answer when this request may not change the servers file (see mayChangeServers). */
 export function refused() {

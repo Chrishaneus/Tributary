@@ -1,14 +1,14 @@
 <script lang="ts">
-  import SecretField from "#lib/components/controls/SecretField.svelte";
-  import TextField from "#lib/components/controls/TextField.svelte";
-  import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import Choice from "#lib/components/controls/Choice.svelte";
-  import EncodingField from "#lib/components/inspector/fields/EncodingField.svelte";
   import { ACTION_OPTIONS } from "#lib/client/nodes";
+  import type { AwsConfig } from "#lib/common/types";
+  import Choice from "#lib/components/controls/Choice.svelte";
+  import SecretField from "#lib/components/controls/SecretField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import EncodingField from "#lib/components/inspector/fields/EncodingField.svelte";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { AwsConfig } from "#lib/common/types";
 
   /** Settings fields of AWS nodes. */
   let {

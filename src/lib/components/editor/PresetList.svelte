@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import CardGroup from "#lib/components/editor/CardGroup.svelte";
-  import { Button } from "#lib/components/ui/button/index.js";
   import { ClosedGroups } from "#lib/client/state";
   import type { Preset } from "#lib/common/types";
+  import CardGroup from "#lib/components/editor/CardGroup.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { onMount } from "svelte";
 
   let {
     presets,

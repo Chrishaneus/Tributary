@@ -1,8 +1,8 @@
 <script lang="ts">
-  import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import type { NodeRunState } from "#lib/client/state";
-  import * as Collapsible from "#lib/components/ui/collapsible/index.js";
   import { truncationNote } from "#lib/common/runs/truncation.ts";
+  import * as Collapsible from "#lib/components/ui/collapsible/index.js";
+  import ChevronRight from "@lucide/svelte/icons/chevron-right";
 
   let { run }: { run: NodeRunState | undefined } = $props();
 </script>

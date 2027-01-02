@@ -1,3 +1,6 @@
+import { MAX_FILE_BYTES, NODE_DEFAULTS } from "#lib/common/constants";
+import type { AwsConfig } from "#lib/common/types";
+import { runAws } from "#lib/server/nodes/cloud/aws.ts";
 import {
   createServer,
   type IncomingMessage,
@@ -13,9 +16,6 @@ import {
   it,
   vi,
 } from "vitest";
-import { MAX_FILE_BYTES, NODE_DEFAULTS } from "#lib/common/constants";
-import type { AwsConfig } from "#lib/common/types";
-import { runAws } from "#lib/server/nodes/cloud/aws.ts";
 
 const open = { blockPrivate: false, allowedHosts: [] };
 const signal = () => AbortSignal.timeout(10_000);

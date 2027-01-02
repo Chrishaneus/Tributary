@@ -1,12 +1,12 @@
-import { json } from "@sveltejs/kit";
-import { APP_PASSWORD } from "$app/env/private";
+import { errorJson } from "#lib/server/http/error-response.ts";
 import { mayChangeServers } from "#lib/server/mcp/config-file.ts";
 import { forgetModelLists } from "#lib/server/providers/models.ts";
 import { providerSummaries } from "#lib/server/providers/resolve.ts";
 import { refused } from "#lib/server/providers/responses.ts";
 import { ProvidersConfigError, writeProviders } from "#lib/server/providers/store.ts";
-import { errorJson } from "#lib/server/http/error-response.ts";
+import { APP_PASSWORD } from "$app/env/private";
 import type { RequestHandler } from "./$types";
+import { json } from "@sveltejs/kit";
 
 export const GET: RequestHandler = async () => {
   try {

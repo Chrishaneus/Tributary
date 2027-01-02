@@ -1,8 +1,8 @@
-import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import type { NetworkPolicy } from "#lib/server/security";
-import type { OAuthClientInformationMixed, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
 import type { RunRecord, Workflow } from "#lib/common/types";
 import type { RunSummary } from "#lib/server/engine/types.ts";
+import type { NetworkPolicy } from "#lib/server/security";
+import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import type { OAuthClientInformationMixed, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
 
 export interface StdioServer {
   type: "stdio";

@@ -1,13 +1,13 @@
-import type { useSvelteFlow } from "@xyflow/svelte";
 import type { CanvasCommands } from "#lib/client/editor/canvas-commands.svelte.ts";
 import type { Documents } from "#lib/client/editor/documents.svelte.ts";
+import type { DraftStore } from "#lib/client/editor/drafts.ts";
 import type { MenuEntry } from "#lib/client/editor/menu";
 import type { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
-import type { DraftStore } from "#lib/client/editor/drafts.ts";
 import type { StatusMessage } from "#lib/client/editor/status-message.svelte.ts";
 import type { WorkflowRuns } from "#lib/client/editor/workflow-runs.svelte.ts";
 import type { Graph } from "#lib/client/nodes";
 import type { Issue, Workflow } from "#lib/common/types";
+import type { useSvelteFlow } from "@xyflow/svelte";
 
 /**
  * Unsaved drafts: a copy of the open workflow kept in the browser's localStorage while it has unsaved

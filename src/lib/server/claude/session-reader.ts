@@ -1,4 +1,7 @@
 // Reads what a Claude Code session sends, message by message, until it has the result.
+import { CREDENTIALS_HINT } from "#lib/server/claude/errors.ts";
+import type { ClaudeCodeResult, ClaudeCodeRun } from "#lib/server/claude/types.ts";
+import { noUsage, usageMeta } from "#lib/server/claude/usage.ts";
 import type {
   SDKAssistantMessage,
   SDKMessage,
@@ -6,9 +9,6 @@ import type {
   SDKResultMessage,
   SDKResultSuccess,
 } from "@anthropic-ai/claude-agent-sdk";
-import { CREDENTIALS_HINT } from "#lib/server/claude/errors.ts";
-import type { ClaudeCodeResult, ClaudeCodeRun } from "#lib/server/claude/types.ts";
-import { noUsage, usageMeta } from "#lib/server/claude/usage.ts";
 
 /** What Claude Code says when its login is missing or expired. */
 const SIGN_IN_PROBLEM =

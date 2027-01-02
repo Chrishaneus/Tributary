@@ -1,4 +1,3 @@
-import { untrack } from "svelte";
 import type { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
 import {
   fetchedModelList,
@@ -16,6 +15,7 @@ import type {
   WorkflowNode,
 } from "#lib/common/types";
 import { validateWorkflow } from "#lib/common/validation/validate-workflow.ts";
+import { untrack } from "svelte";
 
 /**
  * Checks the open workflow as it changes, and keeps what the node settings show about it up to date: the

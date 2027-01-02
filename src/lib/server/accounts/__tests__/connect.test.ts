@@ -1,3 +1,15 @@
+import {
+  accessToken,
+  accountCall,
+  finishConnect,
+  providerStatuses,
+  startConnect,
+} from "#lib/server/accounts/connect.ts";
+import {
+  accountKey,
+  listAccounts,
+  updateAccount,
+} from "#lib/server/accounts/store.ts";
 import { createHash } from "node:crypto";
 import {
   readFile,
@@ -14,18 +26,6 @@ import {
   it,
   vi,
 } from "vitest";
-import {
-  accessToken,
-  accountCall,
-  finishConnect,
-  providerStatuses,
-  startConnect,
-} from "#lib/server/accounts/connect.ts";
-import {
-  accountKey,
-  listAccounts,
-  updateAccount,
-} from "#lib/server/accounts/store.ts";
 
 const open = { blockPrivate: false, allowedHosts: [] };
 const REDIRECT = "http://localhost:3000/api/accounts/callback";

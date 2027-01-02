@@ -1,7 +1,7 @@
 <script lang="ts">
   import { review } from "#lib/client/state";
-  import SecretValue from "#lib/components/controls/SecretValue.svelte";
   import { SECRET_PREFIX } from "#lib/common/constants";
+  import SecretValue from "#lib/components/controls/SecretValue.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
 
   /** What to check in a generated workflow before running it. Each note leads to its node. */

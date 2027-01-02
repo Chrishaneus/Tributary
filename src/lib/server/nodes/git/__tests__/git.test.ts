@@ -1,3 +1,4 @@
+import { runGit, type GitRequest } from "#lib/server/nodes/git/index.ts";
 import {
   afterEach,
   describe,
@@ -5,7 +6,6 @@ import {
   it,
   vi,
 } from "vitest";
-import { runGit, type GitRequest } from "#lib/server/nodes/git/index.ts";
 
 const open = { blockPrivate: false, allowedHosts: [] };
 const signal = () => new AbortController().signal;

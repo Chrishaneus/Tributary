@@ -1,5 +1,5 @@
-import { expect, test } from "vitest";
 import { matches, searchSection } from "#lib/client/settings-search.ts";
+import { expect, test } from "vitest";
 
 const search = (query: string) =>
   searchSection({

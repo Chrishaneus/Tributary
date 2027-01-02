@@ -1,8 +1,8 @@
 import type { Draft } from "#lib/client/editor/types.ts";
-import type { Workflow } from "#lib/common/types";
-import { toWorkflow } from "#lib/client/editor/workflow-factory.ts";
 import type { WorkflowMeta } from "#lib/client/editor/types.ts";
+import { toWorkflow } from "#lib/client/editor/workflow-factory.ts";
 import type { FlowNode } from "#lib/client/nodes";
+import type { Workflow } from "#lib/common/types";
 import type { Edge } from "@xyflow/svelte";
 
 const PREFIX = "awa:draft:";

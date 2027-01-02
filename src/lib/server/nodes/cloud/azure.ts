@@ -1,6 +1,6 @@
-import { jsonFields, readText } from "#lib/server/http/http-reply.ts";
+import type { AzureConfig } from "#lib/common/types";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { createHmac } from "node:crypto";
+import { jsonFields, readText } from "#lib/server/http/http-reply.ts";
 import {
   checkSize,
   contentTypeFor,
@@ -19,7 +19,7 @@ import type {
   AzureRun,
 } from "#lib/server/nodes/cloud/types.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
-import type { AzureConfig } from "#lib/common/types";
+import { createHmac } from "node:crypto";
 
 /** The Blob Storage REST version the calls use. */
 const STORAGE_VERSION = "2021-12-02";

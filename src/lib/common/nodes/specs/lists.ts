@@ -1,4 +1,6 @@
 // The kinds that reshape lists and data.
+import { checkCondition } from "#lib/common/nodes/specs/condition.ts";
+import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import type {
   CsvConfig,
   DateTimeConfig,
@@ -7,8 +9,6 @@ import type {
   SplitConfig,
   Report,
 } from "#lib/common/types";
-import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
-import { checkCondition } from "#lib/common/nodes/specs/condition.ts";
 import { wholeNumberInRange } from "#lib/common/validation/setting-checks.ts";
 
 function checkExtract(

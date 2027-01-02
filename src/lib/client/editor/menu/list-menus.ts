@@ -1,8 +1,8 @@
 // Right-click menus outside the canvas: on a workflow or a draft in the sidebar's Workflows tab, and on a
 // run in History. Built as data like the canvas menus (canvas-menus.ts) and drawn by the same component.
+import { groups } from "#lib/client/editor/menu/entries.ts";
 import type { ListCommands, MenuEntry } from "#lib/client/editor/menu/types.ts";
 import type { Draft } from "#lib/client/editor/types.ts";
-import { groups } from "#lib/client/editor/menu/entries.ts";
 import type { RunSummary, Workflow } from "#lib/common/types";
 
 /** A saved workflow in the sidebar. */

@@ -1,9 +1,9 @@
 // Uploads an image or video to X, for a post. Checked against X's API v2 documentation in January 2027.
-import type { XMediaCall, XUploadedMedia } from "#lib/server/nodes/social/types.ts";
 import { AccountCallError, accountCall } from "#lib/server/accounts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import { checkAttachmentSize, uploadForm } from "#lib/server/nodes/files/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/files/types.ts";
+import type { XMediaCall, XUploadedMedia } from "#lib/server/nodes/social/types.ts";
 import type { NetworkPolicy } from "#lib/server/security";
 
 const API = "https://api.x.com/2/media/upload";

@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test";
 import { hasCredentials, optedIn } from "../../playwright.real-claude.config.ts";
 import { openPreset } from "../e2e/sidebar";
 import { result, run } from "./workflows";
+import { expect, test } from "@playwright/test";
 
 // Every preset with a sample input, as someone trying the app would run it: one to three requests each. Pull request
 // review and Issue triage have none: they need a repository, and post what they write.

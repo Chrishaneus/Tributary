@@ -1,5 +1,5 @@
-import { defineEnvVars } from "@sveltejs/kit/env";
 import { DEFAULT_MODEL } from "#lib/common/constants";
+import { defineEnvVars } from "@sveltejs/kit/env";
 
 /**
  * Server-only settings, read from the environment or .env when the app starts. Those that can also be changed in the app

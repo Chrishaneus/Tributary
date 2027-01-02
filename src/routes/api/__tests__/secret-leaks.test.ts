@@ -1,6 +1,22 @@
 // Every node that uses a secret runs against a server that quotes back what it was sent, the way
 // Phabricator quotes a bad API token, and fails. The secret must not show up anywhere a person or a
 // log could read it: the streamed run, the saved run, the console, or a route's error reply.
+import { NODE_DEFAULTS } from "#lib/common/constants";
+import type {
+  NodeKind,
+  RunEvent,
+  Workflow,
+} from "#lib/common/types";
+import { writeProviders } from "#lib/server/providers/store.ts";
+import { writeRepositories } from "#lib/server/repositories/store.ts";
+import { getRun, listRuns } from "#lib/server/storage/runs.ts";
+import { saveWorkflow } from "#lib/server/storage/workflows.ts";
+import { repositorySettings } from "#lib/testing/repositories.ts";
+import { testFolder } from "#lib/testing/test-folder.ts";
+import * as mcpTools from "../mcp/[server]/tools/+server";
+import * as testProvider from "../providers/test/+server";
+import * as run from "../run/+server";
+import * as testMessage from "../test-message/+server";
 import { generateKeyPairSync } from "node:crypto";
 import {
   readdir,
@@ -27,22 +43,6 @@ import {
   it,
   vi,
 } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants";
-import type {
-  NodeKind,
-  RunEvent,
-  Workflow,
-} from "#lib/common/types";
-import { saveWorkflow } from "#lib/server/storage/workflows.ts";
-import * as mcpTools from "../mcp/[server]/tools/+server";
-import * as run from "../run/+server";
-import * as testMessage from "../test-message/+server";
-import * as testProvider from "../providers/test/+server";
-import { writeRepositories } from "#lib/server/repositories/store.ts";
-import { repositorySettings } from "#lib/testing/repositories.ts";
-import { writeProviders } from "#lib/server/providers/store.ts";
-import { getRun, listRuns } from "#lib/server/storage/runs.ts";
-import { testFolder } from "#lib/testing/test-folder.ts";
 
 vi.mock("#lib/server/claude/client.ts", () => ({ runClaude: vi.fn() }));
 

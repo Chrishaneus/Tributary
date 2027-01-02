@@ -1,7 +1,7 @@
-import { error, text } from "@sveltejs/kit";
 import { receiveDelivery, verifiesWebhook } from "#lib/server/messages/webhook-deliveries.ts";
 import { isWebhookService, WEBHOOK_SERVICES } from "#lib/server/messages/webhooks";
 import type { RequestHandler } from "./$types";
+import { error, text } from "@sveltejs/kit";
 
 /** Meta's check of the address when it's entered in an app: the challenge goes back if the verify token is right. */
 export const GET: RequestHandler = ({

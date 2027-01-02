@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
 import { followRenames } from "#lib/client/nodes/follow-renames.ts";
+import { expect, it } from "vitest";
 
 const node = (
   id: string,

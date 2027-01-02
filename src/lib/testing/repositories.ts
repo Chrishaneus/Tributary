@@ -1,9 +1,9 @@
 // Real git repositories for tests: a remote with one commit, and the settings that point at it.
+import type { RepositorySettings } from "#lib/common/types";
+import { newFolder } from "#lib/testing/test-folder.ts";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import type { RepositorySettings } from "#lib/common/types";
-import { newFolder } from "#lib/testing/test-folder.ts";
 
 const IDENTITY = ["-c", "user.name=Tester", "-c", "user.email=tester@example.com"];
 

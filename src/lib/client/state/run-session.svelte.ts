@@ -1,9 +1,9 @@
 import { runWorkflow } from "#lib/client/api/endpoints.ts";
-import type { RunLogEntry } from "#lib/client/state/types.ts";
+import { dateTimeOf, timeOf } from "#lib/client/format.ts";
 import { resetRunState, runState } from "#lib/client/state/run-state.svelte.ts";
+import type { RunLogEntry } from "#lib/client/state/types.ts";
 import type { NodeRunState, RunEventOf } from "#lib/client/state/types.ts";
 import { ERROR_BRANCH } from "#lib/common/constants";
-import { dateTimeOf, timeOf } from "#lib/client/format.ts";
 import { truncationNote } from "#lib/common/runs/truncation.ts";
 import type {
   RunEvent,

@@ -5,15 +5,6 @@
 // under Settings, since a run can't open a sign-in page.
 // Servers that let apps register themselves get Tributary registered on the first sign-in. Others need an
 // app registered by hand, whose client ID (and secret, if it has one) the server's "oauth" settings give.
-import { randomBytes } from "node:crypto";
-import path from "node:path";
-import { auth, type OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
-import type { FetchLike } from "@modelcontextprotocol/sdk/shared/transport.js";
-import type {
-  OAuthClientInformationMixed,
-  OAuthClientMetadata,
-  OAuthTokens,
-} from "@modelcontextprotocol/sdk/shared/auth.js";
 import { configPath, loadServers } from "#lib/server/mcp/config.ts";
 import type {
   HttpServer,
@@ -22,6 +13,15 @@ import type {
 } from "#lib/server/mcp/types.ts";
 import { fillSecrets } from "#lib/server/security";
 import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
+import { auth, type OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
+import type {
+  OAuthClientInformationMixed,
+  OAuthClientMetadata,
+  OAuthTokens,
+} from "@modelcontextprotocol/sdk/shared/auth.js";
+import type { FetchLike } from "@modelcontextprotocol/sdk/shared/transport.js";
+import { randomBytes } from "node:crypto";
+import path from "node:path";
 
 /** How long a sign-in that's been started may take to finish. */
 const SIGN_IN_MINUTES = 10;

@@ -1,10 +1,10 @@
 // What a person should look at before running a generated workflow: notes on nodes, and secrets that aren't set.
+import { SECRET_PREFIX } from "#lib/common/constants";
+import { connectionsOf, upstreamOf } from "#lib/common/nodes";
 import type { ReviewNote, Workflow } from "#lib/common/types";
 import { ACTING_KINDS } from "#lib/server/generator/format.ts";
-import { SECRET_PREFIX } from "#lib/common/constants";
-import { ensureEnvLoaded } from "#lib/server/security";
-import { connectionsOf, upstreamOf } from "#lib/common/nodes";
 import { isObject } from "#lib/server/generator/reply.ts";
+import { ensureEnvLoaded } from "#lib/server/security";
 
 /** The names (never values) of the secrets set in the environment. */
 export function secretNames(): string[] {

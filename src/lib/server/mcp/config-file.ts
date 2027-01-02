@@ -2,9 +2,6 @@
 // fields of a server this app doesn't use, such as Claude Desktop's) is kept as it is. Header values,
 // env values whose names look like keys or passwords, and OAuth client secrets, are sent to the page as HIDDEN_VALUE unless
 // they only use {{secret.NAME}}; sending HIDDEN_VALUE back keeps the value in the file.
-import { mkdir, readFile } from "node:fs/promises";
-import path from "node:path";
-import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 import { HIDDEN_VALUE, MCP_SERVER_NAME } from "#lib/common/constants";
 import type { McpOAuthApp, McpServerSettings } from "#lib/common/types";
 import {
@@ -14,6 +11,9 @@ import {
   parseConfig,
 } from "#lib/server/mcp/config.ts";
 import type { McpServerConfig, JsonObject } from "#lib/server/mcp/types.ts";
+import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
+import { mkdir, readFile } from "node:fs/promises";
+import path from "node:path";
 
 const isObject = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);

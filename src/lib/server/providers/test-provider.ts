@@ -1,9 +1,9 @@
-import { MOCK_CLAUDE } from "$app/env/private";
+import type { ProviderConfig } from "#lib/common/providers";
 import { claudeCodeExecutable } from "#lib/server/claude/claude-code.ts";
 import { listModels } from "#lib/server/claude/models.ts";
 import { claudeClient, platformModelId } from "#lib/server/providers/claude-clients.ts";
 import { networkPolicy } from "#lib/server/security";
-import type { ProviderConfig } from "#lib/common/providers";
+import { MOCK_CLAUDE } from "$app/env/private";
 
 /** The model a cloud's test asks: the provider's first added model, else Claude Haiku 5.5 (the cheapest). */
 const testModel = (provider: ProviderConfig) => provider.extraModels?.[0] ?? "claude-haiku-5-5";

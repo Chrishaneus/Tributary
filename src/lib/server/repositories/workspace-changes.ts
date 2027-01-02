@@ -1,11 +1,11 @@
 // What was changed in a worktree: comparing, committing and pushing it.
-import { existsSync } from "node:fs";
-import path from "node:path";
 import { git, gitSucceeds } from "#lib/server/repositories/git.ts";
+import { remoteCommit, remoteOf } from "#lib/server/repositories/remotes.ts";
 import { findRepository } from "#lib/server/repositories/store.ts";
 import type { Workspace } from "#lib/server/repositories/types.ts";
-import { remoteCommit, remoteOf } from "#lib/server/repositories/remotes.ts";
 import { saveRecord } from "#lib/server/repositories/workspace-records.ts";
+import { existsSync } from "node:fs";
+import path from "node:path";
 
 export const headOf = async (
   { folder }: Workspace,

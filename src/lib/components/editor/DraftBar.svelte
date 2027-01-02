@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { Button } from "#lib/components/ui/button/index.js";
-  import { shortTime } from "#lib/client/format.ts";
   import type { Draft } from "#lib/client/editor/types.ts";
+  import { shortTime } from "#lib/client/format.ts";
+  import { Button } from "#lib/components/ui/button/index.js";
 
   interface Props {
     draft: Draft;

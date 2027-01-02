@@ -1,11 +1,4 @@
 <script lang="ts">
-  import SecretField from "#lib/components/controls/SecretField.svelte";
-  import { untrack } from "svelte";
-  import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import Section from "#lib/components/controls/Section.svelte";
-  import TextField from "#lib/components/controls/TextField.svelte";
-  import NumberField from "#lib/components/controls/NumberField.svelte";
-  import ModelField from "#lib/components/inspector/fields/ModelField.svelte";
   import {
     effectiveModel,
     modelInfo,
@@ -13,23 +6,30 @@
     loadMcpServers,
     mcpServers,
   } from "#lib/client/state";
-  import ProviderField from "#lib/components/inspector/fields/ProviderField.svelte";
-  import {
-    effortOptions,
-    maxTokensFor,
-    offersEffort,
-  } from "#lib/common/models/model-options.ts";
-  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
-  import Choice from "#lib/components/controls/Choice.svelte";
-  import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Label } from "#lib/components/ui/label/index.js";
-  import type { AgentConfig } from "#lib/common/types";
   import {
     MAX_AGENT_REQUESTS,
     MAX_AGENT_TURNS,
     MAX_REQUESTS_PER_SECOND,
   } from "#lib/common/constants";
+  import {
+    effortOptions,
+    maxTokensFor,
+    offersEffort,
+  } from "#lib/common/models/model-options.ts";
+  import type { AgentConfig } from "#lib/common/types";
+  import Choice from "#lib/components/controls/Choice.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
+  import SecretField from "#lib/components/controls/SecretField.svelte";
+  import Section from "#lib/components/controls/Section.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
+  import ModelField from "#lib/components/inspector/fields/ModelField.svelte";
+  import ProviderField from "#lib/components/inspector/fields/ProviderField.svelte";
+  import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
+  import { Label } from "#lib/components/ui/label/index.js";
+  import { untrack } from "svelte";
 
   /** Settings fields of Agent nodes. */
   let {

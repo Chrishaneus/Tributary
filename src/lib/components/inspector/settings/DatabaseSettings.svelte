@@ -1,13 +1,13 @@
 <script lang="ts">
-  import SecretField from "#lib/components/controls/SecretField.svelte";
-  import TextField from "#lib/components/controls/TextField.svelte";
-  import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import NumberField from "#lib/components/controls/NumberField.svelte";
+  import { MAX_DB_ROWS } from "#lib/common/constants";
+  import type { DatabaseConfig } from "#lib/common/types";
   import Choice from "#lib/components/controls/Choice.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
+  import SecretField from "#lib/components/controls/SecretField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { DatabaseConfig } from "#lib/common/types";
-  import { MAX_DB_ROWS } from "#lib/common/constants";
 
   /** Settings fields of Database nodes. */
   let {

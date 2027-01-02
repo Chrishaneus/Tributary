@@ -1,3 +1,4 @@
+import type { NodeKind, WorkflowNode } from "#lib/common/types";
 import {
   renderTemplate,
   withMessage,
@@ -11,7 +12,6 @@ import type {
 } from "#lib/server/engine/types.ts";
 import { NODE_RUNNERS } from "#lib/server/node-runners";
 import type { NodeRunner } from "#lib/server/node-runners/types.ts";
-import type { NodeKind, WorkflowNode } from "#lib/common/types";
 
 /** Runs a single node on its input. */
 export async function executeNode({

@@ -1,5 +1,5 @@
-import { expect, test } from "vitest";
 import { shortTime } from "#lib/client/format.ts";
+import { expect, test } from "vitest";
 
 const now = new Date(2027, 0, 2, 13, 28).getTime();
 

@@ -1,10 +1,10 @@
 import { MESSAGE_SERVICES, NODE_DEFAULTS } from "#lib/common/constants";
-import { choicesOf } from "#lib/common/nodes/specs";
 import {
   isMessageService,
   messageTriggerProblem,
   newMessageTrigger,
 } from "#lib/common/messaging/message-trigger.ts";
+import { choicesOf } from "#lib/common/nodes/specs";
 import { describeSchedule } from "#lib/common/runs/schedule.ts";
 import type {
   NodeKind,

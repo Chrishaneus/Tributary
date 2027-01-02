@@ -1,8 +1,3 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { XConfig } from "#lib/common/types";
 import { runX } from "#lib/server/nodes/social/x.ts";
@@ -13,6 +8,11 @@ import {
   reply,
   signal,
 } from "#lib/testing/social.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const net = fakeNetwork();
 const run = (

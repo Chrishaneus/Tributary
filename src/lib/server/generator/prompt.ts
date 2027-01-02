@@ -1,7 +1,7 @@
 // What the generator sends the model: the request, and the open workflow in a short form.
+import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { GenerateRequest, Workflow } from "#lib/common/types";
 import { likelyKinds } from "#lib/server/generator/format.ts";
-import { NODE_DEFAULTS } from "#lib/common/constants";
 
 /** A copy of a workflow for the model: no ids it doesn't need, no positions, no webhook token. */
 export function forModel(workflow: Workflow) {

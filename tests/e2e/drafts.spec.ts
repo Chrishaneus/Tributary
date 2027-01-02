@@ -1,9 +1,9 @@
+import { showTab } from "./sidebar";
 import {
   expect,
   test,
   type Page,
 } from "@playwright/test";
-import { showTab } from "./sidebar";
 
 /** By this long after an edit its draft has been written, if it's going to be. */
 const DRAFT_WRITTEN_MS = 1500;

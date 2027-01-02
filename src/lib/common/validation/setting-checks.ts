@@ -1,5 +1,5 @@
-import type { Report } from "#lib/common/types";
 import { SECRET_NAME } from "#lib/common/constants";
+import type { Report } from "#lib/common/types";
 
 export const filled = (value: string) => value.trim() !== "";
 

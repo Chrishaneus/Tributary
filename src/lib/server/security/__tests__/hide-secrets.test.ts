@@ -1,9 +1,9 @@
+import { hideSecretsIn, secretHider } from "#lib/server/security/hide-secrets.ts";
 import {
   describe,
   expect,
   it,
 } from "vitest";
-import { hideSecretsIn, secretHider } from "#lib/server/security/hide-secrets.ts";
 
 describe("secretHider", () => {
   const hide = secretHider({

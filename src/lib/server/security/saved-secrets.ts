@@ -1,6 +1,5 @@
 // Secrets entered in the app, kept in secrets.json next to the workflows folder (readable only by its owner, and
 // encrypted in the desktop app when the system has a keychain).
-import path from "node:path";
 import {
   CLAUDE_KEY_VARIABLE,
   MAX_SECRET_CHARACTERS,
@@ -12,6 +11,7 @@ import {
 import type { SecretSummary } from "#lib/common/types";
 import { isFromEnvironment, SavedVariables } from "#lib/server/security/saved-variables.ts";
 import { dataPath } from "#lib/server/storage/data-path.ts";
+import path from "node:path";
 
 /** A secret that can't be saved as it is; the message says what to fix. */
 export class SecretError extends Error {}

@@ -1,12 +1,12 @@
 // What a message does once it has arrived: a run of the workflow, and the answer.
-import type { IncomingMessage, Subscription } from "#lib/server/messages/types.ts";
 import { listedChats } from "#lib/common/messaging/message-trigger.ts";
 import { runAndRecord } from "#lib/server/engine/run-and-record.ts";
+import { automaticRunSignal } from "#lib/server/engine/run-time-limit.ts";
 import { inMessages } from "#lib/server/messages/message-parts.ts";
 import { replyTo } from "#lib/server/messages/telegram-reply.ts";
 import { subscriptions } from "#lib/server/messages/trigger-state.ts";
+import type { IncomingMessage, Subscription } from "#lib/server/messages/types.ts";
 import { WEBHOOK_SERVICES } from "#lib/server/messages/webhooks";
-import { automaticRunSignal } from "#lib/server/engine/run-time-limit.ts";
 import { hideSecrets } from "#lib/server/security";
 import { loadSavedWorkflow } from "#lib/server/storage/load-workflow.ts";
 

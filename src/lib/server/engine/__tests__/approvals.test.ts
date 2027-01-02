@@ -1,11 +1,4 @@
 import {
-  afterEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
-import {
   decide,
   listApprovals,
   waitForApproval,
@@ -17,6 +10,13 @@ import {
   recorder,
   makeWorkflow,
 } from "#lib/testing/workflow-builders.ts";
+import {
+  afterEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const details = { workflowId: "wf", workflowName: "Flow", nodeId: "a", nodeLabel: "Check", message: "OK?" };
 

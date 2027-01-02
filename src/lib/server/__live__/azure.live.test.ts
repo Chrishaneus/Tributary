@@ -2,12 +2,6 @@
 // emulator, which checks SharedKey signatures as Azure does.
 //   docker compose -f compose.test.yaml up -d --wait
 //   npm run test:live
-import {
-  beforeAll,
-  describe,
-  expect,
-  it,
-} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { AzureConfig } from "#lib/common/types";
 import {
@@ -15,6 +9,12 @@ import {
   runAzure,
   sharedKeyAuthorization,
 } from "#lib/server/nodes/cloud/azure.ts";
+import {
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 process.loadEnvFile("docker/test-services/secrets.env");
 

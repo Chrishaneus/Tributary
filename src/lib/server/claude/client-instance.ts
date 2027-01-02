@@ -1,5 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { ANTHROPIC_API_KEY } from "$app/env/private";
+import Anthropic from "@anthropic-ai/sdk";
 
 let client: Anthropic | undefined;
 /** The key `client` was made with. */

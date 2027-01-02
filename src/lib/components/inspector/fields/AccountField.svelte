@@ -1,8 +1,8 @@
 <script lang="ts">
   import { accounts, loadAccounts } from "#lib/client/state";
+  import type { AccountProvider } from "#lib/common/types";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { AccountProvider } from "#lib/common/types";
 
   /** Picks one of the connected accounts of a network. */
   let {

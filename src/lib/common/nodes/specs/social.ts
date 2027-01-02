@@ -8,6 +8,7 @@ import {
   SUBREDDIT,
   LINKEDIN_ORGANIZATION,
 } from "#lib/common/constants";
+import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import type {
   FacebookConfig,
   InstagramConfig,
@@ -17,7 +18,6 @@ import type {
   XConfig,
   Report,
 } from "#lib/common/types";
-import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import {
   checkAttachment,
   filled,

@@ -1,16 +1,5 @@
 // Runs every preset end to end through /api/run, as the editor runs it, with Claude mocked. The
 // schema test only checks presets are valid; this one catches a node change that quietly breaks one.
-import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
 import type {
   Preset,
   RunEvent,
@@ -22,6 +11,17 @@ import { PRESETS } from "#lib/server/presets";
 import { writeRepositories } from "#lib/server/repositories/store.ts";
 import { newGithubRepository, repositorySettings } from "#lib/testing/repositories.ts";
 import * as run from "../run/+server";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 // Claude is mocked: it quotes the start of its prompt, or returns sample JSON matching the schema
 // (the first value of each enum). The Web page digest preset fetches a page from 127.0.0.1, and the Git nodes

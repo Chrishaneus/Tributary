@@ -1,6 +1,6 @@
-import type Anthropic from "@anthropic-ai/sdk";
-import type { CanUseTool, Options } from "@anthropic-ai/claude-agent-sdk";
 import type { Effort, ClaudeConfig } from "#lib/common/types";
+import type { CanUseTool, Options } from "@anthropic-ai/claude-agent-sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 
 export interface ClaudeCodeRun {
   prompt: string;

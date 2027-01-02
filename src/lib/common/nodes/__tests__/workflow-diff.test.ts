@@ -1,6 +1,6 @@
-import { expect, it } from "vitest";
 import { changesSomething, workflowDiff } from "#lib/common/nodes/workflow-diff.ts";
 import { edge, node } from "#lib/testing/workflow-builders.ts";
+import { expect, it } from "vitest";
 
 it("lists the nodes and connections a change adds, removes and changes", () => {
   const before = {

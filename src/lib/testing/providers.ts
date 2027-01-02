@@ -1,11 +1,11 @@
 // Test helpers for providers: a temporary providers.json, and server-sent event replies.
-import { rm } from "node:fs/promises";
-import path from "node:path";
-import { afterEach, beforeAll } from "vitest";
+import type { ProviderConfig } from "#lib/common/providers";
 import { forgetModelLists } from "#lib/server/providers/models.ts";
 import { forgetProviders, writeProviders } from "#lib/server/providers/store.ts";
 import { testFolder } from "#lib/testing/test-folder.ts";
-import type { ProviderConfig } from "#lib/common/providers";
+import { rm } from "node:fs/promises";
+import path from "node:path";
+import { afterEach, beforeAll } from "vitest";
 
 /** Points PROVIDERS_CONFIG at a temporary file for the test file; returns a function that writes it. */
 export function temporaryProviders() {

@@ -1,9 +1,9 @@
-import { error, json } from "@sveltejs/kit";
 import { ACCOUNT_PROVIDERS } from "#lib/common/constants";
 import type { AccountProvider } from "#lib/common/types";
 import { startConnect } from "#lib/server/accounts";
 import { safeMessage } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";
+import { error, json } from "@sveltejs/kit";
 
 /**
  * Starts connecting an account; answers with the network's sign-in address for the browser to open. With

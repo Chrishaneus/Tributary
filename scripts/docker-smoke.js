@@ -2,8 +2,8 @@
 // a fresh data volume), runs tests/docker against it in a headless browser, and removes the container
 // and volume.
 //   npm run test:docker
-import { spawnSync } from "node:child_process";
 import { PORTS } from "../tests/ports.js";
+import { spawnSync } from "node:child_process";
 
 const IMAGE = "ai-workflow-automation:smoke";
 const CONTAINER = "tributary-smoke";

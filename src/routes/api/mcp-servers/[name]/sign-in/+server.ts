@@ -1,13 +1,13 @@
-import { json } from "@sveltejs/kit";
-import { APP_PASSWORD } from "$app/env/private";
+import { safeMessage } from "#lib/server/http/error-response.ts";
 import { disconnect, policedFetch } from "#lib/server/mcp/client.ts";
 import { mayChangeServers } from "#lib/server/mcp/config-file.ts";
 import { loadServers } from "#lib/server/mcp/config.ts";
 import { signOut, startSignIn } from "#lib/server/mcp/oauth.ts";
 import { refused } from "#lib/server/mcp/settings-responses.ts";
 import { networkPolicy } from "#lib/server/security";
-import { safeMessage } from "#lib/server/http/error-response.ts";
+import { APP_PASSWORD } from "$app/env/private";
 import type { RequestHandler } from "./$types";
+import { json } from "@sveltejs/kit";
 
 /**
  * Starts an OAuth sign-in to a remote server: answers with the address of its sign-in page, which comes

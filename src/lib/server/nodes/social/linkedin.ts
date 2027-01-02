@@ -1,14 +1,14 @@
-import type { TextResult } from "#lib/server/engine/types.ts";
+import type { LinkedInConfig } from "#lib/common/types";
 import {
   accountCall,
   LINKEDIN_VERSION,
   type StoredAccount,
 } from "#lib/server/accounts";
+import type { TextResult } from "#lib/server/engine/types.ts";
 import { attachmentMeta } from "#lib/server/nodes/files/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
 import type { NetworkPolicy } from "#lib/server/security";
-import type { LinkedInConfig } from "#lib/common/types";
 
 /**
  * LinkedIn reads post text as its "little text" format, where these characters are markup; written as

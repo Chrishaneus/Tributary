@@ -1,8 +1,8 @@
 // Saving a workflow that an MCP client's model wrote.
 import type { Workflow } from "#lib/common/types";
-import { randomBytes } from "node:crypto";
 import { layOut } from "#lib/server/generator/layout.ts";
 import { checkGenerated, isObject } from "#lib/server/generator/reply.ts";
+import { randomBytes } from "node:crypto";
 
 /**
  * Checks a workflow an MCP client's model wrote, lays it out and saves it as a new workflow, switched

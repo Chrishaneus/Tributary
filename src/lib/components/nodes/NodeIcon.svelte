@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { Component } from "svelte";
+  import { NODE_META } from "#lib/common/constants";
+  import type { NodeKind } from "#lib/common/types";
   import AppWindow from "@lucide/svelte/icons/app-window";
   import ArrowLeftRight from "@lucide/svelte/icons/arrow-left-right";
   import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
@@ -48,8 +49,7 @@
   import Users from "@lucide/svelte/icons/users";
   import Workflow from "@lucide/svelte/icons/workflow";
   import X from "@lucide/svelte/icons/x";
-  import { NODE_META } from "#lib/common/constants";
-  import type { NodeKind } from "#lib/common/types";
+  import type { Component } from "svelte";
 
   let { kind }: { kind: NodeKind } = $props();
 

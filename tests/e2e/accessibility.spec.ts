@@ -1,14 +1,14 @@
 // Automated accessibility checks (axe) of the main screens: WCAG 2.1 A and AA rules, which include
 // color contrast for the dark theme. axe finds only part of the problems a person would, so this is
 // a floor, not a full review.
+import { PASSWORD_PORT } from "../../playwright.config";
+import { openPreset } from "./sidebar";
 import AxeBuilder from "@axe-core/playwright";
 import {
   expect,
   test,
   type Page,
 } from "@playwright/test";
-import { PASSWORD_PORT } from "../../playwright.config";
-import { openPreset } from "./sidebar";
 
 async function expectNoViolations(
   page: Page,

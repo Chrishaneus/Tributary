@@ -1,5 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { ProviderError } from "#lib/server/providers/chat.ts";
+import Anthropic from "@anthropic-ai/sdk";
 
 export const CREDENTIALS_HINT =
   "To connect Claude: sign in to Claude Code on this machine (run `claude`, then /login), run `ant auth login`, or enter a Claude API key under Settings › Providers.";

@@ -1,8 +1,3 @@
-import type {
-  Issue,
-  ModelCheckOptions,
-  Workflow,
-} from "#lib/common/types";
 import {
   connectionsOf,
   topologicalOrder,
@@ -10,6 +5,11 @@ import {
   checkNodeWiring,
 } from "#lib/common/nodes";
 import { checkNodeSettings } from "#lib/common/nodes/specs";
+import type {
+  Issue,
+  ModelCheckOptions,
+  Workflow,
+} from "#lib/common/types";
 import { checkModels } from "#lib/common/validation/model-checks.ts";
 
 /**

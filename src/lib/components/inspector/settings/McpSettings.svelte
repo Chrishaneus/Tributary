@@ -1,21 +1,21 @@
 <script lang="ts">
-  import { ACTION_OPTIONS } from "#lib/client/nodes";
-  import TextField from "#lib/components/controls/TextField.svelte";
-  import NumberField from "#lib/components/controls/NumberField.svelte";
-  import Choice from "#lib/components/controls/Choice.svelte";
-  import { fieldId, inputValue as value } from "#lib/components/inspector/fields/fields.ts";
-  import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
-  import { Button } from "#lib/components/ui/button/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
-  import { Textarea } from "#lib/components/ui/textarea/index.js";
   import { api } from "#lib/client/api/endpoints.ts";
   import type {
     McpPromptInfo,
     McpResourceInfo,
     McpToolInfo,
   } from "#lib/client/api/types.ts";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { loadMcpServers, mcpServers } from "#lib/client/state";
   import type { McpConfig } from "#lib/common/types";
+  import Choice from "#lib/components/controls/Choice.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import { fieldId, inputValue as value } from "#lib/components/inspector/fields/fields.ts";
+  import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { Label } from "#lib/components/ui/label/index.js";
+  import { Textarea } from "#lib/components/ui/textarea/index.js";
 
   /** Settings fields of MCP tool nodes. */
   let {

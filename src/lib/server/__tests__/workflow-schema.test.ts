@@ -1,10 +1,10 @@
+import { PRESETS } from "#lib/server/presets";
+import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 import {
   describe,
   expect,
   it,
 } from "vitest";
-import { PRESETS } from "#lib/server/presets";
-import { parseWorkflow, SchemaError } from "#lib/server/workflow-schema.ts";
 
 const base = () => ({
   name: "W",

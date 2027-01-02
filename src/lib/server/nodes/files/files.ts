@@ -1,4 +1,8 @@
+import { MAX_FILE_BYTES } from "#lib/common/constants";
+import type { FileConfig } from "#lib/common/types";
 import type { TextResult } from "#lib/server/engine/types.ts";
+import { contentBytes } from "#lib/server/nodes/files/file-content.ts";
+import { dataPath } from "#lib/server/storage/data-path.ts";
 import {
   appendFile,
   lstat,
@@ -10,10 +14,6 @@ import {
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
-import { MAX_FILE_BYTES } from "#lib/common/constants";
-import { contentBytes } from "#lib/server/nodes/files/file-content.ts";
-import type { FileConfig } from "#lib/common/types";
-import { dataPath } from "#lib/server/storage/data-path.ts";
 
 /** The folder File nodes work in. FILES_DIR overrides it. */
 export const filesRoot = () => dataPath("FILES_DIR", "data/files");

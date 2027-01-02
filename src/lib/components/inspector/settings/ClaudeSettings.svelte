@@ -1,24 +1,24 @@
 <script lang="ts">
-  import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import NumberField from "#lib/components/controls/NumberField.svelte";
-  import ModelField from "#lib/components/inspector/fields/ModelField.svelte";
   import {
     effectiveModel,
     modelInfo,
     providerOf,
   } from "#lib/client/state";
-  import ProviderField from "#lib/components/inspector/fields/ProviderField.svelte";
   import {
     effortOptions,
     maxTokensFor,
     offersEffort,
   } from "#lib/common/models/model-options.ts";
-  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
+  import type { ClaudeConfig } from "#lib/common/types";
   import Choice from "#lib/components/controls/Choice.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
+  import ModelField from "#lib/components/inspector/fields/ModelField.svelte";
+  import ProviderField from "#lib/components/inspector/fields/ProviderField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { ClaudeConfig } from "#lib/common/types";
-  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
 
   /** Settings fields of Claude nodes. */
   let {

@@ -1,26 +1,26 @@
 // Runs the kinds that ask a model.
+import { OTHER_CATEGORY } from "#lib/common/constants";
+import { categoryHandle } from "#lib/common/nodes";
 import type {
   AgentConfig,
   ClassifyConfig,
   ClaudeConfig,
   EmbeddingsConfig,
 } from "#lib/common/types";
-import type { NodeResult } from "#lib/server/engine/types.ts";
-import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
-import { CHROMIUM_PATH } from "$app/env/private";
-import { categoryHandle } from "#lib/common/nodes";
-import { OTHER_CATEGORY } from "#lib/common/constants";
-import { askPerson } from "#lib/server/node-runners/ask-person.ts";
-import { classify } from "#lib/server/nodes/ai/classify.ts";
-import { networkPolicy } from "#lib/server/security";
-import { nodeModel } from "#lib/server/claude/node-model.ts";
 import { runAgent } from "#lib/server/agent";
 import { runClaude } from "#lib/server/claude/client.ts";
+import { nodeModel } from "#lib/server/claude/node-model.ts";
+import type { NodeResult } from "#lib/server/engine/types.ts";
+import { askPerson } from "#lib/server/node-runners/ask-person.ts";
+import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
+import { classify } from "#lib/server/nodes/ai/classify.ts";
+import { runEmbeddings } from "#lib/server/nodes/ai/embeddings.ts";
 import type { Workspace } from "#lib/server/repositories/types.ts";
-import { catchUp } from "#lib/server/repositories/workspaces.ts";
 import { commitWorkspace, diffOf } from "#lib/server/repositories/workspace-changes.ts";
 import { findWorkspace } from "#lib/server/repositories/workspace-records.ts";
-import { runEmbeddings } from "#lib/server/nodes/ai/embeddings.ts";
+import { catchUp } from "#lib/server/repositories/workspaces.ts";
+import { networkPolicy } from "#lib/server/security";
+import { CHROMIUM_PATH } from "$app/env/private";
 
 /** How long an Agent waits for a person to approve one of its MCP tool calls. */
 const AGENT_APPROVAL_MINUTES = 60;

@@ -1,6 +1,6 @@
 import type { EdgeRunState, NodeRun } from "#lib/client/nodes/types.ts";
-import { branchesOf } from "#lib/common/nodes";
 import { ERROR_BRANCH } from "#lib/common/constants";
+import { branchesOf } from "#lib/common/nodes";
 import type { WorkflowNodeData } from "#lib/common/types";
 
 /**

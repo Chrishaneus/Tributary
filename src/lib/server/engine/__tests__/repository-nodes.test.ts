@@ -1,10 +1,4 @@
 // Local repository and Agent nodes together, as workflows use them, on real git repositories with Claude mocked.
-import {
-  beforeEach,
-  expect,
-  it,
-  vi,
-} from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { writeRepositories } from "#lib/server/repositories/store.ts";
 import {
@@ -18,6 +12,12 @@ import {
   node,
   recorder,
 } from "#lib/testing/workflow-builders.ts";
+import {
+  beforeEach,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 vi.mock("$app/env/private", () => ({
   CLAUDE_SIGN_IN: "api",

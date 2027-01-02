@@ -1,4 +1,6 @@
 // The network rules for Postgres servers, with the real client (database.test.ts has a fake one).
+import { NODE_DEFAULTS } from "#lib/common/constants";
+import { runQuery } from "#lib/server/nodes/database/database.ts";
 import { createServer, type AddressInfo } from "node:net";
 import {
   afterAll,
@@ -8,8 +10,6 @@ import {
   expect,
   it,
 } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants";
-import { runQuery } from "#lib/server/nodes/database/database.ts";
 
 /** Counts connections and closes them. */
 let connections = 0;

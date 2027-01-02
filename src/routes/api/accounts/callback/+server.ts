@@ -1,7 +1,7 @@
 import { finishConnect } from "#lib/server/accounts";
-import { networkPolicy } from "#lib/server/security";
 import { safeMessage } from "#lib/server/http/error-response.ts";
 import { signInPage } from "#lib/server/http/sign-in-page.ts";
+import { networkPolicy } from "#lib/server/security";
 import type { RequestHandler } from "./$types";
 
 /**

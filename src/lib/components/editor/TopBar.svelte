@@ -1,13 +1,13 @@
 <script lang="ts">
+  import { Button } from "#lib/components/ui/button/index.js";
+  import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
+  import { Input } from "#lib/components/ui/input/index.js";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import PanelLeft from "@lucide/svelte/icons/panel-left";
   import PanelRight from "@lucide/svelte/icons/panel-right";
   import Redo2 from "@lucide/svelte/icons/redo-2";
   import Settings from "@lucide/svelte/icons/settings";
   import Undo2 from "@lucide/svelte/icons/undo-2";
-  import { Button } from "#lib/components/ui/button/index.js";
-  import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
-  import { Input } from "#lib/components/ui/input/index.js";
 
   interface Props {
     name: string;

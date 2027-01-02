@@ -1,3 +1,5 @@
+import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
+import { newFolder } from "#lib/testing/test-folder.ts";
 import {
   chmod,
   readdir,
@@ -14,8 +16,6 @@ import {
   it,
   vi,
 } from "vitest";
-import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
-import { newFolder } from "#lib/testing/test-folder.ts";
 
 let folder: string;
 let file: string;

@@ -1,4 +1,7 @@
 // The app's list of its worktrees: a JSON file for each, beside its folder.
+import { repositoriesRoot } from "#lib/server/repositories/remotes.ts";
+import type { Workspace } from "#lib/server/repositories/types.ts";
+import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 import {
   readdir,
   readFile,
@@ -6,9 +9,6 @@ import {
   utimes,
 } from "node:fs/promises";
 import path from "node:path";
-import type { Workspace } from "#lib/server/repositories/types.ts";
-import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
-import { repositoriesRoot } from "#lib/server/repositories/remotes.ts";
 
 const WORKSPACE_ID = /^[\w.-]+-[0-9a-f]{8}$/;
 

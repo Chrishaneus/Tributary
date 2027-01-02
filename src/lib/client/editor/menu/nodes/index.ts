@@ -1,11 +1,6 @@
-import type {
-  NodeMenuContext,
-  NodeMenuItems,
-  MenuEntry,
-} from "#lib/client/editor/menu/types.ts";
 import { agentItems } from "#lib/client/editor/menu/nodes/agent.ts";
-import { claudeItems } from "#lib/client/editor/menu/nodes/claude.ts";
 import { classifyItems } from "#lib/client/editor/menu/nodes/classify.ts";
+import { claudeItems } from "#lib/client/editor/menu/nodes/claude.ts";
 import { conditionItems } from "#lib/client/editor/menu/nodes/condition.ts";
 import { httpItems } from "#lib/client/editor/menu/nodes/http.ts";
 import { testMessageItems } from "#lib/client/editor/menu/nodes/messaging.ts";
@@ -21,6 +16,11 @@ import {
   gitItems,
   rssItems,
 } from "#lib/client/editor/menu/nodes/web.ts";
+import type {
+  NodeMenuContext,
+  NodeMenuItems,
+  MenuEntry,
+} from "#lib/client/editor/menu/types.ts";
 import type { NodeKind } from "#lib/common/types";
 
 /**

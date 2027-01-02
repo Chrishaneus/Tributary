@@ -1,15 +1,15 @@
 <script lang="ts">
-  import TextField from "#lib/components/controls/TextField.svelte";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
+  import type { InstagramConfig } from "#lib/common/types";
+  import Choice from "#lib/components/controls/Choice.svelte";
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import Choice from "#lib/components/controls/Choice.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
   import AccountField from "#lib/components/inspector/fields/AccountField.svelte";
-  import { ACTION_OPTIONS } from "#lib/client/nodes";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PageField from "#lib/components/inspector/fields/PageField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { InstagramConfig } from "#lib/common/types";
 
   /** Settings fields of Instagram nodes. */
   let {

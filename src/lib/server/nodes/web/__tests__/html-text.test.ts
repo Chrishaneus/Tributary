@@ -1,9 +1,9 @@
+import { htmlToText } from "#lib/server/nodes/web/html-text.ts";
 import {
   describe,
   expect,
   it,
 } from "vitest";
-import { htmlToText } from "#lib/server/nodes/web/html-text.ts";
 
 describe("htmlToText", () => {
   it("keeps the title and readable text, with blank lines between blocks", () => {

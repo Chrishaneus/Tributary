@@ -1,9 +1,4 @@
 <script lang="ts">
-  import { useSvelteFlow } from "@xyflow/svelte";
-  import { onMount, untrack } from "svelte";
-  import { pushState } from "$app/navigation";
-  import { resolve } from "$app/paths";
-  import { page } from "$app/state";
   import { api } from "#lib/client/api/endpoints.ts";
   import { CanvasCommands, FIT_PADDING } from "#lib/client/editor/canvas-commands.svelte.ts";
   import { Documents } from "#lib/client/editor/documents.svelte.ts";
@@ -24,6 +19,11 @@
   import SidePanel from "#lib/components/editor/SidePanel.svelte";
   import TopBar from "#lib/components/editor/TopBar.svelte";
   import SettingsView from "#lib/components/settings/SettingsView.svelte";
+  import { pushState } from "$app/navigation";
+  import { resolve } from "$app/paths";
+  import { page } from "$app/state";
+  import { useSvelteFlow } from "@xyflow/svelte";
+  import { onMount, untrack } from "svelte";
 
   interface Props {
     presets: Preset[];

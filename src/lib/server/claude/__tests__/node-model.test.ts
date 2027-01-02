@@ -1,3 +1,6 @@
+import type { ModelList } from "#lib/common/types";
+import { nodeModel, renderWithFields } from "#lib/server/claude/node-model.ts";
+import type { RunContext } from "#lib/server/engine/types.ts";
 import {
   beforeEach,
   describe,
@@ -5,9 +8,6 @@ import {
   it,
   vi,
 } from "vitest";
-import type { ModelList } from "#lib/common/types";
-import { nodeModel, renderWithFields } from "#lib/server/claude/node-model.ts";
-import type { RunContext } from "#lib/server/engine/types.ts";
 
 // The list comes from here instead of the Models API.
 const list = vi.hoisted(() => ({ value: { models: [], source: "builtin" } as ModelList }));

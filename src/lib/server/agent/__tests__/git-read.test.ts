@@ -1,3 +1,7 @@
+import { NODE_DEFAULTS } from "#lib/common/constants";
+import type { AgentConfig } from "#lib/common/types";
+import { toolsFor } from "#lib/server/agent/tools.ts";
+import type { AgentTool } from "#lib/server/agent/types.ts";
 import {
   afterEach,
   describe,
@@ -5,10 +9,6 @@ import {
   it,
   vi,
 } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants";
-import type { AgentConfig } from "#lib/common/types";
-import { toolsFor } from "#lib/server/agent/tools.ts";
-import type { AgentTool } from "#lib/server/agent/types.ts";
 
 const policy = { blockPrivate: false, allowedHosts: [] };
 

@@ -1,9 +1,3 @@
-import {
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import {
   edge,
@@ -11,6 +5,12 @@ import {
   recorder,
   makeWorkflow,
 } from "#lib/testing/workflow-builders.ts";
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const signal = () => new AbortController().signal;
 

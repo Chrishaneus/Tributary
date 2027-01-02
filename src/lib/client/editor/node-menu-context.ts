@@ -1,4 +1,3 @@
-import { tick } from "svelte";
 import { api } from "#lib/client/api/endpoints.ts";
 import type { NodeMenuContext } from "#lib/client/editor/menu";
 import type { EditorMenusOptions } from "#lib/client/editor/types.ts";
@@ -8,8 +7,9 @@ import {
   modelList,
   runState,
 } from "#lib/client/state";
-import { fieldId } from "#lib/components/inspector/fields/fields.ts";
 import type { WorkflowNodeData } from "#lib/common/types";
+import { fieldId } from "#lib/components/inspector/fields/fields.ts";
+import { tick } from "svelte";
 
 /** Puts the cursor at the end of a node setting's text. */
 function focusField(

@@ -1,7 +1,7 @@
 <script lang="ts">
+  import type { FileEncoding } from "#lib/common/types";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { FileEncoding } from "#lib/common/types";
 
   let {
     id,

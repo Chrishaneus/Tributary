@@ -1,5 +1,3 @@
-import { json } from "@sveltejs/kit";
-import { APP_PASSWORD } from "$app/env/private";
 import { errorJson, safeMessage } from "#lib/server/http/error-response.ts";
 import { mayChangeServers } from "#lib/server/mcp/config-file.ts";
 import { refused } from "#lib/server/repositories/responses.ts";
@@ -9,7 +7,9 @@ import {
   repositoriesPath,
   writeRepositories,
 } from "#lib/server/repositories/store.ts";
+import { APP_PASSWORD } from "$app/env/private";
 import type { RequestHandler } from "./$types";
+import { json } from "@sveltejs/kit";
 
 /** The repositories set up. A broken file is reported, not thrown. */
 export const GET: RequestHandler = async ({ request }) => {

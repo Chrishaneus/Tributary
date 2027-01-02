@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
 import { isOwnHost } from "#lib/server/security/hosts.ts";
+import { expect, it } from "vitest";
 
 it.each([
   "localhost:3000",

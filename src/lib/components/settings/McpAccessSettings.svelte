@@ -7,9 +7,9 @@
     secrets,
     settingsSearch,
   } from "#lib/client/state";
+  import { MCP_TOKEN_VARIABLE } from "#lib/common/constants";
   import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import { MCP_TOKEN_VARIABLE } from "#lib/common/constants";
 
   /** The token with which MCP clients run workflows: make one, which also turns access on, or take it away. */
 

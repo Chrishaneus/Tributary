@@ -1,8 +1,6 @@
 // Where a repository is: its folder on this machine, its remote, and the branches there.
-import { mkdir } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import type { RepositorySettings } from "#lib/common/types";
+import { serverOf } from "#lib/server/nodes/git";
 import { git, gitSucceeds } from "#lib/server/repositories/git.ts";
 import {
   findRepository,
@@ -12,9 +10,11 @@ import {
   readRepositories,
 } from "#lib/server/repositories/store.ts";
 import type { ListedRepository, Remote } from "#lib/server/repositories/types.ts";
-import { serverOf } from "#lib/server/nodes/git";
 import { requireSecret } from "#lib/server/security";
 import { dataPath } from "#lib/server/storage/data-path.ts";
+import { mkdir } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 
 /** Where the app keeps its clones and worktrees. REPOSITORIES_DIR overrides it. */
 export const repositoriesRoot = () => dataPath("REPOSITORIES_DIR", "data/repositories");

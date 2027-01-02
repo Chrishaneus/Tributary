@@ -1,11 +1,11 @@
 <script lang="ts">
-  import TextField from "#lib/components/controls/TextField.svelte";
+  import { ACTION_OPTIONS } from "#lib/client/nodes";
+  import type { BrowserConfig } from "#lib/common/types";
   import Choice from "#lib/components/controls/Choice.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { BrowserConfig } from "#lib/common/types";
-  import { ACTION_OPTIONS } from "#lib/client/nodes";
-  import { fieldId } from "#lib/components/inspector/fields/fields.ts";
 
   /** Settings fields of Browser nodes. */
   let {

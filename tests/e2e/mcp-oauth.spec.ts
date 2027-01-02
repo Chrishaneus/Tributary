@@ -1,9 +1,9 @@
+import { MCP_FILE, PORT } from "../../playwright.config";
+import { expect, test } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
-import { MCP_FILE, PORT } from "../../playwright.config";
 
 let server: ChildProcess;
 let port: number;

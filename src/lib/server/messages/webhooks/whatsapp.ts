@@ -1,11 +1,5 @@
 // WhatsApp messages, from the webhook of a Meta app that has the WhatsApp product. Checked against Meta's
 // documentation in January 2027.
-import type {
-  WhatsAppMessage,
-  WhatsAppContact,
-  WhatsAppNotification,
-} from "#lib/server/messages/webhooks/types.ts";
-import type { DeliveredMessage, WebhookService } from "#lib/server/messages/types.ts";
 import { NODE_DEFAULTS, WHATSAPP_TEXT_LIMIT } from "#lib/common/constants";
 import type { MessageTrigger } from "#lib/common/types";
 import { GRAPH_VERSION } from "#lib/server/accounts";
@@ -15,7 +9,13 @@ import {
   jsonFields,
   readReply,
 } from "#lib/server/http/http-reply.ts";
+import type { DeliveredMessage, WebhookService } from "#lib/server/messages/types.ts";
 import { metaVerifyToken } from "#lib/server/messages/webhook-signature.ts";
+import type {
+  WhatsAppMessage,
+  WhatsAppContact,
+  WhatsAppNotification,
+} from "#lib/server/messages/webhooks/types.ts";
 import { runWhatsApp } from "#lib/server/nodes/messaging";
 import {
   guardedFetch,

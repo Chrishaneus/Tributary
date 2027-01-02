@@ -1,7 +1,7 @@
 <script lang="ts">
+  import type { JsonConfig } from "#lib/common/types";
   import TextField from "#lib/components/controls/TextField.svelte";
   import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
-  import type { JsonConfig } from "#lib/common/types";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
 
   /** Settings fields of JSON nodes. */

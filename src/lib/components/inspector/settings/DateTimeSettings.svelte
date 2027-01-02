@@ -1,10 +1,10 @@
 <script lang="ts">
-  import TextField from "#lib/components/controls/TextField.svelte";
-  import NumberField from "#lib/components/controls/NumberField.svelte";
+  import type { DateTimeConfig } from "#lib/common/types";
   import Choice from "#lib/components/controls/Choice.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { DateTimeConfig } from "#lib/common/types";
 
   /** Settings fields of Date and time nodes. */
   let {

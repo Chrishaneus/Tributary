@@ -1,5 +1,3 @@
-import { signIn } from "#lib/server/claude/sign-in.ts";
-import { builtinProviders, readProviders } from "#lib/server/providers/store.ts";
 import {
   featuresOf,
   isBuiltinProvider,
@@ -7,6 +5,8 @@ import {
   type ProviderConfig,
   type ProviderSummary,
 } from "#lib/common/providers";
+import { signIn } from "#lib/server/claude/sign-in.ts";
+import { builtinProviders, readProviders } from "#lib/server/providers/store.ts";
 
 /** The provider nodes use when they don't choose one: the one set in Settings, else as CLAUDE_SIGN_IN says. */
 export async function defaultProviderId(): Promise<string> {

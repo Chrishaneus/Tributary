@@ -1,4 +1,14 @@
 import {
+  finishSignIn,
+  isSignedIn,
+  moveSignIn,
+  oauthFile,
+  signInFor,
+  signOut,
+} from "#lib/server/mcp/oauth.ts";
+import type { HttpServer } from "#lib/server/mcp/types.ts";
+import { testFolder } from "#lib/testing/test-folder.ts";
+import {
   readFile,
   stat,
   writeFile,
@@ -10,16 +20,6 @@ import {
   expect,
   it,
 } from "vitest";
-import type { HttpServer } from "#lib/server/mcp/types.ts";
-import {
-  finishSignIn,
-  isSignedIn,
-  moveSignIn,
-  oauthFile,
-  signInFor,
-  signOut,
-} from "#lib/server/mcp/oauth.ts";
-import { testFolder } from "#lib/testing/test-folder.ts";
 
 beforeAll(async () => {
   process.env.MCP_CONFIG = path.join(testFolder, "mcp.json");

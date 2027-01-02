@@ -1,9 +1,9 @@
-import type { TelegramListener } from "#lib/server/messages/telegram-listener.ts";
 import type {
   MessageSource,
   MessageTrigger,
   MessageTriggerStatus,
 } from "#lib/common/types";
+import type { TelegramListener } from "#lib/server/messages/telegram-listener.ts";
 import type { WebhookConnection } from "#lib/server/messages/webhook-connection.ts";
 
 /** A message a bot got. */

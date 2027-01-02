@@ -1,6 +1,6 @@
 <script lang="ts">
-  import TextField from "#lib/components/controls/TextField.svelte";
   import type { OutputConfig } from "#lib/common/types";
+  import TextField from "#lib/components/controls/TextField.svelte";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
 
   /** Settings fields of Output nodes. */

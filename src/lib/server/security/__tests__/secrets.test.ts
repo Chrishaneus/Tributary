@@ -1,9 +1,9 @@
+import { fillSecrets, requireSecret } from "#lib/server/security/secrets.ts";
 import {
   describe,
   expect,
   it,
 } from "vitest";
-import { fillSecrets, requireSecret } from "#lib/server/security/secrets.ts";
 
 describe("fillSecrets", () => {
   const env = { SECRET_TOKEN: "abc123", SECRET_EMPTY: "" };

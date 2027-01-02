@@ -1,3 +1,9 @@
+import { api } from "#lib/client/api/endpoints.ts";
+import {
+  loadMcpServers,
+  mcpServers,
+  mcpServersChanged,
+} from "#lib/client/state/mcp-servers.svelte.ts";
 import {
   afterEach,
   beforeEach,
@@ -6,12 +12,6 @@ import {
   it,
   vi,
 } from "vitest";
-import { api } from "#lib/client/api/endpoints.ts";
-import {
-  loadMcpServers,
-  mcpServers,
-  mcpServersChanged,
-} from "#lib/client/state/mcp-servers.svelte.ts";
 
 const answer = (...names: string[]) => ({
   file: "mcp.json",

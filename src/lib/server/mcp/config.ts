@@ -6,11 +6,11 @@
 // A remote server whose sign-in needs an app registered by hand gives it as
 //   "oauth": { "clientId": "…", "clientSecret": "{{secret.NAME}}", "scope": "read write" }
 // (only clientId is required; Claude Code's .mcp.json uses the same clientId key).
+import { MCP_SERVER_NAME } from "#lib/common/constants";
 import type { OAuthApp, McpServerConfig } from "#lib/server/mcp/types.ts";
+import { dataPath } from "#lib/server/storage/data-path.ts";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { MCP_SERVER_NAME } from "#lib/common/constants";
-import { dataPath } from "#lib/server/storage/data-path.ts";
 
 /** A server's name: also the first part of its tools' names in an Agent node. */
 export const SERVER_NAME = MCP_SERVER_NAME;

@@ -1,3 +1,4 @@
+import { parseFeed, readFeed } from "#lib/server/nodes/web/rss.ts";
 import {
   afterEach,
   describe,
@@ -5,7 +6,6 @@ import {
   it,
   vi,
 } from "vitest";
-import { parseFeed, readFeed } from "#lib/server/nodes/web/rss.ts";
 
 const RSS = `<?xml version="1.0"?>
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">

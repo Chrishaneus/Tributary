@@ -1,14 +1,14 @@
 // Messages to a Viber bot, which Viber sends to the one address the bot's webhook is set to. Checked against
 // Viber's REST bot API documentation in January 2027.
-import type { ViberCallback } from "#lib/server/messages/webhooks/types.ts";
-import type { WebhookService } from "#lib/server/messages/types.ts";
 import {
   NODE_DEFAULTS,
   VIBER_SENDER_LIMIT,
   VIBER_TEXT_LIMIT,
 } from "#lib/common/constants";
 import { jsonFields, readReply } from "#lib/server/http/http-reply.ts";
+import type { WebhookService } from "#lib/server/messages/types.ts";
 import { webhookAddress } from "#lib/server/messages/webhook-address.ts";
+import type { ViberCallback } from "#lib/server/messages/webhooks/types.ts";
 import { runViber } from "#lib/server/nodes/messaging";
 import {
   guardedFetch,

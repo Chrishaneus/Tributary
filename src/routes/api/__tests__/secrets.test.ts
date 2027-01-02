@@ -1,4 +1,10 @@
 import {
+  fillSecrets,
+  hideSecrets,
+  loadSavedSecrets,
+  secretsFile,
+} from "#lib/server/security";
+import {
   readFile,
   rm,
   stat,
@@ -12,12 +18,6 @@ import {
   it,
   vi,
 } from "vitest";
-import {
-  fillSecrets,
-  hideSecrets,
-  loadSavedSecrets,
-  secretsFile,
-} from "#lib/server/security";
 
 const env = vi.hoisted(() => ({
   ANTHROPIC_API_KEY: undefined,

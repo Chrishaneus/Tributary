@@ -1,11 +1,3 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
-import {
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "vitest";
 import { repositoryProblems } from "#lib/common/repositories/checks.ts";
 import { containerArguments } from "#lib/server/repositories/container.ts";
 import { dockerEnvironment } from "#lib/server/repositories/environment.ts";
@@ -21,6 +13,14 @@ import {
   newRepository,
   repositorySettings,
 } from "#lib/testing/repositories.ts";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const signal = new AbortController().signal;
 

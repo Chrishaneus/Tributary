@@ -1,3 +1,4 @@
+import type { Draft } from "#lib/client/editor/types.ts";
 import type { FlowNode, Alignment } from "#lib/client/nodes";
 import type {
   FailureChoice,
@@ -6,7 +7,6 @@ import type {
   Workflow,
   Point,
 } from "#lib/common/types";
-import type { Draft } from "#lib/client/editor/types.ts";
 
 /*
  * The canvas menus as data. Menus are built as a list of entries for what was right-clicked, then drawn

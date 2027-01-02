@@ -1,10 +1,10 @@
+import { errorJson } from "#lib/server/http/error-response.ts";
+import { signInPage } from "#lib/server/http/sign-in-page.ts";
 import {
   afterEach,
   expect,
   it,
 } from "vitest";
-import { errorJson } from "#lib/server/http/error-response.ts";
-import { signInPage } from "#lib/server/http/sign-in-page.ts";
 
 afterEach(() => {
   delete process.env.SECRET_ERROR_TEST;

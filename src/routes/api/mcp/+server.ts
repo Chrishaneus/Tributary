@@ -1,9 +1,9 @@
-import { json } from "@sveltejs/kit";
+import { safeMessage } from "#lib/server/http/error-response.ts";
 import { listServers } from "#lib/server/mcp/client.ts";
 import { configPath } from "#lib/server/mcp/config.ts";
 import { mcpToken } from "#lib/server/security";
-import { safeMessage } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";
+import { json } from "@sveltejs/kit";
 
 /**
  * The MCP servers in the MCP servers file, where that file is, and whether this app serves /mcp

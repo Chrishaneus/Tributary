@@ -1,6 +1,6 @@
-import type { IncomingMessage } from "#lib/server/messages/types.ts";
 import { TELEGRAM_TEXT_LIMIT } from "#lib/common/constants";
 import { inMessages } from "#lib/server/messages/message-parts.ts";
+import type { IncomingMessage } from "#lib/server/messages/types.ts";
 import { botCall } from "#lib/server/nodes/messaging/telegram-bot.ts";
 import { networkPolicy } from "#lib/server/security";
 

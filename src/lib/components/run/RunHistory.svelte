@@ -1,9 +1,9 @@
 <script lang="ts">
+  import { api } from "#lib/client/api/endpoints.ts";
+  import { MAX_RUNS_PER_WORKFLOW } from "#lib/common/constants";
+  import type { RunSummary } from "#lib/common/types";
   import Section from "#lib/components/controls/Section.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import { api } from "#lib/client/api/endpoints.ts";
-  import type { RunSummary } from "#lib/common/types";
-  import { MAX_RUNS_PER_WORKFLOW } from "#lib/common/constants";
 
   interface Props {
     workflowId: string;

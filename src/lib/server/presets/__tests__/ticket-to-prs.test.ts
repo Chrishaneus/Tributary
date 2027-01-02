@@ -1,17 +1,9 @@
 // The Ticket to pull requests preset on real git repositories, with GitHub and the models replaced by stand-ins. The
 // mocked Agent adds a file instead of doing the task, so the repositories' tests keep failing.
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
 import { runCode } from "#lib/server/nodes/logic/code.ts";
-import { ticketToPrs } from "#lib/server/presets/ticket-to-prs.ts";
 import { KEEP_CHANGED, WRITE_UP } from "#lib/server/presets/repository-changes-code.ts";
 import { CHECK_PLAN } from "#lib/server/presets/ticket-to-prs-code.ts";
+import { ticketToPrs } from "#lib/server/presets/ticket-to-prs.ts";
 import { writeRepositories } from "#lib/server/repositories/store.ts";
 import { runPreset, startGithub } from "#lib/testing/preset-runs.ts";
 import {
@@ -20,6 +12,14 @@ import {
   repositorySettings,
 } from "#lib/testing/repositories.ts";
 import type { GithubStandIn } from "#lib/testing/types.ts";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 // Each run starts git and node dozens of times, which takes a while on a busy machine.
 vi.setConfig({ testTimeout: 30_000 });

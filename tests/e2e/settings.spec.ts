@@ -1,3 +1,9 @@
+import { MCP_FILE, PASSWORD_PORT } from "../../playwright.config";
+import {
+  expect,
+  test,
+  type Page,
+} from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import {
   mkdtemp,
@@ -7,12 +13,6 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import {
-  expect,
-  test,
-  type Page,
-} from "@playwright/test";
-import { MCP_FILE, PASSWORD_PORT } from "../../playwright.config";
 
 const servers = (page: Page) => page.locator(".mcp-servers > li");
 const server = (

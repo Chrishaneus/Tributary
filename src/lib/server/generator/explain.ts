@@ -1,10 +1,10 @@
 // Explaining an existing workflow in plain language.
 import type { Workflow } from "#lib/common/types";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { MOCK_CLAUDE } from "$app/env/private";
-import { NODE_GUIDE } from "#lib/server/generator/format.ts";
 import { ask } from "#lib/server/generator/ask.ts";
+import { NODE_GUIDE } from "#lib/server/generator/format.ts";
 import { forModel } from "#lib/server/generator/prompt.ts";
+import { MOCK_CLAUDE } from "$app/env/private";
 
 /** A plain-language summary of what a workflow does, from the model. */
 export async function explainWorkflow({

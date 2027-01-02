@@ -1,3 +1,9 @@
+import { memoryStorage } from "#lib/client/editor/__tests__/memory-storage.ts";
+import { DraftKeeper } from "#lib/client/editor/draft-keeper.svelte.ts";
+import { DraftStore } from "#lib/client/editor/drafts.ts";
+import { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
+import type { Workflow } from "#lib/common/types";
+import { namedWorkflow } from "#lib/testing/editor-builders.ts";
 import {
   afterEach,
   beforeEach,
@@ -6,12 +12,6 @@ import {
   it,
   vi,
 } from "vitest";
-import { memoryStorage } from "#lib/client/editor/__tests__/memory-storage.ts";
-import { DraftKeeper } from "#lib/client/editor/draft-keeper.svelte.ts";
-import { DraftStore } from "#lib/client/editor/drafts.ts";
-import { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
-import type { Workflow } from "#lib/common/types";
-import { namedWorkflow } from "#lib/testing/editor-builders.ts";
 
 const EARLIER = "2026-01-01T00:00:00.000Z";
 const LATER = "2026-01-02T00:00:00.000Z";

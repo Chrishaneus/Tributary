@@ -1,13 +1,13 @@
 import {
-  branchesOf,
-  canGoOnAfterFailure,
-  hasErrorBranch,
-} from "#lib/common/nodes/branches.ts";
-import {
   ERROR_BRANCH,
   MAX_RETRIES,
   MAX_TIMEOUT_SECONDS,
 } from "#lib/common/constants";
+import {
+  branchesOf,
+  canGoOnAfterFailure,
+  hasErrorBranch,
+} from "#lib/common/nodes/branches.ts";
 import {
   inputNodes,
   referencedInputNames,

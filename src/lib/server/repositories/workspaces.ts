@@ -1,20 +1,11 @@
 // Worktrees for changes: making, catching up and removing them. Each has its own folder and branch, so the files and
 // uncommitted changes in a person's own copy of the repository aren't touched; the repository itself does gain the branch.
-import { randomBytes } from "node:crypto";
-import { mkdir, rm } from "node:fs/promises";
-import path from "node:path";
 import { containerHome } from "#lib/server/repositories/container.ts";
 import {
   CLEAN_UP_TIMEOUT_MS,
   git,
   gitSucceeds,
 } from "#lib/server/repositories/git.ts";
-import { projectOf, publicAddress } from "#lib/server/repositories/store.ts";
-import type {
-  NewWorkspace,
-  Remote,
-  Workspace,
-} from "#lib/server/repositories/types.ts";
 import {
   defaultBranchOf,
   findRepositoryOrOrigin,
@@ -22,6 +13,12 @@ import {
   remoteOf,
   repositoryFolder,
 } from "#lib/server/repositories/remotes.ts";
+import { projectOf, publicAddress } from "#lib/server/repositories/store.ts";
+import type {
+  NewWorkspace,
+  Remote,
+  Workspace,
+} from "#lib/server/repositories/types.ts";
 import { headOf, wasChanged } from "#lib/server/repositories/workspace-changes.ts";
 import { setUp } from "#lib/server/repositories/workspace-commands.ts";
 import {
@@ -30,6 +27,9 @@ import {
   workspaces,
   workspacesFolder,
 } from "#lib/server/repositories/workspace-records.ts";
+import { randomBytes } from "node:crypto";
+import { mkdir, rm } from "node:fs/promises";
+import path from "node:path";
 
 /** How long a copy made only for reading is kept, in case the run that made it stopped before removing it. */
 const READING_COPY_MS = 24 * 60 * 60 * 1000;

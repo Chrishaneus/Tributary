@@ -1,10 +1,10 @@
-import { expect, it } from "vitest";
 import {
   countWrongPassword,
   forgetWrongPasswords,
   MAX_WRONG_PASSWORDS,
   mustWait,
 } from "#lib/server/security/sign-in-limit.ts";
+import { expect, it } from "vitest";
 
 const MINUTE = 60_000;
 

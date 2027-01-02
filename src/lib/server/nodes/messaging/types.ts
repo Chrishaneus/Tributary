@@ -1,5 +1,5 @@
-import type { AccountRequest, StoredAccount } from "#lib/server/accounts";
 import type { TeamsConfig, WhatsAppConfig } from "#lib/common/types";
+import type { AccountRequest, StoredAccount } from "#lib/server/accounts";
 import type { Attachment } from "#lib/server/nodes/files/types.ts";
 
 /** A conversation as Graph lists it. */

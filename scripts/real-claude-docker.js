@@ -2,9 +2,9 @@
 //   REAL_CLAUDE=1 npm run test:real-claude:docker
 // Builds the image from the Dockerfile, starts a throwaway container with the Claude key from the
 // environment or .env, runs the tests against it, and removes the container. The calls are billed.
+import { PORTS } from "../tests/ports.js";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { PORTS } from "../tests/ports.js";
 
 const IMAGE = "ai-workflow-automation:real-claude";
 const CONTAINER = "awa-real-claude";

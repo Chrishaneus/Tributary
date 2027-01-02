@@ -1,7 +1,7 @@
+import { MCP_FILE } from "../../playwright.config";
+import { expect, test } from "@playwright/test";
 import { rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
-import { MCP_FILE } from "../../playwright.config";
 
 // A workflow file saved by an earlier version: its Claude node has no provider or fallback model, and its
 // Teams node only a webhook. The editor must open it with those settings at their defaults.

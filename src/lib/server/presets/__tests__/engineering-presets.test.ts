@@ -1,13 +1,5 @@
 // The presets that need more than sample answers from the model to get to their end, with stand-ins for GitHub, Slack
 // and the models, and real git repositories.
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
 import type { Preset } from "#lib/common/types";
 import { PRESETS } from "#lib/server/presets/index.ts";
 import { writeRepositories } from "#lib/server/repositories/store.ts";
@@ -18,6 +10,14 @@ import {
   repositorySettings,
 } from "#lib/testing/repositories.ts";
 import type { GithubStandIn } from "#lib/testing/types.ts";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 // Each run starts git and node dozens of times, which takes a while on a busy machine.
 vi.setConfig({ testTimeout: 30_000 });

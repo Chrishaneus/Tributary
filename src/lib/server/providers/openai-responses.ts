@@ -1,7 +1,7 @@
 // OpenAI's Responses API, used for OpenAI itself: its newest models call functions only here, and only here
 // does it stream summaries of a model's reasoning. Nothing is stored at OpenAI; a conversation goes back whole
 // each turn. Fields checked against OpenAI's SDK and API reference in January 2027.
-import { guardedFetch } from "#lib/server/security";
+import { noUsage } from "#lib/server/claude/usage.ts";
 import {
   failure,
   PROVIDER_POLICY,
@@ -14,7 +14,6 @@ import {
   parseArguments,
   strictable,
 } from "#lib/server/providers/openai.ts";
-import { noUsage } from "#lib/server/claude/usage.ts";
 import type {
   ChatReply,
   ChatRequest,
@@ -23,6 +22,7 @@ import type {
   ResponsesState,
   ResponsesOutputItem,
 } from "#lib/server/providers/types.ts";
+import { guardedFetch } from "#lib/server/security";
 
 /** The conversation as input items. The model's own items go back exactly as they came, reasoning included. */
 function inputFor(request: ChatRequest): unknown[] {

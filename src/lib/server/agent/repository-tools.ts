@@ -1,11 +1,3 @@
-import {
-  mkdir,
-  readFile,
-  rm,
-  stat,
-  writeFile,
-} from "node:fs/promises";
-import path from "node:path";
 import { MAX_FILE_BYTES } from "#lib/common/constants";
 import { checkFields } from "#lib/server/agent/check-fields.ts";
 import type {
@@ -17,6 +9,14 @@ import { resolveWithin } from "#lib/server/nodes/files/files.ts";
 import { git } from "#lib/server/repositories/git.ts";
 import type { CommandResult, Workspace } from "#lib/server/repositories/types.ts";
 import { testWorkspace, updateDependencies } from "#lib/server/repositories/workspace-commands.ts";
+import {
+  mkdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import path from "node:path";
 
 /** A file's place in the worktree. Git's own files are off limits: its settings can name programs to run. */
 async function fileIn(

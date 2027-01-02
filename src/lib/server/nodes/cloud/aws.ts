@@ -1,7 +1,6 @@
-import { jsonFields, readText } from "#lib/server/http/http-reply.ts";
+import type { AwsConfig } from "#lib/common/types";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { AwsV4Signer } from "aws4fetch";
-import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
+import { jsonFields, readText } from "#lib/server/http/http-reply.ts";
 import {
   fileToWrite,
   folderPrefix,
@@ -17,7 +16,8 @@ import type {
   AwsCall,
   AwsRun,
 } from "#lib/server/nodes/cloud/types.ts";
-import type { AwsConfig } from "#lib/common/types";
+import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
+import { AwsV4Signer } from "aws4fetch";
 
 /** The address of a service: the endpoint setting when set (any S3-compatible service), else AWS's. */
 function serviceUrl(

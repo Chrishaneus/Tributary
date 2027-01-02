@@ -1,3 +1,10 @@
+import {
+  assertAllowed,
+  BlockedUrlError,
+  guardedFetch,
+  guardedLookup,
+} from "#lib/server/security/network-guard.ts";
+import type { NetworkPolicy } from "#lib/server/security/types.ts";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
@@ -7,13 +14,6 @@ import {
   it,
   vi,
 } from "vitest";
-import {
-  assertAllowed,
-  BlockedUrlError,
-  guardedFetch,
-  guardedLookup,
-} from "#lib/server/security/network-guard.ts";
-import type { NetworkPolicy } from "#lib/server/security/types.ts";
 
 const open: NetworkPolicy = { blockPrivate: false, allowedHosts: [] };
 const strict: NetworkPolicy = { blockPrivate: true, allowedHosts: [] };

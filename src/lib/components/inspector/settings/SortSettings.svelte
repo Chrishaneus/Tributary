@@ -1,9 +1,9 @@
 <script lang="ts">
-  import TextField from "#lib/components/controls/TextField.svelte";
+  import type { SortConfig } from "#lib/common/types";
   import Choice from "#lib/components/controls/Choice.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { SortConfig } from "#lib/common/types";
 
   /** Settings fields of Sort nodes. */
   let {

@@ -1,11 +1,11 @@
-import type { TikTokCall } from "#lib/server/nodes/social/types.ts";
-import type { TextResult } from "#lib/server/engine/types.ts";
+import type { TikTokConfig } from "#lib/common/types";
 import { AccountCallError, accountCall } from "#lib/server/accounts";
 import { sleep } from "#lib/server/engine/sleep.ts";
-import { accountFor } from "#lib/server/nodes/social/account.ts";
+import type { TextResult } from "#lib/server/engine/types.ts";
 import type { Attachment } from "#lib/server/nodes/files/types.ts";
+import { accountFor } from "#lib/server/nodes/social/account.ts";
+import type { TikTokCall } from "#lib/server/nodes/social/types.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
-import type { TikTokConfig } from "#lib/common/types";
 
 const API = "https://open.tiktokapis.com/v2/post/publish";
 

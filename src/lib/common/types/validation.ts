@@ -1,5 +1,5 @@
-import type { ModelList } from "#lib/common/types/models.ts";
 import type { ProviderSummary } from "#lib/common/providers";
+import type { ModelList } from "#lib/common/types/models.ts";
 
 export interface Issue {
   /** The node the problem is on; absent for problems with the workflow as a whole. */

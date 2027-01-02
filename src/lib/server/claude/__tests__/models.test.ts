@@ -1,10 +1,10 @@
+import { toOption } from "#lib/server/claude/models.ts";
+import type Anthropic from "@anthropic-ai/sdk";
 import {
   describe,
   expect,
   it,
 } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
-import { toOption } from "#lib/server/claude/models.ts";
 
 const supported = { supported: true };
 const unsupported = { supported: false };

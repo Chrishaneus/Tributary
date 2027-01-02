@@ -1,12 +1,4 @@
 <script lang="ts">
-  import Choice from "#lib/components/controls/Choice.svelte";
-  import Section from "#lib/components/controls/Section.svelte";
-  import TextField from "#lib/components/controls/TextField.svelte";
-  import MessageServiceFields from "#lib/components/run/triggers/MessageServiceFields.svelte";
-  import MessageStatus from "#lib/components/run/triggers/MessageStatus.svelte";
-  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
-  import { Button } from "#lib/components/ui/button/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
   import { api } from "#lib/client/api/endpoints.ts";
   import {
     listedChats,
@@ -14,6 +6,14 @@
     newMessageTrigger,
   } from "#lib/common/messaging/message-trigger.ts";
   import type { MessageTrigger, MessageTriggerStatus } from "#lib/common/types";
+  import Choice from "#lib/components/controls/Choice.svelte";
+  import Section from "#lib/components/controls/Section.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
+  import MessageServiceFields from "#lib/components/run/triggers/MessageServiceFields.svelte";
+  import MessageStatus from "#lib/components/run/triggers/MessageStatus.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { Label } from "#lib/components/ui/label/index.js";
 
   let {
     messages = $bindable(),

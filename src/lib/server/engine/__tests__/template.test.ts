@@ -1,9 +1,9 @@
+import { renderTemplate, withNamedInputs } from "#lib/server/engine/template.ts";
 import {
   describe,
   expect,
   it,
 } from "vitest";
-import { renderTemplate, withNamedInputs } from "#lib/server/engine/template.ts";
 
 describe("renderTemplate", () => {
   const outputs = new Map([["a", "alpha"]]);

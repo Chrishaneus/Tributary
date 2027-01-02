@@ -1,14 +1,14 @@
 import {
-  describe,
-  expect,
-  it,
-} from "vitest";
-import {
   createSession,
   isValidSession,
   passwordMatches,
   safeNext,
 } from "#lib/server/security/auth.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 describe("sessions", () => {
   it("accepts its own sessions until they expire", () => {

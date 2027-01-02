@@ -1,14 +1,14 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { hasErrors, validateWorkflow } from "#lib/common/validation/validate-workflow.ts";
 import {
   edge,
   node,
   makeWorkflow,
 } from "#lib/testing/workflow-builders.ts";
-import { hasErrors, validateWorkflow } from "#lib/common/validation/validate-workflow.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const messages = (
   workflow: ReturnType<typeof makeWorkflow>,

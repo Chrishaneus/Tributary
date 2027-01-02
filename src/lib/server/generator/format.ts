@@ -8,13 +8,13 @@ import {
   PALETTE,
 } from "#lib/common/constants";
 import { choicesOf } from "#lib/common/nodes/specs";
-import { supportTriage } from "#lib/server/presets/support-triage.ts";
-import { webDigest } from "#lib/server/presets/web-digest.ts";
 import type {
   NodeKind,
   Preset,
   Workflow,
 } from "#lib/common/types";
+import { supportTriage } from "#lib/server/presets/support-triage.ts";
+import { webDigest } from "#lib/server/presets/web-digest.ts";
 
 /**
  * What each node kind does, beyond its title, and the settings that need explaining. Typed over every

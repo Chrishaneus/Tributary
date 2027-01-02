@@ -1,3 +1,13 @@
+import { HIDDEN_VALUE } from "#lib/common/constants";
+import {
+  draftServer,
+  mayChangeServers,
+  readServerSettings,
+  removeServer,
+  saveServer,
+} from "#lib/server/mcp/config-file.ts";
+import { loadServers } from "#lib/server/mcp/config.ts";
+import { newFolder } from "#lib/testing/test-folder.ts";
 import {
   readFile,
   stat,
@@ -10,16 +20,6 @@ import {
   expect,
   it,
 } from "vitest";
-import { HIDDEN_VALUE } from "#lib/common/constants";
-import {
-  draftServer,
-  mayChangeServers,
-  readServerSettings,
-  removeServer,
-  saveServer,
-} from "#lib/server/mcp/config-file.ts";
-import { loadServers } from "#lib/server/mcp/config.ts";
-import { newFolder } from "#lib/testing/test-folder.ts";
 
 let file: string;
 const fileContents = async () => JSON.parse(await readFile(file, "utf8"));

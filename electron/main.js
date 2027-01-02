@@ -8,6 +8,16 @@
 // would hide them.
 // Workflows, run history and files live in the app's user-data folder, and settings such as
 // ANTHROPIC_API_KEY come from the environment or from a .env file in that folder.
+import { serveMcpOverStdio } from "./mcp-stdio.js";
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  Menu,
+  safeStorage,
+  session,
+  shell,
+} from "electron";
 import { randomBytes } from "node:crypto";
 import {
   chmodSync,
@@ -21,16 +31,6 @@ import {
 import { createServer } from "node:http";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import {
-  app,
-  BrowserWindow,
-  dialog,
-  Menu,
-  safeStorage,
-  session,
-  shell,
-} from "electron";
-import { serveMcpOverStdio } from "./mcp-stdio.js";
 
 const APP_NAME = "Tributary";
 

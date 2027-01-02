@@ -1,4 +1,3 @@
-import type { Cron } from "croner";
 import type {
   PendingApproval,
   MessageSource,
@@ -6,6 +5,7 @@ import type {
   Workflow,
   RunTrigger,
 } from "#lib/common/types";
+import type { Cron } from "croner";
 
 export type Emit = (event: RunEvent) => void;
 

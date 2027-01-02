@@ -1,25 +1,25 @@
 // Teams through Microsoft Graph, as a connected Microsoft account: post to a channel, reply in a thread,
 // send to a chat, read messages, or list the teams, channels and chats the account can use. Checked
 // against the Microsoft Graph documentation in December 2026.
+import {
+  teamsChannel,
+  teamsChat,
+  teamsMessage,
+} from "#lib/common/messaging/recipients.ts";
+import type { TeamsConfig } from "#lib/common/types";
+import { AccountCallError, accountCall } from "#lib/server/accounts";
+import type { TextResult } from "#lib/server/engine/types.ts";
+import { attachmentMeta, checkAttachmentSize } from "#lib/server/nodes/files/attachment.ts";
+import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import type {
   GraphMessage,
   TeamOrChannel,
   TeamsCall,
   TeamsRun,
 } from "#lib/server/nodes/messaging/types.ts";
-import type { TextResult } from "#lib/server/engine/types.ts";
-import { AccountCallError, accountCall } from "#lib/server/accounts";
 import { accountFor } from "#lib/server/nodes/social";
 import { htmlToText } from "#lib/server/nodes/web/html-text.ts";
 import type { NetworkPolicy } from "#lib/server/security";
-import {
-  teamsChannel,
-  teamsChat,
-  teamsMessage,
-} from "#lib/common/messaging/recipients.ts";
-import { attachmentMeta, checkAttachmentSize } from "#lib/server/nodes/files/attachment.ts";
-import type { Attachment } from "#lib/server/nodes/files/types.ts";
-import type { TeamsConfig } from "#lib/common/types";
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
 /** Graph returns at most 50 messages a page. */

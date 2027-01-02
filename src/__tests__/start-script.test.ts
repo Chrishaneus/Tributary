@@ -1,5 +1,6 @@
 // scripts/start.js in a process of its own, in front of a stand-in for the built app: the script imports
 // ../build, so a copy of it runs in a temporary folder.
+import { newFolder } from "#lib/testing/test-folder.ts";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import {
   copyFileSync,
@@ -15,7 +16,6 @@ import {
   expect,
   it,
 } from "vitest";
-import { newFolder } from "#lib/testing/test-folder.ts";
 
 /** Answers with what the script tells the app; /slow takes a moment to finish its answer. */
 const HANDLER = `

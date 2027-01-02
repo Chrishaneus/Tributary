@@ -1,5 +1,4 @@
 <script lang="ts">
-  import TextField from "#lib/components/controls/TextField.svelte";
   import {
     loadModels,
     modelDefaults,
@@ -8,6 +7,7 @@
     providerOf,
   } from "#lib/client/state";
   import Choice from "#lib/components/controls/Choice.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
 
   /**

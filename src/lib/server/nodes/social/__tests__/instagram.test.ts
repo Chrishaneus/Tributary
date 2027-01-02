@@ -1,10 +1,3 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { InstagramConfig } from "#lib/common/types";
 import { PROCESSING, runInstagram } from "#lib/server/nodes/social/instagram.ts";
@@ -15,6 +8,13 @@ import {
   reply,
   signal,
 } from "#lib/testing/social.ts";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const net = fakeNetwork();
 const PAGES = [

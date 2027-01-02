@@ -1,4 +1,7 @@
 // An Agent that tries to leave its limits, against a real local server and, for pages, a real browser.
+import { NODE_DEFAULTS } from "#lib/common/constants";
+import type { AgentConfig } from "#lib/common/types";
+import { runToolCall, toolsFor } from "#lib/server/agent/tools.ts";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
@@ -9,9 +12,6 @@ import {
   it,
   vi,
 } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants";
-import type { AgentConfig } from "#lib/common/types";
-import { runToolCall, toolsFor } from "#lib/server/agent/tools.ts";
 
 const policy = { blockPrivate: false, allowedHosts: [] };
 

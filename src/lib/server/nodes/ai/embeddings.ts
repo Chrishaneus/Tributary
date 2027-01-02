@@ -1,11 +1,11 @@
 // Embeddings: finds the items of a list most like a query, by the cosine similarity of their embeddings
 // from an OpenAI-compatible or Gemini provider.
-import type { TextResult } from "#lib/server/engine/types.ts";
-import { createHash } from "node:crypto";
-import { MOCK_CLAUDE } from "$app/env/private";
-import { resolveProvider } from "#lib/server/providers/resolve.ts";
-import type { EmbeddingsConfig } from "#lib/common/types";
 import type { ProviderConfig } from "#lib/common/providers";
+import type { EmbeddingsConfig } from "#lib/common/types";
+import type { TextResult } from "#lib/server/engine/types.ts";
+import { resolveProvider } from "#lib/server/providers/resolve.ts";
+import { MOCK_CLAUDE } from "$app/env/private";
+import { createHash } from "node:crypto";
 
 /** The model used when the node doesn't name one. */
 export const DEFAULT_EMBEDDING_MODELS: Partial<Record<ProviderConfig["kind"], string>> = {

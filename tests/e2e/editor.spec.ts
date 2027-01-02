@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { openPreset, showTab } from "./sidebar";
+import { expect, test } from "@playwright/test";
 
 /** Uncaught errors in the page during the current test. */
 let pageErrors: string[] = [];

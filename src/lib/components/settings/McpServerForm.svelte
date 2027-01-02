@@ -1,12 +1,12 @@
 <script lang="ts">
-  import TextField from "#lib/components/controls/TextField.svelte";
-  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import type { McpServerForm } from "#lib/client/types.ts";
+  import { HIDDEN_VALUE } from "#lib/common/constants";
   import Choice from "#lib/components/controls/Choice.svelte";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { McpServerForm } from "#lib/client/types.ts";
-  import { HIDDEN_VALUE } from "#lib/common/constants";
 
   /** Adds or changes one MCP server. */
   let {

@@ -1,3 +1,4 @@
+import { createSession, SESSION_COOKIE } from "#lib/server/security";
 import { isRedirect } from "@sveltejs/kit";
 import {
   describe,
@@ -5,7 +6,6 @@ import {
   it,
   vi,
 } from "vitest";
-import { createSession, SESSION_COOKIE } from "#lib/server/security";
 
 vi.mock("$app/env/private", () => ({ APP_PASSWORD: "secret", ANTHROPIC_API_KEY: undefined, MOCK_CLAUDE: true }));
 vi.mock("#lib/server/engine/scheduler.ts", () => ({ startScheduler: vi.fn() }));

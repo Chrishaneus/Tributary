@@ -3,6 +3,9 @@
 // token server here, which the key's token_uri names.
 //   docker compose -f compose.test.yaml up -d --wait
 //   npm run test:live
+import { NODE_DEFAULTS } from "#lib/common/constants";
+import type { GcpConfig } from "#lib/common/types";
+import { runGcp } from "#lib/server/nodes/cloud/gcp.ts";
 import { generateKeyPairSync } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -13,9 +16,6 @@ import {
   expect,
   it,
 } from "vitest";
-import { NODE_DEFAULTS } from "#lib/common/constants";
-import type { GcpConfig } from "#lib/common/types";
-import { runGcp } from "#lib/server/nodes/cloud/gcp.ts";
 
 const ENDPOINT = "http://127.0.0.1:4443";
 const open = { blockPrivate: false, allowedHosts: [] };

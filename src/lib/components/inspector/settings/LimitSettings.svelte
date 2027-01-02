@@ -1,9 +1,9 @@
 <script lang="ts">
-  import NumberField from "#lib/components/controls/NumberField.svelte";
+  import type { LimitConfig } from "#lib/common/types";
   import Choice from "#lib/components/controls/Choice.svelte";
+  import NumberField from "#lib/components/controls/NumberField.svelte";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import { Label } from "#lib/components/ui/label/index.js";
-  import type { LimitConfig } from "#lib/common/types";
 
   /** Settings fields of Limit nodes. */
   let {

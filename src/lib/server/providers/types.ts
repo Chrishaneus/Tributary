@@ -1,7 +1,7 @@
-import type Anthropic from "@anthropic-ai/sdk";
 import type { ProviderConfig } from "#lib/common/providers";
 import type { Effort } from "#lib/common/types";
 import type { TokenUsage } from "#lib/server/claude/types.ts";
+import type Anthropic from "@anthropic-ai/sdk";
 
 export interface ChatToolCall {
   id: string;

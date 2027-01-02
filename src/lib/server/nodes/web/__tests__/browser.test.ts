@@ -1,3 +1,6 @@
+import { runBrowser } from "#lib/server/nodes/web/browser.ts";
+import type { BrowserRequest } from "#lib/server/nodes/web/types.ts";
+import type { NetworkPolicy } from "#lib/server/security";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
@@ -7,9 +10,6 @@ import {
   expect,
   it,
 } from "vitest";
-import type { NetworkPolicy } from "#lib/server/security";
-import { runBrowser } from "#lib/server/nodes/web/browser.ts";
-import type { BrowserRequest } from "#lib/server/nodes/web/types.ts";
 
 const executablePath = process.env.CHROMIUM_PATH || undefined;
 

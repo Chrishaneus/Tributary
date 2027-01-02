@@ -1,8 +1,3 @@
-import {
-  expect,
-  it,
-  vi,
-} from "vitest";
 import { codeSecurityReview } from "#lib/server/presets/code-security-review.ts";
 import { writeRepositories } from "#lib/server/repositories/store.ts";
 import { runPreset } from "#lib/testing/preset-runs.ts";
@@ -11,6 +6,11 @@ import {
   newGithubRepository,
   repositorySettings,
 } from "#lib/testing/repositories.ts";
+import {
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 vi.setConfig({ testTimeout: 30_000 });
 

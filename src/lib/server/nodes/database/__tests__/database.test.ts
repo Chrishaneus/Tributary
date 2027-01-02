@@ -1,6 +1,8 @@
+import type { DatabaseConfig } from "#lib/common/types";
+import { filesRoot } from "#lib/server/nodes/files/files.ts";
 import { mkdir, readdir } from "node:fs/promises";
-import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import {
   afterAll,
   beforeAll,
@@ -10,8 +12,6 @@ import {
   it,
   vi,
 } from "vitest";
-import type { DatabaseConfig } from "#lib/common/types";
-import { filesRoot } from "#lib/server/nodes/files/files.ts";
 
 // A fake Postgres client that records what it's sent.
 const sent: {

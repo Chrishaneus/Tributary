@@ -1,11 +1,4 @@
 <script lang="ts">
-  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
-  import { searchSection } from "#lib/client/settings-search.ts";
-  import TextareaField from "#lib/components/controls/TextareaField.svelte";
-  import { onDestroy } from "svelte";
-  import { Button } from "#lib/components/ui/button/index.js";
-  import McpServerForm from "#lib/components/settings/McpServerForm.svelte";
-  import type { McpServerForm as Form } from "#lib/client/types.ts";
   import { api } from "#lib/client/api/endpoints.ts";
   import {
     emptyForm,
@@ -14,9 +7,15 @@
     serverFrom,
     serverSummary,
   } from "#lib/client/mcp-settings.ts";
-
+  import { searchSection } from "#lib/client/settings-search.ts";
   import { mcpServersChanged, settingsSearch } from "#lib/client/state";
+  import type { McpServerForm as Form } from "#lib/client/types.ts";
   import type { McpServerSettings } from "#lib/common/types";
+  import TextareaField from "#lib/components/controls/TextareaField.svelte";
+  import McpServerForm from "#lib/components/settings/McpServerForm.svelte";
+  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { onDestroy } from "svelte";
 
   /** The MCP servers workflows may use: list, add, change, remove and test them. */
 

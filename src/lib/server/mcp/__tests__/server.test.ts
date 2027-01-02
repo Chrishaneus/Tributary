@@ -1,8 +1,3 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
 import type { Workflow } from "#lib/common/types";
 import type { RunSummary } from "#lib/server/engine/types.ts";
 import {
@@ -11,6 +6,11 @@ import {
   workflowTools,
 } from "#lib/server/mcp/server.ts";
 import type { McpServerDependencies } from "#lib/server/mcp/types.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const workflow = (
   id: string,

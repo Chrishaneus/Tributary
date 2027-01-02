@@ -1,6 +1,6 @@
-import type { ListenerStatus, WebhookService } from "#lib/server/messages/types.ts";
 import type { MessageTrigger } from "#lib/common/types";
 import { sleep } from "#lib/server/engine/sleep.ts";
+import type { ListenerStatus, WebhookService } from "#lib/server/messages/types.ts";
 import { hideSecrets } from "#lib/server/security";
 
 const REQUEST_LIMIT_MS = 30_000;

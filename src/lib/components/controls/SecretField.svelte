@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { ComponentProps } from "svelte";
+  import { SECRET_NAME, SECRET_PREFIX } from "#lib/common/constants";
   import SecretValue from "#lib/components/controls/SecretValue.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
-  import { SECRET_NAME, SECRET_PREFIX } from "#lib/common/constants";
+  import type { ComponentProps } from "svelte";
 
   let { value = $bindable(), ...rest }: Omit<ComponentProps<typeof TextField>, "children" | "type"> = $props();
 
