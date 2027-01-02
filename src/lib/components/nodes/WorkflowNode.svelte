@@ -101,10 +101,11 @@
 </script>
 
 <div
-  class="wf-node {run ? `status-${run.status}` : ''}"
-  class:selected
-  class:branching={Boolean(branches)}
-  class:needs-review={reviewNotes.length > 0}
+  class={[
+    "wf-node",
+    run && `status-${run.status}`,
+    { selected, branching: branches, "needs-review": reviewNotes.length > 0 },
+  ]}
   style:--accent={meta.color}
   style:min-height={branches ? `${BRANCH_TOP + branches.length * BRANCH_GAP}px` : undefined}
 >
@@ -120,7 +121,7 @@
           class="wf-node-rename nodrag"
           aria-label="Node name"
           value={data.label}
-          use:focusAndSelect
+          {@attach focusAndSelect}
           onkeydown={(event) => {
             event.stopPropagation();
             if (event.key === "Enter") {
@@ -173,11 +174,10 @@
 
   {#if branches}
     {#each branches as branch, i (branch.id ?? "")}
-      {@const top = `${BRANCH_TOP + i * BRANCH_GAP + BRANCH_GAP / 2}px`}
+      {const top = $derived(`${BRANCH_TOP + i * BRANCH_GAP + BRANCH_GAP / 2}px`)}
       <Handle type="source" id={branch.id} position={Position.Right} style="top: {top}" />
       <span
-        class="wf-handle-label"
-        class:error-branch={branch.id === ERROR_BRANCH}
+        class={["wf-handle-label", { "error-branch": branch.id === ERROR_BRANCH }]}
         style="top: {top}"
         title={branch.label}
       >

@@ -141,8 +141,8 @@
   {:else}
     <ul class="account-providers">
       {#each accounts.providers as provider (provider.id)}
-        {@const connected = accounts.list.filter((account) => account.provider === provider.id)}
-        {@const message = messages[provider.id]}
+        {const connected = $derived(accounts.list.filter((account) => account.provider === provider.id))}
+        {const message = $derived(messages[provider.id])}
         <li hidden={!shown.entries.includes(provider)}>
           <div class="mcp-server-row">
             <div class="mcp-server-about">

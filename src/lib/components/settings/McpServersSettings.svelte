@@ -288,7 +288,7 @@
       </p>
     </div>
     {#if canEdit && !editing && !pasting}
-      {@const broken = servers === null || Boolean(loadError && !servers?.length)}
+      {const broken = $derived(servers === null || Boolean(loadError && !servers?.length))}
       <div class="mcp-form-actions">
         <Button variant="outline" onclick={() => (pasting = { text: "", error: "", busy: false })} disabled={broken}>
           Paste JSON
@@ -355,7 +355,7 @@
   {:else}
     <ul class="mcp-servers">
       {#each servers as server (server.name)}
-        {@const result = tests[server.name]}
+        {const result = $derived(tests[server.name])}
         <li hidden={!shown.entries.includes(server)}>
           {#if editing?.previousName === server.name}
             <McpServerForm

@@ -283,7 +283,7 @@
 
   <ul class="provider-list">
     {#each providers.list as provider (provider.id)}
-      {@const result = results[provider.id]}
+      {const result = $derived(results[provider.id])}
       <li hidden={!shown.entries.includes(provider)}>
         <div class="mcp-server-row">
           <div class="mcp-server-about">

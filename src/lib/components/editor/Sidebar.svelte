@@ -148,7 +148,7 @@
             searching={Boolean(nodeSearch.trim())}
           >
             {#each group.kinds as kind (kind)}
-              {@const meta = NODE_META[kind]}
+              {const meta = $derived(NODE_META[kind])}
               <Button
                 variant="outline"
                 class="palette-item h-auto w-full justify-start gap-3 px-2 py-2 text-left font-normal"
@@ -217,7 +217,7 @@
       {/if}
       <ul class="list">
         {#each shownSaved as workflow (workflow.id)}
-          <li class:active={workflow.id === currentId}>
+          <li class={{ active: workflow.id === currentId }}>
             <Button
               variant="ghost"
               size="sm"

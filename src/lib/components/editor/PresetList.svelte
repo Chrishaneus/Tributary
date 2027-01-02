@@ -26,7 +26,7 @@
   <div class="section-title">Presets</div>
   <div class="card-groups">
     {#each categories as category (category)}
-      {@const inCategory = presets.filter((preset) => preset.category === category)}
+      {const inCategory = $derived(presets.filter((preset) => preset.category === category))}
       <CardGroup
         title={category}
         count={inCategory.length}
