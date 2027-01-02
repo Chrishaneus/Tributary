@@ -1,6 +1,7 @@
 import { api } from "#lib/client/api/endpoints.ts";
 import type { SecretsAnswer } from "#lib/client/api/types.ts";
 import { accounts, loadAccounts } from "#lib/client/state/accounts.svelte.ts";
+import { mcpServers, mcpServersChanged } from "#lib/client/state/mcp-servers.svelte.ts";
 import { loadProviders, providers } from "#lib/client/state/model-list.svelte.ts";
 
 /** Which secrets are set, for the settings page and every field that names one. Never their values. */
@@ -11,6 +12,7 @@ export const secrets = $state<
   }
 >({
   file: "",
+  isEncrypted: false,
   canEdit: false,
   secrets: [],
   loaded: false,
@@ -36,9 +38,13 @@ function show(answer: SecretsAnswer) {
   });
 }
 
-/** Shows what a change left, here and in the providers and accounts that depend on it. */
+/** Shows what a change left, here and in what depends on it: providers, accounts, and whether MCP clients may connect. */
 async function afterChange(answer: SecretsAnswer) {
   show(answer);
+  if (mcpServers.list) {
+    mcpServersChanged();
+  }
+
   await Promise.all([...(accounts.loaded ? [loadAccounts()] : []), ...(providers.loaded ? [loadProviders(true)] : [])]);
 }
 

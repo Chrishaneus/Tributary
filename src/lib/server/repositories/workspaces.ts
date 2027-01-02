@@ -487,16 +487,18 @@ async function refuseNested(
   { folder: cwd }: Workspace,
   signal: AbortSignal,
 ): Promise<void> {
-  const untracked = await git({
-    args: ["ls-files", "-z", "--others", "--exclude-standard"],
-    cwd,
-    signal,
-  });
-  const tracked = await git({
-    args: ["ls-files", "-z", "--stage"],
-    cwd,
-    signal,
-  });
+  const [untracked, tracked] = await Promise.all([
+    git({
+      args: ["ls-files", "-z", "--others", "--exclude-standard"],
+      cwd,
+      signal,
+    }),
+    git({
+      args: ["ls-files", "-z", "--stage"],
+      cwd,
+      signal,
+    }),
+  ]);
   // Submodules. Worktrees are made without their files, so one that has them was filled in since.
   const submodules = tracked
     .split("\0")

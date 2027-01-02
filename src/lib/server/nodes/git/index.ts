@@ -9,6 +9,7 @@ import { resolveRequest } from "#lib/server/nodes/git/address.ts";
 import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";
 
 export { serverOf } from "#lib/server/nodes/git/address.ts";
+export { readGitServers } from "#lib/server/nodes/git/servers.ts";
 export type { GitRequest } from "#lib/server/nodes/git/types.ts";
 
 const PROVIDERS: Record<ResolvedGitRequest["provider"], GitProvider> = { github, gitlab, phabricator };

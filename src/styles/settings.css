@@ -80,6 +80,11 @@
   .settings-section {
     scroll-margin-top: calc(var(--settings-top) + var(--space-xl));
   }
+  .app-settings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stack);
+  }
   .settings-section h2:focus {
     outline: none;
   }

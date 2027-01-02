@@ -8,12 +8,13 @@ import { runPreset, startGithub } from "#lib/testing/preset-runs.ts";
 import { gitIn, newGithubRepository, repositorySettings } from "#lib/testing/repositories.ts";
 import type { GithubStandIn } from "#lib/testing/types.ts";
 
+// Each run starts git and node dozens of times, which takes a while on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
+
 vi.mock("$app/env/private", () => ({
   CLAUDE_SIGN_IN: "api",
   MOCK_CLAUDE: true,
   NO_SCHEDULES: true,
-  HTTP_BLOCK_PRIVATE: false,
-  HTTP_ALLOWED_HOSTS: [],
   CHROMIUM_PATH: undefined,
   DEFAULT_CLAUDE_MODEL: "claude-opus-5-5",
 }));
@@ -364,7 +365,7 @@ describe("repositories on other servers", () => {
 
     const { error, asked } = await run("docs-check", "shop");
 
-    expect(error).toContain("its server isn't known. Add it to GIT_SERVERS");
+    expect(error).toContain("its server isn't known. Add it under Settings › Git servers");
     expect(asked).toEqual([]);
   });
 });

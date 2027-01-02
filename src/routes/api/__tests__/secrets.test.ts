@@ -126,6 +126,84 @@ describe("/api/secrets", () => {
   });
 });
 
+describe("with a keychain", () => {
+  const reverse = (text: string) => [...text].reverse().join("");
+
+  beforeEach(() =>
+    vi.stubGlobal("__secretCipher", {
+      encrypt: reverse,
+      decrypt: reverse,
+    }),
+  );
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("encrypts what's saved, and what was saved before", async () => {
+    await writeFile(secretsFile(), JSON.stringify({ [TOKEN]: "saved-before" }));
+    loadSavedSecrets();
+    expect(process.env[TOKEN]).toBe("saved-before");
+    await expect.poll(() => readFile(secretsFile(), "utf8")).toContain("erofeb-devas");
+    expect(await readFile(secretsFile(), "utf8")).not.toContain("saved-before");
+
+    expect((await call(PUT, TOKEN, { value: "new-value" })).body.isEncrypted).toBe(true);
+    expect(await readFile(secretsFile(), "utf8")).not.toContain("new-value");
+    delete process.env[TOKEN];
+    loadSavedSecrets();
+    expect(process.env[TOKEN]).toBe("new-value");
+  });
+
+  it("leaves a secret unset, and in the file, where it can't be decrypted", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await call(PUT, TOKEN, { value: "sealed-value" });
+    const before = await readFile(secretsFile(), "utf8");
+
+    delete process.env[TOKEN];
+    vi.unstubAllGlobals();
+    loadSavedSecrets();
+
+    expect(process.env[TOKEN]).toBeUndefined();
+    expect(String(log.mock.calls[0])).toContain(`Couldn't decrypt the saved ${TOKEN}`);
+    expect(await readFile(secretsFile(), "utf8")).toBe(before);
+  });
+});
+
+describe("the token for MCP clients", () => {
+  it("turns /mcp on and off without a restart, and can't be easy to guess", async () => {
+    vi.stubEnv("MCP_TOKEN", "");
+    const { POST } = await import("../../mcp/+server");
+    const status = async (token: string) => {
+      const url = new URL("http://localhost:3000/mcp");
+      const request = new Request(url, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "ping",
+        }),
+      });
+
+      return (
+        await (POST as (event: unknown) => Promise<Response>)({
+          request,
+          url,
+        })
+      ).status;
+    };
+    const token = "0123456789abcdef";
+
+    expect(await status(token)).toBe(404);
+    expect((await call(PUT, "MCP_TOKEN", { value: "short" })).status).toBe(400);
+
+    await call(PUT, "MCP_TOKEN", { value: token });
+    expect(await status(token)).toBe(200);
+    expect(await status("0123456789abcdeX")).toBe(401);
+
+    await call(DELETE, "MCP_TOKEN");
+    expect(await status(token)).toBe(404);
+  });
+});
+
 describe("secrets saved earlier", () => {
   it("are set when the app starts, apart from anything that isn't a secret", async () => {
     await writeFile(

@@ -42,7 +42,7 @@
   </p>
   {#if mcpServers.serving === false}
     <p class="hint error-text">
-      The MCP server is off. Set <code>MCP_TOKEN</code> in <code>.env</code> and restart to turn it on.
+      The MCP server is off. Make a token under <strong>Settings › Access for clients</strong> to turn it on.
     </p>
   {:else if mcpServers.serving}
     <p class="hint">Add it to Claude Code with:</p>

@@ -368,7 +368,7 @@
 {/if}
 {#if byAddress}
   <p class="hint">
-    Works with github.com and gitlab.com, and with the servers in <code>GIT_SERVERS</code> in <code>.env</code>, which
+    Works with github.com and gitlab.com, and with the servers under <strong>Settings › Git servers</strong>, where it
     also says which token each one gets. Others are refused. <code>owner/name</code> alone is on the first of those servers,
     or else on github.com.
   </p>

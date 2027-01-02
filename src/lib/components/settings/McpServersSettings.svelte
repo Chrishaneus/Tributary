@@ -1,6 +1,6 @@
 <script lang="ts">
   import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
-  import { matches, searchSection } from "#lib/client/settings-search.ts";
+  import { searchSection } from "#lib/client/settings-search.ts";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import { onDestroy } from "svelte";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -17,7 +17,6 @@
   let servers = $state<McpServerSettings[] | null>(null);
   let file = $state("");
   let canEdit = $state(false);
-  let serving = $state(false);
   let loadError = $state("");
 
   async function load() {
@@ -27,7 +26,6 @@
       servers = response.servers;
       file = response.file;
       canEdit = response.canEdit;
-      serving = response.serving;
       loadError = response.error ?? "";
     } catch (error) {
       servers = [];
@@ -67,9 +65,6 @@
       entries: (servers ?? []).filter((server) => result.entries.includes(server) || server.name === editedName),
     };
   });
-  const serveFound = $derived(
-    matches(settingsSearch.query, "Running workflows from MCP clients Access for clients MCP_TOKEN Claude Code"),
-  );
 
   async function save() {
     if (!editing) {
@@ -432,20 +427,5 @@
         </li>
       {/each}
     </ul>
-  {/if}
-</SettingsSection>
-
-<SettingsSection id="mcp-serve" found={serveFound}>
-  <h2 id="mcp-serve-title">Running workflows from MCP clients</h2>
-  {#if serving}
-    <p class="hint">
-      On: MCP clients with <code>MCP_TOKEN</code> can run the workflows you offer under <strong>MCP</strong> in a saved
-      workflow's side panel, at <code>/mcp</code>.
-    </p>
-  {:else}
-    <p class="hint">
-      Off. Set <code>MCP_TOKEN</code> in <code>.env</code> and restart the app to offer workflows to MCP clients such as Claude
-      Code.
-    </p>
   {/if}
 </SettingsSection>

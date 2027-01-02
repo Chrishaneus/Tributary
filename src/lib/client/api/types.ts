@@ -1,4 +1,4 @@
-import type { GenerateEvent, SecretSummary } from "#lib/common/types";
+import type { AppSettings, GenerateEvent, SecretSummary } from "#lib/common/types";
 
 /** An MCP server from the MCP servers file. */
 export interface McpServerInfo {
@@ -59,6 +59,13 @@ export type StreamedAnswer<T> =
 /** The secrets that are set, and whether this page may change them. */
 export interface SecretsAnswer {
   file: string;
+  /** With the system's keychain, in the desktop app. */
+  isEncrypted: boolean;
   canEdit: boolean;
   secrets: SecretSummary[];
+}
+
+export interface AppSettingsAnswer {
+  canEdit: boolean;
+  settings: AppSettings;
 }

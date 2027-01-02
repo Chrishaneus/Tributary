@@ -136,7 +136,7 @@ function checkHost(
   policy: NetworkPolicy,
 ) {
   if (policy.allowedHosts.length && !hostAllowed(host, policy.allowedHosts)) {
-    throw new BlockedUrlError(`${host} isn't in HTTP_ALLOWED_HOSTS.`);
+    throw new BlockedUrlError(`${host} isn't in HTTP_ALLOWED_HOSTS, the hosts allowed under Settings › Web access.`);
   }
 
   if (METADATA_HOSTS.has(host)) {

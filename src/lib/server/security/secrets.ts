@@ -1,6 +1,7 @@
 import { SECRET_NAME, SECRET_PREFIX } from "#lib/common/constants";
 import { existsSync } from "node:fs";
 import { loadSavedSecrets } from "#lib/server/security/saved-secrets.ts";
+import { loadSavedSettings } from "#lib/server/security/saved-settings.ts";
 
 let loaded = false;
 
@@ -19,6 +20,7 @@ export function ensureEnvLoaded() {
   }
 
   loadSavedSecrets();
+  loadSavedSettings();
 }
 
 /**

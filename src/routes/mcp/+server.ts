@@ -1,7 +1,7 @@
 import { json } from "@sveltejs/kit";
 import { timingSafeEqual } from "node:crypto";
-import { MCP_TOKEN } from "$app/env/private";
 import { runAndRecord } from "#lib/server/engine/run-and-record.ts";
+import { mcpToken } from "#lib/server/security";
 import { handleMcpMessage } from "#lib/server/mcp/server.ts";
 import { workflowOr400 } from "#lib/server/http/request-body.ts";
 import { getRun, listRuns } from "#lib/server/storage/runs.ts";
@@ -11,12 +11,13 @@ import { createFromClient } from "#lib/server/generator/generate.ts";
 import type { RequestHandler } from "./$types";
 
 function tokenMatches(header: string | null): boolean {
-  if (!MCP_TOKEN || !header) {
+  const token = mcpToken();
+  if (!token || !header) {
     return false;
   }
 
   const given = Buffer.from(header.replace(/^Bearer\s+/i, ""));
-  const expected = Buffer.from(MCP_TOKEN);
+  const expected = Buffer.from(token);
 
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
@@ -29,8 +30,11 @@ export const POST: RequestHandler = async ({
   request,
   url,
 }) => {
-  if (!MCP_TOKEN) {
-    return json({ message: "The MCP server is off. Set MCP_TOKEN to turn it on." }, { status: 404 });
+  if (!mcpToken()) {
+    return json(
+      { message: "The MCP server is off. Make a token under Settings › Access for clients, or set MCP_TOKEN." },
+      { status: 404 },
+    );
   }
 
   const origin = request.headers.get("origin");

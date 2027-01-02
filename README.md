@@ -135,8 +135,9 @@ and sends it (with an **Approval** step between, if you like).
 server needs one.
 
 - **Provider: From the address** works with any of them: enter the address of a repository, issue, pull request or CI run,
-  and the node finds the provider, server, number and token. It knows github.com and gitlab.com; list your own servers in
-  `GIT_SERVERS`, separated by `;`, each with its address, its provider, and optionally its token secret's name and API address:
+  and the node finds the provider, server, number and token. It knows github.com and gitlab.com; list your own servers
+  under **Settings › Git servers**, one per line, or in `GIT_SERVERS` in `.env`, separated by `;`. Each has its address, its provider, and
+  optionally its token secret's name and API address:
 
   ```
   GIT_SERVERS="git.example.com gitlab WORK_GITLAB_TOKEN; phab.example.com phabricator"
@@ -314,7 +315,8 @@ shared. Enter a value where it's used (a node's settings, a provider, a connecte
 
 - A value can be replaced or deleted, but not shown again. In run logs and errors it's replaced by its name.
 - They're kept in `secrets.json` next to the workflows folder (`data/secrets.json`; `SECRETS_FILE` picks another place).
-  Only your user can read the file, but it isn't encrypted, so keep it out of backups that others can open.
+  Only your user can read the file, but it isn't encrypted, so keep it out of backups that others can open. The desktop app
+  does encrypt them, with the system's keychain (on Linux, when there's a keyring such as GNOME Keyring or KWallet).
 - Secrets in the environment or `.env` work too, with `SECRET_` in front: `SECRET_GITHUB_TOKEN` is the secret
   `GITHUB_TOKEN`. Where both have a value, the environment's is used, and the settings say so.
 - They can only be changed at a localhost address, or with `APP_PASSWORD` set.
@@ -330,7 +332,7 @@ The same app runs as an Electron desktop app, with its server inside the app:
 | `npm run desktop:make`    | Builds installable packages in `out/make`: a zip, a .deb on Linux, and an installer on Windows |
 
 - **Settings:** File → Open Settings File creates and opens a `.env` in the app's user-data folder.
-  It's for settings such as `HTTP_ALLOWED_HOSTS`; restart the app after changing them. Keys and tokens go under **Settings** in the app. An `ant auth login`
+  Most settings, keys and tokens are easier to change under **Settings** in the app; the file is for the rest, such as `CLAUDE_SIGN_IN`, and needs a restart. An `ant auth login`
   profile works too, and without either the app uses the Claude Code login on the computer.
 - **Data:** workflows, run history and the File node's folder live in the user-data folder (File →
   Open Data Folder), not in the project. The folder is named `Tributary`; a folder from before the
@@ -630,7 +632,7 @@ the redirect URL the form shows (`<this app's address>/api/mcp-oauth/callback`) 
 The secret is hidden on the settings page like header values, unless it uses `{{secret.NAME}}`, and it is
 never written to `mcp-oauth.json`. Changing the client ID asks for a new sign-in.
 
-**Running workflows from MCP clients.** Set `MCP_TOKEN` in `.env` and restart: `/mcp` becomes an MCP
+**Running workflows from MCP clients.** Make a token under **Settings › Access for clients**, or set `MCP_TOKEN` in `.env` and restart: `/mcp` becomes an MCP
 server. Open **MCP** in a saved workflow's side panel, tick **Offer to MCP clients** and save; the
 workflow becomes a tool named after it (`Summarize text` → `summarize_text`), whose `input` is the run
 input and whose result is the run's output. Add the server to Claude Code with:
@@ -642,8 +644,8 @@ claude mcp add --transport http tributary http://localhost:3000/mcp --header "Au
 Runs started this way show as `mcp` in **History**. Each offered workflow is also a resource,
 `tributary://workflows/<tool>`, that says what it does and how its last run went, and a prompt that
 asks the model to run it (Claude Code lists it as `/mcp__tributary__<tool>`). The desktop app makes up
-a new password at each launch, but `/mcp` only needs the token, so set `MCP_TOKEN` in its settings file to
-use it there too.
+a new password at each launch, but `/mcp` only needs the token, so it works
+there too.
 
 **Over stdio**, an MCP client starts Tributary itself, with no port or token to set up. For Claude
 Desktop's `claude_desktop_config.json`, with the desktop app installed:
@@ -751,7 +753,7 @@ seconds (5 by default) to finish first.
 | Translate and localize   | Translates text, then checks the translation in a second pass                                             |
 
 The presets that work with a Git server take addresses from GitHub, GitLab and Phabricator alike, with the server's own token
-(`SECRET_GITHUB_TOKEN`, `SECRET_GITLAB_TOKEN` or `SECRET_PHABRICATOR_TOKEN`). For your own servers, set `GIT_SERVERS` (see **Git
+(`SECRET_GITHUB_TOKEN`, `SECRET_GITLAB_TOKEN` or `SECRET_PHABRICATOR_TOKEN`). For your own servers, add them under **Settings › Git servers** (see **Git
 node** under [Nodes](#nodes)). "Pull request" also means a merge request on GitLab and a revision on Phabricator. What differs:
 
 - **On Phabricator**, changes are sent for review as a diff. Nothing is pushed, and the branch stays on this machine. Revisions
@@ -917,9 +919,9 @@ another website could point its own hostname at this machine (DNS rebinding). To
 HTTP request nodes can reach anything the machine running the server can reach, except cloud metadata
 addresses (such as `169.254.169.254`), which are always refused. Before others can reach the app:
 
-- set `HTTP_BLOCK_PRIVATE=1` to refuse loopback and private-network addresses (hostnames are resolved and
+- block this machine's network under **Settings › Web access**, or set `HTTP_BLOCK_PRIVATE=1`, to refuse loopback and private-network addresses (hostnames are resolved and
   checked, and so is every redirect);
-- optionally set `HTTP_ALLOWED_HOSTS` (comma-separated) to allow only those hosts and their subdomains.
+- optionally list allowed hosts there, or in `HTTP_ALLOWED_HOSTS` (comma-separated), to allow only those hosts and their subdomains.
 
 Secret values (`SECRET_*`, six characters or longer) are replaced with `[secret NAME]` in everything a
 run reports: the live view, history, the server log, approvals, and webhook and MCP replies. That
@@ -947,7 +949,7 @@ rules as HTTP nodes. The sign-in callback works without the app's password (the 
 pages in the default browser), but only finishes a sign-in started from the settings, within ten
 minutes. MCP tools can change things, so an Agent with MCP servers ticked can do whatever those servers
 allow; tick **Ask a person before each call** for servers whose tools shouldn't run unchecked. What a
-server's tools return is passed to Claude as data. `/mcp` is off until `MCP_TOKEN` is set, only offers
+server's tools return is passed to Claude as data. `/mcp` is off until it has a token, only offers
 workflows that are switched on, and refuses cross-site requests from browsers. Over stdio, the app's
 server listens on a random loopback port, with a token and a password made up for that run.
 

@@ -14,9 +14,6 @@ vi.mock("$app/env/private", () => ({
   MOCK_CLAUDE: true,
   APP_PASSWORD: undefined,
   NO_SCHEDULES: true,
-  MCP_TOKEN: undefined,
-  HTTP_BLOCK_PRIVATE: false,
-  HTTP_ALLOWED_HOSTS: [],
   CHROMIUM_PATH: process.env.CHROMIUM_PATH || undefined,
   DEFAULT_CLAUDE_MODEL: "claude-opus-5-5",
 }));

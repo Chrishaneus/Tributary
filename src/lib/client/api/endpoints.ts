@@ -3,6 +3,7 @@ import type {
   McpToolInfo,
   McpResourceInfo,
   McpPromptInfo,
+  AppSettingsAnswer,
   SecretsAnswer,
   StreamedAnswer,
 } from "#lib/client/api/types.ts";
@@ -23,6 +24,7 @@ import type {
   RunRecord,
   RunSummary,
   Workflow,
+  AppSettingName,
 } from "#lib/common/types";
 import type { ProviderConfig, ProvidersFile, ProviderSummary } from "#lib/common/providers";
 
@@ -186,6 +188,10 @@ export const api = {
     withOptional = false,
   ) => send<{ url: string }>("POST", `/api/accounts/${provider}/connect${withOptional ? "?with=optional" : ""}`),
   disconnectAccount: (key: string) => send<{ ok: boolean }>("DELETE", `/api/accounts/${encodeURIComponent(key)}`),
+  /** The app's own settings, and whether this page may change them. */
+  getAppSettings: () => send<AppSettingsAnswer>("GET", "/api/settings"),
+  saveAppSettings: (changes: Partial<Record<AppSettingName, string>>) =>
+    send<AppSettingsAnswer>("PUT", "/api/settings", changes),
   /** Which secrets are set, never their values. */
   listSecrets: () => send<SecretsAnswer>("GET", "/api/secrets"),
   /** Saves a secret in the app. `variable` is such as SECRET_GITHUB_TOKEN. */

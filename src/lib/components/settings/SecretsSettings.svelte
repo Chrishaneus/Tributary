@@ -5,7 +5,7 @@
   import SecretValue from "#lib/components/controls/SecretValue.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import { CLAUDE_KEY_VARIABLE, SECRET_NAME, SECRET_PREFIX } from "#lib/common/constants";
+  import { CLAUDE_KEY_VARIABLE, MCP_TOKEN_VARIABLE, SECRET_NAME, SECRET_PREFIX } from "#lib/common/constants";
 
   /** Every secret that's set: add, replace or delete one. Values go to the server and never come back. */
 
@@ -27,9 +27,14 @@
     return exists ? `${plainName} is set already: replace it in the list.` : "";
   });
 
+  /** The app's own, which have no prefix. */
+  const OWN_NAMES: Partial<Record<string, string>> = {
+    [CLAUDE_KEY_VARIABLE]: "Claude API key",
+    [MCP_TOKEN_VARIABLE]: "MCP token",
+  };
+
   /** What nodes call it: without the prefix. */
-  const shownName = (variable: string) =>
-    variable === CLAUDE_KEY_VARIABLE ? "Claude API key" : variable.slice(SECRET_PREFIX.length);
+  const shownName = (variable: string) => OWN_NAMES[variable] ?? variable.slice(SECRET_PREFIX.length);
 
   const found = $derived(
     searchSection({
@@ -82,7 +87,9 @@
       <p class="hint">
         Tokens, keys and passwords that nodes use by name, such as <code>GITHUB_TOKEN</code>. A value can be replaced
         but not shown again. They're kept in <code class="mcp-file">{secrets.file || "secrets.json"}</code>, which only
-        your user can read; the file isn't encrypted. Values in the environment or <code>.env</code> (as
+        your user can read{secrets.isEncrypted
+          ? ", encrypted with your system's keychain"
+          : "; the file isn't encrypted"}. Values in the environment or <code>.env</code> (as
         <code>SECRET_GITHUB_TOKEN</code>) work too, and win.
       </p>
     </div>

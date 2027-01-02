@@ -1,7 +1,7 @@
 import { json } from "@sveltejs/kit";
-import { MCP_TOKEN } from "$app/env/private";
 import { listServers } from "#lib/server/mcp/client.ts";
 import { configPath } from "#lib/server/mcp/config.ts";
+import { mcpToken } from "#lib/server/security";
 import { safeMessage } from "#lib/server/http/error-response.ts";
 import type { RequestHandler } from "./$types";
 
@@ -14,13 +14,13 @@ export const GET: RequestHandler = async () => {
     return json({
       file: configPath(),
       servers: await listServers(),
-      serving: Boolean(MCP_TOKEN),
+      serving: Boolean(mcpToken()),
     });
   } catch (error) {
     return json({
       file: configPath(),
       servers: [],
-      serving: Boolean(MCP_TOKEN),
+      serving: Boolean(mcpToken()),
       error: safeMessage(error),
     });
   }

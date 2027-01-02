@@ -29,7 +29,7 @@ function readServer(entry: string): GitServer {
   const withScheme = /^https?:\/\//i.test(address) ? address : `https://${address}`;
   if (!isProvider(provider) || !URL.canParse(withScheme)) {
     throw new Error(
-      `GIT_SERVERS has an entry that isn't right: "${entry}". Write an address and github, gitlab or phabricator, such as "git.example.com gitlab".`,
+      `A Git server isn't written right: "${entry}". Write an address and github, gitlab or phabricator, such as "git.example.com gitlab".`,
     );
   }
 
@@ -45,12 +45,13 @@ function readServer(entry: string): GitServer {
   };
 }
 
-/** The servers in GIT_SERVERS, then the public ones. */
-export function gitServers(): GitServer[] {
-  const entries = (process.env.GIT_SERVERS ?? "")
+/** Reads a list of servers, separated by ";". Throws for an entry that isn't right. */
+export const readGitServers = (text: string): GitServer[] =>
+  text
     .split(";")
     .map((entry) => entry.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .map(readServer);
 
-  return [...entries.map(readServer), ...PUBLIC_SERVERS];
-}
+/** The servers in GIT_SERVERS, which is set under Settings › Git servers or in .env, then the public ones. */
+export const gitServers = (): GitServer[] => [...readGitServers(process.env.GIT_SERVERS ?? ""), ...PUBLIC_SERVERS];

@@ -31,7 +31,7 @@ if (!found.length && !questions.length) {
 const away = found.find((repository) => !repository.provider);
 if (away) {
   throw new Error(away.address
-    ? away.repository + " is on a Git server this app doesn't know. Add it to GIT_SERVERS in .env."
+    ? away.repository + " is on a Git server this app doesn't know. Add it under Settings › Git servers."
     : away.repository + " has no address on a server, so no pull request can be opened for it.");
 }
 

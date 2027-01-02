@@ -1,7 +1,10 @@
 import { defineEnvVars } from "@sveltejs/kit/env";
 import { DEFAULT_MODEL } from "#lib/common/constants";
 
-/** Server-only settings, read from the environment or .env. */
+/**
+ * Server-only settings, read from the environment or .env when the app starts. Those that can also be changed in the app
+ * are read from process.env each time instead: see server/security/saved-settings.ts and saved-secrets.ts.
+ */
 export const variables = defineEnvVars({
   ANTHROPIC_API_KEY: {
     description:
@@ -37,24 +40,6 @@ export const variables = defineEnvVars({
     description:
       "Set to 1 to not run schedules or listen for messages in this process, for example when it serves MCP over stdio next to the open app.",
     schema: (value) => value === "1" || value === "true",
-  },
-  MCP_TOKEN: {
-    description:
-      "Token MCP clients send (Authorization: Bearer …) to run workflows through /mcp. Empty turns /mcp off.",
-    schema: (value) => value || undefined,
-  },
-  HTTP_BLOCK_PRIVATE: {
-    description:
-      "Set to 1 to stop HTTP nodes from calling loopback and private-network addresses. Turn this on when others can reach the app.",
-    schema: (value) => value === "1" || value === "true",
-  },
-  HTTP_ALLOWED_HOSTS: {
-    description: "Comma-separated hosts HTTP nodes may call (subdomains included). Empty allows any host.",
-    schema: (value) =>
-      (value ?? "")
-        .split(",")
-        .map((host) => host.trim().toLowerCase())
-        .filter(Boolean),
   },
   CHROMIUM_PATH: {
     description:

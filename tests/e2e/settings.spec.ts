@@ -454,14 +454,15 @@ test("a secret is entered where it's used, replaced and deleted in the settings,
   });
   const rows = section.locator(".secret-list > li");
 
-  await expect(rows).toHaveCount(3);
+  // Also the server's own token for MCP clients.
+  await expect(rows).toHaveCount(4);
   await section.getByRole("button", { name: "Add a secret" }).click();
   await section.getByLabel("Name").fill("SECRET_E2E_HOOK");
   await expect(section.getByText("E2E_HOOK is set already")).toBeVisible();
   await section.getByLabel("Name").fill("E2E_OTHER");
   await section.getByLabel("Value", { exact: true }).fill("first-value");
   await section.getByRole("button", { name: "Save" }).click();
-  await expect(rows).toHaveCount(4);
+  await expect(rows).toHaveCount(5);
 
   await section.getByRole("button", { name: "Replace SECRET_E2E_OTHER" }).click();
   await section.getByLabel("Value of SECRET_E2E_OTHER").fill("second-value");
@@ -479,7 +480,7 @@ test("a secret is entered where it's used, replaced and deleted in the settings,
     await expect(rows.filter({ hasText: name })).toHaveCount(0);
   }
 
-  await expect(section.getByText("No secrets are set yet.")).toBeVisible();
+  await expect(rows).toHaveCount(1);
   await expect(network.getByRole("button", { name: "Connect an account on Reddit" })).toBeDisabled();
   expect(answers.length).toBeGreaterThan(6);
   expect(answers.join()).not.toContain("-value");
@@ -522,7 +523,7 @@ test("the settings can be searched, and lead to each group from the left", async
   // Escape clears the search, and doesn't close the settings.
   await search.press("Escape");
   await expect(search).toHaveValue("");
-  await expect(groups.getByRole("link")).toHaveCount(6);
+  await expect(groups.getByRole("link")).toHaveCount(8);
 
   // The groups lead to their section without closing the settings, and follow along when scrolling.
   await groups.getByRole("link", { name: "Connected accounts" }).click();
@@ -541,4 +542,32 @@ test("the settings can be searched, and lead to each group from the left", async
   await page.goto("/settings#secrets");
   await expect(heading("Secrets")).toBeInViewport();
   await expect(groups.locator("[aria-current]")).toHaveText("Secrets");
+});
+
+test("web access and Git servers are changed in the settings", async ({ page }) => {
+  await page.goto("/settings#network");
+  const access = page.getByRole("form", { name: "Web access" });
+  const servers = page.getByRole("form", { name: "Git servers" });
+  const save = (form: typeof access) => form.getByRole("button", { name: "Save" }).click();
+
+  try {
+    await access.getByLabel("Allowed hosts, one per line").fill("https://example.com/");
+    await save(access);
+    await expect(access.getByRole("alert")).toContainText("isn't a host");
+    await access.getByLabel("Allowed hosts, one per line").fill("localhost\nexample.com");
+    await save(access);
+    await expect(access.getByRole("status")).toHaveText("Saved.");
+
+    await servers.getByLabel("Servers, one per line").fill("git.example.com gitlab\nphab.example.com phabricator");
+    await save(servers);
+    await expect(servers.getByRole("status")).toHaveText("Saved.");
+
+    await page.reload();
+    await expect(access.getByLabel("Allowed hosts, one per line")).toHaveValue("localhost\nexample.com");
+    await expect(servers.getByLabel("Servers, one per line")).toHaveValue(
+      "git.example.com gitlab\nphab.example.com phabricator",
+    );
+  } finally {
+    await page.request.put("/api/settings", { data: { HTTP_ALLOWED_HOSTS: "", GIT_SERVERS: "" } });
+  }
 });

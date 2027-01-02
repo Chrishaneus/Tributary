@@ -74,7 +74,7 @@ export const checkChanges = (
   most: number,
 ) => String.raw`const { copy, plan } = data;
 if (!copy.provider) {
-  throw new Error("No pull request can be opened for " + copy.repository + ": " + (copy.address ? "its server isn't known. Add it to GIT_SERVERS in .env." : "it has no remote."));
+  throw new Error("No pull request can be opened for " + copy.repository + ": " + (copy.address ? "its server isn't known. Add it under Settings › Git servers." : "it has no remote."));
 }
 
 const changes = plan.changes.slice(0, ${most});

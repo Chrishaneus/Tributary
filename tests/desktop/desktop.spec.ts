@@ -151,6 +151,41 @@ test("File → Settings opens the settings over the editor, which can add MCP se
   await expect(page.locator(".wf-name")).toHaveValue("Not saved yet");
 });
 
+test("lets MCP clients in with a token made in the settings, also after a restart", async () => {
+  const mcp = (token: string) =>
+    fetch(new URL("/mcp", page.url()), {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "ping",
+      }),
+    });
+
+  await page
+    .getByRole("button", {
+      name: "Settings",
+      exact: true,
+    })
+    .click();
+
+  const access = page.getByRole("region", { name: "Running workflows from MCP clients" });
+
+  expect((await mcp("anything")).status).toBe(404);
+  await access.getByRole("button", { name: "Make a token" }).click();
+
+  const token = (await access.getByRole("status").locator("code").textContent()) ?? "";
+
+  expect(token).toMatch(/^[0-9a-f]{64}$/);
+  expect((await mcp(token)).status).toBe(200);
+  expect((await mcp("anything")).status).toBe(401);
+
+  await closeWindow();
+  await launch();
+  expect((await mcp(token)).status).toBe(200);
+});
+
 test("closes a window with unsaved changes", async () => {
   await page.locator(".wf-name").fill("Not saved");
   await closeWindow();

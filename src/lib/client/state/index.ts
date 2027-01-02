@@ -9,6 +9,7 @@ export * from "#lib/client/state/run-session.svelte.ts";
 export * from "#lib/client/state/run-state.svelte.ts";
 export * from "#lib/client/state/secrets.svelte.ts";
 export * from "#lib/client/state/selected-inputs.svelte.ts";
+export * from "#lib/client/state/app-settings.svelte.ts";
 export * from "#lib/client/state/settings-search.svelte.ts";
 export type * from "#lib/client/state/types.ts";
 export * from "#lib/client/state/undo-history.svelte.ts";

@@ -94,7 +94,7 @@ export function placeOf(text: string): GitPlace {
   const server = split ? serverAt(split.host, split.isSsh) : gitServers()[0];
   if (!server) {
     throw new Error(
-      `${split!.host} isn't a Git server this app knows. Add it to GIT_SERVERS in .env, with github, gitlab or phabricator after it, such as "${split!.host} gitlab".`,
+      `${split!.host} isn't a Git server this app knows. Add it under Settings › Git servers, with github, gitlab or phabricator after it, such as "${split!.host} gitlab".`,
     );
   }
 

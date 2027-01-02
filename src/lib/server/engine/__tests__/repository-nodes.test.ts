@@ -9,8 +9,6 @@ vi.mock("$app/env/private", () => ({
   CLAUDE_SIGN_IN: "api",
   MOCK_CLAUDE: true,
   NO_SCHEDULES: true,
-  HTTP_BLOCK_PRIVATE: false,
-  HTTP_ALLOWED_HOSTS: [],
   CHROMIUM_PATH: undefined,
   DEFAULT_CLAUDE_MODEL: "claude-opus-5-5",
 }));

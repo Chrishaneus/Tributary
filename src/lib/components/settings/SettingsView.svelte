@@ -5,6 +5,9 @@
   import { resolve } from "$app/paths";
   import { settingsSearch } from "#lib/client/state";
   import AccountsSettings from "#lib/components/settings/AccountsSettings.svelte";
+  import GitServersSettings from "#lib/components/settings/GitServersSettings.svelte";
+  import McpAccessSettings from "#lib/components/settings/McpAccessSettings.svelte";
+  import NetworkSettings from "#lib/components/settings/NetworkSettings.svelte";
   import McpServersSettings from "#lib/components/settings/McpServersSettings.svelte";
   import ProvidersSettings from "#lib/components/settings/ProvidersSettings.svelte";
   import RepositoriesSettings from "#lib/components/settings/RepositoriesSettings.svelte";
@@ -28,7 +31,14 @@
         { id: "mcp-serve", name: "Access for clients" },
       ],
     },
-    { name: "Code", sections: [{ id: "repositories", name: "Repositories" }] },
+    {
+      name: "Code",
+      sections: [
+        { id: "repositories", name: "Repositories" },
+        { id: "git-servers", name: "Git servers" },
+      ],
+    },
+    { name: "Network", sections: [{ id: "network", name: "Web access" }] },
     {
       name: "Accounts and keys",
       sections: [
@@ -183,7 +193,10 @@
       </div>
       <ProvidersSettings />
       <McpServersSettings />
+      <McpAccessSettings />
       <RepositoriesSettings />
+      <GitServersSettings />
+      <NetworkSettings />
       <AccountsSettings />
       <SecretsSettings />
     </main>

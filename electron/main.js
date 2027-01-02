@@ -13,7 +13,7 @@ import { chmodSync, constants, copyFileSync, existsSync, mkdirSync, readFileSync
 import { createServer } from "node:http";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { app, BrowserWindow, dialog, Menu, session, shell } from "electron";
+import { app, BrowserWindow, dialog, Menu, safeStorage, session, shell } from "electron";
 import { serveMcpOverStdio } from "./mcp-stdio.js";
 
 const APP_NAME = "Tributary";
@@ -107,6 +107,7 @@ function useAppData() {
     process.loadEnvFile(envFile);
   } // values from the real environment win
 
+  offerKeychain();
   mkdirSync(dataFolder, { recursive: true });
   if (!process.env.ACCOUNTS_FILE) {
     process.env.ACCOUNTS_FILE = path.join(dataFolder, "accounts.json");
@@ -118,6 +119,24 @@ function useAppData() {
     RUNS_DIR: path.join(dataFolder, "runs"),
     FILES_DIR: path.join(dataFolder, "files"),
     REPOSITORIES_DIR: path.join(dataFolder, "repositories"),
+  });
+}
+
+/**
+ * Lets the server encrypt saved secrets with the system's keychain. Not on a Linux without one, where Electron would use
+ * a password that's the same everywhere.
+ */
+function offerKeychain() {
+  const isReal = process.platform !== "linux" || safeStorage.getSelectedStorageBackend() !== "basic_text";
+  if (!isReal || !safeStorage.isEncryptionAvailable()) {
+    return;
+  }
+
+  Object.assign(globalThis, {
+    __secretCipher: {
+      encrypt: (/** @type {string} */ text) => safeStorage.encryptString(text).toString("base64"),
+      decrypt: (/** @type {string} */ text) => safeStorage.decryptString(Buffer.from(text, "base64")),
+    },
   });
 }
 
