@@ -21,6 +21,8 @@ export interface ClaudeCodeRun {
   onText: (delta: string) => void;
   onThinking?: (delta: string) => void;
   onToolUse?: (name: string, input: Record<string, unknown>) => void;
+  /** Return only what Claude wrote after its last tool call, without its notes between the calls. */
+  lastReplyOnly?: boolean;
 }
 
 export interface ClaudeCodeResult {

@@ -97,6 +97,7 @@ export async function runAgentWithClaudeLogin({
     ...(tools.length ? { mcpServers: { [SERVER]: server } } : {}),
     canUseTool: allowOnly([...web, ...tools.map((tool) => PREFIX + tool.definition.name)], context.policy),
     signal: context.signal,
+    lastReplyOnly: true,
     onText: callbacks.onText,
     onToolUse: (
       name,

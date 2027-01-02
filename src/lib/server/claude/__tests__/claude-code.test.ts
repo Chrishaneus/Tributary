@@ -187,6 +187,19 @@ describe("runClaudeCode", () => {
     expect((await run().result).text).toBe("Done");
   });
 
+  it("leaves the notes between tool calls out of the answer when asked to", async () => {
+    messages = [
+      init,
+      assistant([{ type: "text", text: "Next I'm updating the README." }]),
+      assistant([{ type: "tool_use", id: "1", name: "edit_file", input: {} }]),
+      assistant([{ type: "text", text: "## Summary" }]),
+      success(),
+    ];
+
+    expect((await run({ lastReplyOnly: true }).result).text).toBe("## Summary");
+    expect((await run().result).text).toBe("Next I'm updating the README.## Summary");
+  });
+
   it("reports tool calls", async () => {
     const calls: string[] = [];
 

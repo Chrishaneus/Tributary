@@ -208,6 +208,10 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
           }
 
           if (block.type === "tool_use") {
+            if (run.lastReplyOnly) {
+              texts.length = 0;
+            }
+
             run.onToolUse?.(block.name, (block.input ?? {}) as Record<string, unknown>);
           }
         }
