@@ -7,6 +7,70 @@ import { createServer } from "node:http";
 import { createInterface } from "node:readline";
 
 /**
+ * Sends one message to /mcp and writes its answer; notifications get none.
+ * @param {string} line
+ * @param {{ url: string; token: string; write: (message: unknown) => void }} server
+ */
+async function relay(
+  line,
+  {
+    url,
+    token,
+    write,
+  },
+) {
+  let id;
+  try {
+    id = JSON.parse(line)?.id ?? null;
+  } catch {
+    return write({
+      jsonrpc: "2.0",
+      id: null,
+      error: { code: -32700, message: "The message isn't valid JSON." },
+    });
+  }
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body: line,
+    });
+    if (response.status === 202) {
+      return;
+    }
+
+    const body = await response.json().catch(() => null);
+    if (
+      body &&
+      ("result" in body || "error" in body)
+    ) {
+      return write(body);
+    }
+
+    if (id !== null) {
+      write({
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32603, message: body?.message ?? `HTTP ${response.status}` },
+      });
+    }
+  } catch (error) {
+    if (id !== null) {
+      write({
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32603, message: String(error) },
+      });
+    }
+  }
+}
+
+/**
  * Serves MCP over stdio until stdin closes.
  * @param {() => Promise<{ handler: (req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) => void }>} loadHandler
  *   Imports the built app's handler; called once the settings are in place, since the app reads them as it loads.
@@ -49,59 +113,6 @@ export async function serveMcpOverStdio(
   const url = `http://127.0.0.1:${address.port}/mcp`;
 
   const write = (/** @type {unknown} */ message) => output.write(`${JSON.stringify(message)}\n`);
-  /** Sends one message to /mcp and writes its answer; notifications get none. */
-  async function relay(/** @type {string} */ line) {
-    let id;
-    try {
-      id = JSON.parse(line)?.id ?? null;
-    } catch {
-      return write({
-        jsonrpc: "2.0",
-        id: null,
-        error: { code: -32700, message: "The message isn't valid JSON." },
-      });
-    }
-
-    try {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${token}`,
-          "content-type": "application/json",
-          accept: "application/json, text/event-stream",
-        },
-        body: line,
-      });
-      if (response.status === 202) {
-        return;
-      }
-
-      const body = await response.json().catch(() => null);
-      if (
-        body &&
-        ("result" in body || "error" in body)
-      ) {
-        return write(body);
-      }
-
-      if (id !== null) {
-        write({
-          jsonrpc: "2.0",
-          id,
-          error: { code: -32603, message: body?.message ?? `HTTP ${response.status}` },
-        });
-      }
-    } catch (error) {
-      if (id !== null) {
-        write({
-          jsonrpc: "2.0",
-          id,
-          error: { code: -32603, message: String(error) },
-        });
-      }
-    }
-  }
-
   // Messages are handled as they come, so a long tool call doesn't hold up a ping.
   const pending = new Set();
   const lines = createInterface({
@@ -114,7 +125,11 @@ export async function serveMcpOverStdio(
       return;
     }
 
-    const done = relay(line).finally(() => pending.delete(done));
+    const done = relay(line, {
+      url,
+      token,
+      write,
+    }).finally(() => pending.delete(done));
 
     pending.add(done);
   });

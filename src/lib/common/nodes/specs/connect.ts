@@ -139,6 +139,31 @@ function checkNewPullRequest(
   }
 }
 
+/** The texts that the smaller actions can't do without. */
+function checkContents(
+  config: GitConfig,
+  at: Report,
+): void {
+  if (config.action === "create-issue" && !filled(config.title)) {
+    at("error", "Enter the issue title.");
+  }
+
+  if (config.action === "list-merged") {
+    required(config.since, "Enter the day to start after, such as 2027-01-31.", at);
+  }
+
+  if (config.action === "create-release") {
+    required(config.ref, "Enter the release's tag.", at);
+  }
+
+  if (
+    (config.action === "comment" || config.action === "comment-pr") &&
+    !filled(config.body)
+  ) {
+    at("error", "Enter the comment.");
+  }
+}
+
 function checkGit(
   config: GitConfig,
   at: Report,
@@ -172,25 +197,7 @@ function checkGit(
     at("error", missingNumberMessage(config.provider, config.action));
   }
 
-  if (config.action === "create-issue" && !filled(config.title)) {
-    at("error", "Enter the issue title.");
-  }
-
-  if (config.action === "list-merged") {
-    required(config.since, "Enter the day to start after, such as 2027-01-31.", at);
-  }
-
-  if (config.action === "create-release") {
-    required(config.ref, "Enter the release's tag.", at);
-  }
-
-  if (
-    (config.action === "comment" || config.action === "comment-pr") &&
-    !filled(config.body)
-  ) {
-    at("error", "Enter the comment.");
-  }
-
+  checkContents(config, at);
   if (
     config.action === "merge-pr" &&
     config.provider === "gitlab" &&

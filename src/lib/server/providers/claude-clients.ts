@@ -70,6 +70,90 @@ export function refusalFallbackModel(
   return id === platformModelId(provider.kind, model) ? null : id;
 }
 
+type Fallbacks = { middleware?: ReturnType<typeof betaRefusalFallbackMiddleware>[] };
+
+function bedrockClient(
+  provider: ProviderConfig,
+  model: string,
+  fallbacks: Fallbacks,
+): ClaudeClient {
+  const apiKey = secret(provider.apiKeySecret);
+  const accessKey = secret(provider.awsAccessKeySecret);
+  const secretKey = secret(provider.awsSecretKeySecret);
+  const id = platformModelId("bedrock", model);
+  if (id.startsWith("anthropic.")) {
+    const common = { awsRegion: provider.region, ...fallbacks };
+    if (apiKey) {
+      return new AnthropicBedrockMantle({
+        ...common,
+        apiKey,
+      });
+    }
+
+    if (accessKey && secretKey) {
+      return new AnthropicBedrockMantle({
+        ...common,
+        awsAccessKey: accessKey,
+        awsSecretAccessKey: secretKey,
+      });
+    }
+
+    return new AnthropicBedrockMantle(common);
+  }
+
+  // bedrock-runtime, for models the Mantle endpoint doesn't serve.
+  const common = { awsRegion: provider.region, ...fallbacks };
+  if (apiKey) {
+    return new AnthropicBedrock({
+      ...common,
+      apiKey,
+    });
+  }
+
+  if (accessKey && secretKey) {
+    return new AnthropicBedrock({
+      ...common,
+      awsAccessKey: accessKey,
+      awsSecretKey: secretKey,
+    });
+  }
+
+  return new AnthropicBedrock(common);
+}
+
+/**
+ * A service account key in a secret signs in like the Google Cloud node; without one, Google's application default
+ * credentials (gcloud auth application-default login, or the machine's account).
+ */
+async function vertexClient({
+  provider,
+  signal,
+  policy,
+  fallbacks,
+}: {
+  provider: ProviderConfig;
+  signal: AbortSignal;
+  policy: () => NetworkPolicy;
+  fallbacks: Fallbacks;
+}): Promise<ClaudeClient> {
+  const keyText = secret(provider.keySecret);
+  const accessToken = keyText
+    ? await googleToken({
+        key: parseServiceAccountKey(keyText, provider.keySecret!),
+        want: { scope: CLOUD_PLATFORM_SCOPE },
+        signal,
+        policy: policy(),
+      })
+    : undefined;
+
+  return new AnthropicVertex({
+    projectId: provider.projectId,
+    region: provider.region,
+    ...(accessToken ? { accessToken } : {}),
+    ...fallbacks,
+  });
+}
+
 /**
  * A client for a Claude provider and model. On the clouds, a declined request is sent once more to the
  * provider's refusal fallback model through the SDK's client-side middleware, since server-side fallbacks
@@ -92,70 +176,15 @@ export async function claudeClient({
   switch (provider.kind) {
     case "anthropic":
       return getClient();
-    case "bedrock": {
-      const apiKey = secret(provider.apiKeySecret);
-      const accessKey = secret(provider.awsAccessKeySecret);
-      const secretKey = secret(provider.awsSecretKeySecret);
-      const id = platformModelId("bedrock", model);
-      if (id.startsWith("anthropic.")) {
-        const common = { awsRegion: provider.region, ...fallbacks };
-        if (apiKey) {
-          return new AnthropicBedrockMantle({
-            ...common,
-            apiKey,
-          });
-        }
-
-        if (accessKey && secretKey) {
-          return new AnthropicBedrockMantle({
-            ...common,
-            awsAccessKey: accessKey,
-            awsSecretAccessKey: secretKey,
-          });
-        }
-
-        return new AnthropicBedrockMantle(common);
-      }
-
-      // bedrock-runtime, for models the Mantle endpoint doesn't serve.
-      const common = { awsRegion: provider.region, ...fallbacks };
-      if (apiKey) {
-        return new AnthropicBedrock({
-          ...common,
-          apiKey,
-        });
-      }
-
-      if (accessKey && secretKey) {
-        return new AnthropicBedrock({
-          ...common,
-          awsAccessKey: accessKey,
-          awsSecretKey: secretKey,
-        });
-      }
-
-      return new AnthropicBedrock(common);
-    }
-    case "vertex": {
-      // A service account key in a secret signs in like the Google Cloud node; without one, Google's
-      // application default credentials (gcloud auth application-default login, or the machine's account).
-      const keyText = secret(provider.keySecret);
-      const accessToken = keyText
-        ? await googleToken({
-            key: parseServiceAccountKey(keyText, provider.keySecret!),
-            want: { scope: CLOUD_PLATFORM_SCOPE },
-            signal,
-            policy: policy(),
-          })
-        : undefined;
-
-      return new AnthropicVertex({
-        projectId: provider.projectId,
-        region: provider.region,
-        ...(accessToken ? { accessToken } : {}),
-        ...fallbacks,
+    case "bedrock":
+      return bedrockClient(provider, model, fallbacks);
+    case "vertex":
+      return vertexClient({
+        provider,
+        signal,
+        policy,
+        fallbacks,
       });
-    }
     case "foundry":
       return new AnthropicFoundry({
         apiKey: secret(provider.apiKeySecret),

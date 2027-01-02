@@ -63,6 +63,85 @@ function viberMessages(
   return text ? [message, { type: "text", text }] : [message];
 }
 
+function checkLimits({
+  receivers,
+  text,
+  sender,
+  hasFile,
+}: {
+  receivers: string[];
+  text: string;
+  sender: string;
+  hasFile: boolean;
+}): void {
+  if (!receivers.length) {
+    throw new Error("Give at least one receiver id.");
+  }
+
+  if (receivers.length > VIBER_BROADCAST_LIMIT) {
+    throw new Error(
+      `Viber broadcasts reach at most ${VIBER_BROADCAST_LIMIT} people; this list has ${receivers.length}.`,
+    );
+  }
+
+  if (!text && !hasFile) {
+    throw new Error("The message is empty.");
+  }
+
+  if ([...text].length > VIBER_TEXT_LIMIT) {
+    throw new Error(`Viber messages can be at most ${VIBER_TEXT_LIMIT} characters; this one has ${[...text].length}.`);
+  }
+
+  if (!sender || [...sender].length > VIBER_SENDER_LIMIT) {
+    throw new Error(`Give the sender a name of 1 to ${VIBER_SENDER_LIMIT} characters.`);
+  }
+}
+
+/** Sends one message, and throws with Viber's reason when it refuses. */
+async function post({
+  message,
+  receivers,
+  sender,
+  token,
+  signal,
+  policy,
+}: {
+  message: Record<string, unknown>;
+  receivers: string[];
+  sender: string;
+  token: string;
+  signal: AbortSignal;
+  policy: NetworkPolicy;
+}): Promise<Partial<ViberReply>> {
+  const broadcast = receivers.length > 1;
+  const response = await guardedFetch(
+    `${API}/${broadcast ? "broadcast_message" : "send_message"}`,
+    {
+      method: "POST",
+      headers: { "x-viber-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({
+        ...(broadcast ? { broadcast_list: receivers } : { receiver: receivers[0] }),
+        ...message,
+        sender: { name: sender },
+      }),
+      signal,
+    },
+    policy,
+  );
+
+  const { text: raw, data } = await readReply<ViberReply>(response);
+  if (data.status === undefined) {
+    throw new Error(`Viber answered ${response.status}: ${raw.slice(0, 200)}`);
+  }
+
+  // Viber answers 200 even when it refuses; the status says what happened.
+  if (!response.ok || data.status !== 0) {
+    throw new Error(`Viber refused the message: ${reason(data.status, data.status_message ?? "no reason given")}`);
+  }
+
+  return data;
+}
+
 /** Sends a message to one subscriber, or broadcasts it to several (up to 300). */
 export async function runViber({
   config,
@@ -85,63 +164,26 @@ export async function runViber({
 }): Promise<TextResult> {
   const token = requireSecret(config.tokenSecret, "bot token");
   const receivers = viberReceivers(filled.receivers);
-  if (!receivers.length) {
-    throw new Error("Give at least one receiver id.");
-  }
-
-  if (receivers.length > VIBER_BROADCAST_LIMIT) {
-    throw new Error(
-      `Viber broadcasts reach at most ${VIBER_BROADCAST_LIMIT} people; this list has ${receivers.length}.`,
-    );
-  }
-
   const text = filled.text.trim();
-  if (!text && !file) {
-    throw new Error("The message is empty.");
-  }
-
-  if ([...text].length > VIBER_TEXT_LIMIT) {
-    throw new Error(`Viber messages can be at most ${VIBER_TEXT_LIMIT} characters; this one has ${[...text].length}.`);
-  }
-
   const sender = config.senderName.trim();
-  if (!sender || [...sender].length > VIBER_SENDER_LIMIT) {
-    throw new Error(`Give the sender a name of 1 to ${VIBER_SENDER_LIMIT} characters.`);
-  }
 
-  const broadcast = receivers.length > 1;
-  const post = async (message: Record<string, unknown>): Promise<Partial<ViberReply>> => {
-    const response = await guardedFetch(
-      `${API}/${broadcast ? "broadcast_message" : "send_message"}`,
-      {
-        method: "POST",
-        headers: { "x-viber-auth-token": token, "content-type": "application/json" },
-        body: JSON.stringify({
-          ...(broadcast ? { broadcast_list: receivers } : { receiver: receivers[0] }),
-          ...message,
-          sender: { name: sender },
-        }),
-        signal,
-      },
-      policy,
-    );
-
-    const { text: raw, data } = await readReply<ViberReply>(response);
-    if (data.status === undefined) {
-      throw new Error(`Viber answered ${response.status}: ${raw.slice(0, 200)}`);
-    }
-
-    // Viber answers 200 even when it refuses; the status says what happened.
-    if (!response.ok || data.status !== 0) {
-      throw new Error(`Viber refused the message: ${reason(data.status, data.status_message ?? "no reason given")}`);
-    }
-
-    return data;
-  };
+  checkLimits({
+    receivers,
+    text,
+    sender,
+    hasFile: Boolean(file),
+  });
 
   let data: Partial<ViberReply> = {};
   for (const message of viberMessages(text, filled.fileUrl, file)) {
-    data = await post(message);
+    data = await post({
+      message,
+      receivers,
+      sender,
+      token,
+      signal,
+      policy,
+    });
   }
 
   const failed = (

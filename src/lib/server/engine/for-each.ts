@@ -18,6 +18,22 @@ const IN_ORDER = new Set<NodeKind>(["agent", "git", "repository"]);
 /** Whether a node is set to run once per item of a JSON list input. */
 export const runsPerItem = ({ data }: WorkflowNode): boolean => canRunPerItem(data) && Boolean(data.config.forEach);
 
+/** The list in a node's input. */
+function listIn(input: string): unknown[] {
+  let items: unknown;
+  try {
+    items = JSON.parse(input);
+  } catch {
+    throw new Error('"Run once per item" needs a JSON list as input. Put a Split node before this one.');
+  }
+
+  if (!Array.isArray(items)) {
+    throw new Error('"Run once per item" needs a JSON list as input, not a single value.');
+  }
+
+  return items;
+}
+
 /**
  * Runs a node once per item of its JSON list input and outputs a JSON list of the results, in order.
  * With a node that goes on after a failure, an item that fails has its error in place of a result.
@@ -36,17 +52,7 @@ export async function executeForEach({
   context: RunContext;
   signal: AbortSignal;
 }): Promise<NodeResult> {
-  let items: unknown;
-  try {
-    items = JSON.parse(input);
-  } catch {
-    throw new Error('"Run once per item" needs a JSON list as input. Put a Split node before this one.');
-  }
-
-  if (!Array.isArray(items)) {
-    throw new Error('"Run once per item" needs a JSON list as input, not a single value.');
-  }
-
+  const items = listIn(input);
   const results: unknown[] = new Array(items.length);
   const metas: (Record<string, unknown> | undefined)[] = [];
   let next = 0;
@@ -104,28 +110,31 @@ export async function executeForEach({
 
   await Promise.all(Array.from({ length: Math.min(workers, items.length) }, worker));
 
-  const sum = (key: string) =>
-    metas.reduce((total, meta) => total + (typeof meta?.[key] === "number" ? (meta[key] as number) : 0), 0);
-  const called = metas.find((meta) => typeof meta?.model === "string");
-
   return {
     output: JSON.stringify(results, null, 2),
-    meta: {
-      items: items.length,
-      ...(failures ? { failedItems: failures } : {}),
-      ...(called
-        ? {
-            model: called.model,
-            ...(called.providerKind ? { provider: called.provider, providerKind: called.providerKind } : {}),
-            inputTokens: sum("inputTokens"),
-            outputTokens: sum("outputTokens"),
-            cacheReadTokens: sum("cacheReadTokens"),
-            cacheWriteTokens: sum("cacheWriteTokens"),
-            ...totalEstimate(metas),
-            ...(metas.some((meta) => meta?.mock) ? { mock: true } : {}),
-          }
-        : {}),
-    },
+    meta: { items: items.length, ...(failures ? { failedItems: failures } : {}), ...usageOf(metas) },
+  };
+}
+
+/** The model calls' tokens and costs, added up; nothing when no model was called. */
+function usageOf(metas: (Record<string, unknown> | undefined)[]): Record<string, unknown> {
+  const called = metas.find((meta) => typeof meta?.model === "string");
+  if (!called) {
+    return {};
+  }
+
+  const sum = (key: string) =>
+    metas.reduce((total, meta) => total + (typeof meta?.[key] === "number" ? (meta[key] as number) : 0), 0);
+
+  return {
+    model: called.model,
+    ...(called.providerKind ? { provider: called.provider, providerKind: called.providerKind } : {}),
+    inputTokens: sum("inputTokens"),
+    outputTokens: sum("outputTokens"),
+    cacheReadTokens: sum("cacheReadTokens"),
+    cacheWriteTokens: sum("cacheWriteTokens"),
+    ...totalEstimate(metas),
+    ...(metas.some((meta) => meta?.mock) ? { mock: true } : {}),
   };
 }
 

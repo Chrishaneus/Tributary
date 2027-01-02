@@ -151,6 +151,41 @@ const readPage = (policy: NetworkPolicy): AgentTool => ({
 });
 
 const GIT_ACTIONS = ["get-file", "list-issues", "get-issue", "get-pr"] as const;
+
+function gitReadDefinition(providers: GitReadProvider[]): AgentTool["definition"] {
+  const hasPhabricator = providers.includes("phabricator");
+
+  return {
+    name: "git_read",
+    description: hasPhabricator
+      ? "Reads from GitHub, GitLab or Phabricator: a file's contents (get-file, GitHub and GitLab only), the open issues or Phabricator tasks (list-issues), one of them with its text, comments and the revisions or pull requests that go with it (get-issue), or a pull/merge request or Phabricator revision with its diff (get-pr). Read-only."
+      : "Reads from GitHub or GitLab: a file's contents (get-file), the open issues (list-issues), one issue with its text, comments and the pull requests that mention it (get-issue), or a pull/merge request with its diff (get-pr). Read-only.",
+    eager_input_streaming: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        provider: { type: "string", enum: providers, description: "Defaults to github." },
+        action: { type: "string", enum: [...GIT_ACTIONS] },
+        repo: {
+          type: "string",
+          description: hasPhabricator
+            ? "owner/name on GitHub, group/name on GitLab. Not used for Phabricator."
+            : "owner/name on GitHub, group/name on GitLab.",
+        },
+        path: { type: "string", description: "File path, for get-file." },
+        ref: { type: "string", description: "Branch or tag, for get-file; defaults to the default branch." },
+        number: {
+          type: "string",
+          description: hasPhabricator
+            ? "Issue, pull or merge request number, or a Phabricator task (T12) or revision (D34), for get-issue and get-pr."
+            : "Issue, pull or merge request number, for get-issue and get-pr.",
+        },
+      },
+      required: ["action"],
+    },
+  };
+}
+
 /**
  * Reads GitHub and GitLab, and the Phabricator server named in the Agent's settings if there is one.
  * The model only picks the provider; the server's address and the tokens come from the settings.
@@ -160,35 +195,7 @@ function gitRead(config: AgentConfig): AgentTool {
   const providers: GitReadProvider[] = phabricatorUrl ? ["github", "gitlab", "phabricator"] : ["github", "gitlab"];
 
   return {
-    definition: {
-      name: "git_read",
-      description: phabricatorUrl
-        ? "Reads from GitHub, GitLab or Phabricator: a file's contents (get-file, GitHub and GitLab only), the open issues or Phabricator tasks (list-issues), one of them with its text, comments and the revisions or pull requests that go with it (get-issue), or a pull/merge request or Phabricator revision with its diff (get-pr). Read-only."
-        : "Reads from GitHub or GitLab: a file's contents (get-file), the open issues (list-issues), one issue with its text, comments and the pull requests that mention it (get-issue), or a pull/merge request with its diff (get-pr). Read-only.",
-      eager_input_streaming: true,
-      input_schema: {
-        type: "object",
-        properties: {
-          provider: { type: "string", enum: providers, description: "Defaults to github." },
-          action: { type: "string", enum: [...GIT_ACTIONS] },
-          repo: {
-            type: "string",
-            description: phabricatorUrl
-              ? "owner/name on GitHub, group/name on GitLab. Not used for Phabricator."
-              : "owner/name on GitHub, group/name on GitLab.",
-          },
-          path: { type: "string", description: "File path, for get-file." },
-          ref: { type: "string", description: "Branch or tag, for get-file; defaults to the default branch." },
-          number: {
-            type: "string",
-            description: phabricatorUrl
-              ? "Issue, pull or merge request number, or a Phabricator task (T12) or revision (D34), for get-issue and get-pr."
-              : "Issue, pull or merge request number, for get-issue and get-pr.",
-          },
-        },
-        required: ["action"],
-      },
-    },
+    definition: gitReadDefinition(providers),
     check: (input) => {
       const checked = checkFields(input, {
         provider: { type: "string", oneOf: providers },

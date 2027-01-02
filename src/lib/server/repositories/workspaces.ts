@@ -151,6 +151,34 @@ async function discardOldCopies(cwd: string): Promise<void> {
   }
 }
 
+/** Records a workspace and makes its worktree; when that fails, nothing of it stays. */
+async function addWorktree(
+  made: Workspace,
+  signal: AbortSignal,
+): Promise<void> {
+  await mkdir(workspacesFolder(), { recursive: true });
+  await saveRecord(made);
+  try {
+    await git({
+      args: [
+        "worktree",
+        "add",
+        "--quiet",
+        ...(made.branch ? ["--no-track", "-b", made.branch] : ["--detach"]),
+        made.folder,
+        made.baseCommit,
+      ],
+      cwd: made.repositoryFolder,
+      signal,
+    });
+  } catch (error) {
+    await discard(made);
+    throw error;
+  } finally {
+    await forgetFetched(made);
+  }
+}
+
 /**
  * Makes a worktree with a new branch for one change, and runs the repository's setup commands in it; or, without
  * a branch, a copy of the files to read.
@@ -209,27 +237,7 @@ export async function prepareWorkspace({
       createdAt: new Date().toISOString(),
     };
 
-    await mkdir(workspacesFolder(), { recursive: true });
-    await saveRecord(made);
-    try {
-      await git({
-        args: [
-          "worktree",
-          "add",
-          "--quiet",
-          ...(branch ? ["--no-track", "-b", branch] : ["--detach"]),
-          made.folder,
-          baseCommit,
-        ],
-        cwd,
-        signal,
-      });
-    } catch (error) {
-      await discard(made);
-      throw error;
-    } finally {
-      await forgetFetched(made);
-    }
+    await addWorktree(made, signal);
 
     return made;
   });

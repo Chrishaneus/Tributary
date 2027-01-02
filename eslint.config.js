@@ -42,6 +42,8 @@ export default ts.config(
       "no-nested-ternary": "error",
       // More than three: take one options object, so the arguments are named and empty ones can be left out.
       "max-params": ["error", 3],
+      // Longer: give its steps functions of their own. Blank lines and comments don't count.
+      "max-lines-per-function": ["error", { max: 80, skipBlankLines: true, skipComments: true }],
       // Names are written out, except for very common abbreviations (id, url, min, max...).
       "id-denylist": [
         "error",
@@ -94,7 +96,12 @@ export default ts.config(
   {
     // Tests' small builders and tables read better with one short line per case.
     files: ["**/__tests__/**", "tests/**"],
-    rules: { "max-params": "off" },
+    rules: { "max-params": "off", "max-lines-per-function": "off" },
+  },
+  {
+    // A template's nodes and prompts are one long list.
+    files: ["src/lib/server/presets/**", "**/__live__/**"],
+    rules: { "max-lines-per-function": "off" },
   },
   {
     files: ["**/*.svelte", "**/*.svelte.ts"],

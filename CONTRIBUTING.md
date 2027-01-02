@@ -160,6 +160,8 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
   common abbreviations (`id`, `url`, `max`) are fine, and so are `i` for an index and `x` and `y` for positions.
 - At most three parameters; beyond that, one options object, so the arguments are named: `send({ config, call, signal, policy })`.
   Tests are exempt.
+- Functions of at most 80 lines, blank lines and comments apart. Give the steps of a longer one functions of their own.
+  Templates (`src/lib/server/presets/`) and tests are exempt.
 - Regex groups with names: `const [, kind, id] = match`, not `match[1]`.
 - Exported types in the `types.ts` beside the code, or in `src/lib/common/types/` when the browser and the server
   share them. A type only one file uses stays next to its code, not exported.

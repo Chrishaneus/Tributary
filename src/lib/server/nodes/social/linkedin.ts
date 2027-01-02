@@ -143,6 +143,23 @@ async function commentAs({
   };
 }
 
+/** Who posts: the company page, or the connected member. */
+function authorOf(
+  config: LinkedInConfig,
+  account: StoredAccount,
+): string {
+  if (config.author !== "organization") {
+    return String(account.extra?.personUrn);
+  }
+
+  const organization = config.organizationId.trim().replace(/^urn:li:organization:/, "");
+  if (!/^\d+$/.test(organization)) {
+    throw new Error("Give the company page's organization id (the number in its admin address).");
+  }
+
+  return `urn:li:organization:${organization}`;
+}
+
 /** Posts or comments on LinkedIn as the connected member, or as a company page they administer. */
 export async function runLinkedIn({
   config,
@@ -171,13 +188,7 @@ export async function runLinkedIn({
     throw new Error(`The ${config.action} is empty.`);
   }
 
-  const organization = config.organizationId.trim().replace(/^urn:li:organization:/, "");
-  if (config.author === "organization" && !/^\d+$/.test(organization)) {
-    throw new Error("Give the company page's organization id (the number in its admin address).");
-  }
-
-  const author =
-    config.author === "organization" ? `urn:li:organization:${organization}` : String(account.extra?.personUrn);
+  const author = authorOf(config, account);
   if (config.action === "comment") {
     return commentAs({
       actor: author,

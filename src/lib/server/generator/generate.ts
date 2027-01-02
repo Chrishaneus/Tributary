@@ -2,6 +2,7 @@
 // replies with a workflow in the import format, or with questions. The reply is checked like an import
 // and against the workflow checks; problems go back to the model to fix, a couple of times. Nothing is
 // saved or run: the editor opens the result for the person to review.
+import type { Attempt } from "#lib/server/generator/types.ts";
 import type {
   GenerateRequest,
   GenerateEvent,
@@ -412,6 +413,46 @@ const addUsage = (
   ...totalEstimate([first, second]),
 });
 
+/** The node kinds to describe to the model: all of them, or the likely ones when the prompt has to be short. */
+const kindsFor = (request: GenerateRequest) =>
+  request.compact
+    ? likelyKinds(
+        `${request.description} ${request.answers?.map((answer) => answer.answer).join(" ") ?? ""}`,
+        request.current?.nodes.map((node) => node.data.kind),
+      )
+    : undefined;
+
+const statusOf = (
+  attempt: number,
+  problems: number,
+) =>
+  attempt === 1
+    ? "Asking the model…"
+    : `Asking the model to fix ${problems} problem${problems === 1 ? "" : "s"} (round ${attempt - 1} of ${MAX_FIXES})…`;
+
+/** A workflow the model made, without what it may not set, and with what the person should look at. */
+function generated(
+  {
+    workflow,
+    problems,
+    reply,
+  }: Attempt & { workflow: Workflow },
+  request: GenerateRequest,
+) {
+  const { schedule: _s, messages: _t, mcp: _m, webhook: _w, id: _id, ...rest } = workflow;
+  const nodes = layOut(workflow, request.current);
+  const known = new Set(secretNames());
+
+  return {
+    kind: "workflow" as const,
+    workflow: { ...rest, nodes },
+    summary: typeof reply?.summary === "string" ? reply.summary : "",
+    review: reviewNotes(workflow, reply?.review),
+    problems,
+    missingSecrets: secretsUsed(workflow).filter((name) => !known.has(name)),
+  };
+}
+
 /** Generates a workflow, or a change to one, from a description. */
 export async function generateWorkflow(
   request: GenerateRequest,
@@ -422,32 +463,18 @@ export async function generateWorkflow(
     throw new Error("Describe what the workflow should do.");
   }
 
-  const only = request.compact
-    ? likelyKinds(
-        `${request.description} ${request.answers?.map((answer) => answer.answer).join(" ") ?? ""}`,
-        request.current?.nodes.map((node) => node.data.kind),
-      )
-    : undefined;
-
-  const system = `${workflowFormat(secretNames(), { only })}\n${REPLY_FORMAT}`;
+  const system = `${workflowFormat(secretNames(), { only: kindsFor(request) })}\n${REPLY_FORMAT}`;
   const firstPrompt = buildPrompt(request);
   let prompt = firstPrompt;
   let meta: Record<string, unknown> = {};
-  let last: {
-    workflow?: Workflow;
-    problems: string[];
-    reply?: Record<string, unknown>;
-  } = { problems: [] };
+  let last: Attempt = { problems: [] };
   let attempts = 0;
 
   for (let attempt = 1; attempt <= MAX_FIXES + 1; attempt++) {
     attempts = attempt;
     onEvent({
       type: "status",
-      text:
-        attempt === 1
-          ? "Asking the model…"
-          : `Asking the model to fix ${last.problems.length} problem${last.problems.length === 1 ? "" : "s"} (round ${attempt - 1} of ${MAX_FIXES})…`,
+      text: statusOf(attempt, last.problems.length),
     });
 
     const answer = await ask({
@@ -500,17 +527,14 @@ export async function generateWorkflow(
     throw new Error(`The model didn't return a workflow this app can open: ${last.problems.join(" ")}`);
   }
 
-  const { schedule: _s, messages: _t, mcp: _m, webhook: _w, id: _id, ...workflow } = last.workflow;
-  const nodes = layOut(last.workflow, request.current);
-  const known = new Set(secretNames());
-
   return {
-    kind: "workflow",
-    workflow: { ...workflow, nodes },
-    summary: typeof last.reply?.summary === "string" ? last.reply.summary : "",
-    review: reviewNotes(last.workflow, last.reply?.review),
-    problems: last.problems,
-    missingSecrets: secretsUsed(last.workflow).filter((name) => !known.has(name)),
+    ...generated(
+      {
+        ...last,
+        workflow: last.workflow,
+      },
+      request,
+    ),
     attempts,
     meta,
   };

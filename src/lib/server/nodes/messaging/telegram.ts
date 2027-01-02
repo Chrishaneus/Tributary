@@ -35,6 +35,49 @@ function uploadMethod(file: Attachment) {
   return method && !isLargePhoto ? method : { method: "sendDocument", field: "document" };
 }
 
+/** The messages the bot has received lately. */
+async function readMessages({
+  token,
+  limit,
+  signal,
+  policy,
+}: {
+  token: string;
+  limit: number;
+  signal: AbortSignal;
+  policy: NetworkPolicy;
+}): Promise<TextResult> {
+  // Without an offset nothing is marked as read, so running this again shows the same messages.
+  const updates = (await botCall({
+    token,
+    method: "getUpdates",
+    params: { limit, allowed_updates: ["message", "channel_post"] },
+    policy,
+    signal,
+    what: "Reading messages",
+  })) as Record<string, unknown>[];
+
+  const messages = updates
+    .map((update) => (update.message ?? update.channel_post) as Record<string, unknown> | undefined)
+    .filter((message): message is Record<string, unknown> => Boolean(message))
+    .map((message) => {
+      const chat = message.chat as Record<string, unknown>;
+      const from = message.from as Record<string, unknown> | undefined;
+
+      return {
+        chatId: chat.id,
+        chat: chatName(chat),
+        chatType: chat.type,
+        from: from ? chatName(from) : undefined,
+        messageId: message.message_id,
+        text: message.text ?? message.caption ?? "",
+        date: new Date(Number(message.date) * 1000).toISOString(),
+      };
+    });
+
+  return { text: JSON.stringify(messages, null, 2), meta: { messages: messages.length } };
+}
+
 /** Sends a message as the bot, or reads the messages it has received lately. */
 export async function runTelegram({
   config,
@@ -55,35 +98,12 @@ export async function runTelegram({
 }): Promise<TextResult> {
   const token = requireSecret(config.tokenSecret, "bot token");
   if (config.action === "updates") {
-    // Without an offset nothing is marked as read, so running this again shows the same messages.
-    const updates = (await botCall({
+    return readMessages({
       token,
-      method: "getUpdates",
-      params: { limit: config.limit, allowed_updates: ["message", "channel_post"] },
-      policy,
+      limit: config.limit,
       signal,
-      what: "Reading messages",
-    })) as Record<string, unknown>[];
-
-    const messages = updates
-      .map((update) => (update.message ?? update.channel_post) as Record<string, unknown> | undefined)
-      .filter((message): message is Record<string, unknown> => Boolean(message))
-      .map((message) => {
-        const chat = message.chat as Record<string, unknown>;
-        const from = message.from as Record<string, unknown> | undefined;
-
-        return {
-          chatId: chat.id,
-          chat: chatName(chat),
-          chatType: chat.type,
-          from: from ? chatName(from) : undefined,
-          messageId: message.message_id,
-          text: message.text ?? message.caption ?? "",
-          date: new Date(Number(message.date) * 1000).toISOString(),
-        };
-      });
-
-    return { text: JSON.stringify(messages, null, 2), meta: { messages: messages.length } };
+      policy,
+    });
   }
 
   const chatId = filled.chatId.trim();
