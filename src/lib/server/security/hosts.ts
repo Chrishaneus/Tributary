@@ -32,3 +32,18 @@ export function isOwnHost(
 
   return origin !== undefined && URL.canParse(origin) && new URL(origin).hostname === name;
 }
+
+/** A Host header that names this machine: localhost, 127.x.x.x or [::1], with or without a port. */
+const LOOPBACK_HOST = /^(localhost|127(?:\.\d{1,3}){3}|\[::1\])(:\d+)?$/i;
+/** The address of a program on this machine. IPv4 ones can be written as IPv6. */
+const LOOPBACK_ADDRESS = /^((::ffff:)?127(?:\.\d{1,3}){3}|::1)$/i;
+
+/**
+ * Whether a request was made on this machine, for changes that run programs or send secrets. Both are needed: a page
+ * that points its own hostname here (DNS rebinding) connects from this machine, but the Host header gives it away; and a
+ * program on another machine can send any Host header, but not from this machine's address.
+ */
+export const isFromThisMachine = (
+  hostHeader: string | null,
+  clientAddress: string,
+): boolean => LOOPBACK_HOST.test(hostHeader ?? "") && LOOPBACK_ADDRESS.test(clientAddress);

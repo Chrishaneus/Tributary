@@ -1,3 +1,4 @@
+import { clientAddressOf } from "#lib/server/http/may-change-settings.ts";
 import {
   countWrongPassword,
   createSession,
@@ -19,15 +20,6 @@ export const load: PageServerLoad = ({ url }) => {
   return { next: safeNext(url.searchParams.get("next")) };
 };
 
-/** Who is signing in. Unknown when ADDRESS_HEADER names a header the proxy doesn't send; those count together. */
-function addressOf(getClientAddress: () => string): string {
-  try {
-    return getClientAddress();
-  } catch {
-    return "unknown";
-  }
-}
-
 export const actions: Actions = {
   default: async ({
     request,
@@ -42,7 +34,7 @@ export const actions: Actions = {
     const form = await request.formData();
     const attempt = String(form.get("password") ?? "");
     // Checked after reading the form, right before the password, so attempts sent together all count.
-    const address = addressOf(getClientAddress);
+    const address = clientAddressOf({ getClientAddress });
     if (mustWait(address)) {
       return fail(429, { mustWait: true });
     }

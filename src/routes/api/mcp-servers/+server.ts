@@ -1,15 +1,11 @@
 import { safeMessage } from "#lib/server/http/error-response.ts";
+import { mayChangeSettings } from "#lib/server/http/may-change-settings.ts";
 import { readJson } from "#lib/server/http/request-body.ts";
-import {
-  mayChangeServers,
-  readServerSettings,
-  saveServer,
-} from "#lib/server/mcp/config-file.ts";
+import { readServerSettings, saveServer } from "#lib/server/mcp/config-file.ts";
 import { configPath } from "#lib/server/mcp/config.ts";
 import { isSignedIn } from "#lib/server/mcp/oauth.ts";
 import { failed, refused } from "#lib/server/mcp/settings-responses.ts";
 import { mcpToken } from "#lib/server/security";
-import { APP_PASSWORD } from "$app/env/private";
 import type { RequestHandler } from "./$types";
 import { json } from "@sveltejs/kit";
 
@@ -18,10 +14,10 @@ import { json } from "@sveltejs/kit";
  * file is, whether this request may change it, and whether this app serves /mcp. A broken file is
  * reported, not thrown.
  */
-export const GET: RequestHandler = async ({ request }) => {
+export const GET: RequestHandler = async (event) => {
   const about = {
     file: configPath(),
-    canEdit: mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD)),
+    canEdit: mayChangeSettings(event),
     serving: Boolean(mcpToken()),
   };
   try {
@@ -44,12 +40,12 @@ export const GET: RequestHandler = async ({ request }) => {
 };
 
 /** Adds a server. */
-export const POST: RequestHandler = async ({ request }) => {
-  if (!mayChangeServers(request.headers.get("host"), Boolean(APP_PASSWORD))) {
+export const POST: RequestHandler = async (event) => {
+  if (!mayChangeSettings(event)) {
     return refused();
   }
 
-  const body = await readJson<unknown>(request);
+  const body = await readJson<unknown>(event.request);
   try {
     return json(await saveServer(body), { status: 201 });
   } catch (error) {

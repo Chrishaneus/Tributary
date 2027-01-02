@@ -320,7 +320,7 @@ shared. Enter a value where it's used (a node's settings, a provider, a connecte
   does encrypt them, with the system's keychain (on Linux, when there's a keyring such as GNOME Keyring or KWallet).
 - Secrets in the environment or `.env` work too, with `SECRET_` in front: `SECRET_GITHUB_TOKEN` is the secret
   `GITHUB_TOKEN`. Where both have a value, the environment's is used, and the settings say so.
-- They can only be changed at a localhost address, or with `APP_PASSWORD` set.
+- They can only be changed on the machine the app runs on, at a localhost address, or with `APP_PASSWORD` set.
 
 ## Desktop app
 
@@ -359,7 +359,8 @@ doesn't do that itself. The image has a health check, so `docker ps` shows wheth
 The image leaves out Claude Code, so a container signs in with `ANTHROPIC_API_KEY` (or
 `ANTHROPIC_AUTH_TOKEN`), never a Claude Code login. Workflows and run history live in the `/app/data` volume. Inside the container the server listens on all
 interfaces, so the image turns on `HTTP_BLOCK_PRIVATE` by default; set `APP_PASSWORD` before exposing the
-port anywhere others can reach.
+port anywhere others can reach. Without a password a container's settings can't be changed, since it can't tell your
+browser from others.
 
 ## Keyboard shortcuts
 
@@ -458,7 +459,7 @@ add others with **Add a provider** and check them with **Test**:
 | Google Gemini               | API key (Google AI Studio), default model                                                 | Text, JSON output, the Agent's tools, effort and thinking summaries                                                                  |
 
 Keys are [secrets](#secrets): a provider only names the one that holds its key, and has a field for the value. Providers are kept in `data/providers.json` (`PROVIDERS_CONFIG`), never in a
-workflow, and can only be changed at a localhost address or with `APP_PASSWORD` set, since a provider
+workflow, and can only be changed on the machine the app runs on or with `APP_PASSWORD` set, since a provider
 decides where prompts and its key are sent. A server you set up there on this machine or network, such as
 Ollama, is allowed even with `HTTP_BLOCK_PRIVATE`.
 
@@ -950,9 +951,9 @@ Email and Database nodes connect to are checked the same way. Keep API keys in `
 `data/mcp.json`, `data/mcp-oauth.json` and `data/repositories.json`.
 
 MCP servers in `mcp.json` with a `command` run as programs on the server's machine, with the server's
-permissions, so only add ones you trust. Without `APP_PASSWORD`, the settings page only changes servers
-when the app is opened at `localhost` or `127.0.0.1`, so a page that points its own hostname at this
-machine (DNS rebinding) can't add one; testing settings before saving them runs their command, so it
+permissions, so only add ones you trust. Without `APP_PASSWORD`, the settings only change for a browser on the same
+machine that opens the app at `localhost` or `127.0.0.1`, so neither others on the network nor a page that points its own
+hostname at this machine (DNS rebinding) can add one; testing settings before saving them runs their command, so it
 follows the same rule. Commands can only come from that file, never from a workflow, so importing a
 workflow can't start a program. Remote MCP servers, and their OAuth sign-ins, follow the same network
 rules as HTTP nodes. The sign-in callback works without the app's password (the desktop app opens sign-in

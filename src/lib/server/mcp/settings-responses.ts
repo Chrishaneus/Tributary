@@ -3,12 +3,12 @@ import { errorJson } from "#lib/server/http/error-response.ts";
 import { McpConfigError } from "#lib/server/mcp/config.ts";
 import { json } from "@sveltejs/kit";
 
-/** The answer when this request may not change the servers file (see mayChangeServers). */
+/** The answer when this request may not change the servers file (see mayChangeSettings). */
 export function refused() {
   return json(
     {
       message:
-        "MCP servers can only be changed at a localhost or 127.0.0.1 address, or with APP_PASSWORD set: a server with a command runs a program on this machine.",
+        "MCP servers can only be changed on the machine the app runs on, at a localhost address, or with APP_PASSWORD set: a server with a command runs a program on this machine.",
     },
     { status: 403 },
   );

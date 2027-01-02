@@ -575,6 +575,7 @@ describe("secrets never come back from routes that report errors", () => {
       const { readProviders } = await import("#lib/server/providers/store.ts");
       const provider = (await readProviders()).providers.find((provider) => provider.id === id);
       const response = await call<Response>(testProvider.POST, {
+        getClientAddress: () => "127.0.0.1",
         request: new Request("http://localhost:3000/api/providers/test", {
           method: "POST",
           headers: { "content-type": "application/json", host: "localhost:3000" },

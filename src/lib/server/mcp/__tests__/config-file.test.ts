@@ -1,7 +1,6 @@
 import { HIDDEN_VALUE } from "#lib/common/constants";
 import {
   draftServer,
-  mayChangeServers,
   readServerSettings,
   removeServer,
   saveServer,
@@ -309,17 +308,5 @@ describe("MCP servers settings", () => {
 
     await Promise.all([saveServer(server("a")), saveServer(server("b")), removeServer("old")]);
     expect(Object.keys((await fileContents()).mcpServers)).toEqual(["a", "b"]);
-  });
-
-  it("only lets loopback addresses change servers without a password", () => {
-    for (const host of ["localhost", "localhost:3000", "127.0.0.1:5173", "[::1]:3000"]) {
-      expect(mayChangeServers(host, false)).toBe(true);
-    }
-
-    for (const host of [null, "evil.example", "localhost.evil.example", "192.168.1.5:3000", "127.0.0.1.nip.io"]) {
-      expect(mayChangeServers(host, false)).toBe(false);
-    }
-
-    expect(mayChangeServers("evil.example", true)).toBe(true);
   });
 });

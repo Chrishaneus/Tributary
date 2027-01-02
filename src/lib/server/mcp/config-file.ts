@@ -390,22 +390,3 @@ export async function removeServer(name: string): Promise<void> {
     });
   });
 }
-
-/** A Host header that names this machine: localhost, 127.x.x.x or [::1], with or without a port. */
-const LOOPBACK_HOST = /^(localhost|127(?:\.\d{1,3}){3}|\[::1\])(:\d+)?$/i;
-
-/**
- * Whether this request may change the servers file. A server with a command runs a program, so without
- * a password only requests addressed to this machine by a loopback name may: a page that rebinds its own
- * hostname to 127.0.0.1 (DNS rebinding) passes the same-origin check, but its Host header gives it away.
- */
-export function mayChangeServers(
-  host: string | null,
-  passwordSet: boolean,
-): boolean {
-  if (passwordSet) {
-    return true;
-  }
-
-  return LOOPBACK_HOST.test(host ?? "");
-}

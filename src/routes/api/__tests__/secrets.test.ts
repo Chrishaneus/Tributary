@@ -39,9 +39,11 @@ const call = async (
   {
     value,
     host = "localhost:3000",
+    address = "127.0.0.1",
   }: {
     value?: string;
     host?: string;
+    address?: string;
   } = {},
 ) => {
   const request = new Request(`http://${host}/api/secrets/${variable}`, {
@@ -51,6 +53,7 @@ const call = async (
   });
   const response = await (handler as (event: unknown) => Promise<Response>)({
     request,
+    getClientAddress: () => address,
     params: { variable },
   });
   const text = await response.text();
@@ -141,6 +144,14 @@ describe("/api/secrets", () => {
     expect((await call(DELETE, TOKEN, { host })).status).toBe(403);
     expect((await call(GET, "", { host })).body.canEdit).toBe(false);
   });
+
+  it("refuses changes from another machine that says it asks for localhost", async () => {
+    const address = "192.168.1.20";
+
+    expect((await call(DELETE, TOKEN, { address })).status).toBe(403);
+    expect((await call(GET, "", { address })).body.canEdit).toBe(false);
+    expect((await call(GET)).body.canEdit).toBe(true);
+  });
 });
 
 describe("with a keychain", () => {
@@ -203,6 +214,7 @@ describe("the token for MCP clients", () => {
       return (
         await (POST as (event: unknown) => Promise<Response>)({
           request,
+          getClientAddress: () => "127.0.0.1",
           url,
         })
       ).status;

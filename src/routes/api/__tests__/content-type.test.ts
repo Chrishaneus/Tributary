@@ -30,6 +30,7 @@ it.each(Object.keys(routes))("%s only takes JSON that says it's JSON", async (na
   await expect(
     handler({
       request,
+      getClientAddress: () => "127.0.0.1",
       params: { variable: "CONTENT_TYPE_TEST", name: "content-type-test" },
     }),
   ).rejects.toMatchObject({ status: 415 });

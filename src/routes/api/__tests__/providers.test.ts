@@ -34,7 +34,11 @@ const request = (
 const call = (
   handler: unknown,
   request: Request,
-) => (handler as (event: unknown) => Promise<Response>)({ request });
+) =>
+  (handler as (event: unknown) => Promise<Response>)({
+    request,
+    getClientAddress: () => "127.0.0.1",
+  });
 const ollama = {
   id: "ollama",
   kind: "openai",

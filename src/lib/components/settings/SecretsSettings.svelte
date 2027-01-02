@@ -113,7 +113,9 @@
   {/if}
   {#if secrets.loaded && !secrets.canEdit}
     <p class="hint settings-note">
-      To change secrets, open the app at a localhost or 127.0.0.1 address, or set <code>APP_PASSWORD</code>.
+      To change secrets, open the app on the machine it runs on, at a localhost address, or set <code>
+        APP_PASSWORD
+      </code>.
     </p>
   {/if}
 

@@ -24,7 +24,10 @@ const call = async (
     headers: { host, "content-type": "application/json" },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
-  const response = await (handler as (event: unknown) => Promise<Response>)({ request });
+  const response = await (handler as (event: unknown) => Promise<Response>)({
+    request,
+    getClientAddress: () => "127.0.0.1",
+  });
 
   return { status: response.status, body: await response.json() };
 };
