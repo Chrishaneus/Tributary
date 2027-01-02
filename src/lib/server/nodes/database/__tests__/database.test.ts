@@ -25,6 +25,7 @@ let rows: Record<string, unknown>[] = [];
 vi.mock("pg", () => ({
   default: {
     Client: class {
+      on() {}
       async connect() {}
       async query(
         query:

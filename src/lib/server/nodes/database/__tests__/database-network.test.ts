@@ -11,6 +11,9 @@ import {
   it,
 } from "vitest";
 
+/** What Postgres answers to a sign-in without a password: signed in, and ready for a query. */
+const READY = Buffer.from([..."R\0\0\0\x08\0\0\0\0Z\0\0\0\x05I"].map((character) => character.charCodeAt(0)));
+
 /** Counts connections and closes them. */
 let connections = 0;
 const server = createServer((socket) => {
@@ -85,4 +88,28 @@ describe("Database node's connection to Postgres", () => {
       /private or local/,
     );
   });
+});
+
+it("fails only its own step when the connection drops during a query", async () => {
+  // Signs the client in, then hangs up at its first query.
+  const dropping = createServer((socket) => {
+    socket.on("error", () => {});
+    socket.once("data", () => {
+      socket.write(READY);
+      socket.once("data", () => socket.destroy());
+    });
+  });
+
+  await new Promise<void>((resolve) => dropping.listen(0, "127.0.0.1", resolve));
+
+  try {
+    const { port: droppingPort } = dropping.address() as AddressInfo;
+
+    // An "error" event without a listener would fail the test run as an uncaught exception.
+    await expect(query(`postgres://user:password@127.0.0.1:${droppingPort}/shop`)).rejects.toThrow(
+      /The database answered: Connection terminated/,
+    );
+  } finally {
+    dropping.close();
+  }
 });

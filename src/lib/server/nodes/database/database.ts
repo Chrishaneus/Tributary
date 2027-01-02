@@ -48,6 +48,10 @@ async function queryPostgres({
     // The same rules as HTTP nodes decide which servers may be reached.
     stream: () => new GuardedSocket(policy),
   });
+
+  // A connection that drops also fails the query, which says why. Without a listener, this event ends the whole app.
+  client.on("error", () => {});
+
   const stop = () => client.end().catch(() => {});
 
   signal.addEventListener("abort", stop, { once: true });
