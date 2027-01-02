@@ -3,7 +3,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCode } from "#lib/server/nodes/logic/code.ts";
 import { ticketToPrs } from "#lib/server/presets/ticket-to-prs.ts";
-import { CHECK_PLAN, WRITE_UP } from "#lib/server/presets/ticket-to-prs-code.ts";
+import { WRITE_UP } from "#lib/server/presets/repository-changes-code.ts";
+import { CHECK_PLAN } from "#lib/server/presets/ticket-to-prs-code.ts";
 import { writeRepositories } from "#lib/server/repositories/store.ts";
 import { runPreset, startGithub } from "#lib/testing/preset-runs.ts";
 import { gitIn, newGithubRepository, repositorySettings } from "#lib/testing/repositories.ts";
