@@ -13,10 +13,14 @@ let app: ElectronApplication;
 let page: Page;
 let userData: string;
 
-/** Starts the app (hidden) with the test's user-data folder and waits for the editor. */
-async function launch() {
+/**
+ * Starts the app (hidden) with the test's user-data folder and waits for the editor. Not from the project's folder,
+ * whose data is the developer's own.
+ */
+async function launch(cwd = userData) {
   app = await electron.launch({
-    args: ["."],
+    args: [process.cwd()],
+    cwd,
     env: { ...process.env, MOCK_CLAUDE: "1", AWA_HIDDEN: "1", AWA_USER_DATA: userData, ANTHROPIC_API_KEY: "" },
   });
   page = await app.firstWindow();
@@ -73,6 +77,35 @@ test("saves workflows in the user-data folder", async () => {
   await page.locator(".wf-name").fill("Desktop saved");
   await page.keyboard.press("Control+s");
   await expect.poll(async () => readdir(path.join(userData, "data", "workflows")).catch(() => [])).toHaveLength(1);
+});
+
+test("keeps connected accounts in the user-data folder, with those from where it used to keep them", async () => {
+  const startedFrom = path.join(userData, "started-from");
+  const old = path.join(startedFrom, "data", "accounts.json");
+  const accounts = JSON.stringify({
+    "reddit:1": {
+      provider: "reddit",
+      id: "1",
+      name: "Connected before",
+      tokens: { accessToken: "token" },
+      connectedAt: "2026-01-01T00:00:00.000Z",
+    },
+  });
+
+  await closeWindow();
+  await mkdir(path.dirname(old), { recursive: true });
+  await writeFile(old, accounts);
+  await launch(startedFrom);
+
+  const listed = () => page.evaluate(async () => (await fetch("/api/accounts")).text());
+
+  expect(await listed()).toContain("Connected before");
+  expect(await readFile(old, "utf8")).toBe(accounts);
+
+  // From then on it doesn't matter where the app is started from.
+  await closeWindow();
+  await launch();
+  expect(await listed()).toContain("Connected before");
 });
 
 test("reads an SQLite file", async () => {
@@ -192,7 +225,8 @@ test("serves its workflows to an MCP client over stdio with --mcp-stdio, next to
   await client.connect(
     new StdioClientTransport({
       command: electronPath,
-      args: [".", "--mcp-stdio"],
+      args: [process.cwd(), "--mcp-stdio"],
+      cwd: userData,
       env: {
         ...(process.env as Record<string, string>),
         MOCK_CLAUDE: "1",

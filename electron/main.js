@@ -9,7 +9,7 @@
 // Workflows, run history and files live in the app's user-data folder, and settings such as
 // ANTHROPIC_API_KEY come from the environment or from a .env file in that folder.
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, constants, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -82,6 +82,25 @@ function listen(
   });
 }
 
+/**
+ * Connected accounts used to be kept below the folder the app was started from. Copies them from there the first
+ * time. The old file stays: started from a copy of the project, it's the web app's too.
+ * @param {string} file Where they're kept now.
+ */
+function bringAccounts(file) {
+  const old = path.resolve("data", "accounts.json");
+  if (existsSync(file) || !existsSync(old)) {
+    return;
+  }
+
+  try {
+    copyFileSync(old, file, constants.COPYFILE_EXCL);
+    chmodSync(file, 0o600);
+  } catch (error) {
+    console.error(`Couldn't copy the connected accounts from ${old}:`, error);
+  }
+}
+
 /** Reads the settings file and points the server at the user-data folder. */
 function useAppData() {
   if (existsSync(envFile)) {
@@ -89,6 +108,11 @@ function useAppData() {
   } // values from the real environment win
 
   mkdirSync(dataFolder, { recursive: true });
+  if (!process.env.ACCOUNTS_FILE) {
+    process.env.ACCOUNTS_FILE = path.join(dataFolder, "accounts.json");
+    bringAccounts(process.env.ACCOUNTS_FILE);
+  }
+
   Object.assign(process.env, {
     WORKFLOWS_DIR: path.join(dataFolder, "workflows"),
     RUNS_DIR: path.join(dataFolder, "runs"),
