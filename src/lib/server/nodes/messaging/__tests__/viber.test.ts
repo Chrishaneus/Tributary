@@ -1,8 +1,19 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { ViberConfig } from "#lib/common/types";
 import { runViber } from "#lib/server/nodes/messaging/viber.ts";
-import { fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";
+import {
+  fakeNetwork,
+  open,
+  reply,
+  signal,
+} from "#lib/testing/social.ts";
 
 const net = fakeNetwork();
 

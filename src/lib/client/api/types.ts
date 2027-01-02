@@ -1,4 +1,8 @@
-import type { AppSettings, GenerateEvent, SecretSummary } from "#lib/common/types";
+import type {
+  AppSettings,
+  GenerateEvent,
+  SecretSummary,
+} from "#lib/common/types";
 
 /** An MCP server from the MCP servers file. */
 export interface McpServerInfo {

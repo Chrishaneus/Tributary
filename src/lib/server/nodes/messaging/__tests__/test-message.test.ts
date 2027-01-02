@@ -1,8 +1,19 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { NODE_DEFAULTS, TEST_MESSAGE_KINDS } from "#lib/common/constants";
 import type { NodeConfigMap, TestMessageKind } from "#lib/common/types";
 import { sendTestMessage } from "#lib/server/nodes/messaging/test-message.ts";
-import { connectAccount, fakeNetwork, reply, signal } from "#lib/testing/social.ts";
+import {
+  connectAccount,
+  fakeNetwork,
+  reply,
+  signal,
+} from "#lib/testing/social.ts";
 
 const TEXT = expect.stringMatching(/^Test message from Tributary/);
 const net = fakeNetwork();

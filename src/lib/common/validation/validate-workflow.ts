@@ -1,5 +1,14 @@
-import type { Issue, ModelCheckOptions, Workflow } from "#lib/common/types";
-import { connectionsOf, topologicalOrder, WorkflowLoopError, checkNodeWiring } from "#lib/common/nodes";
+import type {
+  Issue,
+  ModelCheckOptions,
+  Workflow,
+} from "#lib/common/types";
+import {
+  connectionsOf,
+  topologicalOrder,
+  WorkflowLoopError,
+  checkNodeWiring,
+} from "#lib/common/nodes";
 import { checkNodeSettings } from "#lib/common/nodes/specs";
 import { checkModels } from "#lib/common/validation/model-checks.ts";
 

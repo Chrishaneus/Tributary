@@ -1,6 +1,17 @@
-import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import {
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { runFile } from "#lib/server/nodes/files/files.ts";
 import type { FileConfig } from "#lib/common/types";
 import { testFolder } from "#lib/testing/test-folder.ts";

@@ -1,10 +1,22 @@
 <script lang="ts">
   import { canRunPerItem } from "#lib/common/nodes/specs";
   import NodeIcon from "#lib/components/nodes/NodeIcon.svelte";
-  import { Handle, Position, useSvelteFlow, type NodeProps } from "@xyflow/svelte";
+  import {
+    Handle,
+    Position,
+    useSvelteFlow,
+    type NodeProps,
+  } from "@xyflow/svelte";
   import { branchesOf, hasErrorBranch } from "#lib/common/nodes";
   import { ERROR_BRANCH, NODE_META } from "#lib/common/constants";
-  import { nodeIssues, notesFor, renaming, runState, effectiveModel, providerOf } from "#lib/client/state";
+  import {
+    nodeIssues,
+    notesFor,
+    renaming,
+    runState,
+    effectiveModel,
+    providerOf,
+  } from "#lib/client/state";
   import { actionLabel, type FlowNode } from "#lib/client/nodes";
 
   let { id, data, selected }: NodeProps<FlowNode> = $props();

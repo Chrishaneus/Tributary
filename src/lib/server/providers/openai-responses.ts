@@ -2,8 +2,18 @@
 // does it stream summaries of a model's reasoning. Nothing is stored at OpenAI; a conversation goes back whole
 // each turn. Fields checked against OpenAI's SDK and API reference in January 2027.
 import { guardedFetch } from "#lib/server/security";
-import { failure, PROVIDER_POLICY, readEvents } from "#lib/server/providers/chat.ts";
-import { base, headers, name, parseArguments, strictable } from "#lib/server/providers/openai.ts";
+import {
+  failure,
+  PROVIDER_POLICY,
+  readEvents,
+} from "#lib/server/providers/chat.ts";
+import {
+  base,
+  headers,
+  name,
+  parseArguments,
+  strictable,
+} from "#lib/server/providers/openai.ts";
 import { noUsage } from "#lib/server/claude/usage.ts";
 import type {
   ChatReply,

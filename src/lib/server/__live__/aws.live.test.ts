@@ -4,7 +4,12 @@
 //   npm run test:live
 // moto accepts any keys and doesn't check signatures; the unit tests check the signing.
 import { AwsClient } from "aws4fetch";
-import { beforeAll, describe, expect, it } from "vitest";
+import {
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { AwsConfig } from "#lib/common/types";
 import { runAws } from "#lib/server/nodes/cloud/aws.ts";

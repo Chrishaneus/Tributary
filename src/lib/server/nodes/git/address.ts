@@ -1,7 +1,13 @@
 // Finds the server, repository and number that an address is about, for Git nodes that go by the address.
 import type { GitProviderName } from "#lib/common/types";
 import { gitServers } from "#lib/server/nodes/git/servers.ts";
-import type { GitPlace, GitRequest, GitTarget, GitServer, ResolvedGitRequest } from "#lib/server/nodes/git/types.ts";
+import type {
+  GitPlace,
+  GitRequest,
+  GitTarget,
+  GitServer,
+  ResolvedGitRequest,
+} from "#lib/server/nodes/git/types.ts";
 
 const SEGMENT = /^(?!\.{1,2}$)[\w.~+-]+$/;
 

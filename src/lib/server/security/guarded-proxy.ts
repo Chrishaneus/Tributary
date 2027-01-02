@@ -1,9 +1,18 @@
 // A proxy for the Browser node's Chromium. Everything the browser loads goes through it, including what
 // Playwright's request hooks don't see (redirects and WebSockets), so all of it follows the network rules.
-import { createServer, request as httpRequest, type IncomingMessage, type ServerResponse } from "node:http";
+import {
+  createServer,
+  request as httpRequest,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import { connect, type AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
-import { BlockedUrlError, checkUrl, guardedLookup } from "#lib/server/security/network-guard.ts";
+import {
+  BlockedUrlError,
+  checkUrl,
+  guardedLookup,
+} from "#lib/server/security/network-guard.ts";
 import type { GuardedProxy, NetworkPolicy } from "#lib/server/security/types.ts";
 
 /** What may be connected to, and the status to answer when it fails. */

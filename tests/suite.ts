@@ -3,7 +3,11 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { devices, type PlaywrightTestConfig, type Project } from "@playwright/test";
+import {
+  devices,
+  type PlaywrightTestConfig,
+  type Project,
+} from "@playwright/test";
 import { PORTS } from "./ports.js";
 
 type Server = Extract<NonNullable<PlaywrightTestConfig["webServer"]>, { url?: string }>;

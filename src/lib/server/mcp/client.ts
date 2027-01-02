@@ -12,7 +12,11 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { loadServers } from "#lib/server/mcp/config.ts";
-import { guardedFetch, type NetworkPolicy, fillSecrets } from "#lib/server/security";
+import {
+  guardedFetch,
+  type NetworkPolicy,
+  fillSecrets,
+} from "#lib/server/security";
 import { signInFor } from "#lib/server/mcp/oauth.ts";
 
 const CONNECT_TIMEOUT_MS = 30_000;

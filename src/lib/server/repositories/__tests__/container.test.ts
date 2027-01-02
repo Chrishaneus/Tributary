@@ -1,13 +1,26 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { repositoryProblems } from "#lib/common/repositories/checks.ts";
 import { containerArguments } from "#lib/server/repositories/container.ts";
 import { dockerEnvironment } from "#lib/server/repositories/environment.ts";
 import { writeRepositories } from "#lib/server/repositories/store.ts";
-import { commitWorkspace, diffOf, wasChanged } from "#lib/server/repositories/workspace-changes.ts";
+import {
+  commitWorkspace,
+  diffOf,
+  wasChanged,
+} from "#lib/server/repositories/workspace-changes.ts";
 import { prepareWorkspace } from "#lib/server/repositories/workspaces.ts";
-import { gitIn, newRepository, repositorySettings } from "#lib/testing/repositories.ts";
+import {
+  gitIn,
+  newRepository,
+  repositorySettings,
+} from "#lib/testing/repositories.ts";
 
 const signal = new AbortController().signal;
 

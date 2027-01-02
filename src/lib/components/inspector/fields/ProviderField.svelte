@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { loadProviders, providerOf, providers } from "#lib/client/state";
+  import {
+    loadProviders,
+    providerOf,
+    providers,
+  } from "#lib/client/state";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
 

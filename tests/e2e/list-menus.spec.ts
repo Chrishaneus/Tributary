@@ -1,4 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Page,
+} from "@playwright/test";
 import { openPreset, showTab } from "./sidebar";
 
 // Right-click menus outside the canvas: on a saved workflow in the sidebar, and on a run in History.

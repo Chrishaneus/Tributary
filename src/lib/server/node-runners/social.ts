@@ -12,7 +12,14 @@ import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
 import { isAddress } from "#lib/common/validation/setting-checks.ts";
 import { optionalAttachment } from "#lib/server/nodes/files/attachment.ts";
 import { networkPolicy } from "#lib/server/security";
-import { runFacebook, runInstagram, runLinkedIn, runReddit, runTikTok, runX } from "#lib/server/nodes/social";
+import {
+  runFacebook,
+  runInstagram,
+  runLinkedIn,
+  runReddit,
+  runTikTok,
+  runX,
+} from "#lib/server/nodes/social";
 
 /** A video from the files folder, to upload. One with an address is left to the network to fetch. */
 const localVideo = async (

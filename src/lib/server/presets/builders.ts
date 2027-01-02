@@ -1,6 +1,12 @@
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import { withFailureChoice } from "#lib/common/nodes";
-import type { NodeConfigMap, NodeKind, WorkflowNodeData, WorkflowEdge, WorkflowNode } from "#lib/common/types";
+import type {
+  NodeConfigMap,
+  NodeKind,
+  WorkflowNodeData,
+  WorkflowEdge,
+  WorkflowNode,
+} from "#lib/common/types";
 
 /** Builds a preset node with the kind's default settings plus `config`. */
 export function node<K extends NodeKind>({

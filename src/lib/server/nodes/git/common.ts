@@ -1,4 +1,10 @@
-import type { Call, CiRun, GitRequest, LinkedRequest, Send } from "#lib/server/nodes/git/types.ts";
+import type {
+  Call,
+  CiRun,
+  GitRequest,
+  LinkedRequest,
+  Send,
+} from "#lib/server/nodes/git/types.ts";
 
 /** The actions that change something, and so need a token. */
 export const WRITES = new Set<GitRequest["action"]>([

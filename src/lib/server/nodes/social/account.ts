@@ -1,5 +1,9 @@
 import type { AccountProvider } from "#lib/common/types";
-import { PROVIDERS, accessToken, type StoredAccount } from "#lib/server/accounts";
+import {
+  PROVIDERS,
+  accessToken,
+  type StoredAccount,
+} from "#lib/server/accounts";
 import type { NetworkPolicy } from "#lib/server/security";
 
 const STARTS_WITH_VOWEL_SOUND = /^(X\b|[AEIOU])/;

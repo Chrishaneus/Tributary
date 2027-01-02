@@ -4,7 +4,12 @@
 // to run it. This is
 // MCP's streamable HTTP transport without sessions or server-sent events: every request gets one JSON
 // answer, which the protocol allows.
-import type { McpServerDependencies, JsonRpcId, JsonObject, JsonRpcRequest } from "#lib/server/mcp/types.ts";
+import type {
+  McpServerDependencies,
+  JsonRpcId,
+  JsonObject,
+  JsonRpcRequest,
+} from "#lib/server/mcp/types.ts";
 import { mcpToolName } from "#lib/common/mcp.ts";
 import type { RunRecord, Workflow } from "#lib/common/types";
 import type { RunSummary } from "#lib/server/engine/types.ts";

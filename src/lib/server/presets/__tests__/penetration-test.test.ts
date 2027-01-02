@@ -1,4 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { AgentConfig } from "#lib/common/types";
 import { penetrationTest } from "#lib/server/presets/penetration-test.ts";
 import { runPreset } from "#lib/testing/preset-runs.ts";

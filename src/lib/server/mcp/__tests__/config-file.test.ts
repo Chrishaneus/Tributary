@@ -1,6 +1,15 @@
-import { readFile, stat, writeFile } from "node:fs/promises";
+import {
+  readFile,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { HIDDEN_VALUE } from "#lib/common/constants";
 import {
   draftServer,

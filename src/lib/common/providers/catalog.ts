@@ -1,6 +1,10 @@
 import { BUILTIN_PROVIDERS, PROVIDER_KINDS } from "#lib/common/constants";
 import { isOpenAIItself } from "#lib/common/providers/chat-models.ts";
-import type { ProviderConfig, ProviderFeatures, ProviderKind } from "#lib/common/providers/types.ts";
+import type {
+  ProviderConfig,
+  ProviderFeatures,
+  ProviderKind,
+} from "#lib/common/providers/types.ts";
 
 /** Whether an id is one of the providers that are always there. */
 export const isBuiltinProvider = (id: string) => (BUILTIN_PROVIDERS as readonly string[]).includes(id);

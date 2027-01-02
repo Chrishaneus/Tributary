@@ -3,7 +3,11 @@
   import { searchSection } from "#lib/client/settings-search.ts";
   import { onDestroy } from "svelte";
   import { api } from "#lib/client/api/endpoints.ts";
-  import { accounts, loadAccounts, settingsSearch } from "#lib/client/state";
+  import {
+    accounts,
+    loadAccounts,
+    settingsSearch,
+  } from "#lib/client/state";
   import SecretValue from "#lib/components/controls/SecretValue.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import type { AccountProvider } from "#lib/common/types";

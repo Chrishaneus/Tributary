@@ -1,6 +1,11 @@
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import {
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { readSqlite } from "#lib/server/nodes/database/sqlite.ts";
 import { newFolder } from "#lib/testing/test-folder.ts";
 

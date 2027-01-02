@@ -1,7 +1,11 @@
 // Test helpers for the editor: nodes on the canvas, and workflows to open.
 import { type FlowNode, makeNode } from "#lib/client/nodes";
 import { starterWorkflow } from "#lib/client/editor/workflow-factory.ts";
-import type { NodeConfigMap, NodeKind, Workflow } from "#lib/common/types";
+import type {
+  NodeConfigMap,
+  NodeKind,
+  Workflow,
+} from "#lib/common/types";
 
 /** A node on the canvas with the default settings of its kind and these changes. */
 export function flowNode<K extends NodeKind>(

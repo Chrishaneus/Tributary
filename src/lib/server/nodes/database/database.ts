@@ -4,7 +4,12 @@ import type { DatabaseConfig } from "#lib/common/types";
 import { MAX_DB_ROWS } from "#lib/common/constants";
 import { resolveInside } from "#lib/server/nodes/files/files.ts";
 import { readSqlite } from "#lib/server/nodes/database/sqlite.ts";
-import { BlockedUrlError, GuardedSocket, type NetworkPolicy, requireSecret } from "#lib/server/security";
+import {
+  BlockedUrlError,
+  GuardedSocket,
+  type NetworkPolicy,
+  requireSecret,
+} from "#lib/server/security";
 
 /** How long a query may take, on both engines. */
 const STATEMENT_TIMEOUT_MS = 30_000;

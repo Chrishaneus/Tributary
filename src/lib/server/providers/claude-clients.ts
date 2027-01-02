@@ -7,7 +7,11 @@ import { AnthropicBedrock, AnthropicBedrockMantle } from "@anthropic-ai/bedrock-
 import AnthropicFoundry from "@anthropic-ai/foundry-sdk";
 import { AnthropicVertex } from "@anthropic-ai/vertex-sdk";
 import { getClient } from "#lib/server/claude/client-instance.ts";
-import { CLOUD_PLATFORM_SCOPE, googleToken, parseServiceAccountKey } from "#lib/server/nodes/cloud/google-auth.ts";
+import {
+  CLOUD_PLATFORM_SCOPE,
+  googleToken,
+  parseServiceAccountKey,
+} from "#lib/server/nodes/cloud/google-auth.ts";
 import { requireSecret, type NetworkPolicy } from "#lib/server/security";
 import { DEFAULT_REFUSAL_FALLBACK, REFUSAL_FALLBACK_OFF } from "#lib/common/constants";
 import type { ProviderConfig, ProviderKind } from "#lib/common/providers";

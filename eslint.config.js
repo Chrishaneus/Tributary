@@ -28,6 +28,7 @@ export default ts.config(
     rules: {
       "local/multiline-types": "error",
       "local/multiline-arguments": "error",
+      "local/multiline-imports": "error",
       "local/blank-lines": "error",
       "local/folder-imports": "error",
       "local/short-names": "error",

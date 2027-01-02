@@ -147,6 +147,47 @@ const multilineArguments = {
   },
 };
 
+/** How many things an import can bring in on one line. */
+const MAX_IMPORTS_ON_A_LINE = 2;
+
+/**
+ * An import of three or more things has each on its own line.
+ * @type {import("eslint").Rule.RuleModule}
+ */
+const multilineImports = {
+  meta: {
+    type: "layout",
+    fixable: "whitespace",
+    schema: [],
+    messages: { multiline: "Write an import of three or more things with each on its own line." },
+  },
+  create(context) {
+    return {
+      /** @param {any} node */
+      ImportDeclaration(node) {
+        if (node.specifiers.length <= MAX_IMPORTS_ON_A_LINE) {
+          return;
+        }
+
+        const named = node.specifiers.filter((/** @type {any} */ item) => item.type === "ImportSpecifier");
+        const joined = named.filter((/** @type {any} */ item) => {
+          const before = context.sourceCode.getTokenBefore(item);
+          return before?.loc.end.line === item.loc.start.line;
+        });
+        if (!joined.length) {
+          return;
+        }
+
+        context.report({
+          node,
+          messageId: "multiline",
+          fix: (fixer) => joined.map((/** @type {any} */ item) => fixer.insertTextBefore(item, "\n")),
+        });
+      },
+    };
+  },
+};
+
 const BLOCKS = new Set([
   "IfStatement",
   "ForStatement",
@@ -340,6 +381,7 @@ const folderImports = {
 export const localRules = {
   "multiline-types": multilineTypes,
   "multiline-arguments": multilineArguments,
+  "multiline-imports": multilineImports,
   "blank-lines": blankLines,
   "folder-imports": folderImports,
   "short-names": shortNames,

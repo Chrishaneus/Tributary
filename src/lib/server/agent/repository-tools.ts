@@ -1,8 +1,18 @@
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import { MAX_FILE_BYTES } from "#lib/common/constants";
 import { checkFields } from "#lib/server/agent/check-fields.ts";
-import type { AgentTool, RepositoryTool, Workbench } from "#lib/server/agent/types.ts";
+import type {
+  AgentTool,
+  RepositoryTool,
+  Workbench,
+} from "#lib/server/agent/types.ts";
 import { resolveWithin } from "#lib/server/nodes/files/files.ts";
 import { git } from "#lib/server/repositories/git.ts";
 import type { CommandResult, Workspace } from "#lib/server/repositories/types.ts";

@@ -1,4 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { parseFeed, readFeed } from "#lib/server/nodes/web/rss.ts";
 
 const RSS = `<?xml version="1.0"?>

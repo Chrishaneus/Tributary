@@ -1,6 +1,19 @@
-import { chmod, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  readdir,
+  readFile,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
 import { newFolder } from "#lib/testing/test-folder.ts";
 

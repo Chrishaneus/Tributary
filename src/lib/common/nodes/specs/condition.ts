@@ -1,5 +1,9 @@
 import type { CheckedNode } from "#lib/common/nodes/specs/types.ts";
-import type { ConditionConfig, FilterConfig, Report } from "#lib/common/types";
+import type {
+  ConditionConfig,
+  FilterConfig,
+  Report,
+} from "#lib/common/types";
 
 /** Checks a comparison, in an If or a Filter node. */
 export function checkCondition(

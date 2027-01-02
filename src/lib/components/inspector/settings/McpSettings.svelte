@@ -9,7 +9,11 @@
   import { Label } from "#lib/components/ui/label/index.js";
   import { Textarea } from "#lib/components/ui/textarea/index.js";
   import { api } from "#lib/client/api/endpoints.ts";
-  import type { McpPromptInfo, McpResourceInfo, McpToolInfo } from "#lib/client/api/types.ts";
+  import type {
+    McpPromptInfo,
+    McpResourceInfo,
+    McpToolInfo,
+  } from "#lib/client/api/types.ts";
   import { loadMcpServers, mcpServers } from "#lib/client/state";
   import type { McpConfig } from "#lib/common/types";
 

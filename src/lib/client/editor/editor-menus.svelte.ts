@@ -14,9 +14,17 @@ import {
 } from "#lib/client/editor/menu";
 import { commonEntries, ownEntries } from "#lib/client/editor/menu/nodes";
 import { nodeMenuContext } from "#lib/client/editor/node-menu-context.ts";
-import type { Draft, EditorMenusOptions, MenuRequest } from "#lib/client/editor/types.ts";
+import type {
+  Draft,
+  EditorMenusOptions,
+  MenuRequest,
+} from "#lib/client/editor/types.ts";
 import type { FlowNode } from "#lib/client/nodes";
-import type { Point, RunSummary, Workflow } from "#lib/common/types";
+import type {
+  Point,
+  RunSummary,
+  Workflow,
+} from "#lib/common/types";
 
 /** How far from an element's left edge its menu opens. */
 const MENU_INDENT = 8;

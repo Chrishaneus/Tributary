@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { hideSecretsIn, secretHider } from "#lib/server/security/hide-secrets.ts";
 
 describe("secretHider", () => {

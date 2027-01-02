@@ -1,4 +1,8 @@
-import { GEMINI_MODELS, MODEL_VERSION, OPENAI_MODELS } from "#lib/common/constants";
+import {
+  GEMINI_MODELS,
+  MODEL_VERSION,
+  OPENAI_MODELS,
+} from "#lib/common/constants";
 import type { ProviderAddress } from "#lib/common/providers/types.ts";
 import type { ChatModelFacts } from "#lib/common/types";
 

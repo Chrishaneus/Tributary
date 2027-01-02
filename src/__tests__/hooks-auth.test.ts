@@ -1,5 +1,10 @@
 import { isRedirect } from "@sveltejs/kit";
-import { describe, expect, it, vi } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { createSession, SESSION_COOKIE } from "#lib/server/security";
 
 vi.mock("$app/env/private", () => ({ APP_PASSWORD: "secret", ANTHROPIC_API_KEY: undefined, MOCK_CLAUDE: true }));

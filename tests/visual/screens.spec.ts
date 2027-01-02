@@ -1,6 +1,10 @@
 // Screenshots of the main screens, compared with the ones in __screenshots__. See
 // playwright.visual.config.ts for how to run and update them.
-import { expect, test, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Page,
+} from "@playwright/test";
 
 /** Parts that change from run to run (times, and a new node's random id) are covered before comparing. */
 const changing = (page: Page) => [

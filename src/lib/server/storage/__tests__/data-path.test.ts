@@ -1,5 +1,11 @@
 import path from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { accountsFile } from "#lib/server/accounts";
 import { configPath } from "#lib/server/mcp/config.ts";
 import { filesRoot } from "#lib/server/nodes/files/files.ts";

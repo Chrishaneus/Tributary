@@ -1,6 +1,10 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { appSettings, loadAppSettings, saveAppSettings } from "#lib/client/state";
+  import {
+    appSettings,
+    loadAppSettings,
+    saveAppSettings,
+  } from "#lib/client/state";
   import { Button } from "#lib/components/ui/button/index.js";
   import type { AppSettingName } from "#lib/common/types";
 

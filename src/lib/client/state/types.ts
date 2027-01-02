@@ -1,4 +1,8 @@
-import type { NodeStatus, ToolCallRecord, RunEvent } from "#lib/common/types";
+import type {
+  NodeStatus,
+  ToolCallRecord,
+  RunEvent,
+} from "#lib/common/types";
 
 export interface NodeRunState {
   status: NodeStatus;

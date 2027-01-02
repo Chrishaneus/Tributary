@@ -1,4 +1,9 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import {
+  beforeEach,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { AgentConfig } from "#lib/common/types";
 

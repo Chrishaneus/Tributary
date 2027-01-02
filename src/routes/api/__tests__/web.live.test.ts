@@ -3,10 +3,22 @@
 // certificate npm run test:live trusts (NODE_EXTRA_CA_CERTS). Claude is mocked.
 //   docker compose -f compose.test.yaml up -d --wait
 //   npm run test:live
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { Workflow } from "#lib/common/types";
 import { node } from "#lib/testing/workflow-builders.ts";
-import { chain, ended, outputOf, runWorkflow } from "./run-helpers";
+import {
+  chain,
+  ended,
+  outputOf,
+  runWorkflow,
+} from "./run-helpers";
 
 vi.mock("$app/env/private", () => ({
   ANTHROPIC_API_KEY: undefined,

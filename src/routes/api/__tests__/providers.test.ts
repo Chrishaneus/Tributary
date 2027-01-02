@@ -1,4 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const env = vi.hoisted(() => ({
   MOCK_CLAUDE: true,

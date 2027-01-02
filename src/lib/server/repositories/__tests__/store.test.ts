@@ -1,7 +1,15 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { commandProblem, splitCommand } from "#lib/common/repositories/commands.ts";
 import { repositoryProblems } from "#lib/common/repositories/checks.ts";
-import { findRepository, readRepositories, writeRepositories } from "#lib/server/repositories/store.ts";
+import {
+  findRepository,
+  readRepositories,
+  writeRepositories,
+} from "#lib/server/repositories/store.ts";
 import { repositorySettings } from "#lib/testing/repositories.ts";
 
 describe("repositories.json", () => {

@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { hasCredentials, optedIn } from "../../playwright.real-claude.config.ts";
-import { MODEL, open, output, result, run, trigger } from "./workflows";
+import {
+  MODEL,
+  open,
+  output,
+  result,
+  run,
+  trigger,
+} from "./workflows";
 
 // Each test makes one to a few real Claude requests at low effort.
 test.skip(!optedIn, "These tests call real Claude. Run them with REAL_CLAUDE=1 npm run test:real-claude.");

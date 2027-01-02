@@ -1,8 +1,24 @@
-import { readFile, stat, writeFile } from "node:fs/promises";
+import {
+  readFile,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import {
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import type { HttpServer } from "#lib/server/mcp/types.ts";
-import { finishSignIn, isSignedIn, moveSignIn, oauthFile, signInFor, signOut } from "#lib/server/mcp/oauth.ts";
+import {
+  finishSignIn,
+  isSignedIn,
+  moveSignIn,
+  oauthFile,
+  signInFor,
+  signOut,
+} from "#lib/server/mcp/oauth.ts";
 import { testFolder } from "#lib/testing/test-folder.ts";
 
 beforeAll(async () => {

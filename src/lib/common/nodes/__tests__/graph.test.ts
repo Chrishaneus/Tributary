@@ -1,6 +1,20 @@
-import { describe, expect, it } from "vitest";
-import { connectionsOf, inputNodes, topologicalOrder, upstreamOf, WorkflowLoopError } from "#lib/common/nodes/graph.ts";
-import { edge, makeWorkflow, node } from "#lib/testing/workflow-builders.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
+import {
+  connectionsOf,
+  inputNodes,
+  topologicalOrder,
+  upstreamOf,
+  WorkflowLoopError,
+} from "#lib/common/nodes/graph.ts";
+import {
+  edge,
+  makeWorkflow,
+  node,
+} from "#lib/testing/workflow-builders.ts";
 
 /** t → a → c → d, t → b → c, and x on its own. */
 const diamond = makeWorkflow(

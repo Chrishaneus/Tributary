@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { nearestEffort, offersEffort } from "#lib/common/models/model-options.ts";
 import { featuresOf } from "#lib/common/providers/catalog.ts";
 import { chatModelFacts, isOpenAIItself } from "#lib/common/providers/chat-models.ts";

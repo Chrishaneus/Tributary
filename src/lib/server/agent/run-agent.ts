@@ -1,4 +1,8 @@
-import type { AgentCallbacks, ToolContext, AgentRun } from "#lib/server/agent/types.ts";
+import type {
+  AgentCallbacks,
+  ToolContext,
+  AgentRun,
+} from "#lib/server/agent/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import Anthropic from "@anthropic-ai/sdk";
 import { MOCK_CLAUDE } from "$app/env/private";
@@ -8,8 +12,18 @@ import { runAgentWithClaudeLogin } from "#lib/server/agent/run-agent-login.ts";
 import { runToolCall, toolsFor } from "#lib/server/agent/tools.ts";
 import { CREDENTIALS_HINT, refusalCategory } from "#lib/server/claude/errors.ts";
 import { baseRequest } from "#lib/server/claude/request.ts";
-import { addReplyUsage, addUsage, noUsage, usageMeta } from "#lib/server/claude/usage.ts";
-import { anthropicModelId, claudeClient, platformModelId, webToolsFor } from "#lib/server/providers/claude-clients.ts";
+import {
+  addReplyUsage,
+  addUsage,
+  noUsage,
+  usageMeta,
+} from "#lib/server/claude/usage.ts";
+import {
+  anthropicModelId,
+  claudeClient,
+  platformModelId,
+  webToolsFor,
+} from "#lib/server/providers/claude-clients.ts";
 import { runChatModel } from "#lib/server/providers/chat.ts";
 import type { ChatMessage } from "#lib/server/providers/types.ts";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";

@@ -1,4 +1,8 @@
-import type { WorkflowDiff, Workflow, WorkflowShape } from "#lib/common/types";
+import type {
+  WorkflowDiff,
+  Workflow,
+  WorkflowShape,
+} from "#lib/common/types";
 
 const edgeKey = (edge: Workflow["edges"][number]) => `${edge.source}|${edge.sourceHandle ?? ""}|${edge.target}`;
 

@@ -1,9 +1,22 @@
-import { mkdir, truncate, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  truncate,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import {
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { MAX_ATTACHMENT_BYTES } from "#lib/common/constants";
 import { checkAttachmentSize, loadAttachment } from "#lib/server/nodes/files/attachment.ts";
-import { fakeNetwork, open, signal } from "#lib/testing/social.ts";
+import {
+  fakeNetwork,
+  open,
+  signal,
+} from "#lib/testing/social.ts";
 import { testFolder } from "#lib/testing/test-folder.ts";
 
 const net = fakeNetwork();

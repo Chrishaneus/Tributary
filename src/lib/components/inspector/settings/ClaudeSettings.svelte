@@ -2,9 +2,17 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import ModelField from "#lib/components/inspector/fields/ModelField.svelte";
-  import { effectiveModel, modelInfo, providerOf } from "#lib/client/state";
+  import {
+    effectiveModel,
+    modelInfo,
+    providerOf,
+  } from "#lib/client/state";
   import ProviderField from "#lib/components/inspector/fields/ProviderField.svelte";
-  import { effortOptions, maxTokensFor, offersEffort } from "#lib/common/models/model-options.ts";
+  import {
+    effortOptions,
+    maxTokensFor,
+    offersEffort,
+  } from "#lib/common/models/model-options.ts";
   import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
   import Choice from "#lib/components/controls/Choice.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";

@@ -1,7 +1,11 @@
 // The part that presets with code changes share: make each change in a worktree, test and review it, ask a person,
 // then push it and open a draft pull request.
 import type { AgentConfig, Preset } from "#lib/common/types";
-import { BY_ADDRESS, edge, gridNode } from "#lib/server/presets/builders.ts";
+import {
+  BY_ADDRESS,
+  edge,
+  gridNode,
+} from "#lib/server/presets/builders.ts";
 import {
   CHECK_SERVER,
   checkChanges,

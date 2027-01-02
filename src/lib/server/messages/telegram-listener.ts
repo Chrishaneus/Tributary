@@ -1,5 +1,13 @@
-import type { IncomingMessage, ListenerStatus, TelegramUpdate } from "#lib/server/messages/types.ts";
-import { botCall, chatName, TelegramError } from "#lib/server/nodes/messaging/telegram-bot.ts";
+import type {
+  IncomingMessage,
+  ListenerStatus,
+  TelegramUpdate,
+} from "#lib/server/messages/types.ts";
+import {
+  botCall,
+  chatName,
+  TelegramError,
+} from "#lib/server/nodes/messaging/telegram-bot.ts";
 import { sleep } from "#lib/server/engine/sleep.ts";
 import { hideSecrets, networkPolicy } from "#lib/server/security";
 

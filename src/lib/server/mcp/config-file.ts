@@ -7,7 +7,12 @@ import path from "node:path";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 import { HIDDEN_VALUE, MCP_SERVER_NAME } from "#lib/common/constants";
 import type { McpOAuthApp, McpServerSettings } from "#lib/common/types";
-import { configPath, forgetLoadedServers, McpConfigError, parseConfig } from "#lib/server/mcp/config.ts";
+import {
+  configPath,
+  forgetLoadedServers,
+  McpConfigError,
+  parseConfig,
+} from "#lib/server/mcp/config.ts";
 import type { McpServerConfig, JsonObject } from "#lib/server/mcp/types.ts";
 
 const isObject = (value: unknown): value is JsonObject =>

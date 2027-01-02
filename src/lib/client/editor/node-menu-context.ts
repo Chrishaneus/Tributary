@@ -3,7 +3,11 @@ import { api } from "#lib/client/api/endpoints.ts";
 import type { NodeMenuContext } from "#lib/client/editor/menu";
 import type { EditorMenusOptions } from "#lib/client/editor/types.ts";
 import type { FlowNode } from "#lib/client/nodes";
-import { defaultModelLabel, modelList, runState } from "#lib/client/state";
+import {
+  defaultModelLabel,
+  modelList,
+  runState,
+} from "#lib/client/state";
 import { fieldId } from "#lib/components/inspector/fields/fields.ts";
 import type { WorkflowNodeData } from "#lib/common/types";
 

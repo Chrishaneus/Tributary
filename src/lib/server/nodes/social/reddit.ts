@@ -2,7 +2,11 @@ import type { RedditRun, RedditThing } from "#lib/server/nodes/social/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { accountCall } from "#lib/server/accounts";
 import { accountFor } from "#lib/server/nodes/social/account.ts";
-import { attachmentMeta, checkAttachmentSize, uploadForm } from "#lib/server/nodes/files/attachment.ts";
+import {
+  attachmentMeta,
+  checkAttachmentSize,
+  uploadForm,
+} from "#lib/server/nodes/files/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 import type { RedditConfig } from "#lib/common/types";

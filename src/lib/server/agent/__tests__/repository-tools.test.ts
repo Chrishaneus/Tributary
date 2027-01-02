@@ -1,7 +1,16 @@
 import { existsSync } from "node:fs";
-import { readFile, symlink, writeFile } from "node:fs/promises";
+import {
+  readFile,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import { toolsFor } from "#lib/server/agent/tools.ts";
 import type { AgentTool, ToolContext } from "#lib/server/agent/types.ts";

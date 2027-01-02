@@ -4,7 +4,11 @@
 import { execFileSync } from "node:child_process";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { expect, test, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Page,
+} from "@playwright/test";
 import { CREATE_SAMPLE, runDatabaseNode } from "../database-run.ts";
 
 const CONTAINER = process.env.DOCKER_SMOKE_CONTAINER!;

@@ -1,10 +1,20 @@
 // scripts/start.js in a process of its own, in front of a stand-in for the built app: the script imports
 // ../build, so a copy of it runs in a temporary folder.
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:net";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { newFolder } from "#lib/testing/test-folder.ts";
 
 /** Answers with what the script tells the app; /slow takes a moment to finish its answer. */

@@ -12,7 +12,11 @@ import {
   secretValue as secret,
   sortEntries,
 } from "#lib/server/nodes/cloud/common.ts";
-import type { ListEntry, AwsCall, AwsRun } from "#lib/server/nodes/cloud/types.ts";
+import type {
+  ListEntry,
+  AwsCall,
+  AwsRun,
+} from "#lib/server/nodes/cloud/types.ts";
 import type { AwsConfig } from "#lib/common/types";
 
 /** The address of a service: the endpoint setting when set (any S3-compatible service), else AWS's. */

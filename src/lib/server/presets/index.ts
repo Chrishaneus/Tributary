@@ -3,7 +3,11 @@ import { blogPipeline } from "#lib/server/presets/blog-pipeline.ts";
 import { codeReview } from "#lib/server/presets/code-review.ts";
 import { codeSecurityReview } from "#lib/server/presets/code-security-review.ts";
 import { fixFailingCi } from "#lib/server/presets/fix-failing-ci.ts";
-import { dependencyUpdates, docsCheck, missingTests } from "#lib/server/presets/improvements.ts";
+import {
+  dependencyUpdates,
+  docsCheck,
+  missingTests,
+} from "#lib/server/presets/improvements.ts";
 import { issueTriage } from "#lib/server/presets/issue-triage.ts";
 import { meetingTickets } from "#lib/server/presets/meeting-tickets.ts";
 import { penetrationTest } from "#lib/server/presets/penetration-test.ts";

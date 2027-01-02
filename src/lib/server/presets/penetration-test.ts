@@ -1,5 +1,9 @@
 import type { AgentConfig, Preset } from "#lib/common/types";
-import { edge, goingOn, gridNode } from "#lib/server/presets/builders.ts";
+import {
+  edge,
+  goingOn,
+  gridNode,
+} from "#lib/server/presets/builders.ts";
 
 const DAY_MINUTES = 24 * 60;
 

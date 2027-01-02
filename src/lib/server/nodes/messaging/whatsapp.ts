@@ -5,11 +5,23 @@ import type { WhatsAppMediaKind, WhatsAppRun } from "#lib/server/nodes/messaging
 import { errorDetail, readReply } from "#lib/server/http/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { GRAPH_VERSION } from "#lib/server/accounts";
-import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";
+import {
+  guardedFetch,
+  type NetworkPolicy,
+  requireSecret,
+} from "#lib/server/security";
 import { whatsappRecipient } from "#lib/common/messaging/recipients.ts";
-import { attachmentMeta, checkAttachmentSize, uploadForm } from "#lib/server/nodes/files/attachment.ts";
+import {
+  attachmentMeta,
+  checkAttachmentSize,
+  uploadForm,
+} from "#lib/server/nodes/files/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/files/types.ts";
-import { TEMPLATE_BUTTON, WHATSAPP_CAPTION_LIMIT, WHATSAPP_TEXT_LIMIT } from "#lib/common/constants";
+import {
+  TEMPLATE_BUTTON,
+  WHATSAPP_CAPTION_LIMIT,
+  WHATSAPP_TEXT_LIMIT,
+} from "#lib/common/constants";
 import type { WhatsAppConfig } from "#lib/common/types";
 
 /** What some of WhatsApp's error codes mean for the person, by code. */

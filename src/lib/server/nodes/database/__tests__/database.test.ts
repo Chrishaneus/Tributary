@@ -1,7 +1,15 @@
 import { mkdir, readdir } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { DatabaseConfig } from "#lib/common/types";
 import { filesRoot } from "#lib/server/nodes/files/files.ts";
 

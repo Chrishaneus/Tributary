@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { UndoHistory } from "#lib/client/state/undo-history.svelte.ts";
 
 describe("UndoHistory", () => {

@@ -1,4 +1,8 @@
-import { expect, it, vi } from "vitest";
+import {
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 vi.mock("$app/env/private", () => ({ APP_PASSWORD: undefined }));
 vi.mock("#lib/server/engine/scheduler.ts", () => ({ startScheduler: vi.fn() }));

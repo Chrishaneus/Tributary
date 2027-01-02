@@ -7,7 +7,13 @@
   import McpServerForm from "#lib/components/settings/McpServerForm.svelte";
   import type { McpServerForm as Form } from "#lib/client/types.ts";
   import { api } from "#lib/client/api/endpoints.ts";
-  import { emptyForm, formFrom, parseServerSnippet, serverFrom, serverSummary } from "#lib/client/mcp-settings.ts";
+  import {
+    emptyForm,
+    formFrom,
+    parseServerSnippet,
+    serverFrom,
+    serverSummary,
+  } from "#lib/client/mcp-settings.ts";
 
   import { mcpServersChanged, settingsSearch } from "#lib/client/state";
   import type { McpServerSettings } from "#lib/common/types";

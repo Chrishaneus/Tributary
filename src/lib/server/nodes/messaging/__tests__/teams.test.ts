@@ -1,8 +1,18 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { TeamsConfig } from "#lib/common/types";
 import { runTeams } from "#lib/server/nodes/messaging/teams.ts";
-import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";
+import {
+  connectAccount,
+  fakeNetwork,
+  open,
+  reply,
+  signal,
+} from "#lib/testing/social.ts";
 
 const net = fakeNetwork();
 const TEAM = "fbe2bf47-16c8-47cf-b4a5-4b9b187c508b";

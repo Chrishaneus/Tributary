@@ -1,6 +1,16 @@
-import type { NetworkPolicy, RequestBody, AddressLookup, ResolvedAddress } from "#lib/server/security/types.ts";
+import type {
+  NetworkPolicy,
+  RequestBody,
+  AddressLookup,
+  ResolvedAddress,
+} from "#lib/server/security/types.ts";
 import { lookup as dnsLookup } from "node:dns/promises";
-import { BlockList, isIP, Socket, type LookupFunction } from "node:net";
+import {
+  BlockList,
+  isIP,
+  Socket,
+  type LookupFunction,
+} from "node:net";
 import { Agent, Dispatcher1Wrapper } from "undici";
 
 export class BlockedUrlError extends Error {}

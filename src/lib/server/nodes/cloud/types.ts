@@ -1,5 +1,9 @@
 import type { RequestBody, NetworkPolicy } from "#lib/server/security";
-import type { AwsConfig, AzureConfig, GcpConfig } from "#lib/common/types";
+import type {
+  AwsConfig,
+  AzureConfig,
+  GcpConfig,
+} from "#lib/common/types";
 
 /** One entry of a folder listing, the same shape as the File node's. */
 export interface ListEntry {

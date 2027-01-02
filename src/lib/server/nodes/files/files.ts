@@ -1,5 +1,14 @@
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { appendFile, lstat, mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
+import {
+  appendFile,
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  realpath,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import { MAX_FILE_BYTES } from "#lib/common/constants";
 import { contentBytes } from "#lib/server/nodes/files/file-content.ts";

@@ -1,4 +1,9 @@
-import { errorDetail, hideValue, jsonFields, readText } from "#lib/server/http/http-reply.ts";
+import {
+  errorDetail,
+  hideValue,
+  jsonFields,
+  readText,
+} from "#lib/server/http/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import {
   checkSize,
@@ -11,9 +16,21 @@ import {
   secretValue,
   sortEntries,
 } from "#lib/server/nodes/cloud/common.ts";
-import type { ListEntry, ServiceAccountKey, GcpRun } from "#lib/server/nodes/cloud/types.ts";
-import { CLOUD_PLATFORM_SCOPE, googleToken, parseServiceAccountKey } from "#lib/server/nodes/cloud/google-auth.ts";
-import { guardedFetch, type NetworkPolicy, type RequestBody } from "#lib/server/security";
+import type {
+  ListEntry,
+  ServiceAccountKey,
+  GcpRun,
+} from "#lib/server/nodes/cloud/types.ts";
+import {
+  CLOUD_PLATFORM_SCOPE,
+  googleToken,
+  parseServiceAccountKey,
+} from "#lib/server/nodes/cloud/google-auth.ts";
+import {
+  guardedFetch,
+  type NetworkPolicy,
+  type RequestBody,
+} from "#lib/server/security";
 import type { GcpConfig } from "#lib/common/types";
 
 const STORAGE = "https://storage.googleapis.com";

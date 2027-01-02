@@ -2,7 +2,11 @@ import os from "node:os";
 import type { RepositoryCheck, RepositorySettings } from "#lib/common/types";
 import { containerUser } from "#lib/server/repositories/container.ts";
 import { suggestCommands } from "#lib/server/repositories/suggest.ts";
-import { defaultBranchOf, remoteOf, repositoryFolder } from "#lib/server/repositories/remotes.ts";
+import {
+  defaultBranchOf,
+  remoteOf,
+  repositoryFolder,
+} from "#lib/server/repositories/remotes.ts";
 
 /** Checks that a repository can be found and its remote answers, without fetching it or running its commands. */
 export async function checkRepository(

@@ -2,7 +2,11 @@
 //   docker compose -f compose.test.yaml up -d --wait            (add --profile gitlab for GitLab)
 //   npm run test:live
 // GitLab's tests are skipped when it isn't running; the other services must be up.
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import { toolsFor } from "#lib/server/agent";
 import { runQuery } from "#lib/server/nodes/database/database.ts";

@@ -1,5 +1,10 @@
 // The app's list of its worktrees: a JSON file for each, beside its folder.
-import { readdir, readFile, stat, utimes } from "node:fs/promises";
+import {
+  readdir,
+  readFile,
+  stat,
+  utimes,
+} from "node:fs/promises";
 import path from "node:path";
 import type { Workspace } from "#lib/server/repositories/types.ts";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";

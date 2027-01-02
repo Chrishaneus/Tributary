@@ -1,8 +1,23 @@
-import { readFile, rm, stat, writeFile } from "node:fs/promises";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { APP_SETTINGS } from "#lib/common/constants";
 import { gitServers } from "#lib/server/nodes/git/servers.ts";
-import { loadSavedSettings, networkPolicy, settingsFile } from "#lib/server/security";
+import {
+  loadSavedSettings,
+  networkPolicy,
+  settingsFile,
+} from "#lib/server/security";
 
 vi.mock("$app/env/private", () => ({ APP_PASSWORD: "", MOCK_CLAUDE: true, NO_SCHEDULES: true }));
 

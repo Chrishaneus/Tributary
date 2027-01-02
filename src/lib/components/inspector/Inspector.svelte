@@ -71,7 +71,11 @@
     withFailureChoice,
   } from "#lib/common/nodes";
   import { canRetry, canRunPerItem } from "#lib/common/nodes/specs";
-  import type { NodeConfigMap, NodeKind, WorkflowNodeData } from "#lib/common/types";
+  import type {
+    NodeConfigMap,
+    NodeKind,
+    WorkflowNodeData,
+  } from "#lib/common/types";
 
   interface Props {
     nodeId: string;

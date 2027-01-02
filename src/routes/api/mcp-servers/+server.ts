@@ -1,6 +1,10 @@
 import { json } from "@sveltejs/kit";
 import { APP_PASSWORD } from "$app/env/private";
-import { mayChangeServers, readServerSettings, saveServer } from "#lib/server/mcp/config-file.ts";
+import {
+  mayChangeServers,
+  readServerSettings,
+  saveServer,
+} from "#lib/server/mcp/config-file.ts";
 import { configPath } from "#lib/server/mcp/config.ts";
 import { isSignedIn } from "#lib/server/mcp/oauth.ts";
 import { failed, refused } from "#lib/server/mcp/settings-responses.ts";

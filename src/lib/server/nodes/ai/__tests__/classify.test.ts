@@ -1,4 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { ClassifyConfig } from "#lib/common/types";
 

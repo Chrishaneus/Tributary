@@ -1,5 +1,15 @@
-import { describe, expect, it } from "vitest";
-import { inRange, wholeNumberInRange, required, secretName, tooLong } from "#lib/common/validation/setting-checks.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
+import {
+  inRange,
+  wholeNumberInRange,
+  required,
+  secretName,
+  tooLong,
+} from "#lib/common/validation/setting-checks.ts";
 
 /** The problems a check reports. */
 function problems(check: (at: (severity: string, message: string) => void) => void): string[] {

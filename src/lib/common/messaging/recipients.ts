@@ -1,5 +1,13 @@
-import type { TeamsChannel, TeamsMessage, TeamsLink } from "#lib/common/types";
-import { TEAMS_ID, TEAMS_THREAD, WHATSAPP_USER_ID } from "#lib/common/constants";
+import type {
+  TeamsChannel,
+  TeamsMessage,
+  TeamsLink,
+} from "#lib/common/types";
+import {
+  TEAMS_ID,
+  TEAMS_THREAD,
+  WHATSAPP_USER_ID,
+} from "#lib/common/constants";
 
 /**
  * A WhatsApp recipient as the Cloud API wants it: digits only, country code first. Spaces, dashes,

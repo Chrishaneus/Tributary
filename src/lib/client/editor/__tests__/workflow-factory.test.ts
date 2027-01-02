@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { makeNode } from "#lib/client/nodes";
 import { starterWorkflow, toWorkflow } from "#lib/client/editor/workflow-factory.ts";
 

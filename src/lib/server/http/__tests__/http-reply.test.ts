@@ -1,5 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
-import { errorDetail, hideValue, jsonFields, readReply, readTextUpTo } from "#lib/server/http/http-reply.ts";
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import {
+  errorDetail,
+  hideValue,
+  jsonFields,
+  readReply,
+  readTextUpTo,
+} from "#lib/server/http/http-reply.ts";
 
 const detailOf = (text: string) =>
   errorDetail({

@@ -1,4 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { AgentConfig } from "#lib/common/types";
 import { toolsFor } from "#lib/server/agent/tools.ts";

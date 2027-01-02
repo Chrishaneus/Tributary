@@ -1,8 +1,19 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { WhatsAppConfig } from "#lib/common/types";
 import { runWhatsApp } from "#lib/server/nodes/messaging/whatsapp.ts";
-import { fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";
+import {
+  fakeNetwork,
+  open,
+  reply,
+  signal,
+} from "#lib/testing/social.ts";
 
 const net = fakeNetwork();
 const SEND = "POST https://graph.facebook.com/v27.0/106540352242922/messages";

@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { rename, rm, writeFile } from "node:fs/promises";
+import {
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 
 /**
  * Writes a file through a temporary file and a rename, so a reader at the same moment (a scheduled run

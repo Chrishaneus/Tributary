@@ -3,14 +3,27 @@
 // and against the workflow checks; problems go back to the model to fix, a couple of times. Nothing is
 // saved or run: the editor opens the result for the person to review.
 import type { Attempt } from "#lib/server/generator/types.ts";
-import type { GenerateRequest, GenerateEvent, GenerateResult, Workflow } from "#lib/common/types";
+import type {
+  GenerateRequest,
+  GenerateEvent,
+  GenerateResult,
+  Workflow,
+} from "#lib/common/types";
 import { REPLY_FORMAT, workflowFormat } from "#lib/server/generator/format.ts";
 import { totalEstimate } from "#lib/common/models/pricing.ts";
 import { ask } from "#lib/server/generator/ask.ts";
 import { layOut } from "#lib/server/generator/layout.ts";
 import { buildPrompt, kindsFor } from "#lib/server/generator/prompt.ts";
-import { checkGenerated, extractJson, isObject } from "#lib/server/generator/reply.ts";
-import { reviewNotes, secretNames, secretsUsed } from "#lib/server/generator/review.ts";
+import {
+  checkGenerated,
+  extractJson,
+  isObject,
+} from "#lib/server/generator/reply.ts";
+import {
+  reviewNotes,
+  secretNames,
+  secretsUsed,
+} from "#lib/server/generator/review.ts";
 
 /** How many times problems are sent back to the model before the result is shown as it is. */
 export const MAX_FIXES = 2;

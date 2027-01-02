@@ -5,7 +5,11 @@ import path from "node:path";
 import { MAX_ATTACHMENT_BYTES } from "#lib/common/constants";
 import { isAddress } from "#lib/common/validation/setting-checks.ts";
 import { readBytesUpTo } from "#lib/server/http/http-reply.ts";
-import { endingOfType, typeOfName, UNKNOWN_TYPE } from "#lib/server/nodes/files/file-types.ts";
+import {
+  endingOfType,
+  typeOfName,
+  UNKNOWN_TYPE,
+} from "#lib/server/nodes/files/file-types.ts";
 import { resolveInside } from "#lib/server/nodes/files/files.ts";
 import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";

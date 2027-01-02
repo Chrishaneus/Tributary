@@ -4,7 +4,13 @@
 // suffix. Update them after an intended change with: npm run test:visual:docker -- --update-snapshots
 import { cpSync } from "node:fs";
 import { defineConfig } from "@playwright/test";
-import { appServer, chromium, PORTS, suite, temporaryData } from "./tests/suite";
+import {
+  appServer,
+  chromium,
+  PORTS,
+  suite,
+  temporaryData,
+} from "./tests/suite";
 
 // The settings page shows these files' full paths, so unlike the other data they're in the same place every time.
 const MCP_FILE = "/tmp/tributary-visual/mcp.json";

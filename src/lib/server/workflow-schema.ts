@@ -1,8 +1,18 @@
 import { MESSAGE_SERVICES, NODE_DEFAULTS } from "#lib/common/constants";
 import { choicesOf } from "#lib/common/nodes/specs";
-import { isMessageService, messageTriggerProblem, newMessageTrigger } from "#lib/common/messaging/message-trigger.ts";
+import {
+  isMessageService,
+  messageTriggerProblem,
+  newMessageTrigger,
+} from "#lib/common/messaging/message-trigger.ts";
 import { describeSchedule } from "#lib/common/runs/schedule.ts";
-import type { NodeKind, Workflow, WorkflowEdge, WorkflowNode, WorkflowNodeData } from "#lib/common/types";
+import type {
+  NodeKind,
+  Workflow,
+  WorkflowEdge,
+  WorkflowNode,
+  WorkflowNodeData,
+} from "#lib/common/types";
 
 /** A request body that isn't a valid workflow. The message says which field is wrong. */
 export class SchemaError extends Error {}

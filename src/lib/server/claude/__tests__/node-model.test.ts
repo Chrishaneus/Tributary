@@ -1,4 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { ModelList } from "#lib/common/types";
 import { nodeModel, renderWithFields } from "#lib/server/claude/node-model.ts";
 import type { RunContext } from "#lib/server/engine/types.ts";

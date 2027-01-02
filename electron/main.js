@@ -9,11 +9,27 @@
 // Workflows, run history and files live in the app's user-data folder, and settings such as
 // ANTHROPIC_API_KEY come from the environment or from a .env file in that folder.
 import { randomBytes } from "node:crypto";
-import { chmodSync, constants, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  constants,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { app, BrowserWindow, dialog, Menu, safeStorage, session, shell } from "electron";
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  Menu,
+  safeStorage,
+  session,
+  shell,
+} from "electron";
 import { serveMcpOverStdio } from "./mcp-stdio.js";
 
 const APP_NAME = "Tributary";

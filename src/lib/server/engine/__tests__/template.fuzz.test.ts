@@ -2,7 +2,13 @@
 // fetched pages, Claude), so whatever they hold must come out as plain text: never re-expanded, and
 // never able to pull in a secret.
 import * as fc from "fast-check";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { renderTemplate, renderTemplateWithSecrets } from "#lib/server/engine/template.ts";
 
 const SECRET = "fuzz-secret-value-7Q";

@@ -1,4 +1,8 @@
-import type { Connections, Workflow, WorkflowNode } from "#lib/common/types";
+import type {
+  Connections,
+  Workflow,
+  WorkflowNode,
+} from "#lib/common/types";
 
 export class WorkflowLoopError extends Error {
   constructor() {

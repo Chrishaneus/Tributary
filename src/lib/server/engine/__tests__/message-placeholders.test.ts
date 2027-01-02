@@ -1,7 +1,15 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { runToCompletion } from "#lib/server/engine/run-workflow.ts";
 import { saveWorkflow } from "#lib/server/storage/workflows.ts";
-import { edge, makeWorkflow, node } from "#lib/testing/workflow-builders.ts";
+import {
+  edge,
+  makeWorkflow,
+  node,
+} from "#lib/testing/workflow-builders.ts";
 
 const TEMPLATE = "{{message.from}} in {{ message.chat }} ({{message.id}}): {{input}}";
 const quoting = makeWorkflow(

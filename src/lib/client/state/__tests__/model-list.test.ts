@@ -1,5 +1,16 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadModels, loadProviders, modelListFor, providers } from "#lib/client/state/model-list.svelte.ts";
+import {
+  afterEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import {
+  loadModels,
+  loadProviders,
+  modelListFor,
+  providers,
+} from "#lib/client/state/model-list.svelte.ts";
 
 afterEach(() => {
   vi.restoreAllMocks();

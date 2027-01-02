@@ -1,7 +1,11 @@
 <script lang="ts">
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import ModelField from "#lib/components/inspector/fields/ModelField.svelte";
-  import { effectiveModel, modelInfo, providerOf } from "#lib/client/state";
+  import {
+    effectiveModel,
+    modelInfo,
+    providerOf,
+  } from "#lib/client/state";
   import ProviderField from "#lib/components/inspector/fields/ProviderField.svelte";
   import { effortOptions, offersEffort } from "#lib/common/models/model-options.ts";
   import Choice from "#lib/components/controls/Choice.svelte";

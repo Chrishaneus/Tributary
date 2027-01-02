@@ -1,5 +1,9 @@
 // Runs AWS, Google Cloud and Azure nodes.
-import type { AwsConfig, AzureConfig, GcpConfig } from "#lib/common/types";
+import type {
+  AwsConfig,
+  AzureConfig,
+  GcpConfig,
+} from "#lib/common/types";
 import type { NodeResult } from "#lib/server/engine/types.ts";
 import type { NodeRun, RunnersOf } from "#lib/server/node-runners/types.ts";
 import { networkPolicy } from "#lib/server/security";

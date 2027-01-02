@@ -2,7 +2,12 @@ import { listModels } from "#lib/server/claude/models.ts";
 import { MOCK_CLAUDE } from "$app/env/private";
 import { BUILTIN_MODELS } from "#lib/common/constants";
 import type { ModelList, ModelOption } from "#lib/common/types";
-import { chatModelFacts, featuresOf, isClaudeKind, type ProviderConfig } from "#lib/common/providers";
+import {
+  chatModelFacts,
+  featuresOf,
+  isClaudeKind,
+  type ProviderConfig,
+} from "#lib/common/providers";
 
 const LIST_MAX_AGE_MS = 60 * 60 * 1000;
 const cache = new Map<

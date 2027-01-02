@@ -1,4 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Page,
+} from "@playwright/test";
 import { openPreset, showTab } from "./sidebar";
 
 /** Uncaught errors in the page during the current test. */

@@ -2,14 +2,37 @@
 // Phabricator quotes a bad API token, and fails. The secret must not show up anywhere a person or a
 // log could read it: the streamed run, the saved run, the console, or a route's error reply.
 import { generateKeyPairSync } from "node:crypto";
-import { readdir, readFile, writeFile } from "node:fs/promises";
-import { createServer, type IncomingMessage, type Server } from "node:http";
-import { createServer as createTcpServer, type AddressInfo, type Server as TcpServer } from "node:net";
+import {
+  readdir,
+  readFile,
+  writeFile,
+} from "node:fs/promises";
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+} from "node:http";
+import {
+  createServer as createTcpServer,
+  type AddressInfo,
+  type Server as TcpServer,
+} from "node:net";
 import path from "node:path";
 import { SMTPServer } from "smtp-server";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
-import type { NodeKind, RunEvent, Workflow } from "#lib/common/types";
+import type {
+  NodeKind,
+  RunEvent,
+  Workflow,
+} from "#lib/common/types";
 import { saveWorkflow } from "#lib/server/storage/workflows.ts";
 import * as mcpTools from "../mcp/[server]/tools/+server";
 import * as run from "../run/+server";

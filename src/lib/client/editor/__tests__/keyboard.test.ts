@@ -1,4 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { shortcutHandler } from "#lib/client/editor/keyboard.ts";
 import type { ShortcutActions } from "#lib/client/editor/types.ts";
 

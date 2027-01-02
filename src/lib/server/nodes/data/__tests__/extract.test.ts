@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { extractMatches } from "#lib/server/nodes/data/extract.ts";
 import type { ExtractConfig } from "#lib/common/types";
 

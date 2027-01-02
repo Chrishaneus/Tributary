@@ -1,5 +1,15 @@
-import { describe, expect, it } from "vitest";
-import { copyNodes, freeSpot, makeNode, pasteClip, withDefaultSettings } from "#lib/client/nodes/node-factory.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
+import {
+  copyNodes,
+  freeSpot,
+  makeNode,
+  pasteClip,
+  withDefaultSettings,
+} from "#lib/client/nodes/node-factory.ts";
 
 describe("freeSpot", () => {
   it("keeps a free position", () => {

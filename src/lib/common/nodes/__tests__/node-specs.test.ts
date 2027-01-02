@@ -1,6 +1,16 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
-import { canRetry, canRunPerItem, choicesOf, hasModel, NODE_SPECS } from "#lib/common/nodes/specs";
+import {
+  canRetry,
+  canRunPerItem,
+  choicesOf,
+  hasModel,
+  NODE_SPECS,
+} from "#lib/common/nodes/specs";
 import type { NodeKind, WorkflowNodeData } from "#lib/common/types";
 
 const kinds = Object.keys(NODE_DEFAULTS) as NodeKind[];

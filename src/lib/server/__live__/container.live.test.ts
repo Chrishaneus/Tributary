@@ -3,7 +3,11 @@ import { execFileSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { expect, it, vi } from "vitest";
+import {
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { RepositorySettings } from "#lib/common/types";
 import { containerHome } from "#lib/server/repositories/container.ts";
 import { writeRepositories } from "#lib/server/repositories/store.ts";

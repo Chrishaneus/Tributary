@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { inMessages } from "#lib/server/messages/message-parts.ts";
 
 describe("inMessages", () => {

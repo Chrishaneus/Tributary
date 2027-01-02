@@ -8,7 +8,11 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { api } from "#lib/client/api/endpoints.ts";
-  import { listedChats, messageTriggerProblem, newMessageTrigger } from "#lib/common/messaging/message-trigger.ts";
+  import {
+    listedChats,
+    messageTriggerProblem,
+    newMessageTrigger,
+  } from "#lib/common/messaging/message-trigger.ts";
   import type { MessageTrigger, MessageTriggerStatus } from "#lib/common/types";
 
   let {

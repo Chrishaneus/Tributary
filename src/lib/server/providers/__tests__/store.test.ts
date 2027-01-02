@@ -1,5 +1,14 @@
-import { readFile, stat, writeFile } from "node:fs/promises";
-import { describe, expect, it, vi } from "vitest";
+import {
+  readFile,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: false, ANTHROPIC_API_KEY: "test-key", CLAUDE_SIGN_IN: "api" }));
 

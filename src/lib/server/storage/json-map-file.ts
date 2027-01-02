@@ -1,7 +1,11 @@
 // A JSON file holding entries by key (connected accounts, MCP sign-ins), readable only by its owner and
 // changed one entry at a time, so two token refreshes can't lose each other's writes. Entries are encrypted in the
 // desktop app, when the system has a keychain.
-import { mkdir, readFile, rename } from "node:fs/promises";
+import {
+  mkdir,
+  readFile,
+  rename,
+} from "node:fs/promises";
 import path from "node:path";
 import { seal, unseal } from "#lib/server/storage/cipher.ts";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";

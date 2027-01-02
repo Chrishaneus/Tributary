@@ -1,6 +1,12 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import type { NetworkPolicy } from "#lib/server/security";
 import { runBrowser } from "#lib/server/nodes/web/browser.ts";
 import type { BrowserRequest } from "#lib/server/nodes/web/types.ts";

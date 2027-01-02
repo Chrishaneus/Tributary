@@ -12,7 +12,12 @@ import {
   secretValue,
   sortEntries,
 } from "#lib/server/nodes/cloud/common.ts";
-import type { ListEntry, StorageAccount, BlobRequest, AzureRun } from "#lib/server/nodes/cloud/types.ts";
+import type {
+  ListEntry,
+  StorageAccount,
+  BlobRequest,
+  AzureRun,
+} from "#lib/server/nodes/cloud/types.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 import type { AzureConfig } from "#lib/common/types";
 

@@ -2,7 +2,11 @@
 // that uses one reads it, so a new value works at once. What the environment or .env sets wins: a saved value never
 // replaces it.
 import { readFileSync } from "node:fs";
-import { canEncrypt, isSealed, unseal } from "#lib/server/storage/cipher.ts";
+import {
+  canEncrypt,
+  isSealed,
+  unseal,
+} from "#lib/server/storage/cipher.ts";
 import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
 
 /**

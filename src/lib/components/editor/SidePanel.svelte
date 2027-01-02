@@ -9,7 +9,12 @@
   import MessageSettings from "#lib/components/run/triggers/MessageSettings.svelte";
   import McpServeSettings from "#lib/components/run/triggers/McpServeSettings.svelte";
   import type { MenuEntry } from "#lib/client/editor/menu";
-  import type { RunSummary, Workflow, WorkflowNodeData, Issue } from "#lib/common/types";
+  import type {
+    RunSummary,
+    Workflow,
+    WorkflowNodeData,
+    Issue,
+  } from "#lib/common/types";
 
   interface Props {
     /** The selected node, if any: its settings are shown instead of the run panel. */

@@ -1,5 +1,11 @@
 import type { Preset } from "#lib/common/types";
-import { BY_ADDRESS, node, edge, COLUMN_WIDTH, firstLineAddress } from "#lib/server/presets/builders.ts";
+import {
+  BY_ADDRESS,
+  node,
+  edge,
+  COLUMN_WIDTH,
+  firstLineAddress,
+} from "#lib/server/presets/builders.ts";
 
 const LAY_OUT_CHANGE = String.raw`const MAX_DIFF_CHARACTERS = 400000;
 if (!data.diff || !data.diff.trim()) {

@@ -1,17 +1,34 @@
-import type { ClaudeResult, ClaudeStep, ClaudeAnswer } from "#lib/server/claude/types.ts";
+import type {
+  ClaudeResult,
+  ClaudeStep,
+  ClaudeAnswer,
+} from "#lib/server/claude/types.ts";
 import Anthropic from "@anthropic-ai/sdk";
 import type { BetaMessageStream } from "@anthropic-ai/sdk/lib/BetaMessageStream";
 import { MOCK_CLAUDE } from "$app/env/private";
 import { checkJsonSchema } from "#lib/common/json.ts";
-import { CREDENTIALS_HINT, fallbacksIn, refusalCategory } from "#lib/server/claude/errors.ts";
+import {
+  CREDENTIALS_HINT,
+  fallbacksIn,
+  refusalCategory,
+} from "#lib/server/claude/errors.ts";
 import { allowOnly, runClaudeCode } from "#lib/server/claude/claude-code.ts";
 import { runMock } from "#lib/server/claude/mock.ts";
 import { networkPolicy } from "#lib/server/security";
 import { baseRequest } from "#lib/server/claude/request.ts";
-import { anthropicModelId, claudeClient, platformModelId, webToolsFor } from "#lib/server/providers/claude-clients.ts";
+import {
+  anthropicModelId,
+  claudeClient,
+  platformModelId,
+  webToolsFor,
+} from "#lib/server/providers/claude-clients.ts";
 import { runChatModel } from "#lib/server/providers/chat.ts";
 import { resolveProvider } from "#lib/server/providers/resolve.ts";
-import { addUsage, noUsage, usageMeta } from "#lib/server/claude/usage.ts";
+import {
+  addUsage,
+  noUsage,
+  usageMeta,
+} from "#lib/server/claude/usage.ts";
 import type { ProviderConfig } from "#lib/common/providers";
 import type { ClaudeConfig } from "#lib/common/types";
 

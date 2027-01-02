@@ -1,8 +1,22 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
-import { filterItems, mergeInputs, pickJson, splitItems } from "#lib/server/nodes/data/data.ts";
+import {
+  filterItems,
+  mergeInputs,
+  pickJson,
+  splitItems,
+} from "#lib/server/nodes/data/data.ts";
 import type { SplitConfig } from "#lib/common/types";
-import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
+import {
+  edge,
+  node,
+  recorder,
+  makeWorkflow,
+} from "#lib/testing/workflow-builders.ts";
 
 const signal = () => new AbortController().signal;
 

@@ -1,6 +1,18 @@
-import { describe, expect, it } from "vitest";
-import { aggregateItems, limitItems, sortItems } from "#lib/server/nodes/data/lists.ts";
-import type { AggregateConfig, LimitConfig, SortConfig } from "#lib/common/types";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
+import {
+  aggregateItems,
+  limitItems,
+  sortItems,
+} from "#lib/server/nodes/data/lists.ts";
+import type {
+  AggregateConfig,
+  LimitConfig,
+  SortConfig,
+} from "#lib/common/types";
 
 const sort = (
   patch: Partial<SortConfig>,

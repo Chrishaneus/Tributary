@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { loadSecrets, saveSecret, secrets } from "#lib/client/state";
+  import {
+    loadSecrets,
+    saveSecret,
+    secrets,
+  } from "#lib/client/state";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
 

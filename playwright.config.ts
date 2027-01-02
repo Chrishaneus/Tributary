@@ -1,7 +1,13 @@
 import { cpSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "@playwright/test";
-import { appServer, chromium, PORTS, suite, temporaryData } from "./tests/suite";
+import {
+  appServer,
+  chromium,
+  PORTS,
+  suite,
+  temporaryData,
+} from "./tests/suite";
 
 export const PORT = PORTS.e2e;
 export const PASSWORD_PORT = PORTS.e2ePassword;

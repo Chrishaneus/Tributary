@@ -1,6 +1,10 @@
 import { COLUMN_WIDTH, ROW_HEIGHT } from "#lib/common/constants";
 import { connectionsOf, topologicalOrder } from "#lib/common/nodes/graph.ts";
-import type { WorkflowEdge, WorkflowNode, Point } from "#lib/common/types";
+import type {
+  WorkflowEdge,
+  WorkflowNode,
+  Point,
+} from "#lib/common/types";
 
 /**
  * Arranges nodes left to right: each node goes one column after its furthest input, and the nodes in a

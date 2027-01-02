@@ -1,5 +1,13 @@
 <script lang="ts">
-  import { Background, BackgroundVariant, Controls, MiniMap, Panel, SvelteFlow, useSvelteFlow } from "@xyflow/svelte";
+  import {
+    Background,
+    BackgroundVariant,
+    Controls,
+    MiniMap,
+    Panel,
+    SvelteFlow,
+    useSvelteFlow,
+  } from "@xyflow/svelte";
   import "@xyflow/svelte/dist/style.css";
   import { FIT_PADDING, type CanvasCommands } from "#lib/client/editor/canvas-commands.svelte.ts";
   import type { Documents } from "#lib/client/editor/documents.svelte.ts";

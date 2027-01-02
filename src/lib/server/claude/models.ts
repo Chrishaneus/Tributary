@@ -3,7 +3,11 @@ import { getClient } from "#lib/server/claude/client.ts";
 import { signIn } from "#lib/server/claude/sign-in.ts";
 import type Anthropic from "@anthropic-ai/sdk";
 import { BUILTIN_MODELS } from "#lib/common/constants";
-import type { ModelList, ModelOption, Effort } from "#lib/common/types";
+import type {
+  ModelList,
+  ModelOption,
+  Effort,
+} from "#lib/common/types";
 
 const EFFORTS: Effort[] = ["low", "medium", "high", "xhigh", "max"];
 

@@ -1,5 +1,9 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { fallbacksIn, isModelUnavailable } from "#lib/server/claude/errors.ts";
 import { apiError } from "#lib/testing/claude-errors.ts";
 

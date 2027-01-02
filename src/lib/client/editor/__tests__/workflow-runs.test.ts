@@ -1,4 +1,9 @@
-import { afterEach, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { api } from "#lib/client/api/endpoints.ts";
 import { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
 import { starterWorkflow } from "#lib/client/editor/workflow-factory.ts";

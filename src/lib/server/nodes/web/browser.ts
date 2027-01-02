@@ -1,4 +1,9 @@
-import type { Browser, BrowserContext, Page, Route } from "playwright-core";
+import type {
+  Browser,
+  BrowserContext,
+  Page,
+  Route,
+} from "playwright-core";
 import type { BrowserRequest } from "#lib/server/nodes/web/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import {

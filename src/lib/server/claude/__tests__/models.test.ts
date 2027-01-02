@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
 import { toOption } from "#lib/server/claude/models.ts";
 

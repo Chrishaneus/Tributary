@@ -2,7 +2,11 @@
 // browser, and it comes back to /api/accounts/callback with a code, which is swapped for tokens here.
 // Tokens are refreshed when they're about to expire; a run that needs the person to sign in again fails
 // with a message saying so, since a run can't open a sign-in page.
-import { errorDetail, hideValue, readReply } from "#lib/server/http/http-reply.ts";
+import {
+  errorDetail,
+  hideValue,
+  readReply,
+} from "#lib/server/http/http-reply.ts";
 import { createHash, randomBytes } from "node:crypto";
 import { SECRET_PREFIX } from "#lib/common/constants";
 import type { AccountProvider, ProviderStatus } from "#lib/common/types";
@@ -14,8 +18,17 @@ import type {
   TokenSet,
   StoredAccount,
 } from "#lib/server/accounts/types.ts";
-import { accountKey, getAccount, updateAccount } from "#lib/server/accounts/store.ts";
-import { guardedFetch, type NetworkPolicy, ensureEnvLoaded, type RequestBody } from "#lib/server/security";
+import {
+  accountKey,
+  getAccount,
+  updateAccount,
+} from "#lib/server/accounts/store.ts";
+import {
+  guardedFetch,
+  type NetworkPolicy,
+  ensureEnvLoaded,
+  type RequestBody,
+} from "#lib/server/security";
 
 /** How long a started sign-in may take. */
 const SIGN_IN_MS = 10 * 60 * 1000;

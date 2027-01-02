@@ -2,7 +2,11 @@
 // color contrast for the dark theme. axe finds only part of the problems a person would, so this is
 // a floor, not a full review.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Page,
+} from "@playwright/test";
 import { PASSWORD_PORT } from "../../playwright.config";
 import { openPreset } from "./sidebar";
 

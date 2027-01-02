@@ -2,7 +2,11 @@ import { readText } from "#lib/server/http/http-reply.ts";
 import { uploadForm } from "#lib/server/nodes/files/attachment.ts";
 import type { Attachment } from "#lib/server/nodes/files/types.ts";
 import type { ChatService, ChatServiceInfo } from "#lib/server/nodes/messaging/types.ts";
-import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";
+import {
+  guardedFetch,
+  type NetworkPolicy,
+  requireSecret,
+} from "#lib/server/security";
 
 const SERVICES: Record<ChatService, ChatServiceInfo> = {
   slack: { name: "Slack", payload: (text) => ({ text }) },

@@ -1,4 +1,11 @@
-import type { NodeConfigMap, NodeDataOf, NodeKind, Connections, WorkflowNode, Report } from "#lib/common/types";
+import type {
+  NodeConfigMap,
+  NodeDataOf,
+  NodeKind,
+  Connections,
+  WorkflowNode,
+  Report,
+} from "#lib/common/types";
 
 /** The settings of a kind that runs on a model, with another to fall back to. */
 interface ModelSettings {

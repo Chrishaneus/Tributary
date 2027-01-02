@@ -1,8 +1,19 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { NodeClipboard, makeNode } from "#lib/client/nodes";
 import { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
 import { starterWorkflow } from "#lib/client/editor/workflow-factory.ts";
-import type { Workflow, WorkflowNode, WorkflowNodeData } from "#lib/common/types";
+import type {
+  Workflow,
+  WorkflowNode,
+  WorkflowNodeData,
+} from "#lib/common/types";
 
 /** The starter workflow (trigger → Claude → output), and the ids of its nodes. */
 function setup() {

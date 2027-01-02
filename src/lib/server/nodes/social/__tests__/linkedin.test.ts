@@ -1,8 +1,22 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { LinkedInConfig } from "#lib/common/types";
-import { commentTarget, escapeLittleText, runLinkedIn } from "#lib/server/nodes/social/linkedin.ts";
-import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";
+import {
+  commentTarget,
+  escapeLittleText,
+  runLinkedIn,
+} from "#lib/server/nodes/social/linkedin.ts";
+import {
+  connectAccount,
+  fakeNetwork,
+  open,
+  reply,
+  signal,
+} from "#lib/testing/social.ts";
 
 const net = fakeNetwork();
 const run = (

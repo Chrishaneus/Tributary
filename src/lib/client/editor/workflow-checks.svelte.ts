@@ -10,7 +10,11 @@ import {
   setNodeIssues,
 } from "#lib/client/state";
 import { connectionsOf, inputNodes } from "#lib/common/nodes";
-import type { Issue, WorkflowEdge, WorkflowNode } from "#lib/common/types";
+import type {
+  Issue,
+  WorkflowEdge,
+  WorkflowNode,
+} from "#lib/common/types";
 import { validateWorkflow } from "#lib/common/validation/validate-workflow.ts";
 
 /**

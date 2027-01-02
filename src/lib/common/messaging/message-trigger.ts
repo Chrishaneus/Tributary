@@ -1,4 +1,9 @@
-import { MESSAGE_CHAT_IDS, MESSAGE_SERVICES, MESSAGE_TOKEN_SECRETS, SECRET_NAME } from "#lib/common/constants";
+import {
+  MESSAGE_CHAT_IDS,
+  MESSAGE_SERVICES,
+  MESSAGE_TOKEN_SECRETS,
+  SECRET_NAME,
+} from "#lib/common/constants";
 import type { MessageService, MessageTrigger } from "#lib/common/types";
 
 export const isMessageService = (value: unknown): value is MessageService =>

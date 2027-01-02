@@ -1,4 +1,8 @@
-import { beforeEach, expect, it } from "vitest";
+import {
+  beforeEach,
+  expect,
+  it,
+} from "vitest";
 import { nodeIssues, setNodeIssues } from "#lib/client/state/issues.svelte.ts";
 import type { Issue } from "#lib/common/types";
 

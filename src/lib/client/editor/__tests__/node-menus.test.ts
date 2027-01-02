@@ -1,7 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { NodeMenuContext, MenuEntry } from "#lib/client/editor/menu";
 import { curlCommand } from "#lib/client/editor/menu/nodes/http.ts";
-import { commonEntries, NODE_MENUS, ownEntries } from "#lib/client/editor/menu/nodes";
+import {
+  commonEntries,
+  NODE_MENUS,
+  ownEntries,
+} from "#lib/client/editor/menu/nodes";
 import { repositoryUrl } from "#lib/client/editor/menu/nodes/web.ts";
 import { makeNode } from "#lib/client/nodes";
 import { NODE_META, NODE_DEFAULTS } from "#lib/common/constants";

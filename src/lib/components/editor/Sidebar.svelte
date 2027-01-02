@@ -9,7 +9,11 @@
   import { ClosedGroups } from "#lib/client/state";
   import PresetList from "#lib/components/editor/PresetList.svelte";
   import { NODE_META, PALETTE } from "#lib/common/constants";
-  import type { NodeKind, Preset, Workflow } from "#lib/common/types";
+  import type {
+    NodeKind,
+    Preset,
+    Workflow,
+  } from "#lib/common/types";
   import { DRAG_TYPE } from "#lib/client/nodes";
   import { shortTime } from "#lib/client/format.ts";
   import type { Draft } from "#lib/client/editor/types.ts";

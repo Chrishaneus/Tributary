@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { renderTemplate, withNamedInputs } from "#lib/server/engine/template.ts";
 
 describe("renderTemplate", () => {

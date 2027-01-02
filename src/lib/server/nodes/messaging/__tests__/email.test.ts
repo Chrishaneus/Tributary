@@ -1,10 +1,22 @@
 import type { AddressInfo } from "node:net";
 import { SMTPServer } from "smtp-server";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { runWorkflow } from "#lib/server/engine/run-workflow.ts";
 import { parseRecipients, sendEmail } from "#lib/server/nodes/messaging/email.ts";
 import type { EmailRequest } from "#lib/server/nodes/messaging/types.ts";
-import { edge, node, recorder, makeWorkflow } from "#lib/testing/workflow-builders.ts";
+import {
+  edge,
+  node,
+  recorder,
+  makeWorkflow,
+} from "#lib/testing/workflow-builders.ts";
 
 /** A local SMTP server that accepts any login and keeps what it receives. */
 const received: {

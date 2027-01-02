@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { listedChats, messageTriggerProblem, newMessageTrigger } from "#lib/common/messaging/message-trigger.ts";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
+import {
+  listedChats,
+  messageTriggerProblem,
+  newMessageTrigger,
+} from "#lib/common/messaging/message-trigger.ts";
 import { parseWorkflow } from "#lib/server/workflow-schema.ts";
 import { makeWorkflow, node } from "#lib/testing/workflow-builders.ts";
 

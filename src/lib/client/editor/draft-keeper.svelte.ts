@@ -1,4 +1,9 @@
-import { pendingDrafts, sameContent, savedSinceDraft, type DraftStore } from "#lib/client/editor/drafts.ts";
+import {
+  pendingDrafts,
+  sameContent,
+  savedSinceDraft,
+  type DraftStore,
+} from "#lib/client/editor/drafts.ts";
 import type { Draft, DraftKeeperOptions } from "#lib/client/editor/types.ts";
 import type { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
 import type { Workflow } from "#lib/common/types";

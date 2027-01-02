@@ -24,7 +24,13 @@ import { UndoHistory } from "#lib/client/state";
 import { toWorkflow } from "#lib/client/editor/workflow-factory.ts";
 import { autoLayout } from "#lib/common/nodes";
 import { hasModel } from "#lib/common/nodes/specs";
-import type { FailureChoice, NodeKind, Point, Workflow, WorkflowNodeData } from "#lib/common/types";
+import type {
+  FailureChoice,
+  NodeKind,
+  Point,
+  Workflow,
+  WorkflowNodeData,
+} from "#lib/common/types";
 
 /** The parts of a node and of a connection that change what a workflow does. */
 const sameNode = (

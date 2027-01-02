@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { api } from "#lib/client/api/endpoints.ts";
 import { memoryStorage } from "#lib/client/editor/__tests__/memory-storage.ts";
 import { Documents } from "#lib/client/editor/documents.svelte.ts";

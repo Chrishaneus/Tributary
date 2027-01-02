@@ -1,5 +1,9 @@
 import type { ActionKind, ActionOption } from "#lib/client/nodes/types.ts";
-import type { GitConfig, NodeConfigMap, WorkflowNodeData } from "#lib/common/types";
+import type {
+  GitConfig,
+  NodeConfigMap,
+  WorkflowNodeData,
+} from "#lib/common/types";
 
 /** What each of these nodes can do, in the order their Action setting lists it. Git's depend on the provider; see gitActions. */
 export const ACTION_OPTIONS: {

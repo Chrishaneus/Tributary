@@ -2,9 +2,25 @@ import { tick } from "svelte";
 import { modelOptions } from "#lib/client/editor/menu/nodes/shared.ts";
 import type { EditorCommands } from "#lib/client/editor/menu";
 import type { CanvasCommandsOptions } from "#lib/client/editor/types.ts";
-import { NodeClipboard, type Alignment, type FlowNode, type Graph } from "#lib/client/nodes";
-import { defaultModelLabel, modelList, renaming, setReview } from "#lib/client/state";
-import type { FailureChoice, NodeKind, Point, ReviewNote, Workflow } from "#lib/common/types";
+import {
+  NodeClipboard,
+  type Alignment,
+  type FlowNode,
+  type Graph,
+} from "#lib/client/nodes";
+import {
+  defaultModelLabel,
+  modelList,
+  renaming,
+  setReview,
+} from "#lib/client/state";
+import type {
+  FailureChoice,
+  NodeKind,
+  Point,
+  ReviewNote,
+  Workflow,
+} from "#lib/common/types";
 
 /** The free edge around a workflow brought into view. Svelte Flow takes a plain number as pixels. */
 export const FIT_PADDING = "48px";

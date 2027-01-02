@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { fillSecrets, requireSecret } from "#lib/server/security/secrets.ts";
 
 describe("fillSecrets", () => {

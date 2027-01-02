@@ -1,12 +1,22 @@
 // Files posted by the social media nodes: from the node's settings to the requests each network gets.
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import {
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { NodeConfigMap } from "#lib/common/types";
 import type { NodeRun } from "#lib/server/node-runners/types.ts";
 import { socialRunners } from "#lib/server/node-runners/social.ts";
-import { connectAccount, fakeNetwork, reply, signal } from "#lib/testing/social.ts";
+import {
+  connectAccount,
+  fakeNetwork,
+  reply,
+  signal,
+} from "#lib/testing/social.ts";
 import { testFolder } from "#lib/testing/test-folder.ts";
 
 const net = fakeNetwork();

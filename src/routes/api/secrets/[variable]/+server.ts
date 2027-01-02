@@ -1,5 +1,10 @@
 import { errorJson } from "#lib/server/http/error-response.ts";
-import { changeSecret, mayChangeSecrets, refused, secretsAnswer } from "#lib/server/secrets";
+import {
+  changeSecret,
+  mayChangeSecrets,
+  refused,
+  secretsAnswer,
+} from "#lib/server/secrets";
 import { SecretError } from "#lib/server/security";
 import type { RequestHandler } from "./$types";
 

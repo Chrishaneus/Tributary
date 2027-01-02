@@ -5,7 +5,12 @@ import type { NodeRunState, RunEventOf } from "#lib/client/state/types.ts";
 import { ERROR_BRANCH } from "#lib/common/constants";
 import { dateTimeOf, timeOf } from "#lib/client/format.ts";
 import { truncationNote } from "#lib/common/runs/truncation.ts";
-import type { RunEvent, RunRecord, ToolCallRecord, Workflow } from "#lib/common/types";
+import type {
+  RunEvent,
+  RunRecord,
+  ToolCallRecord,
+  Workflow,
+} from "#lib/common/types";
 
 const now = () => new Date().toLocaleTimeString();
 

@@ -1,4 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Page,
+} from "@playwright/test";
 
 // Right-click menus on the canvas: for a node, a selection, a connection and the empty canvas.
 

@@ -1,8 +1,18 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 import { NODE_DEFAULTS } from "#lib/common/constants";
 import type { MessengerConfig } from "#lib/common/types";
 import { runMessenger } from "#lib/server/nodes/messaging/messenger.ts";
-import { connectAccount, fakeNetwork, open, reply, signal } from "#lib/testing/social.ts";
+import {
+  connectAccount,
+  fakeNetwork,
+  open,
+  reply,
+  signal,
+} from "#lib/testing/social.ts";
 
 const net = fakeNetwork();
 const PAGES = [{ id: "p1", name: "Acme", accessToken: "page-token-1" }];

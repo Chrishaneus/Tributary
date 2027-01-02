@@ -1,4 +1,8 @@
-import type { NodeConfigMap, NodeStatus, WorkflowNodeData } from "#lib/common/types";
+import type {
+  NodeConfigMap,
+  NodeStatus,
+  WorkflowNodeData,
+} from "#lib/common/types";
 import type { Edge, Node } from "@xyflow/svelte";
 
 /** A node as the canvas holds it. */

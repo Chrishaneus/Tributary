@@ -15,7 +15,11 @@ import type {
   OAuthTokens,
 } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { configPath, loadServers } from "#lib/server/mcp/config.ts";
-import type { HttpServer, McpSignIn, McpSignInTarget } from "#lib/server/mcp/types.ts";
+import type {
+  HttpServer,
+  McpSignIn,
+  McpSignInTarget,
+} from "#lib/server/mcp/types.ts";
 import { fillSecrets } from "#lib/server/security";
 import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
 

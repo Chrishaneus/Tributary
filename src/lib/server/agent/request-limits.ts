@@ -5,7 +5,12 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { linesOf, namesOf } from "#lib/common/lists.ts";
 import type { AgentConfig } from "#lib/common/types";
-import { BlockedUrlError, ensureEnvLoaded, type NetworkPolicy, requireSecret } from "#lib/server/security";
+import {
+  BlockedUrlError,
+  ensureEnvLoaded,
+  type NetworkPolicy,
+  requireSecret,
+} from "#lib/server/security";
 
 const MAX_DECODES = 3;
 

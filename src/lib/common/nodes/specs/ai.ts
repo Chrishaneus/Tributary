@@ -1,5 +1,11 @@
 // The kinds that ask a model.
-import type { AgentConfig, ClassifyConfig, ClaudeConfig, EmbeddingsConfig, Report } from "#lib/common/types";
+import type {
+  AgentConfig,
+  ClassifyConfig,
+  ClaudeConfig,
+  EmbeddingsConfig,
+  Report,
+} from "#lib/common/types";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
 import { linesOf, namesOf } from "#lib/common/lists.ts";
 import {
@@ -10,7 +16,12 @@ import {
   OTHER_CATEGORY,
 } from "#lib/common/constants";
 import { checkJsonSchema } from "#lib/common/json.ts";
-import { wholeNumberInRange, required, secretName, templated } from "#lib/common/validation/setting-checks.ts";
+import {
+  wholeNumberInRange,
+  required,
+  secretName,
+  templated,
+} from "#lib/common/validation/setting-checks.ts";
 
 function checkClassify(
   config: ClassifyConfig,

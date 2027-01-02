@@ -1,6 +1,12 @@
 <script lang="ts">
   import { matches } from "#lib/client/settings-search.ts";
-  import { deleteSecret, loadSecrets, saveSecret, secrets, settingsSearch } from "#lib/client/state";
+  import {
+    deleteSecret,
+    loadSecrets,
+    saveSecret,
+    secrets,
+    settingsSearch,
+  } from "#lib/client/state";
   import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { MCP_TOKEN_VARIABLE } from "#lib/common/constants";

@@ -155,6 +155,7 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
 - Two or more parameters each on their own line, and so are the fields of an object passed to a call, and the parts
   of an `if` with three or more conditions. Callbacks passed straight to a call, such as `sort((first, second) => …)`,
   stay as they are. `tools/prettier-plugin.js` and `tools/eslint-rules.js` do this for you.
+- An import of three or more things has each on its own line, a default import counted too. The same two tools do this.
 - A blank line after a block, and between declarations and the action or return that follows them.
 - No nested ternaries. Use a small function with early returns, or a lookup table.
 - Object types with one field per line. Name a type that's used more than once.

@@ -1,4 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const env = vi.hoisted(() => ({ MOCK_CLAUDE: true, APP_PASSWORD: "" }));
 

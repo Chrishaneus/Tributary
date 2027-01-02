@@ -1,5 +1,11 @@
 import type { Preset } from "#lib/common/types";
-import { BY_ADDRESS, node, edge, COLUMN_WIDTH, firstLineAddress } from "#lib/server/presets/builders.ts";
+import {
+  BY_ADDRESS,
+  node,
+  edge,
+  COLUMN_WIDTH,
+  firstLineAddress,
+} from "#lib/server/presets/builders.ts";
 
 // GitHub lists pull requests among the issues.
 const ONLY_ISSUES = "return data.filter((issue) => !issue.pullRequest);";

@@ -1,4 +1,11 @@
-import { PROVIDER_ID, MODEL_ID, HTTP_ADDRESS, SECRET_FIELDS, PROVIDER_KINDS, SECRET_NAME } from "#lib/common/constants";
+import {
+  PROVIDER_ID,
+  MODEL_ID,
+  HTTP_ADDRESS,
+  SECRET_FIELDS,
+  PROVIDER_KINDS,
+  SECRET_NAME,
+} from "#lib/common/constants";
 import { isBuiltinProvider } from "#lib/common/providers/catalog.ts";
 import type { ProviderConfig, ProviderKind } from "#lib/common/providers/types.ts";
 
