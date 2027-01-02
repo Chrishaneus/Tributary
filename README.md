@@ -180,6 +180,12 @@ the address and suggests commands from the repository's files. They are kept in 
 - **Prepare a branch** makes a new branch in a folder of its own (a git worktree), from the newest commit of the
   default branch or of **Start from**, and runs the setup commands. Your own folder's files, branch and uncommitted
   changes stay as they are. Without a branch name it makes a copy to read, which can't be committed. Its output has the `workspace`, which the other actions take.
+- **In a container:** without one, the commands run as you, with your files and network, on code a model may have written.
+  Give the repository a **container image** with the tools they need, such as `node:24`, and they run in Docker
+  containers that get the worktree, a home folder of their own, and nothing else of this machine. Tests have no
+  network unless you allow it; setup and update commands do, to download dependencies, which also lets them reach your local
+  network. The worktree's `.git` can't be changed in there, and git itself doesn't work, so tests that call git need
+  to run without a container. Node's image has `npm`; for other tools, such as `pnpm`, use an image that has them.
 - **Run its tests** runs the test commands and reports whether they `passed`, with their output. Failing tests
   don't fail the node, so a later step can decide. Files the tests leave behind are put back.
 - **Show its changes**, **Commit its changes** and **Push its branch** do what they say. Pushing never forces, never

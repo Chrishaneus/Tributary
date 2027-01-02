@@ -58,6 +58,8 @@ export const repositorySettings = (settings: Partial<RepositorySettings>): Repos
   setupCommands: [],
   testCommands: ["node test.cjs"],
   updateCommands: [],
+  image: "",
+  testNetwork: false,
   timeoutMinutes: 1,
   ...settings,
 });

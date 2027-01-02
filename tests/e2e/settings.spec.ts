@@ -390,9 +390,14 @@ test("a repository can be added with the commands found in it, used by a node, a
   await form.getByLabel("Test commands, one per line").fill("npm test | tee log");
   await expect(form.getByText(/shell syntax/)).toBeVisible();
   await form.getByLabel("Test commands, one per line").fill("npm test");
+  await expect(form.getByLabel("Network while testing")).toHaveCount(0);
+  await form.getByLabel("Container image (optional)").fill("--privileged");
+  await expect(form.getByText("The container image must be a name such as node:24.")).toBeVisible();
+  await form.getByLabel("Container image (optional)").fill("node:24");
+  await expect(form.getByLabel("Network while testing")).toHaveText("None");
   await form.getByRole("button", { name: "Save" }).click();
   await expect(form).toHaveCount(0);
-  await expect(page.locator(".repositories > li")).toContainText("Tests: npm test");
+  await expect(page.locator(".repositories > li")).toContainText("Tests: npm test · in a container of node:24");
 
   // A node offers it by name.
   await page.goto("/");

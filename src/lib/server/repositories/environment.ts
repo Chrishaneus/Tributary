@@ -62,6 +62,14 @@ export const commandEnvironment = (env: NodeJS.ProcessEnv = process.env): Record
   CI: "1",
 });
 
+/** What Docker's own program gets, with where to find Docker. None of it reaches the container. */
+export const dockerEnvironment = (env: NodeJS.ProcessEnv = process.env): Record<string, string> => {
+  const own = ["DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"];
+  const set = own.flatMap((name) => (env[name] ? [[name, env[name]] as const] : []));
+
+  return { ...allowedEnvironment(env), ...Object.fromEntries(set) };
+};
+
 /** Git's environment: also the SSH agent, English messages, and no questions, since no one could answer them. */
 export const gitEnvironment = (env: NodeJS.ProcessEnv = process.env): Record<string, string> => ({
   ...allowedEnvironment(env),

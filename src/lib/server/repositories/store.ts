@@ -36,6 +36,8 @@ export function cleanRepository(raw: unknown): RepositorySettings {
     setupCommands: lines(fields.setupCommands),
     testCommands: lines(fields.testCommands),
     updateCommands: lines(fields.updateCommands),
+    image: text(fields.image),
+    testNetwork: fields.testNetwork === true,
     timeoutMinutes: fields.timeoutMinutes === undefined ? DEFAULT_TIMEOUT_MINUTES : Number(fields.timeoutMinutes),
   };
 }

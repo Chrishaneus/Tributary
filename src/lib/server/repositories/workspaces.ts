@@ -1,11 +1,13 @@
 // Worktrees for changes. Each has its own folder and branch, so the files and uncommitted changes in a
 // person's own copy of the repository aren't touched; the repository itself does gain the branch.
 import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, stat, utimes } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { RepositorySettings } from "#lib/common/types";
 import { runCommands } from "#lib/server/repositories/commands.ts";
+import { containerHome } from "#lib/server/repositories/container.ts";
 import { git, gitSucceeds } from "#lib/server/repositories/git.ts";
 import {
   findRepository,
@@ -450,10 +452,13 @@ async function discard({
   folder,
   repositoryFolder,
 }: Workspace): Promise<void> {
-  await rm(folder, {
-    recursive: true,
-    force: true,
-  });
+  for (const made of [folder, containerHome(folder)]) {
+    await rm(made, {
+      recursive: true,
+      force: true,
+    });
+  }
+
   await rm(recordFile(id), { force: true });
   await gitSucceeds({
     args: ["worktree", "prune"],
@@ -474,17 +479,61 @@ const headOf = async (
     })
   ).trim();
 
-/** Whether anything was changed in a worktree since it was made, committed or not. */
-export async function wasChanged(
+/**
+ * Throws when there's another repository in a worktree. Git goes into those, and their settings can name programs for it
+ * to run: a command in a container could get out that way.
+ */
+async function refuseNested(
+  { folder: cwd }: Workspace,
+  signal: AbortSignal,
+): Promise<void> {
+  const untracked = await git({
+    args: ["ls-files", "-z", "--others", "--exclude-standard"],
+    cwd,
+    signal,
+  });
+  const tracked = await git({
+    args: ["ls-files", "-z", "--stage"],
+    cwd,
+    signal,
+  });
+  // Submodules. Worktrees are made without their files, so one that has them was filled in since.
+  const submodules = tracked
+    .split("\0")
+    .filter((line) => line.startsWith("160000 "))
+    .map((line) => line.slice(line.indexOf("\t") + 1))
+    .filter((name) => existsSync(path.join(cwd, name, ".git")));
+  // Git lists a repository as a folder, and everything else as files.
+  const [nested] = [...submodules, ...untracked.split("\0").filter((name) => name.endsWith("/"))];
+  if (nested) {
+    throw new Error(
+      `There's another git repository in the worktree, at ${nested}. Delete it, or have .gitignore leave it out.`,
+    );
+  }
+}
+
+/** Whether a worktree has changes that aren't committed. */
+export async function hasUncommitted(
   workspace: Workspace,
   signal: AbortSignal,
 ): Promise<boolean> {
+  await refuseNested(workspace, signal);
+
   const status = await git({
     args: ["status", "--porcelain"],
     cwd: workspace.folder,
     signal,
   });
-  return Boolean(status.trim()) || (await headOf(workspace, signal)) !== workspace.baseCommit;
+
+  return Boolean(status.trim());
+}
+
+/** Whether anything was changed in a worktree since it was made, committed or not. */
+export async function wasChanged(
+  workspace: Workspace,
+  signal: AbortSignal,
+): Promise<boolean> {
+  return (await hasUncommitted(workspace, signal)) || (await headOf(workspace, signal)) !== workspace.baseCommit;
 }
 
 /**
@@ -531,8 +580,8 @@ async function setUp(
   const settings = await findRepository(workspace.repository);
   const results = await runCommands({
     commands: settings.setupCommands,
+    settings,
     folder: workspace.folder,
-    timeoutMinutes: settings.timeoutMinutes,
     signal,
     onProgress,
   });
@@ -543,15 +592,17 @@ async function setUp(
 }
 
 /** Takes every change into the index, new files included, so they can be compared and put back to. */
-const stage = (
-  { folder }: Workspace,
+async function stage(
+  workspace: Workspace,
   signal: AbortSignal,
-) =>
-  git({
+): Promise<void> {
+  await refuseNested(workspace, signal);
+  await git({
     args: ["add", "--all"],
-    cwd: folder,
+    cwd: workspace.folder,
     signal,
   });
+}
 
 /**
  * Runs the repository's test commands on the worktree as it is. Files that they change or leave behind are put
@@ -577,8 +628,9 @@ export async function testWorkspace(
   try {
     const commands = await runCommands({
       commands: settings.testCommands,
+      settings,
       folder: workspace.folder,
-      timeoutMinutes: settings.timeoutMinutes,
+      hasNetwork: settings.testNetwork,
       signal,
       onProgress,
     });
@@ -593,7 +645,8 @@ export async function testWorkspace(
     });
     await git({
       ...cleanUp,
-      args: ["clean", "-d", "--force", "--quiet"],
+      // Twice: also repositories they made, which git keeps otherwise.
+      args: ["clean", "-d", "--force", "--force", "--quiet"],
     });
   }
 }
@@ -604,12 +657,12 @@ export async function updateDependencies(
   signal: AbortSignal,
   onProgress: (line: string) => void,
 ): Promise<CommandResult[]> {
-  const { updateCommands, timeoutMinutes } = await findRepository(workspace.repository);
+  const settings = await findRepository(workspace.repository);
 
   return runCommands({
-    commands: updateCommands,
+    commands: settings.updateCommands,
+    settings,
     folder: workspace.folder,
-    timeoutMinutes,
     signal,
     onProgress,
   });
@@ -697,15 +750,7 @@ export async function pushWorkspace(
     throw new Error(`${branch} is the default branch, which is never pushed to.`);
   }
 
-  if (
-    (
-      await git({
-        args: ["status", "--porcelain"],
-        cwd,
-        signal,
-      })
-    ).trim()
-  ) {
+  if (await hasUncommitted(workspace, signal)) {
     throw new Error("There are changes that aren't committed yet. Commit them first.");
   }
 

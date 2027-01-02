@@ -7,6 +7,8 @@ const NAME = /^[A-Za-z0-9][\w.-]{0,63}$/;
 const HTTP_REMOTE = /^https?:\/\/[^\s/]+\/\S+$/i;
 const SSH_REMOTE = /^(?:ssh:\/\/\S+|[\w.-]+@[\w.-]+:\S+)$/i;
 const FILE_REMOTE = /^file:\/\/\/\S+$/i;
+/** An image's name: an optional server and path, then an optional tag or digest. Never an option for Docker. */
+const IMAGE = /^[a-z0-9][\w.-]*(?::\d+)?(?:\/[a-z0-9][\w.-]*)*(?::[\w.-]+)?(?:@sha256:[0-9a-f]{64})?$/;
 /** An absolute path, here or on Windows, or one in the home folder. */
 const ABSOLUTE_PATH = /^(?:\/|~\/|[A-Za-z]:[\\/])/;
 
@@ -65,7 +67,8 @@ export function repositoryProblems(
   repository: RepositorySettings,
   others: RepositorySettings[],
 ): string[] {
-  const { name, folder, defaultBranch, setupCommands, testCommands, updateCommands, timeoutMinutes } = repository;
+  const { name, folder, defaultBranch, setupCommands, testCommands, updateCommands, image, timeoutMinutes } =
+    repository;
   const commandProblems = [...setupCommands, ...testCommands, ...updateCommands].map(commandProblem);
 
   return [
@@ -75,6 +78,7 @@ export function repositoryProblems(
     ...(/^-|\s/.test(defaultBranch) ? ["The default branch isn't a branch name."] : []),
     ...tokenProblems(repository),
     ...commandProblems.filter((problem) => problem !== undefined),
+    ...(image && !IMAGE.test(image) ? ["The container image must be a name such as node:24."] : []),
     ...(wholeNumberInRange(timeoutMinutes, 1, MAX_COMMAND_MINUTES)
       ? []
       : [`Commands may take 1 to ${MAX_COMMAND_MINUTES} minutes.`]),

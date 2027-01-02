@@ -16,6 +16,10 @@ export interface RepositorySettings {
   testCommands: string[];
   /** An Agent may run these after it changes dependencies, to install them and refresh the lock files. */
   updateCommands: string[];
+  /** The Docker image to run the commands in, such as "node:24". Empty runs them as the person who runs the app. */
+  image: string;
+  /** Whether test commands in a container get the network. Setup and update commands always do. */
+  testNetwork: boolean;
   /** Minutes each command may take. */
   timeoutMinutes: number;
 }

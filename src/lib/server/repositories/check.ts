@@ -1,5 +1,6 @@
 import os from "node:os";
 import type { RepositoryCheck, RepositorySettings } from "#lib/common/types";
+import { containerUser } from "#lib/server/repositories/container.ts";
 import { suggestCommands } from "#lib/server/repositories/suggest.ts";
 import { defaultBranchOf, remoteOf, repositoryFolder } from "#lib/server/repositories/workspaces.ts";
 
@@ -17,10 +18,14 @@ export async function checkRepository(
     cwd,
     signal,
   });
+  if (settings.image) {
+    await containerUser(signal);
+  }
+
   const where = remote.address ? "The remote answers" : "The folder has no remote, so changes can't be pushed";
 
   return {
-    message: `${where}. Its default branch is ${branch}.`,
+    message: `${where}. Its default branch is ${branch}.${settings.image ? " Docker answers too." : ""}`,
     suggested: settings.folder
       ? await suggestCommands(cwd)
       : { setupCommands: [], testCommands: [], updateCommands: [] },

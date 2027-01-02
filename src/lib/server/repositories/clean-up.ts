@@ -4,6 +4,7 @@ import { git } from "#lib/server/repositories/git.ts";
 import type { Workspace } from "#lib/server/repositories/types.ts";
 import {
   commitWorkspace,
+  hasUncommitted,
   isOldCopy,
   lastUsed,
   removeWorkspace,
@@ -41,12 +42,7 @@ async function keepChanges(
     throw new Error(`it isn't on its branch ${branch} anymore.`);
   }
 
-  const status = await git({
-    args: ["status", "--porcelain"],
-    cwd,
-    signal,
-  });
-  if (status.trim()) {
+  if (await hasUncommitted(workspace, signal)) {
     await commitWorkspace(workspace, COMMIT_MESSAGE, signal);
   }
 }

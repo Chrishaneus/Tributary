@@ -1,6 +1,8 @@
 <script lang="ts">
   import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
   import { searchSection } from "#lib/client/settings-search.ts";
+  import Choice from "#lib/components/controls/Choice.svelte";
+  import { Label } from "#lib/components/ui/label/index.js";
   import SecretField from "#lib/components/controls/SecretField.svelte";
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
@@ -24,6 +26,8 @@
     setupCommands: [],
     testCommands: [],
     updateCommands: [],
+    image: "",
+    testNetwork: false,
     timeoutMinutes: 20,
   };
 
@@ -70,7 +74,7 @@
     const result = searchSection({
       query: settingsSearch.query,
       title: "Repositories",
-      keywords: "git code clone folder branch setup test update commands worktree",
+      keywords: "git code clone container Docker image folder branch setup test update commands worktree",
       entries: repositories,
       textOf: ({
         name,
@@ -161,8 +165,8 @@
       <h2 id="repositories-title">Repositories</h2>
       <p class="hint">
         The code that Local repository nodes, and Agents given one, may work on, and the only commands they may run.
-        Commands run as you on this machine, on code that a model may have written, so use repositories and tasks you
-        trust.
+        Without a container image, commands run as you on this machine, on code that a model may have written, so use
+        repositories and tasks you trust.
         {#if file}Kept in <code>{file}</code>.{/if}
       </p>
     </div>
@@ -186,6 +190,7 @@
                 {:else}
                   No test commands
                 {/if}
+                · {repository.image ? `in a container of ${repository.image}` : "on this machine"}
               </p>
             </div>
             {#if canEdit}
@@ -288,6 +293,33 @@
       <p class="hint">
         An Agent that may run tests can run these after changing dependencies, to install them and refresh the lock
         file.
+      </p>
+      <div class="row">
+        <TextField
+          id="repository-image"
+          label="Container image (optional)"
+          class="mono"
+          placeholder="node:24"
+          bind:value={draft.image}
+        />
+        {#if draft.image}
+          <div class="field">
+            <Label for="repository-network">Network while testing</Label>
+            <Choice
+              id="repository-network"
+              value={draft.testNetwork ? "on" : "off"}
+              options={[
+                { value: "off", label: "None" },
+                { value: "on", label: "Allowed" },
+              ]}
+              onchange={(value) => draft && (draft.testNetwork = value === "on")}
+            />
+          </div>
+        {/if}
+      </div>
+      <p class="hint">
+        With an image that has the tools the commands need, they run in a Docker container that gets the worktree and
+        nothing else of this machine. Setup and update commands can use the network, to download dependencies.
       </p>
       <NumberField
         id="repository-timeout"

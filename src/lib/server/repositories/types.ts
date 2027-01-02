@@ -47,6 +47,9 @@ export interface ProgramResult {
   timedOut: boolean;
 }
 
+/** Runs one command, already split into its parts, within the settings' time limit. */
+export type CommandRunner = (command: string[]) => Promise<ProgramResult>;
+
 /** One setup or test command, once it has run. */
 export interface CommandResult {
   command: string;
