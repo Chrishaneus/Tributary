@@ -65,9 +65,11 @@ function contentsFor(request: ChatRequest): unknown[] {
 /** Finish reasons that mean Gemini declined, rather than finished or ran out of room. */
 const DECLINED = new Set(["SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "LANGUAGE"]);
 
+/** Why the reply ended. Throws when it broke off, since half an answer isn't one. */
 function stopReason(
   finish: string,
   usesTools: boolean,
+  provider: ProviderConfig,
 ): ChatReply["stop"] {
   if (finish === "MAX_TOKENS") {
     return "max_tokens";
@@ -75,6 +77,10 @@ function stopReason(
 
   if (DECLINED.has(finish)) {
     return "refusal";
+  }
+
+  if (finish !== "STOP") {
+    throw new Error(`${name(provider)}'s reply ended before it was complete${finish ? ` (${finish})` : ""}.`);
   }
 
   return usesTools ? "tool_use" : "end_turn";
@@ -194,7 +200,7 @@ async function readReply(
       input: part.functionCall!.args ?? {},
     }));
 
-  const stop = stopReason(finish, toolCalls.length > 0);
+  const stop = stopReason(finish, toolCalls.length > 0, provider);
 
   return { text, toolCalls, stop, usage, model, raw: { role: "model", parts } };
 }

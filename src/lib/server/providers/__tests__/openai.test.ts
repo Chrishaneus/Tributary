@@ -94,6 +94,22 @@ describe("OpenAI-compatible providers", () => {
     expect(net.calls[0].headers.authorization).toBeUndefined();
   });
 
+  it("fails when the reply breaks off, but not when a server only says it's done", async () => {
+    const ask = () =>
+      runClaude({
+        config: claude({ model: "llama3.3" }),
+        prompt: "q",
+        system: "",
+        onText: () => {},
+        signal: signal(),
+      });
+
+    net.routes[CHAT] = () => eventStream([chunk({ content: "The answer is" })]);
+    await expect(ask()).rejects.toThrow("reply ended before it was complete");
+    net.routes[CHAT] = () => eventStream([chunk({ content: "42" }), "[DONE]"]);
+    await expect(ask()).resolves.toMatchObject({ text: "42" });
+  });
+
   it("runs the Agent's tools as function calls, and sends their results back", async () => {
     let turn = 0;
 

@@ -77,6 +77,22 @@ describe("Gemini", () => {
     });
   });
 
+  it.each([
+    [undefined, "reply ended before it was complete."],
+    ["MALFORMED_FUNCTION_CALL", "reply ended before it was complete (MALFORMED_FUNCTION_CALL)."],
+  ])("fails when the reply breaks off with the reason %s", async (reason, message) => {
+    net.routes[STREAM] = () => eventStream([parts([{ text: "Bon" }], reason)]);
+    await expect(
+      runClaude({
+        config: { ...NODE_DEFAULTS.claude.config, provider: "gemini", model: "gemini-2.5-flash" },
+        prompt: "Greet",
+        system: "",
+        onText: () => {},
+        signal: signal(),
+      }),
+    ).rejects.toThrow(message);
+  });
+
   it("sends the effort as a thinking level, streams the thinking, and estimates the cost", async () => {
     net.routes[`POST ${API}/models/gemini-3.1-pro-preview:streamGenerateContent?alt=sse`] = () =>
       eventStream([

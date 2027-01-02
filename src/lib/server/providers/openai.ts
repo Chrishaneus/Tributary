@@ -88,10 +88,16 @@ function messagesFor(request: ChatRequest): unknown[] {
   return out;
 }
 
+/** Why the reply ended. Throws when it broke off, since half an answer isn't one. */
 function stopReason(
   finish: string,
   usesTools: boolean,
+  provider: ProviderConfig,
 ): ChatReply["stop"] {
+  if (!finish || finish === "error") {
+    throw new Error(`${name(provider)}'s reply ended before it was complete.`);
+  }
+
   if (finish === "length") {
     return "max_tokens";
   }
@@ -177,6 +183,8 @@ async function readReply({
 
   await readEvents(response, (data) => {
     if (data === "[DONE]") {
+      // Some servers give no reason for the end, only this.
+      finish ||= "stop";
       return;
     }
 
@@ -231,7 +239,7 @@ async function readReply({
 
   const toolCalls = toolCallsFrom(calls);
 
-  return { text, toolCalls, stop: stopReason(finish, toolCalls.length > 0), usage, model };
+  return { text, toolCalls, stop: stopReason(finish, toolCalls.length > 0, provider), usage, model };
 }
 
 export async function chatOpenAI({
