@@ -49,6 +49,27 @@ beforeEach(() =>
 afterEach(() => Object.assign(PROCESSING, saved));
 
 describe("Instagram node", () => {
+  it("doesn't fail a post that went out when its address can't be read", async () => {
+    const account = await connectAccount({
+      provider: "meta",
+      id: "u1",
+      name: "Ada",
+      extra: { pages: PAGES },
+    });
+
+    net.routes["POST https://graph.facebook.com/v27.0/ig1/media"] = () => reply({ id: "cont1" });
+    net.routes["GET https://graph.facebook.com/v27.0/cont1"] = () => reply({ status_code: "FINISHED" });
+    net.routes["POST https://graph.facebook.com/v27.0/ig1/media_publish"] = () => reply({ id: "m1" });
+    net.routes["GET https://graph.facebook.com/v27.0/m1"] = () => reply({ error: { message: "Try again" } }, 500);
+
+    const result = await run({ account }, { mediaUrl: "https://cdn.example.com/a.jpg" });
+
+    expect(JSON.parse(result.text)).toEqual({
+      id: "m1",
+      url: null,
+    });
+  });
+
   it("publishes a photo: a container, then publishing it, then its address", async () => {
     const account = await connectAccount({
       provider: "meta",

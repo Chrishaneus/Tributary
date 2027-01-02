@@ -154,6 +154,27 @@ describe("TikTok node", () => {
     });
   });
 
+  it("doesn't fail a post that was sent when checking on it fails", async () => {
+    const account = await connectAccount({
+      provider: "tiktok",
+      id: "oid",
+      name: "Ada TT",
+    });
+    let checks = 0;
+
+    net.routes[`POST ${API}/creator_info/query/`] = () => ok({ privacy_level_options: ["SELF_ONLY"] });
+    net.routes[`POST ${API}/video/init/`] = () => ok({ publish_id: "p" });
+    net.routes[`POST ${API}/status/fetch/`] = () =>
+      ++checks === 1 ? new Response("Bad gateway", { status: 502 }) : ok({ status: "PUBLISH_COMPLETE" });
+    expect(JSON.parse((await run({ account })).text)).toMatchObject({ status: "PUBLISH_COMPLETE" });
+
+    net.routes[`POST ${API}/status/fetch/`] = () => new Response("Bad gateway", { status: 502 });
+    expect(JSON.parse((await run({ account })).text)).toMatchObject({
+      publishId: "p",
+      status: "UNKNOWN",
+    });
+  });
+
   it("needs the video at a public https address", async () => {
     const account = await connectAccount({
       provider: "tiktok",

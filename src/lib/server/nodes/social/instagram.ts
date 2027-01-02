@@ -192,13 +192,17 @@ async function publish(
     "Publishing on Instagram",
   );
   const id = String(published.id);
-  const { data: media } = await call(`${GRAPH}/${id}?fields=permalink`, {}, "Reading the new post");
+  // The post is out. Failing now would make it look as if it isn't, and running again would post it twice.
+  const url = await call(`${GRAPH}/${id}?fields=permalink`, {}, "Reading the new post").then(
+    ({ data }) => data.permalink ?? null,
+    () => null,
+  );
 
   return {
     text: JSON.stringify(
       {
         id,
-        url: media.permalink ?? null,
+        url,
       },
       null,
       2,

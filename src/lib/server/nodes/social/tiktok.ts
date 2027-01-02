@@ -177,10 +177,14 @@ async function waitUntilPublished({
   call: TikTokCall;
   signal: AbortSignal;
 }): Promise<TextResult> {
+  let state = "UNKNOWN";
   for (let i = 0; ; i++) {
-    const status = await call("status/fetch/", { publish_id: publishId }, "Checking the post");
-    const state = String(status.status);
-    if (state === "PUBLISH_COMPLETE") {
+    // The video is with TikTok already, so a check that fails is tried again rather than failing the post.
+    const status = await call("status/fetch/", { publish_id: publishId }, "Checking the post").catch(() => null);
+
+    signal.throwIfAborted();
+    state = String(status?.status ?? state);
+    if (status && state === "PUBLISH_COMPLETE") {
       const ids = (status.publicaly_available_post_id as (string | number)[] | undefined) ?? [];
       return {
         text: JSON.stringify(
@@ -196,7 +200,7 @@ async function waitUntilPublished({
       };
     }
 
-    if (state === "FAILED") {
+    if (status && state === "FAILED") {
       throw new Error(`TikTok couldn't publish the video: ${String(status.fail_reason ?? "no reason given")}.`);
     }
 
@@ -211,7 +215,11 @@ async function waitUntilPublished({
           null,
           2,
         ),
-        meta: { account: accountName, publishId, note: "Still processing after 5 minutes; check the account." },
+        meta: {
+          account: accountName,
+          publishId,
+          note: "TikTok didn't say within 5 minutes that it's published; check the account.",
+        },
       };
     }
 
