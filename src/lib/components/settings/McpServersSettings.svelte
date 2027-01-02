@@ -1,4 +1,6 @@
 <script lang="ts">
+  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
+  import { matches, searchSection } from "#lib/client/settings-search.ts";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import { onDestroy } from "svelte";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -7,7 +9,7 @@
   import { api } from "#lib/client/api/endpoints.ts";
   import { emptyForm, formFrom, parseServerSnippet, serverFrom, serverSummary } from "#lib/client/mcp-settings.ts";
 
-  import { mcpServersChanged } from "#lib/client/state";
+  import { mcpServersChanged, settingsSearch } from "#lib/client/state";
   import type { McpServerSettings } from "#lib/common/types";
 
   /** The MCP servers workflows may use: list, add, change, remove and test them. */
@@ -48,6 +50,26 @@
     formError = "";
     draftTest = null;
   }
+
+  /** What the search on the page shows here. A form that's open stays. */
+  const shown = $derived.by(() => {
+    const editedName = editing?.previousName;
+    const result = searchSection({
+      query: settingsSearch.query,
+      title: "MCP servers",
+      keywords: "Model Context Protocol tools Claude Desktop JSON",
+      entries: servers ?? [],
+      textOf: (server) => `${server.name} ${serverSummary(server)}`,
+    });
+
+    return {
+      found: result.found || Boolean(editing || pasting),
+      entries: (servers ?? []).filter((server) => result.entries.includes(server) || server.name === editedName),
+    };
+  });
+  const serveFound = $derived(
+    matches(settingsSearch.query, "Running workflows from MCP clients Access for clients MCP_TOKEN Claude Code"),
+  );
 
   async function save() {
     if (!editing) {
@@ -255,7 +277,7 @@
   }
 </script>
 
-<section class="settings-section" aria-labelledby="mcp-servers-title">
+<SettingsSection id="mcp-servers" found={shown.found}>
   <div class="settings-section-head">
     <div>
       <h2 id="mcp-servers-title">MCP servers</h2>
@@ -333,7 +355,7 @@
     <ul class="mcp-servers">
       {#each servers as server (server.name)}
         {@const result = tests[server.name]}
-        <li>
+        <li hidden={!shown.entries.includes(server)}>
           {#if editing?.previousName === server.name}
             <McpServerForm
               bind:form={editing.form}
@@ -411,9 +433,9 @@
       {/each}
     </ul>
   {/if}
-</section>
+</SettingsSection>
 
-<section class="settings-section" aria-labelledby="mcp-serve-title">
+<SettingsSection id="mcp-serve" found={serveFound}>
   <h2 id="mcp-serve-title">Running workflows from MCP clients</h2>
   {#if serving}
     <p class="hint">
@@ -426,4 +448,4 @@
       Code.
     </p>
   {/if}
-</section>
+</SettingsSection>

@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { deleteSecret, loadSecrets, saveSecret, secrets } from "#lib/client/state";
+  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
+  import { searchSection } from "#lib/client/settings-search.ts";
+  import { deleteSecret, loadSecrets, saveSecret, secrets, settingsSearch } from "#lib/client/state";
   import SecretValue from "#lib/components/controls/SecretValue.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -26,8 +28,23 @@
   });
 
   /** What nodes call it: without the prefix. */
-  const shown = (variable: string) =>
+  const shownName = (variable: string) =>
     variable === CLAUDE_KEY_VARIABLE ? "Claude API key" : variable.slice(SECRET_PREFIX.length);
+
+  const found = $derived(
+    searchSection({
+      query: settingsSearch.query,
+      title: "Secrets",
+      keywords: "tokens keys passwords credentials environment .env",
+      entries: secrets.secrets,
+      textOf: ({ variable }) => `${variable} ${shownName(variable)}`,
+    }),
+  );
+  /** The form for a new one stays while searching. */
+  const shown = $derived({
+    ...found,
+    found: found.found || adding,
+  });
 
   function close() {
     adding = false;
@@ -46,7 +63,7 @@
   }
 
   async function remove(variable: string) {
-    if (!confirm(`Delete ${shown(variable)}? Nodes that use it will fail until you enter it again.`)) {
+    if (!confirm(`Delete ${shownName(variable)}? Nodes that use it will fail until you enter it again.`)) {
       return;
     }
 
@@ -58,7 +75,7 @@
   }
 </script>
 
-<section class="settings-section" aria-labelledby="secrets-title">
+<SettingsSection id="secrets" found={shown.found}>
   <div class="settings-section-head">
     <div>
       <h2 id="secrets-title">Secrets</h2>
@@ -98,17 +115,19 @@
     </form>
   {/if}
 
-  {#if secrets.secrets.length}
+  {#if shown.entries.length}
     <ul class="secret-list">
       {#each secrets.secrets as { variable, source, shadowed } (variable)}
-        <li>
-          <span class="mcp-server-title mono">{shown(variable)}</span>
+        <li hidden={!shown.entries.some((entry) => entry.variable === variable)}>
+          <span class="mcp-server-title mono">{shownName(variable)}</span>
           <SecretValue {variable} />
           {#if secrets.canEdit && (source === "app" || shadowed)}
             <Button
               variant="outline"
               size="sm"
-              aria-label={shadowed ? `Delete the unused copy of ${shown(variable)}` : `Delete ${shown(variable)}`}
+              aria-label={shadowed
+                ? `Delete the unused copy of ${shownName(variable)}`
+                : `Delete ${shownName(variable)}`}
               title={shadowed ? "Also saved in the app, where it isn't used" : undefined}
               onclick={() => remove(variable)}
             >
@@ -118,7 +137,7 @@
         </li>
       {/each}
     </ul>
-  {:else if secrets.loaded && !adding}
+  {:else if secrets.loaded && !secrets.secrets.length && !adding}
     <p class="hint">No secrets are set yet.</p>
   {/if}
-</section>
+</SettingsSection>

@@ -1,7 +1,9 @@
 <script lang="ts">
+  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
+  import { searchSection } from "#lib/client/settings-search.ts";
   import { onDestroy } from "svelte";
   import { api } from "#lib/client/api/endpoints.ts";
-  import { accounts, loadAccounts } from "#lib/client/state";
+  import { accounts, loadAccounts, settingsSearch } from "#lib/client/state";
   import SecretValue from "#lib/components/controls/SecretValue.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import type { AccountProvider } from "#lib/common/types";
@@ -21,6 +23,27 @@
   >({});
   let busy = $state<Record<string, boolean>>({});
   let destroyed = false;
+
+  const shown = $derived(
+    searchSection({
+      query: settingsSearch.query,
+      title: "Connected accounts",
+      keywords: "social media networks Messenger Instagram sign in OAuth app ID secret redirect address",
+      entries: accounts.providers,
+      textOf: ({
+        id,
+        name,
+        note,
+        secrets,
+      }) =>
+        [
+          name,
+          note,
+          ...secrets,
+          ...accounts.list.filter((account) => account.provider === id).map((account) => account.name),
+        ].join(" "),
+    }),
+  );
 
   onDestroy(() => (destroyed = true));
 
@@ -97,7 +120,7 @@
   }
 </script>
 
-<section class="settings-section" aria-labelledby="accounts-title">
+<SettingsSection id="accounts" found={shown.found}>
   <div class="settings-section-head">
     <div>
       <h2 id="accounts-title">Connected accounts</h2>
@@ -116,7 +139,7 @@
       {#each accounts.providers as provider (provider.id)}
         {@const connected = accounts.list.filter((account) => account.provider === provider.id)}
         {@const message = messages[provider.id]}
-        <li>
+        <li hidden={!shown.entries.includes(provider)}>
           <div class="mcp-server-row">
             <div class="mcp-server-about">
               <div class="mcp-server-name">
@@ -191,4 +214,4 @@
       {/each}
     </ul>
   {/if}
-</section>
+</SettingsSection>

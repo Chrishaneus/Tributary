@@ -479,3 +479,61 @@ test("a secret is entered where it's used, replaced and deleted in the settings,
   expect(answers.length).toBeGreaterThan(6);
   expect(answers.join()).not.toContain("-value");
 });
+
+test("the settings can be searched, and lead to each group from the left", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".wf-node")).toHaveCount(3);
+  await page.getByRole("button", { name: "Settings" }).click();
+
+  const search = page.getByRole("searchbox", { name: "Search settings" });
+  const groups = page.getByRole("navigation", { name: "Settings groups" });
+  const heading = (name: string) =>
+    page.getByRole("heading", {
+      name,
+      exact: true,
+    });
+
+  // Ready to type in. Only the entries that match are left, and the groups they're in.
+  await expect(search).toBeFocused();
+  await page.keyboard.type("reddit");
+  await expect(page.locator(".account-providers > li").filter({ visible: true })).toHaveCount(1);
+  await expect(groups.getByRole("link")).toHaveText(["Connected accounts"]);
+  await expect(heading("Providers")).toBeHidden();
+
+  await search.fill("no such thing");
+  await expect(page.getByRole("status").filter({ hasText: 'No settings match "no such thing".' })).toBeVisible();
+
+  // A form that's open stays, with what was typed in it.
+  await search.fill("");
+  await page.getByRole("button", { name: "Add a repository" }).click();
+  await page.getByRole("form", { name: "Repository settings" }).getByLabel("Name", { exact: true }).fill("half-typed");
+  await search.fill("ollama");
+  await expect(heading("Providers")).toBeVisible();
+  await expect(heading("Secrets")).toBeHidden();
+  await expect(page.getByRole("form", { name: "Repository settings" }).getByLabel("Name", { exact: true })).toHaveValue(
+    "half-typed",
+  );
+
+  // Escape clears the search, and doesn't close the settings.
+  await search.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(groups.getByRole("link")).toHaveCount(6);
+
+  // The groups lead to their section without closing the settings, and follow along when scrolling.
+  await groups.getByRole("link", { name: "Connected accounts" }).click();
+  await expect(heading("Connected accounts")).toBeInViewport();
+  await expect(groups.locator("[aria-current]")).toHaveText("Connected accounts");
+  await groups.getByRole("link", { name: "Secrets" }).click();
+  await expect(heading("Secrets")).toBeInViewport();
+  await expect(groups.locator("[aria-current]")).toHaveText("Secrets");
+  await page.mouse.move(700, 400);
+  await page.mouse.wheel(0, -20_000);
+  await expect(groups.locator("[aria-current]")).toHaveText("Providers");
+  await page.getByRole("button", { name: "Back to the editor" }).click();
+  await expect(page.locator(".wf-node")).toHaveCount(3);
+
+  // An address can lead straight to a section.
+  await page.goto("/settings#secrets");
+  await expect(heading("Secrets")).toBeInViewport();
+  await expect(groups.locator("[aria-current]")).toHaveText("Secrets");
+});

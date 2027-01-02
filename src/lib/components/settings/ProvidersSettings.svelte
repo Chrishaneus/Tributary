@@ -1,9 +1,11 @@
 <script lang="ts">
+  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
+  import { searchSection } from "#lib/client/settings-search.ts";
   import SecretField from "#lib/components/controls/SecretField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import { api } from "#lib/client/api/endpoints.ts";
-  import { loadProviders, providers } from "#lib/client/state";
+  import { loadProviders, providers, settingsSearch } from "#lib/client/state";
   import Choice from "#lib/components/controls/Choice.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
@@ -98,6 +100,20 @@
     [provider.apiKeySecret, provider.awsAccessKeySecret, provider.awsSecretKeySecret, provider.keySecret]
       .filter(Boolean)
       .map((name) => SECRET_PREFIX + name);
+
+  /** What the search on the page shows here. A form that's open stays. */
+  const shown = $derived.by(() => {
+    const result = searchSection({
+      query: settingsSearch.query,
+      title: "Providers",
+      keywords:
+        "models default Claude API key OpenAI-compatible Ollama LM Studio vLLM OpenRouter Google Gemini Amazon Bedrock Vertex AI Microsoft Foundry",
+      entries: providers.list,
+      textOf: (provider) => [name(provider), provider.id, details(provider), ...secretsOf(provider)].join(" "),
+    });
+
+    return { ...result, found: result.found || Boolean(draft) };
+  });
 
   async function save(
     next: ProviderConfig[],
@@ -221,7 +237,7 @@
   };
 </script>
 
-<section class="settings-section" aria-labelledby="providers-title">
+<SettingsSection id="providers" found={shown.found}>
   <div class="settings-section-head">
     <div>
       <h2 id="providers-title">Providers</h2>
@@ -239,30 +255,32 @@
   {#if error}<p class="error-text" role="alert">{error}</p>{/if}
   {#if providers.error}<p class="error-text" role="alert">{providers.error}</p>{/if}
 
-  <div class="field provider-default">
-    <Label for="default-provider">Default provider</Label>
-    <Choice
-      id="default-provider"
-      value={providers.default || "__auto"}
-      options={[
-        {
-          value: "__auto",
-          label: `Automatic (now ${name(providers.list.find((provider) => provider.id === providers.resolvedDefault) ?? { id: providers.resolvedDefault, label: "" })})`,
-        },
-        ...providers.list.map((provider) => ({ value: provider.id, label: name(provider) })),
-      ]}
-      onchange={(value) => save(custom, value === "__auto" ? "" : value)}
-    />
-  </div>
-  <p class="hint">
-    For nodes that don't choose one. Automatic uses the Claude API when it has credentials, and the Claude Code login
-    otherwise (see <code>CLAUDE_SIGN_IN</code>).
-  </p>
+  {#if shown.entries.length === providers.list.length}
+    <div class="field provider-default">
+      <Label for="default-provider">Default provider</Label>
+      <Choice
+        id="default-provider"
+        value={providers.default || "__auto"}
+        options={[
+          {
+            value: "__auto",
+            label: `Automatic (now ${name(providers.list.find((provider) => provider.id === providers.resolvedDefault) ?? { id: providers.resolvedDefault, label: "" })})`,
+          },
+          ...providers.list.map((provider) => ({ value: provider.id, label: name(provider) })),
+        ]}
+        onchange={(value) => save(custom, value === "__auto" ? "" : value)}
+      />
+    </div>
+    <p class="hint">
+      For nodes that don't choose one. Automatic uses the Claude API when it has credentials, and the Claude Code login
+      otherwise (see <code>CLAUDE_SIGN_IN</code>).
+    </p>
+  {/if}
 
   <ul class="provider-list">
     {#each providers.list as provider (provider.id)}
       {@const result = results[provider.id]}
-      <li>
+      <li hidden={!shown.entries.includes(provider)}>
         <div class="mcp-server-row">
           <div class="mcp-server-about">
             <div class="mcp-server-name">
@@ -528,4 +546,4 @@
       {/if}
     </form>
   {/if}
-</section>
+</SettingsSection>

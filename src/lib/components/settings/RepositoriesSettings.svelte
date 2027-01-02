@@ -1,9 +1,12 @@
 <script lang="ts">
+  import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
+  import { searchSection } from "#lib/client/settings-search.ts";
   import SecretField from "#lib/components/controls/SecretField.svelte";
   import NumberField from "#lib/components/controls/NumberField.svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
+  import { settingsSearch } from "#lib/client/state";
   import { api } from "#lib/client/api/endpoints.ts";
   import { MAX_COMMAND_MINUTES } from "#lib/common/constants";
   import { linesOf } from "#lib/common/lists.ts";
@@ -61,6 +64,26 @@
   );
   const others = $derived(repositories.filter((repository) => repository.name !== editing));
   const problems = $derived(finished ? repositoryProblems(finished, others) : []);
+
+  /** What the search on the page shows here. A form that's open stays. */
+  const shown = $derived.by(() => {
+    const result = searchSection({
+      query: settingsSearch.query,
+      title: "Repositories",
+      keywords: "git code clone folder branch setup test update commands worktree",
+      entries: repositories,
+      textOf: ({
+        name,
+        folder,
+        remote,
+        setupCommands,
+        testCommands,
+        updateCommands,
+      }) => [name, folder, remote, ...setupCommands, ...testCommands, ...updateCommands].join(" "),
+    });
+
+    return { ...result, found: result.found || Boolean(draft) };
+  });
 
   function open(repository: RepositorySettings | null) {
     draft = { ...(repository ?? NEW) };
@@ -132,7 +155,7 @@
   }
 </script>
 
-<section class="settings-section" aria-labelledby="repositories-title">
+<SettingsSection id="repositories" found={shown.found}>
   <div class="settings-section-head">
     <div>
       <h2 id="repositories-title">Repositories</h2>
@@ -152,7 +175,7 @@
   {#if repositories.length}
     <ul class="provider-list repositories">
       {#each repositories as repository (repository.name)}
-        <li>
+        <li hidden={!shown.entries.includes(repository)}>
           <div class="mcp-server-row">
             <div class="mcp-server-about">
               <div class="mcp-server-name"><span class="mcp-server-title">{repository.name}</span></div>
@@ -303,4 +326,4 @@
       </div>
     </form>
   {/if}
-</section>
+</SettingsSection>
