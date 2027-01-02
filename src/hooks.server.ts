@@ -5,12 +5,13 @@ import { APP_PASSWORD, NO_SCHEDULES } from "$app/env/private";
 import { ensureEnvLoaded, isOwnHost, isValidSession, SESSION_COOKIE } from "#lib/server/security";
 import { startMessageTriggers } from "#lib/server/messages/message-triggers.ts";
 import { startScheduler } from "#lib/server/engine/scheduler.ts";
+import { startCleaningUp } from "#lib/server/repositories/clean-up.ts";
 import { closeOnShutdown } from "#lib/server/shutdown.ts";
 
 /**
  * When the server starts: loads .env into the environment first (in `npm run dev` nothing else does, and
- * the folders and files settings, such as WORKFLOWS_DIR, are read from it), then starts schedules
- * and message triggers (not while building, nor with NO_SCHEDULES). What they and other runs open is closed when the
+ * the folders and files settings, such as WORKFLOWS_DIR, are read from it), then starts schedules,
+ * message triggers and the daily clean-up of old worktrees (not while building, nor with NO_SCHEDULES). What they and other runs open is closed when the
  * server stops.
  */
 export const init: ServerInit = async () => {
@@ -23,6 +24,7 @@ export const init: ServerInit = async () => {
   if (!NO_SCHEDULES) {
     await startScheduler();
     await startMessageTriggers();
+    startCleaningUp();
   }
 };
 

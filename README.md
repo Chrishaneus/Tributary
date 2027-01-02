@@ -185,7 +185,9 @@ the address and suggests commands from the repository's files. They are kept in 
 - **Show its changes**, **Commit its changes** and **Push its branch** do what they say. Pushing never forces, never
   goes to the default branch, and never overwrites a branch someone else made. Open the pull request with a Git node.
   For Phabricator, which takes a diff instead, it can leave out the push.
-- **Remove its worktree** deletes the folder, and the branch too when everything on it was pushed.
+- **Remove its worktree** deletes the folder, and the branch too when everything on it was pushed. Worktrees left behind
+  by failed or rejected runs are removed once nothing has used them for 14 days: what wasn't committed is committed to their
+  branch first, and a branch that wasn't pushed stays in the repository.
 - **To let an Agent change the code**, give the worktree to its **Work in a repository** setting. It can then list, search and read
   files there, change them and run the tests if you allow it, and commit when it's done.
 - **With several repositories**, run the nodes once per item: each item goes on with what the node found added to it, such as

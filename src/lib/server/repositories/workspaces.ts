@@ -1,7 +1,7 @@
 // Worktrees for changes. Each has its own folder and branch, so the files and uncommitted changes in a
 // person's own copy of the repository aren't touched; the repository itself does gain the branch.
 import { randomBytes } from "node:crypto";
-import { mkdir, readdir, readFile, rm } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat, utimes } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { RepositorySettings } from "#lib/common/types";
@@ -177,7 +177,8 @@ export async function defaultBranchOf({
   return branch;
 }
 
-async function workspaces(): Promise<Workspace[]> {
+/** Every worktree and copy the app has made and not removed yet. */
+export async function workspaces(): Promise<Workspace[]> {
   const files = await readdir(workspacesFolder()).catch(() => []);
   const records = files.filter((file) => file.endsWith(".json") && WORKSPACE_ID.test(file.slice(0, -5)));
 
@@ -188,6 +189,9 @@ async function workspaces(): Promise<Workspace[]> {
 
 const save = (workspace: Workspace) =>
   writeFileWhole(recordFile(workspace.id), JSON.stringify(workspace, null, 2) + "\n");
+
+/** When a run last used a workspace: its record's file is touched each time. */
+export const lastUsed = async ({ id }: Workspace): Promise<number> => (await stat(recordFile(id))).mtimeMs;
 
 /** Finds a workspace by its id, or by what an earlier Local repository node put out, which has it. */
 export async function findWorkspace(text: string): Promise<Workspace> {
@@ -212,6 +216,11 @@ export async function findWorkspace(text: string): Promise<Workspace> {
   if (record === null) {
     throw new Error(`The worktree ${id} is gone. Prepare the repository again.`);
   }
+
+  const now = new Date();
+
+  // Keeps it from being cleaned up as unused.
+  await utimes(recordFile(id), now, now);
 
   return JSON.parse(record) as Workspace;
 }
@@ -313,14 +322,15 @@ async function checkNewBranch({
   }
 }
 
-/** Deletes copies made only for reading that were left behind by runs that stopped early. */
+/** Whether it's a copy made only for reading that was left behind by a run that stopped early. */
+export const isOldCopy = ({
+  branch,
+  createdAt,
+}: Workspace) => !branch && Date.now() - Date.parse(createdAt) > READING_COPY_MS;
+
 async function discardOldCopies(cwd: string): Promise<void> {
-  const isOld = ({
-    branch,
-    repositoryFolder,
-    createdAt,
-  }: Workspace) => !branch && repositoryFolder === cwd && Date.now() - Date.parse(createdAt) > READING_COPY_MS;
-  for (const copy of (await workspaces()).filter(isOld)) {
+  const old = (await workspaces()).filter((copy) => copy.repositoryFolder === cwd && isOldCopy(copy));
+  for (const copy of old) {
     await discard(copy);
   }
 }
