@@ -1,7 +1,13 @@
+import type { useSvelteFlow } from "@xyflow/svelte";
+import type { CanvasCommands } from "#lib/client/editor/canvas-commands.svelte.ts";
+import type { Documents } from "#lib/client/editor/documents.svelte.ts";
+import type { MenuEntry } from "#lib/client/editor/menu";
 import type { OpenWorkflow } from "#lib/client/editor/open-workflow.svelte.ts";
 import type { DraftStore } from "#lib/client/editor/drafts.ts";
+import type { StatusMessage } from "#lib/client/editor/status-message.svelte.ts";
+import type { WorkflowRuns } from "#lib/client/editor/workflow-runs.svelte.ts";
 import type { Graph } from "#lib/client/nodes";
-import type { Workflow } from "#lib/common/types";
+import type { Issue, Workflow } from "#lib/common/types";
 
 /**
  * Unsaved drafts: a copy of the open workflow kept in the browser's localStorage while it has unsaved
@@ -49,6 +55,41 @@ export interface DocumentsOptions {
   onopen: () => void;
   /** Brings the whole workflow into view. */
   fitView: () => void;
+}
+
+export interface WorkflowRunsOptions {
+  workflow: OpenWorkflow;
+  /** The problems the checks found in the workflow. */
+  issues: () => Issue[];
+  /** Shows a short message. */
+  flash: (text: string) => void;
+}
+
+export interface CanvasCommandsOptions {
+  workflow: OpenWorkflow;
+  /** The canvas: what it shows, and where a point on the screen is on it. */
+  flow: Pick<ReturnType<typeof useSvelteFlow>, "fitView" | "screenToFlowPosition">;
+  /** Shows a short message. */
+  flash: (text: string) => void;
+  /** Opens the workflow generator for a new workflow. */
+  generate: () => void;
+}
+
+/** The parts of the editor that its menus show and change. */
+export interface EditorMenusOptions {
+  workflow: OpenWorkflow;
+  documents: Documents;
+  commands: CanvasCommands;
+  runs: WorkflowRuns;
+  message: StatusMessage;
+}
+
+/** A menu to open: at the pointer, or under `element` when it's opened from the keyboard. */
+export interface MenuRequest {
+  event: MouseEvent | null;
+  element?: Element | null;
+  label: string;
+  entries: MenuEntry[];
 }
 
 export interface DraftKeeperOptions {

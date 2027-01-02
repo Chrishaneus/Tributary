@@ -134,8 +134,10 @@ This project uses **SvelteKit 3**, which changed a few things that older guides 
   `src/lib/client/nodes/`, `src/lib/components/nodes/` or `src/lib/server/nodes/`. Constants and types stay in
   `src/lib/common/constants/` and `src/lib/common/types/`.
 - **The editor's state** is in `src/lib/client/editor/`: `open-workflow.svelte.ts` holds the workflow on the
-  canvas, its selection and its undo steps, and `documents.svelte.ts` opens, saves and deletes workflows.
-  `Editor.svelte` connects them to the page.
+  canvas, its selection and its undo steps, `documents.svelte.ts` opens, saves and deletes workflows,
+  `canvas-commands.svelte.ts` changes the nodes, `editor-menus.svelte.ts` has the right-click menus,
+  `workflow-checks.svelte.ts` finds problems and `workflow-runs.svelte.ts` runs the workflow. `Editor.svelte` only
+  connects them to the page.
 - **Settings fields** use `TextField`, `TextareaField` and `NumberField` from `src/lib/components/controls/`.
 - **API endpoints** are `+server.ts` files under `src/routes/api/`. Endpoints that change data should
   read their body with `readJson` and parse workflows with `workflowOr400` from

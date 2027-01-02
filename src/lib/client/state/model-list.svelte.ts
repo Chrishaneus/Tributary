@@ -92,6 +92,9 @@ export const modelLabel = (
   providerId = "",
 ) => modelInfo(id, providerId)?.label ?? id;
 
+/** The label of a node's empty model choice. */
+export const defaultModelLabel = () => `Workflow default (${modelLabel(effectiveModel(""))})`;
+
 let loadingProviders: Promise<void> | undefined;
 /** Requests under way or done, by provider: a cache, not state the page shows. */
 let loading: Record<string, Promise<void>> = {};
