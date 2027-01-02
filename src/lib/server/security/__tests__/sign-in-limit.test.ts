@@ -37,3 +37,16 @@ it("counts one IPv6 network together", () => {
   expect(mustWait("2001:db8:1:2:bbbb::9", MINUTE)).toBe(true);
   expect(mustWait("2001:db8:1:3::1", MINUTE)).toBe(false);
 });
+
+it("counts an IPv6 network together however its addresses are written", () => {
+  guess("2001:db8:5::1", MAX_WRONG_PASSWORDS);
+  expect(mustWait("2001:db8:5::2:3", MINUTE)).toBe(true);
+  expect(mustWait("2001:0DB8:0005:0:aaaa:bbbb:cccc:dddd", MINUTE)).toBe(true);
+  expect(mustWait("2001:db8:5:1::1", MINUTE)).toBe(false);
+
+  guess("::1", MAX_WRONG_PASSWORDS);
+  expect(mustWait("::1", MINUTE)).toBe(true);
+  expect(mustWait("::ffff:203.0.113.9", MINUTE)).toBe(false);
+  guess("::ffff:203.0.113.9", MAX_WRONG_PASSWORDS);
+  expect(mustWait("203.0.113.9", MINUTE)).toBe(true);
+});

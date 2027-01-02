@@ -9,9 +9,21 @@ const MAX_ADDRESSES = 10_000;
 
 const wrongPasswords = new Map<string, WrongPasswords>();
 
-/** One IPv6 user has a whole /64 network of addresses, so those count together. */
-const networkOf = (address: string) =>
-  isIPv6(address) && !address.includes(".") ? address.split(":").slice(0, 4).join(":") : address;
+/** One IPv6 user has a whole /64 network of addresses, so those count together, however they're written. */
+function networkOf(address: string): string {
+  const [plain] = address.split("%");
+  if (!isIPv6(plain) || plain.includes(".")) {
+    return address.replace(/^::ffff:/i, "");
+  }
+
+  // As short as it can be, such as "2001:db8::1", where "::" stands for the groups that are zero.
+  const [start, end] = new URL(`http://[${plain}]`).hostname.slice(1, -1).split("::");
+  const groups = start ? start.split(":") : [];
+  const last = end ? end.split(":") : [];
+  const zeros = Array.from({ length: 8 - groups.length - last.length }, () => "0");
+
+  return [...groups, ...zeros, ...last].slice(0, 4).join(":");
+}
 
 function current(
   network: string,
