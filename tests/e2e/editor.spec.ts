@@ -638,6 +638,12 @@ test("groups the palette and filters it by search", async ({ page }) => {
     "Finish",
   ]);
 
+  // A folded group stays folded after a reload, and still opens for a search.
+  await page.getByRole("button", { name: /^Lists and data/ }).click();
+  await expect(page.locator(".palette-item", { hasText: "CSV" })).toBeHidden();
+  await page.reload();
+  await expect(page.locator(".palette-item", { hasText: "CSV" })).toBeHidden();
+
   await page.getByRole("searchbox", { name: "Search nodes" }).fill("csv");
   await expect(page.locator(".palette-item strong")).toHaveText(["CSV"]);
   await expect(page.locator(".palette-category")).toHaveText(["Lists and data"]);
@@ -698,7 +704,7 @@ test("sends a failure down the error branch and finishes the run", async ({ page
 
 test("preset categories collapse, stay collapsed after a reload, and open while searching", async ({ page }) => {
   await showTab(page, "Workflows");
-  const support = page.getByRole("button", { name: /^Support/ }).filter({ has: page.locator(".preset-count") });
+  const support = page.getByRole("button", { name: /^Support/ }).filter({ has: page.locator(".card-count") });
   const triage = page.locator(".preset", { hasText: "Support ticket triage" });
 
   await expect(support).toHaveAttribute("aria-expanded", "true");
@@ -967,8 +973,8 @@ test("a node can take its model from the run input", async ({ page }) => {
 
 test("a social media node asks for a connected account, and is in the Social group", async ({ page }) => {
   const social = page
-    .locator(".palette-category", { hasText: /^Social$/ })
-    .locator("xpath=following-sibling::div[contains(@class, 'palette')][1]");
+    .locator(".card-group")
+    .filter({ has: page.locator(".palette-category", { hasText: /^Social$/ }) });
 
   await expect(social.locator(".palette-item strong")).toHaveText([
     "Facebook",
@@ -1030,8 +1036,8 @@ test("social media nodes show the fields a reply to a comment needs", async ({ p
 
 test("the Messaging group has the chat services, and Teams can send as a connected account", async ({ page }) => {
   const messaging = page
-    .locator(".palette-category", { hasText: /^Messaging$/ })
-    .locator("xpath=following-sibling::div[contains(@class, 'palette')][1]");
+    .locator(".card-group")
+    .filter({ has: page.locator(".palette-category", { hasText: /^Messaging$/ }) });
 
   await expect(messaging.locator(".palette-item strong")).toHaveText([
     "Slack message",

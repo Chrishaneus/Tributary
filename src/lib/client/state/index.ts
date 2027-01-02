@@ -1,4 +1,5 @@
 export * from "#lib/client/state/accounts.svelte.ts";
+export * from "#lib/client/state/closed-groups.svelte.ts";
 export * from "#lib/client/state/issues.svelte.ts";
 export * from "#lib/client/state/mcp-servers.svelte.ts";
 export * from "#lib/client/state/model-list.svelte.ts";

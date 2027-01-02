@@ -1,5 +1,6 @@
 <script lang="ts">
   import { canRunPerItem } from "#lib/common/nodes/specs";
+  import NodeIcon from "#lib/components/nodes/NodeIcon.svelte";
   import { Handle, Position, useSvelteFlow, type NodeProps } from "@xyflow/svelte";
   import { branchesOf, hasErrorBranch } from "#lib/common/nodes";
   import { ERROR_BRANCH, NODE_META } from "#lib/common/constants";
@@ -49,7 +50,7 @@
   });
 
   // Branch handles sit in a column below the header, one row each, with their labels inside the node.
-  const BRANCH_TOP = 48;
+  const BRANCH_TOP = 60;
   const BRANCH_GAP = 22;
   const issues = $derived(nodeIssues[id] ?? []);
   // What to check in a generated workflow.
@@ -90,6 +91,7 @@
 <div
   class="wf-node {run ? `status-${run.status}` : ''}"
   class:selected
+  class:branching={Boolean(branches)}
   class:needs-review={reviewNotes.length > 0}
   style:--accent={meta.color}
   style:min-height={branches ? `${BRANCH_TOP + branches.length * BRANCH_GAP}px` : undefined}
@@ -99,7 +101,7 @@
   {/if}
 
   <div class="wf-node-head">
-    <span class="wf-node-icon">{meta.icon}</span>
+    <NodeIcon kind={data.kind} />
     <div class="wf-node-titles">
       {#if renaming.id === id}
         <input

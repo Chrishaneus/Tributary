@@ -4,6 +4,9 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import * as Tabs from "#lib/components/ui/tabs/index.js";
+  import CardGroup from "#lib/components/editor/CardGroup.svelte";
+  import NodeIcon from "#lib/components/nodes/NodeIcon.svelte";
+  import { ClosedGroups } from "#lib/client/state";
   import PresetList from "#lib/components/editor/PresetList.svelte";
   import { NODE_META, PALETTE } from "#lib/common/constants";
   import type { NodeKind, Preset, Workflow } from "#lib/common/types";
@@ -86,6 +89,10 @@
     })).filter((group) => group.kinds.length > 0);
   });
 
+  const closedGroups = new ClosedGroups("awa:closed-node-groups");
+
+  onMount(() => closedGroups.load());
+
   let workflowSearch = $state("");
   const shownSaved = $derived.by(() => {
     const matches = matcher(workflowSearch);
@@ -112,7 +119,7 @@
 </script>
 
 <aside class="sidebar">
-  <Tabs.Root bind:value={tab} onValueChange={remember} class="sidebar-tabs">
+  <Tabs.Root bind:value={tab} onValueChange={remember} class="sidebar-tabs gap-0">
     <Tabs.List class="sidebar-tab-list w-auto">
       <Tabs.Trigger value="nodes">Nodes</Tabs.Trigger>
       <Tabs.Trigger value="workflows">
@@ -122,36 +129,45 @@
     </Tabs.List>
 
     <Tabs.Content value="nodes" class="sidebar-tab">
-      <p class="hint">Drag onto the canvas, or click to add next to the selected node.</p>
       <Input type="search" placeholder="Search nodes" aria-label="Search nodes" bind:value={nodeSearch} />
+      <p class="hint">Drag onto the canvas, or click to add next to the selected node.</p>
       {#if groups.length === 0}<p class="hint">No node matches "{nodeSearch}".</p>{/if}
-      {#each groups as group (group.title)}
-        <div class="palette-category">{group.title}</div>
-        <div class="palette">
-          {#each group.kinds as kind (kind)}
-            {@const meta = NODE_META[kind]}
-            <Button
-              variant="outline"
-              class="palette-item h-auto w-full justify-start whitespace-normal py-2 text-left font-normal"
-              draggable="true"
-              title={meta.description}
-              ondragstart={(event) => {
-                event.dataTransfer?.setData(DRAG_TYPE, kind);
-                if (event.dataTransfer) {
-                  event.dataTransfer.effectAllowed = "move";
-                }
-              }}
-              onclick={() => onaddnode(kind)}
-            >
-              <span class="wf-node-icon" style:background={meta.color}>{meta.icon}</span>
-              <span>
-                <strong>{meta.title}</strong>
-                <small>{meta.description}</small>
-              </span>
-            </Button>
-          {/each}
-        </div>
-      {/each}
+      <div class="card-groups">
+        {#each groups as group (group.title)}
+          <CardGroup
+            title={group.title}
+            count={group.kinds.length}
+            counted="nodes"
+            titleClass="palette-category"
+            class="palette"
+            groups={closedGroups}
+            searching={Boolean(nodeSearch.trim())}
+          >
+            {#each group.kinds as kind (kind)}
+              {@const meta = NODE_META[kind]}
+              <Button
+                variant="outline"
+                class="palette-item h-auto w-full justify-start gap-3 px-2 py-2 text-left font-normal"
+                draggable="true"
+                title={meta.description}
+                ondragstart={(event) => {
+                  event.dataTransfer?.setData(DRAG_TYPE, kind);
+                  if (event.dataTransfer) {
+                    event.dataTransfer.effectAllowed = "move";
+                  }
+                }}
+                onclick={() => onaddnode(kind)}
+              >
+                <NodeIcon {kind} />
+                <span class="palette-text">
+                  <strong>{meta.title}</strong>
+                  <small>{meta.description}</small>
+                </span>
+              </Button>
+            {/each}
+          </CardGroup>
+        {/each}
+      </div>
     </Tabs.Content>
 
     <Tabs.Content value="workflows" class="sidebar-tab">

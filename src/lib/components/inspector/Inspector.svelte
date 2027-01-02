@@ -55,6 +55,7 @@
   import AgentSettings from "#lib/components/inspector/settings/AgentSettings.svelte";
   import ClassifySettings from "#lib/components/inspector/settings/ClassifySettings.svelte";
   import CallSettings from "#lib/components/inspector/settings/CallSettings.svelte";
+  import NodeIcon from "#lib/components/nodes/NodeIcon.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
   import MenuEntries from "#lib/components/editor/MenuEntries.svelte";
@@ -157,7 +158,7 @@
 
 <div class="inspector">
   <div class="inspector-head">
-    <span class="wf-node-icon" style:background={meta.color}>{meta.icon}</span>
+    <NodeIcon kind={data.kind} />
     <div>
       <div class="inspector-kind">{meta.title}</div>
       <div class="hint">id: <code>{nodeId}</code></div>
@@ -230,5 +231,5 @@
 
   <RunResult {run} />
 
-  <Button variant="destructive" class="mt-2" onclick={ondelete}>Delete node</Button>
+  <Button variant="destructive" onclick={ondelete}>Delete node</Button>
 </div>
