@@ -32,7 +32,8 @@ export const READER: Partial<AgentConfig> = {
 
 /**
  * The nodes from a list of changes to open pull requests, over four rows from `row`. Each change has a repository,
- * branch, base, title and instructions, and may have a testPlan, rollout, undo, and the titles it comes `after`.
+ * branch, base, title and instructions, and may have a testPlan, rollout, undo, and what it comes `after`, each as
+ * "title (repository)".
  */
 export function deliverChanges({
   from,

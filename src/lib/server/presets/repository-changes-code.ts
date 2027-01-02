@@ -28,7 +28,15 @@ const changes = data.changes.map((change, index) => ({
   review: data.reviews[index].summary,
 }));
 const leftOut = data.all.filter((change) => !change.commit);
-const mergeAfter = (change) => (change.after || []).filter((title) => !leftOut.some((other) => other.title === title));
+const named = (change) => change.title + " (" + change.repository + ")";
+const mergeAfter = (change) => (change.after || []).filter((name) => !leftOut.some((other) => named(other) === name));
+
+// A change that wasn't made has no branch on the server, so what was built on it goes where it would have gone.
+function baseOf(change) {
+  const missing = leftOut.find((other) => other.repository === change.repository && other.branch === change.base);
+  return missing ? baseOf(missing) : change.base;
+}
+
 const isGood = (change) => change.result.startsWith("Pass");
 
 function described(change) {
@@ -59,6 +67,7 @@ return {
     + changes.map((change) => "- " + change.branch + " [" + change.repository + "]").join("\n"),
   changes: changes.map(({ diff, ...change }) => ({
     ...change,
+    base: baseOf(change),
     // Phabricator gets the diff itself, and wants a test plan; elsewhere the branch is enough.
     sentDiff: change.provider === "phabricator" ? diff : "",
     sentTestPlan: change.provider === "phabricator" ? [change.testPlan, "Tests: " + change.result].filter(Boolean).join("\n") : "",

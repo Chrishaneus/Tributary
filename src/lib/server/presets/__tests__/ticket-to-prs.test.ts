@@ -353,7 +353,8 @@ it("tells new test failures from old ones, and from missing tests", async () => 
 it("goes on without a change that the agent didn't make, and says why", async () => {
   const made = { ...change({}), branch: "b", diff: "+x", files: ["x"], summary: "Done", commit: "abc" };
   const left = { ...change({ title: "Left" }), branch: "c", summary: "I couldn't confirm the Node version." };
-  const all = [{ ...made, title: "Made", after: ["Left", "Earlier"] }, left];
+  const after = ["Left", "Earlier"].map((title) => `${title} (${left.repository})`);
+  const all = [{ ...made, title: "Made", after }, left];
   const kept = JSON.parse((await runCode(KEEP_CHANGED, JSON.stringify(all), 5)).text);
 
   expect(kept).toEqual([all[0]]);
@@ -376,5 +377,44 @@ it("goes on without a change that the agent didn't make, and says why", async ()
   expect(written.text).toMatch(/=== Not made: Left \[.*\]\n\nI couldn't confirm the Node version\.$/);
   expect(written.changes).toHaveLength(1);
   // It can't wait for a pull request that there won't be.
-  expect(written.changes[0].prBody).toContain("**Merge after:** Earlier\n");
+  expect(written.changes[0].prBody).toContain(`**Merge after:** Earlier (${left.repository})\n`);
+});
+
+it("opens a change on the nearest branch below it that was made", async () => {
+  const passed = { passed: true, commands: [{ command: "npm test", passed: true, output: "" }] };
+  const planned = (
+    title: string,
+    base: string,
+    commit?: string,
+  ) => ({
+    ...change({ title }),
+    branch: `t/${title}`,
+    base,
+    diff: "+x",
+    files: ["x"],
+    summary: "Done",
+    tests: passed,
+    ...(commit ? { commit } : {}),
+  });
+  const all = [
+    planned("first", "", "a1"),
+    planned("second", "t/first"),
+    planned("third", "t/second"),
+    planned("fourth", "t/third", "a4"),
+    planned("lonely", ""),
+    planned("last", "t/lonely", "a6"),
+  ];
+  const changes = all.filter((item) => item.commit);
+  const { text } = await runCode(
+    WRITE_UP,
+    JSON.stringify({
+      changes,
+      reviews: changes,
+      all,
+    }),
+    5,
+  );
+  const bases = (JSON.parse(text).changes as { base: string }[]).map((item) => item.base);
+
+  expect(bases).toEqual(["", "t/first", ""]);
 });
