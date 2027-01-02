@@ -118,6 +118,18 @@ async function resolveAllowed(
   return found;
 }
 
+/** Whether a URL is on one of these: a host on its usual port, "host:port", or "*.host" for its subdomains. */
+function isOneOf(
+  url: URL,
+  hosts: string[],
+): boolean {
+  const host = hostOf(url);
+  return hosts.some((entry) => {
+    const [, subdomains, name, port = ""] = entry.match(/^(\*\.)?(.+?)(?::(\d+))?$/) ?? [];
+    return url.port === port && (subdomains ? host.endsWith(`.${name}`) : host === name);
+  });
+}
+
 /** Checks a hostname, or an address that's written out. What a name resolves to is up to guardedLookup. */
 function checkHost(
   host: string,
@@ -146,6 +158,10 @@ export function checkUrl(
 ): void {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new BlockedUrlError(`Only http and https URLs can be called (got ${url.protocol}).`);
+  }
+
+  if (policy.onlyHosts && !isOneOf(url, policy.onlyHosts)) {
+    throw new BlockedUrlError(`${url.host} isn't one of the allowed hosts.`);
   }
 
   checkHost(hostOf(url), policy);
@@ -251,12 +267,16 @@ function agentFor(policy: NetworkPolicy): Dispatcher1Wrapper {
 }
 
 /** One request, without following redirects, over a connection that was checked. */
-async function fetchOnce(
+export async function fetchOnce(
   url: URL,
   init: RequestInit,
   policy: NetworkPolicy,
 ): Promise<Response> {
   checkUrl(url, policy);
+  await policy.beforeRequest?.({
+    method: init.method ?? "GET",
+    url,
+  });
   try {
     return await fetch(url, { ...init, redirect: "manual", dispatcher: agentFor(policy) } as RequestInit);
   } catch (error) {

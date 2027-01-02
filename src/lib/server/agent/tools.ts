@@ -7,7 +7,8 @@ import { repositoryTools } from "#lib/server/agent/repository-tools.ts";
 import { findWorkspace } from "#lib/server/repositories/workspaces.ts";
 import { mcpAgentTools } from "#lib/server/agent/mcp-tools.ts";
 import { runGit } from "#lib/server/nodes/git";
-import { readTextUpTo } from "#lib/server/http/http-reply.ts";
+import { accountHeader, accountNames, limitedPolicy } from "#lib/server/agent/request-limits.ts";
+import { hideValue, readTextUpTo } from "#lib/server/http/http-reply.ts";
 import { htmlToText } from "#lib/server/nodes/web/html-text.ts";
 import { guardedFetch, type NetworkPolicy } from "#lib/server/security";
 
@@ -22,9 +23,22 @@ export const clip = (text: string) =>
     ? `${text.slice(0, MAX_RESULT_CHARACTERS)}\n… (cut at ${MAX_RESULT_CHARACTERS} of ${text.length} characters)`
     : text;
 
-const METHODS = ["GET", "POST", "PUT", "DELETE"] as const;
+const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 
-const httpRequest: AgentTool = {
+/** Hides a test account's sign-in where the server quotes it back, whole or only the token. */
+function hideSignIn(
+  text: string,
+  value: string,
+): string {
+  const parts = value.split(/[\s;]+|=(?!=*$)/).filter((part) => part.length >= 8);
+  return [value, ...parts].reduce((hidden, part) => hideValue(hidden, part, "[the account's sign-in]"), text);
+}
+
+/** Calls URLs, under the limits in the node's settings, and as one of its test accounts if it has any. */
+const httpRequest = (
+  policy: NetworkPolicy,
+  accounts: string[],
+): AgentTool => ({
   definition: {
     name: "http_request",
     description:
@@ -36,7 +50,14 @@ const httpRequest: AgentTool = {
         method: { type: "string", enum: [...METHODS], description: "Defaults to GET." },
         url: { type: "string", description: "An http:// or https:// URL." },
         headers: { type: "object", additionalProperties: { type: "string" }, description: "Request headers." },
-        body: { type: "string", description: "Request body, for POST and PUT." },
+        body: { type: "string", description: "Request body, for POST, PUT and PATCH." },
+        raw: {
+          type: "boolean",
+          description: "Return the response as it was sent: its headers, and a page's HTML rather than its text.",
+        },
+        ...(accounts.length
+          ? { account: { type: "string", enum: accounts, description: "Send the request signed in as this account." } }
+          : {}),
       },
       required: ["url"],
     },
@@ -47,6 +68,8 @@ const httpRequest: AgentTool = {
       url: { type: "string", required: true },
       headers: { type: "object" },
       body: { type: "string" },
+      raw: { type: "boolean" },
+      ...(accounts.length ? { account: { type: "string" as const, oneOf: accounts } } : {}),
     }),
   async run(
     input,
@@ -60,6 +83,15 @@ const httpRequest: AgentTool = {
     const headers = Object.fromEntries(
       Object.entries((input.headers as Record<string, unknown>) ?? {}).map(([key, value]) => [key, String(value)]),
     );
+    const signIn = input.account ? accountHeader(String(input.account)) : undefined;
+    if (signIn) {
+      for (const name of Object.keys(headers).filter((key) => key.toLowerCase() === signIn.header.toLowerCase())) {
+        delete headers[name];
+      }
+
+      headers[signIn.header] = signIn.value;
+    }
+
     const method = (input.method as string) ?? "GET";
     const response = await guardedFetch(
       url,
@@ -69,17 +101,20 @@ const httpRequest: AgentTool = {
         body: method === "GET" ? undefined : (input.body as string | undefined),
         signal: AbortSignal.any([context.signal, AbortSignal.timeout(HTTP_TIMEOUT_MS)]),
       },
-      context.policy,
+      policy,
     );
 
     const { text } = await readTextUpTo(response, MAX_PAGE_BYTES);
-    const body = /html/i.test(response.headers.get("content-type") ?? "") ? htmlToText(text) : text;
+    const isPage = /html/i.test(response.headers.get("content-type") ?? "");
+    const body = isPage && !input.raw ? htmlToText(text) : text;
+    const shownHeaders = input.raw ? [...response.headers].map(([name, value]) => `${name}: ${value}\n`).join("") : "";
+    const result = `HTTP ${response.status} ${response.statusText}\n${shownHeaders}\n${body}`;
 
-    return clip(`HTTP ${response.status} ${response.statusText}\n\n${body}`);
+    return clip(signIn ? hideSignIn(result, signIn.value) : result);
   },
-};
+});
 
-const readPage: AgentTool = {
+const readPage = (policy: NetworkPolicy): AgentTool => ({
   definition: {
     name: "read_web_page",
     description:
@@ -107,13 +142,13 @@ const readPage: AgentTool = {
     const result = await runBrowser({
       request: { url: String(input.url), action: selector ? "selector" : "text", selector, waitFor: "" },
       signal: context.signal,
-      policy: context.policy,
+      policy,
       executablePath: context.chromiumPath,
     });
 
     return clip(result.text);
   },
-};
+});
 
 const GIT_ACTIONS = ["get-file", "list-issues", "get-issue", "get-pr"] as const;
 /**
@@ -218,9 +253,12 @@ export async function toolsFor(
   config: AgentConfig,
   policy: NetworkPolicy,
 ): Promise<AgentTool[]> {
+  // One policy for both, so they share the count of requests. The model itself is reached under the app's own rules.
+  const limited = limitedPolicy(policy, config);
+
   return [
-    ...(config.httpTool ? [httpRequest] : []),
-    ...(config.pageTool ? [readPage] : []),
+    ...(config.httpTool ? [httpRequest(limited, accountNames(config))] : []),
+    ...(config.pageTool ? [readPage(limited)] : []),
     ...(config.gitTool ? [gitRead(config)] : []),
     ...(config.workspace.trim()
       ? repositoryTools(await findWorkspace(config.workspace), {

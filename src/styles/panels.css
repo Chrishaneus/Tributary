@@ -118,6 +118,7 @@
     color: #86efac;
   }
   /* Tool calls in the log and in a node's last run open to their arguments and result. */
+  .agent-limits summary,
   .log-details summary,
   .tool-calls summary {
     cursor: pointer;

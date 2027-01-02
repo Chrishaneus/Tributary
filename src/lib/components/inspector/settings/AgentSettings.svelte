@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import NumberField from "#lib/components/controls/NumberField.svelte";
@@ -11,7 +12,7 @@
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { AgentConfig } from "#lib/common/types";
-  import { MAX_AGENT_TURNS } from "#lib/common/constants";
+  import { MAX_AGENT_REQUESTS, MAX_AGENT_TURNS, MAX_REQUESTS_PER_SECOND } from "#lib/common/constants";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
 
   /** Settings fields of Agent nodes. */
@@ -32,6 +33,18 @@
   // What the node's provider offers; Claude's own settings are hidden where it doesn't.
   const features = $derived(providerOf(agent.provider)?.features);
   const showsEffort = $derived(offersEffort(info, providerOf(agent.provider)));
+
+  // Opened from the start when there are some; after that it's up to the person.
+  const hasLimits = untrack(() =>
+    Boolean(
+      agent.allowedHosts ||
+      agent.excludedPaths ||
+      agent.allowedMethods ||
+      agent.maxRequests ||
+      agent.requestsPerSecond ||
+      agent.accounts,
+    ),
+  );
 
   $effect(() => void loadMcpServers());
   const listed = $derived((mcpServers.list ?? []).map((server) => server.name));
@@ -106,6 +119,71 @@
   checked={agent.pageTool}
   onchange={(value) => set({ pageTool: value })}
 />
+{#if agent.httpTool || agent.pageTool}
+  <details class="agent-limits" open={hasLimits}>
+    <summary>Limits on HTTP requests and pages</summary>
+    <TextareaField
+      id={inputId("allowed-hosts")}
+      label="Only these hosts, one per line"
+      class="mono"
+      rows={2}
+      placeholder="shop.example.com"
+      value={agent.allowedHosts}
+      onchange={(value) => set({ allowedHosts: value })}
+    />
+    <p class="hint">
+      Exact names, also for redirects and everything a page loads. Write <code>*.example.com</code> for subdomains, and the
+      port when it isn't the usual one. Empty allows what the app allows.
+    </p>
+    <TextareaField
+      id={inputId("excluded-paths")}
+      label="Never these paths, one per line"
+      class="mono"
+      rows={2}
+      placeholder="/admin"
+      value={agent.excludedPaths}
+      onchange={(value) => set({ excludedPaths: value })}
+    />
+    <TextField
+      id={inputId("allowed-methods")}
+      label="Only these methods"
+      class="mono"
+      placeholder="any, or GET, POST"
+      value={agent.allowedMethods}
+      onchange={(value) => set({ allowedMethods: value })}
+    />
+    <div class="row">
+      <NumberField
+        id={inputId("max-requests")}
+        label="Requests in total (0: any)"
+        min="0"
+        max={MAX_AGENT_REQUESTS}
+        value={agent.maxRequests}
+        onchange={(value) => set({ maxRequests: value })}
+      />
+      <NumberField
+        id={inputId("requests-per-second")}
+        label="Per second (0: any)"
+        min="0"
+        max={MAX_REQUESTS_PER_SECOND}
+        value={agent.requestsPerSecond}
+        onchange={(value) => set({ requestsPerSecond: value })}
+      />
+    </div>
+    <TextField
+      id={inputId("accounts")}
+      label="Test accounts' secrets (optional)"
+      class="mono"
+      placeholder="TEST_USER_A, TEST_USER_B"
+      value={agent.accounts}
+      onchange={(value) => set({ accounts: value })}
+    />
+    <p class="hint">
+      Each secret is a whole header, such as <code>Authorization: Bearer …</code> or <code>Cookie: …</code>. The agent
+      picks an account by name and doesn't see its value. Accounts whose secret isn't set are left out.
+    </p>
+  </details>
+{/if}
 <CheckField
   id={inputId("git-tool")}
   label="Read GitHub, GitLab and Phabricator"

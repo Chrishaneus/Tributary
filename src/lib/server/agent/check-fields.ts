@@ -4,7 +4,7 @@ export function checkFields(
   fields: Record<
     string,
     {
-      type: "string" | "object";
+      type: "string" | "object" | "boolean";
       required?: boolean;
       oneOf?: readonly string[];
     }

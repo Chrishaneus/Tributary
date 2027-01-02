@@ -1,7 +1,14 @@
-import type { Browser, Page } from "playwright-core";
+import type { Browser, BrowserContext, Page, Route } from "playwright-core";
 import type { BrowserRequest } from "#lib/server/nodes/web/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { checkUrl, type GuardedProxy, type NetworkPolicy, startGuardedProxy } from "#lib/server/security";
+import {
+  BlockedUrlError,
+  checkUrl,
+  fetchOnce,
+  type GuardedProxy,
+  type NetworkPolicy,
+  startGuardedProxy,
+} from "#lib/server/security";
 
 /** Longer results are cut, like HTTP responses. */
 const MAX_CHARACTERS = 500_000;
@@ -36,33 +43,95 @@ async function launchBrowser(
   }
 }
 
+/**
+ * Makes every request of a page through fetchOnce, for a policy that checks each one: the proxy can't see the path
+ * and method of an HTTPS request. Redirects are refused, since the browser follows them without asking here. Returns
+ * why the last request was refused.
+ */
+async function checkEachRequest(
+  context: BrowserContext,
+  policy: NetworkPolicy,
+): Promise<() => BlockedUrlError | undefined> {
+  let refusal: BlockedUrlError | undefined;
+
+  const answer = async (route: Route) => {
+    const request = route.request();
+    try {
+      const url = new URL(request.url());
+      const reply = await fetchOnce(
+        url,
+        {
+          method: request.method(),
+          headers: await request.allHeaders(),
+          body: (request.postDataBuffer() ?? undefined) as BodyInit | undefined,
+          signal: AbortSignal.timeout(NAVIGATION_TIMEOUT_MS),
+        },
+        policy,
+      );
+      const location = reply.headers.get("location");
+      if (
+        location &&
+        reply.status >= 300 &&
+        reply.status < 400
+      ) {
+        throw new BlockedUrlError(`${url.href} redirects to ${new URL(location, url).href}. Open that instead.`);
+      }
+
+      // The body is already unpacked.
+      const headers = Object.fromEntries(
+        [...reply.headers].filter(([name]) => !["content-encoding", "content-length"].includes(name)),
+      );
+
+      await route.fulfill({
+        status: reply.status,
+        headers,
+        body: Buffer.from(await reply.arrayBuffer()),
+      });
+    } catch (error) {
+      if (error instanceof BlockedUrlError) {
+        refusal = error;
+      }
+
+      await route.abort().catch(() => {});
+    }
+  };
+
+  await context.route("**/*", answer);
+  await context.routeWebSocket(/.*/, (socket) => socket.close());
+
+  return () => refusal;
+}
+
 /** Opens the request's page, and waits for the element it names, if any. */
 async function openPage({
   browser,
   request,
   url,
   proxy,
+  policy,
 }: {
   browser: Browser;
   request: BrowserRequest;
   url: URL;
   proxy: GuardedProxy;
+  policy: NetworkPolicy;
 }): Promise<Page> {
   const context = await browser.newContext({
     acceptDownloads: false,
     serviceWorkers: "block",
   });
 
+  const lastRefusal = policy.beforeRequest ? await checkEachRequest(context, policy) : proxy.lastRefusal;
   const page = await context.newPage();
 
   page.setDefaultTimeout(NAVIGATION_TIMEOUT_MS);
 
   // The page may redirect to an address the proxy refuses; its reason says more than the browser's.
   const response = await page.goto(url.href, { waitUntil: "load" }).catch((error: Error) => {
-    throw proxy.lastRefusal() ?? error;
+    throw lastRefusal() ?? error;
   });
   if (response && !response.ok()) {
-    const refusal = response.status() === 403 ? proxy.lastRefusal() : undefined;
+    const refusal = response.status() === 403 ? lastRefusal() : undefined;
     throw refusal ?? new Error(`The page answered ${response.status()} ${response.statusText()}.`);
   }
 
@@ -128,7 +197,8 @@ export async function runBrowser({
     throw new Error("Enter a CSS selector.");
   }
 
-  const proxy = await startGuardedProxy(policy);
+  // When each request is checked on its own, nothing may go through the proxy, which can't check them.
+  const proxy = await startGuardedProxy(policy.beforeRequest ? { ...policy, onlyHosts: [] } : policy);
   const browser = await launchBrowser(proxy, executablePath).catch((error: unknown) => {
     proxy.close();
     throw error;
@@ -146,6 +216,7 @@ export async function runBrowser({
       request,
       url,
       proxy,
+      policy,
     });
     const text = await readPage(page, request);
     const truncated = text.length > MAX_CHARACTERS;

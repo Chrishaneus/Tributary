@@ -1,9 +1,16 @@
 // The kinds that ask a model.
 import type { AgentConfig, ClassifyConfig, ClaudeConfig, EmbeddingsConfig, Report } from "#lib/common/types";
 import type { SpecsOf } from "#lib/common/nodes/specs/types.ts";
-import { MAX_AGENT_TURNS, MAX_TOKENS_LIMIT, OTHER_CATEGORY } from "#lib/common/constants";
+import { linesOf, namesOf } from "#lib/common/lists.ts";
+import {
+  MAX_AGENT_REQUESTS,
+  MAX_REQUESTS_PER_SECOND,
+  MAX_AGENT_TURNS,
+  MAX_TOKENS_LIMIT,
+  OTHER_CATEGORY,
+} from "#lib/common/constants";
 import { checkJsonSchema } from "#lib/common/json.ts";
-import { wholeNumberInRange, required, secretName } from "#lib/common/validation/setting-checks.ts";
+import { wholeNumberInRange, required, secretName, templated } from "#lib/common/validation/setting-checks.ts";
 
 function checkClassify(
   config: ClassifyConfig,
@@ -26,6 +33,49 @@ function checkClassify(
     }
 
     seen.add(key);
+  }
+}
+
+const AGENT_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+
+/** Checks the limits on what an Agent's HTTP and page tools may call. */
+function checkAgentLimits(
+  config: AgentConfig,
+  at: Report,
+): void {
+  const isHost = (host: string) =>
+    templated(host) || /^(?:\*\.)?(?:[\w-]+(?:\.[\w-]+)*|[0-9a-f]*:[0-9a-f:]+)(?::\d+)?$/i.test(host);
+  const wrong = linesOf(config.allowedHosts).find((host) => !isHost(host));
+  if (wrong) {
+    at("error", `"${wrong}" isn't a host. Enter names such as shop.example.com, localhost:3000 or *.example.com.`);
+  }
+
+  const method = namesOf(config.allowedMethods).find((name) => !AGENT_METHODS.includes(name.toUpperCase()));
+  if (method) {
+    at("error", `"${method}" isn't a method the agent has. Choose from ${AGENT_METHODS.join(", ")}.`);
+  }
+
+  if (!wholeNumberInRange(config.maxRequests, 0, MAX_AGENT_REQUESTS)) {
+    at("error", `Allow between 0 (no limit) and ${MAX_AGENT_REQUESTS} requests.`);
+  }
+
+  if (!wholeNumberInRange(config.requestsPerSecond, 0, MAX_REQUESTS_PER_SECOND)) {
+    at("error", `Allow between 0 (no limit) and ${MAX_REQUESTS_PER_SECOND} requests per second.`);
+  }
+
+  for (const account of namesOf(config.accounts)) {
+    secretName("account", account, at);
+  }
+
+  if (config.accounts.trim() && !config.allowedHosts.trim()) {
+    at("error", "Test accounts need allowed hosts, so their sign-in isn't sent anywhere else.");
+  }
+
+  if (
+    config.allowedHosts.trim() &&
+    (config.webSearch || config.webFetch || config.gitTool || config.mcpServers.length)
+  ) {
+    at("warning", "The allowed hosts don't limit web search, web fetch, the Git tool or MCP servers.");
   }
 }
 
@@ -70,6 +120,8 @@ function checkAgent(
   if (config.commitMessage.trim() && !config.editFiles) {
     at("error", "A commit message needs an agent that may change files.");
   }
+
+  checkAgentLimits(config, at);
 
   for (const secret of [config.gitTokenSecret, config.phabricatorTokenSecret]) {
     if (secret) {
@@ -127,7 +179,7 @@ export const aiSpecs: SpecsOf<"claude" | "agent" | "classify" | "embeddings"> = 
   agent: {
     hasModel: true,
     canRunPerItem: true,
-    templated: ["task", "system", "model", "workspace", "commitMessage"],
+    templated: ["task", "system", "model", "workspace", "commitMessage", "allowedHosts", "excludedPaths"],
     choices: { effort: ["low", "medium", "high", "xhigh", "max"] },
     check: checkAgent,
   },

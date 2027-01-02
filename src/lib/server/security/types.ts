@@ -6,6 +6,10 @@ export interface NetworkPolicy {
   blockPrivate: boolean;
   /** When non-empty, only these hosts (and their subdomains) may be called. */
   allowedHosts: string[];
+  /** When set, only these may be called besides: "host" on its usual port, "host:port", or "*.host" for its subdomains. */
+  onlyHosts?: string[];
+  /** Called before each request, redirects included; throws BlockedUrlError to refuse it, or waits. */
+  beforeRequest?: (request: { method: string; url: URL }) => Promise<void>;
 }
 
 /** See startGuardedProxy. */

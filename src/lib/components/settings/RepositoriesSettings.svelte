@@ -5,6 +5,7 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { api } from "#lib/client/api/endpoints.ts";
   import { MAX_COMMAND_MINUTES } from "#lib/common/constants";
+  import { linesOf } from "#lib/common/lists.ts";
   import { repositoryProblems } from "#lib/common/repositories/checks.ts";
   import type { RepositorySettings, SuggestedCommands } from "#lib/common/types";
 
@@ -46,12 +47,6 @@
     },
     (failure: Error) => (error = failure.message),
   );
-
-  const linesOf = (text: string) =>
-    text
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean);
 
   const finished = $derived(draft && { ...draft, setupCommands: linesOf(setupText), testCommands: linesOf(testText) });
   const others = $derived(repositories.filter((repository) => repository.name !== editing));

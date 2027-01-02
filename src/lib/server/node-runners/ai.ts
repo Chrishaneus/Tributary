@@ -67,7 +67,14 @@ async function runAgentNode(
     ...(await withModel(config, run)),
     workspace: fill(config.workspace),
     commitMessage: fill(config.commitMessage),
+    allowedHosts: fill(config.allowedHosts),
+    excludedPaths: fill(config.excludedPaths),
   };
+  // Empty allows any host and path, which a placeholder that came to nothing mustn't turn into.
+  if (config.allowedHosts.trim() && !settings.allowedHosts.trim()) {
+    throw new Error("The allowed hosts came out empty, so the agent wasn't started.");
+  }
+
   const onProgress = (text: string) =>
     context.emit({
       type: "node-progress",

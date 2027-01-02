@@ -11,6 +11,8 @@ export const MAX_APPROVAL_MINUTES = 7 * 24 * 60;
 export const MAX_CODE_SECONDS = 30;
 export const MAX_DB_ROWS = 1000;
 export const MAX_AGENT_TURNS = 100;
+export const MAX_AGENT_REQUESTS = 10_000;
+export const MAX_REQUESTS_PER_SECOND = 100;
 
 /** The longest a setup or test command of a repository may take. */
 export const MAX_COMMAND_MINUTES = 240;

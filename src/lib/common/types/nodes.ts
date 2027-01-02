@@ -596,6 +596,21 @@ export interface AgentConfig {
   phabricatorUrl: string;
   /** Secret with the Conduit API token for that server. */
   phabricatorTokenSecret: string;
+  /**
+   * The only hosts its HTTP and page tools may call, one per line: exact names, "host:port", or "*.example.com".
+   * Empty allows what the app allows.
+   */
+  allowedHosts: string;
+  /** Paths those tools may not call, with everything under them, one per line. */
+  excludedPaths: string;
+  /** The HTTP methods they may use, separated by commas; empty for any. */
+  allowedMethods: string;
+  /** The most requests they may make in one run of the node; 0 for no limit. */
+  maxRequests: number;
+  /** The most requests per second; 0 for no limit. */
+  requestsPerSecond: number;
+  /** Secrets with a test account's sign-in header each. The model only picks one by name. */
+  accounts: string;
   /** Anthropic-hosted tools. */
   webSearch: boolean;
   webFetch: boolean;
