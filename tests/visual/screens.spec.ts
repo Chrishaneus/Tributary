@@ -68,6 +68,33 @@ test("the workflows tab with its presets", async ({ page }) => {
   await expect(page.locator("aside").first()).toHaveScreenshot("sidebar-workflows.png", { mask: changing(page) });
 });
 
+test("the whole Nodes tab", async ({ page }) => {
+  await openEditor(page);
+  // High enough for every group, so nothing is scrolled out of the picture.
+  await page.setViewportSize({
+    width: 1440,
+    height: 3600,
+  });
+  await expect(page.locator(".palette-item").last()).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator(".sidebar")).toHaveScreenshot("sidebar-nodes.png");
+});
+
+test("an Agent's settings", async ({ page }) => {
+  await openEditor(page);
+  await page.locator(".palette-item", { hasText: "Agent" }).click();
+  const inspector = page.locator(".inspector");
+
+  await inspector.getByLabel("Read web pages in a browser").click();
+  await inspector.getByLabel("Read GitHub, GitLab and Phabricator").click();
+  await inspector.getByRole("button", { name: "Limits on HTTP requests and pages" }).click();
+  await page.setViewportSize({
+    width: 1440,
+    height: 2400,
+  });
+  await expect(inspector.getByRole("button", { name: "Delete node" })).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator(".panel")).toHaveScreenshot("agent-settings.png", { mask: changing(page) });
+});
+
 test("the Workflow menu", async ({ page }) => {
   await openEditor(page);
   await page

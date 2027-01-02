@@ -37,7 +37,19 @@ export default defineConfig({
     timezoneId: "UTC",
     locale: "en-US",
   },
-  projects: [chromium],
+  // Playwright hides scroll bars by default; the pictures show them, as people see them.
+  projects: [
+    {
+      ...chromium,
+      use: {
+        ...chromium.use,
+        launchOptions: {
+          executablePath: process.env.CHROMIUM_PATH || undefined,
+          ignoreDefaultArgs: ["--hide-scrollbars"],
+        },
+      },
+    },
+  ],
   webServer: appServer({
     port: PORTS.visual,
     folder: temporaryData(),
