@@ -1,4 +1,5 @@
 import type { Workflow } from "#lib/common/types";
+import { inTurn } from "#lib/server/in-turn.ts";
 import { dataPath } from "#lib/server/storage/data-path.ts";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -61,7 +62,7 @@ export async function getWorkflow(id: string): Promise<Workflow | null> {
   }
 }
 
-export async function saveWorkflow(workflow: Workflow): Promise<Workflow> {
+async function write(workflow: Workflow): Promise<Workflow> {
   await mkdir(folder(), { recursive: true });
   const saved = { ...workflow, updatedAt: new Date().toISOString() };
 
@@ -69,19 +70,39 @@ export async function saveWorkflow(workflow: Workflow): Promise<Workflow> {
   return saved;
 }
 
+export async function saveWorkflow(workflow: Workflow): Promise<Workflow> {
+  return inTurn(fileFor(workflow.id), () => write(workflow));
+}
+
+/** Saves a workflow with the webhook it has: its token only changes through setWebhook, never by saving from the editor. */
+export async function saveKeepingWebhook({
+  webhook: _ignored,
+  ...workflow
+}: Workflow): Promise<Workflow> {
+  return inTurn(fileFor(workflow.id), async () => {
+    const webhook = (await getWorkflow(workflow.id))?.webhook;
+    return write({
+      ...workflow,
+      ...(webhook ? { webhook } : {}),
+    });
+  });
+}
+
 /** Turns the webhook on (with a new random token) or off, and saves the workflow. */
 export async function setWebhook(
   id: string,
   enabled: boolean,
 ): Promise<Workflow | null> {
-  const workflow = await getWorkflow(id);
-  if (!workflow) {
-    return null;
-  }
+  return inTurn(fileFor(id), async () => {
+    const workflow = await getWorkflow(id);
+    if (!workflow) {
+      return null;
+    }
 
-  const { webhook: _old, ...rest } = workflow;
+    const { webhook: _old, ...rest } = workflow;
 
-  return saveWorkflow(enabled ? { ...rest, webhook: { token: randomBytes(24).toString("base64url") } } : rest);
+    return write(enabled ? { ...rest, webhook: { token: randomBytes(24).toString("base64url") } } : rest);
+  });
 }
 
 /** Compares a presented token with the workflow's webhook token in constant time. */
@@ -100,5 +121,7 @@ export function webhookTokenMatches(
 }
 
 export async function deleteWorkflow(id: string): Promise<void> {
-  await rm(fileFor(id), { force: true });
+  const file = fileFor(id);
+
+  await inTurn(file, () => rm(file, { force: true }));
 }

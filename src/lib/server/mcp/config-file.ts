@@ -4,6 +4,7 @@
 // they only use {{secret.NAME}}; sending HIDDEN_VALUE back keeps the value in the file.
 import { HIDDEN_VALUE, MCP_SERVER_NAME } from "#lib/common/constants";
 import type { McpOAuthApp, McpServerSettings } from "#lib/common/types";
+import { inTurn } from "#lib/server/in-turn.ts";
 import {
   configPath,
   forgetLoadedServers,
@@ -325,6 +326,18 @@ export async function saveServer(
 ): Promise<McpServerSettings> {
   const settings = checkSettings(input);
   const file = configPath();
+
+  await inTurn(file, () => writeServer(file, settings, previousName));
+
+  return (await readServerSettings()).find((server) => server.name === settings.name)!;
+}
+
+/** Puts a server in the file, in the place of the one called previousName if that's given. */
+async function writeServer(
+  file: string,
+  settings: McpServerSettings,
+  previousName: string | undefined,
+): Promise<void> {
   const raw = await readRaw(file);
   const servers = serversOf(raw);
   if (settings.name !== previousName && settings.name in servers) {
@@ -356,24 +369,25 @@ export async function saveServer(
     ...raw,
     mcpServers: next,
   });
-
-  return (await readServerSettings()).find((server) => server.name === settings.name)!;
 }
 
 /** Removes a server from the file. */
 export async function removeServer(name: string): Promise<void> {
   const file = configPath();
-  const raw = await readRaw(file);
-  const servers = isObject(raw.mcpServers) ? raw.mcpServers : {};
-  if (!(name in servers)) {
-    throw new McpConfigError(`There's no MCP server called "${name}".`);
-  }
 
-  const { [name]: _removed, ...rest } = servers;
+  await inTurn(file, async () => {
+    const raw = await readRaw(file);
+    const servers = isObject(raw.mcpServers) ? raw.mcpServers : {};
+    if (!(name in servers)) {
+      throw new McpConfigError(`There's no MCP server called "${name}".`);
+    }
 
-  await writeRaw(file, {
-    ...raw,
-    mcpServers: rest,
+    const { [name]: _removed, ...rest } = servers;
+
+    await writeRaw(file, {
+      ...raw,
+      mcpServers: rest,
+    });
   });
 }
 

@@ -303,6 +303,14 @@ describe("MCP servers settings", () => {
     await expect(removeServer("a")).rejects.toThrow('no MCP server called "a"');
   });
 
+  it("keeps both changes when two are made at the same moment", async () => {
+    await seed({ mcpServers: { old: { command: "node" } } });
+    const server = (name: string) => ({ name, type: "stdio", command: "node", args: [], env: {} });
+
+    await Promise.all([saveServer(server("a")), saveServer(server("b")), removeServer("old")]);
+    expect(Object.keys((await fileContents()).mcpServers)).toEqual(["a", "b"]);
+  });
+
   it("only lets loopback addresses change servers without a password", () => {
     for (const host of ["localhost", "localhost:3000", "127.0.0.1:5173", "[::1]:3000"]) {
       expect(mayChangeServers(host, false)).toBe(true);
