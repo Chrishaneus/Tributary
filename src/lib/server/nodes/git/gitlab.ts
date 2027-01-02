@@ -1,5 +1,14 @@
-import { MAX_COMMENTS, issueNumber, json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts";
-import type { GitProvider, GitRun, GitRequest, Send } from "#lib/server/nodes/git/types.ts";
+import {
+  MAX_COMMENTS,
+  issueNumber,
+  json,
+  need,
+  needSomeChange,
+  out,
+  sinceDay,
+  withLogs,
+} from "#lib/server/nodes/git/common.ts";
+import type { CiRun, GitProvider, GitRun, GitRequest, ResolvedGitRequest, Send } from "#lib/server/nodes/git/types.ts";
 
 /** A merge request in the node's output, with the same fields as a GitHub pull request. */
 function mergeRequest(data: Record<string, unknown>) {
@@ -314,6 +323,125 @@ async function updateMergeRequest(
   );
 }
 
+/** The merge requests merged after a day, among the 100 that changed most recently since. */
+async function listMerged(
+  request: GitRequest,
+  project: string,
+  send: Send,
+): Promise<string> {
+  const day = sinceDay(request.since);
+  const merged = json(
+    await send({
+      method: "GET",
+      path: `${project}/merge_requests?state=merged&updated_after=${day}T00:00:00Z&order_by=updated_at&per_page=100`,
+    }),
+  ) as unknown as Record<string, unknown>[];
+
+  return out(
+    // An older one that only got a comment since is in the list too.
+    merged
+      .filter((data) => String(data.merged_at ?? "").slice(0, 10) > day)
+      .map((data) => ({
+        number: data.iid,
+        title: data.title,
+        url: data.web_url,
+        author: (data.author as { username?: string } | null)?.username,
+        labels: data.labels,
+        body: data.description ?? "",
+      })),
+  );
+}
+
+/** Where a pipeline's branch is. One for a merge request runs on a ref of its own, and may come from a fork. */
+async function branchOf(
+  pipeline: Record<string, unknown>,
+  project: string,
+  send: Send,
+): Promise<Pick<CiRun, "branch" | "fork">> {
+  const ref = String(pipeline.ref ?? "");
+  const [, mergeRequestNumber] = /^refs\/merge-requests\/(\d+)\//.exec(ref) ?? [];
+  if (!mergeRequestNumber) {
+    return { branch: ref, fork: "" };
+  }
+
+  const data = json(
+    await send({
+      method: "GET",
+      path: `${project}/merge_requests/${mergeRequestNumber}`,
+    }),
+  );
+  const isFork = data.source_project_id !== data.target_project_id;
+
+  return { branch: String(data.source_branch), fork: isFork ? `project ${String(data.source_project_id)}` : "" };
+}
+
+/** A pipeline with its failed jobs, from its own number or one of its jobs'. */
+async function getPipeline(
+  request: ResolvedGitRequest,
+  project: string,
+  send: Send,
+): Promise<string> {
+  const read = async (path: string) =>
+    json(
+      await send({
+        method: "GET",
+        path: project + path,
+      }),
+    );
+  const number = issueNumber(request.number);
+  const id = request.isJob ? ((await read(`/jobs/${number}`)).pipeline as { id: number }).id : number;
+  const pipeline = await read(`/pipelines/${id}`);
+  const jobs = (await read(`/pipelines/${id}/jobs?scope[]=failed&per_page=100`)) as unknown as {
+    id: number;
+    name: string;
+    stage: string;
+    allow_failure: boolean;
+  }[];
+  // A job that's allowed to fail doesn't fail the pipeline.
+  const failed = jobs.filter((job) => !job.allow_failure);
+  const url = String(pipeline.web_url);
+  const run: CiRun = {
+    number: pipeline.id,
+    url,
+    status: pipeline.status === "failed" ? "failure" : String(pipeline.status),
+    ...(await branchOf(pipeline, project, send)),
+    repository: url.replace(/\/-\/pipelines\/.*$/, ""),
+    failed: await withLogs(
+      failed.map(({ name, stage }) => ({ name, steps: [stage] })),
+      (index) =>
+        send({
+          method: "GET",
+          path: `${project}/jobs/${failed[index].id}/trace`,
+          onlyEnd: true,
+        }),
+    ),
+  };
+
+  return out(run);
+}
+
+/** GitLab has no draft releases, and without a branch to tag it only takes a tag that exists. */
+async function createRelease(
+  request: GitRequest,
+  project: string,
+  send: Send,
+): Promise<string> {
+  const tag = need(request.ref, "the release's tag");
+  const data = json(
+    await send({
+      method: "POST",
+      path: `${project}/releases`,
+      body: { tag_name: tag, name: request.title.trim() || tag, description: request.body },
+    }),
+  );
+
+  return out({
+    tag,
+    url: (data._links as { self?: string } | undefined)?.self,
+    draft: false,
+  });
+}
+
 async function run({
   request,
   send,
@@ -340,6 +468,12 @@ async function run({
       return createMergeRequest(request, project, send);
     case "update-pr":
       return updateMergeRequest(request, project, send);
+    case "list-merged":
+      return listMerged(request, project, send);
+    case "get-run":
+      return getPipeline(request, project, send);
+    case "create-release":
+      return createRelease(request, project, send);
   }
 }
 

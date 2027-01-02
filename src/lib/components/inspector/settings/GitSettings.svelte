@@ -29,12 +29,14 @@
     github: "GITHUB_TOKEN",
     gitlab: "GITLAB_TOKEN",
     phabricator: "PHABRICATOR_TOKEN",
+    auto: "",
   };
 
   const API_URL_EXAMPLES: Record<Provider, string> = {
     github: "https://api.github.com",
     gitlab: "https://gitlab.com/api/v4",
     phabricator: "https://phabricator.example.com",
+    auto: "",
   };
 
   /** What a pull request is called on each provider. */
@@ -42,9 +44,18 @@
     github: "pull request",
     gitlab: "merge request",
     phabricator: "revision",
+    auto: "pull request",
+  };
+
+  const REPOSITORY_LABEL: Record<Provider, string> = {
+    github: "Repository (owner/name)",
+    gitlab: "Project (group/name)",
+    phabricator: "",
+    auto: "Address",
   };
 
   const phabricator = $derived(git.provider === "phabricator");
+  const byAddress = $derived(git.provider === "auto");
   const request = $derived(REQUEST[git.provider]);
 
   const actions = $derived.by(
@@ -61,6 +72,7 @@
             { value: "comment", label: "Comment on a task or revision" },
             { value: "create-pr", label: "Create a revision" },
             { value: "update-pr", label: "Update a revision" },
+            { value: "list-merged", label: "List landed revisions" },
           ]
         : [
             { value: "get-file", label: "Read a file" },
@@ -73,6 +85,9 @@
             { value: "create-pr", label: `Create a ${request}` },
             { value: "update-pr", label: `Update a ${request}` },
             { value: "merge-pr", label: `Merge a ${request}` },
+            { value: "list-merged", label: `List merged ${request}s` },
+            { value: "get-run", label: "Get a CI run" },
+            { value: "create-release", label: "Create a release" },
           ],
   );
 
@@ -81,18 +96,27 @@
     "get-file": "list-issues",
     "comment-pr": "comment",
     "merge-pr": "get-pr",
+    "get-run": "get-pr",
+    "create-release": "list-merged",
   };
 
   function setProvider(provider: Provider) {
     const isDefaultToken = Object.values(DEFAULT_TOKENS).includes(git.tokenSecret);
+    // The token goes by the server, so a name of one's own has no place then.
+    const tokenSecret =
+      provider === "auto" || isDefaultToken || !git.tokenSecret ? { tokenSecret: DEFAULT_TOKENS[provider] } : {};
     const phabricatorAction = provider === "phabricator" ? PHABRICATOR_ACTION[git.action] : undefined;
 
     set({
       provider,
-      ...(isDefaultToken ? { tokenSecret: DEFAULT_TOKENS[provider] } : {}),
+      ...tokenSecret,
+      // The address has the number; one left here unseen would go before it.
+      ...(provider === "auto" ? { number: "", baseUrl: "" } : {}),
       ...(phabricatorAction ? { action: phabricatorAction } : {}),
       // Only GitHub rebases while merging.
-      ...(provider !== "github" && git.mergeMethod === "rebase" ? { mergeMethod: "merge" as const } : {}),
+      ...(provider !== "github" && provider !== "auto" && git.mergeMethod === "rebase"
+        ? { mergeMethod: "merge" as const }
+        : {}),
     });
   }
 
@@ -104,12 +128,16 @@
   >([
     { value: "merge", label: "Merge commit" },
     { value: "squash", label: "Squash into one commit" },
-    ...(git.provider === "github" ? [{ value: "rebase" as const, label: "Rebase onto the target" }] : []),
+    ...(git.provider === "github" || byAddress ? [{ value: "rebase" as const, label: "Rebase onto the target" }] : []),
   ]);
 
   const numberLabel = $derived.by(() => {
     if (git.action === "get-issue") {
       return phabricator ? "Task (T12)" : "Issue number";
+    }
+
+    if (git.action === "get-run") {
+      return git.provider === "gitlab" ? "Pipeline number" : "Run number";
     }
 
     if (git.action === "comment") {
@@ -141,7 +169,9 @@
   ]);
 
   const writes = $derived(
-    ["create-issue", "comment", "comment-pr", "create-pr", "update-pr", "merge-pr"].includes(git.action),
+    ["create-issue", "comment", "comment-pr", "create-pr", "update-pr", "merge-pr", "create-release"].includes(
+      git.action,
+    ),
   );
   const commenting = $derived(git.action === "comment" || git.action === "comment-pr");
   const creating = $derived(git.action === "create-pr");
@@ -156,6 +186,7 @@
     return updating ? `New ${name.toLowerCase()}` : name;
   });
 
+  const releasing = $derived(git.action === "create-release");
   const merging = $derived(git.action === "merge-pr");
 </script>
 
@@ -169,6 +200,7 @@
         { value: "github", label: "GitHub" },
         { value: "gitlab", label: "GitLab" },
         { value: "phabricator", label: "Phabricator" },
+        { value: "auto", label: "From the address" },
       ]}
       onchange={setProvider}
     />
@@ -186,8 +218,8 @@
 {#if !phabricator}
   <TextField
     id={inputId("repo")}
-    label={git.provider === "github" ? "Repository (owner/name)" : "Project (group/name)"}
-    placeholder="octocat/hello-world"
+    label={REPOSITORY_LABEL[git.provider]}
+    placeholder={byAddress ? "https://git.example.com/group/name/issues/42" : "octocat/hello-world"}
     value={git.repo}
     onchange={(value) => set({ repo: value })}
   />
@@ -212,7 +244,7 @@
     />
   </div>
 {/if}
-{#if git.action === "get-issue" || git.action === "get-pr" || commenting || updating || merging}
+{#if (git.action === "get-issue" || git.action === "get-pr" || git.action === "get-run" || commenting || updating || merging) && !byAddress}
   <TextField
     id={inputId("number")}
     label={numberLabel}
@@ -221,7 +253,30 @@
     onchange={(value) => set({ number: value })}
   />
 {/if}
-{#if creating && phabricator}
+{#if git.action === "list-merged"}
+  <TextField
+    id={inputId("since")}
+    label="Merged after"
+    class="mono"
+    placeholder="2027-01-31"
+    value={git.since}
+    onchange={(value) => set({ since: value })}
+  />
+{/if}
+{#if releasing}
+  <TextField
+    id={inputId("tag")}
+    label="Tag"
+    class="mono"
+    placeholder="v1.2.0"
+    value={git.ref}
+    onchange={(value) => set({ ref: value })}
+  />
+{/if}
+{#if creating && (phabricator || byAddress)}
+  {#if byAddress}
+    <p class="hint">Phabricator makes a revision from the diff; GitHub and GitLab use the branches.</p>
+  {/if}
   <TextareaField
     id={inputId("diff")}
     label="Diff"
@@ -239,11 +294,13 @@
     value={git.testPlan}
     onchange={(value) => set({ testPlan: value })}
   />
+{/if}
+{#if phabricator && (creating || git.action === "list-merged")}
   <TextField
     id={inputId("repo-phid")}
-    label="Repository PHID (optional)"
+    label="Repository (optional)"
     class="mono"
-    placeholder="PHID-REPO-…"
+    placeholder="Short name, callsign or PHID-REPO-…"
     value={git.repo}
     onchange={(value) => set({ repo: value })}
   />
@@ -268,7 +325,7 @@
     />
   </div>
 {/if}
-{#if git.action === "create-issue" || creating || updating}
+{#if git.action === "create-issue" || creating || updating || releasing}
   <TextField
     id={inputId("title")}
     label={updating ? "New title" : "Title"}
@@ -291,7 +348,7 @@
     <TextField
       id={inputId("commit-title")}
       label="Commit message (optional)"
-      placeholder={`${git.provider === "github" ? "GitHub" : "GitLab"}'s default`}
+      placeholder="the server's default"
       value={git.title}
       onchange={(value) => set({ title: value })}
     />
@@ -303,7 +360,7 @@
     Put an <strong>Ask a person</strong> step before this one to approve each merge.
   </p>
 {/if}
-{#if git.action === "create-issue" || commenting || creating || updating}
+{#if git.action === "create-issue" || commenting || creating || updating || releasing}
   <TextareaField
     id={inputId("git-body")}
     label={bodyLabel}
@@ -314,13 +371,16 @@
     onchange={(value) => set({ body: value })}
   />
 {/if}
-{#if creating && !phabricator}
+{#if (creating && !phabricator) || (releasing && git.provider !== "gitlab")}
   <CheckField
     id={inputId("draft")}
-    label={`Open as a draft ${request}`}
+    label={releasing ? "Save as a draft" : `Open as a draft ${request}`}
     checked={git.draft}
     onchange={(draft) => set({ draft })}
   />
+{/if}
+{#if releasing && git.provider !== "github"}
+  <p class="hint">GitLab has no draft releases: there it's published right away, for a tag that exists already.</p>
 {/if}
 {#if updating}
   <div class="row">
@@ -346,31 +406,39 @@
   </div>
   <p class="hint">Fields left empty stay as they are.</p>
 {/if}
-<div class="row">
-  <TextField
-    id={inputId("token")}
-    label="Token secret"
-    class="mono"
-    value={git.tokenSecret}
-    onchange={(value) => set({ tokenSecret: value })}
-  />
-  <TextField
-    id={inputId("base")}
-    label={phabricator ? "Server URL" : "API URL (self-hosted)"}
-    placeholder={API_URL_EXAMPLES[git.provider]}
-    value={git.baseUrl}
-    onchange={(value) => set({ baseUrl: value })}
-  />
-</div>
-<p class="hint">
-  The token comes from <SecretName name={git.tokenSecret} /> in <code>.env</code>.
-  {#if phabricator}
-    Use a Conduit API token (Settings → Conduit API Tokens on your server). Phorge, Phabricator's community fork, works
-    too.
-  {:else if writes}
-    This action needs a token that may write to the repository.
-  {:else}
-    Public repositories can be read without one.
-  {/if}
-</p>
+{#if byAddress}
+  <p class="hint">
+    Works with github.com and gitlab.com, and with the servers in <code>GIT_SERVERS</code> in <code>.env</code>, which
+    also says which token each one gets. Others are refused. <code>owner/name</code> alone is on the first of those servers,
+    or else on github.com.
+  </p>
+{:else}
+  <div class="row">
+    <TextField
+      id={inputId("token")}
+      label="Token secret"
+      class="mono"
+      value={git.tokenSecret}
+      onchange={(value) => set({ tokenSecret: value })}
+    />
+    <TextField
+      id={inputId("base")}
+      label={phabricator ? "Server URL" : "API URL (self-hosted)"}
+      placeholder={API_URL_EXAMPLES[git.provider]}
+      value={git.baseUrl}
+      onchange={(value) => set({ baseUrl: value })}
+    />
+  </div>
+  <p class="hint">
+    The token comes from <SecretName name={git.tokenSecret} /> in <code>.env</code>.
+    {#if phabricator}
+      Use a Conduit API token (Settings → Conduit API Tokens on your server). Phorge, Phabricator's community fork,
+      works too.
+    {:else if writes}
+      This action needs a token that may write to the repository.
+    {:else}
+      Public repositories can be read without one.
+    {/if}
+  </p>
+{/if}
 <PlaceholderHelp />

@@ -7,7 +7,13 @@ import path from "node:path";
 import type { RepositorySettings } from "#lib/common/types";
 import { runCommands } from "#lib/server/repositories/commands.ts";
 import { git, gitSucceeds } from "#lib/server/repositories/git.ts";
-import { findRepository, projectOf, readRepositories } from "#lib/server/repositories/store.ts";
+import {
+  findRepository,
+  isSameRepository,
+  projectOf,
+  publicAddress,
+  readRepositories,
+} from "#lib/server/repositories/store.ts";
 import type {
   CommandResult,
   ListedRepository,
@@ -15,6 +21,7 @@ import type {
   Remote,
   Workspace,
 } from "#lib/server/repositories/types.ts";
+import { serverOf } from "#lib/server/nodes/git";
 import { requireSecret } from "#lib/server/security";
 import { dataPath } from "#lib/server/storage/data-path.ts";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
@@ -366,6 +373,7 @@ export async function prepareWorkspace({
       id,
       repository: settings.name,
       project: projectOf(remote.address),
+      address: publicAddress(remote.address),
       branch,
       base: base || defaultBranch,
       baseCommit,
@@ -764,7 +772,14 @@ export async function listRepositories(signal: AbortSignal): Promise<ListedRepos
       const { name, remote, folder, testCommands } = settings;
       const address = remote || (await remoteAddress(await repositoryFolder(settings, signal), signal));
 
-      return { repository: name, project: projectOf(address), address, folder, hasTests: testCommands.length > 0 };
+      return {
+        repository: name,
+        project: projectOf(address),
+        address: publicAddress(address),
+        provider: serverOf(address)?.provider ?? "",
+        folder,
+        hasTests: testCommands.length > 0,
+      };
     }),
   );
 }
@@ -777,10 +792,11 @@ async function findRepositoryOrOrigin(
   try {
     return await findRepository(wanted);
   } catch (error) {
-    const project = (/:\/\/|@/.test(wanted) ? projectOf(wanted) : wanted).trim().toLowerCase();
-    const matches = project
-      ? (await listRepositories(signal)).filter((entry) => entry.project.toLowerCase() === project)
-      : [];
+    const project = wanted.trim().toLowerCase();
+    const isWanted = /:\/\/|@/.test(wanted)
+      ? ({ address }: ListedRepository) => isSameRepository(address, wanted)
+      : (entry: ListedRepository) => entry.project.toLowerCase() === project;
+    const matches = project ? (await listRepositories(signal)).filter(isWanted) : [];
     if (matches.length !== 1) {
       throw error;
     }

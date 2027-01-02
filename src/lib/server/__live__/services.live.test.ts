@@ -18,6 +18,25 @@ const signal = () => AbortSignal.timeout(60_000);
 const PHORGE = "http://127.0.0.1:8090";
 const GITLAB = "http://127.0.0.1:8929";
 const MAILPIT = "http://127.0.0.1:8025";
+
+// Lets nodes go by these servers' addresses.
+process.env.GIT_SERVERS = `${GITLAB} gitlab; ${PHORGE} phabricator`;
+
+/** A Git node that finds the provider, server and token from the address. */
+const byAddress = (
+  repo: string,
+  patch: Partial<GitRequest>,
+) =>
+  git({
+    provider: "auto",
+    tokenSecret: "",
+    repo,
+    ...patch,
+  });
+
+/** The day before today, to list what was merged since. */
+const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 const START = "Start them with: docker compose -f compose.test.yaml up -d --wait";
 
 async function reachable(url: string) {
@@ -254,6 +273,56 @@ describe("Phorge (Git node, Phabricator)", () => {
     expect(read).toContain(`+hello, ${runId}`);
   });
 
+  it("goes by addresses: a task's, a revision's, and a repository's by its short name", async () => {
+    const task = await byAddress(PHORGE + "/", {
+      action: "create-issue",
+      title: `Ticket ${runId}`,
+      body: "Why",
+    });
+
+    await byAddress(task.url, {
+      action: "comment",
+      body: "First",
+    });
+    expect(await byAddress(task.url, { action: "get-issue" })).toMatchObject({
+      number: task.number,
+      comments: [{ body: "First" }],
+    });
+
+    const repository = `${PHORGE}/source/sandbox/`;
+    const revision = await byAddress(repository, {
+      action: "create-pr",
+      diff: DIFF,
+      title: `By address ${runId}`,
+      testPlan: "Ran it",
+    });
+
+    await byAddress(revision.url, {
+      action: "comment-pr",
+      body: "Looks good",
+    });
+    expect((await byAddress(revision.url, { action: "get-pr" })).diff).toContain(`+hello, ${runId}`);
+    // Nothing ever lands there.
+    expect(
+      await byAddress(repository, {
+        action: "list-merged",
+        since: yesterday,
+      }),
+    ).toEqual([]);
+    await expect(
+      byAddress(`${PHORGE}/source/none-such/`, {
+        action: "list-merged",
+        since: yesterday,
+      }),
+    ).rejects.toThrow(/no repository "none-such"/);
+    expect(
+      await byAddress(`${PHORGE}/diffusion/SANDBOX/`, {
+        action: "list-merged",
+        since: yesterday,
+      }),
+    ).toEqual([]);
+  });
+
   it("keeps a bad token out of the error", async () => {
     process.env.SECRET_LIVE_BAD_TOKEN = "api-badbadbadbadbadbadbadbadbadbad";
     const error = await phabricator({ tokenSecret: "LIVE_BAD_TOKEN" }).catch((error: Error) => error.message);
@@ -274,6 +343,25 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab (Git node)"
     });
 
   const branch = `live-${runId}`;
+  const WHOLE_SERVER = "";
+
+  /** Posts to GitLab's API, below the sandbox project unless told otherwise. */
+  async function api(
+    path: string,
+    body: object,
+    below = "/projects/root%2Fsandbox",
+  ) {
+    const response = await fetch(`${GITLAB}/api/v4${below}${path}`, {
+      method: "POST",
+      headers: { "PRIVATE-TOKEN": process.env.SECRET_GITLAB_TOKEN!, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const text = await response.text();
+
+    expect(response.ok, text).toBe(true);
+
+    return text ? JSON.parse(text) : undefined;
+  }
 
   /** Pushes a commit on a new branch through GitLab's API, so there's something to merge. */
   async function commitOnBranch() {
@@ -383,4 +471,117 @@ describe.skipIf(!(await reachable(`${GITLAB}/-/readiness`)))("GitLab (Git node)"
       sha: expect.any(String),
     });
   }, 60_000);
+
+  it("goes by addresses, and lists what was merged", async () => {
+    const project = `${GITLAB}/root/sandbox`;
+    const issue = await byAddress(project, {
+      action: "create-issue",
+      title: `Ticket ${runId}`,
+      body: "Why",
+    });
+
+    await byAddress(issue.url, {
+      action: "comment",
+      body: "First",
+    });
+    expect(await byAddress(issue.url, { action: "get-issue" })).toMatchObject({
+      number: issue.number,
+      comments: [{ body: "First" }],
+    });
+    // The merge request that the test before this one merged.
+    expect(
+      await byAddress(project, {
+        action: "list-merged",
+        since: yesterday,
+      }),
+    ).toContainEqual(expect.objectContaining({ title: `MR ${runId}` }));
+  });
+
+  it("makes a release for a tag that exists, and no tag of its own", async () => {
+    const project = `${GITLAB}/root/sandbox`;
+    const release = { action: "create-release", ref: `v-${runId}`, body: "Notes" } as const;
+
+    await expect(byAddress(project, release)).rejects.toThrow(/the tag must exist already/);
+    await api("/repository/tags", {
+      tag_name: release.ref,
+      ref: "main",
+    });
+    expect(
+      await byAddress(project, {
+        ...release,
+        draft: true,
+      }),
+    ).toEqual({
+      tag: release.ref,
+      url: `${project}/-/releases/${release.ref}`,
+      draft: false,
+    });
+  });
+
+  it("reads a failed pipeline and its log, from the pipeline's address or a job's", async () => {
+    const ciBranch = `ci-${runId}`;
+    const script = "test:\n  stage: test\n  script: [exit 1]\n";
+
+    // Plays the runner: takes the job, writes its log and fails it.
+    const runner = await api(
+      "/user/runners",
+      {
+        runner_type: "instance_type",
+        run_untagged: true,
+      },
+      WHOLE_SERVER,
+    );
+
+    await api("/repository/commits", {
+      branch: ciBranch,
+      start_branch: "main",
+      commit_message: "Add CI",
+      actions: [{ action: "create", file_path: ".gitlab-ci.yml", content: script }],
+    });
+
+    let job:
+      | {
+          id: number;
+          token: string;
+        }
+      | undefined;
+    for (let tries = 0; !job && tries < 30; tries++) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      job = await api("/jobs/request", { token: runner.token }, WHOLE_SERVER);
+    }
+
+    const log = "\u001b[31mexpected 42, got 41\u001b[0m\n";
+
+    await fetch(`${GITLAB}/api/v4/jobs/${job!.id}/trace`, {
+      method: "PATCH",
+      headers: { "JOB-TOKEN": job!.token, "Content-Type": "text/plain", "Content-Range": `0-${log.length - 1}` },
+      body: log,
+    });
+    await fetch(`${GITLAB}/api/v4/jobs/${job!.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        token: job!.token,
+        state: "failed",
+        failure_reason: "script_failure",
+      }),
+    });
+
+    const address = `${GITLAB}/root/sandbox/-/jobs/${job!.id}`;
+    const isDone = async () => (await byAddress(address, { action: "get-run" })).status === "failure";
+    for (let tries = 0; !(await isDone()) && tries < 20; tries++) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+
+    const run = await byAddress(address, { action: "get-run" });
+
+    expect(run).toMatchObject({
+      status: "failure",
+      branch: ciBranch,
+      repository: `${GITLAB}/root/sandbox`,
+      fork: "",
+      failed: [{ name: "test", steps: ["test"], log: "expected 42, got 41\n" }],
+    });
+    expect(await byAddress(run.url, { action: "get-run" })).toEqual(run);
+  }, 90_000);
 });

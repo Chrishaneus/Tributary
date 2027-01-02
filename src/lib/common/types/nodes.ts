@@ -67,8 +67,11 @@ export interface ConditionConfig {
   caseSensitive: boolean;
 }
 
+export type GitProviderName = "github" | "gitlab" | "phabricator";
+
 export interface GitConfig {
-  provider: "github" | "gitlab" | "phabricator";
+  /** "auto" finds the provider, server, token and number from the address in `repo`. */
+  provider: GitProviderName | "auto";
   /** API base URL for self-hosted servers; empty for github.com / gitlab.com. Phabricator needs its server's URL. */
   baseUrl: string;
   action:
@@ -81,13 +84,19 @@ export interface GitConfig {
     | "comment-pr"
     | "create-pr"
     | "update-pr"
-    | "merge-pr";
-  /** owner/name on GitHub, group/name on GitLab. On Phabricator, an optional repository PHID for new revisions. */
+    | "merge-pr"
+    | "list-merged"
+    | "get-run"
+    | "create-release";
+  /**
+   * owner/name on GitHub, group/name on GitLab. On Phabricator, optionally the repository of new revisions: its PHID,
+   * short name or callsign. With the "auto" provider, the address of what the action is about.
+   */
   repo: string;
   path: string;
-  /** Branch, tag or commit for get-file; empty for the default branch. */
+  /** get-file: a branch, tag or commit, or empty for the default branch. create-release: the release's tag. */
   ref: string;
-  /** Issue or pull/merge request number. On Phabricator, a task (T12) or revision (D34). */
+  /** Issue, pull/merge request or CI run number. On Phabricator, a task (T12) or revision (D34). */
   number: string;
   title: string;
   body: string;
@@ -99,7 +108,9 @@ export interface GitConfig {
   diff: string;
   /** create-pr on Phabricator: the test plan, which servers require unless they turn it off. */
   testPlan: string;
-  /** create-pr: open it as a draft. */
+  /** list-merged: the day after which they were merged, as 2027-01-31. */
+  since: string;
+  /** create-pr and create-release: make it a draft. GitLab has no draft releases. */
   draft: boolean;
   /** update-pr: close or reopen it, or leave the state alone. */
   state: "" | "close" | "reopen";
@@ -124,6 +135,8 @@ export interface RepositoryConfig {
   workspace: string;
   /** commit: the message. */
   message: string;
+  /** push: leave out repositories on Phabricator, where a diff is sent for review instead of a branch. */
+  skipPhabricator: boolean;
   /** Run once per item of a JSON list input, one at a time. */
   forEach: boolean;
 }

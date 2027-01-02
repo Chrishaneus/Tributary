@@ -68,6 +68,26 @@ export async function readText(response: Response): Promise<string> {
   return text;
 }
 
+/** The most downloaded of a reply whose end is needed, and the most kept of it. */
+const MAX_DOWNLOAD_BYTES = 200 * 1024 * 1024;
+const END_BYTES = 256 * 1024;
+
+/** A long reply's last part as text, such as a log's, without keeping the rest. */
+export async function readTextEnd(response: Response): Promise<string> {
+  let end = Buffer.alloc(0);
+  let received = 0;
+  for await (const chunk of response.body ?? []) {
+    received += chunk.byteLength;
+    if (received > MAX_DOWNLOAD_BYTES) {
+      throw new Error(`The reply is larger than ${MAX_DOWNLOAD_BYTES / 1024 / 1024} MB.`);
+    }
+
+    end = Buffer.concat([end, chunk]).subarray(-END_BYTES);
+  }
+
+  return new TextDecoder().decode(end);
+}
+
 /** Reads a reply to its end, as text and as JSON fields. */
 export async function readReply<T extends object = Record<string, unknown>>(response: Response): Promise<Reply<T>> {
   const text = await readText(response);

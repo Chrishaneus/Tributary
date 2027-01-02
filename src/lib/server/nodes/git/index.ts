@@ -1,15 +1,17 @@
-import { hideValue, readText } from "#lib/server/http/http-reply.ts";
+import { hideValue, readText, readTextEnd } from "#lib/server/http/http-reply.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
 import { github } from "#lib/server/nodes/git/github.ts";
 import { gitlab } from "#lib/server/nodes/git/gitlab.ts";
 import { phabricator } from "#lib/server/nodes/git/phabricator.ts";
 import { WRITES } from "#lib/server/nodes/git/common.ts";
-import type { Call, GitProvider, GitRequest } from "#lib/server/nodes/git/types.ts";
+import type { Call, GitProvider, GitRequest, ResolvedGitRequest } from "#lib/server/nodes/git/types.ts";
+import { resolveRequest } from "#lib/server/nodes/git/address.ts";
 import { guardedFetch, type NetworkPolicy, requireSecret } from "#lib/server/security";
 
+export { serverOf } from "#lib/server/nodes/git/address.ts";
 export type { GitRequest } from "#lib/server/nodes/git/types.ts";
 
-const PROVIDERS: Record<GitRequest["provider"], GitProvider> = { github, gitlab, phabricator };
+const PROVIDERS: Record<ResolvedGitRequest["provider"], GitProvider> = { github, gitlab, phabricator };
 
 /**
  * The token, if one is set. Reading works without one on GitHub and GitLab (public repositories);
@@ -71,6 +73,10 @@ function failureHint(
     return " It can't be merged as it is: it may be closed, a draft, have conflicts, or wait on checks or approvals.";
   }
 
+  if (action === "create-release" && [400, 403, 409, 422].includes(status)) {
+    return " On GitLab, the tag must exist already, and not have a release yet.";
+  }
+
   if (status === 422) {
     return " Check the branches: they must exist, differ, and not already have an open request.";
   }
@@ -80,10 +86,11 @@ function failureHint(
 
 /** Runs a Git node: calls the GitHub, GitLab or Phabricator API and returns compact results. */
 export async function runGit(
-  request: GitRequest,
+  given: GitRequest,
   signal: AbortSignal,
   policy: NetworkPolicy,
 ): Promise<TextResult> {
+  const request = resolveRequest(given);
   const provider = PROVIDERS[request.provider];
   const base = apiBase(request, provider);
   const token = readToken(request);
@@ -114,7 +121,7 @@ export async function runGit(
       },
       policy,
     );
-    const text = await readText(response);
+    const text = await (call.onlyEnd ? readTextEnd(response) : readText(response));
     if (!response.ok) {
       const hint = failureHint(response.status, request.action);
       throw new Error(`${provider.name} answered ${response.status}.${hint} ${hideValue(text, token).slice(0, 200)}`);

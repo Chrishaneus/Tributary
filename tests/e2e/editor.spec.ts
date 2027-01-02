@@ -871,9 +871,25 @@ test("the Git node's settings follow the action and the provider", async ({ page
     "Comment on a task or revision",
     "Create a revision",
     "Update a revision",
+    "List landed revisions",
   ]);
-
   await page.keyboard.press("Escape");
+
+  // By address: that says which server, number and token.
+  await choose("Provider", "From the address");
+  await expect(inspector.getByLabel("Token secret")).toHaveCount(0);
+  await expect(inspector.getByLabel("Pull request number")).toHaveCount(0);
+  await inspector.getByLabel("Address", { exact: true }).fill("https://git.example.com/a/b/-/merge_requests/8");
+  await expect(inspector.locator(".issues li.error")).toHaveCount(0);
+  await choose("Action", "Create a release");
+  await expect(inspector.getByText("GitLab has no draft releases")).toBeVisible();
+  await expect(inspector.locator(".issues li.error")).toHaveText(["Enter the release's tag."]);
+
+  // The number from before, which the address replaced, is gone.
+  await choose("Provider", "GitLab");
+  await choose("Action", "Get a CI run");
+  await expect(inspector.getByLabel("Pipeline number")).toHaveValue("");
+  await expect(inspector.getByLabel("Token secret")).toHaveValue("GITLAB_TOKEN");
 });
 
 test("Claude nodes run on the workflow's default model unless they choose their own", async ({ page }) => {

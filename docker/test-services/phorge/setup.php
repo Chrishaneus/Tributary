@@ -25,3 +25,15 @@ if (!$token) {
   $token->setToken($value)->save();
   echo "Gave {$name} its API token.\n";
 }
+
+// An empty repository to make revisions in, by its short name or callsign.
+$repository = id(new PhabricatorRepository())->loadOneWhere('repositorySlug = %s', 'sandbox');
+if (!$repository) {
+  PhabricatorRepository::initializeNewRepository($user)
+    ->setVersionControlSystem(PhabricatorRepositoryType::REPOSITORY_TYPE_GIT)
+    ->setName('sandbox')
+    ->setRepositorySlug('sandbox')
+    ->setCallsign('SANDBOX')
+    ->save();
+  echo "Made the repository sandbox.\n";
+}

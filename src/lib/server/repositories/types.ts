@@ -7,6 +7,8 @@ export interface Workspace {
   repository: string;
   /** Its "owner/name" on the server it came from, as Git nodes take it; empty when that isn't known. */
   project: string;
+  /** The remote's address, without any sign-in in it; empty when it has no remote. */
+  address: string;
   /** Empty for a copy that's only for reading. */
   branch: string;
   /** The branch it started from, and will usually be merged into. */
@@ -78,6 +80,8 @@ export interface ListedRepository {
   repository: string;
   project: string;
   address: string;
+  /** The kind of server it's on: github, gitlab or phabricator; empty for one the app doesn't know. */
+  provider: string;
   folder: string;
   hasTests: boolean;
 }

@@ -18,6 +18,7 @@ const request = (patch: Partial<GitRequest>): GitRequest => ({
   targetBranch: "",
   diff: "",
   testPlan: "",
+  since: "",
   draft: false,
   state: "",
   mergeMethod: "merge",
@@ -780,7 +781,7 @@ describe("Git node on Phabricator", () => {
     });
     expect(api.mock.calls[0][1]!.headers).not.toHaveProperty("Authorization");
     expect(JSON.parse(result.text)).toEqual([
-      { number: "T12", title: "Crash", url: "https://phab.example.com/T12", status: "open" },
+      { number: "T12", title: "Crash", url: "https://phab.example.com/T12", labels: [], status: "open" },
     ]);
   });
 
@@ -983,18 +984,6 @@ describe("Git node on Phabricator", () => {
         open,
       ),
     ).rejects.toThrow(/Enter the diff/);
-    await expect(
-      runGit(
-        phabricator({
-          action: "create-pr",
-          title: "T",
-          diff: "d",
-          repo: "rP",
-        }),
-        signal(),
-        open,
-      ),
-    ).rejects.toThrow(/isn't a repository PHID/);
     await expect(
       runGit(
         phabricator({

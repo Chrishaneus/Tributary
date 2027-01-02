@@ -390,11 +390,12 @@ it("lists what's set up", async () => {
   });
 
   expect(await listRepositories(signal)).toEqual([
-    { repository: "shop", project: "", address: remote, folder: mine, hasTests: true },
+    { repository: "shop", project: "", address: remote, provider: "", folder: mine, hasTests: true },
     {
       repository: "API",
       project: "Acme/tools/API",
       address: "git@gitlab.com:Acme/tools/API.git",
+      provider: "gitlab",
       folder: "",
       hasTests: false,
     },

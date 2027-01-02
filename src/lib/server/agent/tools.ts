@@ -234,6 +234,7 @@ function gitRead(config: AgentConfig): AgentTool {
           targetBranch: "",
           diff: "",
           testPlan: "",
+          since: "",
           draft: false,
           state: "",
           mergeMethod: "merge",

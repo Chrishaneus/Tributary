@@ -2,7 +2,7 @@
 // for pull requests and tasks in Maniphest for issues. A revision is made from a raw diff rather than a
 // branch, and "Read a file" isn't offered here.
 import { hideValue } from "#lib/server/http/http-reply.ts";
-import { MAX_COMMENTS, json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts";
+import { MAX_COMMENTS, json, need, needSomeChange, out, sinceDay } from "#lib/server/nodes/git/common.ts";
 import type { GitProvider, GitRun, GitRequest, Send, Phabricator } from "#lib/server/nodes/git/types.ts";
 
 /** A task or revision as T12 / D34. A bare number counts as `defaultPrefix`. */
@@ -79,13 +79,71 @@ const text = (value: unknown) =>
 
 const status = (fields: Record<string, unknown>) => (fields.status as { value?: string } | undefined)?.value;
 
+/** A repository's PHID, from that, its short name, callsign or number. Empty for none. */
+async function repositoryPhid(
+  repo: string,
+  { call }: Phabricator,
+): Promise<string> {
+  const wanted = repo.trim();
+  if (!wanted || wanted.startsWith("PHID-REPO-")) {
+    return wanted;
+  }
+
+  const constraints = [
+    ...(/^\d+$/.test(wanted) ? [{ ids: [Number(wanted)] }] : []),
+    { shortNames: [wanted] },
+    ...(/^[A-Z]+$/.test(wanted) ? [{ callsigns: [wanted] }] : []),
+  ];
+  for (const constraint of constraints) {
+    const [repository] = found(await call("diffusion.repository.search", { constraints: constraint }));
+    if (repository) {
+      return String(repository.phid);
+    }
+  }
+
+  throw new Error(
+    `Phabricator has no repository "${wanted}", or the token can't see it. Use its short name, callsign or PHID.`,
+  );
+}
+
+/** The revisions that landed after a day. Phabricator tells when one last changed, not when it landed. */
+async function listLanded(
+  request: GitRequest,
+  server: Phabricator,
+): Promise<string> {
+  const DAY_SECONDS = 24 * 60 * 60;
+  const since = Date.parse(sinceDay(request.since)) / 1000 + DAY_SECONDS;
+  const repository = await repositoryPhid(request.repo, server);
+  const revisions = found(
+    await server.call("differential.revision.search", {
+      constraints: {
+        statuses: ["published"],
+        modifiedStart: since,
+        ...(repository ? { repositoryPHIDs: [repository] } : {}),
+      },
+      limit: 100,
+    }),
+  );
+
+  return out(
+    revisions.map((revision) => {
+      const fields = (revision.fields ?? {}) as Record<string, unknown>;
+      return {
+        number: `D${revision.id}`,
+        title: fields.title,
+        url: (fields.uri as string | undefined) ?? server.url(`D${revision.id}`),
+        labels: [],
+        body: text(fields.summary) ?? "",
+      };
+    }),
+  );
+}
+
 async function createRevision(
   request: GitRequest,
-  {
-    call,
-    url,
-  }: Phabricator,
+  server: Phabricator,
 ): Promise<string> {
+  const { call, url } = server;
   // Upload the diff, then make a revision from it.
   const diff = request.diff.trim() ? request.diff : "";
   if (!diff) {
@@ -93,10 +151,7 @@ async function createRevision(
   }
 
   const title = need(request.title, "a title");
-  const repository = request.repo.trim();
-  if (repository && !repository.startsWith("PHID-REPO-")) {
-    throw new Error(`"${repository}" isn't a repository PHID (PHID-REPO-…). Leave it empty if you don't know it.`);
-  }
+  const repository = await repositoryPhid(request.repo, server);
 
   const uploaded = await call("differential.createrawdiff", {
     diff,
@@ -151,6 +206,7 @@ async function listTasks({
         number: `T${task.id}`,
         title: fields.title ?? fields.name,
         url: url(`T${task.id}`),
+        labels: [],
         status: status(fields),
       };
     }),
@@ -336,6 +392,12 @@ async function run({
       return comment(request, server);
     case "update-pr":
       return updateRevision(request, server);
+    case "list-merged":
+      return listLanded(request, server);
+    case "get-run":
+      throw new Error("Phabricator doesn't keep CI logs. Use the address of the run on the CI's own server.");
+    case "create-release":
+      throw new Error("Phabricator has no releases.");
   }
 }
 

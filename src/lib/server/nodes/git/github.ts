@@ -1,5 +1,14 @@
-import { MAX_COMMENTS, issueNumber, json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts";
-import type { GitProvider, GitRun } from "#lib/server/nodes/git/types.ts";
+import {
+  MAX_COMMENTS,
+  issueNumber,
+  json,
+  need,
+  needSomeChange,
+  out,
+  sinceDay,
+  withLogs,
+} from "#lib/server/nodes/git/common.ts";
+import type { CiRun, GitProvider, GitRequest, GitRun, Send } from "#lib/server/nodes/git/types.ts";
 
 /** A pull request in the node's output. */
 function pullRequest(data: Record<string, unknown>) {
@@ -12,6 +21,113 @@ function pullRequest(data: Record<string, unknown>) {
     sourceBranch: (data.head as { ref?: string } | null)?.ref,
     targetBranch: (data.base as { ref?: string } | null)?.ref,
   };
+}
+
+/** The pull requests merged after a day, newest first, at most as many as one request gives. */
+async function listMerged(
+  request: GitRequest,
+  send: Send,
+): Promise<string> {
+  const query = [`repo:${request.repo.trim()}`, "is:pr", "is:merged", `merged:>${sinceDay(request.since)}`]
+    .map(encodeURIComponent)
+    .join("+");
+  const { items } = json(
+    await send({
+      method: "GET",
+      path: `/search/issues?q=${query}&per_page=100`,
+    }),
+  ) as unknown as { items: Record<string, unknown>[] };
+
+  return out(
+    items.map((pull) => ({
+      number: pull.number,
+      title: pull.title,
+      url: pull.html_url,
+      author: (pull.user as { login?: string } | null)?.login,
+      labels: ((pull.labels as { name: string }[]) ?? []).map((label) => label.name),
+      body: pull.body ?? "",
+    })),
+  );
+}
+
+/** A workflow run with its failed jobs. */
+async function getRun(
+  request: GitRequest,
+  repo: string,
+  send: Send,
+): Promise<string> {
+  const path = `${repo}/actions/runs/${issueNumber(request.number)}`;
+  const data = json(
+    await send({
+      method: "GET",
+      path,
+    }),
+  );
+  const { jobs } = json(
+    await send({
+      method: "GET",
+      path: `${path}/jobs?filter=latest&per_page=100`,
+    }),
+  ) as unknown as {
+    jobs: {
+      id: number;
+      name: string;
+      conclusion: string;
+      steps?: {
+        name: string;
+        conclusion: string;
+      }[];
+    }[];
+  };
+  const own = data.repository as {
+    full_name: string;
+    html_url: string;
+  };
+  const head = data.head_repository as { full_name: string } | null;
+  const failed = jobs.filter((job) => job.conclusion === "failure");
+  const run: CiRun = {
+    number: data.id,
+    url: data.html_url,
+    status: String(data.conclusion ?? data.status),
+    branch: String(data.head_branch ?? ""),
+    repository: own.html_url,
+    fork: head?.full_name === own.full_name ? "" : (head?.full_name ?? "a deleted repository"),
+    failed: await withLogs(
+      failed.map(({ name, steps = [] }) => ({
+        name,
+        steps: steps.filter((step) => step.conclusion === "failure").map((step) => step.name),
+      })),
+      (index) =>
+        send({
+          method: "GET",
+          path: `${repo}/actions/jobs/${failed[index].id}/logs`,
+          onlyEnd: true,
+        }),
+    ),
+  };
+
+  return out(run);
+}
+
+async function createRelease(
+  request: GitRequest,
+  repo: string,
+  send: Send,
+): Promise<string> {
+  const tag = need(request.ref, "the release's tag");
+  const data = json(
+    await send({
+      method: "POST",
+      path: `${repo}/releases`,
+      body: { tag_name: tag, name: request.title.trim() || tag, body: request.body, draft: request.draft },
+    }),
+  );
+
+  return out({
+    tag,
+    url: data.html_url,
+    draft: request.draft,
+  });
 }
 
 async function run({
@@ -179,6 +295,12 @@ async function run({
         ),
       );
     }
+    case "list-merged":
+      return listMerged(request, send);
+    case "get-run":
+      return getRun(request, repo, send);
+    case "create-release":
+      return createRelease(request, repo, send);
     case "update-pr": {
       const number = issueNumber(request.number);
 

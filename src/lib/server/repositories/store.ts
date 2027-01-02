@@ -108,6 +108,18 @@ const comparable = (
     .replace(/^([^/:]+):(?!\d+\/)/, "$1/")
     .replace(/(?:\.git)?\/*$/, "");
 
+/** A remote's address without a user name or token in it. */
+export const publicAddress = (address: string): string => address.trim().replace(/^(https?:\/\/)[^/@]*@/i, "$1");
+
+/** Whether two addresses are of the same repository. SSH has a port of its own, so ports don't count. */
+export const isSameRepository = (
+  one: string,
+  other: string,
+): boolean => {
+  const [first, second] = [one, other].map((address) => comparable(address).replace(/^([^/:]+):\d+\//, "$1/"));
+  return first === second;
+};
+
 /** A repository's "owner/name" on its server, as Git nodes take it; empty for a folder on this machine. */
 export const projectOf = (address: string): string => {
   const isLocal = /^(?:file:|[/.~]|[a-z]:[\\/])/i.test(address);

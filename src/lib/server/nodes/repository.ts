@@ -1,4 +1,5 @@
 import type { RepositoryConfig } from "#lib/common/types";
+import { serverOf } from "#lib/server/nodes/git";
 import type { RepositoryResult, Workspace } from "#lib/server/repositories/types.ts";
 import {
   commitWorkspace,
@@ -18,12 +19,15 @@ function result(
     id,
     repository,
     project,
+    address = "",
     branch,
     base,
   }: Workspace,
   fields: Record<string, unknown> = {},
 ): RepositoryResult {
-  const all = { workspace: id, repository, project, branch, base, ...fields };
+  const provider = serverOf(address)?.provider ?? "";
+  const all = { workspace: id, repository, project, address, provider, branch, base, ...fields };
+
   return { text: JSON.stringify(all, null, 2), meta: { repository, branch }, itemFields: all };
 }
 
@@ -79,6 +83,10 @@ export async function runRepository(
       return result(workspace, { commit: await commitWorkspace(workspace, message, signal) });
     }
     case "push":
+      if (config.skipPhabricator && serverOf(workspace.address ?? "")?.provider === "phabricator") {
+        return result(workspace, { pushed: false });
+      }
+
       return result(workspace, { commit: await pushWorkspace(workspace, signal) });
     case "remove":
       return result(workspace, await removeWorkspace(workspace, signal));

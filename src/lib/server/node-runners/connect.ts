@@ -58,6 +58,7 @@ async function runGitNode(
       targetBranch: fill(config.targetBranch),
       diff: fill(config.diff),
       testPlan: fill(config.testPlan),
+      since: fill(config.since),
       draft: config.draft,
       state: config.state,
       mergeMethod: config.mergeMethod,
@@ -86,6 +87,9 @@ const GIT_FIELDS: Record<GitConfig["action"], string> = {
   "merge-pr": "pullRequest",
   comment: "comment",
   "comment-pr": "comment",
+  "list-merged": "merged",
+  "get-run": "run",
+  "create-release": "release",
 };
 
 /** Everything but a file's text is JSON. */

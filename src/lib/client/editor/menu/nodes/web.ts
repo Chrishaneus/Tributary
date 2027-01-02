@@ -24,6 +24,10 @@ function phabricatorObject(
  * server, or on Phabricator the task or revision it names (or else the server).
  */
 export function repositoryUrl(config: GitConfig): string {
+  if (config.provider === "auto") {
+    return /^https?:\/\//i.test(config.repo.trim()) ? config.repo.trim() : "";
+  }
+
   // The API URL field holds the API's address; the web pages are on the same server without its path.
   const server = config.baseUrl
     .trim()

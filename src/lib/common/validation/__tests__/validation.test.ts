@@ -377,7 +377,6 @@ it("checks Phabricator settings", () => {
     "error: Enter the diff to make the revision from, such as {{input}}.",
     "error: Enter the revision title.",
     "warning: Most Phabricator servers require a test plan.",
-    "error: The repository must be a PHID (PHID-REPO-…), or empty.",
   ]);
   expect(
     check({

@@ -26,6 +26,10 @@ function missingNumberMessage(
   provider: GitConfig["provider"],
   action: GitConfig["action"],
 ): string {
+  if (action === "get-run") {
+    return "Enter the run's number.";
+  }
+
   const issue = action === "comment" || action === "get-issue";
   if (provider === "phabricator") {
     if (action === "get-issue") {
@@ -82,19 +86,19 @@ function checkPhabricator(
     at("error", "Phabricator revisions are landed from a working copy (arc land), not through its API.");
   }
 
+  if (config.action === "get-run") {
+    at("error", "Phabricator doesn't keep CI logs.");
+  }
+
+  if (config.action === "create-release") {
+    at("error", "Phabricator has no releases.");
+  }
+
   if (config.action === "create-pr") {
     required(config.diff, "Enter the diff to make the revision from, such as {{input}}.", at);
     required(config.title, "Enter the revision title.", at);
     if (!filled(config.testPlan)) {
       at("warning", "Most Phabricator servers require a test plan.");
-    }
-
-    if (
-      filled(config.repo) &&
-      !templated(config.repo) &&
-      !config.repo.trim().startsWith("PHID-REPO-")
-    ) {
-      at("error", "The repository must be a PHID (PHID-REPO-…), or empty.");
     }
   }
 
@@ -140,8 +144,11 @@ function checkGit(
   at: Report,
 ): void {
   const phabricator = config.provider === "phabricator";
+  const byAddress = config.provider === "auto";
   if (phabricator) {
     checkPhabricator(config, at);
+  } else if (byAddress) {
+    required(config.repo, "Enter the address of the repository, issue or pull request.", at);
   } else if (!filled(config.repo)) {
     at(
       "error",
@@ -158,7 +165,8 @@ function checkGit(
   }
 
   if (
-    ["get-issue", "get-pr", "comment", "comment-pr", "update-pr", "merge-pr"].includes(config.action) &&
+    ["get-issue", "get-pr", "comment", "comment-pr", "update-pr", "merge-pr", "get-run"].includes(config.action) &&
+    !byAddress &&
     !filled(config.number)
   ) {
     at("error", missingNumberMessage(config.provider, config.action));
@@ -166,6 +174,14 @@ function checkGit(
 
   if (config.action === "create-issue" && !filled(config.title)) {
     at("error", "Enter the issue title.");
+  }
+
+  if (config.action === "list-merged") {
+    required(config.since, "Enter the day to start after, such as 2027-01-31.", at);
+  }
+
+  if (config.action === "create-release") {
+    required(config.ref, "Enter the release's tag.", at);
   }
 
   if (
@@ -197,10 +213,11 @@ function checkGit(
     at("error", "Enter at least one change: a new title, description, target branch, or close or reopen.");
   }
 
-  const writes = ["create-issue", "comment", "comment-pr", "create-pr", "update-pr", "merge-pr"];
+  const writes = ["create-issue", "comment", "comment-pr", "create-pr", "update-pr", "merge-pr", "create-release"];
   if (
     writes.includes(config.action) &&
     !phabricator &&
+    !byAddress &&
     !filled(config.tokenSecret)
   ) {
     at("error", "Changing things on the server needs a token secret.");
@@ -363,9 +380,10 @@ export const connectSpecs: SpecsOf<"http" | "git" | "repository" | "browser" | "
       "targetBranch",
       "diff",
       "testPlan",
+      "since",
     ],
     choices: {
-      provider: ["github", "gitlab", "phabricator"],
+      provider: ["github", "gitlab", "phabricator", "auto"],
       action: [
         "get-file",
         "list-issues",
@@ -377,6 +395,9 @@ export const connectSpecs: SpecsOf<"http" | "git" | "repository" | "browser" | "
         "create-pr",
         "update-pr",
         "merge-pr",
+        "list-merged",
+        "get-run",
+        "create-release",
       ],
       state: ["", "close", "reopen"],
       mergeMethod: ["merge", "squash", "rebase"],

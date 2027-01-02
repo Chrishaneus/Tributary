@@ -3,6 +3,7 @@
   import TextareaField from "#lib/components/controls/TextareaField.svelte";
   import TextField from "#lib/components/controls/TextField.svelte";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
+  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
   import PlaceholderHelp from "#lib/components/inspector/PlaceholderHelp.svelte";
   import { Label } from "#lib/components/ui/label/index.js";
   import { api } from "#lib/client/api/endpoints.ts";
@@ -147,5 +148,14 @@
     value={repository.message}
     onchange={(value) => set({ message: value })}
   />
+{/if}
+{#if repository.action === "push"}
+  <CheckField
+    id={inputId("skip-phabricator")}
+    label="Skip repositories on Phabricator"
+    checked={repository.skipPhabricator}
+    onchange={(skipPhabricator) => set({ skipPhabricator })}
+  />
+  <p class="hint">A Git node sends Phabricator the diff itself, so the branch stays on this machine.</p>
 {/if}
 <PlaceholderHelp />
