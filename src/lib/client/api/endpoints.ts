@@ -11,6 +11,8 @@ import type {
   AccountProvider,
   AccountSummary,
   ProviderStatus,
+  RepositoryCheck,
+  RepositorySettings,
   McpServerSettings,
   GenerateEvent,
   GenerateRequest,
@@ -158,6 +160,19 @@ export const api = {
       note,
     }),
   deleteWorkflow: (id: string) => sendOnly("DELETE", `/api/workflows/${encodeURIComponent(id)}`),
+  /** The repositories set up for Local repository nodes, and whether this page may change them. */
+  listRepositories: () =>
+    send<{
+      file: string;
+      canEdit: boolean;
+      repositories: RepositorySettings[];
+      error?: string;
+    }>("GET", "/api/repositories"),
+  saveRepositories: (repositories: RepositorySettings[]) =>
+    send<{ repositories: RepositorySettings[] }>("PUT", "/api/repositories", { repositories }),
+  /** Tries a repository's settings, saved or not, and suggests commands for it. */
+  checkRepository: (repository: RepositorySettings) =>
+    send<RepositoryCheck>("POST", "/api/repositories/check", { repository }),
   /** Connected social accounts (never their tokens), and which networks have an app set up. */
   listAccounts: () =>
     send<{

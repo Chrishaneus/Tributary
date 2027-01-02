@@ -6,8 +6,9 @@ import { cpSync } from "node:fs";
 import { defineConfig } from "@playwright/test";
 import { appServer, chromium, PORTS, suite, temporaryData } from "./tests/suite";
 
-// The settings page shows this file's full path, so unlike the other data it's in the same place every time.
+// The settings page shows these files' full paths, so unlike the other data they're in the same place every time.
 const MCP_FILE = "/tmp/tributary-visual/mcp.json";
+const REPOSITORIES_FILE = "/tmp/tributary-visual/repositories.json";
 
 // The config is loaded again in each test worker; only the first load (before the server starts) copies.
 if (!process.env.TEST_WORKER_INDEX) {
@@ -43,6 +44,7 @@ export default defineConfig({
     env: {
       NO_SCHEDULES: "1",
       MCP_CONFIG: MCP_FILE,
+      REPOSITORIES_CONFIG: REPOSITORIES_FILE,
       TZ: "UTC",
     },
   }),

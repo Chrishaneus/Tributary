@@ -21,6 +21,8 @@ export interface NodeResult {
   meta?: Record<string, unknown>;
   /** For If nodes: the handle ("true" / "false") that carries data onward. */
   branch?: string;
+  /** In "once per item" mode: what this adds to the item, which goes on with them, instead of the output alone. */
+  itemFields?: Record<string, unknown>;
 }
 
 /** What every node in one run shares. */

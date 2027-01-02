@@ -1,0 +1,686 @@
+// Worktrees for changes. Each has its own folder and branch, so the files and uncommitted changes in a
+// person's own copy of the repository aren't touched; the repository itself does gain the branch.
+import { randomBytes } from "node:crypto";
+import { mkdir, readdir, readFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import type { RepositorySettings } from "#lib/common/types";
+import { runCommands } from "#lib/server/repositories/commands.ts";
+import { git, gitSucceeds } from "#lib/server/repositories/git.ts";
+import { findRepository } from "#lib/server/repositories/store.ts";
+import type { CommandResult, NewWorkspace, Remote, Workspace } from "#lib/server/repositories/types.ts";
+import { requireSecret } from "#lib/server/security";
+import { dataPath } from "#lib/server/storage/data-path.ts";
+import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
+
+const WORKSPACE_ID = /^[\w.-]+-[0-9a-f]{8}$/;
+const CLEAN_UP_TIMEOUT_MS = 60_000;
+
+/** Where the app keeps its clones and worktrees. REPOSITORIES_DIR overrides it. */
+const root = () => dataPath("REPOSITORIES_DIR", "data/repositories");
+const workspacesFolder = () => path.join(root(), "workspaces");
+const recordFile = (id: string) => path.join(workspacesFolder(), `${id}.json`);
+
+/** Changes to one repository's branches and worktrees happen one after the other. */
+const queues = new Map<string, Promise<unknown>>();
+
+function inTurn<T>(
+  folder: string,
+  work: () => Promise<T>,
+): Promise<T> {
+  const turn = (queues.get(folder) ?? Promise.resolve()).then(work, work);
+  const settled = turn.catch(() => {});
+
+  queues.set(folder, settled);
+  void settled.then(() => {
+    if (queues.get(folder) === settled) {
+      queues.delete(folder);
+    }
+  });
+
+  return turn;
+}
+
+/** The repository's folder: the person's own copy, or the app's clone, made here (still empty) the first time. */
+export async function repositoryFolder(
+  {
+    name,
+    folder,
+  }: RepositorySettings,
+  signal: AbortSignal,
+): Promise<string> {
+  if (folder) {
+    const own = folder.replace(/^~(?=\/)/, os.homedir());
+    const isRepository = await gitSucceeds({
+      args: ["rev-parse", "--git-dir"],
+      cwd: own,
+      signal,
+    }).catch(() => false);
+    if (!isRepository) {
+      throw new Error(`There's no git repository in ${folder}, or git isn't installed.`);
+    }
+
+    return own;
+  }
+
+  const clone = path.join(root(), "clones", `${name.toLowerCase()}.git`);
+
+  await mkdir(clone, { recursive: true });
+  await git({
+    args: ["init", "--quiet", "--bare"],
+    cwd: clone,
+    signal,
+  });
+
+  return clone;
+}
+
+/** Where a repository is fetched from and pushed to. Its address is empty for a folder without a remote. */
+export async function remoteOf(
+  {
+    remote,
+    tokenSecret,
+  }: RepositorySettings,
+  cwd: string,
+  signal: AbortSignal,
+): Promise<Remote> {
+  const origin = async () =>
+    (await gitSucceeds({
+      args: ["config", "remote.origin.url"],
+      cwd,
+      signal,
+    }))
+      ? (
+          await git({
+            args: ["config", "remote.origin.url"],
+            cwd,
+            signal,
+          })
+        ).trim()
+      : "";
+
+  return {
+    address: remote || (await origin()),
+    token: tokenSecret ? requireSecret(tokenSecret, "repository token") : "",
+  };
+}
+
+/** The commit a branch has on the remote, or nothing when it isn't there. */
+async function remoteCommit({
+  branch,
+  remote,
+  cwd,
+  signal,
+}: {
+  branch: string;
+  remote: Remote;
+  cwd: string;
+  signal: AbortSignal;
+}): Promise<string> {
+  const listed = await git({
+    args: ["ls-remote", "--", remote.address, `refs/heads/${branch}`],
+    cwd,
+    signal,
+    remote,
+  });
+
+  return listed.split(/\s/)[0];
+}
+
+/** The branch changes start from unless told otherwise: the settings', the remote's, or the one checked out. */
+export async function defaultBranchOf({
+  settings,
+  remote,
+  cwd,
+  signal,
+}: {
+  settings: RepositorySettings;
+  remote: Remote;
+  cwd: string;
+  signal: AbortSignal;
+}): Promise<string> {
+  if (settings.defaultBranch) {
+    return settings.defaultBranch;
+  }
+
+  if (!remote.address) {
+    return (
+      await git({
+        args: ["symbolic-ref", "--short", "HEAD"],
+        cwd,
+        signal,
+      })
+    ).trim();
+  }
+
+  const listed = await git({
+    args: ["ls-remote", "--symref", "--", remote.address, "HEAD"],
+    cwd,
+    signal,
+    remote,
+  });
+  const [, branch] = listed.match(/^ref: refs\/heads\/(\S+)\s+HEAD$/m) ?? [];
+  if (!branch) {
+    throw new Error("The remote doesn't say what its default branch is. Enter it in the repository's settings.");
+  }
+
+  return branch;
+}
+
+async function workspaces(): Promise<Workspace[]> {
+  const files = await readdir(workspacesFolder()).catch(() => []);
+  const records = files.filter((file) => file.endsWith(".json") && WORKSPACE_ID.test(file.slice(0, -5)));
+
+  return Promise.all(
+    records.map(async (file) => JSON.parse(await readFile(path.join(workspacesFolder(), file), "utf8")) as Workspace),
+  );
+}
+
+const save = (workspace: Workspace) =>
+  writeFileWhole(recordFile(workspace.id), JSON.stringify(workspace, null, 2) + "\n");
+
+/** Finds a workspace by its id, or by what an earlier Local repository node put out, which has it. */
+export async function findWorkspace(text: string): Promise<Workspace> {
+  const trimmed = text.trim();
+  let id = trimmed;
+  if (trimmed.startsWith("{")) {
+    try {
+      id = String((JSON.parse(trimmed) as { workspace?: unknown }).workspace);
+    } catch {
+      id = "";
+    }
+  }
+
+  // The id becomes part of a path, so nothing else may get through.
+  if (!WORKSPACE_ID.test(id)) {
+    throw new Error(
+      'Enter the output of the node that prepared the repository, such as {{node.prepare}}, as "Worktree".',
+    );
+  }
+
+  const record = await readFile(recordFile(id), "utf8").catch(() => null);
+  if (record === null) {
+    throw new Error(`The worktree ${id} is gone. Prepare the repository again.`);
+  }
+
+  return JSON.parse(record) as Workspace;
+}
+
+/** The commit to start from: another worktree's branch, so changes can build on each other, or the remote's newest. */
+async function startingCommit({
+  base,
+  id,
+  remote,
+  cwd,
+  signal,
+}: {
+  base: string;
+  id: string;
+  remote: Remote;
+  cwd: string;
+  signal: AbortSignal;
+}): Promise<string> {
+  const isOurs = (await workspaces()).some((other) => other.branch === base && other.repositoryFolder === cwd);
+  if (isOurs || !remote.address) {
+    return (
+      await git({
+        args: ["rev-parse", "--verify", `refs/heads/${base}^{commit}`],
+        cwd,
+        signal,
+      })
+    ).trim();
+  }
+
+  // Into a name of its own, so the person's branches and "origin/…" stay as they are.
+  const fetched = `refs/tributary/${id}`;
+
+  await git({
+    args: [
+      "fetch",
+      "--quiet",
+      "--no-tags",
+      "--no-write-fetch-head",
+      "--",
+      remote.address,
+      `+refs/heads/${base}:${fetched}`,
+    ],
+    cwd,
+    signal,
+    remote,
+  });
+
+  return (
+    await git({
+      args: ["rev-parse", "--verify", `${fetched}^{commit}`],
+      cwd,
+      signal,
+    })
+  ).trim();
+}
+
+async function checkNewBranch({
+  branch,
+  defaultBranch,
+  remote,
+  cwd,
+  signal,
+}: {
+  branch: string;
+  defaultBranch: string;
+  remote: Remote;
+  cwd: string;
+  signal: AbortSignal;
+}): Promise<void> {
+  const isName = await gitSucceeds({
+    args: ["check-ref-format", `refs/heads/${branch}`],
+    cwd,
+    signal,
+  });
+  if (!isName || branch.startsWith("-")) {
+    throw new Error(`"${branch}" can't be a branch's name.`);
+  }
+
+  if (branch === defaultBranch) {
+    throw new Error(`Changes need a branch of their own, not ${defaultBranch}.`);
+  }
+
+  const isHere = await gitSucceeds({
+    args: ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`],
+    cwd,
+    signal,
+  });
+  if (
+    isHere ||
+    (remote.address &&
+      (await remoteCommit({
+        branch,
+        remote,
+        cwd,
+        signal,
+      })))
+  ) {
+    throw new Error(`There's already a branch called ${branch}. Use another name, or delete it first.`);
+  }
+}
+
+/** Makes a worktree with a new branch for one change, and runs the repository's setup commands in it. */
+export async function prepareWorkspace({
+  repository,
+  branch,
+  base,
+  signal,
+  onProgress,
+}: NewWorkspace): Promise<Workspace> {
+  const settings = await findRepository(repository);
+  const cwd = await repositoryFolder(settings, signal);
+  const remote = await remoteOf(settings, cwd, signal);
+  const id = `${settings.name.toLowerCase()}-${randomBytes(4).toString("hex")}`;
+
+  const workspace = await inTurn(cwd, async () => {
+    const defaultBranch = await defaultBranchOf({
+      settings,
+      remote,
+      cwd,
+      signal,
+    });
+
+    await checkNewBranch({
+      branch,
+      defaultBranch,
+      remote,
+      cwd,
+      signal,
+    });
+
+    onProgress(`Getting ${base || defaultBranch} of ${settings.name}`);
+
+    const baseCommit = await startingCommit({
+      base: base || defaultBranch,
+      id,
+      remote,
+      cwd,
+      signal,
+    });
+    const made: Workspace = {
+      id,
+      repository: settings.name,
+      branch,
+      base: base || defaultBranch,
+      baseCommit,
+      defaultBranch,
+      folder: path.join(workspacesFolder(), id),
+      repositoryFolder: cwd,
+      createdAt: new Date().toISOString(),
+    };
+
+    await mkdir(workspacesFolder(), { recursive: true });
+    await save(made);
+    try {
+      await git({
+        args: ["worktree", "add", "--quiet", "--no-track", "-b", branch, made.folder, baseCommit],
+        cwd,
+        signal,
+      });
+    } catch (error) {
+      await discard(made);
+      throw error;
+    } finally {
+      await forgetFetched(made);
+    }
+
+    return made;
+  });
+
+  try {
+    await setUp(workspace, signal, onProgress);
+  } catch (error) {
+    await removeWorkspace(workspace, AbortSignal.timeout(CLEAN_UP_TIMEOUT_MS)).catch(() => {});
+    throw error;
+  }
+
+  return workspace;
+}
+
+/** Drops the name the starting commit was fetched into; the new branch keeps the commit. */
+const forgetFetched = ({
+  id,
+  repositoryFolder,
+}: Workspace) =>
+  gitSucceeds({
+    args: ["update-ref", "-d", `refs/tributary/${id}`],
+    cwd: repositoryFolder,
+    signal: AbortSignal.timeout(CLEAN_UP_TIMEOUT_MS),
+  }).catch(() => false);
+
+/** Deletes what the app made for a workspace, apart from its branch. */
+async function discard({
+  id,
+  folder,
+  repositoryFolder,
+}: Workspace): Promise<void> {
+  await rm(folder, {
+    recursive: true,
+    force: true,
+  });
+  await rm(recordFile(id), { force: true });
+  await gitSucceeds({
+    args: ["worktree", "prune"],
+    cwd: repositoryFolder,
+    signal: AbortSignal.timeout(CLEAN_UP_TIMEOUT_MS),
+  }).catch(() => false);
+}
+
+const headOf = async (
+  { folder }: Workspace,
+  signal: AbortSignal,
+) =>
+  (
+    await git({
+      args: ["rev-parse", "HEAD"],
+      cwd: folder,
+      signal,
+    })
+  ).trim();
+
+/** Whether anything was changed in a worktree since it was made, committed or not. */
+export async function wasChanged(
+  workspace: Workspace,
+  signal: AbortSignal,
+): Promise<boolean> {
+  const status = await git({
+    args: ["status", "--porcelain"],
+    cwd: workspace.folder,
+    signal,
+  });
+  return Boolean(status.trim()) || (await headOf(workspace, signal)) !== workspace.baseCommit;
+}
+
+/**
+ * Moves an untouched worktree to the newest commit of the branch it builds on, when that's another worktree's and
+ * was added to since. So changes that depend on each other can be prepared together and made in order.
+ */
+export async function catchUp(
+  workspace: Workspace,
+  signal: AbortSignal,
+  onProgress: (line: string) => void,
+): Promise<Workspace> {
+  const { base, repositoryFolder: cwd, folder } = workspace;
+  const builtOn = (await workspaces()).find((other) => other.branch === base && other.repositoryFolder === cwd);
+  if (!builtOn || (await wasChanged(workspace, signal))) {
+    return workspace;
+  }
+
+  const baseCommit = await headOf(builtOn, signal);
+  if (baseCommit === workspace.baseCommit) {
+    return workspace;
+  }
+
+  onProgress(`Starting from the changes on ${base}`);
+  await git({
+    args: ["reset", "--hard", "--quiet", baseCommit],
+    cwd: folder,
+    signal,
+  });
+
+  const moved = { ...workspace, baseCommit };
+
+  await save(moved);
+  await setUp(moved, signal, onProgress);
+
+  return moved;
+}
+
+/** Runs the repository's setup commands in a worktree. */
+async function setUp(
+  workspace: Workspace,
+  signal: AbortSignal,
+  onProgress: (line: string) => void,
+): Promise<void> {
+  const settings = await findRepository(workspace.repository);
+  const results = await runCommands({
+    commands: settings.setupCommands,
+    folder: workspace.folder,
+    timeoutMinutes: settings.timeoutMinutes,
+    signal,
+    onProgress,
+  });
+  const failed = results.find((result) => !result.passed);
+  if (failed) {
+    throw new Error(`The setup command "${failed.command}" failed:\n${failed.output.trim()}`);
+  }
+}
+
+/** Takes every change into the index, new files included, so they can be compared and put back to. */
+const stage = (
+  { folder }: Workspace,
+  signal: AbortSignal,
+) =>
+  git({
+    args: ["add", "--all"],
+    cwd: folder,
+    signal,
+  });
+
+/**
+ * Runs the repository's test commands on the worktree as it is. Files that they change or leave behind are put
+ * back after, unless git ignores them, so testing never changes what will be committed.
+ */
+export async function testWorkspace(
+  workspace: Workspace,
+  signal: AbortSignal,
+  onProgress: (line: string) => void,
+): Promise<{
+  passed: boolean;
+  commands: CommandResult[];
+}> {
+  const settings = await findRepository(workspace.repository);
+  if (!settings.testCommands.length) {
+    throw new Error(`${settings.name} has no test commands. Add them under Settings › Repositories.`);
+  }
+
+  await stage(workspace, signal);
+
+  try {
+    const commands = await runCommands({
+      commands: settings.testCommands,
+      folder: workspace.folder,
+      timeoutMinutes: settings.timeoutMinutes,
+      signal,
+      onProgress,
+    });
+
+    return { passed: commands.every((command) => command.passed), commands };
+  } finally {
+    const cleanUp = { cwd: workspace.folder, signal: AbortSignal.timeout(CLEAN_UP_TIMEOUT_MS) };
+
+    await git({
+      ...cleanUp,
+      args: ["checkout-index", "--all", "--force", "--quiet"],
+    });
+    await git({
+      ...cleanUp,
+      args: ["clean", "-d", "--force", "--quiet"],
+    });
+  }
+}
+
+/** Everything that changed since the worktree was made, committed or not, as a diff; and how much of it there is. */
+export async function diffOf(
+  workspace: Workspace,
+  signal: AbortSignal,
+): Promise<{
+  diff: string;
+  files: string[];
+}> {
+  await stage(workspace, signal);
+
+  const compare = ["diff", "--cached", "--no-color", "--no-ext-diff", "--no-textconv"];
+  const call = { cwd: workspace.folder, signal };
+  const names = await git({
+    ...call,
+    args: [...compare, "--name-only", "-z", workspace.baseCommit],
+  });
+
+  return {
+    diff: await git({
+      ...call,
+      args: [...compare, workspace.baseCommit],
+    }),
+    files: names.split("\0").filter(Boolean),
+  };
+}
+
+/** Commits everything that changed. */
+export async function commitWorkspace(
+  workspace: Workspace,
+  message: string,
+  signal: AbortSignal,
+): Promise<string> {
+  await stage(workspace, signal);
+
+  const call = { cwd: workspace.folder, signal };
+  if (
+    await gitSucceeds({
+      ...call,
+      args: ["diff", "--cached", "--quiet"],
+    })
+  ) {
+    throw new Error("There's nothing to commit: no files changed.");
+  }
+
+  await git({
+    ...call,
+    args: ["commit", "--quiet", "--message", message],
+  });
+
+  return headOf(workspace, signal);
+}
+
+/** Pushes the worktree's branch. Never to the default branch, over someone else's branch, or by force. */
+export async function pushWorkspace(
+  workspace: Workspace,
+  signal: AbortSignal,
+): Promise<string> {
+  const { branch, defaultBranch, folder: cwd, baseCommit } = workspace;
+  const settings = await findRepository(workspace.repository);
+  const remote = await remoteOf(settings, cwd, signal);
+  if (!remote.address) {
+    throw new Error(`${settings.name} has no remote to push to. Enter its address under Settings › Repositories.`);
+  }
+
+  if (branch === defaultBranch || branch === settings.defaultBranch) {
+    throw new Error(`${branch} is the default branch, which is never pushed to.`);
+  }
+
+  if (
+    (
+      await git({
+        args: ["status", "--porcelain"],
+        cwd,
+        signal,
+      })
+    ).trim()
+  ) {
+    throw new Error("There are changes that aren't committed yet. Commit them first.");
+  }
+
+  const commit = await headOf(workspace, signal);
+  if (commit === baseCommit) {
+    throw new Error("There's nothing to push: nothing was committed.");
+  }
+
+  const there = await remoteCommit({
+    branch,
+    remote,
+    cwd,
+    signal,
+  });
+  if (there && there !== workspace.pushedCommit) {
+    throw new Error(`The remote already has a branch called ${branch} with someone else's commits.`);
+  }
+
+  await git({
+    args: ["push", "--quiet", "--", remote.address, `${commit}:refs/heads/${branch}`],
+    cwd,
+    signal,
+    remote,
+  });
+  await save({
+    ...workspace,
+    pushedCommit: commit,
+  });
+
+  return commit;
+}
+
+/**
+ * Deletes a worktree, and its branch when that has nothing that would be lost: no commits, or all of them pushed.
+ * Returns whether the branch was kept.
+ */
+export async function removeWorkspace(
+  workspace: Workspace,
+  signal: AbortSignal,
+): Promise<{ keptBranch: boolean }> {
+  const { branch, repositoryFolder: cwd, baseCommit, pushedCommit } = workspace;
+  return inTurn(cwd, async () => {
+    const commit = (
+      await git({
+        args: ["rev-parse", "--verify", `refs/heads/${branch}`],
+        cwd,
+        signal,
+      })
+    ).trim();
+    const keptBranch = commit !== baseCommit && commit !== pushedCommit;
+
+    await discard(workspace);
+    if (!keptBranch) {
+      await git({
+        args: ["branch", "--quiet", "--delete", "--force", "--", branch],
+        cwd,
+        signal,
+      });
+    }
+
+    return { keptBranch };
+  });
+}

@@ -84,6 +84,8 @@ export function appServer({
       WORKFLOWS_DIR: path.join(folder, "workflows"),
       RUNS_DIR: path.join(folder, "runs"),
       FILES_DIR: path.join(folder, "files"),
+      REPOSITORIES_DIR: path.join(folder, "repositories"),
+      REPOSITORIES_CONFIG: path.join(folder, "repositories.json"),
       ACCOUNTS_FILE: path.join(folder, "accounts.json"),
       MCP_CONFIG: path.join(folder, "mcp.json"),
       PROVIDERS_CONFIG: path.join(folder, "providers.json"),

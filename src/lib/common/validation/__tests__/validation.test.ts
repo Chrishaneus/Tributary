@@ -717,7 +717,7 @@ it("checks Agent node settings", () => {
     [edge("t", "a"), edge("t", "b"), edge("t", "c")],
   );
 
-  expect(messages(workflow, "a")).toEqual(["error: Enter the task.", "error: Allow between 1 and 30 turns."]);
+  expect(messages(workflow, "a")).toEqual(["error: Enter the task.", "error: Allow between 1 and 100 turns."]);
   expect(messages(workflow, "b")).toEqual(["warning: No tools are switched on, so a Claude node would do the same."]);
   expect(messages(workflow, "c").some((message) => message.includes("secret"))).toBe(true);
 });

@@ -16,3 +16,5 @@ data/mcp.json
 data/mcp-oauth.json
 data/accounts.json
 data/providers.json
+data/repositories.json
+data/repositories/

@@ -3,6 +3,7 @@
   import AccountsSettings from "#lib/components/settings/AccountsSettings.svelte";
   import McpServersSettings from "#lib/components/settings/McpServersSettings.svelte";
   import ProvidersSettings from "#lib/components/settings/ProvidersSettings.svelte";
+  import RepositoriesSettings from "#lib/components/settings/RepositoriesSettings.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
 
   /**
@@ -25,6 +26,7 @@
     <h1>Settings</h1>
     <ProvidersSettings />
     <McpServersSettings />
+    <RepositoriesSettings />
     <AccountsSettings />
   </main>
 </div>
