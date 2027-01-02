@@ -40,6 +40,8 @@ const change = (patch: object) => ({
 /** What the models answer: which repositories, and the plan. */
 let choice: object;
 let plan: object;
+/** The ticket's history on GitHub. */
+let timeline: object[];
 let github: GithubStandIn;
 let shop: ReturnType<typeof newGithubRepository>;
 let api: ReturnType<typeof newGithubRepository>;
@@ -49,9 +51,11 @@ const pullRequest = (number: number) => ({ number, html_url: `https://github.com
 
 beforeEach(async () => {
   vi.stubEnv("SECRET_GITHUB_TOKEN", "github-test-token");
+  timeline = [];
   github = await startGithub({
     "GET /repos/acme/shop/issues/7": { number: 7, title: "Prices", body: "Round {{input}} prices" },
     "GET /repos/acme/shop/issues/7/comments": [{ user: { login: "ann" }, body: "Please" }],
+    "GET /repos/acme/shop/issues/7/timeline": timeline,
     "POST /repos/acme/shop/issues/7/comments": { html_url: `${TICKET}#1` },
     "POST /repos/acme/shop/pulls": pullRequest(8),
     "POST /repos/acme/api/pulls": pullRequest(9),
@@ -187,10 +191,40 @@ describe("Ticket to pull requests", () => {
     expect(github.posted).toEqual([]);
   });
 
+  it("points out the pull requests the ticket already has, above the plan", async () => {
+    const mention = (issue: object) =>
+      timeline.push({
+        event: "cross-referenced",
+        source: { issue: { title: "Round prices", pull_request: {}, ...issue } },
+      });
+
+    mention({
+      number: 4,
+      html_url: "https://github.com/acme/shop/pull/4",
+      state: "closed",
+    });
+    mention({
+      number: 5,
+      html_url: "https://github.com/acme/shop/pull/5",
+      state: "open",
+      draft: true,
+    });
+
+    const { asked, outputs } = await run(() => false);
+
+    expect(asked[0]).toMatch(/^Make these changes[^\n]+\n\nLOOK AT THIS FIRST\nPull requests that already mention/);
+    expect(asked[0]).toContain(
+      "- open draft: Round prices https://github.com/acme/shop/pull/5\n- closed: Round prices https://github.com/acme/shop/pull/4\n",
+    );
+    expect(asked[0].indexOf("LOOK AT THIS")).toBeLessThan(asked[0].indexOf("1. Round prices [shop]"));
+    expect(outputs["out-plan"]).toContain("/pull/5");
+  });
+
   it("changes nothing when the plan is rejected", async () => {
     const { outputs, asked } = await run(() => false);
 
     expect(asked).toHaveLength(1);
+    expect(asked[0]).not.toMatch(/LOOK AT THIS|Couldn't check/);
     expect(outputs["out-plan"]).toContain("1. Round prices [shop]");
     expect(branches(shop.folder)).toEqual(["main"]);
     expect(github.posted).toEqual([]);
@@ -223,10 +257,13 @@ describe("checking a plan", () => {
   const check = async (changes: object[]) => {
     const data = {
       number: 7,
+      ticket: { pullRequests: null },
       items: [{ repository: "shop" }, { repository: "api" }],
       plan: { questions: [], summary: "", changes, followUps: [] },
     };
     const { text } = await runCode(CHECK_PLAN, JSON.stringify(data), 5);
+
+    expect(JSON.parse(text).text).toMatch(/^Couldn't check whether the ticket already has pull requests\./);
 
     return JSON.parse(text).changes as {
       id: string;

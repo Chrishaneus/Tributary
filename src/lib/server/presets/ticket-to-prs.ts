@@ -64,7 +64,7 @@ const delivery = deliverChanges({
   row: 7,
   origin: "For {{node.address}}.",
   question: "Push these branches, open draft pull requests, and comment on the ticket?",
-  about: `Other changes for the ticket below are made separately.\n${TICKET}`,
+  about: `Other changes for the ticket below are made separately, and its comments and pull requests are only background.\n${TICKET}`,
 });
 
 export const ticketToPrs: Preset = {
@@ -159,6 +159,8 @@ For each change:
 
 "followUps" are steps that must wait for a release. If the code shows that the ticket can't be planned without an answer, put it in "questions" and leave "changes" empty.
 
+"pullRequests" in the ticket already mention it. Plan from the code in the reports, as if the open and closed ones weren't there: the person who reads the plan sees them listed above it, and decides.
+
 ${TICKET}
 
 <reports>
@@ -169,7 +171,8 @@ ${TICKET}
       jsonSchema: JSON.stringify(PLAN_SCHEMA, null, 2),
     }),
     gridNode("plan-parts", "template", [5, 4], "Plan and repositories", {
-      template: '{ "number": "{{node.number}}", "items": {{node.items}}, "plan": {{node.plan}} }',
+      template:
+        '{ "number": "{{node.number}}", "ticket": {{node.read}}, "items": {{node.items}}, "plan": {{node.plan}} }',
     }),
     gridNode("check-plan", "code", [6, 4], "Check the plan", { code: CHECK_PLAN }),
     gridNode("has-plan", "condition", [7, 4], "Is there a plan?", {

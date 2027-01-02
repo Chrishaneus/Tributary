@@ -113,7 +113,21 @@ const changes = ordered.map((change) => ({
   base: baseOf(change),
   after: change.dependsOn.map((id) => byId.get(id).title + " (" + byId.get(id).repository + ")"),
 }));
+
+// The person decides what an earlier pull request means for this plan, so it comes before all else.
+const linked = data.ticket.pullRequests;
+const byState = ["open", "merged", "closed"].flatMap((state) => (linked ?? []).filter((pull) => pull.state === state));
+const earlier = byState.length
+  ? [
+      "LOOK AT THIS FIRST\nPull requests that already mention this ticket:\n"
+        + list(byState.map((pull) => pull.state + (pull.state === "open" && pull.draft ? " draft" : "") + ": " + pull.title + " " + pull.url))
+        + "\nThis plan doesn't build on them. If one already makes the change, reject the plan.",
+    ]
+  : [];
+const unknown = linked ? [] : ["Couldn't check whether the ticket already has pull requests."];
 const text = [
+  ...earlier,
+  ...unknown,
   plan.summary,
   ...changes.map((change, index) =>
     [
