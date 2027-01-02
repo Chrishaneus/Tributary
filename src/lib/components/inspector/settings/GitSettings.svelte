@@ -55,6 +55,7 @@
       phabricator
         ? [
             { value: "list-issues", label: "List open tasks" },
+            { value: "get-issue", label: "Get a task" },
             { value: "get-pr", label: "Get a revision" },
             { value: "create-issue", label: "Create a task" },
             { value: "comment", label: "Comment on a task or revision" },
@@ -64,6 +65,7 @@
         : [
             { value: "get-file", label: "Read a file" },
             { value: "list-issues", label: "List open issues" },
+            { value: "get-issue", label: "Get an issue" },
             { value: "get-pr", label: `Get a ${request}` },
             { value: "create-issue", label: "Create an issue" },
             { value: "comment", label: "Comment on an issue" },
@@ -106,6 +108,10 @@
   ]);
 
   const numberLabel = $derived.by(() => {
+    if (git.action === "get-issue") {
+      return phabricator ? "Task (T12)" : "Issue number";
+    }
+
     if (git.action === "comment") {
       return phabricator ? "Task or revision (T12 or D34)" : "Issue number";
     }
@@ -118,7 +124,7 @@
       return "42";
     }
 
-    return git.action === "comment" ? "T12" : "D34";
+    return git.action === "comment" || git.action === "get-issue" ? "T12" : "D34";
   });
 
   // The Select can't hold an empty value, so "leave it" has a stand-in.
@@ -206,7 +212,7 @@
     />
   </div>
 {/if}
-{#if git.action === "get-pr" || commenting || updating || merging}
+{#if git.action === "get-issue" || git.action === "get-pr" || commenting || updating || merging}
   <TextField
     id={inputId("number")}
     label={numberLabel}

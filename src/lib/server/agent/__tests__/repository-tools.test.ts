@@ -151,7 +151,7 @@ describe("an Agent's repository tools", () => {
     expect(await readFile(outside, "utf8")).toBe("private");
   });
 
-  it("have no tests when those are switched off, and none of this without a repository", async () => {
+  it("only read, and run no tests, when those are switched off, and are none without a repository", async () => {
     const names = async (patch: object) =>
       (
         await toolsFor(
@@ -164,6 +164,12 @@ describe("an Agent's repository tools", () => {
       ).map((tool) => tool.definition.name);
 
     expect(await names({ runTests: false })).not.toContain("run_tests");
+    expect(
+      await names({
+        editFiles: false,
+        runTests: false,
+      }),
+    ).toEqual(["list_files", "search_files", "read_file"]);
     expect(await names({ workspace: "" })).toEqual([]);
   });
 });

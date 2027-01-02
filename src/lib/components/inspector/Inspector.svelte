@@ -88,7 +88,7 @@
   };
 
   /** Kinds whose "once per item" result is added to the item. */
-  const ADDS_TO_ITEMS = new Set<NodeKind>(["agent", "repository"]);
+  const ADDS_TO_ITEMS = new Set<NodeKind>(["agent", "git", "repository"]);
 
   /** The settings fields of each node kind. */
   const SETTINGS: { [K in NodeKind]: Component<SettingsProps<K>> } = {

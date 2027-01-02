@@ -27,9 +27,14 @@
     hint: string;
   }[] = [
     {
+      value: "list",
+      label: "List the repositories",
+      hint: "Outputs the repositories under Settings › Repositories as a JSON list, for a model or a later step to choose from.",
+    },
+    {
       value: "prepare",
       label: "Prepare a branch",
-      hint: "Makes a separate working copy (a git worktree) with a new branch, and runs the repository's setup commands in it. Your own copy's files and uncommitted changes aren't touched, or included.",
+      hint: "Makes a separate working copy (a git worktree) with a new branch, and runs the repository's setup commands in it. Your own copy's files and uncommitted changes aren't touched, or included. Without a branch name it's a copy to read: nothing is set up, and it can't be committed.",
     },
     {
       value: "test",
@@ -106,7 +111,7 @@
   <div class="row">
     <TextField
       id={inputId("repository-branch")}
-      label="New branch"
+      label="New branch (empty to only read)"
       class="mono"
       placeholder="fix/rounding"
       value={repository.branch}
@@ -121,7 +126,7 @@
       onchange={(value) => set({ base: value })}
     />
   </div>
-{:else}
+{:else if repository.action !== "list"}
   <TextField
     id={inputId("repository-workspace")}
     label="Worktree"

@@ -115,7 +115,7 @@ const readPage: AgentTool = {
   },
 };
 
-const GIT_ACTIONS = ["get-file", "list-issues", "get-pr"] as const;
+const GIT_ACTIONS = ["get-file", "list-issues", "get-issue", "get-pr"] as const;
 /**
  * Reads GitHub and GitLab, and the Phabricator server named in the Agent's settings if there is one.
  * The model only picks the provider; the server's address and the tokens come from the settings.
@@ -128,8 +128,8 @@ function gitRead(config: AgentConfig): AgentTool {
     definition: {
       name: "git_read",
       description: phabricatorUrl
-        ? "Reads from GitHub, GitLab or Phabricator: a file's contents (get-file, GitHub and GitLab only), the open issues or Phabricator tasks (list-issues), or a pull/merge request or Phabricator revision with its diff (get-pr). Read-only."
-        : "Reads from GitHub or GitLab: a file's contents (get-file), the open issues (list-issues), or a pull/merge request with its diff (get-pr). Read-only.",
+        ? "Reads from GitHub, GitLab or Phabricator: a file's contents (get-file, GitHub and GitLab only), the open issues or Phabricator tasks (list-issues), one of them with its text and comments (get-issue), or a pull/merge request or Phabricator revision with its diff (get-pr). Read-only."
+        : "Reads from GitHub or GitLab: a file's contents (get-file), the open issues (list-issues), one issue with its text and comments (get-issue), or a pull/merge request with its diff (get-pr). Read-only.",
       eager_input_streaming: true,
       input_schema: {
         type: "object",
@@ -147,8 +147,8 @@ function gitRead(config: AgentConfig): AgentTool {
           number: {
             type: "string",
             description: phabricatorUrl
-              ? "Pull or merge request number, or a Phabricator revision such as D34, for get-pr."
-              : "Pull or merge request number, for get-pr.",
+              ? "Issue, pull or merge request number, or a Phabricator task (T12) or revision (D34), for get-issue and get-pr."
+              : "Issue, pull or merge request number, for get-issue and get-pr.",
           },
         },
         required: ["action"],
@@ -225,6 +225,7 @@ export async function toolsFor(
     ...(config.workspace.trim()
       ? repositoryTools(await findWorkspace(config.workspace), {
           clip,
+          canEdit: config.editFiles,
           canTest: config.runTests,
         })
       : []),

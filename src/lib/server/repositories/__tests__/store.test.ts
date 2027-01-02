@@ -41,6 +41,7 @@ describe("repositories.json", () => {
     }
 
     expect((await findRepository("tools/api")).name).toBe("api");
+    expect((await findRepository("/home/me/local/")).name).toBe("local");
     for (const wanted of ["", "other/shop", "hop", "me/other", "https://evil.example/acme/shop"]) {
       await expect(findRepository(wanted), wanted).rejects.toThrow("isn't set up");
     }

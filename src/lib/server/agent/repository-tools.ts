@@ -67,9 +67,11 @@ export function repositoryTools(
   workspace: Workspace,
   {
     clip,
+    canEdit,
     canTest,
   }: {
     clip: (text: string) => string;
+    canEdit: boolean;
     canTest: boolean;
   },
 ): AgentTool[] {
@@ -204,57 +206,61 @@ export function repositoryTools(
         );
       },
     }),
-    tool({
-      name: "edit_file",
-      description:
-        "Replaces a piece of a file. The old text must be in the file exactly once, so include enough around it.",
-      properties: {
-        path: filePath,
-        old_text: string("The text to replace, exactly as it is in the file."),
-        new_text: string("What to put there. Empty removes the old text."),
-      },
-      run: async ({
-        path: file,
-        old_text: oldText,
-        new_text: newText,
-      }) => {
-        const text = await textOf(workspace, file);
-        const count = oldText ? text.split(oldText).length - 1 : 0;
-        if (count !== 1) {
-          throw new Error(`The old text is in ${file} ${count} times; it must be there exactly once.`);
-        }
+    ...(canEdit
+      ? [
+          tool({
+            name: "edit_file",
+            description:
+              "Replaces a piece of a file. The old text must be in the file exactly once, so include enough around it.",
+            properties: {
+              path: filePath,
+              old_text: string("The text to replace, exactly as it is in the file."),
+              new_text: string("What to put there. Empty removes the old text."),
+            },
+            run: async ({
+              path: file,
+              old_text: oldText,
+              new_text: newText,
+            }) => {
+              const text = await textOf(workspace, file);
+              const count = oldText ? text.split(oldText).length - 1 : 0;
+              if (count !== 1) {
+                throw new Error(`The old text is in ${file} ${count} times; it must be there exactly once.`);
+              }
 
-        await write(
-          workspace,
-          file,
-          text.replace(oldText, () => newText),
-        );
+              await write(
+                workspace,
+                file,
+                text.replace(oldText, () => newText),
+              );
 
-        return `Changed ${file}.`;
-      },
-    }),
-    tool({
-      name: "write_file",
-      description: "Makes a new file, or replaces a whole one. Use edit_file for a small change.",
-      properties: { path: filePath, content: string("The whole file.") },
-      run: async ({
-        path: file,
-        content,
-      }) => {
-        await write(workspace, file, content);
-        return `Wrote ${file}.`;
-      },
-    }),
-    tool({
-      name: "delete_file",
-      description: "Deletes a file.",
-      properties: { path: filePath },
-      run: async ({ path: file }) => {
-        await textOf(workspace, file);
-        await rm(await fileIn(workspace, file));
-        return `Deleted ${file}.`;
-      },
-    }),
+              return `Changed ${file}.`;
+            },
+          }),
+          tool({
+            name: "write_file",
+            description: "Makes a new file, or replaces a whole one. Use edit_file for a small change.",
+            properties: { path: filePath, content: string("The whole file.") },
+            run: async ({
+              path: file,
+              content,
+            }) => {
+              await write(workspace, file, content);
+              return `Wrote ${file}.`;
+            },
+          }),
+          tool({
+            name: "delete_file",
+            description: "Deletes a file.",
+            properties: { path: filePath },
+            run: async ({ path: file }) => {
+              await textOf(workspace, file);
+              await rm(await fileIn(workspace, file));
+              return `Deleted ${file}.`;
+            },
+          }),
+        ]
+      : []),
     ...(canTest
       ? [
           tool({
@@ -271,6 +277,10 @@ export function repositoryTools(
             ) => {
               const { passed, commands } = await testWorkspace(workspace, signal, onProgress);
               const outputs = commands.map((command) => `$ ${command.command}\n${command.output.trim()}`);
+
+              if (!commands.length) {
+                return "This repository has no test commands set up.";
+              }
 
               return `${passed ? "All tests passed." : "The tests failed."}\n\n${outputs.join("\n\n")}`.slice(-30_000);
             },

@@ -1039,3 +1039,90 @@ describe("Git node on Phabricator", () => {
     ).rejects.toThrow(/Comment on a task or revision/);
   });
 });
+
+describe("Get an issue", () => {
+  const issue = (
+    provider: GitRequest["provider"],
+    number: string,
+  ) =>
+    runGit(
+      request({
+        provider,
+        action: "get-issue",
+        number,
+        baseUrl: provider === "phabricator" ? "https://phab.example.com" : "",
+        tokenSecret: "GH",
+      }),
+      signal(),
+      open,
+    ).then((result) => JSON.parse(result.text));
+
+  it("reads its text, labels and comments on GitHub", async () => {
+    const about = { number: 7, title: "Bug", html_url: "u", user: { login: "ann" }, state: "open" };
+    const api = fakeApi(
+      {
+        ...about,
+        body: "It fails.",
+        labels: [{ name: "bug" }],
+      },
+      [{ user: { login: "bo" }, body: "Here too." }],
+    );
+
+    expect(await issue("github", "7")).toEqual({
+      number: 7,
+      title: "Bug",
+      body: "It fails.",
+      author: "ann",
+      url: "u",
+      state: "open",
+      labels: ["bug"],
+      comments: [{ author: "bo", body: "Here too." }],
+    });
+    expect(sent(api, 1)).toBe("GET https://api.github.com/repos/octo/repo/issues/7/comments?per_page=100");
+  });
+
+  it("leaves out GitLab's own notes", async () => {
+    fakeApi(
+      {
+        iid: 7,
+        title: "Bug",
+        description: "It fails.",
+        labels: ["bug"],
+      },
+      [
+        { system: true, body: "added ~bug label" },
+        { system: false, author: { username: "bo" }, body: "Here too." },
+      ],
+    );
+
+    expect(await issue("gitlab", "7")).toMatchObject({
+      number: 7,
+      body: "It fails.",
+      comments: [{ author: "bo", body: "Here too." }],
+    });
+  });
+
+  it("reads a Phabricator task with its comments, oldest first", async () => {
+    process.env.SECRET_GH = "api-token";
+    fakeApi(
+      { result: { data: [{ id: 12, fields: { name: "Bug", description: { raw: "It fails." } } }] } },
+      {
+        result: {
+          data: [
+            { type: "comment", comments: [{ content: { raw: "Second, edited" } }, { content: { raw: "Second" } }] },
+            { type: "status" },
+            { type: "comment", comments: [{ content: { raw: "First" } }] },
+          ],
+        },
+      },
+    );
+
+    expect(await issue("phabricator", "T12")).toMatchObject({
+      number: "T12",
+      title: "Bug",
+      body: "It fails.",
+      comments: [{ body: "First" }, { body: "Second, edited" }],
+    });
+    await expect(issue("phabricator", "D12")).rejects.toThrow("isn't a task (T12)");
+  });
+});

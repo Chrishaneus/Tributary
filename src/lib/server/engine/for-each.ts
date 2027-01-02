@@ -8,7 +8,7 @@ import type { NodeKind, WorkflowNode } from "#lib/common/types";
 export const ITEM_CONCURRENCY = 3;
 
 /** Kinds that take the items one at a time, in order: a change can build on the one before it. */
-const IN_ORDER = new Set<NodeKind>(["agent", "repository"]);
+const IN_ORDER = new Set<NodeKind>(["agent", "git", "repository"]);
 
 /** Whether a node is set to run once per item of a JSON list input. */
 export const runsPerItem = ({ data }: WorkflowNode): boolean => canRunPerItem(data) && Boolean(data.config.forEach);

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { readFile, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { writeRepositories } from "#lib/server/repositories/store.ts";
 import type { Workspace } from "#lib/server/repositories/types.ts";
 import {
@@ -9,6 +9,7 @@ import {
   commitWorkspace,
   diffOf,
   findWorkspace,
+  listRepositories,
   prepareWorkspace,
   pushWorkspace,
   removeWorkspace,
@@ -285,6 +286,90 @@ function isRunning(pid: number): boolean {
     return false;
   }
 }
+
+describe("a copy to read", () => {
+  it("has the files, but no branch, setup or way to commit", async () => {
+    const setupCommands = [`node -e "process.exit(1)"`];
+
+    await writeRepositories({
+      repositories: [
+        repositorySettings({
+          folder: mine,
+          setupCommands,
+        }),
+      ],
+    });
+    const copy = await prepare("");
+
+    expect(await readFile(path.join(copy.folder, "answer.txt"), "utf8")).toBe("41\n");
+    expect(gitIn(mine, "branch", "--format=%(refname:short)")).toBe("main");
+
+    await answer(copy, "42\n");
+    await expect(commitWorkspace(copy, "Fix", signal)).rejects.toThrow("only for reading");
+    await expect(pushWorkspace(copy, signal)).rejects.toThrow("only for reading");
+
+    expect(await removeWorkspace(copy, signal)).toEqual({ keptBranch: false });
+    expect(existsSync(copy.folder)).toBe(false);
+  });
+
+  it("is deleted after a day when its run didn't, unlike a branch's", async () => {
+    const copy = await prepare("");
+    const branch = await prepare("kept");
+
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: Date.now() + 25 * 60 * 60 * 1000,
+    });
+    try {
+      await prepare("later");
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(existsSync(copy.folder)).toBe(false);
+    expect(existsSync(branch.folder)).toBe(true);
+  });
+});
+
+it("without test commands nothing counts as passed", async () => {
+  await writeRepositories({
+    repositories: [
+      repositorySettings({
+        folder: mine,
+        testCommands: [],
+      }),
+    ],
+  });
+
+  expect(await testWorkspace(await prepare("untested"), signal, quiet)).toEqual({
+    passed: false,
+    commands: [],
+  });
+});
+
+it("lists what's set up", async () => {
+  await writeRepositories({
+    repositories: [
+      repositorySettings({ folder: mine }),
+      repositorySettings({
+        name: "API",
+        remote: "git@gitlab.com:Acme/tools/API.git",
+        testCommands: [],
+      }),
+    ],
+  });
+
+  expect(await listRepositories(signal)).toEqual([
+    { repository: "shop", project: "", address: remote, folder: mine, hasTests: true },
+    {
+      repository: "API",
+      project: "Acme/tools/API",
+      address: "git@gitlab.com:Acme/tools/API.git",
+      folder: "",
+      hasTests: false,
+    },
+  ]);
+});
 
 describe("findWorkspace", () => {
   it("takes an id or a node's output, and nothing that could be another path", async () => {

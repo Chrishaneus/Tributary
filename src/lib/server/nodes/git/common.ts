@@ -10,6 +10,9 @@ export const WRITES = new Set<GitRequest["action"]>([
   "merge-pr",
 ]);
 
+/** The most comments read with an issue: as many as one request gives. */
+export const MAX_COMMENTS = 100;
+
 /** Returns the trimmed value, or throws asking for `what`. */
 export function need(
   value: string,

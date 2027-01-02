@@ -26,8 +26,12 @@ function missingNumberMessage(
   provider: GitConfig["provider"],
   action: GitConfig["action"],
 ): string {
-  const issue = action === "comment";
+  const issue = action === "comment" || action === "get-issue";
   if (provider === "phabricator") {
+    if (action === "get-issue") {
+      return "Enter the task (T12).";
+    }
+
     return issue ? "Enter the task or revision (T12 or D34)." : "Enter the revision (D34).";
   }
 
@@ -103,6 +107,8 @@ function checkPhabricator(
   if (number && !templated(number)) {
     if (config.action === "comment" && !/^[TD]\d+$/i.test(number)) {
       at("error", "Enter the task or revision as T12 or D34.");
+    } else if (config.action === "get-issue" && !/^T?\d+$/i.test(number)) {
+      at("error", "Enter the task as T12.");
     } else if (
       (config.action === "get-pr" || config.action === "update-pr") &&
       !/^D?\d+$/i.test(number)
@@ -151,7 +157,10 @@ function checkGit(
     at("error", "Enter the file path.");
   }
 
-  if (["get-pr", "comment", "comment-pr", "update-pr", "merge-pr"].includes(config.action) && !filled(config.number)) {
+  if (
+    ["get-issue", "get-pr", "comment", "comment-pr", "update-pr", "merge-pr"].includes(config.action) &&
+    !filled(config.number)
+  ) {
     at("error", missingNumberMessage(config.provider, config.action));
   }
 
@@ -313,9 +322,12 @@ function checkRepository(
   config: RepositoryConfig,
   at: Report,
 ): void {
+  if (config.action === "list") {
+    return;
+  }
+
   if (config.action === "prepare") {
     required(config.repository, "Enter the repository, as it's named under Settings › Repositories.", at);
-    required(config.branch, "Enter a name for the new branch.", at);
     return;
   }
 
@@ -338,6 +350,7 @@ export const connectSpecs: SpecsOf<"http" | "git" | "repository" | "browser" | "
     check: checkHttp,
   },
   git: {
+    canRunPerItem: true,
     templated: [
       "baseUrl",
       "repo",
@@ -356,6 +369,7 @@ export const connectSpecs: SpecsOf<"http" | "git" | "repository" | "browser" | "
       action: [
         "get-file",
         "list-issues",
+        "get-issue",
         "get-pr",
         "create-issue",
         "comment",
@@ -372,7 +386,7 @@ export const connectSpecs: SpecsOf<"http" | "git" | "repository" | "browser" | "
   repository: {
     canRunPerItem: true,
     templated: ["repository", "branch", "base", "workspace", "message"],
-    choices: { action: ["prepare", "test", "diff", "commit", "push", "remove"] },
+    choices: { action: ["list", "prepare", "test", "diff", "commit", "push", "remove"] },
     check: checkRepository,
   },
   browser: {

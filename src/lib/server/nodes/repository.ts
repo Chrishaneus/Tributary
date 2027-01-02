@@ -4,6 +4,7 @@ import {
   commitWorkspace,
   diffOf,
   findWorkspace,
+  listRepositories,
   prepareWorkspace,
   pushWorkspace,
   removeWorkspace,
@@ -16,12 +17,13 @@ function result(
   {
     id,
     repository,
+    project,
     branch,
     base,
   }: Workspace,
   fields: Record<string, unknown> = {},
 ): RepositoryResult {
-  const all = { workspace: id, repository, branch, base, ...fields };
+  const all = { workspace: id, repository, project, branch, base, ...fields };
   return { text: JSON.stringify(all, null, 2), meta: { repository, branch }, itemFields: all };
 }
 
@@ -42,11 +44,16 @@ export async function runRepository(
   signal: AbortSignal,
   onProgress: (line: string) => void,
 ): Promise<RepositoryResult> {
+  if (config.action === "list") {
+    const repositories = await listRepositories(signal);
+    return { text: JSON.stringify(repositories, null, 2), meta: {}, itemFields: { repositories } };
+  }
+
   if (config.action === "prepare") {
     return result(
       await prepareWorkspace({
         repository: needed(config.repository, "Enter the repository."),
-        branch: needed(config.branch, "Enter a name for the new branch."),
+        branch: config.branch.trim(),
         base: config.base.trim(),
         signal,
         onProgress,

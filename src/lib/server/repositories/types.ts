@@ -5,6 +5,9 @@ export interface Workspace {
   id: string;
   /** The repository's name in the settings. */
   repository: string;
+  /** Its "owner/name" on the server it came from, as Git nodes take it; empty when that isn't known. */
+  project: string;
+  /** Empty for a copy that's only for reading. */
   branch: string;
   /** The branch it started from, and will usually be merged into. */
   base: string;
@@ -62,11 +65,21 @@ export interface Remote {
 
 export interface NewWorkspace {
   repository: string;
+  /** Empty for a copy that's only for reading. */
   branch: string;
   /** Empty for the default branch. */
   base: string;
   signal: AbortSignal;
   onProgress: (line: string) => void;
+}
+
+/** A repository that's set up, as the "list" action gives it. */
+export interface ListedRepository {
+  repository: string;
+  project: string;
+  address: string;
+  folder: string;
+  hasTests: boolean;
 }
 
 /** What a Local repository node gives: its text, and the fields it adds to an item when it runs once per item. */

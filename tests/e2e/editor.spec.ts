@@ -865,6 +865,7 @@ test("the Git node's settings follow the action and the provider", async ({ page
   await inspector.getByLabel("Action", { exact: true }).click();
   await expect(page.getByRole("option")).toHaveText([
     "List open tasks",
+    "Get a task",
     "Get a revision",
     "Create a task",
     "Comment on a task or revision",

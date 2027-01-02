@@ -67,6 +67,10 @@ function checkAgent(
     at("error", "A commit message needs a repository: enter the output of the node that prepared it.");
   }
 
+  if (config.commitMessage.trim() && !config.editFiles) {
+    at("error", "A commit message needs an agent that may change files.");
+  }
+
   for (const secret of [config.gitTokenSecret, config.phabricatorTokenSecret]) {
     if (secret) {
       secretName("token", secret, at);

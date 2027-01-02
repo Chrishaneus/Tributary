@@ -74,6 +74,7 @@ export interface GitConfig {
   action:
     | "get-file"
     | "list-issues"
+    | "get-issue"
     | "get-pr"
     | "create-issue"
     | "comment"
@@ -106,14 +107,16 @@ export interface GitConfig {
   mergeMethod: "merge" | "squash" | "rebase";
   /** Secret holding the token: "GITHUB_TOKEN" reads SECRET_GITHUB_TOKEN. Empty for no token. */
   tokenSecret: string;
+  /** Run once per item of a JSON list input, one at a time. */
+  forEach: boolean;
 }
 
 /** Works on a repository on this machine: in a worktree of its own, with the commands from the settings. */
 export interface RepositoryConfig {
-  action: "prepare" | "test" | "diff" | "commit" | "push" | "remove";
+  action: "list" | "prepare" | "test" | "diff" | "commit" | "push" | "remove";
   /** prepare: its name under Settings › Repositories, its address, or owner/name. */
   repository: string;
-  /** prepare: the new branch for the change. */
+  /** prepare: the new branch for the change; empty for a copy to read, without a branch. */
   branch: string;
   /** prepare: the branch to start from, which may be another worktree's; empty for the default branch. */
   base: string;
@@ -598,6 +601,8 @@ export interface AgentConfig {
   webFetch: boolean;
   /** A worktree to work in, as the output of the Local repository node that prepared it; empty for none. */
   workspace: string;
+  /** Whether it may change files there, rather than only read them. */
+  editFiles: boolean;
   /** Whether it may run the repository's test commands, on the code as it changed it. */
   runTests: boolean;
   /** Commits its changes with this message when it's done; empty leaves them uncommitted. */

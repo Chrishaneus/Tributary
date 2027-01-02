@@ -1,4 +1,4 @@
-import { issueNumber, json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts";
+import { MAX_COMMENTS, issueNumber, json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts";
 import type { GitProvider, GitRun, GitRequest, Send } from "#lib/server/nodes/git/types.ts";
 
 /** A merge request in the node's output, with the same fields as a GitHub pull request. */
@@ -76,6 +76,39 @@ async function listIssues(
       labels: issue.labels,
     })),
   );
+}
+
+async function getIssue(
+  request: GitRequest,
+  project: string,
+  send: Send,
+): Promise<string> {
+  const path = `${project}/issues/${issueNumber(request.number)}`;
+  const data = json(
+    await send({
+      method: "GET",
+      path,
+    }),
+  );
+  const notes = json(
+    await send({
+      method: "GET",
+      path: `${path}/notes?sort=asc&per_page=${MAX_COMMENTS}`,
+    }),
+  ) as unknown as Record<string, unknown>[];
+  const author = (from: Record<string, unknown>) => (from.author as { username?: string } | null)?.username;
+
+  return out({
+    number: data.iid,
+    title: data.title,
+    body: data.description,
+    author: author(data),
+    url: data.web_url,
+    state: data.state,
+    labels: data.labels,
+    // GitLab also notes what happened to the issue, such as a changed label.
+    comments: notes.filter((note) => !note.system).map((note) => ({ author: author(note), body: note.body })),
+  });
 }
 
 async function getMergeRequest(
@@ -291,6 +324,8 @@ async function run({
       return getFile(request, project, send);
     case "list-issues":
       return listIssues(project, send);
+    case "get-issue":
+      return getIssue(request, project, send);
     case "get-pr":
       return getMergeRequest(request, project, send);
     case "create-issue":

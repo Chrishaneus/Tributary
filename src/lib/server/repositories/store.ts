@@ -96,21 +96,35 @@ export async function writeRepositories(next: unknown): Promise<RepositorySettin
 }
 
 /** A remote's host and path in one form, so https:// and SSH addresses of the same repository match. */
-const comparable = (address: string) =>
-  address
+const comparable = (
+  address: string,
+  ignoreCase = true,
+) =>
+  (ignoreCase ? address.toLowerCase() : address)
     .trim()
-    .toLowerCase()
-    .replace(/^[a-z]+:\/\//, "")
+    .replace(/^[a-z]+:\/\//i, "")
     .replace(/^[^/@]*@/, "")
     .replace(/^([^/:]+):(?!\d+\/)/, "$1/")
     .replace(/(?:\.git)?\/*$/, "");
 
-/** The repository set up under a name, or with an address; "owner/name" matches the end of an address. */
+/** A repository's "owner/name" on its server, as Git nodes take it; empty for a folder on this machine. */
+export const projectOf = (address: string): string => {
+  const isLocal = /^(?:file:|[/.~]|[a-z]:[\\/])/i.test(address);
+  const [, project = ""] = comparable(address, false).match(/^[^/]+\/(.+)$/) ?? [];
+
+  return isLocal ? "" : project;
+};
+
+/** The repository set up under a name, in a folder, or with an address; "owner/name" matches the end of an address. */
 export async function findRepository(wanted: string): Promise<RepositorySettings> {
   const repositories = await readRepositories();
-  const byName = repositories.find((repository) => repository.name.toLowerCase() === wanted.trim().toLowerCase());
-  if (byName) {
-    return byName;
+  const exact = repositories.find(
+    ({ name, folder }) =>
+      name.toLowerCase() === wanted.trim().toLowerCase() ||
+      (folder && folder === wanted.trim().replace(/(.)\/$/, "$1")),
+  );
+  if (exact) {
+    return exact;
   }
 
   const address = comparable(wanted);

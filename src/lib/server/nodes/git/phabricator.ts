@@ -2,7 +2,7 @@
 // for pull requests and tasks in Maniphest for issues. A revision is made from a raw diff rather than a
 // branch, and "Read a file" isn't offered here.
 import { hideValue } from "#lib/server/http/http-reply.ts";
-import { json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts";
+import { MAX_COMMENTS, json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts";
 import type { GitProvider, GitRun, GitRequest, Send, Phabricator } from "#lib/server/nodes/git/types.ts";
 
 /** A task or revision as T12 / D34. A bare number counts as `defaultPrefix`. */
@@ -23,7 +23,7 @@ export function objectName(
   }
 
   if (defaultPrefix && prefix !== defaultPrefix) {
-    throw new Error(`"${trimmed}" isn't a revision (D34).`);
+    throw new Error(`"${trimmed}" isn't a ${defaultPrefix === "D" ? "revision (D34)" : "task (T12)"}.`);
   }
 
   return `${prefix}${number}`;
@@ -157,6 +157,44 @@ async function listTasks({
   );
 }
 
+/** A task with its comments. Their authors are left out: Phabricator gives ids, not names. */
+async function getTask(
+  request: GitRequest,
+  {
+    call,
+    url,
+  }: Phabricator,
+): Promise<string> {
+  const name = objectName(request.number, "T", "the task (T12)");
+  const [task] = found(await call("maniphest.search", { constraints: { ids: [Number(name.slice(1))] } }));
+  if (!task) {
+    throw new Error(`Phabricator has no task ${name}, or the token can't see it.`);
+  }
+
+  const fields = (task.fields ?? {}) as Record<string, unknown>;
+  const events = found(
+    await call("transaction.search", {
+      objectIdentifier: name,
+      limit: MAX_COMMENTS,
+    }),
+  );
+  // The newest comes first, and an edited comment has its newest text first.
+  const comments = events
+    .filter((event) => event.type === "comment")
+    .map((event) => (event.comments as { content?: unknown }[] | undefined)?.[0])
+    .reverse();
+
+  return out({
+    number: name,
+    title: fields.title ?? fields.name,
+    body: text(fields.description),
+    url: url(name),
+    state: status(fields),
+    labels: [],
+    comments: comments.map((comment) => ({ body: text(comment?.content) })),
+  });
+}
+
 async function getRevision(
   request: GitRequest,
   {
@@ -288,6 +326,8 @@ async function run({
       return createRevision(request, server);
     case "list-issues":
       return listTasks(server);
+    case "get-issue":
+      return getTask(request, server);
     case "get-pr":
       return getRevision(request, server);
     case "create-issue":

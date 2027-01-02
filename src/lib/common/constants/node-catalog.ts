@@ -49,6 +49,7 @@ export const NODE_DEFAULTS: {
       webSearch: false,
       webFetch: false,
       workspace: "",
+      editFiles: true,
       runTests: true,
       commitMessage: "",
       forEach: false,
@@ -178,6 +179,7 @@ export const NODE_DEFAULTS: {
       state: "",
       mergeMethod: "merge",
       tokenSecret: "GITHUB_TOKEN",
+      forEach: false,
     },
   },
   repository: {

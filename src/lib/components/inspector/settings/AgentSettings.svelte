@@ -157,10 +157,16 @@
   onchange={(value) => set({ workspace: value })}
 />
 <p class="hint">
-  The output of a Local repository node that prepared one. The agent can then list, search, read, change and delete
-  files in that worktree, and nothing outside it.
+  The output of a Local repository node that prepared one. The agent can then list, search and read the files in that
+  worktree, and change them if you allow it, but nothing outside it.
 </p>
 {#if agent.workspace.trim()}
+  <CheckField
+    id={inputId("edit-files")}
+    label="Change files there"
+    checked={agent.editFiles}
+    onchange={(value) => set({ editFiles: value })}
+  />
   <CheckField
     id={inputId("run-tests")}
     label="Run the repository's tests"

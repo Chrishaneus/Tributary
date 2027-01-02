@@ -67,8 +67,32 @@ async function runGitNode(
     networkPolicy(),
   );
 
-  return { output: result.text, meta: result.meta };
+  return {
+    output: result.text,
+    meta: result.meta,
+    itemFields: { [GIT_FIELDS[config.action]]: gitResult(config.action, result.text) },
+  };
 }
+
+/** The field of an item that a Git node's result goes into when it runs once per item. */
+const GIT_FIELDS: Record<GitConfig["action"], string> = {
+  "get-file": "file",
+  "list-issues": "issues",
+  "get-issue": "issue",
+  "create-issue": "issue",
+  "get-pr": "pullRequest",
+  "create-pr": "pullRequest",
+  "update-pr": "pullRequest",
+  "merge-pr": "pullRequest",
+  comment: "comment",
+  "comment-pr": "comment",
+};
+
+/** Everything but a file's text is JSON. */
+const gitResult = (
+  action: GitConfig["action"],
+  text: string,
+): unknown => (action === "get-file" ? text : JSON.parse(text));
 
 async function runMcpNode(
   config: McpConfig,

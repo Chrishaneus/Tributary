@@ -1,4 +1,4 @@
-import { issueNumber, json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts";
+import { MAX_COMMENTS, issueNumber, json, need, needSomeChange, out } from "#lib/server/nodes/git/common.ts";
 import type { GitProvider, GitRun } from "#lib/server/nodes/git/types.ts";
 
 /** A pull request in the node's output. */
@@ -48,6 +48,33 @@ async function run({
           pullRequest: Boolean(issue.pull_request),
         })),
       );
+    }
+    case "get-issue": {
+      const path = `${repo}/issues/${issueNumber(request.number)}`;
+      const data = json(
+        await send({
+          method: "GET",
+          path,
+        }),
+      );
+      const comments = json(
+        await send({
+          method: "GET",
+          path: `${path}/comments?per_page=${MAX_COMMENTS}`,
+        }),
+      ) as unknown as Record<string, unknown>[];
+      const author = (from: Record<string, unknown>) => (from.user as { login?: string } | null)?.login;
+
+      return out({
+        number: data.number,
+        title: data.title,
+        body: data.body,
+        author: author(data),
+        url: data.html_url,
+        state: data.state,
+        labels: ((data.labels as { name: string }[]) ?? []).map((label) => label.name),
+        comments: comments.map((comment) => ({ author: author(comment), body: comment.body })),
+      });
     }
     case "get-pr": {
       const number = issueNumber(request.number);

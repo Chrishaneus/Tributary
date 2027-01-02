@@ -18,7 +18,7 @@ export const NODE_GUIDE: Record<NodeKind, string> = {
   claude:
     "Asks a model. prompt and system take placeholders. outputFormat json with jsonSchema (a JSON Schema, as text) makes the output JSON that If, Switch, JSON and Template nodes can read by field. forEach runs it once per item of a JSON list input, with {{item}}. Leave model empty for the default.",
   agent:
-    "A model works on task over several turns (maxTurns) with tools: httpTool (HTTP requests), pageTool (read web pages in a browser), gitTool (read-only GitHub/GitLab/Phabricator), mcpServers (names of MCP servers set up in the app), webSearch/webFetch. With workspace (the output of a repository node that prepared one) it can read and edit that repository's files, run its tests (runTests), and its changes are committed when commitMessage is set. Outputs its final answer.",
+    "A model works on task over several turns (maxTurns) with tools: httpTool (HTTP requests), pageTool (read web pages in a browser), gitTool (read-only GitHub/GitLab/Phabricator), mcpServers (names of MCP servers set up in the app), webSearch/webFetch. With workspace (the output of a repository node that prepared one) it can read that repository's files, change them (editFiles), run its tests (runTests), and its changes are committed when commitMessage is set. Outputs its final answer.",
   classify:
     "A model picks one of categories for text (placeholders work). Branches: one output per category, handle category:<name>, plus other. Passes its input on unchanged.",
   embeddings:
@@ -36,9 +36,9 @@ export const NODE_GUIDE: Record<NodeKind, string> = {
   messenger:
     "Messages someone who wrote to a Facebook Page (recipient is their id for the Page), as a connected account.",
   viber: "Sends text to Viber subscribers (receivers, one id per line) as the bot in tokenSecret.",
-  git: "GitHub, GitLab or Phabricator: action get-file, list-issues, get-pr, create-issue, comment, comment-pr, create-pr, update-pr, merge-pr on repo (owner/name). Token in tokenSecret.",
+  git: "GitHub, GitLab or Phabricator: action get-file, list-issues, get-issue (with text and comments), get-pr, create-issue, comment, comment-pr, create-pr, update-pr, merge-pr on repo (owner/name). Token in tokenSecret. forEach adds the result to each item (issue, pullRequest, comment), one at a time.",
   repository:
-    "Works on a repository on the app's machine, one set up under Settings (repository: its name or owner/name). action prepare makes a worktree with a new branch (from base, or the default branch) and outputs JSON that the others take as workspace ({{input}} or {{node.<id>}}); test runs its tests ({passed, commands}); diff outputs the changes as text; commit (message); push (needs an Approval before it); remove. An Agent with the same workspace makes the changes. forEach adds the result to each item, one at a time.",
+    "Works on a repository on the app's machine, one set up under Settings (repository: its name or owner/name). action list outputs the repositories that are set up; prepare makes a worktree with a new branch (from base, or the default branch; without branch, a copy to read) and outputs JSON that the others take as workspace ({{input}} or {{node.<id>}}); test runs its tests ({passed, commands}); diff outputs the changes as text; commit (message); push (needs an Approval before it); remove. An Agent with the same workspace makes the changes. forEach adds the result to each item, one at a time.",
   rss: "Reads the newest items of the feed at url as a JSON list of {title, link, published, summary}.",
   mcp: "Calls a tool (arguments as JSON text), reads a resource or gets a prompt from an MCP server set up in the app (server is its name).",
   browser: "Opens url in a headless browser and outputs its text, HTML, the elements matching selector, or its links.",

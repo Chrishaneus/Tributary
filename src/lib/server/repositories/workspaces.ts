@@ -7,8 +7,14 @@ import path from "node:path";
 import type { RepositorySettings } from "#lib/common/types";
 import { runCommands } from "#lib/server/repositories/commands.ts";
 import { git, gitSucceeds } from "#lib/server/repositories/git.ts";
-import { findRepository } from "#lib/server/repositories/store.ts";
-import type { CommandResult, NewWorkspace, Remote, Workspace } from "#lib/server/repositories/types.ts";
+import { findRepository, projectOf, readRepositories } from "#lib/server/repositories/store.ts";
+import type {
+  CommandResult,
+  ListedRepository,
+  NewWorkspace,
+  Remote,
+  Workspace,
+} from "#lib/server/repositories/types.ts";
 import { requireSecret } from "#lib/server/security";
 import { dataPath } from "#lib/server/storage/data-path.ts";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
@@ -20,6 +26,9 @@ const CLEAN_UP_TIMEOUT_MS = 60_000;
 const root = () => dataPath("REPOSITORIES_DIR", "data/repositories");
 const workspacesFolder = () => path.join(root(), "workspaces");
 const recordFile = (id: string) => path.join(workspacesFolder(), `${id}.json`);
+
+/** How long a copy made only for reading is kept, in case the run that made it stopped before removing it. */
+const READING_COPY_MS = 24 * 60 * 60 * 1000;
 
 /** Changes to one repository's branches and worktrees happen one after the other. */
 const queues = new Map<string, Promise<unknown>>();
@@ -75,6 +84,15 @@ export async function repositoryFolder(
   return clone;
 }
 
+/** The address of a folder's "origin", or nothing when it has none. */
+async function remoteAddress(
+  cwd: string,
+  signal: AbortSignal,
+): Promise<string> {
+  const call = { args: ["config", "remote.origin.url"], cwd, signal };
+  return (await gitSucceeds(call)) ? (await git(call)).trim() : "";
+}
+
 /** Where a repository is fetched from and pushed to. Its address is empty for a folder without a remote. */
 export async function remoteOf(
   {
@@ -84,23 +102,8 @@ export async function remoteOf(
   cwd: string,
   signal: AbortSignal,
 ): Promise<Remote> {
-  const origin = async () =>
-    (await gitSucceeds({
-      args: ["config", "remote.origin.url"],
-      cwd,
-      signal,
-    }))
-      ? (
-          await git({
-            args: ["config", "remote.origin.url"],
-            cwd,
-            signal,
-          })
-        ).trim()
-      : "";
-
   return {
-    address: remote || (await origin()),
+    address: remote || (await remoteAddress(cwd, signal)),
     token: tokenSecret ? requireSecret(tokenSecret, "repository token") : "",
   };
 }
@@ -303,7 +306,22 @@ async function checkNewBranch({
   }
 }
 
-/** Makes a worktree with a new branch for one change, and runs the repository's setup commands in it. */
+/** Deletes copies made only for reading that were left behind by runs that stopped early. */
+async function discardOldCopies(cwd: string): Promise<void> {
+  const isOld = ({
+    branch,
+    repositoryFolder,
+    createdAt,
+  }: Workspace) => !branch && repositoryFolder === cwd && Date.now() - Date.parse(createdAt) > READING_COPY_MS;
+  for (const copy of (await workspaces()).filter(isOld)) {
+    await discard(copy);
+  }
+}
+
+/**
+ * Makes a worktree with a new branch for one change, and runs the repository's setup commands in it; or, without
+ * a branch, a copy of the files to read.
+ */
 export async function prepareWorkspace({
   repository,
   branch,
@@ -324,13 +342,16 @@ export async function prepareWorkspace({
       signal,
     });
 
-    await checkNewBranch({
-      branch,
-      defaultBranch,
-      remote,
-      cwd,
-      signal,
-    });
+    await discardOldCopies(cwd);
+    if (branch) {
+      await checkNewBranch({
+        branch,
+        defaultBranch,
+        remote,
+        cwd,
+        signal,
+      });
+    }
 
     onProgress(`Getting ${base || defaultBranch} of ${settings.name}`);
 
@@ -344,6 +365,7 @@ export async function prepareWorkspace({
     const made: Workspace = {
       id,
       repository: settings.name,
+      project: projectOf(remote.address),
       branch,
       base: base || defaultBranch,
       baseCommit,
@@ -357,7 +379,14 @@ export async function prepareWorkspace({
     await save(made);
     try {
       await git({
-        args: ["worktree", "add", "--quiet", "--no-track", "-b", branch, made.folder, baseCommit],
+        args: [
+          "worktree",
+          "add",
+          "--quiet",
+          ...(branch ? ["--no-track", "-b", branch] : ["--detach"]),
+          made.folder,
+          baseCommit,
+        ],
         cwd,
         signal,
       });
@@ -370,6 +399,11 @@ export async function prepareWorkspace({
 
     return made;
   });
+
+  // A copy to read needs no dependencies installed.
+  if (!branch) {
+    return workspace;
+  }
 
   try {
     await setUp(workspace, signal, onProgress);
@@ -503,7 +537,8 @@ const stage = (
 
 /**
  * Runs the repository's test commands on the worktree as it is. Files that they change or leave behind are put
- * back after, unless git ignores them, so testing never changes what will be committed.
+ * back after, unless git ignores them, so testing never changes what will be committed. Without test commands
+ * nothing ran, which doesn't count as passed.
  */
 export async function testWorkspace(
   workspace: Workspace,
@@ -515,7 +550,8 @@ export async function testWorkspace(
 }> {
   const settings = await findRepository(workspace.repository);
   if (!settings.testCommands.length) {
-    throw new Error(`${settings.name} has no test commands. Add them under Settings › Repositories.`);
+    onProgress(`${settings.name} has no test commands. Add them under Settings › Repositories.`);
+    return { passed: false, commands: [] };
   }
 
   await stage(workspace, signal);
@@ -570,12 +606,23 @@ export async function diffOf(
   };
 }
 
+/** Throws for a copy without a branch, which is only for reading. */
+function needBranch({
+  branch,
+  repository,
+}: Workspace): void {
+  if (!branch) {
+    throw new Error(`This copy of ${repository} is only for reading. Prepare one with a new branch to change it.`);
+  }
+}
+
 /** Commits everything that changed. */
 export async function commitWorkspace(
   workspace: Workspace,
   message: string,
   signal: AbortSignal,
 ): Promise<string> {
+  needBranch(workspace);
   await stage(workspace, signal);
 
   const call = { cwd: workspace.folder, signal };
@@ -602,6 +649,9 @@ export async function pushWorkspace(
   signal: AbortSignal,
 ): Promise<string> {
   const { branch, defaultBranch, folder: cwd, baseCommit } = workspace;
+
+  needBranch(workspace);
+
   const settings = await findRepository(workspace.repository);
   const remote = await remoteOf(settings, cwd, signal);
   if (!remote.address) {
@@ -663,6 +713,11 @@ export async function removeWorkspace(
 ): Promise<{ keptBranch: boolean }> {
   const { branch, repositoryFolder: cwd, baseCommit, pushedCommit } = workspace;
   return inTurn(cwd, async () => {
+    if (!branch) {
+      await discard(workspace);
+      return { keptBranch: false };
+    }
+
     const commit = (
       await git({
         args: ["rev-parse", "--verify", `refs/heads/${branch}`],
@@ -683,4 +738,16 @@ export async function removeWorkspace(
 
     return { keptBranch };
   });
+}
+
+/** The repositories that are set up, as a list for a model or a later step to choose from. */
+export async function listRepositories(signal: AbortSignal): Promise<ListedRepository[]> {
+  return Promise.all(
+    (await readRepositories()).map(async (settings) => {
+      const { name, remote, folder, testCommands } = settings;
+      const address = remote || (await remoteAddress(await repositoryFolder(settings, signal), signal));
+
+      return { repository: name, project: projectOf(address), address, folder, hasTests: testCommands.length > 0 };
+    }),
+  );
 }
