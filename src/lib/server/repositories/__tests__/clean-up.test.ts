@@ -4,12 +4,9 @@ import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { removeOldWorkspaces } from "#lib/server/repositories/clean-up.ts";
 import { writeRepositories } from "#lib/server/repositories/store.ts";
-import {
-  commitWorkspace,
-  findWorkspace,
-  prepareWorkspace,
-  pushWorkspace,
-} from "#lib/server/repositories/workspaces.ts";
+import { commitWorkspace, pushWorkspace } from "#lib/server/repositories/workspace-changes.ts";
+import { findWorkspace } from "#lib/server/repositories/workspace-records.ts";
+import { prepareWorkspace } from "#lib/server/repositories/workspaces.ts";
 import { gitIn, newRepository, repositorySettings } from "#lib/testing/repositories.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

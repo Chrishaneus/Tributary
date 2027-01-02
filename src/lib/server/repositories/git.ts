@@ -5,6 +5,9 @@ import { gitEnvironment } from "#lib/server/repositories/environment.ts";
 import { runProgram } from "#lib/server/repositories/run-program.ts";
 import type { ProgramResult, Remote } from "#lib/server/repositories/types.ts";
 
+/** For tidying up, which has a limit of its own, since the run it's for may have been stopped. */
+export const CLEAN_UP_TIMEOUT_MS = 60_000;
+
 /** Fetching a large repository for the first time takes a while. */
 const GIT_TIMEOUT_MS = 15 * 60_000;
 const MAX_ERROR_CHARACTERS = 1000;

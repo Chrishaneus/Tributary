@@ -1,17 +1,11 @@
 import type { RepositoryConfig } from "#lib/common/types";
 import { serverOf } from "#lib/server/nodes/git";
 import type { RepositoryResult, Workspace } from "#lib/server/repositories/types.ts";
-import {
-  commitWorkspace,
-  diffOf,
-  findWorkspace,
-  listRepositories,
-  prepareWorkspace,
-  pushWorkspace,
-  removeWorkspace,
-  testWorkspace,
-  wasChanged,
-} from "#lib/server/repositories/workspaces.ts";
+import { commitWorkspace, diffOf, pushWorkspace, wasChanged } from "#lib/server/repositories/workspace-changes.ts";
+import { findWorkspace } from "#lib/server/repositories/workspace-records.ts";
+import { listRepositories } from "#lib/server/repositories/remotes.ts";
+import { prepareWorkspace, removeWorkspace } from "#lib/server/repositories/workspaces.ts";
+import { testWorkspace } from "#lib/server/repositories/workspace-commands.ts";
 
 /** A result made of fields: the text is the same as JSON, with the worktree's id for the next node. */
 function result(

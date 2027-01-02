@@ -8,7 +8,9 @@ import type { RepositorySettings } from "#lib/common/types";
 import { containerHome } from "#lib/server/repositories/container.ts";
 import { writeRepositories } from "#lib/server/repositories/store.ts";
 import type { Workspace } from "#lib/server/repositories/types.ts";
-import { diffOf, prepareWorkspace, removeWorkspace, testWorkspace } from "#lib/server/repositories/workspaces.ts";
+import { diffOf } from "#lib/server/repositories/workspace-changes.ts";
+import { prepareWorkspace, removeWorkspace } from "#lib/server/repositories/workspaces.ts";
+import { testWorkspace } from "#lib/server/repositories/workspace-commands.ts";
 import { newRepository, repositorySettings } from "#lib/testing/repositories.ts";
 
 const IMAGE = "node:24-alpine";

@@ -4,7 +4,7 @@ import type { AgentConfig } from "#lib/common/types";
 import { runBrowser } from "#lib/server/nodes/web/browser.ts";
 import { checkFields } from "#lib/server/agent/check-fields.ts";
 import { repositoryTools } from "#lib/server/agent/repository-tools.ts";
-import { findWorkspace } from "#lib/server/repositories/workspaces.ts";
+import { findWorkspace } from "#lib/server/repositories/workspace-records.ts";
 import { mcpAgentTools } from "#lib/server/agent/mcp-tools.ts";
 import { runGit } from "#lib/server/nodes/git";
 import { accountHeader, accountNames, limitedPolicy } from "#lib/server/agent/request-limits.ts";

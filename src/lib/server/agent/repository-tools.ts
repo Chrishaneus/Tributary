@@ -6,7 +6,7 @@ import type { AgentTool, ToolContext } from "#lib/server/agent/types.ts";
 import { resolveWithin } from "#lib/server/nodes/files/files.ts";
 import { git } from "#lib/server/repositories/git.ts";
 import type { CommandResult, Workspace } from "#lib/server/repositories/types.ts";
-import { testWorkspace, updateDependencies } from "#lib/server/repositories/workspaces.ts";
+import { testWorkspace, updateDependencies } from "#lib/server/repositories/workspace-commands.ts";
 
 /** A file's place in the worktree. Git's own files are off limits: its settings can name programs to run. */
 async function fileIn(

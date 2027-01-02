@@ -12,7 +12,9 @@ import { nodeModel } from "#lib/server/claude/node-model.ts";
 import { runAgent } from "#lib/server/agent";
 import { runClaude } from "#lib/server/claude/client.ts";
 import type { Workspace } from "#lib/server/repositories/types.ts";
-import { catchUp, commitWorkspace, diffOf, findWorkspace } from "#lib/server/repositories/workspaces.ts";
+import { catchUp } from "#lib/server/repositories/workspaces.ts";
+import { commitWorkspace, diffOf } from "#lib/server/repositories/workspace-changes.ts";
+import { findWorkspace } from "#lib/server/repositories/workspace-records.ts";
 import { runEmbeddings } from "#lib/server/nodes/ai/embeddings.ts";
 
 /** How long an Agent waits for a person to approve one of its MCP tool calls. */
