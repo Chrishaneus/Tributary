@@ -216,6 +216,22 @@ describe("run history", () => {
     }
   });
 
+  it("keeps a run that just ended, also when many started after it", async () => {
+    process.env.RUNS_KEEP_PER_WORKFLOW = "3";
+
+    try {
+      for (let i = 0; i < 4; i++) {
+        await recordRun(true);
+      }
+
+      const { id } = await recordRun(true, "2026-02-01T00:00:00.000Z");
+
+      expect((await listRuns("wf-runs")).map((run) => run.id)).toContain(id);
+    } finally {
+      delete process.env.RUNS_KEEP_PER_WORKFLOW;
+    }
+  });
+
   it("lists the steps a run went on without, also in a history from before they were kept", async () => {
     const db = historyDb();
 

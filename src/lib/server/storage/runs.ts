@@ -126,7 +126,10 @@ export function createRunRecorder(
   };
 }
 
-/** Saves a finished run, then deletes the workflow's runs beyond the newest keepPerWorkflow(). */
+/**
+ * Saves a finished run, then deletes the workflow's runs beyond the newest keepPerWorkflow(). The newest are those
+ * that ended last: a run that waited long for an approval is kept, however many started after it.
+ */
 export async function saveRun(record: RunRecord): Promise<void> {
   checkId(record.workflowId);
   const db = historyDb();
@@ -137,7 +140,8 @@ export async function saveRun(record: RunRecord): Promise<void> {
     insertRun(db, record);
     db.prepare(
       `DELETE FROM runs WHERE workflow_id = ? AND id NOT IN
-         (SELECT id FROM runs WHERE workflow_id = ? ORDER BY started_at DESC, id DESC LIMIT ?)`,
+         (SELECT id FROM runs WHERE workflow_id = ? 
+          ORDER BY COALESCE(finished_at, started_at) DESC, started_at DESC, id DESC LIMIT ?)`,
     ).run(record.workflowId, record.workflowId, keepPerWorkflow());
     db.exec("COMMIT");
   } catch (error) {
