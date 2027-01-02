@@ -89,6 +89,10 @@ Before you report something that depends on code outside the diff, read that cod
 {{item.diff}}
 </diff>
 
+<summary_for_the_pull_request>
+{{item.summary}}
+</summary_for_the_pull_request>
+
 <tests_after>
 {{item.tests}}
 </tests_after>`,
