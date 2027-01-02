@@ -9,8 +9,9 @@ import {
   type ProvidersFile,
 } from "#lib/common/providers";
 import { dataPath } from "#lib/server/storage/data-path.ts";
+import { fileVersion } from "#lib/server/storage/file-version.ts";
 import { writeFileWhole } from "#lib/server/storage/write-whole.ts";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -89,13 +90,10 @@ export function checkProvidersFile(raw: unknown): ProvidersFile {
   return { default: fallback, providers };
 }
 
-/** When the file was last changed. Another process of the app may do so, such as the open app while this one serves MCP. */
-const changedAt = (file: string) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
-
+/** Another process of the app may change the file, such as the open app while this one serves MCP. */
 let cached:
   | {
-      file: string;
-      changed: number;
+      version: string;
       value: ProvidersFile;
     }
   | undefined;
@@ -103,8 +101,8 @@ let cached:
 /** The file's contents; no file is an empty one. Read again when it changes. */
 export async function readProviders(): Promise<ProvidersFile> {
   const file = providersPath();
-  const changed = changedAt(file);
-  if (cached?.file === file && cached.changed === changed) {
+  const version = fileVersion(file);
+  if (version && cached?.version === version) {
     return cached.value;
   }
 
@@ -129,7 +127,7 @@ export async function readProviders(): Promise<ProvidersFile> {
 
   const value = checkProvidersFile(raw);
 
-  cached = { file, changed, value };
+  cached = { version, value };
 
   return value;
 }
@@ -141,7 +139,7 @@ export async function writeProviders(next: unknown): Promise<ProvidersFile> {
 
   await mkdir(path.dirname(file), { recursive: true });
   await writeFileWhole(file, JSON.stringify(value, null, 2) + "\n");
-  cached = { file, changed: changedAt(file), value };
+  cached = { version: fileVersion(file), value };
 
   return value;
 }

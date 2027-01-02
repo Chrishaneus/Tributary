@@ -1,6 +1,7 @@
 import {
   readFile,
   stat,
+  utimes,
   writeFile,
 } from "node:fs/promises";
 import {
@@ -29,7 +30,14 @@ describe("provider settings", () => {
     await save([entry("first")]);
     expect((await readProviders()).providers.map(({ id }) => id)).toEqual(["first"]);
 
-    await writeFile(process.env.PROVIDERS_CONFIG!, JSON.stringify({ providers: [entry("first"), entry("second")] }));
+    // Within the same moment, so the file's time is the same.
+    const file = process.env.PROVIDERS_CONFIG!;
+    const { atime, mtime } = await stat(file);
+
+    await utimes(file, atime, mtime);
+    await readProviders();
+    await writeFile(file, JSON.stringify({ providers: [entry("first"), entry("second")] }));
+    await utimes(file, atime, mtime);
     expect((await readProviders()).providers.map(({ id }) => id)).toEqual(["first", "second"]);
   });
 

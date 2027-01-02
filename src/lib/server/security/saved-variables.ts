@@ -6,8 +6,9 @@ import {
   isSealed,
   unseal,
 } from "#lib/server/storage/cipher.ts";
+import { fileVersion } from "#lib/server/storage/file-version.ts";
 import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 
 /**
  * The variables this app put into the environment itself. Kept on globalThis, like the environment, so that a
@@ -33,8 +34,8 @@ export class SavedVariables {
   readonly #isAllowed: (variable: string) => boolean;
   readonly #isSecret: boolean;
   readonly #saved: JsonMapFile<string>;
-  /** The ones in the file when it was last read, and when it was changed then. */
-  #loaded = { names: new Set<string>(), changed: "" };
+  /** The ones in the file when it was last read, and its version then. */
+  #loaded = { names: new Set<string>(), version: "" };
 
   constructor({
     file,
@@ -58,33 +59,25 @@ export class SavedVariables {
     this.#saved = new JsonMapFile(file, what, isSecret);
   }
 
-  /** When the file was last changed, or nothing when there's none. */
-  #changed(): string {
-    const file = this.#file();
-    const stats = statSync(file, { throwIfNoEntry: false });
-
-    return stats ? `${file} ${stats.mtimeMs} ${stats.size}` : "";
-  }
-
   /** Reads the file again if it was changed since, such as by the app while this process serves MCP. */
   reload(): void {
-    if (this.#changed() !== this.#loaded.changed) {
+    if (fileVersion(this.#file()) !== this.#loaded.version) {
       this.load();
     }
   }
 
   /** Puts the saved ones into the environment, and takes out those that were there but aren't saved any more. */
   load(): void {
-    const changed = this.#changed();
+    const version = fileVersion(this.#file());
     const before = this.#loaded.names;
 
-    this.#loaded = { names: before, changed };
+    this.#loaded = { names: before, version };
     const names = this.#loadAll();
     if (!names) {
       return;
     }
 
-    this.#loaded = { names, changed };
+    this.#loaded = { names, version };
     for (const variable of before) {
       if (!names.has(variable) && fromApp.delete(variable)) {
         delete process.env[variable];
