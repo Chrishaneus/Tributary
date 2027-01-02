@@ -1,5 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { ToolCallRecord, AgentConfig } from "#lib/common/types";
+import type { Workspace } from "#lib/server/repositories/types.ts";
 import type { NetworkPolicy } from "#lib/server/security";
 
 export interface ToolContext {
@@ -33,6 +34,28 @@ export interface AgentTool {
         error: string;
       };
   run: (input: Record<string, unknown>, context: ToolContext) => Promise<string>;
+}
+
+/** What the repository tools work with: a worktree, and how to cut long results. */
+export interface Workbench {
+  workspace: Workspace;
+  clip: (text: string) => string;
+}
+
+/** A tool for a worktree. All its input is text. */
+export interface RepositoryTool {
+  name: string;
+  description: string;
+  properties: Record<
+    string,
+    {
+      type: string;
+      description: string;
+    }
+  >;
+  /** The properties that may be left out. */
+  optional?: string[];
+  run: (input: Record<string, string>, context: ToolContext) => Promise<string>;
 }
 
 export interface AgentCallbacks {
