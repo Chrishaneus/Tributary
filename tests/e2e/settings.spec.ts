@@ -238,6 +238,25 @@ test("connected accounts list each network, and ask for what a network's app nee
   await expect(section.locator("code", { hasText: "/api/accounts/callback" })).toBeVisible();
 });
 
+test("says so when an account can't be disconnected", async ({ page }) => {
+  await page.route("**/api/accounts", async (route) => {
+    const { providers } = await (await route.fetch()).json();
+    const ada = { key: "x:1", provider: "x", name: "Ada", refreshable: true };
+
+    await route.fulfill({ json: { providers, accounts: [ada] } });
+  });
+  await page.route("**/api/accounts/*", (route) =>
+    route.fulfill({
+      status: 500,
+      json: { message: "The disk is read-only." },
+    }),
+  );
+  await page.goto("/settings");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Disconnect Ada" }).click();
+  await expect(page.getByText("Couldn't disconnect Ada: The disk is read-only.")).toBeVisible();
+});
+
 test("the accounts' sign-in return works without the app's own sign-in, and refuses a made-up sign-in", async ({
   request,
 }) => {

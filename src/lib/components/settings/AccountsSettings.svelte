@@ -6,7 +6,7 @@
     loadAccounts,
     settingsSearch,
   } from "#lib/client/state";
-  import type { AccountProvider } from "#lib/common/types";
+  import type { AccountProvider, AccountSummary } from "#lib/common/types";
   import SecretValue from "#lib/components/controls/SecretValue.svelte";
   import SettingsSection from "#lib/components/settings/SettingsSection.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -111,16 +111,22 @@
     }
   }
 
-  async function disconnect(
-    key: string,
-    name: string,
-  ) {
+  async function disconnect({
+    key,
+    name,
+    provider,
+  }: AccountSummary) {
     if (!confirm(`Disconnect ${name}? Nodes that use it will fail until you connect it again.`)) {
       return;
     }
 
-    await api.disconnectAccount(key);
-    await loadAccounts();
+    delete messages[provider];
+    try {
+      await api.disconnectAccount(key);
+      await loadAccounts();
+    } catch (error) {
+      messages[provider] = { ok: false, text: `Couldn't disconnect ${name}: ${(error as Error).message}` };
+    }
   }
 </script>
 
@@ -206,7 +212,7 @@
                 <Button
                   variant="outline"
                   size="sm"
-                  onclick={() => disconnect(account.key, account.name)}
+                  onclick={() => disconnect(account)}
                   aria-label={`Disconnect ${account.name}`}
                 >
                   Disconnect
