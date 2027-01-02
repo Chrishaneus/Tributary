@@ -11,7 +11,9 @@ vi.mock("$app/env/private", () => ({
   DEFAULT_CLAUDE_MODEL: "claude-opus-5-5",
 }));
 
-const runAgent = vi.hoisted(() => vi.fn(async (_call: { config: AgentConfig }) => ({ text: "Looked.", meta: {} })));
+const runAgent = vi.hoisted(() =>
+  vi.fn(async (_call: { config: AgentConfig; task: string }) => ({ text: "Looked.", meta: {} })),
+);
 
 vi.mock("#lib/server/agent", () => ({ runAgent }));
 
@@ -82,6 +84,26 @@ describe("Penetration test", () => {
     expect(error).toContain(message);
     expect(asked).toEqual([]);
     expect(runAgent).not.toHaveBeenCalled();
+  });
+
+  it("goes on with the other areas, the recheck and the report when a tester fails", async () => {
+    runAgent.mockImplementation(async ({ task }) => {
+      if (task.startsWith("Test access control")) {
+        throw new Error("the model declined");
+      }
+
+      return { text: "Looked.", meta: {} };
+    });
+
+    const { error, outputs } = await run(scope());
+    const recheck = runAgent.mock.calls.map(([{ task }]) => task).at(-1);
+
+    runAgent.mockImplementation(async () => ({ text: "Looked.", meta: {} }));
+
+    expect(error).toBeUndefined();
+    expect(runAgent).toHaveBeenCalledTimes(6);
+    expect(recheck).toContain('"Access control" failed: the model declined');
+    expect(outputs["out-report"]).toBeTruthy();
   });
 
   it("sends nothing without authorization, and no tests without an approved plan", async () => {

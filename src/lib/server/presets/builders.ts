@@ -1,4 +1,5 @@
 import { NODE_DEFAULTS } from "#lib/common/constants";
+import { withFailureChoice } from "#lib/common/nodes";
 import type { NodeConfigMap, NodeKind, WorkflowNodeData, WorkflowEdge, WorkflowNode } from "#lib/common/types";
 
 /** Builds a preset node with the kind's default settings plus `config`. */
@@ -69,3 +70,9 @@ export function edge(
 }
 
 export const COLUMN_WIDTH = 280; // horizontal spacing between columns
+
+/** The same node, set to go on with the error as its output when it fails. */
+export const goingOn = (node: WorkflowNode): WorkflowNode => ({
+  ...node,
+  data: withFailureChoice(node.data, "go-on"),
+});
