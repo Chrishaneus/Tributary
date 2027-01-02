@@ -563,7 +563,7 @@ doesn't change anything at the service: what it still sends is refused.
 tools. Tributary works with it both ways.
 
 **Using MCP servers.** Add them under **Settings** (the gear at the top right, `/settings`, or File →
-Settings in the desktop app). **Paste JSON** takes a server's settings as its README shows them, or a
+Settings in the desktop app), which lists its groups on the left and can be searched at the top. **Paste JSON** takes a server's settings as its README shows them, or a
 whole `mcpServers` file from another app; **Test** connects and lists the tools, before or after saving.
 The settings page keeps the servers in `data/mcp.json` (or the file `MCP_CONFIG` names), in the format
 Claude Desktop and Claude Code use, so you can also edit that file:
