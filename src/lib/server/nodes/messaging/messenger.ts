@@ -4,7 +4,7 @@
 import type { MetaPage } from "#lib/server/nodes/social";
 import type { MessengerConversation } from "#lib/server/nodes/messaging/types.ts";
 import type { TextResult } from "#lib/server/engine/types.ts";
-import { AccountCallError, accountCall } from "#lib/server/accounts";
+import { AccountCallError, accountCall, type AccountRequest } from "#lib/server/accounts";
 import { GRAPH, metaPage } from "#lib/server/nodes/social";
 import type { NetworkPolicy } from "#lib/server/security";
 import { attachmentMeta, checkAttachmentSize, uploadForm } from "#lib/server/nodes/files/attachment.ts";
@@ -123,7 +123,7 @@ async function sendMessage({
     ...(config.tag === "none" ? {} : { tag: config.tag }),
   };
   const send = (
-    init: Parameters<typeof accountCall>[0]["init"],
+    init: AccountRequest,
     what: string,
   ) =>
     accountCall({

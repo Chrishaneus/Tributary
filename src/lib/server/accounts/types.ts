@@ -71,3 +71,13 @@ export interface StoredAccount extends Identity {
   tokens: TokenSet;
   connectedAt: string;
 }
+
+/** What a node sends to a network as a connected account. */
+export interface AccountRequest {
+  method?: string;
+  headers?: Record<string, string>;
+  json?: unknown;
+  form?: Record<string, string>;
+  /** A form with a file, or a file by itself. */
+  upload?: FormData | Uint8Array<ArrayBuffer>;
+}

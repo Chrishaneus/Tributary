@@ -3,7 +3,7 @@
 import type { MessengerNotification } from "#lib/server/messages/webhooks/types.ts";
 import type { WebhookService } from "#lib/server/messages/types.ts";
 import { MESSENGER_TEXT_LIMIT, NODE_DEFAULTS } from "#lib/common/constants";
-import { accountCall, appCredentials, PROVIDERS } from "#lib/server/accounts";
+import { accountCall, type AccountRequest, appCredentials, PROVIDERS } from "#lib/server/accounts";
 import { jsonFields } from "#lib/server/http/http-reply.ts";
 import { metaVerifyToken } from "#lib/server/messages/webhook-signature.ts";
 import { runMessenger } from "#lib/server/nodes/messaging";
@@ -56,7 +56,7 @@ export const messengerWebhook: WebhookService = {
     const { clientId } = appCredentials(PROVIDERS.meta);
     const page = await metaPage(trigger.account, trigger.page);
     const call = (
-      init: Parameters<typeof accountCall>[0]["init"],
+      init: AccountRequest,
       what: string,
     ) =>
       accountCall({

@@ -1,4 +1,4 @@
-import type { accountCall, StoredAccount } from "#lib/server/accounts";
+import type { AccountRequest, StoredAccount } from "#lib/server/accounts";
 import type { TeamsConfig, WhatsAppConfig } from "#lib/common/types";
 import type { Attachment } from "#lib/server/nodes/files/types.ts";
 
@@ -16,11 +16,7 @@ export interface MessengerConversation {
 }
 
 /** Calls Microsoft Graph with the account's token, and returns the reply's data. */
-export type TeamsCall = (
-  url: string,
-  init: Parameters<typeof accountCall>[0]["init"],
-  what: string,
-) => Promise<Record<string, unknown>>;
+export type TeamsCall = (url: string, init: AccountRequest, what: string) => Promise<Record<string, unknown>>;
 
 export interface GraphMessage {
   id: string;

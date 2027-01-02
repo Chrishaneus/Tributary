@@ -1,7 +1,7 @@
 import type { NetworkPolicy } from "#lib/server/security";
-import type { RedditConfig } from "#lib/common/types";
+import type { InstagramConfig, RedditConfig } from "#lib/common/types";
 import type { Attachment } from "#lib/server/nodes/files/types.ts";
-import type { StoredAccount, accountCall } from "#lib/server/accounts";
+import type { AccountRequest, StoredAccount } from "#lib/server/accounts";
 
 export interface MetaPage {
   id: string;
@@ -65,4 +65,21 @@ export interface XUploadedMedia {
 }
 
 /** Calls X's media upload, and returns the file as it stands. */
-export type XMediaCall = (path: string, init: Parameters<typeof accountCall>[0]["init"]) => Promise<XUploadedMedia>;
+export type XMediaCall = (path: string, init: AccountRequest) => Promise<XUploadedMedia>;
+
+/** An Instagram account with its Page's token, and a call to the network with it. */
+export interface InstagramAccount {
+  id: string;
+  username: string;
+  accessToken: string;
+  call: (url: string, init: AccountRequest, what: string) => Promise<{ data: Record<string, unknown> }>;
+}
+
+/** A photo or a reel to publish. */
+export interface NewPost {
+  action: InstagramConfig["action"];
+  mediaUrl: string;
+  caption: string;
+  /** A reel's video from the files folder; without one, Instagram fetches mediaUrl. */
+  file?: Attachment;
+}

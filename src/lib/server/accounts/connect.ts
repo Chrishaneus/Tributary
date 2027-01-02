@@ -7,7 +7,13 @@ import { createHash, randomBytes } from "node:crypto";
 import { SECRET_PREFIX } from "#lib/common/constants";
 import type { AccountProvider, ProviderStatus } from "#lib/common/types";
 import { PROVIDERS } from "#lib/server/accounts/providers.ts";
-import type { ProviderFetch, ProviderSpec, TokenSet, StoredAccount } from "#lib/server/accounts/types.ts";
+import type {
+  AccountRequest,
+  ProviderFetch,
+  ProviderSpec,
+  TokenSet,
+  StoredAccount,
+} from "#lib/server/accounts/types.ts";
 import { accountKey, getAccount, updateAccount } from "#lib/server/accounts/store.ts";
 import { guardedFetch, type NetworkPolicy, ensureEnvLoaded, type RequestBody } from "#lib/server/security";
 
@@ -349,14 +355,8 @@ export async function accountCall({
 }: {
   token: string;
   url: string;
-  init: {
-    method?: string;
-    headers?: Record<string, string>;
-    json?: unknown;
-    form?: Record<string, string>;
-    /** A form with a file, or a file by itself. */
-    upload?: FormData | Uint8Array<ArrayBuffer>;
-  };
+  init: AccountRequest;
+
   policy: NetworkPolicy;
   signal: AbortSignal;
   what: string;
