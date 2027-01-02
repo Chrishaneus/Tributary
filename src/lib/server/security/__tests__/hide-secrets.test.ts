@@ -28,6 +28,28 @@ describe("secretHider", () => {
     expect(hideKeys("sk-test-123456 and mcp-token-1")).toBe("[secret ANTHROPIC_API_KEY] and [secret MCP_TOKEN]");
   });
 
+  it("hides values in JSON, in forms and in base64, wherever they are in it", () => {
+    const password = 'pass "word" + 1/2\nend';
+    const hideForms = secretHider({ SECRET_PASSWORD: password });
+    const isHidden = (text: string) => {
+      expect(hideForms(text)).toContain("[secret PASSWORD]");
+    };
+
+    isHidden(JSON.stringify({ password }));
+    isHidden(new URLSearchParams({ password }).toString());
+
+    for (const user of ["a", "ab", "abc", "abcd"]) {
+      for (const encoding of ["base64", "base64url"] as const) {
+        const encoded = Buffer.from(`${user}:${password}`).toString(encoding);
+        const hidden = hideForms(`Authorization: Basic ${encoded}`);
+
+        expect(hidden).toContain("[secret PASSWORD]");
+        // What's left are the user's name and the characters the password shares with it.
+        expect(hidden.length).toBeLessThan("Authorization: Basic [secret PASSWORD]".length + 12);
+      }
+    }
+  });
+
   it("hides a URL whole, and its password alone or URL-encoded", () => {
     expect(hide("can't reach postgres://app:p%40ss-word9@db:5432/main")).toBe("can't reach [secret DB]");
     expect(hide('password "p@ss-word9" is wrong')).toBe('password "[secret DB]" is wrong');

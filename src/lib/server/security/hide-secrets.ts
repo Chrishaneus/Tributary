@@ -11,32 +11,50 @@ const MIN_LENGTH = 6;
 const CONNECTION_STRING_KEYS = /(?:^|;)\s*(?:AccountKey|SharedAccessKey|SharedAccessSignature)=([^;]+)/gi;
 
 /**
- * The text forms a secret's value can come back in: as it is, URL-encoded, and its secret parts on
- * their own, since a server's error may quote just one: a URL's password (SMTP, Postgres), a
+ * What base64 always has for a text, wherever it is in what was encoded, such as a password in "user:password". Three
+ * bytes become four characters, so there are three ways it can fall; the characters it shares with its neighbors are
+ * left out.
+ */
+function base64Forms(text: string): string[] {
+  const bytes = Buffer.from(text);
+  return [0, 1, 2].flatMap((before) => {
+    const encoded = Buffer.concat([Buffer.alloc(before), bytes]).toString("base64");
+    const own = encoded.slice(Math.ceil((before * 8) / 6), Math.floor(((before + bytes.length) * 8) / 6));
+
+    return [own, own.replaceAll("+", "-").replaceAll("/", "_")];
+  });
+}
+
+/** A text as it is, and as it's written in an address, a form, JSON and base64. */
+const encodingsOf = (text: string): string[] => [
+  text,
+  encodeURIComponent(text),
+  new URLSearchParams({ "": text }).toString().slice(1),
+  JSON.stringify(text).slice(1, -1),
+  ...base64Forms(text),
+];
+
+/**
+ * A secret's value and its secret parts, since a server's error may quote just one: a URL's password (SMTP, Postgres), a
  * connection string's key or SAS token (Azure), or a service account key's private key (Google Cloud).
  */
-function formsOf(value: string): string[] {
-  const forms = new Set([value, encodeURIComponent(value)]);
-  const add = (part: string) => {
-    forms.add(part);
-    forms.add(encodeURIComponent(part));
-  };
+function secretParts(value: string): string[] {
+  const parts = [value];
   try {
     const url = new URL(value);
     if (url.password) {
-      forms.add(url.password);
-      forms.add(decodeURIComponent(url.password));
+      parts.push(url.password, decodeURIComponent(url.password));
     }
   } catch {
     // Not a URL.
   }
 
   for (const [, key] of value.matchAll(CONNECTION_STRING_KEYS)) {
-    add(key.trim());
+    parts.push(key.trim());
     // A SAS token's signature, which is what a server would quote.
     const itemSignal = new URLSearchParams(key.trim().replace(/^\?/, "")).get("sig");
     if (itemSignal) {
-      add(itemSignal);
+      parts.push(itemSignal);
     }
   }
 
@@ -44,11 +62,11 @@ function formsOf(value: string): string[] {
     try {
       const key = JSON.parse(value) as { private_key?: unknown };
       if (typeof key.private_key === "string") {
-        add(key.private_key);
+        parts.push(key.private_key);
         // The base64 body of the PEM, in case only that is quoted.
         const body = key.private_key.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
         if (body) {
-          add(body);
+          parts.push(body);
         }
       }
     } catch {
@@ -56,8 +74,17 @@ function formsOf(value: string): string[] {
     }
   }
 
-  return [...forms].filter((form) => form.length >= MIN_LENGTH);
+  return parts;
 }
+
+/** The text forms a secret's value can come back in. Parts that are too short to hide stay so in every form. */
+const formsOf = (value: string): string[] => [
+  ...new Set(
+    secretParts(value)
+      .filter((part) => part.length >= MIN_LENGTH)
+      .flatMap(encodingsOf),
+  ),
+];
 
 /**
  * Returns a function that replaces every SECRET_ value, and the app's own keys, in a text with "[secret NAME]". The values are
