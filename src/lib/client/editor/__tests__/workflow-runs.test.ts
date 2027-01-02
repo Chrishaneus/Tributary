@@ -61,3 +61,34 @@ it("says so when a past run can't be opened", async () => {
 
   expect(messages).toEqual(["Couldn't open the run: It was deleted."]);
 });
+
+it("doesn't show or rerun a past run of a workflow that's no longer open", async () => {
+  const { runs, start, workflow } = setup();
+  const show = vi.spyOn(runs.session, "show");
+  let answer: (run: RunRecord) => void = () => {};
+
+  vi.spyOn(api, "getRun").mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+
+  for (const ask of [() => runs.show("run-1"), () => runs.rerun("run-1")]) {
+    const asked = ask();
+
+    workflow.open(starterWorkflow());
+    answer({ input: "Of the other" } as RunRecord);
+    await asked;
+  }
+
+  expect(show).not.toHaveBeenCalled();
+  expect(start).not.toHaveBeenCalled();
+  expect(runs.input).toBe("");
+});
+
+it("keeps the run that's going on the canvas when a past one is opened", async () => {
+  const { runs, messages } = setup();
+  const getRun = vi.spyOn(api, "getRun");
+
+  runs.session.running = true;
+  await runs.show("run-1");
+
+  expect(getRun).not.toHaveBeenCalled();
+  expect(messages).toEqual(["A run is going. Stop it or wait for it to finish first."]);
+});

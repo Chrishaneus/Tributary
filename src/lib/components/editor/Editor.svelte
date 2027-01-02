@@ -61,7 +61,7 @@
     saved: untrack(() => saved),
     draftStore: new DraftStore(browserStorage()),
     flash,
-    onopen: () => runs.reset(),
+    onopen: () => runs.workflowOpened(),
     fitView: () => flow.fitView({ padding: FIT_PADDING }),
   });
   const { drafts } = documents;

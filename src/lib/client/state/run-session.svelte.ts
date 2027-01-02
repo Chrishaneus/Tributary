@@ -1,8 +1,12 @@
 import { runWorkflow } from "#lib/client/api/endpoints.ts";
 import { dateTimeOf, timeOf } from "#lib/client/format.ts";
 import { resetRunState, runState } from "#lib/client/state/run-state.svelte.ts";
-import type { RunLogEntry } from "#lib/client/state/types.ts";
-import type { NodeRunState, RunEventOf } from "#lib/client/state/types.ts";
+import type {
+  LiveRun,
+  NodeRunState,
+  RunEventOf,
+  RunLogEntry,
+} from "#lib/client/state/types.ts";
 import { ERROR_BRANCH } from "#lib/common/constants";
 import { truncationNote } from "#lib/common/runs/truncation.ts";
 import type {
@@ -32,10 +36,12 @@ export function toolCallEntry(
 }
 
 /**
- * Runs workflows from the editor and keeps what the run panel shows: the log, the final outputs, and
+ * Runs workflows from the editor, one at a time for each workflow. A run goes on when another workflow opens, and is
+ * back on the canvas when its own workflow opens again. Keeps what the run panel shows: the log, the final outputs, and
  * (through the shared runState store) each node's status and output.
  */
 export class RunSession {
+  /** Whether a run of the open workflow is going. */
   running = $state(false);
   log = $state<RunLogEntry[]>([]);
   outputs = $state<Record<string, string>>({});
@@ -44,15 +50,28 @@ export class RunSession {
   /** Bumped when a node starts waiting for approval, so the approvals list reloads at once. */
   waitingVersion = $state(0);
 
-  #abort: AbortController | null = null;
+  /** The runs that are going, by workflow. */
+  #live: Record<string, LiveRun> = {};
+  /** The one on the canvas. Events of the others are only kept. */
+  #shown: LiveRun | null = null;
+  /** When the event being handled arrived, which is earlier than now for a run that's shown again. */
+  #eventTime: string | null = null;
 
   /** @param labelOf Turns a node id into the label shown in the log. */
   constructor(private labelOf: (nodeId: string) => string) {}
 
-  reset() {
+  /** Clears the canvas for a workflow that opens, and shows its run if one is going. */
+  open(workflowId: string) {
+    this.#shown = null;
+    this.running = false;
     resetRunState();
     this.log = [];
     this.outputs = {};
+
+    const run = this.#live[workflowId];
+    if (run) {
+      this.#follow(run);
+    }
   }
 
   async start(
@@ -60,31 +79,70 @@ export class RunSession {
     input: string,
   ) {
     const controller = new AbortController();
+    const run: LiveRun = {
+      startedAt: now(),
+      nodeIds: workflow.nodes.map((node) => node.id),
+      events: [],
+      controller,
+    };
 
-    this.#abort = controller;
-    this.running = true;
-    resetRunState(workflow.nodes.map((node) => node.id));
-    this.outputs = {};
-    this.log = [{ time: now(), text: "Run started", kind: "info" }];
+    this.#live[workflow.id] = run;
+    this.#follow(run);
 
     try {
       await runWorkflow({
         workflow,
         input,
-        onEvent: (event) => this.#handle(event),
+        onEvent: (event) => this.#receive(run, event),
         signal: controller.signal,
       });
     } catch (error) {
-      this.#write(controller.signal.aborted ? "Run cancelled" : (error as Error).message, "error");
+      if (this.#shown === run) {
+        this.#write(controller.signal.aborted ? "Run cancelled" : (error as Error).message, "error");
+      }
     } finally {
-      this.running = false;
-      this.#abort = null;
+      delete this.#live[workflow.id];
+      if (this.#shown === run) {
+        this.#shown = null;
+        this.running = false;
+      }
+
       this.version++;
     }
   }
 
+  /** Stops the run on the canvas. */
   stop() {
-    this.#abort?.abort();
+    this.#shown?.controller.abort();
+  }
+
+  /** Puts a run that's going on the canvas, with what happened in it so far. */
+  #follow(run: LiveRun) {
+    this.#shown = run;
+    this.running = true;
+    resetRunState(run.nodeIds);
+    this.outputs = {};
+    this.log = [{ time: run.startedAt, text: "Run started", kind: "info" }];
+
+    for (const { time, event } of run.events) {
+      this.#eventTime = time;
+      this.#handle(event);
+    }
+
+    this.#eventTime = null;
+  }
+
+  #receive(
+    run: LiveRun,
+    event: RunEvent,
+  ) {
+    run.events.push({
+      time: now(),
+      event,
+    });
+    if (this.#shown === run) {
+      this.#handle(event);
+    }
   }
 
   /** Shows a past run's node statuses and outputs. `currentNodeIds` are the nodes now on the canvas. */
@@ -135,7 +193,7 @@ export class RunSession {
     text: string,
     kind: RunLogEntry["kind"] = "info",
   ) {
-    this.log = [...this.log, { time: now(), text, kind }];
+    this.log = [...this.log, { time: this.#eventTime ?? now(), text, kind }];
   }
 
   /** Changes a node's state, keeping what it isn't told to change. */
@@ -193,7 +251,7 @@ export class RunSession {
         break;
       case "node-tool-call":
         this.#update(nodeId, ({ toolCalls = [] }) => ({ toolCalls: [...toolCalls, event.call] }));
-        this.log = [...this.log, toolCallEntry(label, event.call, now())];
+        this.log = [...this.log, toolCallEntry(label, event.call, this.#eventTime ?? now())];
         break;
       case "node-skip":
         runState[nodeId] = { status: "skipped", output: "" };

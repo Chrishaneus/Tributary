@@ -1,6 +1,7 @@
 import { api } from "#lib/client/api/endpoints.ts";
 import type { WorkflowRunsOptions } from "#lib/client/editor/types.ts";
 import { RunSession } from "#lib/client/state";
+import type { RunRecord } from "#lib/common/types";
 import { hasErrors } from "#lib/common/validation/validate-workflow.ts";
 
 /** Running the open workflow, and showing its past runs on the canvas. */
@@ -11,6 +12,8 @@ export class WorkflowRuns {
   #workflow: WorkflowRunsOptions["workflow"];
   #issues: WorkflowRunsOptions["issues"];
   #flash: WorkflowRunsOptions["flash"];
+  /** The past run asked for last, so a slower answer about another one isn't shown. */
+  #asked: symbol | null = null;
 
   constructor({
     workflow,
@@ -38,21 +41,28 @@ export class WorkflowRuns {
     void this.session.start(this.#workflow.current(), this.input);
   }
 
-  /** Forgets the run on the canvas, for when another workflow opens. */
-  reset() {
-    this.session.reset();
+  /** For when another workflow opens: shows its run if one is going, and otherwise none. */
+  workflowOpened() {
+    this.session.open(this.#workflow.meta.id);
     this.input = "";
   }
 
   /** Shows a past run on the canvas. */
   async show(runId: string) {
+    if (this.#isBusy()) {
+      return;
+    }
+
     try {
-      this.session.show(
-        await api.getRun(this.#workflow.meta.id, runId),
-        this.#workflow.nodes.map((node) => node.id),
-      );
+      const run = await this.#pastRun(runId);
+      if (run && !this.#isBusy()) {
+        this.session.show(
+          run,
+          this.#workflow.nodes.map((node) => node.id),
+        );
+      }
     } catch (error) {
-      this.#flash(`Couldn't open the run: ${(error as Error).message}`);
+      this.#flash(`Couldn't open the run: ${(error as Error).message}`, "error");
     }
   }
 
@@ -63,7 +73,34 @@ export class WorkflowRuns {
 
   /** Runs the workflow as it is now, with a past run's input. */
   async rerun(runId: string) {
-    this.input = await this.inputOf(runId);
-    this.start();
+    if (this.#isBusy()) {
+      return;
+    }
+
+    const run = await this.#pastRun(runId);
+    if (run) {
+      this.input = run.input;
+      this.start();
+    }
+  }
+
+  /** Whether a run is on the canvas, which a past one can't take the place of. Says so. */
+  #isBusy(): boolean {
+    if (this.session.running) {
+      this.#flash("A run is going. Stop it or wait for it to finish first.");
+    }
+
+    return this.session.running;
+  }
+
+  /** A past run, or nothing when another one was asked for or another workflow opened while it was loading. */
+  async #pastRun(runId: string): Promise<RunRecord | undefined> {
+    const { id } = this.#workflow.meta;
+    const asked = Symbol(runId);
+
+    this.#asked = asked;
+    const run = await api.getRun(id, runId);
+
+    return this.#asked === asked && this.#workflow.meta.id === id ? run : undefined;
   }
 }

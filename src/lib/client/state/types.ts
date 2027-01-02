@@ -30,3 +30,15 @@ export interface RunLogEntry {
   /** More to show when the entry is opened, such as a tool call's arguments and result. */
   details?: string;
 }
+
+/** A run that's going, with what happened in it so far. */
+export interface LiveRun {
+  startedAt: string;
+  /** The nodes the workflow had when the run started. */
+  nodeIds: string[];
+  events: {
+    time: string;
+    event: RunEvent;
+  }[];
+  controller: AbortController;
+}
