@@ -1,4 +1,4 @@
-import type { CiRun, GitRequest, LinkedRequest } from "#lib/server/nodes/git/types.ts";
+import type { Call, CiRun, GitRequest, LinkedRequest, Send } from "#lib/server/nodes/git/types.ts";
 
 /** The actions that change something, and so need a token. */
 export const WRITES = new Set<GitRequest["action"]>([
@@ -98,7 +98,11 @@ export async function withLogs(
   return failed;
 }
 
-/** Parses a JSON reply. */
-export const json = (text: string) => JSON.parse(text) as Record<string, unknown> & Record<string, unknown>[];
+/** Sends one call and reads its JSON reply, whose fields `Reply` names. */
+export const sendForJson = async <Reply>(
+  send: Send,
+  call: Call,
+): Promise<Reply> => JSON.parse(await send(call)) as Reply;
+
 /** Formats output JSON. */
 export const out = (value: unknown) => JSON.stringify(value, null, 2);

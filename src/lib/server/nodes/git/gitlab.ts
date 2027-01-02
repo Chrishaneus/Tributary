@@ -1,11 +1,11 @@
 import {
   MAX_COMMENTS,
   issueNumber,
-  json,
   linkedOrNull,
   need,
   needSomeChange,
   out,
+  sendForJson,
   sinceDay,
   withLogs,
 } from "#lib/server/nodes/git/common.ts";
@@ -17,10 +17,18 @@ import type {
   LinkedRequest,
   ResolvedGitRequest,
   Send,
+  GitlabIssue,
+  GitlabJob,
+  GitlabMergeRequest,
+  GitlabMergeRequestChanges,
+  GitlabMergedRequest,
+  GitlabNote,
+  GitlabPipeline,
+  GitlabRelease,
 } from "#lib/server/nodes/git/types.ts";
 
 /** A merge request in the node's output, with the same fields as a GitHub pull request. */
-function mergeRequest(data: Record<string, unknown>) {
+function mergeRequest(data: GitlabMergeRequest) {
   return {
     number: data.iid,
     title: data.title,
@@ -47,12 +55,10 @@ async function waitUntilChecked(
   send: Send,
 ): Promise<void> {
   for (let tries = 0; tries < PREPARE_TRIES; tries++) {
-    const status = json(
-      await send({
-        method: "GET",
-        path,
-      }),
-    );
+    const status = await sendForJson<Pick<GitlabMergeRequest, "detailed_merge_status" | "merge_status">>(send, {
+      method: "GET",
+      path,
+    });
     if (!STILL_CHECKING.has(String(status.detailed_merge_status ?? status.merge_status))) {
       break;
     }
@@ -79,18 +85,16 @@ async function listIssues(
   project: string,
   send: Send,
 ): Promise<string> {
-  const issues = json(
-    await send({
-      method: "GET",
-      path: `${project}/issues?state=opened&per_page=30`,
-    }),
-  );
+  const issues = await sendForJson<GitlabIssue[]>(send, {
+    method: "GET",
+    path: `${project}/issues?state=opened&per_page=30`,
+  });
   return out(
-    (issues as unknown as Record<string, unknown>[]).map((issue) => ({
+    issues.map((issue) => ({
       number: issue.iid,
       title: issue.title,
       url: issue.web_url,
-      author: (issue.author as { username?: string } | null)?.username,
+      author: issue.author?.username,
       labels: issue.labels,
     })),
   );
@@ -101,12 +105,10 @@ async function linkedMergeRequests(
   issuePath: string,
   send: Send,
 ): Promise<LinkedRequest[]> {
-  const requests = json(
-    await send({
-      method: "GET",
-      path: `${issuePath}/related_merge_requests?per_page=100`,
-    }),
-  ) as unknown as Record<string, unknown>[];
+  const requests = await sendForJson<GitlabMergeRequest[]>(send, {
+    method: "GET",
+    path: `${issuePath}/related_merge_requests?per_page=100`,
+  });
   // A "locked" one is being merged.
   const states: Record<string, LinkedRequest["state"]> = { merged: "merged", closed: "closed" };
 
@@ -125,30 +127,25 @@ async function getIssue(
   send: Send,
 ): Promise<string> {
   const path = `${project}/issues/${issueNumber(request.number)}`;
-  const data = json(
-    await send({
-      method: "GET",
-      path,
-    }),
-  );
-  const notes = json(
-    await send({
-      method: "GET",
-      path: `${path}/notes?sort=asc&per_page=${MAX_COMMENTS}`,
-    }),
-  ) as unknown as Record<string, unknown>[];
-  const author = (from: Record<string, unknown>) => (from.author as { username?: string } | null)?.username;
+  const data = await sendForJson<GitlabIssue>(send, {
+    method: "GET",
+    path,
+  });
+  const notes = await sendForJson<GitlabNote[]>(send, {
+    method: "GET",
+    path: `${path}/notes?sort=asc&per_page=${MAX_COMMENTS}`,
+  });
 
   return out({
     number: data.iid,
     title: data.title,
     body: data.description,
-    author: author(data),
+    author: data.author?.username,
     url: data.web_url,
     state: data.state,
     labels: data.labels,
     // GitLab also notes what happened to the issue, such as a changed label.
-    comments: notes.filter((note) => !note.system).map((note) => ({ author: author(note), body: note.body })),
+    comments: notes.filter((note) => !note.system).map((note) => ({ author: note.author?.username, body: note.body })),
     pullRequests: await linkedOrNull(() => linkedMergeRequests(path, send)),
   });
 }
@@ -159,39 +156,28 @@ async function getMergeRequest(
   send: Send,
 ): Promise<string> {
   const path = `${project}/merge_requests/${issueNumber(request.number)}/changes`;
-  let data = json(
-    await send({
-      method: "GET",
-      path,
-    }),
-  );
+  let data = await sendForJson<GitlabMergeRequestChanges>(send, {
+    method: "GET",
+    path,
+  });
   // GitLab works out a new merge request's diff in the background, and until it has (prepared_at
   // is set) the changes come back empty. Wait for it a little.
   for (let tries = 0; data.prepared_at === null && tries < PREPARE_TRIES; tries++) {
     await new Promise((resolve) => setTimeout(resolve, PREPARE_WAIT_MS));
-    data = json(
-      await send({
-        method: "GET",
-        path,
-      }),
-    );
+    data = await sendForJson<GitlabMergeRequestChanges>(send, {
+      method: "GET",
+      path,
+    });
   }
 
   return out({
     number: data.iid,
     title: data.title,
     body: data.description,
-    author: (data.author as { username?: string } | null)?.username,
+    author: data.author?.username,
     url: data.web_url,
     state: data.state,
-    diff: (
-      (data.changes as {
-        new_path: string;
-        diff: string;
-      }[]) ?? []
-    )
-      .map((change) => `--- ${change.new_path}\n${change.diff}`)
-      .join("\n"),
+    diff: (data.changes ?? []).map((change) => `--- ${change.new_path}\n${change.diff}`).join("\n"),
   });
 }
 
@@ -201,13 +187,11 @@ async function createIssue(
   send: Send,
 ): Promise<string> {
   const body = { title: need(request.title, "a title"), description: request.body };
-  const data = json(
-    await send({
-      method: "POST",
-      path: `${project}/issues`,
-      body,
-    }),
-  );
+  const data = await sendForJson<GitlabIssue>(send, {
+    method: "POST",
+    path: `${project}/issues`,
+    body,
+  });
 
   return out({
     number: data.iid,
@@ -221,13 +205,11 @@ async function commentOnIssue(
   send: Send,
 ): Promise<string> {
   const body = { body: need(request.body, "the comment") };
-  const data = json(
-    await send({
-      method: "POST",
-      path: `${project}/issues/${issueNumber(request.number)}/notes`,
-      body,
-    }),
-  );
+  const data = await sendForJson<GitlabNote>(send, {
+    method: "POST",
+    path: `${project}/issues/${issueNumber(request.number)}/notes`,
+    body,
+  });
 
   return out({ id: data.id });
 }
@@ -239,13 +221,11 @@ async function commentOnMergeRequest(
 ): Promise<string> {
   // Merge requests have their own notes, apart from the issues'.
   const path = `${project}/merge_requests/${issueNumber(request.number)}/notes`;
-  const data = json(
-    await send({
-      method: "POST",
-      path,
-      body: { body: need(request.body, "the comment") },
-    }),
-  );
+  const data = await sendForJson<GitlabNote>(send, {
+    method: "POST",
+    path,
+    body: { body: need(request.body, "the comment") },
+  });
 
   return out({ id: data.id });
 }
@@ -274,19 +254,29 @@ async function merge(
     squash,
     ...(message ? { [squash ? "squash_commit_message" : "merge_commit_message"]: message } : {}),
   };
-  const data = json(
-    await send({
-      method: "PUT",
-      path: `${path}/merge`,
-      body,
-    }),
-  );
+  const data = await sendForJson<GitlabMergedRequest>(send, {
+    method: "PUT",
+    path: `${path}/merge`,
+    body,
+  });
 
   return out({
     ...mergeRequest(data),
     merged: data.state === "merged",
     sha: data.merge_commit_sha ?? data.squash_commit_sha ?? data.sha,
   });
+}
+
+async function defaultBranch(
+  project: string,
+  send: Send,
+): Promise<string> {
+  const data = await sendForJson<{ default_branch?: string }>(send, {
+    method: "GET",
+    path: project,
+  });
+
+  return data.default_branch ?? "";
 }
 
 async function createMergeRequest(
@@ -296,16 +286,7 @@ async function createMergeRequest(
 ): Promise<string> {
   const source = need(request.sourceBranch, "the branch with the changes");
   const title = need(request.title, "a title");
-  const target =
-    request.targetBranch.trim() ||
-    String(
-      json(
-        await send({
-          method: "GET",
-          path: project,
-        }),
-      ).default_branch ?? "",
-    );
+  const target = request.targetBranch.trim() || (await defaultBranch(project, send));
   const body = {
     source_branch: source,
     target_branch: target,
@@ -314,17 +295,13 @@ async function createMergeRequest(
     description: request.body,
   };
 
-  return out(
-    mergeRequest(
-      json(
-        await send({
-          method: "POST",
-          path: `${project}/merge_requests`,
-          body,
-        }),
-      ),
-    ),
-  );
+  const data = await sendForJson<GitlabMergeRequest>(send, {
+    method: "POST",
+    path: `${project}/merge_requests`,
+    body,
+  });
+
+  return out(mergeRequest(data));
 }
 
 async function updateMergeRequest(
@@ -343,17 +320,13 @@ async function updateMergeRequest(
     ...(request.state ? { state_event: request.state } : {}),
   };
 
-  return out(
-    mergeRequest(
-      json(
-        await send({
-          method: "PUT",
-          path: `${project}/merge_requests/${number}`,
-          body,
-        }),
-      ),
-    ),
-  );
+  const data = await sendForJson<GitlabMergeRequest>(send, {
+    method: "PUT",
+    path: `${project}/merge_requests/${number}`,
+    body,
+  });
+
+  return out(mergeRequest(data));
 }
 
 /** The merge requests merged after a day, among the 100 that changed most recently since. */
@@ -363,12 +336,10 @@ async function listMerged(
   send: Send,
 ): Promise<string> {
   const day = sinceDay(request.since);
-  const merged = json(
-    await send({
-      method: "GET",
-      path: `${project}/merge_requests?state=merged&updated_after=${day}T00:00:00Z&order_by=updated_at&per_page=100`,
-    }),
-  ) as unknown as Record<string, unknown>[];
+  const merged = await sendForJson<GitlabMergeRequest[]>(send, {
+    method: "GET",
+    path: `${project}/merge_requests?state=merged&updated_after=${day}T00:00:00Z&order_by=updated_at&per_page=100`,
+  });
 
   return out(
     // An older one that only got a comment since is in the list too.
@@ -378,7 +349,7 @@ async function listMerged(
         number: data.iid,
         title: data.title,
         url: data.web_url,
-        author: (data.author as { username?: string } | null)?.username,
+        author: data.author?.username,
         labels: data.labels,
         body: data.description ?? "",
       })),
@@ -387,7 +358,7 @@ async function listMerged(
 
 /** Where a pipeline's branch is. One for a merge request runs on a ref of its own, and may come from a fork. */
 async function branchOf(
-  pipeline: Record<string, unknown>,
+  pipeline: GitlabPipeline,
   project: string,
   send: Send,
 ): Promise<Pick<CiRun, "branch" | "fork">> {
@@ -397,12 +368,10 @@ async function branchOf(
     return { branch: ref, fork: "" };
   }
 
-  const data = json(
-    await send({
-      method: "GET",
-      path: `${project}/merge_requests/${mergeRequestNumber}`,
-    }),
-  );
+  const data = await sendForJson<GitlabMergeRequest>(send, {
+    method: "GET",
+    path: `${project}/merge_requests/${mergeRequestNumber}`,
+  });
   const isFork = data.source_project_id !== data.target_project_id;
 
   return { branch: String(data.source_branch), fork: isFork ? `project ${String(data.source_project_id)}` : "" };
@@ -414,22 +383,15 @@ async function getPipeline(
   project: string,
   send: Send,
 ): Promise<string> {
-  const read = async (path: string) =>
-    json(
-      await send({
-        method: "GET",
-        path: project + path,
-      }),
-    );
+  const read = <Reply>(path: string) =>
+    sendForJson<Reply>(send, {
+      method: "GET",
+      path: project + path,
+    });
   const number = issueNumber(request.number);
-  const id = request.isJob ? ((await read(`/jobs/${number}`)).pipeline as { id: number }).id : number;
-  const pipeline = await read(`/pipelines/${id}`);
-  const jobs = (await read(`/pipelines/${id}/jobs?scope[]=failed&per_page=100`)) as unknown as {
-    id: number;
-    name: string;
-    stage: string;
-    allow_failure: boolean;
-  }[];
+  const id = request.isJob ? (await read<{ pipeline: { id: number } }>(`/jobs/${number}`)).pipeline.id : number;
+  const pipeline = await read<GitlabPipeline>(`/pipelines/${id}`);
+  const jobs = await read<GitlabJob[]>(`/pipelines/${id}/jobs?scope[]=failed&per_page=100`);
   // A job that's allowed to fail doesn't fail the pipeline.
   const failed = jobs.filter((job) => !job.allow_failure);
   const url = String(pipeline.web_url);
@@ -460,17 +422,15 @@ async function createRelease(
   send: Send,
 ): Promise<string> {
   const tag = need(request.ref, "the release's tag");
-  const data = json(
-    await send({
-      method: "POST",
-      path: `${project}/releases`,
-      body: { tag_name: tag, name: request.title.trim() || tag, description: request.body },
-    }),
-  );
+  const data = await sendForJson<GitlabRelease>(send, {
+    method: "POST",
+    path: `${project}/releases`,
+    body: { tag_name: tag, name: request.title.trim() || tag, description: request.body },
+  });
 
   return out({
     tag,
-    url: (data._links as { self?: string } | undefined)?.self,
+    url: data._links?.self,
     draft: false,
   });
 }

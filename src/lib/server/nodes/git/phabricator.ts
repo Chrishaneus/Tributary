@@ -2,8 +2,24 @@
 // for pull requests and tasks in Maniphest for issues. A revision is made from a raw diff rather than a
 // branch, and "Read a file" isn't offered here.
 import { hideValue } from "#lib/server/http/http-reply.ts";
-import { MAX_COMMENTS, json, linkedOrNull, need, needSomeChange, out, sinceDay } from "#lib/server/nodes/git/common.ts";
-import type { GitProvider, GitRun, LinkedRequest, GitRequest, Send, Phabricator } from "#lib/server/nodes/git/types.ts";
+import {
+  MAX_COMMENTS,
+  linkedOrNull,
+  need,
+  needSomeChange,
+  out,
+  sendForJson,
+  sinceDay,
+} from "#lib/server/nodes/git/common.ts";
+import type {
+  ConduitReply,
+  GitProvider,
+  GitRun,
+  LinkedRequest,
+  GitRequest,
+  Send,
+  Phabricator,
+} from "#lib/server/nodes/git/types.ts";
 
 /** A task or revision as T12 / D34. A bare number counts as `defaultPrefix`. */
 export function objectName(
@@ -52,13 +68,11 @@ async function conduit({
     output: "json",
     __conduit__: "1",
   });
-  const reply = json(
-    await send({
-      method: "POST",
-      path: `/api/${method}`,
-      form,
-    }),
-  );
+  const reply = await sendForJson<ConduitReply>(send, {
+    method: "POST",
+    path: `/api/${method}`,
+    form,
+  });
   if (reply.error_code) {
     const hint = /token|auth|session/i.test(String(reply.error_code)) ? " Check the API token." : "";
     // A bad token comes back quoted in error_info.
@@ -67,7 +81,7 @@ async function conduit({
     throw new Error(`Phabricator answered ${String(reply.error_code)}: ${info}${hint}`);
   }
 
-  return reply.result as Record<string, unknown>;
+  return reply.result;
 }
 
 /** Conduit's *.search methods return { data: [...] }. */

@@ -121,3 +121,160 @@ export interface Phabricator {
   /** The web address of a task or revision, by its name. */
   url: (name: string) => string;
 }
+
+// The fields used of GitHub's replies. Fields it may leave out or send as null say so.
+
+export interface GithubUser {
+  login?: string;
+}
+
+export interface GithubIssue {
+  number: number;
+  title: string;
+  body: string | null;
+  html_url: string;
+  state: string;
+  draft?: boolean;
+  user: GithubUser | null;
+  labels?: { name: string }[];
+  /** Only there when the issue is a pull request. */
+  pull_request?: { merged_at?: string | null };
+}
+
+export interface GithubComment {
+  user: GithubUser | null;
+  body: string;
+  html_url: string;
+}
+
+export interface GithubPullRequest {
+  number: number;
+  title: string;
+  body: string | null;
+  html_url: string;
+  state: string;
+  draft: boolean;
+  user: GithubUser | null;
+  head: { ref?: string } | null;
+  base: { ref?: string } | null;
+}
+
+export interface GithubTimelineEvent {
+  event: string;
+  source?: { issue?: GithubIssue };
+}
+
+export interface GithubMerged {
+  merged: boolean;
+  sha: string;
+  message: string;
+}
+
+export interface GithubWorkflowRun {
+  id: number;
+  html_url: string;
+  status: string;
+  conclusion: string | null;
+  head_branch: string | null;
+  repository: {
+    full_name: string;
+    html_url: string;
+  };
+  /** Null when the fork was deleted. */
+  head_repository: { full_name: string } | null;
+}
+
+export interface GithubJob {
+  id: number;
+  name: string;
+  conclusion: string;
+  steps?: {
+    name: string;
+    conclusion: string;
+  }[];
+}
+
+// The fields used of GitLab's replies. Fields it may leave out or send as null say so.
+
+export interface GitlabUser {
+  username?: string;
+}
+
+export interface GitlabIssue {
+  iid: number;
+  title: string;
+  description: string | null;
+  web_url: string;
+  state: string;
+  author: GitlabUser | null;
+  labels: string[];
+}
+
+export interface GitlabNote {
+  id: number;
+  author: GitlabUser | null;
+  body: string;
+  /** Written by GitLab itself. */
+  system: boolean;
+}
+
+export interface GitlabMergeRequest {
+  iid: number;
+  title: string;
+  description: string | null;
+  web_url: string;
+  state: string;
+  author: GitlabUser | null;
+  labels: string[];
+  draft?: boolean;
+  /** What older servers call a draft. */
+  work_in_progress?: boolean;
+  source_branch: string;
+  target_branch: string;
+  source_project_id: number;
+  target_project_id: number;
+  merged_at: string | null;
+  detailed_merge_status?: string;
+  /** From before detailed_merge_status. */
+  merge_status?: string;
+}
+
+export interface GitlabMergeRequestChanges extends GitlabMergeRequest {
+  /** Null until GitLab has worked out the diff. */
+  prepared_at?: string | null;
+  changes?: {
+    new_path: string;
+    diff: string;
+  }[];
+}
+
+export interface GitlabMergedRequest extends GitlabMergeRequest {
+  merge_commit_sha?: string | null;
+  squash_commit_sha?: string | null;
+  sha?: string | null;
+}
+
+export interface GitlabPipeline {
+  id: number;
+  web_url: string;
+  status: string;
+  ref: string | null;
+}
+
+export interface GitlabJob {
+  id: number;
+  name: string;
+  stage: string;
+  allow_failure: boolean;
+}
+
+export interface GitlabRelease {
+  _links?: { self?: string };
+}
+
+/** What Phabricator answers to any call. A failed one has error_code set, also with status 200. */
+export interface ConduitReply {
+  result: Record<string, unknown>;
+  error_code?: string | null;
+  error_info?: string | null;
+}
