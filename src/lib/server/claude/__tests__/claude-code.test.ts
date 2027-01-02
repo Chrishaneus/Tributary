@@ -25,7 +25,8 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
   },
 }));
 
-const { allowOnly, claudeCodeEnv, runClaudeCode, NOT_SIGNED_IN } = await import("#lib/server/claude/claude-code.ts");
+const { allowOnly, claudeCodeEnv, runClaudeCode } = await import("#lib/server/claude/claude-code.ts");
+const { NOT_SIGNED_IN } = await import("#lib/server/claude/session-reader.ts");
 
 const usage = { input_tokens: 3, output_tokens: 4, cache_read_input_tokens: 5, cache_creation_input_tokens: 6 };
 const init = { type: "system", subtype: "init", model: "claude-opus-5-5" };

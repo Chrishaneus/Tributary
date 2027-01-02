@@ -2,9 +2,8 @@ import type { ClaudeCodeRun, ClaudeCodeResult } from "#lib/server/claude/types.t
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import type { CanUseTool, SDKResultMessage, SDKResultSuccess } from "@anthropic-ai/claude-agent-sdk";
-import { noUsage, usageMeta } from "#lib/server/claude/usage.ts";
-import { CREDENTIALS_HINT } from "#lib/server/claude/errors.ts";
+import type { CanUseTool } from "@anthropic-ai/claude-agent-sdk";
+import { isSignInError, NOT_SIGNED_IN, SessionReader } from "#lib/server/claude/session-reader.ts";
 import { assertAllowed, type NetworkPolicy } from "#lib/server/security";
 
 /*
@@ -62,17 +61,6 @@ export function claudeCodeEnv(
   };
 }
 
-/** What Claude Code says when its login is missing or expired. */
-const SIGN_IN_PROBLEM =
-  /not logged in|please run \/login|invalid api key|authentication_error|authentication_failed|oauth/i;
-
-/** Claude Code couldn't sign in: no Claude login on this machine, or it expired. */
-export function isSignInError(text: string): boolean {
-  return SIGN_IN_PROBLEM.test(text);
-}
-
-export const NOT_SIGNED_IN = `Claude Code isn't signed in on this machine. ${CREDENTIALS_HINT}`;
-
 const denyAll: CanUseTool = async () => ({ behavior: "deny", message: "This tool isn't available here." });
 
 /**
@@ -114,12 +102,7 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
     run.signal.addEventListener("abort", abort, { once: true });
   }
 
-  let model = run.model;
-  const texts: string[] = [];
-  let assistantError: string | undefined;
-  const usage = noUsage();
-  let turns = 0;
-  let isCallingTool = false;
+  const reader = new SessionReader(run);
 
   try {
     const session = query({
@@ -148,89 +131,9 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
     });
 
     for await (const message of session) {
-      if (message.type === "system" && message.subtype === "init") {
-        model = message.model;
-      } else if (message.type === "stream_event" && message.parent_tool_use_id === null) {
-        const event = message.event;
-        if (event.type === "message_start") {
-          const { input_tokens: input, cache_read_input_tokens, cache_creation_input_tokens } = event.message.usage;
-
-          turns++;
-          isCallingTool = false;
-          usage.input += input;
-          usage.cacheRead += cache_read_input_tokens ?? 0;
-          usage.cacheWrite += cache_creation_input_tokens ?? 0;
-        } else if (event.type === "content_block_start") {
-          isCallingTool ||= event.content_block.type === "tool_use";
-        } else if (event.type === "message_delta") {
-          usage.output += event.usage.output_tokens;
-          // Claude Code would ask for the rest, several times over the limit and without saying so. Only an answer
-          // in a schema and a tool call are left to it: it has those written again whole.
-          if (
-            event.delta.stop_reason === "max_tokens" &&
-            !run.schema &&
-            !isCallingTool
-          ) {
-            return {
-              text: texts.join(""),
-              meta: {
-                model,
-                signIn: "claude-login",
-                stopReason: "max_tokens",
-                truncated: true,
-                turns,
-                ...usageMeta(usage),
-              },
-            };
-          }
-        }
-
-        if (event.type !== "content_block_delta") {
-          continue;
-        }
-
-        // With a schema the answer arrives as structured output; the text around it isn't the answer.
-        if (event.delta.type === "text_delta" && !run.schema) {
-          run.onText(event.delta.text);
-        }
-
-        if (event.delta.type === "thinking_delta" && run.showThinking) {
-          run.onThinking?.(event.delta.thinking);
-        }
-      } else if (message.type === "assistant" && message.parent_tool_use_id === null) {
-        if (message.error) {
-          assistantError = message.error;
-        }
-
-        for (const block of message.message.content) {
-          if (block.type === "text") {
-            texts.push(block.text);
-          }
-
-          if (block.type === "tool_use") {
-            if (run.lastReplyOnly) {
-              texts.length = 0;
-            }
-
-            run.onToolUse?.(block.name, (block.input ?? {}) as Record<string, unknown>);
-          }
-        }
-      } else if (message.type === "result") {
-        if (message.subtype === "success" && !message.is_error) {
-          if (message.stop_reason === "refusal") {
-            throw new Error("Claude declined this request.");
-          }
-
-          let text = texts.join("");
-          if (run.schema) {
-            text = JSON.stringify(message.structured_output ?? null);
-            run.onText(text);
-          }
-
-          return { text, meta: resultMeta(message, model) };
-        }
-
-        throw new Error(describeFailure(message, run.maxTurns, assistantError));
+      const result = reader.read(message);
+      if (result) {
+        return result;
       }
     }
 
@@ -249,42 +152,4 @@ export async function runClaudeCode(run: ClaudeCodeRun): Promise<ClaudeCodeResul
   } finally {
     run.signal.removeEventListener("abort", abort);
   }
-}
-
-function describeFailure(
-  message: SDKResultMessage,
-  maxTurns: number,
-  assistantError: string | undefined,
-): string {
-  if (message.subtype === "error_max_turns") {
-    return `Claude reached the limit of ${maxTurns} turns before answering. Raise Max turns and run again.`;
-  }
-
-  if (message.subtype === "error_max_structured_output_retries") {
-    return "Claude's reply did not match the JSON schema.";
-  }
-
-  const detail =
-    message.subtype === "success" ? message.result : message.errors.join("\n") || assistantError || message.subtype;
-
-  return isSignInError(detail) || assistantError === "authentication_failed" ? NOT_SIGNED_IN : detail;
-}
-
-/** Usage for the run log, in the same fields as Claude API runs, plus Claude Code's cost estimate. */
-function resultMeta(
-  result: SDKResultSuccess,
-  model: string,
-): Record<string, unknown> {
-  return {
-    model,
-    signIn: "claude-login",
-    stopReason: result.stop_reason,
-    truncated: result.stop_reason === "max_tokens",
-    turns: result.num_turns,
-    inputTokens: result.usage.input_tokens,
-    outputTokens: result.usage.output_tokens,
-    cacheReadTokens: result.usage.cache_read_input_tokens,
-    cacheWriteTokens: result.usage.cache_creation_input_tokens,
-    estimatedCostUsd: result.total_cost_usd,
-  };
 }
