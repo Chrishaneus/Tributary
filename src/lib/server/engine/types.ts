@@ -91,5 +91,9 @@ export interface WaitingApproval {
 /** A scheduled workflow's job, and the runs of it under way (so they can be stopped). */
 export interface ScheduledJob {
   cron: Cron;
+  /** The workflow's name, for the log. */
+  name: string;
+  /** What the job was started for: its pattern and input. */
+  schedule: string;
   running: Set<AbortController>;
 }

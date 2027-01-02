@@ -124,6 +124,28 @@ describe("scheduled runs under way", () => {
     });
   });
 
+  it("goes on when the workflow is saved with the same schedule", async () => {
+    const saved = waiting("wf-resaved");
+
+    await saveWorkflow(saved);
+    syncSchedule(saved);
+
+    const run = runScheduleNow("wf-resaved");
+
+    await soon();
+    syncSchedule({
+      ...saved,
+      name: "Another name",
+      schedule: { ...saved.schedule },
+    });
+
+    const isOver = await Promise.race([run.then(() => true), soon().then(() => false)]);
+
+    expect(isOver).toBe(false);
+    stopSchedule("wf-resaved");
+    await run;
+  });
+
   it("stops when the workflow is deleted, and records nothing for it", async () => {
     await saveWorkflow(waiting("wf-gone"));
     syncSchedule(waiting("wf-gone"));

@@ -27,26 +27,35 @@ function endJob(workflowId: string): void {
 }
 
 /**
- * Starts, changes or stops a workflow's scheduled job to match its saved schedule. A run of the old
- * schedule that's under way is stopped.
+ * Starts, changes or stops a workflow's scheduled job to match its saved schedule. When that changed, a run of the
+ * old schedule that's under way is stopped. Otherwise it goes on: the next one uses the workflow as it's saved then.
  */
 export function syncSchedule(workflow: Workflow): void {
-  endJob(workflow.id);
   const schedule = workflow.schedule;
   if (!schedule?.enabled || !schedule.cron.trim()) {
+    return endJob(workflow.id);
+  }
+
+  const wanted = JSON.stringify([schedule.cron.trim(), schedule.input]);
+  const current = jobs.get(workflow.id);
+  if (current?.schedule === wanted) {
+    current.name = workflow.name;
     return;
   }
 
+  endJob(workflow.id);
+
   const running = new Set<AbortController>();
+  const name = () => jobs.get(workflow.id)?.name ?? workflow.name;
+
   try {
     const cron = new Cron(
       schedule.cron.trim(),
       {
         name: `workflow:${workflow.id}`,
         // A tick while the last run is still going is skipped, and said so.
-        protect: () =>
-          console.warn(`Skipped a scheduled run of "${workflow.name}": the previous one is still running.`),
-        catch: (error) => console.error(`Scheduled run of "${workflow.name}" failed:`, (error as Error).message),
+        protect: () => console.warn(`Skipped a scheduled run of "${name()}": the previous one is still running.`),
+        catch: (error) => console.error(`Scheduled run of "${name()}" failed:`, (error as Error).message),
       },
       async () => {
         const controller = new AbortController();
@@ -62,6 +71,8 @@ export function syncSchedule(workflow: Workflow): void {
     );
     jobs.set(workflow.id, {
       cron,
+      name: workflow.name,
+      schedule: wanted,
       running,
     });
   } catch (error) {
