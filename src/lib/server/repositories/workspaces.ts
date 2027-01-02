@@ -329,7 +329,7 @@ export async function prepareWorkspace({
   signal,
   onProgress,
 }: NewWorkspace): Promise<Workspace> {
-  const settings = await findRepository(repository);
+  const settings = await findRepositoryOrOrigin(repository, signal);
   const cwd = await repositoryFolder(settings, signal);
   const remote = await remoteOf(settings, cwd, signal);
   const id = `${settings.name.toLowerCase()}-${randomBytes(4).toString("hex")}`;
@@ -767,4 +767,24 @@ export async function listRepositories(signal: AbortSignal): Promise<ListedRepos
       return { repository: name, project: projectOf(address), address, folder, hasTests: testCommands.length > 0 };
     }),
   );
+}
+
+/** Finds a repository as findRepository does, or by the "owner/name" or address that its folder came from. */
+async function findRepositoryOrOrigin(
+  wanted: string,
+  signal: AbortSignal,
+): Promise<RepositorySettings> {
+  try {
+    return await findRepository(wanted);
+  } catch (error) {
+    const project = (/:\/\/|@/.test(wanted) ? projectOf(wanted) : wanted).trim().toLowerCase();
+    const matches = project
+      ? (await listRepositories(signal)).filter((entry) => entry.project.toLowerCase() === project)
+      : [];
+    if (matches.length !== 1) {
+      throw error;
+    }
+
+    return findRepository(matches[0].repository);
+  }
 }

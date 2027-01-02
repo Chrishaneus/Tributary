@@ -15,7 +15,7 @@ import {
   removeWorkspace,
   testWorkspace,
 } from "#lib/server/repositories/workspaces.ts";
-import { gitIn, newRepository, repositorySettings } from "#lib/testing/repositories.ts";
+import { gitIn, newGithubRepository, newRepository, repositorySettings } from "#lib/testing/repositories.ts";
 
 const signal = new AbortController().signal;
 const quiet = () => {};
@@ -131,6 +131,36 @@ describe("a clone of the app's own", () => {
       defaultBranch: "main",
     });
     expect(await readFile(path.join(second.folder, "answer.txt"), "utf8")).toBe("41\n");
+  });
+});
+
+describe("a repository named by where its folder came from", () => {
+  const prepareNamed = (repository: string) =>
+    prepareWorkspace({
+      repository,
+      branch: "",
+      base: "",
+      signal,
+      onProgress: quiet,
+    });
+
+  it("is found by owner/name or address, when only one folder has it", async () => {
+    const { folder } = newGithubRepository("acme/shop");
+    const settings = repositorySettings({
+      name: "store",
+      folder,
+    });
+
+    await writeRepositories({ repositories: [settings, repositorySettings({ folder: mine })] });
+
+    for (const wanted of ["Acme/Shop", "https://github.com/acme/shop.git"]) {
+      expect((await prepareNamed(wanted)).repository).toBe("store");
+    }
+
+    await expect(prepareNamed("acme/other")).rejects.toThrow("acme/other");
+
+    await writeRepositories({ repositories: [settings, { ...settings, name: "store-again" }] });
+    await expect(prepareNamed("acme/shop")).rejects.toThrow("acme/shop");
   });
 });
 
