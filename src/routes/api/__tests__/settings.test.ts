@@ -30,7 +30,7 @@ const call = async (
 ) => {
   const request = new Request(`http://${host}/api/settings`, {
     method: changes ? "PUT" : "GET",
-    headers: { host },
+    headers: { host, "content-type": "application/json" },
     ...(changes ? { body: JSON.stringify(changes) } : {}),
   });
   const response = await (handler as (event: unknown) => Promise<Response>)({ request });

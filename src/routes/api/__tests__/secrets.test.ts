@@ -46,7 +46,7 @@ const call = async (
 ) => {
   const request = new Request(`http://${host}/api/secrets/${variable}`, {
     method: value === undefined ? "DELETE" : "PUT",
-    headers: { host },
+    headers: { host, "content-type": "application/json" },
     ...(value === undefined ? {} : { body: JSON.stringify({ value }) }),
   });
   const response = await (handler as (event: unknown) => Promise<Response>)({

@@ -1,4 +1,5 @@
 import { errorJson } from "#lib/server/http/error-response.ts";
+import { readJson } from "#lib/server/http/request-body.ts";
 import {
   changeSecret,
   mayChangeSecrets,
@@ -17,7 +18,7 @@ export const PUT: RequestHandler = async ({
     return refused();
   }
 
-  const body = (await request.json().catch(() => null)) as { value?: unknown } | null;
+  const body = await readJson<{ value?: unknown } | null>(request);
   try {
     await changeSecret(params.variable, typeof body?.value === "string" ? body.value : "");
 

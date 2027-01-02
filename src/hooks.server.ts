@@ -63,6 +63,18 @@ const isPublic = (path: string) =>
   path === "/api/mcp-oauth/callback" ||
   path === "/api/accounts/callback";
 
+/**
+ * The path that SvelteKit picks the route by: it decodes the address first, so `/%61pi/settings` is `/api/settings`.
+ * An address that can't be decoded stays as it is, and SvelteKit refuses it.
+ */
+function routePath({ pathname }: URL): string {
+  try {
+    return decodeURI(pathname);
+  } catch {
+    return pathname;
+  }
+}
+
 /** Sent with every answer, next to the Content Security Policy that SvelteKit adds to pages. */
 const SECURITY_HEADERS = {
   "x-content-type-options": "nosniff",
@@ -75,7 +87,7 @@ export const handle: Handle = async ({
   event,
   resolve,
 }) => {
-  const path = event.url.pathname;
+  const path = routePath(event.url);
 
   // Without a password, anyone who gets a request in can use the app, so it only answers at its own address:
   // another website can point its hostname at this machine. A session cookie rules that out by itself.
@@ -100,7 +112,7 @@ export const handle: Handle = async ({
       return json({ message: "Sign in first." }, { status: 401 });
     }
 
-    redirect(303, `/login?next=${encodeURIComponent(path + event.url.search)}`);
+    redirect(303, `/login?next=${encodeURIComponent(event.url.pathname + event.url.search)}`);
   }
 
   // Rejects API calls that change data when they come from another site. Browsers attach an Origin

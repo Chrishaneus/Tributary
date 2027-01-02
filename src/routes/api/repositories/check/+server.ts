@@ -1,5 +1,6 @@
 import { repositoryProblems } from "#lib/common/repositories/checks.ts";
 import { errorJson } from "#lib/server/http/error-response.ts";
+import { readJson } from "#lib/server/http/request-body.ts";
 import { mayChangeServers } from "#lib/server/mcp/config-file.ts";
 import { checkRepository } from "#lib/server/repositories/check.ts";
 import { refused } from "#lib/server/repositories/responses.ts";
@@ -14,7 +15,7 @@ export const POST: RequestHandler = async ({ request }) => {
     return refused();
   }
 
-  const body = await request.json().catch(() => null);
+  const body = await readJson<{ repository?: unknown } | null>(request);
   const repository = cleanRepository(body?.repository);
   const [problem] = repositoryProblems(
     {

@@ -1,5 +1,6 @@
 import { APP_SETTINGS } from "#lib/common/constants";
 import { errorJson } from "#lib/server/http/error-response.ts";
+import { readJson } from "#lib/server/http/request-body.ts";
 import { mayChangeSecrets } from "#lib/server/secrets";
 import { changeSetting, readSettings } from "#lib/server/security";
 import { checkSetting, SettingError } from "#lib/server/settings/check-setting.ts";
@@ -24,7 +25,7 @@ export const PUT: RequestHandler = async ({ request }) => {
     );
   }
 
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const body = await readJson<Record<string, unknown> | null>(request);
   try {
     const changes = APP_SETTINGS.flatMap((name) => {
       const value = body?.[name];

@@ -48,6 +48,8 @@ describe("sign-in", () => {
 
   it("answers 401 for API calls without a session", async () => {
     expect((await request("/api/workflows")).status).toBe(401);
+    // SvelteKit answers this address from the same route.
+    expect((await request("/%61pi/workflows")).status).toBe(401);
   });
 
   it("lets signed-in requests through", async () => {

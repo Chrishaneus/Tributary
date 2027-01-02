@@ -1,4 +1,5 @@
 import { errorJson } from "#lib/server/http/error-response.ts";
+import { readJson } from "#lib/server/http/request-body.ts";
 import { mayChangeServers } from "#lib/server/mcp/config-file.ts";
 import { forgetModelLists } from "#lib/server/providers/models.ts";
 import { providerSummaries } from "#lib/server/providers/resolve.ts";
@@ -22,7 +23,7 @@ export const PUT: RequestHandler = async ({ request }) => {
     return refused();
   }
 
-  const body = await request.json().catch(() => null);
+  const body = await readJson<unknown>(request);
   try {
     await writeProviders(body);
     forgetModelLists();

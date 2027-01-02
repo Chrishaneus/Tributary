@@ -12,10 +12,23 @@ const { handle } = await import("../hooks.server");
 async function statusAt(
   host: string,
   path: string,
+  {
+    method = "GET",
+    origin,
+  }: {
+    method?: string;
+    origin?: string;
+  } = {},
 ) {
   const event = {
     url: new URL(path, `http://${host}`),
-    request: { method: "GET", headers: new Headers({ host }) },
+    request: {
+      method,
+      headers: new Headers({
+        host,
+        ...(origin ? { origin } : {}),
+      }),
+    },
     cookies: { get: () => undefined },
   };
   const response = await (handle as (input: unknown) => Promise<Response>)({
@@ -38,3 +51,17 @@ it("without a password, answers only at an address no website can take", async (
 it("still takes webhooks at any address, since they carry their own token", async () => {
   expect((await statusAt("flows.example.com", "/api/hooks/some-id")).status).toBe(200);
 });
+
+it.each(["/api/settings", "/%61pi/settings", "/api/%73ettings"])(
+  "refuses changes from another site at %s",
+  async (path) => {
+    const change = (origin: string) =>
+      statusAt("localhost:3000", path, {
+        method: "PUT",
+        origin,
+      });
+
+    expect((await change("http://evil.example")).status).toBe(403);
+    expect((await change("http://localhost:3000")).status).toBe(200);
+  },
+);

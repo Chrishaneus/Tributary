@@ -1,3 +1,4 @@
+import { readJson } from "#lib/server/http/request-body.ts";
 import { disconnect } from "#lib/server/mcp/client.ts";
 import {
   mayChangeServers,
@@ -19,8 +20,9 @@ export const PUT: RequestHandler = async ({
     return refused();
   }
 
+  const body = await readJson<unknown>(request);
   try {
-    const saved = await saveServer(await request.json().catch(() => null), params.name);
+    const saved = await saveServer(body, params.name);
     if (saved.name !== params.name) {
       await moveSignIn(params.name, saved.name);
       await disconnect(params.name);

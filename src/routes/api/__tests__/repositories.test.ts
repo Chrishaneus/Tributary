@@ -21,7 +21,7 @@ const call = async (
 ) => {
   const request = new Request(`http://${host}/api/repositories`, {
     method: body ? "POST" : "GET",
-    headers: { host },
+    headers: { host, "content-type": "application/json" },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const response = await (handler as (event: unknown) => Promise<Response>)({ request });

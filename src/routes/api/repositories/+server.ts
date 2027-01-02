@@ -1,4 +1,5 @@
 import { errorJson, safeMessage } from "#lib/server/http/error-response.ts";
+import { readJson } from "#lib/server/http/request-body.ts";
 import { mayChangeServers } from "#lib/server/mcp/config-file.ts";
 import { refused } from "#lib/server/repositories/responses.ts";
 import {
@@ -37,8 +38,9 @@ export const PUT: RequestHandler = async ({ request }) => {
     return refused();
   }
 
+  const body = await readJson<unknown>(request);
   try {
-    return json({ repositories: await writeRepositories(await request.json().catch(() => null)) });
+    return json({ repositories: await writeRepositories(body) });
   } catch (error) {
     return errorJson(error, error instanceof RepositoriesConfigError ? 400 : 500);
   }

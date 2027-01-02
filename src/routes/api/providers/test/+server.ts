@@ -1,6 +1,7 @@
 import { providerProblems } from "#lib/common/providers";
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { errorJson } from "#lib/server/http/error-response.ts";
+import { readJson } from "#lib/server/http/request-body.ts";
 import { mayChangeServers } from "#lib/server/mcp/config-file.ts";
 import { refused } from "#lib/server/providers/responses.ts";
 import { builtinProviders, cleanProvider } from "#lib/server/providers/store.ts";
@@ -15,7 +16,7 @@ export const POST: RequestHandler = async ({ request }) => {
     return refused();
   }
 
-  const body = await request.json().catch(() => null);
+  const body = await readJson<{ provider?: { id?: unknown } } | null>(request);
   const builtin = builtinProviders().find((provider) => provider.id === body?.provider?.id);
   const provider = builtin ?? cleanProvider(body?.provider);
   const problems = builtin

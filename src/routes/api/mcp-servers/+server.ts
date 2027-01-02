@@ -1,4 +1,5 @@
 import { safeMessage } from "#lib/server/http/error-response.ts";
+import { readJson } from "#lib/server/http/request-body.ts";
 import {
   mayChangeServers,
   readServerSettings,
@@ -48,8 +49,9 @@ export const POST: RequestHandler = async ({ request }) => {
     return refused();
   }
 
+  const body = await readJson<unknown>(request);
   try {
-    return json(await saveServer(await request.json().catch(() => null)), { status: 201 });
+    return json(await saveServer(body), { status: 201 });
   } catch (error) {
     return failed(error);
   }
