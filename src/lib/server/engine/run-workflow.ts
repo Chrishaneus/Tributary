@@ -27,6 +27,9 @@ import type {
 } from "#lib/server/engine/types.ts";
 import { hideSecretsIn, secretHider } from "#lib/server/security";
 
+/** Shown for a failure without a message, such as `throw ""` in a Code node. */
+const NO_REASON = "The step failed without saying why.";
+
 /** One run in progress: which nodes are waiting, running and done, and what they passed on. */
 class WorkflowRun {
   readonly workflow: Workflow;
@@ -74,7 +77,7 @@ class WorkflowRun {
   }
 
   async run(): Promise<void> {
-    while (!this.#failure && !this.signal.aborted) {
+    while (this.#failure === undefined && !this.signal.aborted) {
       this.#startReadyNodes();
       if (this.#running.size === 0) {
         break;
@@ -221,7 +224,7 @@ class WorkflowRun {
       return this.#stop(node, "Stopped because another node failed.");
     }
 
-    const error = describeClaudeError(failure);
+    const error = describeClaudeError(failure).trim() || NO_REASON;
     if (hasErrorBranch(node.data)) {
       // The failure is handled: its message goes down the error branch and the run goes on.
       this.#finish(node, error, ERROR_BRANCH);
@@ -265,7 +268,7 @@ class WorkflowRun {
   }
 
   #reportEnd() {
-    if (this.#failure || this.signal.aborted) {
+    if (this.#failure !== undefined || this.signal.aborted) {
       const error = this.#failure ?? stopReason(this.signal);
 
       this.emit({

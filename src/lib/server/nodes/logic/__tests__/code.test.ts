@@ -70,3 +70,22 @@ describe("Code node", () => {
     expect(JSON.parse(recorded.end().outputs.o)).toEqual([1, 2, 3]);
   });
 });
+
+it("fails the run also when the code throws an empty text", async () => {
+  const { emit, end } = recorder();
+
+  await runWorkflow({
+    workflow: makeWorkflow(
+      [node("t", "trigger"), node("c", "code", { code: 'throw "";' }), node("o", "output")],
+      [edge("t", "c"), edge("c", "o")],
+    ),
+    report: emit,
+    signal: new AbortController().signal,
+  });
+
+  expect(end()).toMatchObject({
+    type: "run-end",
+    ok: false,
+    error: "The step failed without saying why.",
+  });
+});
