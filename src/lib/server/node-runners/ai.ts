@@ -128,6 +128,7 @@ async function runAgentNode(
     (await commitAgentWork(workspace, settings.commitMessage, {
       signal,
       answer: result.text,
+      isOneOfMany: config.forEach ?? false,
     }));
 
   return {
@@ -137,16 +138,21 @@ async function runAgentNode(
   };
 }
 
-/** Commits what an Agent changed, when its node has a message for it. */
+/**
+ * Commits what an Agent changed, when its node has a message for it. Changing nothing is an error, unless it's one of
+ * several items: then the others go on, and this one has no commit.
+ */
 async function commitAgentWork(
   workspace: Workspace,
   message: string,
   {
     signal,
     answer,
+    isOneOfMany,
   }: {
     signal: AbortSignal;
     answer: string;
+    isOneOfMany: boolean;
   },
 ): Promise<string | undefined> {
   if (!message.trim()) {
@@ -154,6 +160,10 @@ async function commitAgentWork(
   }
 
   const { files } = await diffOf(workspace, signal);
+  if (!files.length && isOneOfMany) {
+    return undefined;
+  }
+
   if (!files.length) {
     throw new Error(`The agent changed no files. It said: ${answer.slice(0, 1000)}`);
   }

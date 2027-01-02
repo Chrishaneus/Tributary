@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCode } from "#lib/server/nodes/logic/code.ts";
 import { ticketToPrs } from "#lib/server/presets/ticket-to-prs.ts";
-import { WRITE_UP } from "#lib/server/presets/repository-changes-code.ts";
+import { KEEP_CHANGED, WRITE_UP } from "#lib/server/presets/repository-changes-code.ts";
 import { CHECK_PLAN } from "#lib/server/presets/ticket-to-prs-code.ts";
 import { writeRepositories } from "#lib/server/repositories/store.ts";
 import { runPreset, startGithub } from "#lib/testing/preset-runs.ts";
@@ -323,6 +323,7 @@ it("tells new test failures from old ones, and from missing tests", async () => 
     JSON.stringify({
       url: TICKET,
       changes,
+      all: changes.map((change) => ({ ...change, commit: "abc" })),
       reviews: changes.map((change) => ({ ...change, summary: `Checked ${change.title}.` })),
     }),
     5,
@@ -336,4 +337,33 @@ it("tells new test failures from old ones, and from missing tests", async () => 
   expect(written).toContain("$ npm test\nboom");
   expect(written).toContain("Review:\nChecked Good.");
   expect(JSON.parse(text).changes[0].prBody).toContain("Done");
+});
+
+it("goes on without a change that the agent didn't make, and says why", async () => {
+  const made = { ...change({}), branch: "b", diff: "+x", files: ["x"], summary: "Done", commit: "abc" };
+  const left = { ...change({ title: "Left" }), branch: "c", summary: "I couldn't confirm the Node version." };
+  const all = [{ ...made, title: "Made", after: ["Left", "Earlier"] }, left];
+  const kept = JSON.parse((await runCode(KEEP_CHANGED, JSON.stringify(all), 5)).text);
+
+  expect(kept).toEqual([all[0]]);
+  await expect(runCode(KEEP_CHANGED, JSON.stringify([left]), 5)).rejects.toThrow("couldn't confirm the Node version");
+
+  const passed = { passed: true, commands: [{ command: "npm test", passed: true, output: "" }] };
+  const changes = [{ ...all[0], testsBefore: passed, tests: passed }];
+  const { text } = await runCode(
+    WRITE_UP,
+    JSON.stringify({
+      changes,
+      reviews: changes,
+      all,
+    }),
+    5,
+  );
+  const written = JSON.parse(text);
+
+  expect(written.text).toMatch(/^LOOK AT THIS FIRST\n- Left: NOT MADE/);
+  expect(written.text).toMatch(/=== Not made: Left \[.*\]\n\nI couldn't confirm the Node version\.$/);
+  expect(written.changes).toHaveLength(1);
+  // It can't wait for a pull request that there won't be.
+  expect(written.changes[0].prBody).toContain("**Merge after:** Earlier\n");
 });

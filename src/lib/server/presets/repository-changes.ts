@@ -5,6 +5,7 @@ import { BY_ADDRESS, edge, gridNode } from "#lib/server/presets/builders.ts";
 import {
   CHECK_SERVER,
   checkChanges,
+  KEEP_CHANGED,
   LIST_PULL_REQUESTS,
   WRITE_UP,
 } from "#lib/server/presets/repository-changes-code.ts";
@@ -70,6 +71,7 @@ This is the change "{{item.title}}". ${about}
       effort: "high",
       commitMessage: "{{item.title}}",
     }),
+    gridNode("changed", "code", [4, row + 1], "Changes that were made", { code: KEEP_CHANGED }),
     gridNode("after", "repository", [5, row], "Tests after", {
       action: "test",
       ...EACH,
@@ -104,7 +106,7 @@ Before you report something that depends on code outside the diff, read that cod
       effort: "high",
     }),
     gridNode("results", "template", [0, row + 2], "Diffs and reviews", {
-      template: `{ "origin": "${origin}", "changes": {{node.diff}}, "reviews": {{node.review}} }`,
+      template: `{ "origin": "${origin}", "changes": {{node.diff}}, "reviews": {{node.review}}, "all": {{node.edit}} }`,
     }),
     gridNode("write-up", "code", [1, row + 2], "Write it up", { code: WRITE_UP }),
     gridNode("diff-text", "json", [2, row + 2], "Diffs to read", { path: "text" }),
@@ -141,7 +143,19 @@ Before you report something that depends on code outside the diff, read that cod
     gridNode("rejected-text", "json", [5, row + 3], "Where they are", { path: "rejected" }),
     gridNode("out-rejected", "output", [6, row + 3], "Not pushed", { label: "Not pushed" }),
   ];
-  const steps = [from, "prepare", "before", "edit", "after", "diff", "review", "results", "write-up", "diff-text"];
+  const steps = [
+    from,
+    "prepare",
+    "before",
+    "edit",
+    "changed",
+    "after",
+    "diff",
+    "review",
+    "results",
+    "write-up",
+    "diff-text",
+  ];
 
   return {
     nodes,

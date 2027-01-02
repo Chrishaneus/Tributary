@@ -27,6 +27,8 @@ const changes = data.changes.map((change, index) => ({
   // An Agent adds its answer to the item as its summary.
   review: data.reviews[index].summary,
 }));
+const leftOut = data.all.filter((change) => !change.commit);
+const mergeAfter = (change) => (change.after || []).filter((title) => !leftOut.some((other) => other.title === title));
 const isGood = (change) => change.result.startsWith("Pass");
 
 function described(change) {
@@ -44,12 +46,15 @@ function described(change) {
 }
 
 const bad = changes.filter((change) => !isGood(change));
-const warning = bad.length
-  ? "LOOK AT THIS FIRST\n" + bad.map((change) => "- " + change.title + ": " + change.result).join("\n")
-  : "All tests pass.";
+const problems = [
+  ...bad.map((change) => "- " + change.title + ": " + change.result),
+  ...leftOut.map((change) => "- " + change.title + ": NOT MADE, see the end."),
+];
+const warning = problems.length ? "LOOK AT THIS FIRST\n" + problems.join("\n") : "All tests pass.";
+const reasons = leftOut.map((change) => "=== Not made: " + change.title + " [" + change.repository + "]\n\n" + change.summary);
 
 return {
-  text: [warning, ...bad.map(described), ...changes.filter(isGood).map(described)].join("\n\n"),
+  text: [warning, ...bad.map(described), ...changes.filter(isGood).map(described), ...reasons].join("\n\n"),
   rejected: "Nothing was pushed. The changes are still on these branches on this machine:\n"
     + changes.map((change) => "- " + change.branch + " [" + change.repository + "]").join("\n"),
   changes: changes.map(({ diff, ...change }) => ({
@@ -60,13 +65,21 @@ return {
     prBody: quiet([
       data.origin,
       change.summary,
-      ...(change.after?.length ? ["**Merge after:** " + change.after.join(", ")] : []),
+      ...(mergeAfter(change).length ? ["**Merge after:** " + mergeAfter(change).join(", ")] : []),
       "**Tests:** " + [change.result, change.testPlan].filter(Boolean).join(" "),
       ...(change.rollout ? ["**Release:** " + change.rollout] : []),
       ...(change.undo ? ["**Undo:** " + change.undo] : []),
     ].join("\n\n")),
   })),
 };`}`;
+
+/** Goes on with the changes that were made. An Agent can have a good reason to leave one out, which the write-up gives. */
+export const KEEP_CHANGED = String.raw`const made = data.filter((change) => change.commit);
+if (!made.length) {
+  throw new Error("The agent changed no files. It said:\n" + data.map((change) => change.title + ": " + change.summary).join("\n\n"));
+}
+
+return made;`;
 
 /** Stops before a model does any work when a repository's server isn't one that changes can be sent to. */
 export const CHECK_SERVER = String.raw`if (!data.provider) {

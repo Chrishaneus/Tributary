@@ -782,6 +782,7 @@ below the address, one per line.
 - The plan is one change unless there's a reason to split it: code in several repositories, backwards compatibility,
   database steps, deploy order, refactoring, generated files, risk, owners or size. Changes that build on each other get
   stacked branches, and steps that must wait for a release are listed for later.
+- When the Agent has a reason not to make one of the changes, the others go on, and the approval says what was left out and why.
 - You approve the plan before anything is changed, and the diffs, with reviews and test results, before anything is pushed.
   Failed and missing tests come first, and failures that were there before are marked.
 - It opens draft pull requests and comments on the ticket with the order to merge them. It never merges.
