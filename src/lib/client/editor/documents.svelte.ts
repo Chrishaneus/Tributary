@@ -112,7 +112,7 @@ export class Documents {
       });
       this.#flash(`Imported "${workflow.name}". Save to keep it.`);
     } catch (error) {
-      this.#flash(`Import failed: ${(error as Error).message}`);
+      this.#flash(`Import failed: ${(error as Error).message}`, "error");
     }
   }
 
@@ -185,7 +185,7 @@ export class Documents {
 
       this.#flash("Saved");
     } catch (error) {
-      this.#flash(`Save failed: ${(error as Error).message}`);
+      this.#flash(`Save failed: ${(error as Error).message}`, "error");
     }
   }
 
@@ -198,7 +198,7 @@ export class Documents {
     try {
       await api.deleteWorkflow(workflow.id);
     } catch (error) {
-      this.#flash(`Couldn't delete "${workflow.name}": ${(error as Error).message}`);
+      this.#flash(`Couldn't delete "${workflow.name}": ${(error as Error).message}`, "error");
       return;
     }
 
@@ -223,7 +223,7 @@ export class Documents {
       );
       this.#flash(enabled ? "Webhook on. Anyone with the URL and token can run this workflow." : "Webhook off");
     } catch (error) {
-      this.#flash(`Couldn't change the webhook: ${(error as Error).message}`);
+      this.#flash(`Couldn't change the webhook: ${(error as Error).message}`, "error");
     }
   }
 

@@ -12,7 +12,6 @@
   interface Props {
     name: string;
     dirty: boolean;
-    status: string;
     canUndo: boolean;
     canRedo: boolean;
     running: boolean;
@@ -42,7 +41,6 @@
   let {
     name = $bindable(),
     dirty,
-    status,
     canUndo,
     canRedo,
     running,
@@ -86,8 +84,9 @@
     bind:value={name}
     aria-label="Workflow name"
   />
-  {#if dirty}<span class="dirty" title="Save to keep your changes">● Unsaved changes</span>{/if}
-  <span class="status-text">{status}</span>
+  {#if dirty}<span class="dirty" title="Save to keep your changes">
+      ● <span class="dirty-text">Unsaved changes</span>
+    </span>{/if}
   <div class="topbar-actions">
     <Button variant="outline" size="icon" onclick={onundo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
       <Undo2 />

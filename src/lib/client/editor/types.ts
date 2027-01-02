@@ -9,6 +9,11 @@ import type { Graph } from "#lib/client/nodes";
 import type { Issue, Workflow } from "#lib/common/types";
 import type { useSvelteFlow } from "@xyflow/svelte";
 
+export type MessageKind = "info" | "error";
+
+/** Shows a short message. An error stays until it's dismissed. */
+export type Flash = (text: string, kind?: MessageKind) => void;
+
 /**
  * Unsaved drafts: a copy of the open workflow kept in the browser's localStorage while it has unsaved
  * changes, so reloading the page, a crash or restarting the server doesn't lose the work. A draft holds
@@ -49,8 +54,7 @@ export interface DocumentsOptions {
   /** The saved workflows the page was loaded with. */
   saved: Workflow[];
   draftStore: DraftStore;
-  /** Shows a short message. */
-  flash: (text: string) => void;
+  flash: Flash;
   /** Called when another workflow opens, to clear what belonged to the one before. */
   onopen: () => void;
   /** Brings the whole workflow into view. */
@@ -61,16 +65,14 @@ export interface WorkflowRunsOptions {
   workflow: OpenWorkflow;
   /** The problems the checks found in the workflow. */
   issues: () => Issue[];
-  /** Shows a short message. */
-  flash: (text: string) => void;
+  flash: Flash;
 }
 
 export interface CanvasCommandsOptions {
   workflow: OpenWorkflow;
   /** The canvas: what it shows, and where a point on the screen is on it. */
   flow: Pick<ReturnType<typeof useSvelteFlow>, "fitView" | "screenToFlowPosition">;
-  /** Shows a short message. */
-  flash: (text: string) => void;
+  flash: Flash;
   /** Opens the workflow generator for a new workflow. */
   generate: () => void;
 }

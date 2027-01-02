@@ -17,6 +17,7 @@
   import GeneratorDialog from "#lib/components/editor/GeneratorDialog.svelte";
   import Sidebar from "#lib/components/editor/Sidebar.svelte";
   import SidePanel from "#lib/components/editor/SidePanel.svelte";
+  import StatusBar from "#lib/components/editor/StatusBar.svelte";
   import TopBar from "#lib/components/editor/TopBar.svelte";
   import SettingsView from "#lib/components/settings/SettingsView.svelte";
   import { pushState } from "$app/navigation";
@@ -105,7 +106,7 @@
       await navigator.clipboard.writeText(await api.workflowFormat());
       flash("Copied the instructions. Paste them into any chat with your description, then import its reply.");
     } catch (error) {
-      flash(`Couldn't copy the instructions: ${(error as Error).message}`);
+      flash(`Couldn't copy the instructions: ${(error as Error).message}`, "error");
     }
   }
 
@@ -139,7 +140,6 @@
     bind:showSidebar
     bind:showPanel={commands.showPanel}
     dirty={documents.dirty}
-    status={message.text}
     canUndo={workflow.canUndo}
     canRedo={workflow.canRedo}
     running={runs.session.running}
@@ -186,7 +186,7 @@
 
   <Canvas {workflow} {documents} {commands} {menus} {covered} />
 
-  <CanvasMenu menu={menus.open} onclose={() => (menus.open = null)} onerror={flash} />
+  <CanvasMenu menu={menus.open} onclose={() => (menus.open = null)} onerror={message.showError} />
 
   {#if commands.showPanel}
     <SidePanel
@@ -207,7 +207,7 @@
         data,
       ) => workflow.updateNodeData(id, data)}
       nodeMenu={menus.selectedEntries}
-      onmenuerror={flash}
+      onmenuerror={message.showError}
       onnodedelete={(id) => workflow.remove(new Set([id]))}
       onselectnode={(id) => commands.openSettings(id)}
       ontogglewebhook={(enabled) => documents.setWebhook(enabled)}
@@ -220,6 +220,8 @@
     />
   {/if}
 </div>
+
+<StatusBar {message} />
 
 {#if generator}
   <GeneratorDialog

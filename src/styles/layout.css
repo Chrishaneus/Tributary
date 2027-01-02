@@ -33,24 +33,46 @@
     font-size: var(--font-size-heading);
   }
   .wf-name {
-    width: 300px;
+    /* The field is as wide as it can be, so this needs a limit rather than a width. */
+    max-width: 300px;
     font-weight: 500;
     font-size: var(--font-size-normal);
-  }
-  .status-text {
-    color: var(--muted-text);
-    font-size: var(--font-size-normal);
-    flex: 1;
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .topbar-actions {
     margin-left: auto;
     display: flex;
     gap: var(--space-sm);
     align-items: center;
+  }
+
+  /* Messages such as "Saved", over the bottom of the page: a whole error fits there at every width. */
+  .status-bar.shown {
+    position: fixed;
+    bottom: var(--space-xl);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    width: max-content;
+    max-width: min(640px, calc(100vw - 2 * var(--space-lg)));
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.4);
+    font-size: var(--font-size-normal);
+    /* A message that goes by itself isn't in the way of what's under it. */
+    pointer-events: none;
+  }
+  .status-bar.shown.error {
+    border-color: var(--err);
+    pointer-events: auto;
+  }
+  .status-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   /* Sidebar */
@@ -187,7 +209,7 @@
     display: none;
   }
   .wf-name {
-    width: 180px;
+    max-width: 180px;
   }
   .topbar {
     gap: var(--space-md);
@@ -197,8 +219,7 @@
   .brand {
     display: none;
   }
-  .status-text,
-  .dirty {
+  .dirty-text {
     display: none;
   }
 }
