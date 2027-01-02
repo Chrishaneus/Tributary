@@ -301,6 +301,18 @@
     flex-wrap: wrap;
     gap: var(--space-sm);
   }
+  /* Beside another field it would be too narrow in the side panel, and push that field down in the settings. */
+  .row:has(.secret-value) {
+    align-items: flex-start;
+  }
+  .panel .row:has(.secret-value) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-lg);
+  }
+  .panel .row:has(.secret-value) > .field {
+    flex: none;
+  }
   .secret-value input {
     flex: 1 1 140px;
     min-width: 0;
