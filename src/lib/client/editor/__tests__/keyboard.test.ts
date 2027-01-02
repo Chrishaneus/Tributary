@@ -104,6 +104,20 @@ describe("shortcutHandler", () => {
     expect(paste.preventDefault).toHaveBeenCalled();
   });
 
+  it("leaves Ctrl+C to the browser when text is selected", () => {
+    const { actions, handle } = setup();
+    const copy = press("c", { ctrl: true });
+
+    vi.stubGlobal("getSelection", () => ({ isCollapsed: false }));
+    handle(copy);
+    vi.stubGlobal("getSelection", () => ({ isCollapsed: true }));
+    expect(copy.preventDefault).not.toHaveBeenCalled();
+    expect(actions.copy).not.toHaveBeenCalled();
+    handle(copy);
+    vi.unstubAllGlobals();
+    expect(actions.copy).toHaveBeenCalledOnce();
+  });
+
   it("deselects with Escape outside text fields", () => {
     const { actions, handle } = setup();
 

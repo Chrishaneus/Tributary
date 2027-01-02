@@ -45,6 +45,10 @@
   const drafts = $derived(documents.drafts);
   const offered = $derived(drafts.offered);
 
+  /** Whether keys go to the canvas: with a button of a panel focused, Delete isn't meant for the selected nodes. */
+  const isForCanvas = (focused: Element | null) =>
+    !focused || focused === document.body || focused.closest(".svelte-flow") !== null;
+
   function onDrop(event: DragEvent) {
     event.preventDefault();
     const kind = event.dataTransfer?.getData(DRAG_TYPE) as NodeKind | undefined;
@@ -82,7 +86,11 @@
     bind:edges={workflow.edges}
     {nodeTypes}
     {edgeTypes}
-    onnodeclick={() => (commands.showPanel = true)}
+    onnodeclick={() => {
+      commands.showPanel = true;
+      // So Ctrl+C copies the node, not text that was selected before.
+      getSelection()?.removeAllRanges();
+    }}
     onnodecontextmenu={({
       event,
       node,
@@ -103,6 +111,7 @@
           y: event.clientY,
         }),
       )}
+    onbeforedelete={async () => isForCanvas(document.activeElement)}
     deleteKey={covered ? null : ["Backspace", "Delete"]}
     forceColorMode="dark"
     minZoom={0.2}

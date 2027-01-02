@@ -1,5 +1,8 @@
 import type { ShortcutActions } from "#lib/client/editor/types.ts";
 
+/** Whether text on the page is selected, such as part of a run's output. Ctrl+C is then for that text. */
+const hasSelectedText = () => globalThis.getSelection?.()?.isCollapsed === false;
+
 /**
  * Turns key presses into editor actions. Save (Ctrl+S) and run (Ctrl+Enter) work everywhere; the
  * others are left to text fields while one has focus, so fields keep their own undo, copy and paste.
@@ -46,6 +49,10 @@ export function shortcutHandler(actions: ShortcutActions): (event: KeyboardEvent
     }
 
     if (withModifier && key === "c") {
+      if (hasSelectedText()) {
+        return;
+      }
+
       return handled(actions.copy());
     }
 
