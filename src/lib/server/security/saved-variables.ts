@@ -7,7 +7,7 @@ import {
   unseal,
 } from "#lib/server/storage/cipher.ts";
 import { JsonMapFile } from "#lib/server/storage/json-map-file.ts";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 
 /**
  * The variables this app put into the environment itself. Kept on globalThis, like the environment, so that a
@@ -33,6 +33,8 @@ export class SavedVariables {
   readonly #isAllowed: (variable: string) => boolean;
   readonly #isSecret: boolean;
   readonly #saved: JsonMapFile<string>;
+  /** The ones in the file when it was last read, and when it was changed then. */
+  #loaded = { names: new Set<string>(), changed: "" };
 
   constructor({
     file,
@@ -56,25 +58,61 @@ export class SavedVariables {
     this.#saved = new JsonMapFile(file, what, isSecret);
   }
 
-  /** Puts the saved ones into the environment. Called once, after .env is loaded. */
+  /** When the file was last changed, or nothing when there's none. */
+  #changed(): string {
+    const file = this.#file();
+    const stats = statSync(file, { throwIfNoEntry: false });
+
+    return stats ? `${file} ${stats.mtimeMs} ${stats.size}` : "";
+  }
+
+  /** Reads the file again if it was changed since, such as by the app while this process serves MCP. */
+  reload(): void {
+    if (this.#changed() !== this.#loaded.changed) {
+      this.load();
+    }
+  }
+
+  /** Puts the saved ones into the environment, and takes out those that were there but aren't saved any more. */
   load(): void {
+    const changed = this.#changed();
+    const before = this.#loaded.names;
+
+    this.#loaded = { names: before, changed };
+    const names = this.#loadAll();
+    if (!names) {
+      return;
+    }
+
+    this.#loaded = { names, changed };
+    for (const variable of before) {
+      if (!names.has(variable) && fromApp.delete(variable)) {
+        delete process.env[variable];
+      }
+    }
+  }
+
+  /** The names in the file, whose values are now set. Nothing when it couldn't be read. */
+  #loadAll(): Set<string> | undefined {
     let all: unknown;
     try {
       all = JSON.parse(readFileSync(this.#file(), "utf8"));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
         // Not the error itself: a JSON error quotes the text around the mistake.
-        console.error(`Couldn't read the saved ${this.#what} in ${this.#file()}, so none of them are set.`);
+        console.error(`Couldn't read the saved ${this.#what} in ${this.#file()}, so its values aren't used.`);
+        return undefined;
       }
 
-      return;
+      return new Set();
     }
 
-    for (const [variable, stored] of Object.entries((all ?? {}) as Record<string, unknown>)) {
-      if (this.#isAllowed(variable)) {
-        this.#loadOne(variable, stored);
-      }
+    const entries = Object.entries((all ?? {}) as Record<string, unknown>).filter(([name]) => this.#isAllowed(name));
+    for (const [variable, stored] of entries) {
+      this.#loadOne(variable, stored);
     }
+
+    return new Set(entries.map(([name]) => name));
   }
 
   #loadOne(

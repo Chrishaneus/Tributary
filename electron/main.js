@@ -131,6 +131,8 @@ function useAppData() {
   }
 
   Object.assign(process.env, {
+    // The server would otherwise also read a .env in the folder the app is started from.
+    SKIP_ENV_FILE: "1",
     WORKFLOWS_DIR: path.join(dataFolder, "workflows"),
     RUNS_DIR: path.join(dataFolder, "runs"),
     FILES_DIR: path.join(dataFolder, "files"),

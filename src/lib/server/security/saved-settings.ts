@@ -19,6 +19,9 @@ const saved = new SavedVariables({
 /** Puts the saved settings into the environment. Called once, after .env is loaded. */
 export const loadSavedSettings = () => saved.load();
 
+/** Reads them again if the file was changed since. */
+export const reloadSavedSettings = () => saved.reload();
+
 /** Saves a setting, which works from then on, or goes back to having none when it's empty. */
 export const changeSetting = (
   name: AppSettingName,

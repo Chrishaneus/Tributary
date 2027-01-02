@@ -23,6 +23,16 @@ const { temporaryProviders } = await import("#lib/testing/providers.ts");
 const save = temporaryProviders();
 
 describe("provider settings", () => {
+  it("reads the file again when another process of the app changed it", async () => {
+    const entry = (id: string) => ({ id, kind: "bedrock" as const, region: "us-east-1" });
+
+    await save([entry("first")]);
+    expect((await readProviders()).providers.map(({ id }) => id)).toEqual(["first"]);
+
+    await writeFile(process.env.PROVIDERS_CONFIG!, JSON.stringify({ providers: [entry("first"), entry("second")] }));
+    expect((await readProviders()).providers.map(({ id }) => id)).toEqual(["first", "second"]);
+  });
+
   it("says what each kind needs", () => {
     expect(
       providerProblems({

@@ -1,13 +1,14 @@
 import { SECRET_NAME, SECRET_PREFIX } from "#lib/common/constants";
-import { loadSavedSecrets } from "#lib/server/security/saved-secrets.ts";
-import { loadSavedSettings } from "#lib/server/security/saved-settings.ts";
+import { loadSavedSecrets, reloadSavedSecrets } from "#lib/server/security/saved-secrets.ts";
+import { loadSavedSettings, reloadSavedSettings } from "#lib/server/security/saved-settings.ts";
 import { existsSync } from "node:fs";
 
 let loaded = false;
 
 /**
  * Loads .env, which in development isn't in process.env, and then the secrets saved in the app. Once, and without
- * overriding variables that exist.
+ * overriding variables that exist. The desktop app sets SKIP_ENV_FILE, since it reads the .env in its own folder: one in the
+ * folder it's started from belongs to another project.
  */
 export function ensureEnvLoaded() {
   if (loaded) {
@@ -15,12 +16,22 @@ export function ensureEnvLoaded() {
   }
 
   loaded = true;
-  if (existsSync(".env")) {
+  if (!process.env.SKIP_ENV_FILE && existsSync(".env")) {
     process.loadEnvFile(".env");
   }
 
   loadSavedSecrets();
   loadSavedSettings();
+}
+
+/**
+ * Takes over secrets and settings that another process of the app saved: the MCP server over stdio runs on its own, next
+ * to the open app.
+ */
+export function reloadSavedValues() {
+  ensureEnvLoaded();
+  reloadSavedSecrets();
+  reloadSavedSettings();
 }
 
 /**

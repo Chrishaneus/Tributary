@@ -37,6 +37,9 @@ const saved = new SavedVariables({
 /** Puts the saved secrets into the environment. Called once, after .env is loaded. */
 export const loadSavedSecrets = () => saved.load();
 
+/** Reads them again if the file was changed since. */
+export const reloadSavedSecrets = () => saved.reload();
+
 /** Saves a secret, which works from then on. */
 export async function saveSecret(
   variable: string,

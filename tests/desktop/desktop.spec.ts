@@ -121,6 +121,21 @@ test("keeps connected accounts in the user-data folder, with those from where it
   expect(await listed()).toContain("Connected before");
 });
 
+test("doesn't read a .env in the folder it's started from, only the one in the user-data folder", async () => {
+  const startedFrom = path.join(userData, "other-project");
+
+  await closeWindow();
+  await mkdir(startedFrom, { recursive: true });
+  await writeFile(path.join(startedFrom, ".env"), "SECRET_OF_ANOTHER_PROJECT=not-for-this-app\n");
+  await writeFile(path.join(userData, ".env"), "SECRET_OF_THIS_APP=for-this-app\n");
+  await launch(startedFrom);
+
+  const secrets = await page.evaluate(async () => (await fetch("/api/secrets")).text());
+
+  expect(secrets).toContain("SECRET_OF_THIS_APP");
+  expect(secrets).not.toContain("SECRET_OF_ANOTHER_PROJECT");
+});
+
 test("reads an SQLite file", async () => {
   const files = path.join(userData, "data", "files");
 

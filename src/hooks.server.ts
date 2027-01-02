@@ -5,6 +5,7 @@ import {
   ensureEnvLoaded,
   isOwnHost,
   isValidSession,
+  reloadSavedValues,
   SESSION_COOKIE,
 } from "#lib/server/security";
 import { closeOnShutdown } from "#lib/server/shutdown.ts";
@@ -88,6 +89,8 @@ export const handle: Handle = async ({
   resolve,
 }) => {
   const path = routePath(event.url);
+
+  reloadSavedValues();
 
   // Without a password, anyone who gets a request in can use the app, so it only answers at its own address:
   // another website can point its hostname at this machine. A session cookie rules that out by itself.
