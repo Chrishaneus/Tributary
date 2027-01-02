@@ -189,6 +189,23 @@ describe.each(["dependency-updates", "docs-check", "missing-tests"])("%s", (id) 
   });
 });
 
+it("reviews each change with an agent that reads its worktree and can't change it", () => {
+  const reviewers = PRESETS.flatMap(({ nodes }) => nodes.filter(({ data }) => data.label === "Review each diff"));
+
+  expect(reviewers.length).toBeGreaterThan(3);
+  for (const { data } of reviewers) {
+    expect(data).toMatchObject({
+      kind: "agent",
+      config: {
+        workspace: "{{item}}",
+        editFiles: false,
+        runTests: false,
+        httpTool: false,
+      },
+    });
+  }
+});
+
 describe("Code security review", () => {
   it("has agents that only read, and ask one service", () => {
     const review = PRESETS.find(({ id }) => id === "preset-code-security-review")!;

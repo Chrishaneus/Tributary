@@ -138,6 +138,7 @@ describe("Ticket to pull requests", () => {
     expect(asked[0]).toContain("1. Add a rounded price [api]");
     expect(asked[1]).toContain("LOOK AT THIS FIRST\n- Add a rounded price: FAIL, but they also failed before");
     expect(asked[1]).toContain("+++ b/mock-agent.txt");
+    expect(asked[1]).toMatch(/Review:\n\[mock agent [^\]]+\] Review this diff/);
 
     const pulls = github.posted.filter(({ path }) => path.endsWith("/pulls"));
     const [add, use, more] = pulls.map(({ body }) => body);
@@ -153,6 +154,7 @@ describe("Ticket to pull requests", () => {
       draft: true,
     });
     expect(use).toMatchObject({ base: "main" });
+    expect(use.body).not.toContain("Review this diff");
     expect(use.body).toContain("**Merge after:** Add a rounded price (api)");
     expect(more.base).toBe(add.head);
 
@@ -283,7 +285,7 @@ it("tells new test failures from old ones, and from missing tests", async () => 
     JSON.stringify({
       url: TICKET,
       changes,
-      reviews: ["", "", ""],
+      reviews: changes.map((change) => ({ ...change, summary: `Checked ${change.title}.` })),
     }),
     5,
   );
@@ -294,4 +296,6 @@ it("tells new test failures from old ones, and from missing tests", async () => 
   );
   expect(written.indexOf("=== Broke it")).toBeLessThan(written.indexOf("=== Good"));
   expect(written).toContain("$ npm test\nboom");
+  expect(written).toContain("Review:\nChecked Good.");
+  expect(JSON.parse(text).changes[0].prBody).toContain("Done");
 });

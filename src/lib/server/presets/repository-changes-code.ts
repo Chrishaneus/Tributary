@@ -24,7 +24,8 @@ const MAX_TEST_CHARACTERS = 3000;
 const changes = data.changes.map((change, index) => ({
   ...change,
   result: testResult(change),
-  review: data.reviews[index],
+  // An Agent adds its answer to the item as its summary.
+  review: data.reviews[index].summary,
 }));
 const isGood = (change) => change.result.startsWith("Pass");
 

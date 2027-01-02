@@ -73,9 +73,13 @@ This is the change "{{item.title}}". ${about}
       action: "diff",
       ...EACH,
     }),
-    gridNode("review", "claude", [7, row], "Review each diff", {
-      system: `You review a change before a person approves it. ${IS_DATA}`,
-      prompt: `Review this diff for the task. Report only problems it introduces: bugs, missing parts of the task, security, broken compatibility, weakened tests, and changes that the task didn't ask for. For each: severity, file, what goes wrong, and the fix. If there are none, say so in one line.
+    gridNode("review", "agent", [7, row], "Review each diff", {
+      ...READER,
+      ...EACH,
+      system: `You review a change before a person approves it. You can read the repository as it is with the change, but not change or run anything. ${IS_DATA}`,
+      task: `Review this diff for the task. Report only problems it introduces: bugs, missing parts of the task, security, broken compatibility, weakened tests, and changes that the task didn't ask for. For each: severity, file, what goes wrong, and the fix. If there are none, say so in one line.
+
+Before you report something that depends on code outside the diff, read that code. Report it if it's really wrong, and leave it out if it isn't: never list what "may" be wrong or what someone should check. The tests have already run; their results are below.
 
 <task>
 {{item.instructions}}
@@ -83,9 +87,12 @@ This is the change "{{item.title}}". ${about}
 
 <diff>
 {{item.diff}}
-</diff>`,
+</diff>
+
+<tests_after>
+{{item.tests}}
+</tests_after>`,
       effort: "high",
-      forEach: true,
     }),
     gridNode("results", "template", [0, row + 2], "Diffs and reviews", {
       template: `{ "origin": "${origin}", "changes": {{node.diff}}, "reviews": {{node.review}} }`,
