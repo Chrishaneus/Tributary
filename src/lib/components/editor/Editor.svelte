@@ -159,6 +159,9 @@
 
   $effect(() => workflow.recordSoon());
 
+  /** The free edge around a workflow brought into view. Svelte Flow takes a plain number as pixels. */
+  const FIT_PADDING = "48px";
+
   const documents = new Documents({
     workflow,
     saved: untrack(() => saved),
@@ -168,7 +171,7 @@
       session.reset();
       runInput = "";
     },
-    fitView: () => flow.fitView({ padding: 0.2 }),
+    fitView: () => flow.fitView({ padding: FIT_PADDING }),
   });
   const { drafts } = documents;
 
@@ -213,7 +216,7 @@
     workflow.tidyUp();
     await tick();
     flow.fitView({
-      padding: 0.2,
+      padding: FIT_PADDING,
       duration: 300,
     });
   }
@@ -282,7 +285,7 @@
     generate: () => (generator = "new"),
     fitView: () =>
       flow.fitView({
-        padding: 0.2,
+        padding: FIT_PADDING,
         duration: 300,
       }),
     selectAll: () => workflow.selectAll(),
@@ -322,7 +325,7 @@
     workflow.apply(generated as Graph);
     await tick();
     flow.fitView({
-      padding: 0.2,
+      padding: FIT_PADDING,
       duration: 300,
     });
     flash("Applied the change. Undo with Ctrl+Z.");
@@ -696,7 +699,7 @@
         selectNode(id);
         void flow.fitView({
           nodes: [{ id }],
-          padding: 1.5,
+          padding: FIT_PADDING,
           duration: 300,
           maxZoom: 1.2,
         });
@@ -756,8 +759,9 @@
       }}
       deleteKey={covered ? null : ["Backspace", "Delete"]}
       forceColorMode="dark"
+      minZoom={0.2}
       fitView
-      fitViewOptions={{ padding: 0.2 }}
+      fitViewOptions={{ padding: FIT_PADDING }}
     >
       <EdgeArrowheads />
       <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
