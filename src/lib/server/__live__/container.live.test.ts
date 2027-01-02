@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { RepositorySettings } from "#lib/common/types";
 import { containerHome } from "#lib/server/repositories/container.ts";
 import { writeRepositories } from "#lib/server/repositories/store.ts";
@@ -12,6 +12,9 @@ import { diffOf } from "#lib/server/repositories/workspace-changes.ts";
 import { prepareWorkspace, removeWorkspace } from "#lib/server/repositories/workspaces.ts";
 import { testWorkspace } from "#lib/server/repositories/workspace-commands.ts";
 import { newRepository, repositorySettings } from "#lib/testing/repositories.ts";
+
+// Starting containers takes a while on a busy machine, and one test waits 3 seconds for a blocked request.
+vi.setConfig({ testTimeout: 30_000 });
 
 const IMAGE = "node:24-alpine";
 const signal = AbortSignal.timeout(300_000);
