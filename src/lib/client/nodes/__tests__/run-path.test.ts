@@ -55,6 +55,20 @@ describe("edgeRunState", () => {
     expect(stateOf(null, template, handled, { status: "skipped" })).toBe("untaken");
   });
 
+  it("follows the output of a node that went on after a failure", () => {
+    expect(
+      stateOf(
+        null,
+        template,
+        {
+          status: "error",
+          wentOn: true,
+        },
+        { status: "success" },
+      ),
+    ).toBe("taken");
+  });
+
   it("passes nothing on from a skipped node or a failure the run stopped at", () => {
     expect(stateOf(null, template, { status: "skipped" }, { status: "skipped" })).toBe("untaken");
     expect(stateOf(null, template, { status: "error" }, { status: "pending" })).toBe("untaken");

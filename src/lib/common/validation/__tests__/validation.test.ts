@@ -811,6 +811,35 @@ it("checks error branch connections", () => {
   ]);
 });
 
+it("lets only a node with one output go on after a failure", () => {
+  const goingOn = (data: object) => {
+    const code = node("a", "code", { code: "return 1" });
+
+    return messages(
+      makeWorkflow(
+        [
+          node("t", "trigger"),
+          { ...code, data: { ...code.data, goOnAfterFailure: true, ...data } },
+          node("o", "output"),
+        ],
+        [edge("t", "a"), edge("a", "o")],
+      ),
+      "a",
+    );
+  };
+
+  expect(goingOn({})).toEqual([]);
+  expect(goingOn({ errorBranch: true })).toContain(
+    "error: After a failure, a node either goes on or goes down its error branch. Choose one.",
+  );
+  expect(
+    goingOn({
+      kind: "approval",
+      config: { message: "Post?", timeoutMinutes: 5 },
+    }),
+  ).toContain("error: This node can't go on after a failure, because then no branch is picked. Use its error branch.");
+});
+
 it("checks AWS node settings", () => {
   const workflow = makeWorkflow(
     [

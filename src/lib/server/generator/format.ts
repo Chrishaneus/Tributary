@@ -246,6 +246,9 @@ are joined; a Merge node combines them deliberately).
   sourceHandle to the branch's handle, as each kind says. Other nodes have one output: sourceHandle null.
 - "errorBranch": true in a node's data adds an output with handle "error" that gets the error message
   when the node fails, instead of stopping the run.
+- "goOnAfterFailure": true in a node's data goes on with the error message as the node's output when it
+  fails, for one of several sources or checks that the rest can do without. The next node must expect
+  such a text. Not with errorBranch, and not for branching nodes.
 - Placeholders in text settings: {{input}} is the node's input (all its connected nodes' outputs,
   joined); {{inputs.<name>}} is one connected node's output, by that node's label (or id), for a node
   with several inputs; {{node.<id>}} is any earlier node's whole output; {{item}}, {{item.<field>}} and

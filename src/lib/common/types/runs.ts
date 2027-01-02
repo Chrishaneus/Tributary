@@ -74,12 +74,13 @@ export type RunEvent =
       attempt: number;
       error: string;
     }
-  /** handled: the node has an error branch, so the run goes on down that branch. */
+  /** handled: the run goes on, down the node's error branch or, with wentOn, with the error as the node's output. */
   | {
       type: "node-error";
       nodeId: string;
       error: string;
       handled?: boolean;
+      wentOn?: boolean;
     }
   | {
       type: "run-end";
@@ -103,6 +104,8 @@ export interface NodeRecord {
    * failure went down the error branch. Absent for other nodes, and in runs recorded before it existed.
    */
   branch?: string;
+  /** Whether the run went on with the error as the node's output. */
+  wentOn?: boolean;
   /** The node's tool calls, in the order they finished. */
   toolCalls?: ToolCallRecord[];
 }

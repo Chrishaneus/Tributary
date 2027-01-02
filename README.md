@@ -11,7 +11,7 @@ result: each node passes its output to the next. Claude is the default AI step.
 - **Sidebar**: the **Nodes** tab lists every node, with a search; drag one onto the canvas or click to add
   it. The **Workflows** tab lists your saved workflows and the presets, with a search. The sidebar remembers
   which tab was open.
-- **Right-click menus**: on a node (rename, duplicate, copy, add a node after it, error branch, disconnect,
+- **Right-click menus**: on a node (rename, duplicate, copy, add a node after it, what happens if it fails, disconnect,
   delete, and items of its own, such as a Claude node's model and effort, an HTTP node's "Copy as
   curl", or "Send a test message" on messaging nodes, which sends a fixed message
   with the node's settings after asking), on a selection (align, duplicate, delete), on a connection (insert a node into it) and on empty
@@ -380,9 +380,17 @@ On a Mac, use Cmd instead of Ctrl.
 ## How workflows run
 
 Each node runs as soon as everything that feeds into it has finished, so independent branches run at the
-same time. If a node fails, the nodes still running are stopped and the run ends, unless the node's
-**error branch** is on: then the error message goes down its `error` output, the other outputs are skipped,
-and the run goes on. Text fields accept placeholders:
+same time. If a node fails, the nodes still running are stopped and the run ends. **If it fails** in the node's
+settings (or its right-click menu) can change that:
+
+- **Go on with the error as its output:** the next nodes run as usual and read the error message in place of the
+  result, for one of several sources or checks that the rest can do without. With "Run once per item", the other
+  items go on and only those that failed have their error. The run log's last line names the nodes that failed.
+  Nodes that pick a branch don't have this choice: an approval that ran out of time must not count as approved.
+- **Go down an error branch:** the error message goes down the node's `error` output, and the other outputs are
+  skipped.
+
+Text fields accept placeholders:
 
 - `{{input}}`: the output of all connected upstream nodes, joined by blank lines.
 - `{{inputs.<name>}}`: the output of one connected node, by its name (or id), such as

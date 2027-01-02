@@ -824,6 +824,8 @@ export interface NodeDataOf<K extends NodeKind> {
   config: NodeConfigMap[K];
   /** When the node fails, send the error message down an "error" output instead of stopping the run. */
   errorBranch?: boolean;
+  /** When the node fails, go on with the error message as its output. Not for nodes that pick a branch. */
+  goOnAfterFailure?: boolean;
   [key: string]: unknown;
 }
 
@@ -832,6 +834,9 @@ export interface NodeDataOf<K extends NodeKind> {
  * `data.config` holds, so no casts are needed.
  */
 export type WorkflowNodeData = { [K in NodeKind]: NodeDataOf<K> }[NodeKind];
+
+/** What a run does when a node fails: stop, go down its error branch, or go on with the error as its output. */
+export type FailureChoice = "stop" | "branch" | "go-on";
 
 /** One output of a branching node: the handle id connections attach to, and its label on the canvas. */
 export interface Branch {

@@ -92,7 +92,8 @@ test("a node's menu copies and pastes, adds a connected node after it, and switc
   await expect(page.locator(".inspector-kind")).toHaveText("Template");
 
   await node(page, "Template").click({ button: "right" });
-  await page.getByRole("menuitemcheckbox", { name: "Error branch" }).click();
+  await page.getByRole("menuitem", { name: "If it fails" }).click();
+  await page.getByRole("menuitemradio", { name: "Go down an error branch" }).click();
   await expect(node(page, "Template").locator(".wf-handle-label.error-branch")).toHaveText("error");
 });
 

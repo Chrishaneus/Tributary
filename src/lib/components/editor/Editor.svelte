@@ -271,10 +271,10 @@
       kind,
       at,
     ) => addNode(kind, at),
-    setErrorBranch: (
+    setFailureChoice: (
       id,
-      on,
-    ) => workflow.setErrorBranch(id, on),
+      choice,
+    ) => workflow.setFailureChoice(id, choice),
     disconnect: (ids) => workflow.disconnect(ids),
     remove: (ids) => workflow.remove(ids),
     align: (

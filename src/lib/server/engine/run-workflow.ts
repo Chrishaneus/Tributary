@@ -1,5 +1,5 @@
 import type { RunSummary, Emit, NodeInput, NodeResult, RunContext, RunOptions } from "#lib/server/engine/types.ts";
-import { hasErrorBranch, topologicalOrder } from "#lib/common/nodes";
+import { goesOnAfterFailure, hasErrorBranch, topologicalOrder } from "#lib/common/nodes";
 import { ERROR_BRANCH } from "#lib/common/constants";
 import { describeClaudeError } from "#lib/server/claude/errors.ts";
 import { executeForEach, runsPerItem } from "#lib/server/engine/for-each.ts";
@@ -216,6 +216,19 @@ class WorkflowRun {
       return;
     }
 
+    if (goesOnAfterFailure(node.data)) {
+      // The nodes after it run as usual, and read what went wrong in place of the result.
+      this.#finish(node, `"${node.data.label}" failed: ${error}`);
+      this.emit({
+        type: "node-error",
+        nodeId: node.id,
+        error,
+        handled: true,
+        wentOn: true,
+      });
+      return;
+    }
+
     this.#failure = error;
     this.#stop(node, error);
   }
@@ -267,7 +280,8 @@ class WorkflowRun {
  * Each node starts as soon as everything feeding into it has finished, so independent branches run
  * at the same time. A node whose inputs were all skipped (for example the untaken side of an If) is
  * skipped too. If a node fails, the nodes still running are cancelled and the run stops, unless the node
- * has an error branch: then the error message goes down that branch and the run goes on.
+ * has an error branch (the error message goes down that branch) or goes on after a failure (the message is
+ * its output).
  */
 export async function runWorkflow({
   workflow,

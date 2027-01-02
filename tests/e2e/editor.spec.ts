@@ -699,7 +699,28 @@ test("sends a failure down the error branch and finishes the run", async ({ page
 
   // The setting is in the Inspector.
   await page.locator(".wf-node", { hasText: "Fails" }).click();
-  await expect(page.getByLabel("On failure, continue down an error branch")).toBeChecked();
+  const choice = page.getByLabel("If it fails");
+
+  await expect(choice).toHaveText("Go down an error branch");
+
+  // Going on instead: the normal path runs, with the error as the result.
+  await page.locator(".svelte-flow__edge").last().click({ force: true });
+  await page.keyboard.press("Delete");
+  await page.locator(".wf-node", { hasText: "Fails" }).click();
+  await choice.click();
+  await page.getByRole("option", { name: "Go on with the error as its output" }).click();
+  await expect(page.locator(".wf-handle-label")).toHaveCount(0);
+  await page.locator(".wf-node", { hasText: "Handled" }).click();
+  await page.keyboard.press("Delete");
+  await page
+    .getByRole("button", {
+      name: "▶ Run",
+      exact: true,
+    })
+    .click();
+  await expect(page.locator(".log li").last()).toHaveText(/Run complete, without: Fails/);
+  await expect(page.locator(".result")).toContainText('"Fails" failed: ');
+  await expect(page.locator(".result strong")).toHaveText(["Done"]);
 });
 
 test("preset categories collapse, stay collapsed after a reload, and open while searching", async ({ page }) => {
@@ -796,7 +817,7 @@ test("menus animate as they open and close, and checked boxes are filled in", as
   await expect(menu).toHaveCount(0);
 
   await page.locator(".wf-node", { hasText: "Claude" }).click();
-  const box = page.getByLabel("On failure, continue down an error branch");
+  const box = page.getByLabel("Run once per item");
   const background = () => box.evaluate((element) => getComputedStyle(element).backgroundColor);
   const unchecked = await background();
 

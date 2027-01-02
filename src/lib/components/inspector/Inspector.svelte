@@ -4,7 +4,8 @@
   import { nodeIssues, runState } from "#lib/client/state";
   import { fieldId } from "#lib/components/inspector/fields/fields.ts";
   import PerItemSetting from "#lib/components/inspector/fields/PerItemSetting.svelte";
-  import CheckField from "#lib/components/inspector/fields/CheckField.svelte";
+  import Choice from "#lib/components/controls/Choice.svelte";
+  import { Label } from "#lib/components/ui/label/index.js";
   import ReliabilitySettings from "#lib/components/inspector/ReliabilitySettings.svelte";
   import RunResult from "#lib/components/inspector/RunResult.svelte";
   import BrowserSettings from "#lib/components/inspector/settings/BrowserSettings.svelte";
@@ -61,6 +62,14 @@
   import MenuEntries from "#lib/components/editor/MenuEntries.svelte";
   import type { MenuEntry } from "#lib/client/editor/menu";
   import { NODE_META } from "#lib/common/constants";
+  import {
+    canHandleFailure,
+    failureChoice,
+    failureChoices,
+    goesOnAfterFailure,
+    hasErrorBranch,
+    withFailureChoice,
+  } from "#lib/common/nodes";
   import { canRetry, canRunPerItem } from "#lib/common/nodes/specs";
   import type { NodeConfigMap, NodeKind, WorkflowNodeData } from "#lib/common/types";
 
@@ -214,19 +223,29 @@
     />
   {/if}
 
-  {#if data.kind !== "trigger" && data.kind !== "output"}
-    <CheckField
-      id={fieldId(nodeId, "error-branch")}
-      label="On failure, continue down an error branch"
-      checked={data.errorBranch === true}
-      onchange={(value) => onchange({ ...data, errorBranch: value || undefined } as WorkflowNodeData)}
-    />
-    {#if data.errorBranch}
-      <p class="hint">
-        If this node still fails after its retries, the error message goes down the <code>error</code> output and the run
-        goes on; the other outputs are skipped.
-      </p>
-    {/if}
+  {#if canHandleFailure(data)}
+    <div class="field">
+      <Label for={fieldId(nodeId, "on-failure")}>If it fails</Label>
+      <Choice
+        id={fieldId(nodeId, "on-failure")}
+        value={failureChoice(data)}
+        options={failureChoices(data)}
+        onchange={(choice) => onchange(withFailureChoice(data, choice))}
+      />
+      {#if hasErrorBranch(data)}
+        <p class="hint">
+          If this node still fails after its retries, the error message goes down the <code>error</code> output and the run
+          goes on; the other outputs are skipped.
+        </p>
+      {:else if goesOnAfterFailure(data)}
+        <p class="hint">
+          The next nodes run as usual and get “{data.label} failed” with the error message in place of the result, so they
+          must be able to read that.{canRunPerItem(data) && data.config.forEach
+            ? " With once per item, only the items that failed have their error instead."
+            : ""}
+        </p>
+      {/if}
+    </div>
   {/if}
 
   <RunResult {run} />

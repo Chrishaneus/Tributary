@@ -103,15 +103,15 @@ describe("list settings", () => {
   });
 });
 
-describe("error branch", () => {
-  const withFlag = (errorBranch: unknown) => ({
+describe.each(["errorBranch", "goOnAfterFailure"] as const)("%s", (flag) => {
+  const withFlag = (value: unknown) => ({
     ...base(),
-    nodes: [{ id: "c", data: { kind: "claude", label: "C", config: {}, errorBranch } }],
+    nodes: [{ id: "c", data: { kind: "claude", label: "C", config: {}, [flag]: value } }],
   });
 
   it("keeps it when on and leaves it out when off", () => {
-    expect(parseWorkflow(withFlag(true)).nodes[0].data.errorBranch).toBe(true);
-    expect(parseWorkflow(withFlag(false)).nodes[0].data).not.toHaveProperty("errorBranch");
+    expect(parseWorkflow(withFlag(true)).nodes[0].data[flag]).toBe(true);
+    expect(parseWorkflow(withFlag(false)).nodes[0].data).not.toHaveProperty(flag);
   });
 
   it("rejects a value that isn't true or false", () => {

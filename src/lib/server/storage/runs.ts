@@ -86,7 +86,8 @@ export function createRunRecorder(
             input: record.nodes[event.nodeId]?.input,
             ...calls(event.nodeId),
             error: event.error,
-            ...(event.handled ? { branch: ERROR_BRANCH } : {}),
+            ...(event.handled && !event.wentOn ? { branch: ERROR_BRANCH } : {}),
+            ...(event.wentOn ? { wentOn: true } : {}),
           };
           break;
         case "run-end":

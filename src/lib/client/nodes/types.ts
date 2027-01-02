@@ -31,6 +31,7 @@ export interface NodeRun {
   status: NodeStatus;
   /** The output the node passed its data down, when it reported one. */
   branch?: string;
+  wentOn?: boolean;
 }
 
 /** The arrowhead colors: a connection's own state, or selected, which wins. */

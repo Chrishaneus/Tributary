@@ -29,6 +29,10 @@ export function workflowDiff(
       what.push("error branch");
     }
 
+    if (Boolean(previous.data.goOnAfterFailure) !== Boolean(node.data.goOnAfterFailure)) {
+      what.push("going on after a failure");
+    }
+
     const oldConfig = previous.data.config as unknown as Record<string, unknown>;
     const newConfig = node.data.config as unknown as Record<string, unknown>;
     for (const key of new Set([...Object.keys(oldConfig), ...Object.keys(newConfig)])) {

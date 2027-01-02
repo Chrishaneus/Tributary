@@ -18,12 +18,13 @@ import {
   type Clip,
   withDefaultSettings,
 } from "#lib/client/nodes";
+import { withFailureChoice } from "#lib/common/nodes";
 import type { WorkflowMeta } from "#lib/client/editor/types.ts";
 import { UndoHistory } from "#lib/client/state";
 import { toWorkflow } from "#lib/client/editor/workflow-factory.ts";
 import { autoLayout } from "#lib/common/nodes";
 import { hasModel } from "#lib/common/nodes/specs";
-import type { NodeKind, Point, Workflow, WorkflowNodeData } from "#lib/common/types";
+import type { FailureChoice, NodeKind, Point, Workflow, WorkflowNodeData } from "#lib/common/types";
 
 /** The parts of a node and of a connection that change what a workflow does. */
 const sameNode = (
@@ -255,12 +256,12 @@ export class OpenWorkflow {
     this.nodes = this.nodes.map((node) => (node.id === id ? { ...node, data } : node));
   }
 
-  setErrorBranch(
+  setFailureChoice(
     id: string,
-    on: boolean,
+    choice: FailureChoice,
   ) {
     this.nodes = this.nodes.map((node) =>
-      node.id === id ? { ...node, data: { ...node.data, errorBranch: on || undefined } as WorkflowNodeData } : node,
+      node.id === id ? { ...node, data: withFailureChoice(node.data, choice) } : node,
     );
   }
 

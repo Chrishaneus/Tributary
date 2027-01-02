@@ -1,5 +1,5 @@
 import type { FlowNode, Alignment } from "#lib/client/nodes";
-import type { NodeConfigMap, NodeKind, Workflow, Point } from "#lib/common/types";
+import type { FailureChoice, NodeConfigMap, NodeKind, Workflow, Point } from "#lib/common/types";
 import type { Draft } from "#lib/client/editor/types.ts";
 
 /*
@@ -76,7 +76,7 @@ export interface EditorCommands {
   canPaste: () => boolean;
   addAfter: (from: FlowNode, kind: NodeKind, branch?: string) => void;
   addAt: (kind: NodeKind, at: Point) => void;
-  setErrorBranch: (id: string, on: boolean) => void;
+  setFailureChoice: (id: string, choice: FailureChoice) => void;
   disconnect: (ids: Set<string>) => void;
   remove: (ids: Set<string>) => void;
   align: (ids: Set<string>, how: Alignment) => void;

@@ -91,6 +91,19 @@ describe("run history", () => {
       nodeId: "d",
       error: "broken",
     });
+    recorder.observe({
+      type: "node-error",
+      nodeId: "e",
+      error: "timed out",
+      handled: true,
+      wentOn: true,
+    });
+    expect(recorder.record.nodes.e).toMatchObject({
+      status: "error",
+      error: "timed out",
+      wentOn: true,
+    });
+    expect(recorder.record.nodes.e).not.toHaveProperty("branch");
     expect(recorder.record.nodes.if.branch).toBe("false");
     expect(recorder.record.nodes.plain).not.toHaveProperty("branch");
     expect(recorder.record.nodes.c.branch).toBe("error");

@@ -208,6 +208,77 @@ describe("runWorkflow", () => {
     });
   });
 
+  it("goes on with the error as the node's output, and lets the nodes beside it finish", async () => {
+    runClaude.mockImplementation(async ({ prompt }: ClaudeCall) => {
+      if (prompt === "first") {
+        throw new Error("declined");
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return { text: "found nothing", meta: {} };
+    });
+
+    const failing = node("a", "claude", { prompt: "first" });
+    const recorded = recorder();
+
+    await runWorkflow({
+      workflow: makeWorkflow(
+        [
+          node("t", "trigger"),
+          { ...failing, data: { ...failing.data, goOnAfterFailure: true } },
+          node("b", "claude", { prompt: "second" }),
+          node("o", "output"),
+        ],
+        [edge("t", "a"), edge("t", "b"), edge("a", "o"), edge("b", "o")],
+      ),
+      triggerInput: "x",
+      report: recorded.emit,
+      signal: signal(),
+    });
+
+    expect(recorded.events).toContainEqual({
+      type: "node-error",
+      nodeId: "a",
+      error: "declined",
+      handled: true,
+      wentOn: true,
+    });
+    expect(recorded.end()).toMatchObject({
+      ok: true,
+      outputs: { o: `"${failing.data.label}" failed: declined\n\nfound nothing` },
+    });
+  });
+
+  it("ends a cancelled run also at a node that goes on after a failure", async () => {
+    const cancel = new AbortController();
+
+    runClaude.mockImplementation(async () => {
+      cancel.abort();
+      throw new Error("stopped");
+    });
+
+    const claude = node("c", "claude", {
+      prompt: "{{item}}",
+      forEach: true,
+    });
+    const recorded = recorder();
+
+    await runWorkflow({
+      workflow: makeWorkflow(
+        [node("t", "trigger"), { ...claude, data: { ...claude.data, goOnAfterFailure: true } }, node("o", "output")],
+        [edge("t", "c"), edge("c", "o")],
+      ),
+      triggerInput: '["x", "y"]',
+      report: recorded.emit,
+      signal: cancel.signal,
+    });
+    expect(recorded.end()).toMatchObject({
+      ok: false,
+      error: "Run cancelled.",
+    });
+    expect(recorded.statusOf("o")).toBeUndefined();
+  });
+
   it("skips the error branch when the node succeeds", async () => {
     const templateNode = node("a", "template", { template: "fine" });
     const workflow = makeWorkflow(
@@ -780,6 +851,43 @@ describe("run once per item", () => {
     // The items under way when "bad" failed were stopped, and the rest never began.
     expect(stopped.sort()).toEqual(["slow-1", "slow-2"]);
     expect(started).toEqual(["slow-1", "bad", "slow-2"]);
+  });
+
+  it("keeps the other items when one fails and the node goes on after a failure", async () => {
+    runClaude.mockImplementation(async ({ prompt }: ClaudeCall) => {
+      if (prompt === "bad") {
+        throw new Error("item failed");
+      }
+
+      return { text: prompt, meta: {} };
+    });
+
+    const claude = node("c", "claude", {
+      forEach: true,
+      prompt: "{{item}}",
+    });
+    const recorded = recorder();
+
+    await runWorkflow({
+      workflow: makeWorkflow(
+        [node("t", "trigger"), { ...claude, data: { ...claude.data, goOnAfterFailure: true } }, node("o", "output")],
+        [edge("t", "c"), edge("c", "o")],
+      ),
+      triggerInput: '["a", "bad", "b", "c"]',
+      report: recorded.emit,
+      signal: signal(),
+    });
+    expect(JSON.parse(recorded.end().outputs.o)).toEqual(["a", "Failed: item failed", "b", "c"]);
+    expect(recorded.events).toContainEqual(
+      expect.objectContaining({
+        type: "node-end",
+        nodeId: "c",
+        meta: expect.objectContaining({
+          items: 4,
+          failedItems: 1,
+        }),
+      }),
+    );
   });
 
   it("explains when the input isn't a list", async () => {

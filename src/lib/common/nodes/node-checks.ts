@@ -1,4 +1,4 @@
-import { branchesOf, hasErrorBranch } from "#lib/common/nodes/branches.ts";
+import { branchesOf, canGoOnAfterFailure, hasErrorBranch } from "#lib/common/nodes/branches.ts";
 import { ERROR_BRANCH, MAX_RETRIES, MAX_TIMEOUT_SECONDS } from "#lib/common/constants";
 import { inputNodes, referencedInputNames, referencedNodeIds, upstreamOf } from "#lib/common/nodes/graph.ts";
 import { canRetry, canRunPerItem, needsInput, templatedText } from "#lib/common/nodes/specs";
@@ -55,6 +55,12 @@ function checkConnections(
     }
   } else if (errorEdges.length > 0) {
     at("error", "A connection starts from the error branch, which is switched off. Switch it on or remove it.");
+  }
+
+  if (data.goOnAfterFailure && !canGoOnAfterFailure(data)) {
+    at("error", "This node can't go on after a failure, because then no branch is picked. Use its error branch.");
+  } else if (data.goOnAfterFailure && data.errorBranch) {
+    at("error", "After a failure, a node either goes on or goes down its error branch. Choose one.");
   }
 
   if (branches) {

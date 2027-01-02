@@ -77,7 +77,7 @@ export function parseConfig(
   return config as unknown as WorkflowNodeData["config"];
 }
 
-function errorBranch(
+function readFlag(
   value: unknown,
   field: string,
 ): boolean {
@@ -125,7 +125,8 @@ function parseNode(
       kind: kind as NodeKind,
       label: readString(data.label, `${field}.data.label`, NODE_DEFAULTS[kind as NodeKind].label),
       config: parseConfig(kind as NodeKind, data.config ?? {}, `${field}.data.config`),
-      ...(errorBranch(data.errorBranch, `${field}.data.errorBranch`) ? { errorBranch: true } : {}),
+      ...(readFlag(data.errorBranch, `${field}.data.errorBranch`) ? { errorBranch: true } : {}),
+      ...(readFlag(data.goOnAfterFailure, `${field}.data.goOnAfterFailure`) ? { goOnAfterFailure: true } : {}),
     } as WorkflowNodeData,
   };
 }

@@ -97,6 +97,7 @@ export class RunSession {
         error: node.error,
         meta: node.meta,
         branch: node.branch,
+        wentOn: node.wentOn,
         toolCalls: node.toolCalls,
       };
     }
@@ -209,7 +210,9 @@ export class RunSession {
 
     runState[nodeId] = { status: "success", input, output, thinking, toolCalls, meta, branch };
 
-    const note = truncationNote(meta);
+    const failedItems =
+      typeof meta?.failedItems === "number" ? `${meta.failedItems} of ${meta.items} items failed` : "";
+    const note = [truncationNote(meta), failedItems].filter(Boolean).join(" ");
 
     this.#write(`${label} finished${note ? `. ${note}` : ""}`, note ? "error" : "success");
 
@@ -227,15 +230,22 @@ export class RunSession {
       nodeId,
       error,
       handled,
+      wentOn,
     }: RunEventOf<"node-error">,
     label: string,
   ) {
     const { input, toolCalls } = runState[nodeId] ?? {};
-    const branch = handled ? { branch: ERROR_BRANCH } : {};
 
-    runState[nodeId] = { status: "error", input, toolCalls, output: "", error, ...branch };
+    runState[nodeId] = { status: "error", input, toolCalls, output: "", error };
 
-    const what = handled ? `${label} failed, continuing down its error branch` : label;
+    let what = label;
+    if (wentOn) {
+      runState[nodeId].wentOn = true;
+      what = `${label} failed, going on without its result`;
+    } else if (handled) {
+      runState[nodeId].branch = ERROR_BRANCH;
+      what = `${label} failed, continuing down its error branch`;
+    }
 
     this.#write(`${what}: ${error}`, "error");
   }
@@ -243,7 +253,10 @@ export class RunSession {
   #endRun(event: RunEventOf<"run-end">) {
     this.outputs = event.outputs;
     if (event.ok) {
-      this.#write("Run complete", "success");
+      const without = Object.keys(runState).filter((id) => runState[id].wentOn);
+      const names = without.map((id) => this.labelOf(id)).join(", ");
+
+      this.#write(names ? `Run complete, without: ${names}` : "Run complete", names ? "error" : "success");
     } else if (event.error) {
       this.#write(`Run stopped: ${event.error}`, "error");
     }

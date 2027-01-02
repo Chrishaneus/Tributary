@@ -3,8 +3,9 @@ import type { Edge } from "@xyflow/svelte";
 import { connectionCount, hasInput, outputsOf, type FlowNode } from "#lib/client/nodes";
 import { count, groups, shortcut } from "#lib/client/editor/menu/entries.ts";
 import { NODE_META, PALETTE } from "#lib/common/constants";
+import { canHandleFailure, failureChoice, failureChoices } from "#lib/common/nodes";
 import { hasModel } from "#lib/common/nodes/specs";
-import type { NodeKind, Point } from "#lib/common/types";
+import type { FailureChoice, NodeKind, Point } from "#lib/common/types";
 
 /** The palette as menu entries, grouped as in the sidebar, leaving out kinds `skip` rejects. */
 export function paletteEntries(
@@ -78,17 +79,23 @@ export function nodeMenu({
 }): MenuEntry[] {
   const ids = new Set([node.id]);
   const links = connectionCount(edges, ids);
-  const errorBranch: MenuEntry[] =
-    node.data.kind === "trigger" || node.data.kind === "output"
-      ? []
-      : [
-          {
-            type: "checkbox",
-            label: "Error branch",
-            checked: node.data.errorBranch === true,
-            toggle: (on) => commands.setErrorBranch(node.id, on),
-          },
-        ];
+  const onFailure: MenuEntry[] = canHandleFailure(node.data)
+    ? [
+        {
+          type: "submenu",
+          label: "If it fails",
+          entries: [
+            {
+              type: "radio",
+              label: "If it fails",
+              value: failureChoice(node.data),
+              options: failureChoices(node.data),
+              set: (choice) => commands.setFailureChoice(node.id, choice as FailureChoice),
+            },
+          ],
+        },
+      ]
+    : [];
 
   return groups(
     [
@@ -110,7 +117,7 @@ export function nodeMenu({
     ],
     [
       ...addAfterEntry(node, commands),
-      ...errorBranch,
+      ...onFailure,
       {
         type: "action",
         label: "Disconnect",

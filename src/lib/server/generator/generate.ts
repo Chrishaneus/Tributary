@@ -99,7 +99,13 @@ function normalize(raw: Record<string, unknown>): Record<string, unknown> {
 
       const data = isObject(node.data)
         ? node.data
-        : { kind: node.kind, label: node.label, config: node.config, errorBranch: node.errorBranch };
+        : {
+            kind: node.kind,
+            label: node.label,
+            config: node.config,
+            errorBranch: node.errorBranch,
+            goOnAfterFailure: node.goOnAfterFailure,
+          };
 
       return { id: node.id, position: { x: 0, y: 0 }, data };
     }),
@@ -251,6 +257,7 @@ function forModel(workflow: Workflow) {
           label: node.data.label,
           config,
           ...(node.data.errorBranch ? { errorBranch: true } : {}),
+          ...(node.data.goOnAfterFailure ? { goOnAfterFailure: true } : {}),
         },
       };
     }),

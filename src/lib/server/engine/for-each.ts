@@ -1,5 +1,7 @@
 import { executeWithRetries } from "#lib/server/engine/retries.ts";
 import type { RunContext, NodeInput, NodeResult } from "#lib/server/engine/types.ts";
+import { describeClaudeError } from "#lib/server/claude/errors.ts";
+import { goesOnAfterFailure } from "#lib/common/nodes";
 import { totalEstimate } from "#lib/common/models/pricing.ts";
 import { canRunPerItem } from "#lib/common/nodes/specs";
 import type { NodeKind, WorkflowNode } from "#lib/common/types";
@@ -7,7 +9,10 @@ import type { NodeKind, WorkflowNode } from "#lib/common/types";
 /** How many list items a "once per item" node processes at the same time. */
 export const ITEM_CONCURRENCY = 3;
 
-/** Kinds that take the items one at a time, in order: a change can build on the one before it. */
+/**
+ * Kinds that take the items one at a time, in order: a change can build on the one before it. They add what they
+ * found to the item.
+ */
 const IN_ORDER = new Set<NodeKind>(["agent", "git", "repository"]);
 
 /** Whether a node is set to run once per item of a JSON list input. */
@@ -15,6 +20,7 @@ export const runsPerItem = ({ data }: WorkflowNode): boolean => canRunPerItem(da
 
 /**
  * Runs a node once per item of its JSON list input and outputs a JSON list of the results, in order.
+ * With a node that goes on after a failure, an item that fails has its error in place of a result.
  * Token counts and costs of model calls are added up across items.
  */
 export async function executeForEach({
@@ -45,6 +51,7 @@ export async function executeForEach({
   const metas: (Record<string, unknown> | undefined)[] = [];
   let next = 0;
   let done = 0;
+  let failures = 0;
   // The first failure stops the other items: their results would be thrown away, and the run may go on
   // (down the node's error branch) without anything else stopping them.
   const failed = new AbortController();
@@ -68,8 +75,20 @@ export async function executeForEach({
         results[index] = result.itemFields ? withFields(item, result.itemFields) : parseIfJson(node, result.output);
         metas.push(result.meta);
       } catch (error) {
-        failed.abort();
-        throw error;
+        if (itemSignal.aborted || !goesOnAfterFailure(node.data)) {
+          failed.abort();
+          throw error;
+        }
+
+        const message = describeClaudeError(error);
+
+        failures++;
+        results[index] = IN_ORDER.has(node.data.kind) ? withFields(item, { error: message }) : `Failed: ${message}`;
+        context.emit({
+          type: "node-progress",
+          nodeId: node.id,
+          text: `item ${index + 1} failed, going on without it: ${message}`,
+        });
       }
 
       done++;
@@ -93,6 +112,7 @@ export async function executeForEach({
     output: JSON.stringify(results, null, 2),
     meta: {
       items: items.length,
+      ...(failures ? { failedItems: failures } : {}),
       ...(called
         ? {
             model: called.model,

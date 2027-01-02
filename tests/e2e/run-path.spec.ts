@@ -188,7 +188,8 @@ test("shows a failure going down its error branch", async ({ page }) => {
   const http = page.locator(".wf-node", { hasText: "HTTP request" });
 
   await http.click({ button: "right" });
-  await page.getByRole("menuitemcheckbox", { name: "Error branch" }).click();
+  await page.getByRole("menuitem", { name: "If it fails" }).click();
+  await page.getByRole("menuitemradio", { name: "Go down an error branch" }).click();
 
   for (const output of ["output", "error"]) {
     await http.click({ button: "right" });

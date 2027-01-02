@@ -31,8 +31,12 @@ export function edgeRunState({
     return "untaken";
   }
 
-  // A failure only goes on down the error branch, and then the run reports that branch.
-  if (source.status === "error" && source.branch !== ERROR_BRANCH) {
+  // A failure only goes on down the error branch, which the run then reports, or as the node's output.
+  if (
+    source.status === "error" &&
+    source.branch !== ERROR_BRANCH &&
+    !source.wentOn
+  ) {
     return "untaken";
   }
 

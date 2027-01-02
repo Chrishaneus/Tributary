@@ -11,6 +11,8 @@ export interface NodeRunState {
   meta?: Record<string, unknown>;
   /** The output the node passed its data down, for branching nodes and handled failures. */
   branch?: string;
+  /** Whether the run went on with the error as the node's output. */
+  wentOn?: boolean;
   /** Tool calls the node made, with their arguments and results. */
   toolCalls?: ToolCallRecord[];
 }
