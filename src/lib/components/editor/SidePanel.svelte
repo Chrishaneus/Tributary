@@ -15,6 +15,7 @@
   import McpServeSettings from "#lib/components/run/triggers/McpServeSettings.svelte";
   import MessageSettings from "#lib/components/run/triggers/MessageSettings.svelte";
   import ScheduleSettings from "#lib/components/run/triggers/ScheduleSettings.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
 
   interface Props {
     /** The selected node, if any: its settings are shown instead of the run panel. */
@@ -68,41 +69,54 @@
   }: Props = $props();
 </script>
 
+{#snippet broken(
+  error: unknown,
+  reset: () => void,
+)}
+  <p class="error-text" role="alert">This panel stopped working: {(error as Error).message}</p>
+  <p class="hint">Your workflow is still there. Save it, then try again.</p>
+  <Button variant="outline" size="sm" onclick={reset}>Try again</Button>
+{/snippet}
+
 <aside class="panel">
   {#if selected}
     {#key selected.id}
-      <Inspector
-        nodeId={selected.id}
-        data={selected.data}
-        onchange={(data) => onnodechange(selected.id, data)}
-        menu={nodeMenu}
-        {onmenuerror}
-        ondelete={() => onnodedelete(selected.id)}
-      />
+      <svelte:boundary failed={broken}>
+        <Inspector
+          nodeId={selected.id}
+          data={selected.data}
+          onchange={(data) => onnodechange(selected.id, data)}
+          menu={nodeMenu}
+          {onmenuerror}
+          ondelete={() => onnodedelete(selected.id)}
+        />
+      </svelte:boundary>
     {/key}
   {:else}
-    <RunPanel
-      workflowId={meta.id}
-      {isSaved}
-      webhook={meta.webhook}
-      {ontogglewebhook}
-      {issues}
-      {onselectnode}
-      bind:input={runInput}
-      bind:description
-      bind:defaultModel
-      running={session.running}
-      {onrun}
-      onstop={() => session.stop()}
-      log={session.log}
-      outputs={session.outputs}
-      {nodes}
-      approvalsKey={session.waitingVersion}
-    >
-      <ScheduleSettings bind:schedule {isSaved} />
-      <MessageSettings bind:messages workflowId={meta.id} {isSaved} />
-      <McpServeSettings bind:mcp name={meta.name} {isSaved} />
-      <RunHistory workflowId={meta.id} {isSaved} refreshKey={session.version} onopen={onshowrun} onmenu={onrunmenu} />
-    </RunPanel>
+    <svelte:boundary failed={broken}>
+      <RunPanel
+        workflowId={meta.id}
+        {isSaved}
+        webhook={meta.webhook}
+        {ontogglewebhook}
+        {issues}
+        {onselectnode}
+        bind:input={runInput}
+        bind:description
+        bind:defaultModel
+        running={session.running}
+        {onrun}
+        onstop={() => session.stop()}
+        log={session.log}
+        outputs={session.outputs}
+        {nodes}
+        approvalsKey={session.waitingVersion}
+      >
+        <ScheduleSettings bind:schedule {isSaved} />
+        <MessageSettings bind:messages workflowId={meta.id} {isSaved} />
+        <McpServeSettings bind:mcp name={meta.name} {isSaved} />
+        <RunHistory workflowId={meta.id} {isSaved} refreshKey={session.version} onopen={onshowrun} onmenu={onrunmenu} />
+      </RunPanel>
+    </svelte:boundary>
   {/if}
 </aside>

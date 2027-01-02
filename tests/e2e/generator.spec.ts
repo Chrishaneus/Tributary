@@ -150,3 +150,55 @@ test("the instructions for other LLMs describe every node kind, without secret n
   expect(text).toContain("### embeddings (Embeddings)");
   expect(text).toContain("No secrets exist yet");
 });
+
+test("questions and changes that read the same are all shown", async ({ page }) => {
+  const errors: string[] = [];
+  const answers = [
+    { kind: "questions", questions: ["Which one?", "Which one?"], meta: {} },
+    {
+      kind: "workflow",
+      workflow: {
+        name: "Same names",
+        description: "",
+        nodes: ["a", "b"].map((id) => ({
+          id,
+          position: { x: 0, y: 0 },
+          data: { kind: "output", label: "Twin", config: { label: "Twin" } },
+        })),
+        edges: [],
+      },
+      summary: "",
+      review: [],
+      problems: [],
+      missingSecrets: [],
+      attempts: 1,
+      meta: {},
+    },
+  ];
+
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("**/api/generate", (route) =>
+    route.fulfill({
+      contentType: "application/x-ndjson",
+      body: `${JSON.stringify({
+        type: "result",
+        result: answers.shift(),
+      })}\n`,
+    }),
+  );
+  await page
+    .getByRole("button", {
+      name: "Workflow",
+      exact: true,
+    })
+    .click();
+  await page.getByRole("menuitem", { name: "Change with a description…" }).click();
+  await dialog(page).getByLabel("What should change?").fill("Two outputs");
+  await dialog(page).getByRole("button", { name: "Make the change" }).click();
+  await expect(dialog(page).getByLabel("Which one?")).toHaveCount(2);
+
+  await dialog(page).getByLabel("Which one?").first().fill("Both");
+  await dialog(page).getByRole("button", { name: "Continue" }).click();
+  await expect(dialog(page).locator("li.added")).toHaveText(["Adds Twin", "Adds Twin"]);
+  expect(errors).toEqual([]);
+});

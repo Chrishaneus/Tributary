@@ -228,7 +228,7 @@
     </div>
   {:else if phase === "questions"}
     <p class="hint">The model needs to know a little more:</p>
-    {#each questions as question, i (question)}
+    {#each questions as question, i (i)}
       <TextField id={`generator-answer-${i}`} label={question} bind:value={replies[i]} />
     {/each}
     <div class="dialog-actions">
@@ -247,9 +247,9 @@
       {#if changesSomething(diff)}
         <ul class="generator-list" aria-label="Changes">
           {#if diff.renamed}<li>Renamed to “{diff.renamed.to}”</li>{/if}
-          {#each diff.added as label (label)}<li class="added">Adds {label}</li>{/each}
-          {#each diff.removed as label (label)}<li class="removed">Removes {label}</li>{/each}
-          {#each diff.changed as change (change.label)}<li>Changes {change.label}: {change.what.join(", ")}</li>{/each}
+          {#each diff.added as label, i (i)}<li class="added">Adds {label}</li>{/each}
+          {#each diff.removed as label, i (i)}<li class="removed">Removes {label}</li>{/each}
+          {#each diff.changed as change, i (i)}<li>Changes {change.label}: {change.what.join(", ")}</li>{/each}
           {#if diff.connections.added || diff.connections.removed}
             <li>Connections: {diff.connections.added} added, {diff.connections.removed} removed</li>
           {/if}

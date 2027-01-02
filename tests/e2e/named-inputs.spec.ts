@@ -68,3 +68,25 @@ test("a node with several inputs uses each by name, and the names follow renames
     '{{inputs.Nobody}}: no connected node is named "Nobody". Connected: "Greeting", "Person".',
   ]);
 });
+
+test("a node with two inputs of the same name still opens its settings", async ({ page }) => {
+  const errors: string[] = [];
+  const same = {
+    ...workflow,
+    nodes: workflow.nodes.map((node) =>
+      node.id === "name" ? { ...node, data: { ...node.data, label: "Greeting" } } : node,
+    ),
+  };
+
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "same.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(same)),
+  });
+  await page.locator(".wf-node", { hasText: "Join" }).click();
+
+  await expect(page.locator(".inspector").getByLabel("Template")).toBeVisible();
+  expect(errors).toEqual([]);
+});
