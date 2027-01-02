@@ -2,13 +2,15 @@
 // schema test only checks presets are valid; this one catches a node change that quietly breaks one.
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Preset, RunEvent, Workflow } from "#lib/common/types";
+import { decide } from "#lib/server/engine/approvals.ts";
 import { PRESETS } from "#lib/server/presets";
 import * as run from "../run/+server";
 
 // Claude is mocked: it quotes the start of its prompt, or returns sample JSON matching the schema
-// (the first value of each enum). The Web page digest preset fetches a page from 127.0.0.1.
+// (the first value of each enum). The Web page digest preset fetches a page from 127.0.0.1, and the Git nodes
+// call a stand-in for GitHub there.
 vi.mock("$app/env/private", () => ({
   ANTHROPIC_API_KEY: undefined,
   CLAUDE_SIGN_IN: "api",
@@ -25,29 +27,95 @@ vi.mock("$app/env/private", () => ({
 const PAGE =
   "<html><head><title>Rivers</title></head><body><nav>Menu</nav><p>Tributaries feed rivers.</p></body></html>";
 
+/** What the stand-in for GitHub answers, by method and path. */
+const GITHUB: Record<string, unknown> = {
+  "GET /repos/acme/shop/pulls/42": { number: 42, title: "Round prices", body: null, state: "open" },
+  "POST /repos/acme/shop/issues/42/comments": { html_url: "https://github.com/acme/shop/pull/42#issuecomment-1" },
+};
+
+/** The preset's inputs here, for those without a sample input that works offline. */
+const INPUTS: Record<string, () => string> = {
+  "preset-web-summary": () => pageUrl,
+  "preset-pull-request-review": () => "https://github.com/acme/shop/pull/42/files",
+};
+
 let server: Server;
+let baseUrl: string;
 let pageUrl: string;
+/** The comments posted to the stand-in for GitHub. */
+const comments: string[] = [];
 
 beforeAll(async () => {
-  server = createServer((_request, response) => response.writeHead(200, { "content-type": "text/html" }).end(PAGE));
+  vi.stubEnv("SECRET_GITHUB_TOKEN", "github-test-token");
+  server = createServer(async (request, response) => {
+    const path = request.url!.split("?")[0];
+    if (path === "/rivers") {
+      response.writeHead(200, { "content-type": "text/html" }).end(PAGE);
+      return;
+    }
+
+    if (request.headers.accept?.endsWith(".diff")) {
+      response.end("--- a/price.js\n+++ b/price.js\n+return Math.round(price);");
+      return;
+    }
+
+    if (request.method === "POST") {
+      const body = (await request.toArray()).join("");
+
+      comments.push((JSON.parse(body) as { body: string }).body);
+    }
+
+    const answer = GITHUB[`${request.method} ${path}`];
+
+    response.writeHead(answer ? 200 : 404).end(JSON.stringify(answer ?? {}));
+  });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  pageUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/rivers`;
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  pageUrl = `${baseUrl}/rivers`;
+});
+
+beforeEach(() => {
+  comments.length = 0;
 });
 
 afterAll(async () => {
+  vi.unstubAllEnvs();
   server.close();
 });
 
+const presetCalled = (id: string) => PRESETS.find((preset) => preset.id === id)!;
+
+/** The workflow a preset opens as, with its Git nodes calling the stand-in. */
+function workflowOf(preset: Preset): Workflow {
+  const { category: _category, ...workflow } = structuredClone(preset);
+  for (const { data } of workflow.nodes) {
+    if (data.kind === "git") {
+      data.config.baseUrl = baseUrl;
+    }
+  }
+
+  return workflow;
+}
+
+const outputOf = (
+  events: RunEvent[],
+  nodeId: string,
+) => (events.find((event) => event.type === "node-end" && event.nodeId === nodeId) as { output: string }).output;
+
+const errorsIn = (events: RunEvent[]) =>
+  events.filter((event) => event.type === "node-error").map((event) => (event as { error: string }).error);
+
+/** Runs a preset to the end, answering its approvals. */
 async function runPreset(
   preset: Preset,
   input: string,
+  approved = true,
 ): Promise<RunEvent[]> {
-  const { category: _category, ...workflow } = preset;
   const request = new Request("http://localhost:3000/api/run", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      workflow: workflow satisfies Workflow,
+      workflow: workflowOf(preset),
       input,
     }),
   });
@@ -55,12 +123,23 @@ async function runPreset(
 
   expect(response.status).toBe(200);
 
-  const text = await response.text();
+  const events: RunEvent[] = [];
+  let unread = "";
+  for await (const text of response.body!.pipeThrough(new TextDecoderStream())) {
+    const lines = (unread + text).split("\n");
 
-  return text
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line) as RunEvent);
+    unread = lines.pop()!;
+    for (const line of lines.filter(Boolean)) {
+      const event = JSON.parse(line) as RunEvent;
+
+      events.push(event);
+      if (event.type === "node-waiting") {
+        decide(event.approvalId, approved);
+      }
+    }
+  }
+
+  return events;
 }
 
 /** The input the editor would start the preset with: its trigger's sample input. */
@@ -75,7 +154,7 @@ describe("every preset", () => {
   });
 
   it.each(PRESETS.map((preset) => [preset.name, preset] as const))("%s runs to the end", async (_name, preset) => {
-    const input = preset.id === "preset-web-summary" ? pageUrl : sampleInput(preset);
+    const input = INPUTS[preset.id]?.() ?? sampleInput(preset);
     const events = await runPreset(preset, input);
 
     const errors = events.filter((event) => event.type === "node-error");
@@ -120,5 +199,36 @@ describe("every preset", () => {
 
     expect(skipped).toContain("reply");
     expect(skipped).not.toContain("escalate");
+  });
+});
+
+describe("Pull request review", () => {
+  const preset = presetCalled("preset-pull-request-review");
+
+  it("posts the comment that was approved", async () => {
+    const events = await runPreset(preset, "https://github.com/acme/shop/pull/42");
+
+    expect(comments).toEqual([outputOf(events, "comment")]);
+    expect(outputOf(events, "change")).toContain("+return Math.round(price);");
+  });
+
+  it("posts nothing when the comment is rejected", async () => {
+    const events = await runPreset(preset, "https://github.com/acme/shop/pull/42", false);
+
+    expect(comments).toEqual([]);
+    expect(outputOf(events, "out-rejected")).toBe(outputOf(events, "comment"));
+  });
+
+  it("finds a GitLab merge request's project, subgroups included", async () => {
+    const events = await runPreset(preset, "https://gitlab.com/group/sub/shop/-/merge_requests/3#note_1");
+
+    expect(outputOf(events, "repo")).toBe("group/sub/shop");
+    expect(outputOf(events, "number")).toBe("3");
+  });
+
+  it("says what to enter when the address is missing or something else", async () => {
+    for (const input of ["", "https://github.com/acme/shop/issues/42"]) {
+      expect(errorsIn(await runPreset(preset, input))[0]).toContain("Enter a pull request's address");
+    }
   });
 });

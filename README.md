@@ -663,15 +663,21 @@ seconds (5 by default) to finish first.
 
 ## Presets
 
-| Preset                 | What it does                                                       |
-| ---------------------- | ------------------------------------------------------------------ |
-| Summarize text         | Text → summary with key points and action items                    |
-| Blog post pipeline     | Topic → outline → draft → social posts                             |
-| Product descriptions   | One product per line → a description for each, written in parallel |
-| Support ticket triage  | Classifies a ticket, then drafts a reply or an escalation note     |
-| Web page digest        | Fetches a URL and extracts the main points                         |
-| Code review            | Reviews a snippet for bugs, then suggests fixed code               |
-| Translate and localize | Translates text, then checks the translation in a second pass      |
+| Preset                 | What it does                                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| Summarize text         | Text → summary with key points and action items                                                       |
+| Blog post pipeline     | Topic → outline → draft → social posts                                                                |
+| Product descriptions   | One product per line → a description for each, written in parallel                                    |
+| Support ticket triage  | Classifies a ticket, then drafts a reply or an escalation note                                        |
+| Web page digest        | Fetches a URL and extracts the main points                                                            |
+| Code review            | Reviews a snippet for bugs, then suggests fixed code                                                  |
+| Pull request review    | Checks a GitHub pull request for bugs, security and compatibility, then posts a comment once approved |
+| Translate and localize | Translates text, then checks the translation in a second pass                                         |
+
+**Pull request review** takes a pull request's address. Public repositories can be read without a token; posting the
+comment needs `SECRET_GITHUB_TOKEN`. It sees the diff, not the rest of the repository.
+
+For GitLab, change the provider and token secret in its Git nodes.
 
 Open a preset from the sidebar's **Workflows** tab. It loads a copy; save it to keep your changes. Presets are defined in
 [src/lib/server/presets/](src/lib/server/presets/).
