@@ -7,8 +7,11 @@ import {
 } from "quickjs-emscripten-core";
 
 const MEMORY_LIMIT_MB = 32;
-const STACK_LIMIT_BYTES = 1024 * 1024;
+/** Node's own stack runs out at about twice this, and that leaves the engine broken instead of stopping the code. */
+const STACK_LIMIT_BYTES = 256 * 1024;
 const MAX_LOG_LINES = 100;
+
+const TOO_DEEP = "The code calls itself too many times, or is nested too deeply, and was stopped.";
 
 let engine: Promise<QuickJSWASMModule> | undefined;
 
@@ -32,6 +35,33 @@ export async function runCode(
   timeoutSeconds: number,
 ): Promise<TextResult> {
   const QuickJS = await (engine ??= newQuickJSWASMModuleFromVariant(engineFile));
+  try {
+    return evaluate(QuickJS, source, {
+      input,
+      timeoutSeconds,
+    });
+  } catch (error) {
+    // The engine itself stopped halfway, which would break the code of later runs too. They get a new one.
+    if (error instanceof RangeError || error instanceof WebAssembly.RuntimeError) {
+      engine = undefined;
+      throw new Error(TOO_DEEP, { cause: error });
+    }
+
+    throw error;
+  }
+}
+
+function evaluate(
+  QuickJS: QuickJSWASMModule,
+  source: string,
+  {
+    input,
+    timeoutSeconds,
+  }: {
+    input: string;
+    timeoutSeconds: number;
+  },
+): TextResult {
   const runtime = QuickJS.newRuntime();
 
   runtime.setMemoryLimit(MEMORY_LIMIT_MB * 1024 * 1024);
@@ -119,6 +149,10 @@ function describe(
 
   if (error.message === "interrupted") {
     return `The code ran longer than ${timeoutSeconds} seconds and was stopped.`;
+  }
+
+  if (error.message === "stack overflow") {
+    return TOO_DEEP;
   }
 
   if (error.message === "out of memory") {

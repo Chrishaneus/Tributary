@@ -89,3 +89,15 @@ it("fails the run also when the code throws an empty text", async () => {
     error: "The step failed without saying why.",
   });
 });
+
+it.each([
+  ["endless recursion", "function again() { again(); } again();"],
+  ["very deep nesting", 'return eval("(".repeat(20000));'],
+])("stops %s, and runs other code afterwards", async (_what, code) => {
+  // It took ten of them to break the engine.
+  for (let i = 0; i < 12; i++) {
+    await expect(runCode(code, "", 5)).rejects.toThrow("calls itself too many times, or is nested too deeply");
+  }
+
+  expect((await runCode("return 1 + 1;", "", 5)).text).toBe("2");
+});
