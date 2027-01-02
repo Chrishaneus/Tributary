@@ -1,4 +1,5 @@
-import { ensureEnvLoaded, SECRET_PREFIX } from "#lib/server/security/secrets.ts";
+import { SECRET_PREFIX } from "#lib/common/constants";
+import { ensureEnvLoaded } from "#lib/server/security/secrets.ts";
 
 /** The app's own keys, which don't have the SECRET_ prefix. */
 const APP_KEYS = new Set(["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "MCP_TOKEN"]);

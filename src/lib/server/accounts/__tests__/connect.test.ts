@@ -128,7 +128,7 @@ describe("starting a connection", () => {
 
     delete process.env.SECRET_LINKEDIN_CLIENT_SECRET;
     expect(() => startConnect("linkedin", REDIRECT)).toThrow(
-      "To connect LinkedIn, set SECRET_LINKEDIN_CLIENT_ID and SECRET_LINKEDIN_CLIENT_SECRET in .env",
+      "or set SECRET_LINKEDIN_CLIENT_ID and SECRET_LINKEDIN_CLIENT_SECRET in .env",
     );
     expect(providerStatuses().find((status) => status.id === "linkedin")).toMatchObject({ configured: false });
     process.env.SECRET_LINKEDIN_CLIENT_SECRET = saved;

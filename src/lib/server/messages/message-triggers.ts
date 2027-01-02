@@ -1,4 +1,5 @@
 import type { Subscription } from "#lib/server/messages/types.ts";
+import { SECRET_PREFIX } from "#lib/common/constants";
 import { messageTriggerProblem } from "#lib/common/messaging/message-trigger.ts";
 import type { MessageTrigger, MessageTriggerStatus, Workflow } from "#lib/common/types";
 import { receiveTelegram } from "#lib/server/messages/message-runs.ts";
@@ -106,6 +107,25 @@ export async function startMessageTriggers(): Promise<void> {
 
   if (subscriptions.size) {
     console.log(`Listening for messages for ${subscriptions.size} workflow${subscriptions.size === 1 ? "" : "s"}.`);
+  }
+}
+
+/** Connects the triggers that use a secret again once it has changed, and those that had a problem. */
+export async function syncTriggersUsing(variable: string): Promise<void> {
+  const name = variable.slice(SECRET_PREFIX.length);
+  // Messenger and Teams are signed with the connected app's secret, which the trigger doesn't name.
+  const isApp = /_CLIENT_(ID|SECRET)$/.test(name);
+
+  for (const workflow of await listWorkflows()) {
+    const trigger = workflow.messages;
+    const names = [trigger?.tokenSecret.trim(), trigger?.appSecret.trim()];
+    if (
+      isApp ||
+      names.includes(name) ||
+      subscriptions.get(workflow.id)?.problem
+    ) {
+      syncMessageTrigger(workflow);
+    }
   }
 }
 

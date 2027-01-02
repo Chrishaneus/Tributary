@@ -1,16 +1,11 @@
+import { SECRET_PREFIX } from "#lib/common/constants";
 // What an Agent's HTTP and page tools may call, beyond the app's own network rules, for work such as testing a site's
 // security. The limits come from the node's settings, never from the model.
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { linesOf, namesOf } from "#lib/common/lists.ts";
 import type { AgentConfig } from "#lib/common/types";
-import {
-  BlockedUrlError,
-  ensureEnvLoaded,
-  type NetworkPolicy,
-  requireSecret,
-  SECRET_PREFIX,
-} from "#lib/server/security";
+import { BlockedUrlError, ensureEnvLoaded, type NetworkPolicy, requireSecret } from "#lib/server/security";
 
 const MAX_DECODES = 3;
 

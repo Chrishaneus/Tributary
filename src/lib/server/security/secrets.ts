@@ -1,12 +1,13 @@
-import { SECRET_NAME } from "#lib/common/constants";
+import { SECRET_NAME, SECRET_PREFIX } from "#lib/common/constants";
 import { existsSync } from "node:fs";
-
-/** Environment variables holding secrets start with this prefix: {{secret.GITHUB_TOKEN}} reads SECRET_GITHUB_TOKEN. */
-export const SECRET_PREFIX = "SECRET_";
+import { loadSavedSecrets } from "#lib/server/security/saved-secrets.ts";
 
 let loaded = false;
 
-/** In development .env isn't in process.env; load it once (existing variables are never overridden). */
+/**
+ * Loads .env, which in development isn't in process.env, and then the secrets saved in the app. Once, and without
+ * overriding variables that exist.
+ */
 export function ensureEnvLoaded() {
   if (loaded) {
     return;
@@ -16,6 +17,8 @@ export function ensureEnvLoaded() {
   if (existsSync(".env")) {
     process.loadEnvFile(".env");
   }
+
+  loadSavedSecrets();
 }
 
 /**
@@ -37,7 +40,9 @@ export function fillSecrets(
   return text.replace(/\{\{\s*secret\.([A-Za-z0-9_]+)\s*\}\}/g, (_match, name: string) => {
     const value = env[SECRET_PREFIX + name];
     if (value === undefined || value === "") {
-      throw new Error(`The secret ${name} isn't set. Add ${SECRET_PREFIX}${name}=… to .env or the environment.`);
+      throw new Error(
+        `The secret ${name} isn't set. Add it under Settings › Secrets, or as ${SECRET_PREFIX}${name} in .env.`,
+      );
     }
 
     return value;

@@ -113,6 +113,7 @@
     "#lib/server/nodes/messaging": "./src/lib/server/nodes/messaging/index.ts",
     "#lib/server/nodes/social": "./src/lib/server/nodes/social/index.ts",
     "#lib/server/presets": "./src/lib/server/presets/index.ts",
+    "#lib/server/secrets": "./src/lib/server/secrets/index.ts",
     "#lib/server/security": "./src/lib/server/security/index.ts",
     "#lib/*": "./src/lib/*"
   }

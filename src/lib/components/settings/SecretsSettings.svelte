@@ -1,0 +1,124 @@
+<script lang="ts">
+  import { deleteSecret, loadSecrets, saveSecret, secrets } from "#lib/client/state";
+  import SecretValue from "#lib/components/controls/SecretValue.svelte";
+  import TextField from "#lib/components/controls/TextField.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { CLAUDE_KEY_VARIABLE, SECRET_NAME, SECRET_PREFIX } from "#lib/common/constants";
+
+  /** Every secret that's set: add, replace or delete one. Values go to the server and never come back. */
+
+  loadSecrets();
+
+  let adding = $state(false);
+  let name = $state("");
+  let value = $state("");
+  let error = $state("");
+
+  // SECRET_GITHUB_TOKEN, as in .env, means the same.
+  const plainName = $derived(name.trim().replace(new RegExp(`^${SECRET_PREFIX}`), ""));
+  const exists = $derived(secrets.secrets.some((secret) => secret.variable === SECRET_PREFIX + plainName));
+  const problem = $derived.by(() => {
+    if (plainName && !SECRET_NAME.test(plainName)) {
+      return "A name may only contain letters, digits and _.";
+    }
+
+    return exists ? `${plainName} is set already: replace it in the list.` : "";
+  });
+
+  /** What nodes call it: without the prefix. */
+  const shown = (variable: string) =>
+    variable === CLAUDE_KEY_VARIABLE ? "Claude API key" : variable.slice(SECRET_PREFIX.length);
+
+  function close() {
+    adding = false;
+    name = "";
+    value = "";
+    error = "";
+  }
+
+  async function add() {
+    try {
+      await saveSecret(SECRET_PREFIX + plainName, value);
+      close();
+    } catch (failure) {
+      error = (failure as Error).message;
+    }
+  }
+
+  async function remove(variable: string) {
+    if (!confirm(`Delete ${shown(variable)}? Nodes that use it will fail until you enter it again.`)) {
+      return;
+    }
+
+    try {
+      await deleteSecret(variable);
+    } catch (failure) {
+      error = (failure as Error).message;
+    }
+  }
+</script>
+
+<section class="settings-section" aria-labelledby="secrets-title">
+  <div class="settings-section-head">
+    <div>
+      <h2 id="secrets-title">Secrets</h2>
+      <p class="hint">
+        Tokens, keys and passwords that nodes use by name, such as <code>GITHUB_TOKEN</code>. A value can be replaced
+        but not shown again. They're kept in <code class="mcp-file">{secrets.file || "secrets.json"}</code>, which only
+        your user can read; the file isn't encrypted. Values in the environment or <code>.env</code> (as
+        <code>SECRET_GITHUB_TOKEN</code>) work too, and win.
+      </p>
+    </div>
+    {#if !adding && secrets.canEdit}
+      <Button onclick={() => (adding = true)}>Add a secret</Button>
+    {/if}
+  </div>
+  {#if secrets.error || (error && !adding)}
+    <p class="error-text" role="alert">{error || secrets.error}</p>
+  {/if}
+  {#if secrets.loaded && !secrets.canEdit}
+    <p class="hint settings-note">
+      To change secrets, open the app at a localhost or 127.0.0.1 address, or set <code>APP_PASSWORD</code>.
+    </p>
+  {/if}
+
+  {#if adding}
+    <form class="mcp-server-form" onsubmit={(event) => (event.preventDefault(), add())} aria-label="New secret">
+      <h3>Add a secret</h3>
+      <div class="row">
+        <TextField id="secret-name" label="Name" class="mono" placeholder="GITHUB_TOKEN" bind:value={name} />
+        <TextField id="secret-value" label="Value" type="password" autocomplete="off" bind:value />
+      </div>
+      {#if problem}<p class="error-text">{problem}</p>{/if}
+      {#if error}<p class="error-text" role="alert">{error}</p>{/if}
+      <div class="mcp-form-actions">
+        <Button type="button" variant="outline" size="sm" onclick={close}>Cancel</Button>
+        <Button type="submit" size="sm" disabled={!plainName || !value.trim() || Boolean(problem)}>Save</Button>
+      </div>
+    </form>
+  {/if}
+
+  {#if secrets.secrets.length}
+    <ul class="secret-list">
+      {#each secrets.secrets as { variable, source, shadowed } (variable)}
+        <li>
+          <span class="mcp-server-title mono">{shown(variable)}</span>
+          <SecretValue {variable} />
+          {#if secrets.canEdit && (source === "app" || shadowed)}
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={shadowed ? `Delete the saved ${shown(variable)}` : `Delete ${shown(variable)}`}
+              title={shadowed ? "Also saved in the app, where it isn't used" : undefined}
+              onclick={() => remove(variable)}
+            >
+              {shadowed ? "Delete the unused copy" : "Delete"}
+            </Button>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  {:else if secrets.loaded && !adding}
+    <p class="hint">No secrets are set yet.</p>
+  {/if}
+</section>

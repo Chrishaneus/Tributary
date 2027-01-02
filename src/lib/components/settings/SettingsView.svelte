@@ -4,6 +4,7 @@
   import McpServersSettings from "#lib/components/settings/McpServersSettings.svelte";
   import ProvidersSettings from "#lib/components/settings/ProvidersSettings.svelte";
   import RepositoriesSettings from "#lib/components/settings/RepositoriesSettings.svelte";
+  import SecretsSettings from "#lib/components/settings/SecretsSettings.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
 
   /**
@@ -28,5 +29,6 @@
     <McpServersSettings />
     <RepositoriesSettings />
     <AccountsSettings />
+    <SecretsSettings />
   </main>
 </div>

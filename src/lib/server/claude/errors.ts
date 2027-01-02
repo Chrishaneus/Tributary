@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { ProviderError } from "#lib/server/providers/chat.ts";
 
 export const CREDENTIALS_HINT =
-  "To connect Claude: sign in to Claude Code on this machine (run `claude`, then /login), run `ant auth login`, or set ANTHROPIC_API_KEY in .env and restart the server.";
+  "To connect Claude: sign in to Claude Code on this machine (run `claude`, then /login), run `ant auth login`, or enter a Claude API key under Settings › Providers.";
 
 /** One entry per model that declined and handed the request to a fallback model. */
 export function fallbacksIn(content: Anthropic.Beta.BetaContentBlock[]): {

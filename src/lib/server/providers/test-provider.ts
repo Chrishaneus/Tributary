@@ -24,7 +24,7 @@ export async function testProvider(
     case "anthropic": {
       const list = await listModels();
       if (list.source !== "api") {
-        throw new Error("Couldn't reach the Models API: check ANTHROPIC_API_KEY, or run `ant auth login`.");
+        throw new Error("Couldn't reach the Models API: check the API key, or run `ant auth login`.");
       }
 
       return `Connected: ${list.models.length} models on offer.`;

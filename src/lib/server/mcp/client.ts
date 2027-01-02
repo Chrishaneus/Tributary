@@ -22,6 +22,15 @@ export const CALL_TIMEOUT_MS = 120_000;
 const fillAll = (values: Record<string, string>) =>
   Object.fromEntries(Object.entries(values).map(([key, value]) => [key, fillSecrets(value)]));
 
+/** The server's settings with their secrets filled in, to notice when one of them changes; a missing one stays as it is. */
+function filledSettings(server: McpServerConfig): string {
+  try {
+    return JSON.stringify(fillAll(server.type === "stdio" ? server.env : server.headers));
+  } catch {
+    return "";
+  }
+}
+
 /** A request's body as text. OAuth token requests send a form. */
 function bodyText(body: RequestInit["body"]): string | undefined {
   if (typeof body === "string") {
@@ -176,8 +185,8 @@ async function connectionFor(
     throw new Error(`There's no MCP server called "${name}". Add it to the MCP servers file, or pick another.`);
   }
 
-  // Reconnect when the settings or the network rules changed.
-  const key = JSON.stringify([server, policy]);
+  // Reconnect when the settings, a secret in them or the network rules changed.
+  const key = JSON.stringify([server, policy, filledSettings(server)]);
   const open = connections.get(name);
   if (open?.key === key) {
     return open;

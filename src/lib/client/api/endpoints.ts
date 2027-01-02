@@ -3,6 +3,7 @@ import type {
   McpToolInfo,
   McpResourceInfo,
   McpPromptInfo,
+  SecretsAnswer,
   StreamedAnswer,
 } from "#lib/client/api/types.ts";
 import { readNdjson, request, send, sendOnly } from "#lib/client/api/request.ts";
@@ -185,6 +186,14 @@ export const api = {
     withOptional = false,
   ) => send<{ url: string }>("POST", `/api/accounts/${provider}/connect${withOptional ? "?with=optional" : ""}`),
   disconnectAccount: (key: string) => send<{ ok: boolean }>("DELETE", `/api/accounts/${encodeURIComponent(key)}`),
+  /** Which secrets are set, never their values. */
+  listSecrets: () => send<SecretsAnswer>("GET", "/api/secrets"),
+  /** Saves a secret in the app. `variable` is such as SECRET_GITHUB_TOKEN. */
+  saveSecret: (
+    variable: string,
+    value: string,
+  ) => send<SecretsAnswer>("PUT", `/api/secrets/${encodeURIComponent(variable)}`, { value }),
+  deleteSecret: (variable: string) => send<SecretsAnswer>("DELETE", `/api/secrets/${encodeURIComponent(variable)}`),
   /** Replaces the providers set up and the default; answers with the providers as the browser sees them. */
   saveProviders: (file: ProvidersFile) =>
     send<{

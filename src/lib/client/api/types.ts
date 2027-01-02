@@ -1,4 +1,4 @@
-import type { GenerateEvent } from "#lib/common/types";
+import type { GenerateEvent, SecretSummary } from "#lib/common/types";
 
 /** An MCP server from the MCP servers file. */
 export interface McpServerInfo {
@@ -55,3 +55,10 @@ export type StreamedAnswer<T> =
       type: "error";
       message: string;
     };
+
+/** The secrets that are set, and whether this page may change them. */
+export interface SecretsAnswer {
+  file: string;
+  canEdit: boolean;
+  secrets: SecretSummary[];
+}

@@ -11,7 +11,7 @@ describe("fillSecrets", () => {
 
   it("names a missing secret without showing any value", () => {
     expect(() => fillSecrets("{{secret.MISSING}}", env)).toThrow(
-      "The secret MISSING isn't set. Add SECRET_MISSING=… to .env or the environment.",
+      "The secret MISSING isn't set. Add it under Settings › Secrets, or as SECRET_MISSING in .env.",
     );
     expect(() => fillSecrets("{{secret.EMPTY}}", env)).toThrow(/EMPTY isn't set/);
   });

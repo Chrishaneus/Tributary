@@ -15,6 +15,9 @@ data/files/
 data/mcp.json
 data/mcp-oauth.json
 data/accounts.json
+data/secrets.json
+data/*.broken-*
+data/*.tmp
 data/providers.json
 data/repositories.json
 data/repositories/

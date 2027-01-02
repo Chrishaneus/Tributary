@@ -294,6 +294,24 @@
   .run-status.failed {
     color: var(--err);
   }
+  /* Whether a secret is set, and the field for its value. */
+  .secret-value {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+  .secret-value input {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .secret-status {
+    color: var(--warn);
+    font-size: var(--font-size-label);
+  }
+  .secret-status.set {
+    color: var(--muted-text);
+  }
   .error-text {
     color: #fca5a5;
   }
